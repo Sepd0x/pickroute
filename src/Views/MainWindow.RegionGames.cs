@@ -85,6 +85,10 @@ public partial class MainWindow
         RegionDialView.ItemsSource = state.Rows;
         RegionDialView.SpokeClicked -= RegionDial_SpokeClicked;
         RegionDialView.SpokeClicked += RegionDial_SpokeClicked;
+        RegionDialView.ContinentClicked -= RegionDial_ContinentClicked;
+        RegionDialView.ContinentClicked += RegionDial_ContinentClicked;
+        RegionDialView.LimitDragged -= RegionDial_LimitDragged;
+        RegionDialView.LimitDragged += RegionDial_LimitDragged;
         RegionsMaxPing.Value = Math.Clamp(state.Settings.RegionsMaxPing, 20, 200);
         RegionsMaxPingText.Text = Loc.F("{0} ms", (int)RegionsMaxPing.Value);
         RefreshRegionPresets();

@@ -25,24 +25,69 @@ public partial class MainWindow
 
     void LoadFlags()
     {
-        if (!_demo) foreach (var f in Store.Load(Paths.File("flags.json"), () => new List<PlayerFlag>()).Where(f => !string.IsNullOrWhiteSpace(f.Name))) _flags.Add(f);
-        FlagList.ItemsSource = _flags;
+        if (!_demo) foreach (var f in Store.Load(Paths.File("flags.json"), () => new List<PlayerFlag>()).Where(f => f != null && !string.IsNullOrWhiteSpace(f.Name))) _flags.Add(f);   // M4: [null] in the file
+        _flagView = new System.Windows.Data.ListCollectionView(_flags);
+        FlagList.ItemsSource = _flagView;
+        UpdateFlagsEmpty();
+    }
+
+    /// <summary>The flags Settings shows: all of them, or those the search finds (the list itself stays whole for the matching).</summary>
+    System.Windows.Data.ListCollectionView _flagView;
+
+    /// <summary>From this many flags Settings shows a search and how many there are above the list.</summary>
+    public const int FlagSearchFrom = 12;
+
+    /// <summary>A flag the search finds: its name, its Steam name, its label or its SteamID has the text (case ignored).</summary>
+    public static bool FlagMatches(PlayerFlag f, string q) => string.IsNullOrWhiteSpace(q) || f != null
+        && new[] { f.Name, f.Persona, f.Label, f.SteamId }.Any(s => s?.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase) == true);
+
+    /// <summary>"20,000 flags", or "12 of 20,000" while a search is on.</summary>
+    public static string FlagCountText(int shown, int total, bool searching)
+    {
+        string N(int n) => n.ToString("N0", System.Globalization.CultureInfo.CurrentCulture);
+        return searching ? Loc.F("{0} of {1}", N(shown), N(total)) : Loc.F("{0} flags", N(total));
+    }
+
+    void FlagSearch_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (_flagView == null) return;
+        var q = FlagSearch.Text;
+        _flagView.Filter = string.IsNullOrWhiteSpace(q) ? null : o => FlagMatches(o as PlayerFlag, q);
         UpdateFlagsEmpty();
     }
 
     void SaveFlags()
     {
         if (!_demo) Store.Save(Paths.File("flags.json"), _flags.ToList());
+        _flagIndex = null;   // a name may have changed (a new Steam name, a profile set or cleared)
         UpdateFlagsEmpty();
         ApplyFlags();
     }
 
-    void UpdateFlagsEmpty() => FlagsEmpty.Visibility = _flags.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    void UpdateFlagsEmpty()
+    {
+        FlagsEmpty.Visibility = _flags.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        var searching = !string.IsNullOrWhiteSpace(FlagSearch.Text);
+        FlagSearchRow.Visibility = _flags.Count >= FlagSearchFrom || searching ? Visibility.Visible : Visibility.Collapsed;
+        FlagCount.Text = FlagCountText(searching && _flagView != null ? _flagView.Count : _flags.Count, _flags.Count, searching);
+    }
 
     List<PlayerRow> ToRows(ServerItem s, List<A2SPlayer> list) =>
         list?.Select(p => new PlayerRow { Name = p.Name, Score = p.Score, Time = p.Time, Server = s, Flag = FlagFor(p.Name) }).ToList();
 
-    PlayerFlag FlagFor(string name) => _flags.FirstOrDefault(f => f.Matches(name));
+    /// <summary>
+    /// The flags by name (PlayerMatch.Index), made again after the list or a flag's names change: a flag added or removed (the list's
+    /// CollectionChanged) and every save (a new Steam name comes in with SaveFlags).
+    /// </summary>
+    Dictionary<string, PlayerFlag> _flagIndex;
+    bool _flagIndexHooked;
+
+    PlayerFlag FlagFor(string name)
+    {
+        if (!_flagIndexHooked) { _flagIndexHooked = true; _flags.CollectionChanged += (_, _) => _flagIndex = null; }
+        _flagIndex ??= PlayerMatch.Index(_flags, f => new[] { f.Name, f.Persona });
+        return PlayerMatch.Find(_flagIndex, name);
+    }
 
     /// <summary>Matches every player on every server to the flags again (after a flag changes or a name comes from a profile).</summary>
     void ApplyFlags()
@@ -76,7 +121,7 @@ public partial class MainWindow
 
     void PlayerStaff_Click(object sender, RoutedEventArgs e)
     {
-        if (Pl(sender) is not PlayerRow p) return;
+        if (Pl(sender) is not PlayerRow p || (p.Flag == null && FlagsFull())) return;
         var f = p.Flag ?? NewFlag(p.Name);
         f.Label = "Staff";
         f.Color = PlayerFlag.StaffColor;
@@ -96,8 +141,9 @@ public partial class MainWindow
         var f = p.Flag;
         if (f == null)
         {
+            if (FlagsFull()) return;
             f = NewFlag(p.Name);
-            f.Label = Loc.T("Followed");   // the chip and Settings > Player flags show it as it is saved
+            f.Label = Loc.T("Followed");   // the chip and Servers > Page settings > Player flags show it as it is saved
             f.Color = PlayerFlag.Colors[3];
         }
         SetFollow(f, !f.Follow);
@@ -110,6 +156,17 @@ public partial class MainWindow
     }
 
     void PlayerUnflag_Click(object sender, RoutedEventArgs e) { if (Pl(sender)?.Flag is PlayerFlag f) RemoveFlag(f); }
+
+    /// <summary>
+    /// The list is at <see cref="PlayerFlag.Max"/>: says so (and what to do) and adds nothing. Every way to add a flag asks this first; a
+    /// file with more (written by hand) is still read whole.
+    /// </summary>
+    bool FlagsFull()
+    {
+        if (!PlayerFlag.Full(_flags.Count)) return false;
+        Toast(PlayerFlag.FullText(), Tone.Warn);
+        return true;
+    }
 
     PlayerFlag NewFlag(string name)
     {
@@ -157,7 +214,9 @@ public partial class MainWindow
             id = await ResolveProfile(profile);
             if (id == null) { Toast(Loc.T("Couldn't read that profile. Use a steamcommunity.com link or a SteamID64."), false); return; }
         }
-        var f = existing ?? (id != null ? _flags.FirstOrDefault(x => x.SteamId == id) : null) ?? NewFlag(name);
+        var f = existing ?? (id != null ? _flags.FirstOrDefault(x => x.SteamId == id) : null);
+        if (f == null && FlagsFull()) return;
+        f ??= NewFlag(name);
         f.Label = label;
         if (color != null) f.Color = color;
         if (f.SteamId != id) { f.SteamId = id; f.Persona = null; }
@@ -214,12 +273,14 @@ public partial class MainWindow
         DialogInput2.Tag = Loc.T("E.g. Staff, Cheater, Friend");
         if (!await Ask(Loc.T("Add a flag by profile"), Loc.T("The name comes from the Steam profile and follows name changes. Stays on this PC only."), Loc.T("Add"), Loc.T("Cancel"),
                 inputs: 2, label1: Loc.T("Steam profile"), label2: Loc.T("Flag"), color: PlayerFlag.StaffColor)) return;
+        using var busy = Busy(sender, "Adding…");   // one or two calls to Steam: the button says so until the toast
         var id = await ResolveProfile(DialogInput.Text);
         if (id == null) { Toast(Loc.T("Couldn't read that profile. Use a steamcommunity.com link or a SteamID64."), false); return; }
         var label = string.IsNullOrWhiteSpace(DialogInput2.Text) ? "Staff" : DialogInput2.Text.Trim();
         var f = _flags.FirstOrDefault(x => x.SteamId == id);
         if (f == null)
         {
+            if (FlagsFull()) return;
             string persona = _demo ? "demo_player" : null;
             if (!_demo)
             {
@@ -298,7 +359,7 @@ public partial class MainWindow
         var how = byProfile ? "" : f.SteamId == null ? Loc.T(" (matched by name)") : Loc.T(" (by name)");
         FollowText.Text = Loc.F("{0} ({1}) is on {2}{3}.", f.Shown, f.Label, at.Title, how);
         FollowBar.Visibility = Visibility.Visible;
-        System.Media.SystemSounds.Asterisk.Play();
+        NeedsYou(Tones.Kind.Notice);
         Log.Info($"Followed player {f.Shown} is on {at.Key} ({at.Title})" + (byProfile ? ", from the Steam profile." : ", by name."));
         if (FollowAutoJoins(_s.AutoJoinFollowed, moved, _demo || Steam.Cs2Running)) _ = AutoJoinFollowed(f, at);
         else if (!PageServers.IsVisible) Toast(Loc.F("{0} is on {1}. Join from Servers.", f.Shown, at.Title), Tone.Info);   // on Servers the bar says it

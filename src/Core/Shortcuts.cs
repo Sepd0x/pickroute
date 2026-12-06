@@ -14,7 +14,7 @@ public static class Shortcuts
 {
     public const string Name = "Pickroute";
     /// <summary>The old name: a link with it that points at the app is taken away too (none was ever made, but one made by hand is ours).</summary>
-    public const string OldName = "CS2 IP Changer";
+    public const string OldName = AppIds.LegacyDisplayName;
     // The Start menu tooltip: no old name in sight
     public const string Description = "Pickroute: CS2 through your phone's mobile data";
 
@@ -26,7 +26,7 @@ public static class Shortcuts
 
     /// <summary>Only the copy in the install folder gets links (the same rule as its Installed apps entry).</summary>
     public static bool ForThisCopy(string exe, string target = null) =>
-        exe != null && Installer.SameDir(Path.GetDirectoryName(exe)!, target ?? Installer.Target);
+        exe != null && (target != null ? Installer.SameDir(Path.GetDirectoryName(exe)!, target) : Installer.IsHome(Path.GetDirectoryName(exe)));
 
     /// <summary>
     /// At each start of the installed copy: the Start menu link is there and opens this exe. Null = fine (or nothing to do);
@@ -60,7 +60,7 @@ public static class Shortcuts
         catch (Exception ex) { return ex.Message; }
     }
 
-    /// <summary>Remove: the links named Pickroute or CS2 IP Changer in the Start menu and on the desktops that open <paramref name="exe"/>.
+    /// <summary>Remove: the links named Pickroute or the older name in the Start menu and on the desktops that open <paramref name="exe"/>.
     /// Returns how many went. A link someone else made with that name for another program stays.</summary>
     public static int RemoveAll(string exe, IEnumerable<string> folders = null)
     {
@@ -97,15 +97,21 @@ public static class Shortcuts
         if (!File.Exists(link)) return true;
         var target = Target(link);
         if (string.IsNullOrEmpty(target)) return false;
-        try { return Installer.SameDir(Path.GetDirectoryName(Path.GetFullPath(target))!, Path.GetDirectoryName(Path.GetFullPath(exe))!); }
+        try
+        {
+            string td = Path.GetDirectoryName(Path.GetFullPath(target))!, ed = Path.GetDirectoryName(Path.GetFullPath(exe))!;
+            // A link to the older install folder's exe is ours too, for the copy installed in the new one
+            return Installer.SameDir(td, ed) || (Installer.IsInstallDir(td) && Installer.IsInstallDir(ed));
+        }
         catch { return false; }
     }
 
     public static bool SameFile(string a, string b) =>
         !string.IsNullOrEmpty(a) && !string.IsNullOrEmpty(b) && string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Writes a .lnk that opens <paramref name="exe"/> in its folder, with its icon and the description (through a .tmp, then moved).</summary>
-    public static void Make(string link, string exe)
+    /// <summary>Writes a .lnk that opens <paramref name="exe"/> in its folder, with its icon and the description (through a .tmp, then moved).
+    /// <paramref name="arguments"/> and <paramref name="show"/> (the window state, 0 = Windows' default) are those of a link it replaces.</summary>
+    public static void Make(string link, string exe, string arguments = null, int show = 0)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(link)!);
         var sl = (IShellLinkW)new ShellLink();
@@ -115,6 +121,8 @@ public static class Shortcuts
             sl.SetWorkingDirectory(Path.GetDirectoryName(exe)!);
             sl.SetIconLocation(exe, 0);
             sl.SetDescription(Description);
+            if (!string.IsNullOrEmpty(arguments)) sl.SetArguments(arguments);
+            if (show != 0) sl.SetShowCmd(show);
             var tmp = link + ".tmp";
             ((IPersistFile)sl).Save(tmp, true);
             File.Move(tmp, link, true);
@@ -134,6 +142,23 @@ public static class Shortcuts
             return sb.Length > 0 ? Environment.ExpandEnvironmentVariables(sb.ToString()) : null;
         }
         catch { return null; }
+        finally { Marshal.FinalReleaseComObject(sl); }
+    }
+
+    /// <summary>A .lnk's arguments (--tray) and window state (normal, minimized), so a link pointed at another exe keeps them.
+    /// (null, 0) when it can't be read.</summary>
+    public static (string Args, int Show) Extras(string link)
+    {
+        var sl = (IShellLinkW)new ShellLink();
+        try
+        {
+            ((IPersistFile)sl).Load(link, 0);
+            var sb = new StringBuilder(1024);
+            sl.GetArguments(sb, sb.Capacity);
+            sl.GetShowCmd(out var show);
+            return (sb.Length > 0 ? sb.ToString() : null, show);
+        }
+        catch { return (null, 0); }
         finally { Marshal.FinalReleaseComObject(sl); }
     }
 

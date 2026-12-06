@@ -14,6 +14,8 @@ import { execFileSync } from 'node:child_process';
 import { readTheme } from './design-tokens.mjs';
 import { stamp, pagesOf, LANGS, same, write as writeLanguages } from './site-i18n.mjs';
 import { shotFile, shotAlt } from './shot-names.mjs';
+import { readPhones, phonesHtml } from './site-phones.mjs';
+import { withVt } from './release-notes.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -21,7 +23,6 @@ const root = resolve(arg('--root') || process.env.SITE_ROOT || repo);
 const site = join(root, 'site');
 const BASE = 'https://sepd0x.github.io/pickroute/';
 const REPO = 'https://github.com/Sepd0x/pickroute';
-const LATEST = `${REPO}/releases/latest`;
 const today = new Date().toISOString().slice(0, 10);
 const readText = (file) => readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const put = (file, s) => { if (!existsSync(file) || !same(readFileSync(file, 'utf8'), s)) writeFileSync(file, s); };
@@ -46,14 +47,26 @@ if (arg('--release')) {
   console.log(`site/release.json: ${next.tag}, ${next.size} bytes, ${next.sha256.slice(0, 12)}…, VirusTotal ${next.virustotal.flagged}/${next.virustotal.engines}`);
 }
 const rel = JSON.parse(readFileSync(RELEASE, 'utf8'));
-const EXE = `${REPO}/releases/latest/download/${rel.asset}`;   // GitHub sends it to the newest release's exe (Pickroute.exe from 1.0.1, .github/workflows/release.yml)
+// The exe of that one release, with its tag in the address, never releases/latest/download: a release someone else marks
+// Latest doesn't change what the buttons give, and the file a button gives is the one whose SHA-256 the site shows.
+const EXE = `${REPO}/releases/download/${rel.tag}/${rel.asset}`;
+// Its page on GitHub (notes, checksums, the .sig), with the tag too.
+const NOTES = `${REPO}/releases/tag/${rel.tag}`;
+// A download link written by hand or by an older run: the latest one, or one with any tag.
+const EXE_LINK = /https:\/\/github\.com\/Sepd0x\/(?:cs2-ip-changer|pickroute)\/releases\/(?:latest\/download|download\/v[0-9A-Za-z.+-]+)\/[^")<\s]+/g;
+// A link to the release page: releases/latest or a tag page.
+const NOTES_LINK = /href="https:\/\/github\.com\/Sepd0x\/(?:cs2-ip-changer|pickroute)\/releases\/(?:latest|tag\/v[0-9A-Za-z.+-]+)"/g;
 const VT = `https://www.virustotal.com/gui/file/${rel.sha256}/detection`;
 const size = `${(rel.size / 1048576).toFixed(1)} MB`;   // counted like GitHub's release page and the browsers (1 MB = 1024 KB)
 const day = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const short = rel.version.replace(/^\d+\.\d+\.\d+-/, '');   // beta.9
 const vtText = `${rel.virustotal.flagged} of ${rel.virustotal.engines} engines`;
 // The line under each Download button: what you get, and where the notes and checksums are.
-const relLine = `v${rel.version} · ${size} · ${day(rel.published)} · <a href="${LATEST}">Release notes and checksums</a>`;
+const relLine = `v${rel.version} · ${size} · ${day(rel.published)} · <a href="${NOTES}">Release notes and checksums</a>`;
+// How to check a download, the same on the site and in the README: against the full SHA-256 of release.json (never against a
+// .sha256 that came with the file: whoever makes a fake exe makes its .sha256 too), and an attestation only from the Release workflow.
+const HASH_CHECK = `(Get-FileHash .\\${rel.asset}).Hash -eq '${rel.sha256}'`;
+const ATTEST = `gh attestation verify ${rel.asset} -R Sepd0x/pickroute --signer-workflow Sepd0x/pickroute/.github/workflows/release.yml`;
 
 // git only reads here: when a file was first added, and when it last changed.
 const git = (...a) => { try { return execFileSync('git', a, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
@@ -81,7 +94,8 @@ const vtLinks = (s) => s.replace(/https:\/\/www\.virustotal\.com\/gui\/file\/[0-
   s = vtLinks(s)
     // The link card with the version in its address: Discord, X and others keep a card for days, a new address fetches it again
     .replaceAll(/img\/social-preview\.png(\?v=[^"]*)?"/g, `img/social-preview.png?v=${rel.version}"`)
-    .replaceAll(/https:\/\/github\.com\/Sepd0x\/(?:cs2-ip-changer|pickroute)\/releases\/latest\/download\/[^"<\s]+/g, EXE)
+    .replaceAll(EXE_LINK, EXE)
+    .replaceAll(NOTES_LINK, `href="${NOTES}"`)
     .replace(/("softwareVersion": )"[^"]*"/, `$1"${rel.version}"`)
     .replace(/("datePublished": )"[^"]*"/, `$1"${rel.firstRelease}"`)
     .replace(/("dateModified": )"[^"]*"/, `$1"${rel.published}"`)
@@ -93,14 +107,20 @@ const vtLinks = (s) => s.replace(/https:\/\/www\.virustotal\.com\/gui\/file\/[0-
 {
   const file = join(root, 'README.md');
   let s = readText(file);
-  s = fill(s, 'line', `<a href="${EXE}">${rel.asset}</a> · v${rel.version} · ${size} · ${day(rel.published)} · <a href="${LATEST}">release notes and checksums</a>`, 'README.md');
+  s = fill(s, 'line', `<a href="${EXE}">${rel.asset}</a> · v${rel.version} · ${size} · ${day(rel.published)} · <a href="${NOTES}">release notes and checksums</a>`, 'README.md');
   s = fill(s, 'size', size, 'README.md');
+  // Check your download: the full hash, the PowerShell line that compares with it and the attestation from the Release workflow
+  s = fill(s, 'sha', `\`${rel.sha256}\``, 'README.md');
+  if (!/^\(Get-FileHash .*$/m.test(s)) throw new Error('README.md: the Get-FileHash line of Check your download is missing');
+  s = s.replace(/^\(Get-FileHash .*$/m, () => HASH_CHECK).replaceAll(/^gh attestation verify .*$/gm, ATTEST);
   s = fill(s, 'vt', `${short}: flagged by [${vtText}](${VT})`, 'README.md');
   // the VirusTotal badge in the row under the title (the other badges read GitHub live, through shields.io)
   const deep = readTheme().AccentDeepColor.slice(1);
   s = fill(s, 'vtbadge', `<a href="${VT}"><img src="https://img.shields.io/badge/VirusTotal-${rel.virustotal.flagged}%2F${rel.virustotal.engines}-${deep}" alt="VirusTotal: flagged by ${vtText}"></a>`, 'README.md');
   // the Download buttons and the Quick start link (written by hand) follow the same exe
-  s = s.replaceAll(/https:\/\/github\.com\/Sepd0x\/(?:cs2-ip-changer|pickroute)\/releases\/latest\/download\/[^")<\s]+/g, EXE);
+  s = s.replaceAll(EXE_LINK, EXE)
+    // the "latest release" link in Quick start goes to the same release (the stable badge under the title still reads GitHub live)
+    .replaceAll(/\]\(https:\/\/github\.com\/Sepd0x\/(?:cs2-ip-changer|pickroute)\/releases\/(?:latest|tag\/v[0-9A-Za-z.+-]+)\)/g, `](${NOTES})`);
   put(file, vtLinks(s));
 }
 // site/llms.txt: the status line and the direct download.
@@ -109,8 +129,19 @@ const vtLinks = (s) => s.replace(/https:\/\/www\.virustotal\.com\/gui\/file\/[0-
   let s = readText(file);
   if (!/^Status: .*$/m.test(s) || !/^Download: .*$/m.test(s)) throw new Error('site/llms.txt: the Status: or Download: line is missing');
   s = s.replace(/^Status: .*$/m, `Status: stable. Latest release ${rel.version} (${rel.published}). Free, no account. Not affiliated with Valve.`)
-    .replace(/^Download: .*$/m, `Download: ${EXE} (${rel.asset}, ${size}, SHA-256 ${rel.sha256}, VirusTotal: flagged by ${vtText}, ${VT})`);
+    .replace(/^Download: .*$/m, `Download: ${EXE} (${rel.asset}, ${size}, SHA-256 ${rel.sha256}, VirusTotal: flagged by ${vtText}, ${VT})`)
+    .replace(/(latest release: )https:\/\/github\.com\/Sepd0x\/(?:cs2-ip-changer|pickroute)\/releases\/(?:latest|tag\/v[0-9A-Za-z.+-]+)/, `$1${NOTES}`);
   put(file, s);
+}
+// docs/release-<version>.md, the notes of that release: its VirusTotal line (tools/release-notes.mjs). Older notes keep theirs.
+{
+  const file = join(root, 'docs', `release-${rel.version}.md`);
+  if (existsSync(file)) put(file, withVt(readText(file), rel));
+}
+// site/404.html (written by hand): its Download goes to the same release.
+{
+  const file = join(site, '404.html');
+  put(file, readText(file).replaceAll(EXE_LINK, EXE).replaceAll(NOTES_LINK, `href="${NOTES}"`));
 }
 
 // Guide layout: one article in a text column, with a sticky rail (download, contents, a crop of the app) on the right.
@@ -218,10 +249,10 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
    (1250 px for the footer from 760 to 999 px, 120 for the last line everywhere) the page got shorter as the end came on
    screen, and on a tablet held upright or a phone in Desktop site the name at the end jumped */
 .gtext{content-visibility:auto;contain-intrinsic-size:auto 3400px}.gfaq{content-visibility:auto;contain-intrinsic-size:auto 19rem}.gmore{content-visibility:auto;contain-intrinsic-size:auto 45rem}footer .fgrid{content-visibility:auto;contain-intrinsic-size:auto 22.6rem}
-@media (min-width:600px){.gmore{contain-intrinsic-size:auto 34.5rem}}@media (min-width:760px){.gmore{contain-intrinsic-size:auto 31rem}footer .fgrid{contain-intrinsic-size:auto 60.4rem}}@media (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 31.8rem}}@media (min-width:1000px){.gtext{contain-intrinsic-size:auto 2100px}.gmore{contain-intrinsic-size:auto 20rem}}.gshot{content-visibility:auto;contain-intrinsic-size:auto 400px}.gtoc-m{content-visibility:auto;contain-intrinsic-size:auto 260px}footer .legal{content-visibility:auto;contain-intrinsic-size:auto 6rem}
+@media (min-width:600px){.gmore{contain-intrinsic-size:auto 34.5rem}}@media (min-width:760px){.gmore{contain-intrinsic-size:auto 31rem}footer .fgrid{contain-intrinsic-size:auto 78.4rem}}@media (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 47.4rem}}@media (min-width:1000px){.gtext{contain-intrinsic-size:auto 2100px}.gmore{contain-intrinsic-size:auto 20rem}}.gshot{content-visibility:auto;contain-intrinsic-size:auto 400px}.gtoc-m{content-visibility:auto;contain-intrinsic-size:auto 260px}footer .legal{content-visibility:auto;contain-intrinsic-size:auto 6rem}
 @media (min-width:600px){footer .legal{contain-intrinsic-size:auto 4.6rem}}@media (min-width:820px){footer .legal{contain-intrinsic-size:auto 3.3rem}}@media (min-width:1000px){footer .legal{contain-intrinsic-size:auto 1.3rem}}
 /* a touch screen: the links are 44 px rows, so the guides list and the footer are taller */
-@media (pointer:coarse){.gmore{contain-intrinsic-size:auto 50rem}}@media (pointer:coarse) and (min-width:600px){.gmore{contain-intrinsic-size:auto 37rem}}@media (pointer:coarse) and (min-width:760px){.gmore{contain-intrinsic-size:auto 32.5rem}footer .fgrid{contain-intrinsic-size:auto 66.1rem}}@media (pointer:coarse) and (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 33.9rem}}
+@media (pointer:coarse){.gmore{contain-intrinsic-size:auto 50rem}}@media (pointer:coarse) and (min-width:600px){.gmore{contain-intrinsic-size:auto 37rem}}@media (pointer:coarse) and (min-width:760px){.gmore{contain-intrinsic-size:auto 32.5rem}footer .fgrid{contain-intrinsic-size:auto 82.6rem}}@media (pointer:coarse) and (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 50.5rem}}
 .gtext h2::before{content:counter(sec,decimal-leading-zero);content:counter(sec,decimal-leading-zero) / "";display:inline-block;width:3.2rem;font:400 .8rem/1 var(--mono);letter-spacing:0;color:var(--ink3);vertical-align:.55em}
 .gtext h2{background:linear-gradient(var(--t-accent),var(--t-accent)) 0 0/3rem 2px no-repeat;counter-increment:sec;color:var(--ink);font:500 clamp(1.7rem,1.1rem + 1.7vw,2.8rem)/1.06 var(--disp);letter-spacing:-.035em;margin:clamp(3.25rem,2.4rem + 2.6vw,5rem) 0 1.2rem;padding-top:clamp(1rem,.8rem + .6vw,1.4rem);border-top:0}
 .gtext h2:first-child{margin-top:0;padding-top:clamp(1rem,.8rem + .6vw,1.4rem)}
@@ -396,11 +427,11 @@ const slug = (s) => s.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-'
 const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
 const star = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
 // On a PC: the exe itself, with what you get under it. On a phone (a Windows app is no use there): copy this page's link for the PC.
-const download = (url) => `<div class="get-desk"><a class="btn" href="${EXE}">${icon}Download for Windows</a><p class="rel">${relLine}</p><p class="rel-ss">Windows may say "Windows protected your PC": click More info, then Run anyway. <a href="../is-it-safe/">Why it's safe</a></p></div>
+const download = (url) => `<div class="get-desk"><a class="btn" href="${EXE}">${icon}Download for Windows</a><p class="rel">${relLine}</p><p class="rel-ss">Windows may say "Windows protected your PC": click More info, then Run anyway. <a href="../is-it-safe/">Why it's safe</a></p><p class="rel-ss">It asks for admin only to add the firewall rules and routes it uses. Undo system changes in the app, or uninstalling it, takes them all out.</p></div>
           <div class="get-phone"><p class="get-note">It's a Windows app. Open this page on your PC:</p><div class="copyrow"><code class="url">${url.replace(/^https:\/\//, '').replace(/\/$/, '').split('/').map((p) => `<span class="nw">${p}</span>`).join('/<wbr>')}</code><button class="btn" type="button" data-share data-copy="${url}">Send to PC</button></div><a class="link" href="${EXE}">Download the .exe anyway</a></div>`;
 // The app's languages are said here, in each page's own language, because AI answers could not tell (one answering in
 // Turkish: "I could not confirm the app itself is in Turkish").
-const req = 'Windows 10/11 · Android or iPhone, by USB cable or hotspot · uses mobile data · admin · app in English, Português, Español, Русский, Türkçe';
+const req = 'Windows 10/11 · Android or iPhone, by USB cable or hotspot · uses mobile data · admin · app in English, Português, Español, Русский, Türkçe, Deutsch, Polski';
 // The copy button and the screenshot viewer: the same code as the home page (between its /* shared */ marks).
 const shared = home.match(/\/\* shared \*\/([\s\S]*?)\/\* \/shared \*\//)[1];
 // The footer is the home page's, with its links pointing one folder up.
@@ -408,7 +439,7 @@ const footerOf = (h) => h.match(/<footer>[\s\S]*?<\/footer>/)[0].replace(/(href|
 let footer = footerOf(home);   // taken again once the guides are in their groups (below)
 // The trust line, the same as under the home page's buttons. Facts as in the README (the license isn't open source, so "Public source").
 const checks = `<ul class="checks" aria-label="At a glance"><li>Free</li><li>Public source</li><li>No account</li><li>Doesn't touch cs2.exe</li><li><a href="${VT}">VirusTotal report</a></li></ul>`;
-const safe = (here) => `Windows warns once: the .exe isn't code-signed yet. Updates are checked with a signature. ${here ? '<a href="#check-your-download">Check your download</a>' : '<a href="../is-it-safe/">How to check it</a>'}`;
+const safe = (here) => `Windows may warn first: the .exe isn't code-signed yet. Updates are checked with a signature. ${here ? '<a href="#check-your-download">Check your download</a>' : '<a href="../is-it-safe/">How to check it</a>'}`;
 
 // On a phone the tables turn into one block per row, so each body cell gets its column's name (from the table head) as data-label.
 const labelTables = (html) => html.replace(/<table>([\s\S]*?)<\/table>/g, (table, inner) => {
@@ -439,6 +470,9 @@ const SHOT_ALT = {
   regions: 'The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones turned off blocked for cs2.exe',
   configs: 'The Configs page: copy, sync mode, Backups, snapshots and compare',
   profiles: 'The Profiles page in three steps: the look every picked account gets, the accounts, then review and apply',
+  crosshairs: 'The Crosshairs page: saved crosshairs by name, each drawn with its length, gap, thickness and colour, and its CS2 code',
+  'network-test': 'The Network test page: Playable with issues, what to do first with a button for each, phone against home under load, and Steam',
+  idle: 'The Idle page: games running now with their time and Stop, a new game waiting for your OK, and the library to pick from',
 };
 // Its captions, the two main pages first; the same words go into its ImageGallery (structured data).
 const GALLERY = [
@@ -448,6 +482,9 @@ const GALLERY = [
   ['accounts', 'Pickroute, Accounts: the Steam account switcher, with ban marks per server.'],
   ['configs', 'Pickroute, Configs: copy CS2 settings between accounts, with backups.'],
   ['profiles', 'Pickroute, Profiles: name and avatar on many Steam accounts at once.'],
+  ['crosshairs', 'Pickroute, Crosshairs: CS2 crosshair codes kept by name, one on every account.'],
+  ['network-test', 'Pickroute, Network test: can you play now, and what to fix first.'],
+  ['idle', 'Pickroute, Idle: Steam counts hours in the games you pick, no password asked.'],
 ];
 const capFor = (s) => GALLERY.find(([n]) => n === s)[1];
 const shotFig = (s, cap = esc(capFor(s))) => `<figure class="shotfig"><a class="zoom" href="../img/${shotFile(s)}.png"><picture><source type="image/webp" srcset="../img/${shotFile(s)}.webp"><img src="../img/${shotFile(s)}.png" alt="${esc(shotAlt(s, SHOT_ALT[s]))}" width="1240" height="800" loading="lazy" decoding="async"></picture></a><figcaption>${cap}</figcaption></figure>`;
@@ -471,10 +508,10 @@ ${CODE_ROWS.map(([what, where]) => `<tr><td>${what}</td><td>${where.map((w) => i
 
 // The other server pickers, read in their code at the commit of the version you download, through
 // GitHub's API, without running any of them (the versions, dates, sizes and stars read again with gh api). Every cell that says something about another picker links to its lines (a
-// permanent link: the commit, not main). Pickroute's column is the 1.0.1 release (290f0ae), the version that was compared.
+// permanent link: the commit, not main). Pickroute's column is the 1.1.1 release (894e0fb), read again on 5 Dec 2026.
 // Read them again before changing a cell; nothing here was measured yet (benchmarks/windows-region-blocking).
 const AT = {
-  us: 'https://github.com/Sepd0x/pickroute/blob/290f0ae950d6f98b3ac9aaad66c378130c637d7c/',
+  us: 'https://github.com/Sepd0x/pickroute/blob/894e0fbd0e32ab325ed1e989d9118f9cc1e96bde/',
   spx: 'https://github.com/FN-FAL113/server-picker-x/blob/29709bfb4defd8b399762ef40ded939bf41884b6/',
   srt: 'https://github.com/eyyMinda/SteamRouteTool/blob/5f918d71dab99e39f507c349541fee830d5991b3/',
   crp: 'https://github.com/oqyh/cs2-Region-Picker/blob/b4d5230bca376a514b43a8abea5beefe613dff61/',
@@ -486,7 +523,7 @@ const SPX_FW = 'ServerPickerX/Services/SystemFirewalls/WindowsFirewallService.cs
 // [topic, Pickroute, Server Picker X, Steam Route Tool, CS2 Region Picker]
 const VS_ROWS = [
   ['Who the rule blocks',
-    `${lnk(at('us', 'src/Core/Network/Regions.cs', 292, 299), 'The game\'s exe only')}: one rule per game for <code>cs2.exe</code>, <code>dota2.exe</code> or <code>deadlock.exe</code>. No exe found, no rule`,
+    `${lnk(at('us', 'src/Core/Network/Regions.cs', 343, 352), 'The game\'s exe only')}: one rule per game for <code>cs2.exe</code>, <code>dota2.exe</code> or <code>deadlock.exe</code>. No exe found, no rule`,
     `${lnk(at('spx', SPX_FW, 44, 54), 'Every program')}: the rule names no program`,
     `${lnk(at('srt', SRT_FW, 213, 231), 'Every program')}: the rule names no program`,
     `${lnk(at('crp', 'Firewall.cs', 60, 74), 'Every program')}, outbound and inbound: no <code>-Program</code>`],
@@ -501,22 +538,22 @@ const VS_ROWS = [
     `${lnk(at('srt', SRT_FW, 128, 145), 'Three per region')}: UDP and TCP on the relays' ports, and ICMP`,
     `${lnk(at('crp', 'Firewall.cs', 60, 74), 'Four per region')}: UDP and TCP, out and in`],
   ['Stays when the app is closed',
-    `${lnk(at('us', 'src/Core/Network/Firewall.cs', 505, 511), 'Yes')}: closing the app and turning off protection keep it`,
+    `${lnk(at('us', 'src/Core/Network/Firewall.cs', 515, 519), 'Yes')}: closing the app and turning off protection keep it`,
     'Yes: we found no code that removes the rules on close',
     `Yes by default; ${lnk(at('srt', 'SteamRouteTool/App.xaml.cs', 68), 'Unblock on exit')} is an option, off by default`,
     'Yes: we found no code that removes the rules on close'],
   ['Checks the rule while open',
-    `${lnk(at('us', 'src/Views/MainWindow.Regions.cs', 460, 489), 'Every 30 seconds')}, and puts it back. In 1.0.1 the check ${lnk(at('us', 'src/Core/Network/Firewall.cs', 340, 345), 'lets extra IPs pass')}`,
+    `${lnk(at('us', 'src/Views/MainWindow.Regions.cs', 648, 680), 'Every 30 seconds')}, and puts it back. The check ${lnk(at('us', 'src/Core/Network/Firewall.cs', 354, 366), 'also fails')} when the rule blocks a region you left on`,
     'We found no check that runs while it is open',
     `No check while open; ${lnk(at('srt', 'SteamRouteTool/ViewModels/RoutesViewModel.cs', 357, 391), 'when it opens')} it reads the firewall and follows what is there`,
     `${lnk(at('crp', 'Firewall.cs', 84, 91), 'Looks for the rules by name')}, not their addresses. When it runs: not checked`],
   ['How you undo it',
-    `Allow all (block off) or <code>Pickroute.exe <span class="nb">--restore</span></code>: ${lnk(at('us', 'src/Core/Network/Guard.cs', 995, 1039), 'only the app\'s own rules')}`,
+    `Allow all or <code>Pickroute.exe <span class="nb">--restore</span></code>: ${lnk(at('us', 'src/Core/Network/Guard.cs', 1024, 1068), 'only the app\'s own rules')}`,
     `${lnk(at('spx', SPX_FW, 64, 82), 'Unblock removes only its rules')}. A separate ${lnk(at('spx', SPX_FW, 84, 122), 'Reset Firewall')} button (Settings, after a question) runs <code>netsh advfirewall reset</code>, which puts Windows Firewall back to its defaults and removes every rule on the PC`,
     `${lnk(at('srt', SRT_FW, 72, 77), 'Unblock all')} removes only the rules whose names start with <code>SteamRouteTool-</code>`,
     `${lnk(at('crp', 'Firewall.cs', 47), 'Turning it off')} removes every <code>CS2RegionPicker_*</code> rule`],
   ['Valve\'s relay list',
-    `Read at start, on Refresh, and ${lnk(at('us', 'src/Views/MainWindow.Regions.cs', 462, 470), 'every hour')} while regions are off; the rule is rebuilt`,
+    `Read at start, on Refresh, and ${lnk(at('us', 'src/Views/MainWindow.Regions.cs', 687, 688), 'every hour')} while regions are off; the rule is rebuilt`,
     `${lnk(at('spx', 'ServerPickerX/Services/Servers/ServerDefinition.cs', 15), 'Read at start')} and when you switch games; ${lnk(at('spx', 'ServerPickerX/Views/MainWindow.axaml.cs', 264, 276), 'a new revision')} unblocks all and puts your preset back`,
     `${lnk(at('srt', 'SteamRouteTool/Services/SdrConfigClient.cs', 18), 'Read from Valve')}; ${lnk(at('srt', 'SteamRouteTool/ViewModels/RoutesViewModel.cs', 370, 376), 'new regions')} stay allowed, or blocked with Block new routes`,
     `${lnk(at('crp', 'MainWindow.xaml.cs', 102), 'Read from Valve')}, CS2 only. How often: not checked`],
@@ -551,7 +588,7 @@ const VS_ROWS = [
     `${lnk('https://github.com/eyyMinda/SteamRouteTool/releases/tag/v2.2.1', '4 Nov 2026')} (2.2.1)`,
     `${lnk('https://github.com/oqyh/cs2-Region-Picker/releases/tag/1.0.2', '9 Aug 2026')} (1.0.2)`],
 ];
-const vsTable = `<div class="tbl vs"><table><thead><tr><td></td><th scope="col" class="us">Pickroute 1.0.1</th><th scope="col">Server Picker X 1.2.0</th><th scope="col">Steam Route Tool 2.2.1</th><th scope="col">CS2 Region Picker 1.0.2</th></tr></thead><tbody>
+const vsTable = `<div class="tbl vs"><table><thead><tr><td></td><th scope="col" class="us">Pickroute 1.1.1</th><th scope="col">Server Picker X 1.2.0</th><th scope="col">Steam Route Tool 2.2.1</th><th scope="col">CS2 Region Picker 1.0.2</th></tr></thead><tbody>
 ${VS_ROWS.map(([topic, us, ...them]) => `<tr><th scope="row">${topic}</th><td class="us">${us}</td>${them.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('\n')}
 </tbody></table></div>`;
 // The drawing: the same three games and the same relays, above a rule with
@@ -566,13 +603,13 @@ const flow = `<figure class="flow">
 <div class="fl-panel"><p class="fl-h"><b>For the game's exe only</b><span>Pickroute</span></p><div class="fl-grid one"><span class="fl-fw us">Rule for <code>cs2.exe</code> only</span>${flowRow(1, 'CS2', 'Blocked')}${flowRow(2, 'Dota 2', 'Reached')}${flowRow(3, 'Deadlock', 'Reached')}${flowDst}</div></div>
 <figcaption>The same three games and the same relays, in a region you turned off. Above, a rule that names no program: Windows blocks those relay IPs for every program on the PC. Below, a rule that names <code>cs2.exe</code>: only CS2 loses them.</figcaption>
 </figure>`;
-// The Regions page after Test the connection: the app's demo mode at 2x, like the site's captures (1.1.0:
-// SRT_DEMO_REGIONS=test CS2IPChanger.exe --demo --shot <png> regions --size 1240x800 --scale 2, then lossless WebP). A file of its own
+// The Regions page after Test each region: the app's demo mode at 2x, like the site's captures (1.1.0:
+// SRT_DEMO_REGIONS=test Pickroute.exe --demo --shot <png> regions --size 1240x800 --scale 2, then lossless WebP). A file of its own
 // in site/img, so tools/shots.mjs and the six captures are not touched. The limits on the packet loss page are Quality.Rate's
 // (src/Core/Network/LinkQuality.cs) and the counts RegionTest's (src/Core/Network/RegionQuality.cs); tools/site-perda.test.mjs
 // reads both and fails when the page says other numbers.
 const TEST_SHOT = 'pickroute-cs2-region-connection-test';
-const testFig = `<figure class="shotfig"><a class="zoom" href="../img/${TEST_SHOT}.webp"><img src="../img/${TEST_SHOT}.webp" alt="Pickroute, the CS2 server picker. The Regions page after Test the connection: each region in Europe with good, fair or weak, its jitter and its loss, example values" width="1240" height="800" loading="lazy" decoding="async"></a><figcaption>The Regions page after Test the connection, in the app's demo mode (example values). London lost 1 echo of 20 and is fair; Madrid lost 4 and is weak.</figcaption></figure>`;
+const testFig = `<figure class="shotfig"><a class="zoom" href="../img/${TEST_SHOT}.webp"><img src="../img/${TEST_SHOT}.webp" alt="Pickroute, the CS2 server picker. The Regions page after Test each region: each region in Europe with good, fair or weak, its jitter and its loss, example values" width="1240" height="800" loading="lazy" decoding="async"></a><figcaption>The Regions page after Test each region, in the app's demo mode (example values). London lost 1 echo of 20 and is fair; Madrid lost 4 and is weak.</figcaption></figure>`;
 
 // Each page answers one search and has one job. Facts come from the README and CHANGELOG; keep them in step when the app changes.
 // A question lives on one page only; the home FAQ links here.
@@ -585,18 +622,18 @@ export const pages = [
     blurb: 'How to change your region in CS2.',
     eyebrow: 'CS2 server picker',
     h1: 'CS2 server picker: how to change your region in CS2, free',
-    lead: 'CS2 has no region setting: matchmaking picks the region for you, by ping. The Regions page of Pickroute lists Valve\'s matchmaking regions with the ping of each one, and blocks the ones you turn off. Premier, Competitive, Casual, Deathmatch and Wingman then only find matches in the regions you left on.',
+    lead: 'CS2 has no region setting: matchmaking picks the region for you, by ping. The Regions page of Pickroute lists Valve\'s matchmaking regions with the ping of each one, and blocks the ones you turn off. Premier, Competitive, Casual, Deathmatch and Wingman then find matches in the regions you left on. A region you left on can still pass you to a nearby blocked one through its relay: set Max Acceptable Matchmaking Ping to the number the Regions page gives, and that stops too.',
     crop: ['regions', 566, 160, 672, 594, 'The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones over the limit blocked for cs2.exe'],
     related: ['cs2-server-picker-comparison', 'copy-cs2-config', 'steam-account-switcher'],
     sections: [
       ['How CS2 picks your region', `<p>When you queue, the game measures your ping to Valve's relays (Steam Datagram Relay) in each region and looks for a match where the ping is good. Max Acceptable Matchmaking Ping, in Settings &gt; Game, only sets the highest ping you accept; it doesn't choose a region.</p><p>So the only way to choose is to make the regions you don't want unreachable. If <code>cs2.exe</code> can't reach a region's relays, CS2 treats that region as unavailable and looks elsewhere. That's what a CS2 region picker or server picker does (people also call it a region changer, region selector, region blocker or region lock: it is the same tool), and it's what the Regions page does, with one Windows Firewall rule.</p>`],
-      ['What the Regions page does', `<ul><li><b>The real list from Valve.</b> The regions come from Valve's own relay list (<code>GetSDRConfig</code>, app 730), grouped by city and continent. A city with more than one relay site, like Stockholm, is one row, and turning it off blocks all of them. The last list is saved, so the page works offline.</li><li><b>Ping for each region</b>, measured the way the game will feel it: through the phone while protection is on, through your home connection when it's off or in No phone mode. <a href="../cs2-ping-test/">How to test your ping and read the numbers</a>.</li><li><b>Shortcuts:</b> Only this region, Closest 3, your continent only (Europe only, North America only and so on), Ping under X ms, and Allow all (block off).</li><li><b>One firewall rule, for <code>cs2.exe</code> only.</b> Turned-off regions are blocked on Valve's relay IPs only. Steam, your friends list and community servers are not touched.</li><li><b>Kept up to date.</b> While regions are off, Valve's list is read again every hour, and when it changes the rule is rebuilt, so new relays in a region you turned off are blocked too. After a shortcut, a region Valve adds later stays off as well.</li><li><b>Checked every 30 seconds.</b> If something else removes or changes the rule, the app puts it back, with or without protection.</li></ul>`],
+      ['What the Regions page does', `<ul><li><b>The real list from Valve.</b> The regions come from Valve's own relay list (<code>GetSDRConfig</code>, app 730), grouped by city and continent. A city with more than one relay site, like Stockholm, is one row, and turning it off blocks all of them. The last list is saved, so the page works offline.</li><li><b>Ping for each region</b>, measured the way the game will feel it: through the phone while protection is on, through your home connection when it's off or in No phone mode. <a href="../cs2-ping-test/">How to test your ping and read the numbers</a>.</li><li><b>Shortcuts:</b> Only this region, Closest 3, your continent only (Europe only, North America only and so on), Ping under X ms, and Allow all.</li><li><b>One firewall rule, for <code>cs2.exe</code> only.</b> Turned-off regions are blocked on Valve's relay IPs only. Steam, your friends list and community servers are not touched.</li><li><b>Kept up to date.</b> While regions are off, Valve's list is read again every hour, and when it changes the rule is rebuilt, so new relays in a region you turned off are blocked too. After a shortcut, a region Valve adds later stays off as well.</li><li><b>Checked every 30 seconds.</b> If something else removes or changes the rule, the app puts it back, with or without protection.</li></ul>`],
       ['Check it in the code', `<p>Pickroute writes one outbound Windows Firewall rule per game, for that game's exe only, so Steam and everything else are not touched. The rule stays when Pickroute is closed, is read back every 30 seconds while it is open, and comes out with Allow all or <code>Pickroute.exe --restore</code>, without resetting Windows Firewall or touching other rules.</p><p>The source is public, so you don't have to take this page's word for it. Each promise, and the file and function that keep it, on <code>main</code>:</p>${codeTable}<p>The tests for the region rule are in <a href="${REPO}/blob/main/tests/RegionTests.cs"><code>tests/RegionTests.cs</code></a>, and the CI runs them on every change.</p>`],
       // Search Console: "cs2 server picker", "server picker x", "cs2 mm server picker". The table
       // moved to its own page, read in each picker's code; here a summary keeps the anchor llms.txt and old links point to.
       ['CS2 server pickers compared', `<p>Every CS2 server picker works the same way underneath: Windows Firewall rules that stop the game from reaching Valve's relays (Steam Datagram Relay) in the regions you don't want. None of them changes the game. Where they differ most is the program the rule is for: Server Picker X, Steam Route Tool and CS2 Region Picker block the relays for every program on the PC, Dota 2 and Deadlock included, and Pickroute for the game's exe only. Checked on 28 Nov 2026 in each one's code: <a href="../cs2-server-picker-comparison/">CS2 server pickers compared</a>, with the lines of code, a drawing of the two ways to block, and where the others are the better pick (Linux, open source, a smaller download).</p>`],
       ['Do it by hand, without the app', `<p>You can build the same block yourself with Windows Firewall:</p><ol><li>Open Valve's relay list for CS2: <code>https://api.steampowered.com/ISteamApps/GetSDRConfig/v1/?appid=730</code>. Each site (a "pop", like <code>fra</code> for Frankfurt) lists the IPs of its relays.</li><li>Open Windows Defender Firewall with Advanced Security and add an Outbound rule: Program, the path to <code>cs2.exe</code> (in <code>steamapps\\common\\Counter-Strike Global Offensive\\game\\bin\\win64</code>), Block the connection.</li><li>In the rule's Scope, add the relay IPs of every region you don't want as remote IP addresses.</li></ol><p>It works, but it's dozens of IPs, some cities have more than one pop (Stockholm has two; Frankfurt, Vienna and London also have a partner's relays), and Valve changes the list from time to time, so a rule made by hand goes out of date. You also don't see the ping of each region. The app reads the list, groups the pops by city, shows the ping and rebuilds the rule when Valve changes it.</p>`],
-      ['Things to know', `<ul><li>Changes apply at once, and CS2 measures the regions again on its next start. Don't change them during a match.</li><li>Blocking too much means long queues or no match at all, and Premier can take longer. Leave a few regions on; the app won't let you turn them all off.</li><li>CS2's Max Acceptable Matchmaking Ping still counts, from both sides. Under the ping of your slowest region left on, CS2 never uses that region. Over the ping CS2 gets to a region you turned off (it rates them through the regions you left on), CS2 can still put you there. The page gives you the range to set.</li><li>Windows Firewall has to be on. If it's off, the page says the rule is in place but not enforced until the Firewall is back on.</li><li>It works with or without the phone. Regions don't depend on protection: they stay off until you click Allow all (block off).</li><li>Still landing in a region you turned off? <a href="../cs2-server-picker-not-working/">What to check when a server picker doesn't work</a>. The same page works for <a href="../dota-2-deadlock-region-picker/">Dota 2 and Deadlock</a>.</li></ul>`],
+      ['Things to know', `<ul><li>Changes apply at once, and CS2 measures the regions again on its next start. Don't change them during a match.</li><li>Blocking too much means long queues or no match at all, and Premier can take longer. Leave a few regions on; the app won't let you turn them all off.</li><li>CS2's Max Acceptable Matchmaking Ping still counts, from both sides. Under the ping of your slowest region left on, CS2 never uses that region. Over the ping CS2 gets to a region you turned off (it rates them through the regions you left on), CS2 can still put you there. The page gives you the range to set.</li><li>Windows Firewall has to be on. If it's off, the page says the rule is in place but not enforced until the Firewall is back on.</li><li>It works with or without the phone. Regions don't depend on protection: they stay off until you click Allow all.</li><li>Still landing in a region you turned off? <a href="../cs2-server-picker-not-working/">What to check when a server picker doesn't work</a>. The same page works for <a href="../dota-2-deadlock-region-picker/">Dota 2 and Deadlock</a>.</li></ul>`],
     ],
     // A how-to, as steps on the page and as HowTo in the JSON-LD. It goes after the first section.
     // id: the anchor stays the one the page always had, so old links to it still land. A step's third item is its text on
@@ -608,13 +645,13 @@ export const pages = [
       ['Turn off the regions you don\'t want', 'Untick them one by one, or use a shortcut: Only this region, Closest 3, your continent only (like Europe only) or Ping under X ms. Keep at least one region on.'],
       ['Check the block', 'Under the list the page says how many regions CS2 can play in, and "Block is on. Only CS2 is affected."'],
       ['Start CS2 and queue', 'CS2 measures the regions when it starts, so start it after the change. In Settings > Game, set Max Acceptable Matchmaking Ping in the range the page gives: not under your slowest region left on, and under the regions you turned off.'],
-      ['Undo it', 'Click Allow all (block off) on Regions. Pickroute.exe --restore also removes the rule.'],
+      ['Undo it', 'Click Allow all on Regions. Pickroute.exe --restore also removes the rule.'],
     ] },
     faq: [
-      ['How do I change my region in CS2?', 'CS2 has no region setting. Matchmaking puts you where your ping to Valve\'s relays is good, and Max Acceptable Matchmaking Ping only caps the ping. To choose, block the regions you don\'t want: open Regions in Pickroute, turn off what you don\'t want, and matchmaking can only find you a match where you left regions on.'],
-      ['How do I force CS2 to only put me in EU servers?', 'Open the Regions page and click your continent\'s shortcut (Europe only in Europe), or Only this region on one region. Every other region is blocked for cs2.exe, so matchmaking can only find you a match where you left regions on. Max Acceptable Matchmaking Ping in CS2\'s settings only limits the ping; it doesn\'t pick a region.'],
-      ['Is there a region lock in CS2?', 'Not one you can set in the game. To lock yourself to one region, click Only this region on it: every other region stays blocked for cs2.exe until you click Allow all (block off).'],
-      ['Does it work for Premier?', 'Yes. Premier, Competitive, Casual, Deathmatch and Wingman all pick a server by ping to Valve\'s relays, so they all follow the regions you left on. With few regions on, Premier can take longer to find a match.'],
+      ['How do I change my region in CS2?', 'CS2 has no region setting. Matchmaking puts you where your ping to Valve\'s relays is good, and Max Acceptable Matchmaking Ping only caps the ping. To choose, block the regions you don\'t want: open Regions in Pickroute, turn off what you don\'t want, and matchmaking finds you a match where you left regions on. A region you left on can still pass you to a nearby blocked one through its relay: set Max Acceptable Matchmaking Ping to the number the Regions page gives, and that stops too.'],
+      ['How do I force CS2 to only put me in EU servers?', 'Open the Regions page and click your continent\'s shortcut (Europe only in Europe), or Only this region on one region. Every other region is blocked for cs2.exe, so matchmaking finds you a match where you left regions on. Max Acceptable Matchmaking Ping in CS2\'s settings doesn\'t pick a region, but set it to the number the Regions page gives, or a region you left on can still pass you to a nearby blocked one.'],
+      ['Is there a region lock in CS2?', 'Not one you can set in the game. To lock yourself to one region, click Only this region on it: every other region stays blocked for cs2.exe until you click Allow all.'],
+      ['Does it work for Premier?', 'Yes. Premier, Competitive, Casual, Deathmatch and Wingman all pick a server by ping to Valve\'s relays, so they all follow the regions you left on (with Max Acceptable Matchmaking Ping set as the Regions page says). With few regions on, Premier can take longer to find a match.'],
       ['Can I choose which players I meet?', 'No. It picks the regions your matches are played in, not the players. Players from anywhere can queue into a region they can reach.'],
       ['Do I need the phone for Regions?', 'No. Regions works with or without the phone and doesn\'t depend on protection. The ping is measured through the phone while protection is on, and through your home connection when it\'s off.'],
       // the words people search with (Search Console: "is cs2 server picker safe", "is cs2 server picker bannable")
@@ -622,15 +659,15 @@ export const pages = [
       ['Is a CS2 server picker safe? Can it get you VAC banned?', 'A server picker doesn\'t touch the game, its files or its memory. The Regions page adds one outbound Windows Firewall rule that stops cs2.exe from reaching Valve\'s relays in the regions you turned off, so to the game it looks like a bad connection to those relays. Players have used firewall server pickers since CS:GO. We can\'t speak for Valve and can\'t promise anything about how they treat it.'],
       ['Does a server picker lower my ping?', 'It doesn\'t make any server faster. It keeps matchmaking away from regions that are far from you, so you stop landing on high-ping servers. The Regions page shows the ping of each region, so you know what you are choosing.'],
       ['Does it change community servers or my friends list?', 'No. The rule only covers cs2.exe and only Valve\'s relay IPs. Community servers, Steam and friends work as before.'],
-      ['How do I undo it?', 'Click Allow all (block off) on the Regions page. Running the app with --restore, or tools/restore.cmd, also removes every rule the app made. Turn off protection and No phone mode leave the region rule on.'],
+      ['How do I undo it?', 'Click Allow all on the Regions page. Running the app with --restore, or tools/restore.cmd, also removes every rule the app made. Turn off protection and No phone mode leave the region rule on.'],
     ],
   },
   {
     // A guide comparing with the others, with drawings: the
     // server pickers read in their code (VS_ROWS above). No scores and no measured numbers until the benchmark has been run.
     slug: 'cs2-server-picker-comparison',
-    title: 'Server Picker X vs Steam Route Tool vs Pickroute (CS2)',
-    desc: 'Four CS2 server pickers read in their code: which programs each firewall rule blocks, how to undo it, updates, size, licence, and where the others win.',
+    title: 'Best CS2 server picker? Server Picker X vs Steam Route Tool',
+    desc: 'Best CS2 server picker or a Steam Route Tool alternative? Four pickers read in their code: what each rule blocks, how to undo it, updates, size, licence.',
     nav: 'Server pickers compared',
     blurb: 'How each one blocks, read in its code.',
     eyebrow: 'CS2 server picker comparison',
@@ -642,15 +679,15 @@ export const pages = [
     wide: true,
     mentions: [['Server Picker X', 'https://github.com/FN-FAL113/server-picker-x'], ['Steam Route Tool', 'https://github.com/eyyMinda/SteamRouteTool'], ['CS2 Region Picker', 'https://github.com/oqyh/cs2-Region-Picker']],
     sections: [
-      ['Who wrote this, and what was checked', `<p>This page is written by Sepd0x, who makes Pickroute, so it is one side's page. To make it something you can check, every cell that says something about another picker links to the lines of its code, at the commit of the version you download today. Where we did not check something, the cell says so. There are no scores and no measured numbers here: the measurements on a PC with CS2 are not done yet.</p><p>Read on 28 Nov 2026 through GitHub, without running any of them:</p><div class="tbl"><table><thead><tr><td></td><th scope="col">Version read</th><th scope="col">Released</th><th scope="col">Commit</th><th scope="col">Stars on 28 Nov 2026</th></tr></thead><tbody>
-<tr><th scope="row"><a href="${REPO}">Pickroute</a>, by Sepd0x</th><td>1.0.1</td><td>27 Nov 2026</td><td><a href="https://github.com/Sepd0x/pickroute/tree/290f0ae950d6f98b3ac9aaad66c378130c637d7c"><code>290f0ae</code></a></td><td>15</td></tr>
-<tr><th scope="row"><a href="https://github.com/FN-FAL113/server-picker-x">Server Picker X</a>, by FN-FAL113</th><td>1.2.0</td><td>25 Aug 2026</td><td><a href="https://github.com/FN-FAL113/server-picker-x/tree/29709bfb4defd8b399762ef40ded939bf41884b6"><code>29709bf</code></a></td><td>209</td></tr>
-<tr><th scope="row"><a href="https://github.com/eyyMinda/SteamRouteTool">Steam Route Tool</a>, by eyyMinda</th><td>2.2.1</td><td>4 Nov 2026</td><td><a href="https://github.com/eyyMinda/SteamRouteTool/tree/5f918d71dab99e39f507c349541fee830d5991b3"><code>5f918d7</code></a></td><td>6</td></tr>
+      ['Who wrote this, and what was checked', `<p>This page is written by Sepd0x, who makes Pickroute, so it is one side's page. To make it something you can check, every cell that says something about another picker links to the lines of its code, at the commit of the version you download today. Where we did not check something, the cell says so. There are no scores and no measured numbers here: the measurements on a PC with CS2 are not done yet.</p><p>Read on 28 Nov 2026 through GitHub, without running any of them, and Pickroute again on 5 Dec 2026 at 1.1.1:</p><div class="tbl"><table><thead><tr><td></td><th scope="col">Version read</th><th scope="col">Released</th><th scope="col">Commit</th><th scope="col">Stars on 5 Dec 2026</th></tr></thead><tbody>
+<tr><th scope="row"><a href="${REPO}">Pickroute</a>, by Sepd0x</th><td>1.1.1</td><td>29 Nov 2026</td><td><a href="https://github.com/Sepd0x/pickroute/tree/894e0fbd0e32ab325ed1e989d9118f9cc1e96bde"><code>894e0fb</code></a></td><td>22</td></tr>
+<tr><th scope="row"><a href="https://github.com/FN-FAL113/server-picker-x">Server Picker X</a>, by FN-FAL113</th><td>1.2.0</td><td>25 Aug 2026</td><td><a href="https://github.com/FN-FAL113/server-picker-x/tree/29709bfb4defd8b399762ef40ded939bf41884b6"><code>29709bf</code></a></td><td>207</td></tr>
+<tr><th scope="row"><a href="https://github.com/eyyMinda/SteamRouteTool">Steam Route Tool</a>, by eyyMinda</th><td>2.2.1</td><td>4 Nov 2026</td><td><a href="https://github.com/eyyMinda/SteamRouteTool/tree/5f918d71dab99e39f507c349541fee830d5991b3"><code>5f918d7</code></a></td><td>9</td></tr>
 <tr><th scope="row"><a href="https://github.com/oqyh/cs2-Region-Picker">CS2 Region Picker</a>, by oqyh</th><td>1.0.2</td><td>9 Aug 2026</td><td><a href="https://github.com/oqyh/cs2-Region-Picker/tree/b4d5230bca376a514b43a8abea5beefe613dff61"><code>b4d5230</code></a></td><td>5</td></tr>
 </tbody></table></div><p>Two more are often named, and their code was not read for this page: <a href="https://github.com/FN-FAL113/cs2-server-picker">CS2 Server Picker</a> by FN-FAL113 (2.5.1, 14 Mar 2026; its author marks it as legacy and points to Server Picker X) and <a href="https://github.com/Jyben/cs2-mm-server-picker">CS2 MM Server Picker</a> by Jyben (1.2.3, 3 Oct 2024).</p>`],
       ['How each one blocks', `<p>A server picker makes the regions you don't want unreachable: a Windows Firewall rule blocks the IPs of Valve's relays there (Steam Datagram Relay). What differs is the program the rule is for. Dota 2 and Deadlock use the same relays as CS2: on 28 Nov 2026 all 175 relay IPs in Dota 2's list and all 151 in Deadlock's were also in CS2's list (Valve's <code>GetSDRConfig</code>).</p>${flow}<p>Server Picker X, Steam Route Tool and CS2 Region Picker write rules that name no program, so Windows applies them to every program on the PC (CS2 Region Picker blocks the same IPs inbound too). Pickroute writes one rule per game that names the game's exe, so a CS2 rule changes nothing for Dota 2, Deadlock, Steam or your browser. None of the four changes the game itself.</p>`],
-      ['Side by side', `<p>Each link goes to the lines of that picker's code at the version above. "Not checked" means we did not find it in the code, not that it is missing.</p>${vsTable}<p>Pickroute's own weak spot is in the table too: in 1.0.1 the 30-second check lets extra IPs in the rule pass. The code on <code>main</code> checks the rule exactly, and that comes with the next release.</p>`],
-      ['Where the others are the better pick', `<ul><li><b>Linux.</b> Server Picker X has a Linux build. Pickroute, Steam Route Tool and CS2 Region Picker are for Windows only.</li><li><b>Open source.</b> Server Picker X, Steam Route Tool and CS2 Region Picker are GPL-3.0: you can change the code and share your build. Pickroute's source is public to read, but its licence is All rights reserved.</li><li><b>A smaller download.</b> Steam Route Tool's small exe is ${mb(877244)} (it needs the .NET 10 Desktop Runtime) and CS2 Region Picker is ${mb(1057431)} (it needs .NET 8). Pickroute.exe is ${mb(rel.size)} because .NET is inside, so it needs nothing else.</li><li><b>More years and more stars.</b> Server Picker X has 209 stars on GitHub and Pickroute 15. The same author's older CS2 Server Picker, from June 2023, has 629, and CS2 MM Server Picker has been around since June 2019, from the CS:GO days, with 241.</li><li><b>Only CS2 on your PC?</b> If no other program you use talks to Valve's relays, a rule for every program blocks the same thing for CS2 as a rule for <code>cs2.exe</code>.</li></ul>`],
+      ['Side by side', `<p>Each link goes to the lines of that picker's code at the version above. "Not checked" means we did not find it in the code, not that it is missing.</p>${vsTable}<p>Pickroute's own weak spots are in the table too: no Linux build, no Authenticode signature yet, and a bigger download because .NET is inside.</p>`],
+      ['Where the others are the better pick', `<ul><li><b>Linux.</b> Server Picker X has a Linux build. Pickroute, Steam Route Tool and CS2 Region Picker are for Windows only.</li><li><b>Open source.</b> Server Picker X, Steam Route Tool and CS2 Region Picker are GPL-3.0: you can change the code and share your build. Pickroute's source is public to read, but its licence is All rights reserved.</li><li><b>A smaller download.</b> Steam Route Tool's small exe is ${mb(877244)} (it needs the .NET 10 Desktop Runtime) and CS2 Region Picker is ${mb(1057431)} (it needs .NET 8). Pickroute.exe is ${mb(rel.size)} because .NET is inside, so it needs nothing else.</li><li><b>More years and more stars.</b> Server Picker X has 207 stars on GitHub and Pickroute 22. The same author's older CS2 Server Picker, from June 2023, has 628, and CS2 MM Server Picker has been around since June 2019, from the CS:GO days, with 241.</li><li><b>Only CS2 on your PC?</b> If no other program you use talks to Valve's relays, a rule for every program blocks the same thing for CS2 as a rule for <code>cs2.exe</code>.</li></ul>`],
       ['Run the test yourself', `<p>You can see what any picker wrote without a script: open <code>wf.msc</code> &gt; Outbound Rules, open the picker's rule and look at Programs and Services. "All programs that meet the specified conditions" means every program; "This program" with a path means one exe.</p><p>The scripts for the full test are in the repository, in <a href="${REPO}/tree/main/benchmarks/windows-region-blocking"><code>benchmarks/windows-region-blocking</code></a>: <code>snapshot.ps1</code> saves every outbound block rule with its program and addresses to a CSV and changes nothing, and <code>compare.ps1</code> says, for each new rule, whether it blocks every program or only <code>cs2.exe</code>. The steps are in <code>methodology.md</code>: a snapshot before, after Pickroute, after each other picker, and back. Our measurements on a PC with CS2 are not published yet. When they are, they go on this page with the CSV, and the cells that only quote the code today will say what was measured.</p>`],
     ],
     faq: [
@@ -698,7 +735,7 @@ export const pages = [
     crop: ['accounts', 116, 40, 530, 600, 'The Accounts page: saved Steam accounts as cards, with ban status, cooldowns, In rotation and Log in'],
     related: ['cs2-ip-ban', 'copy-cs2-config', 'steam-profile-editor'],
     sections: [
-      ['What it does', `<ul><li><b>No passwords.</b> It uses the logins Steam already saved (the accounts where you ticked Remember me). Switching never asks for or stores a password.</li><li><b>Bans and cooldowns at a glance:</b> VAC, game and trade bans and the competitive cooldown of each account, with filters for No bans, Banned, Cooldown and Not in rotation.</li><li><b>Server ban marks.</b> When CS2's console shows a ban, the account in use is marked for that server and for the rest of the same community. New IP + next account skips accounts on cooldown or marked on that server, and joining there with a marked account asks first.</li><li><b>In rotation.</b> Untick In rotation on an account's card and New IP + next account never picks it. The Not in rotation tab lists those accounts.</li><li><b>New IP + next account.</b> The button names the account it will use, like New IP + atlas, and gets a new IP, logs into that account and joins the last server again. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F9</kbd> (you can change it) does it from inside the game. In Settings &gt; New IP + next account you pick which of those steps it does.</li><li><b>Checks the result.</b> CS2 only opens once Steam is really on the new account; if Steam logs in to another one, the app tells you.</li><li><b>Backups of Steam's account list.</b> Before each switch the app keeps a copy of <code>loginusers.vdf</code>, and a failed switch puts Steam's previous account back.</li></ul>`],
+      ['What it does', `<ul><li><b>No passwords.</b> It uses the logins Steam already saved (the accounts where you ticked Remember me). Switching never asks for or stores a password.</li><li><b>Bans and cooldowns at a glance:</b> VAC, game and trade bans and the competitive cooldown of each account, with filters for No bans, Banned, Cooldown and Not in rotation.</li><li><b>Server ban marks.</b> When CS2's console shows a ban, the account in use is marked for that server and for the rest of the same community. Next account skips accounts on cooldown or marked on that server, and joining there with a marked account asks first.</li><li><b>In rotation.</b> Untick In rotation on an account's card and Next account never picks it. The Not in rotation tab lists those accounts.</li><li><b>Next account.</b> The button names the account it will use, like New IP + atlas, and gets a new IP, logs into that account and joins the last server again. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F9</kbd> (you can change it) does it from inside the game. In Settings &gt; Next account you pick which of those steps it does.</li><li><b>Checks the result.</b> CS2 only opens once Steam is really on the new account; if Steam logs in to another one, the app tells you.</li><li><b>Backups of Steam's account list.</b> Before each switch the app keeps a copy of <code>loginusers.vdf</code>, and a failed switch puts Steam's previous account back.</li></ul>`],
       ['Made for community servers', `<p>A ban on a community server is usually on your Steam account, your IP, or both. The switcher pairs with the rest of the app: after a ban, a new IP from your phone's mobile data and the next account that server hasn't banned, in one step. Your crosshair, binds and video settings can follow you to every account (<a href="../copy-cs2-config/">copy your CS2 config between accounts</a>; <a href="../cs2-config-file-location/">where CS2 saves your config</a>), and so can a name and avatar (<a href="../steam-profile-editor/">Steam profile editor</a>). <a href="../cs2-ip-ban/">How to tell which ban you have</a>.</p>`],
     ],
     faq: [
@@ -741,7 +778,7 @@ export const pages = [
     related: ['cs2-iphone-hotspot', 'cs2-ip-ban', 'is-it-safe'],
     sections: [
       ['What you need', `<ul><li>Windows 10 or 11 (64-bit) and admin rights: routes and firewall rules are system settings.</li><li>Windows Firewall turned on. Third-party firewalls that turn it off (some antivirus suites) leave the app without a kill switch, and it says so.</li><li>An Android phone or iPhone with mobile data, and a USB cable or the phone's Wi-Fi hotspot (<a href="../cs2-mobile-data/">what ping and how much data to expect</a>).</li><li>USB debugging on the phone, only if you want to change IP from the PC.</li></ul>`],
-      ['Set it up', `<ol><li><b>Download <code>Pickroute.exe</code></b> from the <a href="${LATEST}">latest release</a> into a folder only admins can change, like <code>C:\\Program Files\\CS2 IP Changer</code>. It runs as admin, so it doesn't run from Downloads: started there, it offers to install itself in that folder in one click. Windows warns once: the exe isn't code-signed yet, so SmartScreen asks first. More info &gt; Run anyway, or <a href="../is-it-safe/#check-your-download">check the download</a> first. Updates are checked with a signature.</li><li><b>Plug the phone in by USB,</b> turn on USB tethering (Personal Hotspot on an iPhone) and turn off the phone's Wi-Fi, so it shares mobile data and not your home Wi-Fi. While the phone's Wi-Fi is on, the app keeps your servers and CS2 blocked.</li><li><b>Run the app.</b> Protection starts off, so nothing is blocked yet. Paste the servers you play on into Servers: <code>IP:port</code>, <code>connect IP:port</code> or <code>steam://connect</code> links (an IP without a port gets the Default port, 27015 unless you change it).</li><li><b>Something missing?</b> Phone setup under Phone lists the steps (the cable and its driver, USB debugging, tethering, the phone's Wi-Fi, where other apps go). Each one checks itself and turns green, and where the app can do it there is a button.</li><li><b>Turn on protection</b> on Connection. With CS2 and Steam running, every check should be green, including Phone IP is not your home IP. Run leak test to be sure.</li></ol><p>On the hotspot instead of a cable? Connect the PC to it and pick it under Connection &gt; How the PC connects to the phone.</p>`],
+      ['Set it up', `<ol><li><b>Download <code>Pickroute.exe</code></b> from the <a href="${NOTES}">latest release</a> into a folder only admins can change, like <code>C:\\Program Files\\Pickroute</code>. It runs as admin, so it doesn't run from Downloads: started there, it offers to install itself in that folder in one click. Windows may warn first: the exe isn't code-signed yet, so SmartScreen may ask first. More info &gt; Run anyway, or <a href="../is-it-safe/#check-your-download">check the download</a> first. Updates are checked with a signature.</li><li><b>Plug the phone in by USB,</b> turn on USB tethering (Personal Hotspot on an iPhone) and turn off the phone's Wi-Fi, so it shares mobile data and not your home Wi-Fi. While the phone's Wi-Fi is on, the app keeps your servers and CS2 blocked.</li><li><b>Run the app.</b> Protection starts off, so nothing is blocked yet. Paste the servers you play on into Servers: <code>IP:port</code>, <code>connect IP:port</code> or <code>steam://connect</code> links (an IP without a port gets the Default port, 27015 unless you change it).</li><li><b>Something missing?</b> Phone setup under Phone lists the steps (the cable and its driver, USB debugging, tethering, the phone's Wi-Fi, where other apps go). Each one checks itself and turns green, and where the app can do it there is a button.</li><li><b>Turn on protection</b> on Connection. With CS2 and Steam running, every check should be green, including Phone IP is not your home IP. Run leak test to be sure.</li></ol><p>On the hotspot instead of a cable? Connect the PC to it and pick it under Connection &gt; How the PC connects to the phone.</p>`],
       ['Change IP from the PC', `<p>On an iPhone, switch Airplane Mode on and off on the phone instead: only Android lets a PC do it (<a href="../cs2-iphone-hotspot/">CS2 with an iPhone</a>). On Android, turn on USB debugging on the phone and allow the PC when the phone asks. If ADB isn't installed, the app can download Google's platform-tools for you (about 7 MB).</p><p>Change IP then turns mobile data (or airplane mode) off and on until the carrier hands you a new IP, and keeps the old IPs in a list so you can see it changed. It also tells you if the new IP is in a new /16 range, because some admins ban whole ranges; Settings &gt; Keep changing until the IP is in a new range keeps going until it is. On the hotspot, Change IP works if the phone is also plugged in by USB with USB debugging on.</p>`],
       ['Game only, whole PC or no phone', `<ul><li><b>Game only:</b> CS2, Steam and your servers use the phone. The browser, Discord and downloads stay on your home connection and don't eat mobile data. CS2's game traffic only leaves through the phone, so a community server that isn't on your list may not connect until you add it, and matchmaking needs Steam through the phone (on by default).</li><li><b>Whole PC:</b> everything goes through the phone, DNS included, and IPv6 is blocked so nothing leaves from home.</li><li><b>No phone:</b> play on your home connection. Nothing is blocked, servers see your home IP, and the app says so. Accounts, Configs, Profiles and Regions keep working.</li></ul><p>Once a phone has been connected, the kill switch (Block if the phone drops, in Checks) keeps your servers and CS2's game traffic on it: a pulled cable cuts CS2 off instead of falling back to your home IP. Before that, CS2 isn't locked, so trying the app without a phone never leaves CS2 unable to connect at home.</p>`],
     ],
@@ -768,7 +805,7 @@ export const pages = [
     related: ['change-ip-with-phone', 'cs2-iphone-hotspot', 'hide-ip-cs2'],
     sections: [
       ['What ping to expect', `<p>Usually a higher one than at home. Mobile data adds latency and jitter, and a busy cell can drop packets, so the game can feel less smooth even when the ping looks fine. Your carrier, the signal and the time of day count for more than the phone itself.</p><ul><li><b>A good 5G or 4G signal</b> helps a lot. Put the phone near a window and keep it charging.</li><li><b>A weak signal, 3G or a crowded cell</b> means spikes, and no setting on the PC fixes that.</li></ul><p>The app measures it for you. The ping column in Servers goes through the phone, so you see what you'll get before you join (<a href="../cs2-ping-test/">test your ping to each region</a>). Connection quality in Checks pings through the phone every 30 seconds and says Good, Fair or Weak. Weak means a ping of 150 ms or more, jitter of 40 ms or more, or 2 of 8 pings lost, twice in a row.</p>`],
-      ['How much mobile data CS2 uses', `<p>Valve gives no official number. Players who measured it report roughly 150 to 450 MB for an hour of play, more than CS:GO used. Voice chat adds a little.</p><p>The game is rarely what empties a data plan. Everything else on the PC is: Windows updates, downloads, video, a Discord stream. That is what Game only mode is for: only CS2, Steam and your servers use the phone, and the browser, Discord and downloads stay on your home connection. The Phone box on the Connection page counts what went through the phone since the app opened and this month, and the app warns you at the number of GB you pick.</p>`],
+      ['How much mobile data CS2 uses', `<p>Valve gives no official number. Players who measured it report roughly 150 to 450 MB for an hour of play, more than CS:GO used. Voice chat adds a little.</p><p>The game is rarely what empties a data plan. Everything else on the PC is: Windows updates, downloads, video, a Discord stream. That is what Game only mode is for: only CS2, Steam and your servers use the phone, and the browser, Discord and downloads stay on your home connection. The Phone box on the Connection page counts what went through the phone since the app opened and in this month of your plan (it starts on the day your plan renews), and the app warns you at 80% and at 100% of the GB you set.</p>`],
       ['USB tethering or Wi-Fi hotspot', `<p>Both work, with an Android phone or an iPhone (<a href="../cs2-iphone-hotspot/">CS2 with an iPhone</a>). USB tethering is usually the steadier one: there is no Wi-Fi between the PC and the phone, the phone charges while you play, and on Android the same cable lets the app change your IP. The hotspot is fine when you have no data cable. If Windows jumps back to your home Wi-Fi, the app blocks the game instead of letting it out from home. A 4G or 5G USB dongle or router works as the connection too.</p>`],
       ['Keep it steady', `<ul><li>Use Game only, so nothing else shares the phone with the game.</li><li>Keep the phone by a window, plugged in, with nothing heavy running on it.</li><li>Check that the phone's network mode includes 5G. Forcing 5G only helps where the 5G signal is good.</li><li>If the connection stays weak, Change IP can put you on another cell. With "Keep changing until the connection is good", the app does that for you.</li><li>The kill switch covers the bad moments: if the phone drops, Windows Firewall blocks CS2 instead of letting it fall back to your home IP.</li></ul><p>Ready to try it? <a href="../change-ip-with-phone/">Set up the phone</a>.</p>`],
     ],
@@ -801,8 +838,8 @@ export const pages = [
 <tr><td>60 to 100 ms</td><td>Playable. You start to notice it in peeks and spray fights.</td></tr>
 <tr><td>Over 100 ms</td><td>Hard to play well: shots and peeks land late.</td></tr>
 </tbody></table></div><p>Ping is only one of three numbers. Jitter is how much the ping moves from one packet to the next, and packet loss is the packets that never arrive. A steady 60 ms plays better than a ping that swings between 20 and 120. On the phone, Connection quality in Checks pings every 30 seconds and shows ping, jitter and loss. It calls the connection Weak at a ping of 150 ms or more, jitter of 40 ms or more, or 2 of 8 pings lost, twice in a row.</p>`],
-      // Regions > Test the connection. The limits are Quality.Rate's, the counts RegionTest's (tools/site-perda.test.mjs)
-      ['Jitter and packet loss per region', `<p>Ping alone doesn't tell you if a region is bad today. In Pickroute, open Regions and press Test the connection: it sends 20 ICMP echoes to every region you allow, 8 regions at a time, from the connection CS2 uses, and each region shows its average, its jitter (how much the ping moves between two answers) and its loss. Good, fair and weak use the same limits as the app's phone connection check: any loss, 80 ms or more, or jitter of 20 ms or more is fair; 20% loss, 150 ms or jitter of 40 ms is weak. Some of Valve's relays don't answer pings: they show "no answer", which doesn't mean the region is bad.</p><p>What CS2 itself shows during a match, what jitter does to the game and what to do with a weak region: <a href="../cs2-packet-loss-test/">CS2 packet loss test</a>.</p>`],
+      // Regions > Test each region. The limits are Quality.Rate's, the counts RegionTest's (tools/site-perda.test.mjs)
+      ['Jitter and packet loss per region', `<p>Ping alone doesn't tell you if a region is bad today. In Pickroute, open Regions and press Test each region: it sends 20 ICMP echoes to every region you allow, 8 regions at a time, from the connection CS2 uses, and each region shows its average, its jitter (how much the ping moves between two answers) and its loss. Good, fair and weak use the same limits as the app's phone connection check: any loss, 80 ms or more, or jitter of 20 ms or more is fair; 20% loss, 150 ms or jitter of 40 ms is weak. Some of Valve's relays don't answer pings: they show "no answer", which doesn't mean the region is bad.</p><p>What CS2 itself shows during a match, what jitter does to the game and what to do with a weak region: <a href="../cs2-packet-loss-test/">CS2 packet loss test</a>.</p>`],
       ['In the game, and by hand', `<p>In a match, the Ping column of the scoreboard (the Tab key) shows your ping to that server. Matchmaking has a ceiling of its own: Max Acceptable Matchmaking Ping in Settings &gt; Game only sets the highest ping you accept, and it doesn't choose a region.</p><p>You can also ping Valve's relays yourself. Open <code>https://api.steampowered.com/ISteamApps/GetSDRConfig/v1/?appid=730</code>: each site (a "pop", like <code>fra</code> for Frankfurt) lists the IPs of its relays, and <code>ping</code> in Windows Terminal shows the time to one of them. It is a rough guide: <code>ping</code> measures ICMP through your PC's usual connection, and the game sends UDP through Valve's relay network. The app measures ICMP too, but through the connection the game uses (the phone when it is on), so its numbers are closer to what the game gets. Doing it for every region is dozens of IPs, and Valve changes the list from time to time.</p>`],
       ['Ping spikes with good internet', `<p>When the average is fine but the game stutters, the cause is usually one of these:</p><ul><li><b>Wi-Fi.</b> Radio interference and a weak signal come and go. A cable removes the biggest cause.</li><li><b>Something else using the line.</b> Downloads, game updates, a stream or video on another device in the house.</li><li><b>A region that is far away.</b> If matchmaking keeps putting you on a distant region, turn it off on the Regions page and queue again.</li><li><b>Your provider's route.</b> Some routes to a region are worse than others at some hours. A ping test at the same hour as the match shows it.</li></ul><p>To compare, test through another connection. The app measures through your phone's mobile data when protection is on, so you see both numbers (<a href="../cs2-mobile-data/">CS2 on mobile data: what ping to expect</a>).</p>`],
     ],
@@ -815,7 +852,7 @@ export const pages = [
     ],
   },
   {
-    // Regions > Test the connection: "cs2 packet loss", "cs2 jitter", "cs2 packet loss test". CS2's
+    // Regions > Test each region: "cs2 packet loss", "cs2 jitter", "cs2 packet loss test". CS2's
     // telemetry: Settings > Game > Telemetry, read in two players' guides and named after Valve's Steam Support page (it loads
     // with JavaScript, so its words were not read here): the page names no option it could not check. The app's side is
     // RegionQuality.cs and Quality.Rate; the numbers on this page are checked against them (tools/site-perda.test.mjs).
@@ -826,25 +863,25 @@ export const pages = [
     blurb: 'Loss and jitter to every region, and what to do.',
     eyebrow: 'CS2 packet loss test',
     h1: 'CS2 packet loss test: loss and jitter to every region',
-    lead: "Lag with a good ping usually comes from packet loss or jitter. CS2 can show both while you play, for the server you are on. To see them for every region before you queue, the Regions page of Pickroute has Test the connection: 20 echoes to each region you allow, and good, fair or weak for each one.",
+    lead: "Lag with a good ping usually comes from packet loss or jitter. CS2 can show both while you play, for the server you are on. To see them for every region before you queue, the Regions page of Pickroute has Test each region: 20 echoes to each region you allow, and good, fair or weak for each one.",
     crop: ['regions', 104, 40, 640, 470, 'The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping'],
     related: ['cs2-ping-test', 'cs2-region-picker', 'cs2-mobile-data'],
     article: true,
     sections: [
       ['See packet loss in CS2', `<p>CS2 can show its own network numbers while you play. Open Settings &gt; Game and scroll down to Telemetry: each option there is Never, If conditions are poor, or Always. The network ones show the ticks the game missed because packets were lost or came too late, from you to the server and back, and a graph of the jitter. The same options are console commands that start with <code>cl_hud_telemetry_</code>. Valve explains them on its Steam Support page <a href="https://help.steampowered.com/en/faqs/view/5E6F-5B36-5485-F6B9">Source2 Telemetry HUD</a>.</p><p>Read them as what the game missed, not as a share of lost packets. They are about the server you are playing on now: when they keep coming back, something on the way to that server is losing packets. To see the other regions before you queue, test them (below).</p>`],
       ['What jitter is, and why it counts', `<p>Jitter is how much the ping moves from one packet to the next. The game expects its packets at a steady pace, so a packet that comes too late is no use for that moment, the same as a lost one. That is why a ping that swings between 20 and 120 ms plays worse than a steady 60, even when the average looks fine: rubber-banding, and shots that land late.</p><p>CS2 has a setting for it in Settings &gt; Game: Buffering to smooth over packet loss / jitter. It gives each packet a little more time to arrive, for a little more delay. It helps with small spikes, and it can't fix a connection that keeps losing packets.</p><p>Pickroute measures jitter the way games show it: the average change between two answers in a row. On the phone's connection, Connection quality in Checks does it every 30 seconds.</p>`],
-      ['Test every region with Pickroute', `<ol><li>Run <code>Pickroute.exe</code> and open Regions. You don't need the phone for this: the test goes out on the connection CS2 uses, through the phone while protection is on, and through your home connection when it is off or in No phone mode.</li><li>Press Test the connection, next to Refresh. For each region you allow, the app looks for a relay that answers (it tries the first 3), so one relay that is down doesn't count as loss. Then it sends that relay 20 ICMP echoes, 200 ms apart, 8 regions at a time.</li><li>Each row then shows good, fair or weak, the jitter and the loss (<code>±9 · 0%</code>), and the average becomes the region's ping in the list and on the dial. The line at the top says when you tested.</li><li>While it runs, the same button says Stop the test, and the rest of the window keeps working.</li></ol>${testFig}<div class="tbl"><table><thead><tr><th scope="col">Word</th><th scope="col">When</th></tr></thead><tbody>
+      ['Test every region with Pickroute', `<ol><li>Run <code>Pickroute.exe</code> and open Regions. You don't need the phone for this: the test goes out on the connection CS2 uses, through the phone while protection is on, and through your home connection when it is off or in No phone mode.</li><li>Press Test each region, next to Refresh. For each region you allow, the app looks for a relay that answers (it tries the first 3), so one relay that is down doesn't count as loss. Then it sends that relay 20 ICMP echoes, 200 ms apart, 8 regions at a time.</li><li>Each row then shows good, fair or weak, the jitter and the loss (<code>±9 · 0%</code>), and the average becomes the region's ping in the list and on the dial. The line at the top says when you tested.</li><li>While it runs, the same button says Stop the test, and the rest of the window keeps working.</li></ol>${testFig}<div class="tbl"><table><thead><tr><th scope="col">Word</th><th scope="col">When</th></tr></thead><tbody>
 <tr><td>good</td><td>No echo lost, under 80 ms and jitter under 20 ms.</td></tr>
 <tr><td>fair</td><td>Any echo lost, 80 ms or more, or jitter of 20 ms or more.</td></tr>
 <tr><td>weak</td><td>20% lost or more (4 of 20 echoes), 150 ms or more, or jitter of 40 ms or more.</td></tr>
 <tr><td>no answer</td><td>None came back. Some of Valve's relays don't answer pings, so this doesn't mean the region is bad.</td></tr>
 </tbody></table></div><p>These are the limits of the app's check of the phone's connection (Connection quality), used here as they are. A far region is weak by its ping alone, with no loss at all. It is an ICMP test, not CS2's own ping: Valve's relays talk to each other with their own UDP protocol, which isn't public. So read it as a comparison between regions, from your connection, at this time of day. The results stay in the window: they are not saved and not sent.</p>`],
-      ['What to do with a weak region', `<ul><li><b>Turn it off.</b> Untick it on the Regions page, or use a shortcut: Closest 3, your continent only, or Ping under X ms. CS2 then only looks for a match in the regions left on (<a href="../cs2-region-picker/">how the region picker works</a>). Leave a few on: fewer regions means longer queues.</li><li><b>From the notification area.</b> Right-click Pickroute's icon to change CS2's regions without opening the window: Closest 3, your continent only, your saved presets, or Allow all (block off).</li><li><b>Restart CS2</b> if it is open, as the Regions page says.</li><li><b>Every region weak?</b> Then it is your connection, not the regions. On Wi-Fi, try a cable, and check that nothing else is downloading. On mobile data, see <a href="../cs2-mobile-data/">what ping to expect and how to keep it steady</a>.</li><li><b>Test again at the hour you play.</b> Loss and jitter change with the time of day, like the ping (<a href="../cs2-ping-test/">CS2 ping test</a>).</li></ul>`],
+      ['What to do with a weak region', `<ul><li><b>Turn it off.</b> Untick it on the Regions page, or use a shortcut: Closest 3, your continent only, or Ping under X ms. CS2 then only looks for a match in the regions left on (<a href="../cs2-region-picker/">how the region picker works</a>). Leave a few on: fewer regions means longer queues.</li><li><b>From the notification area.</b> Right-click Pickroute's icon to change CS2's regions without opening the window: Closest 3, your continent only, your saved presets, or Allow all.</li><li><b>Restart CS2</b> if it is open, as the Regions page says.</li><li><b>Every region weak?</b> Then it is your connection, not the regions. On Wi-Fi, try a cable, and check that nothing else is downloading. On mobile data, see <a href="../cs2-mobile-data/">what ping to expect and how to keep it steady</a>.</li><li><b>Test again at the hour you play.</b> Loss and jitter change with the time of day, like the ping (<a href="../cs2-ping-test/">CS2 ping test</a>).</li></ul>`],
     ],
     faq: [
-      ['How do I check packet loss in CS2?', "In CS2, open Settings > Game and scroll down to Telemetry. Set the network options to Always and the game shows, while you play, the ticks it missed because packets were lost or late. That is for the server you are on. To compare every region before you queue, use Test the connection on the Regions page of Pickroute."],
+      ['How do I check packet loss in CS2?', "In CS2, open Settings > Game and scroll down to Telemetry. Set the network options to Always and the game shows, while you play, the ticks it missed because packets were lost or late. That is for the server you are on. To compare every region before you queue, use Test each region on the Regions page of Pickroute."],
       ['What is jitter in CS2?', "How much your ping moves from one packet to the next. A late packet is no use to the game, so high jitter feels like packet loss: rubber-banding and shots that land late. A steady ping plays better than a low one that swings."],
-      ['How do I test packet loss to each CS2 region?', "Open Regions in Pickroute and press Test the connection. It sends 20 ICMP echoes to every region you allow and shows good, fair or weak for each one, with the jitter and the loss. It is free, for Windows 10 and 11, and needs no phone."],
+      ['How do I test packet loss to each CS2 region?', "Open Regions in Pickroute and press Test each region. It sends 20 ICMP echoes to every region you allow and shows good, fair or weak for each one, with the jitter and the loss. It is free, for Windows 10 and 11, and needs no phone."],
       ['Why does a region say "no answer"?', "None of its echoes came back. Some of Valve's relays don't answer pings at all, so it doesn't mean the region is bad. The test is ICMP, not the game's own traffic."],
       ['How do I fix packet loss in CS2?', "First find where it is. If only some regions are weak, turn them off on the Regions page and CS2 matches in the others. If every region is weak, it is your connection: use a cable instead of Wi-Fi, stop downloads, and on mobile data put the phone near a window. CS2's Buffering to smooth over packet loss / jitter setting helps with small spikes."],
     ],
@@ -896,8 +933,8 @@ export const pages = [
     related: ['change-ip-with-phone', 'cs2-ip-ban', 'is-it-safe'],
     sections: [
       ['What works with an iPhone', `<ul><li><b>The protection, the same as on Android.</b> CS2, Steam and your servers go through the iPhone's mobile data (or the whole PC if you pick it), and Windows Firewall blocks them on your home connection, so those servers only see the carrier's IP. Expect a higher ping than at home: <a href="../cs2-mobile-data/">what to expect on mobile data</a>, and <a href="../cs2-ping-test/">how to test your ping to each region</a>.</li><li><b>The kill switch.</b> If the iPhone drops, CS2 loses the connection instead of using your home IP.</li><li><b>Live checks and the leak test</b> on the Connection page show the IP servers see.</li><li><b>Everything that doesn't need a phone:</b> Servers, Accounts, Configs, Profiles and Regions work the same.</li></ul>`],
-      ['Set it up', `<ol><li><b>Download <code>Pickroute.exe</code></b> from the <a href="${LATEST}">latest release</a> and put it in a folder only admins can change, like <code>C:\\Program Files\\CS2 IP Changer</code>. Started from Downloads or the Desktop, it offers to install itself there in one click. Windows warns once: the exe isn't code-signed yet, so SmartScreen asks first (<a href="../is-it-safe/#check-your-download">check the download</a>).</li><li><b>Plug the iPhone in by USB</b> and turn on Personal Hotspot, then turn off the iPhone's Wi-Fi, so it shares mobile data.</li><li><b>Open the app</b> (it asks for admin). Paste the servers you play on into Servers, then press Turn on protection on Connection.</li><li><b>Check.</b> Open Connection with CS2 and Steam running. Every check should be green, and the IP servers see must not be your home IP.</li></ol>`],
-      ['A new IP on an iPhone', `<p>Change IP from the PC needs ADB, which only Android has. On an iPhone, switch Airplane Mode on, then off again: when the iPhone is back on mobile data, the carrier usually hands out a new IP. The Connection page shows the IP servers see, so you can check it changed before you join again.</p><p>Carriers share each IP between many phones, so the same IP can come back; switch Airplane Mode on and off again. On Android, one click does all of this, and Change IP and rejoin (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd>) joins the server again (<a href="../change-ip-with-phone/">the Android setup</a>).</p>`],
+      ['Set it up', `<ol><li><b>Download <code>Pickroute.exe</code></b> from the <a href="${NOTES}">latest release</a> and put it in a folder only admins can change, like <code>C:\\Program Files\\Pickroute</code>. Started from Downloads or the Desktop, it offers to install itself there in one click. Windows may warn first: the exe isn't code-signed yet, so SmartScreen may ask first (<a href="../is-it-safe/#check-your-download">check the download</a>).</li><li><b>Plug the iPhone in by USB</b> and turn on Personal Hotspot, then turn off the iPhone's Wi-Fi, so it shares mobile data.</li><li><b>Open the app</b> (it asks for admin). Paste the servers you play on into Servers, then press Turn on protection on Connection.</li><li><b>Check.</b> Open Connection with CS2 and Steam running. Every check should be green, and the IP servers see must not be your home IP.</li></ol>`],
+      ['A new IP on an iPhone', `<p>Change IP from the PC needs ADB, which only Android has. On an iPhone, switch Airplane Mode on, then off again: when the iPhone is back on mobile data, the carrier usually hands out a new IP. The Connection page shows the IP servers see, so you can check it changed before you join again.</p><p>Carriers share each IP between many phones, so the same IP can come back; switch Airplane Mode on and off again. On Android, one click does all of this, and Change IP &amp; rejoin (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd>) joins the server again (<a href="../change-ip-with-phone/">the Android setup</a>).</p>`],
       ['iPhone or Android', `<div class="tbl"><table><thead><tr><td></td><th scope="col">iPhone</th><th scope="col">Android</th></tr></thead><tbody>
 <tr><th scope="row">Server sees</th><td class="us">Your carrier's mobile IP</td><td class="us">Your carrier's mobile IP</td></tr>
 <tr><th scope="row">How it connects</th><td>Personal Hotspot, by USB cable or Wi-Fi</td><td>USB tethering or the hotspot</td></tr>
@@ -930,8 +967,8 @@ export const pages = [
 <tr><td>The same account is refused from another connection</td><td>Ban on that SteamID</td><td class="us">Another account; a new IP won't lift it</td></tr>
 <tr><td>VAC or game ban on the profile, or a competitive cooldown</td><td>Valve ban on the account</td><td>Nothing on this page: a new IP doesn't change it</td></tr>
 </tbody></table></div><p>If CS2's console shows <code>NETWORK_DISCONNECT_STEAM_BANNED</code>, that's the server's own ban list refusing your SteamID, not Steam or VAC. Many servers ban the IP and the account together.</p>`],
-      ['Get back in, step by step', `<ol><li><b>Without any app:</b> restarting the router sometimes gives you a new IP, if your provider hands out dynamic IPs, but it's still your home line. Playing on your phone's hotspot works too, since the server then sees the carrier's IP. Before you download anything, <a href="../is-it-safe/">check that it is safe</a>.</li><li><b>With Pickroute:</b> plug in the phone once (<a href="../change-ip-with-phone/">setup</a>), and from then on Change IP and rejoin does it in one click: mobile data off and on over ADB, a new carrier IP, and back on the server. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> does it from inside the game.</li><li><b>The account too:</b> after a ban the app logs into the next account that server hasn't banned, because the ban is often on the IP and the account.</li><li><b>Range ban:</b> the app tells you whether the new IP is in a new /16 and can keep trying until it is.</li><li><b>Valve ban:</b> when Steam or VAC refuses the account instead, the app says so and doesn't offer a new IP, because it wouldn't help.</li></ol>`],
-      ['What the app remembers', `<ul><li>The account in use is marked as banned on that server and on the rest of the same community (the same tag in the server name, or a community name you set). New IP + next account skips it there, and joining with it asks first.</li><li>With protection on, your home IP never reaches the server, so it never lands on a ban list (<a href="../hide-ip-cs2/">every way to hide your IP from CS2 servers, compared</a>). Protection starts off unless you set it to start on (Settings > Protection), so turn it on before you join. No app can stop an admin from banning you; this keeps the ban off your house.</li></ul>`],
+      ['Get back in, step by step', `<ol><li><b>Without any app:</b> restarting the router sometimes gives you a new IP, if your provider hands out dynamic IPs, but it's still your home line. Playing on your phone's hotspot works too, since the server then sees the carrier's IP. Before you download anything, <a href="../is-it-safe/">check that it is safe</a>.</li><li><b>With Pickroute:</b> plug in the phone once (<a href="../change-ip-with-phone/">setup</a>), and from then on Change IP &amp; rejoin does it in one click: mobile data off and on over ADB, a new carrier IP, and back on the server. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> does it from inside the game.</li><li><b>The account too:</b> after a ban the app logs into the next account that server hasn't banned, because the ban is often on the IP and the account.</li><li><b>Range ban:</b> the app tells you whether the new IP is in a new /16 and can keep trying until it is.</li><li><b>Valve ban:</b> when Steam or VAC refuses the account instead, the app says so and doesn't offer a new IP, because it wouldn't help.</li></ol>`],
+      ['What the app remembers', `<ul><li>The account in use is marked as banned on that server and on the rest of the same community (the same tag in the server name, or a community name you set). Next account skips it there, and joining with it asks first.</li><li>With protection on, your home IP never reaches the server, so it never lands on a ban list (<a href="../hide-ip-cs2/">every way to hide your IP from CS2 servers, compared</a>). Protection starts off unless you set it to start on (Settings > Protection), so turn it on before you join. No app can stop an admin from banning you; this keeps the ban off your house.</li></ul>`],
     ],
     faq: [
       ['Does CS2 IP ban?', 'Valve\'s bans (VAC bans, game bans and cooldowns) are on your Steam account, not your IP. Community servers are different: their admin plugins can ban a SteamID, an IP address or a whole IP range.'],
@@ -989,17 +1026,19 @@ export const pages = [
     crop: ['connection', 775, 110, 455, 360, 'The Connection page: the checks, the phone and how the PC connects to it, and the previous IPs'],
     related: ['change-ip-with-phone', 'hide-ip-cs2', 'steam-account-switcher'],
     sections: [
-      ['What it changes, and what it never touches', `<ul><li><b>Changes:</b> Windows routes and Windows Firewall rules (all named with the app's prefix), which saved Steam account logs in, and CS2's launch options on your Steam accounts: it adds <code>-condebug -conclearlog</code>, only while Steam is closed, so the app can read kicks and bans in CS2's console log (Settings > Steam turns it off). Only if you use those pages, it also changes CS2's config files (<a href="../cs2-config-file-location/">where CS2 saves your config</a>) and your Steam profiles. Phone setup downloads Google's ADB by itself, and checks that Google signed it.</li><li><b>Never touches:</b> the game process, its memory or its program files. It hides nothing from VAC or any anti-cheat.</li><li><b>Why admin:</b> routes and firewall rules are system settings, and Windows only lets admins change them. Steam, CS2, your browser and the programs it opens for you still run as you, not as admin.</li></ul>`],
+      ['What it changes, and what it never touches', `<ul><li><b>Changes:</b> Windows routes and Windows Firewall rules (all named with the app's prefix), which saved Steam account logs in, and CS2's launch options on your Steam accounts: it adds <code>-condebug -conclearlog</code>, only while Steam is closed, so the app can read kicks and bans in CS2's console log (Settings > Steam turns it off). Only if you use those pages, it also changes CS2's config files (<a href="../cs2-config-file-location/">where CS2 saves your config</a>) and your Steam profiles. Phone setup downloads Google's ADB by itself, and checks that Google signed it.</li><li><b>Never touches:</b> the game process, its memory or its program files. It hides nothing from VAC or any anti-cheat.</li><li><b>Why admin:</b> routes and firewall rules are system settings, and Windows only lets admins change them. Steam, CS2, your browser and the programs it opens for you still run as you, not as admin, unless you tick As admin on a program you added.</li></ul>`],
       // the same table as README > Is it safe? > Why it needs admin (tools/docs-facts.test.mjs keeps them in step)
       ['What needs administrator', `<div class="tbl"><table><thead><tr><th scope="col">What needs administrator</th><th scope="col">Why</th></tr></thead><tbody>
 <tr><td>Windows Firewall rules: the region block and the kill switch</td><td>Only admins can add or change them</td></tr>
 <tr><td>Windows routes and the phone connection's metric (what goes through the phone)</td><td>Only admins can change them</td></tr>
 <tr><td>The Start with Windows task</td><td>It starts the app with its admin rights, without a UAC prompt each time</td></tr>
-<tr><td>The ADB folder in <code>C:\\ProgramData\\CS2IPChanger</code></td><td>Made so only admins can change it, because the app runs ADB as admin</td></tr>
-</tbody></table></div><p>Measuring ping, reading Valve's relay list, the usage stats, Configs, Accounts and Profiles don't need admin, but the app is one process, so they run with the same rights. It doesn't split them out today.</p><p><b>Check that the exe was built from this code</b>, before you run it, with the GitHub CLI: <code>gh attestation verify Pickroute.exe -R Sepd0x/pickroute</code></p>`],
-      ['Check your download', `<ul><li>Every release is built by GitHub Actions from the public source and comes with a <b>build attestation</b>. With the GitHub CLI: <code>gh attestation verify Pickroute.exe -R Sepd0x/pickroute</code>.</li><li>Each exe has a <b>SHA-256</b> file next to it in the release. In PowerShell: <code>Get-FileHash .\\Pickroute.exe</code>, and compare.</li><li><b>Updates checked with a signature.</b> The app only installs an update whose SHA-256 matches the release and is signed with the project's offline key, with the version inside so an old release can't come back under a new tag. The key isn't on GitHub, so access to the repo alone can't push an exe to installed copies.</li><li><b>VirusTotal</b> for each release: ${short} is flagged by <a href="${VT}">${vtText}</a> (SHA-256 <code>${rel.sha256.slice(0, 12)}…</code>, the same as its <code>.sha256</code> file).</li><li>The exe isn't code-signed, so Windows SmartScreen may warn the first time. More info &gt; Run anyway.</li></ul>`],
-      ['Your data', `<ul><li>No account, and no passwords kept. The account switcher uses the logins Steam already saved.</li><li>Usage stats, only if you accept them: the first start asks, with Send stats and Don't send, before anything is sent (closing the question counts as Don't send), and Settings > Send usage stats turns them off any time (no usage stats are sent then, and the app works the same). It sends them when the app has been open for 20 seconds, every 30 minutes while it stays open and when it closes, with a short signal every 5 minutes of what is on (protection, CS2 open, the screen): a random ID made for this install, with no name (Settings > Delete my stats deletes everything kept under it), versions, your country, the mode, how the phone is connected, minutes open, button counts, where on each screen people click (a coarse grid, added up with everyone, with no ID), a few counters, list sizes and errors, and in rough bands how long ago the app was set up, each CS2 match's ping, jitter and lag (never the server), session length and crashes. Once a day a separate report with no ID and no country says the Windows language, window and screen scale, the Windows build, the phone's brand (never the model), Android version and 4G or 5G, and is only added into counts. Never IPs, servers, accounts or names. The server code is public (<a href="${REPO}/tree/main/worker/stats">worker/stats</a>).</li><li>More of what the stats hold, by name or in bands, never a text, a path or a list: how far down each screen you scroll (in quarters), which on and off settings you changed from how they come, the regions you turned off (Valve's public codes, like <code>fra</code>), which rows of the Checks panel are red, whether you saw, accepted or declined an update notice, on how many of the last 7 days the app was open, and, as yes or no, whether the report came from a hosting network.</li><li>The update check asks our server for the latest version once a day, at most. We count those requests per day and channel, keep no IP and no ID, and you can turn the count off (Settings > Count my daily update check) or the whole check off. It isn't part of the usage stats, so Don't send doesn't stop it: a new install starts with the count on, and an install that had said Don't send before the count existed keeps it off. The download still comes from GitHub and is checked with its signature. The legal basis is legitimate interest (GDPR art. 6(1)(f)): an added-up count of a request the app already makes, with no identifier and its own switch.</li><li>Every field and counter the app can send, one line each and checked against the code by a test: <a href="${REPO}/blob/main/docs/TELEMETRY.md">What the usage stats send</a>. In the app, Settings > Privacy > See what is sent shows the next report exactly as it would go out.</li><li>Who keeps them: the author of this project (Sepd0x on GitHub), only to find and fix bugs and make the app better, never sold or shared. The legal basis is your consent (GDPR art. 6(1)(a)): the app asks before it sends anything, you can change your answer any time in Settings > Send usage stats, and Delete my stats removes what was kept. They are stored on Cloudflare, which processes them for the project. Rows with an ID are deleted after 90 days; counts with no ID stay. Delete my stats deletes yours at once; for anything else, open an <a href="${REPO}/issues">issue on GitHub</a>, or complain to your data protection authority.</li><li>This website counts visits and clicks on Download with no cookies and no ID: the page, the name of the site you came from (never the page there), or the short name in the link when there is none (like <code>?ref=tiktok</code>), and the country, only as counts per day. With Do Not Track or Global Privacy Control on, it sends nothing. GitHub Pages, which hosts it, keeps its own logs.</li><li>To show the carrier and city, the app asks ipwho.is about your home IP and the phone's IP, so ipwho.is receives both, each one only through its own connection. Your public IP is measured with ipify, icanhazip, Amazon and Cloudflare. The full list, and what the app does with admin rights: <a href="${REPO}/blob/main/docs/PRIVACY-AND-SECURITY.md">Privacy and security</a>.</li><li>Save bug report saves a .zip on your Desktop and sends nothing. It leaves out your current and last home IP, API key, logins, names, SteamIDs, e-mails, Wi-Fi names and your Windows user; look through it before you post it.</li></ul>`],
-      ['Undo everything', `<p>Turn off protection (on the Connection page, or in the icon&#39;s menu next to the clock) removes the routes and the kill switch, and Allow all (block off) on the Regions page lifts the region block. To remove everything at once, run <code>Pickroute.exe --restore</code> (or <code>tools/restore.cmd</code> from the repo): every route and firewall rule the app made is removed. To uninstall, use Uninstall in Windows Settings &gt; Installed apps, or Remove Pickroute at the bottom of Settings: it removes the rules, routes, the Start with Windows task, <code>C:\\ProgramData\\CS2IPChanger</code> and the app, and you pick whether <code>SRT_Dados</code> (settings and accounts) stays.</p>`],
+<tr><td>The ADB folder in <code>C:\\ProgramData\\Pickroute</code></td><td>Made so only admins can change it, because the app runs ADB as admin</td></tr>
+</tbody></table></div><p>Measuring ping, reading Valve's relay list, the usage stats, Configs, Accounts and Profiles don't need admin, but the app is one process, so they run with the same rights. It doesn't split them out today.</p><p><b>Check that the exe was built from this code</b>, before you run it, with the GitHub CLI: <code>${ATTEST}</code></p>`],
+      ['Check your download', `<ul><li><b>The SHA-256 of the exe the Download buttons give:</b> <code>${rel.sha256}</code>. In PowerShell, in the folder with the exe: <code>${HASH_CHECK}</code>. It prints True only for that exact file.</li><li>A <code>.sha256</code> file that comes with the exe proves nothing: whoever makes a fake exe makes its <code>.sha256</code> too. Compare with the hash above, and download only from the release on GitHub, this site or GameBanana.</li><li>Every release is built by GitHub Actions from the public source and comes with a <b>build attestation</b>. With the GitHub CLI: <code>${ATTEST}</code>.</li><li><b>Updates checked with a signature.</b> The app only installs an update whose SHA-256 matches the release and is signed with the project's offline key, with the version inside so an old release can't come back under a new tag. The key isn't on GitHub, so access to the repo alone can't push an exe to installed copies.</li><li><b>VirusTotal</b> for each release: ${short} is flagged by <a href="${VT}">${vtText}</a> (the same SHA-256 as above).</li><li>The exe isn't code-signed, so Windows SmartScreen may warn the first time. More info &gt; Run anyway.</li></ul>`],
+      ['Your data', `<ul><li>No account, and no passwords kept. The account switcher uses the logins Steam already saved.</li><li>Usage stats, only if you accept them: the first start asks, with Send stats and Don't send, before anything is sent (closing the question counts as Don't send), and Settings > Send usage stats turns them off any time (no usage stats are sent then, and the app works the same). It sends them when the app has been open for 20 seconds, every 30 minutes while it stays open and when it closes, with a short signal every 5 minutes of what is on (protection, CS2 open, the screen): a random ID made for this install, with no name (Settings > Delete my stats deletes everything kept under it), versions, your country, the mode, how the phone is connected, minutes open, button counts, where on each screen people click (a coarse grid, added up with everyone, with no ID), a few counters, list sizes and errors, and in rough bands how long ago the app was set up, each CS2 match's ping, jitter and lag (never the server), session length and crashes. Once a day a separate report with no ID and no country says the Windows language, window and screen scale, the Windows build, the phone's brand (never the model), Android version and 4G or 5G, and is only added into counts. Never IPs, servers, accounts or names. The server code is public (<a href="${REPO}/tree/main/worker/stats">worker/stats</a>).</li><li>More of what the stats hold, by name or in bands, never a free text or a path: how far down each screen you scroll (in quarters), which on and off settings you changed from how they come, the regions you turned off (Valve's public codes, like <code>fra</code>), which rows of the Checks panel are red, whether you saw, accepted or declined an update notice, on how many of the last 7 days the app was open, and, as yes or no, whether the report came from a hosting network.</li><li>The update check asks our server for the latest version once a day, at most. We count those requests per day and channel, keep no IP and no ID, and you can turn the count off (Settings > Count my daily update check) or the whole check off. It isn't part of the usage stats, so Don't send doesn't stop it: a new install starts with the count on, and an install that had said Don't send before the count existed keeps it off. The download still comes from GitHub and is checked with its signature. The legal basis is legitimate interest (GDPR art. 6(1)(f)): an added-up count of a request the app already makes, with no identifier and its own switch.</li><li>From 1.2.0, while the app is open it also tells our server every 30 minutes, so we can count how many apps are open. We count those signals per half hour and channel, keep no IP and no ID, delete them after 90 days, and the same switches turn it off.</li><li>Every field and counter the app can send, one line each and checked against the code by a test: <a href="${REPO}/blob/main/docs/TELEMETRY.md">What the usage stats send</a>. In the app, Settings > Privacy > See what is sent shows the next report exactly as it would go out.</li><li>Who keeps them: the author of this project (Sepd0x on GitHub), only to find and fix bugs and make the app better, never sold or shared. The legal basis is your consent (GDPR art. 6(1)(a)): the app asks before it sends anything, you can change your answer any time in Settings > Send usage stats, and Delete my stats removes what was kept. They are stored on Cloudflare, which processes them for the project. Rows with an ID are deleted after 90 days; counts with no ID stay. Delete my stats deletes yours at once; for anything else, open an <a href="${REPO}/issues">issue on GitHub</a>, or complain to your data protection authority.</li><li>This website counts visits and clicks on Download with no cookies and no ID: the page, the name of the site you came from (never the page there), or the short name in the link when there is none (like <code>?ref=tiktok</code>), and the country, only as counts per day. With Do Not Track or Global Privacy Control on, it sends nothing. GitHub Pages, which hosts it, keeps its own logs.</li><li>To show the carrier and city, the app asks ipwho.is about your home IP and the phone's IP, so ipwho.is receives both, each one only through its own connection. Your public IP is measured with ipify, icanhazip, Amazon and Cloudflare. The full list, and what the app does with admin rights: <a href="${REPO}/blob/main/docs/PRIVACY-AND-SECURITY.md">Privacy and security</a>.</li><li>Save bug report saves a .zip on your Desktop and sends nothing. It leaves out your current and last home IP, API key, logins, names, SteamIDs, e-mails, Wi-Fi names and your Windows user; look through it before you post it.</li><li>When Pickroute closed by itself, the next start shows the whole crash report it wrote, with Send and Don't send. It goes only if you press Send, with the usage stats on or off: what happened (the error and where, the DLL that failed, or the page that stopped responding), the app and Windows versions, the page that was open, how long the app had been open, and whether CS2 was open and protection was on. Your Windows user, accounts, Steam names, IPs, IDs and e-mails are taken out before you see it. The server keeps it 90 days, with no install ID, no IP and no country. A copy stays in crash.txt for Save bug report.</li></ul>`],
+      // the project config (src/Core/RemoteConfig.cs, README > Is it safe?): what it can do, said where people look
+      ['What the project can turn off', `<p>From 1.2.0 the answer to the daily update check can carry a small config, signed on the maintainer's own PC with a key of its own. It can only <b>turn off</b> a few parts (Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs, CS2 match info), for example when a Steam change makes one of them risky, and show a notice.</p><ul><li>It never turns anything on, never touches protection, the kill switch, routes, firewall rules or <code>--restore</code>, never runs code and never stops the app from opening.</li><li>Where a part is off, the app says so and why, and every change is in the Log. A security notice shows as a band in the window; other notices come once a week at most, never while CS2 is open.</li><li>With the update check's count off, the app reads the same signed block once a day from a file in the repository on GitHub; with the update check off, it asks for nothing. <a href="${REPO}/blob/main/docs/PRIVACY-AND-SECURITY.md#project-config">How it is checked</a>.</li></ul>`],
+      ['Undo everything', `<p>Turn off protection (on the Connection page, or in the icon&#39;s menu next to the clock) removes the routes and the kill switch, and Allow all on the Regions page lifts the region block. To remove everything at once, run <code>Pickroute.exe --restore</code> (or <code>tools/restore.cmd</code> from the repo): every route and firewall rule the app made is removed. To uninstall, use Uninstall in Windows Settings &gt; Installed apps, or Remove Pickroute at the bottom of Settings: it removes the rules, routes, the Start with Windows task, <code>C:\\ProgramData\\Pickroute</code> and the app, and you pick whether <code>SRT_Dados</code> (settings and accounts) stays.</p>`],
     ],
     faq: [
       ['Can this get me VAC banned?', 'It never touches the game process, its memory or its program files. It changes Windows routing and firewall rules and which Steam account logs in. If you use them, the Configs page copies CS2\'s config files between your accounts and the Profiles page changes your Steam profiles. It also won\'t hide a cheat from VAC or any other anti-cheat, so don\'t use it for that.'],
@@ -1024,7 +1063,7 @@ export const pages = [
     sections: [
       ['Check these three first', `<ol><li><b>Windows Firewall is on.</b> Block rules only count while Windows Firewall is on for the network you are on (Windows calls it a profile: Domain, Private or Public). Open Windows Security &gt; Firewall &amp; network protection: the profile marked active has to say the firewall is on. Some antivirus suites turn it off and use a firewall of their own; then Windows' rules do nothing. The Regions page of Pickroute reads the firewall's state and says "Windows Firewall is off" when the block is in place but not enforced.</li><li><b>CS2 started after the change.</b> CS2 measures the regions when it starts, so a CS2 that was already open keeps the ones it measured. Close it completely and start it again, between matches.</li><li><b>Max Acceptable Matchmaking Ping.</b> In CS2, Settings &gt; Game. It counts from both sides. Under the ping of the slowest region you left on, CS2 never uses that region, and with few regions left that can mean no match at all. Over the ping CS2 gets to a region you turned off, CS2 can still put you there through a relay you left on (CS2's default is 150). The Regions page gives you the range and warns you when CS2's own setting is outside it: "In CS2, set Max Acceptable Matchmaking Ping between ... and ..."</li></ol>`],
       ['Still in a region you blocked?', `<ul><li><b>The rule is for the wrong exe.</b> A firewall rule covers one program path. If CS2 is in another Steam library or moved to another drive, a rule made for the old path blocks nothing. Pickroute looks for the game's exe in your Steam libraries and makes the rule for the one it finds.</li><li><b>The relay list is old.</b> Valve adds and changes relays. A rule typed in by hand, or a picker that doesn't read the list again, misses the new ones, and the game reaches the region through them. While regions are off, Pickroute reads Valve's list again every hour and rebuilds the rule when it changes.</li><li><b>Something removed the rule.</b> Another tool, a firewall reset or a Windows update can take rules out. Pickroute checks its rule every 30 seconds and puts it back.</li><li><b>A match through a relay you allow.</b> Valve can still send a match to a blocked region through a relay you left on, because then the game never talks to the blocked relays at all. No firewall rule can stop that one. What helps is CS2's Max Acceptable Matchmaking Ping: CS2 rates a blocked region through the relays you left on and leaves it out when that ping is over the limit. The Regions page gives the limit to set.</li></ul>`],
-      ['No match, or very long queues', `<ul><li><b>Too few regions left on.</b> Fewer regions means fewer players to match with, and Premier can take longer. Turn a few more on, or use Closest 3 or Ping under X ms instead of Only this region. Pickroute won't let you turn them all off.</li><li><b>Rules from another picker.</b> Two server pickers at once each keep their own rules, and turning regions on in one doesn't remove what the other blocks. Use one. To see what is there, open <code>wf.msc</code> &gt; Outbound Rules and sort by name: Pickroute's rules start with "Pickroute -", and Allow all (block off) on the Regions page, or <code>Pickroute.exe --restore</code>, removes them. How the other pickers name their rules and remove them: <a href="../cs2-server-picker-comparison/">CS2 server pickers compared</a>.</li><li><b>Max Acceptable Matchmaking Ping too low.</b> See the first section: it caps every region, the ones you left on too.</li></ul>`],
+      ['No match, or very long queues', `<ul><li><b>Too few regions left on.</b> Fewer regions means fewer players to match with, and Premier can take longer. Turn a few more on, or use Closest 3 or Ping under X ms instead of Only this region. Pickroute won't let you turn them all off.</li><li><b>Rules from another picker.</b> Two server pickers at once each keep their own rules, and turning regions on in one doesn't remove what the other blocks. Use one. To see what is there, open <code>wf.msc</code> &gt; Outbound Rules and sort by name: Pickroute's rules start with "Pickroute -", and Allow all on the Regions page, or <code>Pickroute.exe --restore</code>, removes them. How the other pickers name their rules and remove them: <a href="../cs2-server-picker-comparison/">CS2 server pickers compared</a>.</li><li><b>Max Acceptable Matchmaking Ping too low.</b> See the first section: it caps every region, the ones you left on too.</li></ul>`],
       ['Check the block yourself', `<ol><li>On the Regions page, under the list: how many regions CS2 can play in, and "Block is on. Only CS2 is affected."</li><li>In <code>wf.msc</code> &gt; Outbound Rules: the rule "Pickroute - CS2 regions turned off" is enabled, its action is Block, its program is the <code>cs2.exe</code> you play with, and its scope lists remote IPs.</li><li>Start CS2 and queue. On the scoreboard (the Tab key) the Ping column shows your ping to the server you got, which should match a region you left on.</li></ol><p>The same checks work for Dota 2 and Deadlock, each with its own rule (<a href="../dota-2-deadlock-region-picker/">Dota 2 and Deadlock region picker</a>).</p>`],
     ],
     faq: [
@@ -1032,7 +1071,7 @@ export const pages = [
       ['Why do I still get matches in a region I blocked?', "Either the game can still reach that region's relays (the firewall is off, the rule is for another cs2.exe, or the relay list is old), or Valve sent the match there through a relay you allowed. A server picker fixes the first kind. For the second, set CS2's Max Acceptable Matchmaking Ping under the ping of your closest blocked region: the Regions page gives the range."],
       ['Do I have to restart CS2 after changing regions?', 'Yes. CS2 measures the regions when it starts, so close it and start it again, between matches, after every change.'],
       ['Why can\'t I find a match after blocking regions?', "Too few regions are left on, or CS2's Max Acceptable Matchmaking Ping is lower than the ping of the regions you left on. Turn more regions on, or raise the max ping in Settings > Game to the number the Regions page shows."],
-      ['How do I remove every server picker rule?', "In Pickroute, click Allow all (block off) on the Regions page, or run Pickroute.exe --restore. Rules from other pickers have their own names: open wf.msc > Outbound Rules and look for rules that block cs2.exe."],
+      ['How do I remove every server picker rule?', "In Pickroute, click Allow all on the Regions page, or run Pickroute.exe --restore. Rules from other pickers have their own names: open wf.msc > Outbound Rules and look for rules that block cs2.exe."],
     ],
   },
   {
@@ -1060,7 +1099,7 @@ export const pages = [
       ['Measure the ping', 'Press Refresh: the app reads Valve\'s relay list for the game again and measures the ping to every region.'],
       ['Turn off the regions you don\'t want', 'Untick them one by one, or use a shortcut: Only this region, Closest 3, your continent only or Ping under X ms. Keep at least one region on.'],
       ['Save it as a preset', 'A preset keeps the selection under a name, and Apply when the game starts puts it back each time you launch the game.'],
-      ['Undo it', 'Click Allow all (block off) with the game picked. Pickroute.exe --restore removes every rule the app made.'],
+      ['Undo it', 'Click Allow all with the game picked. Pickroute.exe --restore removes every rule the app made.'],
     ] },
     faq: [
       ['Is there a region picker for Dota 2?', 'Yes. The Regions page of Pickroute has Dota 2 in its Game box: it lists Dota 2\'s matchmaking regions with their ping and blocks the ones you turn off for dota2.exe only. It is free, for Windows 10 and 11.'],
@@ -1088,14 +1127,265 @@ export const pages = [
       ['Connection: community servers over mobile data', `<p>This is where you turn protection on. CS2, Steam and your community servers go through your phone's mobile data, so a server sees the carrier's IP and never your home IP. Banned by IP on a server? Change IP gets you a new one in one click (on an iPhone, Airplane Mode on and off). The kill switch blocks the game if the phone drops, so your home IP doesn't leak.</p>${shotFig('connection')}`],
       ['Regions: the server picker for CS2, Dota 2 and Deadlock', `<p>Every matchmaking region with its ping, on a dial and in a list. Turn off the ones you don't want and the game only finds matches in the rest. It is one Windows Firewall rule for the game's exe, so the block stays when the app is closed. You don't need the phone for this page.</p>${shotFig('regions')}`],
       ['The other pages', `<p>The rest of the app, for the things that come up around a match. Example names on every screenshot.</p><div class="shotgrid">${shotFig('servers')}${shotFig('accounts')}${shotFig('configs')}${shotFig('profiles')}</div>`],
+      ['New in 1.2.0', `<p>Three pages for the things around a match: CS2 crosshair codes on every account, a network test that says whether you can play now, and Steam hours in the games you pick.</p><div class="shotgrid">${shotFig('crosshairs')}${shotFig('network-test')}${shotFig('idle')}</div>`],
     ],
     faq: [
       ['Are these real screenshots of Pickroute?', 'Yes. They are taken from the app itself on Windows, with example IPs and account names, and they are taken again when the app changes.'],
       ['What are the two main pages of Pickroute?', "Connection, which plays CS2 community servers over your phone's mobile data with your home IP hidden, and Regions, the server picker for CS2, Dota 2 and Deadlock. You can use either one on its own."],
-      ['Is Pickroute free?', 'Yes. It is free for Windows 10 and 11, with no account, and the app is in English, Portuguese, Spanish, Russian and Turkish.'],
+      ['Is Pickroute free?', 'Yes. It is free for Windows 10 and 11, with no account, and the app is in English, Portuguese, Spanish, Russian, Turkish, German and Polish.'],
+    ],
+  },
+  {
+    // The answers to "Did it work with your phone?": only the totals the stats server publishes (site/phones.json, refreshed
+    // by node tools/site-phones.mjs --fetch), only models with 3 or more answers. The help for a phone that didn't work
+    // says only what docs/FAQ.md, docs/SETUP.md and the other guides say.
+    slug: 'phones-that-work',
+    title: 'Phones that work with Pickroute',
+    desc: 'Phone models players say work with Pickroute for CS2 over mobile data, Android and iPhone, by USB or hotspot, from 3 or more answers each.',
+    nav: 'Phones that work',
+    blurb: 'Phone models players say work, by connection.',
+    h1: 'Phones that work with Pickroute',
+    lead: "After Phone setup, the app asks once: did it work with your phone? It asks only with usage stats on, and sends Yes or No with the phone's maker and model, Android or iOS, and how the PC was connected. No IP, carrier, IMEI, serial number or phone name is sent. A model is listed once it has 3 or more answers.",
+    crop: ['connection', 104, 40, 672, 240, 'The Connection page: the IP servers see, and your home IP hidden under This PC'],
+    related: ['change-ip-with-phone', 'cs2-iphone-hotspot', 'cs2-mobile-data'],
+    sections: [
+      ['The list', phonesHtml(readPhones(site))],
+      ['Add your phone', '<ol><li><b>Open Phone setup</b> in the app and connect your phone, by USB cable or its Wi-Fi hotspot.</li><li><b>Keep usage stats on.</b> Without them the app doesn\'t ask (Settings &gt; Send usage stats).</li><li><b>Answer the question.</b> When Phone setup is done, the app asks once: did it work with your phone? Yes or No.</li><li><b>Wait for 3 answers.</b> A model shows up here once it has 3 or more, yours and other players\'.</li></ol>'],
+      ["If it didn't work", `<ul><li><b>Windows sees nothing.</b> Most often the cable only charges: use a data cable, ideally the one that came with the phone. Unlock the phone and try another USB port, one on the back of the PC. Phone setup checks every 2 seconds and turns the step green as soon as Windows sees the phone.</li><li><b>USB tethering is off, or the phone's Wi-Fi is on.</b> Turn on USB tethering (Personal Hotspot on an iPhone) and turn off the phone's Wi-Fi, so it shares mobile data and not your home Wi-Fi. While the phone's Wi-Fi is on, the app keeps your servers and CS2 blocked.</li><li><b>The driver.</b> Phone setup has a step for the driver and turns it green when Windows has it. An iPhone needs Apple's driver, which comes with Apple's Devices app. Then the iPhone asks whether to trust this computer: tap Trust.</li><li><b>No data cable?</b> In Phone setup, Use the hotspot opens the Wi-Fi list. When the PC joins a new network, the app asks whether it is the phone's hotspot.</li></ul><p>Step by step: <a href="../change-ip-with-phone/#set-it-up">set up an Android phone</a>, <a href="../cs2-iphone-hotspot/#set-it-up">set up an iPhone</a>, and <a href="../cs2-mobile-data/">what to expect on mobile data</a>. More answers in the <a href="${REPO}/blob/main/docs/FAQ.md#phone-and-connection">FAQ on GitHub</a>.</p>`],
+    ],
+    faq: [
+      ["Why isn't my phone on the list?", 'A model is listed once it has 3 or more answers. Answer the question after Phone setup, with usage stats on, and your answer counts for your model.'],
+      ['What does the app send with my answer?', "Yes or No, the phone's maker and model, Android or iOS, and how the PC was connected to it. No IP, carrier, IMEI, serial number or phone name. It asks only with usage stats on."],
+      ['Does my phone have to be on the list?', 'No. The list only shows what players have answered so far. Pickroute works with Android phones and iPhones, by USB cable or Wi-Fi hotspot.'],
+    ],
+  },
+  {
+    // "cs2 crosshair code not working", "old crosshair code cs2". The dates and formats are the ones src/Core/Steam/CrosshairCodes.cs
+    // reads (XhFormat: CSGO- codes of the CS:GO era, of 23 Sep and of 24 Sep 2026; the CS + 44 characters code since 30 Sep 2026),
+    // and what the conversion keeps (ToCs2). How CS2's own menu imports a code is not described here: it was not checked.
+    slug: 'cs2-crosshair-code-not-working',
+    title: 'CS2 crosshair code not working? The 2026 code, fixed',
+    desc: 'CS2 changed its crosshair codes in September 2026, so old CSGO- codes and sizes no longer match. How to turn an old code into a new CS code, free.',
+    nav: 'Crosshair code not working',
+    blurb: 'Old CSGO- codes and the new CS code.',
+    eyebrow: 'CS2 crosshair codes',
+    h1: 'CS2 crosshair code not working? What changed in 2026, and the fix',
+    lead: "In September 2026 CS2 changed how it measures the crosshair and how it writes the share code. A code from a guide, a friend or a pro's settings page can now come out a different size, or not be the code CS2 makes today. The quick fix: paste the old code into Add crosshair on the Crosshairs page of Pickroute, and it gives you today's code. Below: what changed, and how to tell which code you have.",
+    crop: ['crosshairs', 104, 40, 680, 460, 'The Crosshairs page: saved crosshairs by name, each drawn with its length, gap, thickness and colour, and its CS2 code'],
+    related: ['cs2-crosshair-codes', 'copy-cs2-config', 'cs2-config-file-location'],
+    sections: [
+      ['What changed in September 2026', `<p>Until late September 2026 a crosshair code looked like <code>CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx</code>, the same form as in CS:GO, and the sizes were in the old units of <code>cl_crosshairsize</code>, <code>cl_crosshairgap</code> and <code>cl_crosshairthickness</code>. Then CS2 changed it three times in a week:</p><ul><li><b>23 September:</b> length, gap and thickness became whole pixels on a screen of a set height (<code>cl_crosshair_length</code>, <code>cl_crosshair_gap</code>, <code>cl_crosshair_thickness</code> and <code>cl_crosshair_screen_height</code>), and new styles came in, like Dynamic Quad, Static Square and Static Quad. The code still started with CSGO-.</li><li><b>24 September:</b> another CSGO- layout, with an outline that can go all round or only on the top and the left.</li><li><b>30 September:</b> a new code, <code>CS</code> and 44 letters and digits. It also holds the scope dot's size and colour. This is the code CS2 makes today.</li></ul><p>Most crosshair guides and lists were written before that, so the codes they show are CSGO- codes in the old units. The old commands can still be in your config file, but the pixel ones now set the size.</p>`],
+      ['Which code do you have?', `<div class="tbl"><table><thead><tr><th scope="col">The code</th><th scope="col">From</th><th scope="col">What to do</th></tr></thead><tbody>
+<tr><td><code>CS</code> and 44 characters</td><td>CS2 since 30 Sep 2026</td><td>Nothing: it is today's code.</td></tr>
+<tr><td><code>CSGO-</code> made by CS2 on 23 or 24 Sep 2026</td><td>Those two days</td><td>Already in pixels: it turns into today's code exactly (the outline becomes black).</td></tr>
+<tr><td><code>CSGO-</code> from before 23 Sep 2026</td><td>CS:GO, and CS2 before the change</td><td>Old units, no pixels: it has to be drawn again at a screen height. Length, gap and thickness come out close; the outline's width and some styles only roughly.</td></tr>
+<tr><td><code>CSGO-</code> that isn't a crosshair</td><td>A match share code</td><td>It looks the same but holds a match, not a crosshair.</td></tr>
+</tbody></table></div><p>By eye, the three kinds of CSGO- code look the same: the kind is written inside the code. Pickroute reads it and tells you.</p>`],
+      ['By hand, without the app', `<p>Valve gives no rule to turn the old units into pixels, so there is no exact way by hand. Open CS2's crosshair settings, set it until it looks like the old one at your resolution, and CS2 then makes today's code for it. To keep the same crosshair on your other accounts, copy that code, or the crosshair part of your config (<a href="../cs2-config-file-location/">where CS2 saves it</a>).</p>`],
+      ['Keep it, and put it on every account', `<p>Each Steam account has its own crosshair, so a new code has to go on every account you play on. The Crosshairs page keeps your crosshairs by name and puts one on any of your accounts in one go, with a backup first (<a href="../cs2-crosshair-codes/">keep your CS2 crosshair codes</a>). To copy the whole config, binds and sensitivity too: <a href="../copy-cs2-config/">copy your CS2 settings to another account</a>.</p>`],
+    ],
+    howto: {
+      h: 'Turn an old code into a CS2 code',
+      steps: [
+        ['Open Crosshairs', 'In Pickroute, open Crosshairs in the CS2 group of the sidebar. It is free, for Windows 10 and 11.'],
+        ['Paste the code', 'Press Add crosshair and paste the code, or the whole chat message it came in. The app finds the code, draws the crosshair at once and turns an old CSGO- code into a CS2 one. A code that was cut short, or a match code, is named as such.'],
+        ['Use it', 'Copy the new code, copy it as console commands to paste in CS2\'s console, or click the crosshair and use Apply to accounts to put it on your accounts, with a backup first.'],
+      ],
+    },
+    faq: [
+      ['Why does my CS2 crosshair code not work anymore?', 'CS2 changed its crosshair code in September 2026. Today\'s code starts with CS and has 44 more characters. A CSGO- code from before 23 September is in the old units, so it can come out a different size; turn it into today\'s code first.'],
+      ['How do I convert an old CSGO crosshair code to CS2?', 'Paste it into Add crosshair on the Crosshairs page of Pickroute. It turns it into a CS code, draws it, and copies it or puts it on your accounts. It is free, for Windows 10 and 11.'],
+      ['Why is my crosshair a different size after the update?', 'Since 23 September 2026 the crosshair is measured in pixels on a screen of a set height (cl_crosshair_screen_height). The old commands, like cl_crosshairsize, no longer set its size.'],
+      ['Is this crosshair code a match code?', 'A match share code and an old crosshair code both look like CSGO- and five groups of five characters. Paste it into Add crosshair: the app says when it is not a crosshair.'],
+      ['Does converting a code change my game files?', 'No. Converting only reads the code. Files change only when you use Apply to accounts, and a backup is made first.'],
+    ],
+  },
+  {
+    // The Crosshairs page (CHANGELOG [Unreleased] > Added > Crosshairs, src/Views/MainWindow.Crosshairs.cs). Nothing about how
+    // Steam Cloud treats a crosshair that Apply writes: not checked.
+    slug: 'cs2-crosshair-codes',
+    title: 'Save CS2 crosshair codes and put one on every account',
+    desc: 'Keep the CS2 crosshairs you use by name and put one on all your Steam accounts at once, with a backup first. Old CSGO codes converted. Free.',
+    nav: 'CS2 crosshair codes',
+    blurb: 'Keep them by name, put one on every account.',
+    eyebrow: 'CS2 crosshairs',
+    h1: 'Keep your CS2 crosshair codes and put one on every account',
+    lead: 'CS2 keeps one crosshair per Steam account, and a share code moves it to one account at a time. The Crosshairs page of Pickroute keeps the crosshairs you use by name, draws each one, and puts one on any of your accounts in one go, with a backup first.',
+    crop: ['crosshairs', 104, 40, 680, 460, 'The Crosshairs page: saved crosshairs by name, each drawn with its length, gap, thickness and colour, and its CS2 code'],
+    related: ['cs2-crosshair-code-not-working', 'copy-cs2-config', 'steam-account-switcher'],
+    sections: [
+      ['What the Crosshairs page does', `<ul><li><b>Add crosshair</b> takes a code, or a whole chat message with one in it, and draws the crosshair at once. Old CSGO- codes are turned into today's CS2 code (<a href="../cs2-crosshair-code-not-working/">what changed in September 2026</a>), and a code that was cut short says so.</li><li><b>From an account…</b> saves the crosshair an account uses now, so the one you play with is never lost.</li><li><b>By name.</b> Main, Practice, AWP, a friend's: each one shows its length, gap, thickness and colour, and you can search them.</li><li><b>Copy</b> the code, or the console commands to paste in CS2's console.</li><li><b>Export the list</b> and import it on another PC.</li><li><b>On Configs,</b> an account's … menu saves its crosshair to the list or copies its code.</li></ul>`],
+      ['Put one crosshair on all your accounts', `<ol><li>Click a crosshair. Apply to accounts opens.</li><li>It shows which accounts can change, which already have it and which need to open CS2 once first (an account that never opened CS2 has no crosshair settings yet).</li><li>Tick the accounts that get it and press Apply.</li><li>A backup is made before anything changes, and Undo last sync takes it back. If CS2 is open, the accounts change when it closes: CS2 saves its config when it closes and would undo the change.</li></ol>`],
+      ['Only the crosshair, or the whole config', `<p>Apply to accounts changes the crosshair and nothing else: binds, sensitivity and video stay as each account has them. To copy the rest too, use the Configs page (<a href="../copy-cs2-config/">copy your CS2 settings to another account</a>). CS2 keeps the crosshair in <code>cs2_user_convars_0_slot0.vcfg</code>, in each account's own cfg folder (<a href="../cs2-config-file-location/">where CS2 saves your config</a>).</p>`],
+    ],
+    faq: [
+      ['How do I use the same crosshair on all my CS2 accounts?', 'On the Crosshairs page of Pickroute, click the crosshair and use Apply to accounts: tick the accounts and press Apply. Each one gets it, with a backup first.'],
+      ['Can I import a pro player\'s crosshair code?', 'Yes. Paste the code into Add crosshair. An old CSGO- code is turned into today\'s CS2 code, and the crosshair is drawn so you see it before you use it.'],
+      ['Where does CS2 save my crosshair?', 'In cs2_user_convars_0_slot0.vcfg, in each Steam account\'s cfg folder: Steam\\userdata\\(account ID)\\730\\local\\cfg.'],
+      ['Why does an account say it needs to open CS2 first?', 'That account has no crosshair settings yet, because CS2 makes them the first time it opens on it. Open CS2 once on that account, then apply.'],
+      ['Can I move my crosshair list to another PC?', 'Yes. Export the list writes a file, and Import a list on the other PC adds its crosshairs. The list is kept on your PC.'],
+    ],
+  },
+  {
+    // The Network test page (CHANGELOG [Unreleased] > Added > Network test, src/Core/Network/NetworkTest.cs and Diagnosis.cs).
+    slug: 'cs2-network-test',
+    title: 'CS2 network test: can you play right now?',
+    desc: "One button checks the phone, the route, DNS, Steam and Valve's relays in about 3 seconds and says Good, Playable with issues or Broken, and what to fix.",
+    nav: 'CS2 network test',
+    blurb: 'Can you play now, and what to fix first.',
+    eyebrow: 'CS2 network test',
+    h1: 'CS2 network test: can you play right now, and what to fix first',
+    lead: 'Lag, a match that won\'t connect, Steam acting up: is it your connection, the phone, the regions or Valve? The Network test page of Pickroute checks it all in about 3 seconds and answers first: Good, Playable with issues or Broken, on which connection, and what changed since the last run.',
+    crop: ['network-test', 104, 40, 680, 440, 'The Network test page: Playable with issues, what to do first with a button for each, the evidence and the earlier runs'],
+    related: ['cs2-failed-to-reach-official-servers', 'cs2-packet-loss-test', 'cs2-ping-test'],
+    sections: [
+      ['One answer first', `<p>Open Network test in the Network group and press Run test (on Connection, Network test next to the Checks does the same; after that the button says Run again). In about 3 seconds the page says one of three things, with the connection it tested (the phone by USB cable or hotspot, or your home connection):</p><div class="tbl"><table><thead><tr><th scope="col">Answer</th><th scope="col">When</th></tr></thead><tbody>
+<tr><td>Good</td><td>Nothing to fix or to watch.</td></tr>
+<tr><td>Playable with issues</td><td>Something to fix or to watch, like a far region or slow DNS.</td></tr>
+<tr><td>Broken</td><td>Nothing answers, Steam or CS2 matchmaking is down at Valve, or Steam's names don't resolve.</td></tr>
+</tbody></table></div><p>Next to it: how many checks ran, and what changed since the run before ("changed since 16:05: DNS slower").</p>`],
+      ['What it checks', `<ul><li><b>The phone</b>, when one is set up: ready, on mobile data, and the route the game takes through it.</li><li><b>Protection:</b> Windows Firewall on, the kill switch, and the IP servers see.</li><li><b>Names (DNS):</b> whether Steam's names resolve, and how fast.</li><li><b>Valve's relays:</b> how far the closest region you allow is, and whether a closer one is turned off.</li><li><b>Steam:</b> whether Valve answers, CS2 matchmaking at Valve (with a Steam Web API key) and Steam's drops on this PC in the last 30 minutes.</li><li><b>A VPN app</b> that could take the game's traffic.</li></ul><p>No phone? It tests your home connection, the one CS2 uses then.</p>`],
+      ['What to do, in order', `<p>Under the answer, What to do is numbered: what to fix first, then what to watch. Each line has a button to where you fix it: Open Regions for a far region, Phone setup for the phone. A line the test found has a ? that explains it again. The Evidence line lists what is fine, so you can stop looking there.</p>`],
+      ['Phone against home, under load', `<p>Lag that comes only when someone downloads is often the ping growing under load. Test under load measures how much the ping grows while the line downloads and uploads, through the phone and at home, and says which holds the ping better. It runs only when you press it, and uses up to 16 MB on each connection.</p>`],
+      ['Your runs stay on your PC', `<p>Earlier runs keeps the last 20, with the answer and what was found, but no IPs and no network or phone names. Remove Pickroute in Settings and <code>--restore</code> delete them. Hide usernames also hides your local IP and the hotspot's name in Show all.</p>`],
+    ],
+    faq: [
+      ['Is my CS2 lag my connection or the server?', 'Run the Network test: it checks your side (phone, DNS, firewall, the regions you allow) and Valve\'s (Steam and CS2 matchmaking). If only Valve is slow, it says a new IP won\'t help.'],
+      ['How do I test my connection for CS2?', 'Open Network test in Pickroute and press Run test. In about 3 seconds it says Good, Playable with issues or Broken, with what to fix first. It is free, for Windows 10 and 11.'],
+      ['Does the Network test need a phone?', 'No. Without a phone it tests your home connection, the one CS2 uses then.'],
+      ['How much data does the test use?', 'A normal run sends only small checks. Test under load uses up to 16 MB on each connection, and only runs when you press it.'],
+    ],
+  },
+  {
+    // "failed to reach any official servers". What the app's Network test reads (Diagnosis.cs: firewall, kill switch, DNS, relays,
+    // Steam status) and the fixes it gives (NetworkTest.FixOf). Nothing here says what CS2 does inside beyond reaching Valve's servers.
+    slug: 'cs2-failed-to-reach-official-servers',
+    title: 'CS2 "failed to reach any official servers": the fix',
+    desc: "CS2 says it failed to reach any official servers? Check Valve's status, a server picker's block, the firewall, DNS and your connection, in that order.",
+    nav: 'Failed to reach official servers',
+    blurb: 'What to check, in order, when CS2 can\'t connect.',
+    eyebrow: 'CS2 connection error',
+    h1: 'CS2 "failed to reach any official servers": what to check, in order',
+    lead: 'This message means CS2 couldn\'t reach Valve\'s servers from your PC. Sometimes Valve is down. More often something on your side is in the way: a server picker\'s block, a firewall rule, DNS or the connection itself. Check them in this order, the quickest first, or run the Network test of Pickroute, which checks them all in about 3 seconds.',
+    crop: ['network-test', 104, 40, 680, 440, 'The Network test page: Playable with issues, what to do first with a button for each, the evidence and the earlier runs'],
+    related: ['cs2-network-test', 'cs2-server-picker-not-working', 'cs2-packet-loss-test'],
+    sections: [
+      ['1. Is it Valve?', `<p>When Steam or CS2 matchmaking is down, every player sees it at once, and nothing on your PC fixes it. Wait a few minutes and try again. In Pickroute, the Network test's Steam rows say whether Valve answers and, with a Steam Web API key, whether CS2 matchmaking is up; when it's on Valve's side, the page says a new IP won't help.</p>`],
+      ['2. A server picker blocking too much', `<p>A server picker blocks Valve's relays in the regions you turn off. Turn off every region near you, or all of them, and CS2 has nothing left to reach. In Pickroute, open Regions and press Allow all, or leave a few close regions on, then restart CS2. The block stays when the app is closed, so check it even if Pickroute isn't open. Other server pickers' rules stay after you close them too, and two pickers at once each keep their own (<a href="../cs2-server-picker-not-working/">how to find and remove them</a>).</p>`],
+      ['3. Windows Firewall and the kill switch', `<ul><li><b>A rule for cs2.exe</b> you don't know about: open <code>wf.msc</code> &gt; Outbound Rules and look for rules that block <code>cs2.exe</code>.</li><li><b>Pickroute's kill switch</b> blocks CS2's game traffic on purpose when protection is on and the phone dropped: plug the phone back in, or turn protection off to play at home. The Connection page says which.</li><li><b>Some antivirus suites</b> put a firewall of their own in front of Windows'. Check its log for <code>cs2.exe</code>.</li></ul>`],
+      ['4. DNS', `<p>If Steam's names don't resolve, CS2 can't find Valve's servers. Restart the router, or the phone's mobile data on a hotspot. If it keeps failing, set another DNS (like 1.1.1.1) in Windows' network settings.</p>`],
+      ['5. The connection itself', `<ul><li>On Wi-Fi, try a cable, and stop downloads for a moment.</li><li>Turn off a VPN app: it can take the game's traffic somewhere Valve's servers don't answer.</li><li>Restart Steam, then the PC.</li><li>Test packet loss to each region: when every region is weak, the problem is your connection, not the regions (<a href="../cs2-packet-loss-test/">CS2 packet loss test</a>).</li></ul>`],
+      ['Let the Network test check it all', `<p>The Network test page of Pickroute checks all of this in about 3 seconds: Valve's side, the regions you allow, Windows Firewall and the kill switch, DNS, a VPN app and the phone. It answers Broken, Playable with issues or Good, and puts what to fix first at the top, with a button to where you fix it (<a href="../cs2-network-test/">how the Network test works</a>).</p>`],
+    ],
+    faq: [
+      ['What does "failed to reach any official servers" mean in CS2?', 'CS2 couldn\'t reach Valve\'s servers from your PC. Either Valve is down, or something on your side blocks the way: a server picker, a firewall rule, DNS or the connection.'],
+      ['Can a server picker cause "failed to reach any official servers"?', 'Yes, when it blocks every region CS2 could use. In Pickroute, open Regions and press Allow all, or leave a few close regions on, then restart CS2.'],
+      ['Will a new IP or a VPN fix it?', 'Not when Valve is down: then every player is affected and only waiting helps. The Network test says when the problem is on Valve\'s side.'],
+      ['I fixed it but CS2 still says it. Why?', 'Restart CS2 after each change: it measures the regions when it starts. If it keeps happening, run the Network test again and fix the first line.'],
+    ],
+  },
+  {
+    // The Idle page (CHANGELOG [Unreleased] > Added > Idle; src/Core/Steam/Local/SteamGames.cs: 32 at once, CS2 only while CS2 is
+    // closed, 14 days for the refund question; SteamHelper.cs and HelperLauncher.cs: one helper per game, without admin, ended with
+    // the app). No word on trading cards or on how Valve treats idling: not the app's to say.
+    slug: 'steam-idle-hours',
+    title: 'Idle Steam games for hours, without a website login',
+    desc: 'Idle up to 32 Steam games at once on your own PC, and Steam counts the hours while you do something else. No password, no website. Free for Windows.',
+    nav: 'Idle Steam hours',
+    blurb: 'Steam counts hours, no password asked.',
+    eyebrow: 'Steam idler',
+    h1: 'Idle Steam games on your own PC, without giving your password to a website',
+    lead: 'Idle websites and bots ask for your Steam login so their servers can sign in as you. The Idle page of Pickroute does it on your own PC, through the Steam you already have open: tick games, press Start, and Steam counts hours in them while you do something else. No password is asked.',
+    crop: ['idle', 104, 40, 730, 440, 'The Idle page: games running now with their time and Stop, a new game waiting for your OK, and the library to pick from'],
+    related: ['steam-account-switcher', 'steam-profile-editor', 'is-it-safe'],
+    sections: [
+      ['Turn it on', `<p>Idle is hidden when the app is new. Open Settings &gt; Modules and turn on Idle and Achievements: Idle then shows in the Steam group of the sidebar. The page says it once: you use these at your own risk.</p>`],
+      ['Idle your games', `<ol><li>Tick games in your library. You can search it, filter it (Installed, Never played) and order it.</li><li>Press Start (the button says how many). Up to 32 games run at once, Steam's own limit.</li><li>Running now shows each game with its time, and Stop. Stop all stops them all.</li></ol><p>Nothing starts by itself, and a game that didn't start, or stopped, says why.</p>`],
+      ['How it works', `<p>For each game, the app starts a small helper (its own exe again, without admin rights) that connects to the Steam on your PC as that game. Steam then shows you in that game and counts its hours. No password, no login and no website: it is the Steam you are already signed in to.</p><ul><li>The helpers stop when the app closes, even after a crash, when Steam closes and when Steam switches account.</li><li>The helper never runs as admin. If Windows' UAC is off it can't start, and the page says why and how to turn UAC back on.</li></ul>`],
+      ['Refunds and CS2', `<ul><li><b>A game bought less than 14 days ago</b> waits in Needs your OK, because idling can use up the 2 hours of Steam's refund window: Idle anyway or Don't idle.</li><li><b>CS2</b> can idle while CS2 isn't open. When you open CS2, its idle stops and the game counts the hours itself; Running now shows it as counted by CS2 itself.</li></ul>`],
+    ],
+    faq: [
+      ['How do I idle Steam games without giving my password?', 'Use an idler that runs on your own PC through the Steam you have open. On the Idle page of Pickroute, tick the games and press Start: Steam counts hours in them, and no password is asked.'],
+      ['How many Steam games can I idle at once?', 'Up to 32, Steam\'s own limit for games running at once.'],
+      ['Does idling count hours in CS2?', 'Yes, while CS2 isn\'t open. When you open CS2, the idle stops and the game counts its own hours.'],
+      ['Can idling cost me a refund?', 'It can: Steam refunds a game within 14 days and under 2 hours played, and idle hours count. That\'s why a game bought less than 14 days ago waits for your OK.'],
+      ['Does it keep idling when the app is closed?', 'No. Every game stops when the app closes, even after a crash.'],
+    ],
+  },
+  {
+    // every guide by group, one line each, so the menu and the footer have one page to point at as the guides grow. Its sections
+    // are filled from GROUPS below; nothing in them is typed twice.
+    slug: 'guides',
+    title: 'All Pickroute guides: CS2, Steam and mobile data',
+    desc: 'Every Pickroute guide in one place: the CS2 server picker and network test, CS2 on mobile data, Steam accounts and idling, configs and crosshair codes.',
+    nav: 'All guides',
+    blurb: 'Every guide, by topic.',
+    eyebrow: 'Pickroute guides',
+    h1: 'Every Pickroute guide, by topic',
+    lead: 'Step-by-step guides for what Pickroute does, grouped by topic. Each one answers one question, with real screenshots of the app.',
+    crop: ['regions', 104, 40, 640, 470, 'The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping'],
+    related: ['cs2-region-picker', 'change-ip-with-phone', 'is-it-safe'],
+    list: true,
+    sections: [],
+    faq: [
+      ['Which guide should I read first?', 'For the CS2 server picker, start with CS2 region picker. To play on your phone\'s mobile data, start with Change IP with your phone. Each guide links to the ones next to it.'],
+      ['Are the guides in other languages?', 'Yes. Every guide is also in Brazilian Portuguese, Spanish, Russian, Turkish, German and Polish: pick the language at the top of the page.'],
     ],
   },
 ];
+
+// Pages written and ready, kept off the site until what they describe can be downloaded: node tools/site-pages.mjs --drafts
+// renders them too (for a look in a copy, with --root). To publish one, move it into pages and give it a group.
+export const drafts = [
+  {
+    // The Discord page (CHANGELOG [Unreleased] > Added > Discord). Off the site while DiscordPresence.ApplicationId is empty: the
+    // released app can't show "Pickroute" on Discord without it.
+    slug: 'cs2-discord',
+    title: 'Show CS2 on your Discord profile, written your way',
+    desc: 'Show on Discord that you play CS2: your own two lines with the mode, the time and the map, your images and links. Your IP and accounts never go.',
+    nav: 'CS2 on Discord',
+    blurb: 'Your Discord status for CS2, your way.',
+    eyebrow: 'Discord Rich Presence for CS2',
+    h1: 'Show CS2 on your Discord profile, written your way',
+    lead: 'Discord can show the game you play. The Discord page of Pickroute lets you write what it says for CS2: two lines with the mode, how long you have played and, if you want, the map and the server, with your own images and links. Your IP, carrier, region and Steam accounts never go to Discord.',
+    crop: ['connection', 104, 40, 672, 440, 'The Connection page: protection on, the IP servers see, and the route from this PC through the phone to the servers'],
+    related: ['copy-cs2-config', 'cs2-crosshair-codes', 'is-it-safe'],
+    sections: [
+      ['Write your two lines', `<p>Write the two lines yourself and click a marker to add it:</p><ul><li><code>{game}</code>, <code>{mode}</code> (in the menu, Matchmaking or Community server), <code>{time}</code> (how long CS2 has been open) and <code>{protected}</code>.</li><li><code>{map}</code> and <code>{server}</code> stay empty until you turn on Share the map or Share the server's name, and the app asks first. The server is the name from your Servers list, never its IP.</li></ul><p>Pick the large and the small image (the small one can be a shield that follows the protection), Playing or Competing in, whether Discord counts the time, and up to two buttons with your own https links, like your stream or your team. The preview shows it as Discord will.</p>`],
+      ['What never goes to Discord', `<p>Your IP, your carrier, your region and your Steam accounts: there is no field for them. An IP or a Steam ID typed in a line or a link is taken out. Nothing talks to Discord until you turn on Show CS2 on Discord, and a backup from someone else brings it back off, so their lines and links never show on your profile without you looking first.</p>`],
+      ['Your own name on top', `<p>Discord shows the name of the application above the lines. Advanced takes your own Application ID, from Discord's Developer Portal, for another name instead of Pickroute. Reset to default puts it all back as the app comes.</p>`],
+    ],
+    faq: [
+      ['Can I show what I play in CS2 on Discord?', 'Yes. Turn on Show CS2 on Discord on the Discord page of Pickroute and write the two lines: the mode, the time, and the map and server if you want.'],
+      ['Does it show my IP or my server\'s address?', 'No. There is no field for an IP, a carrier, a region or an account, and the server is the name from your list, never its address.'],
+      ['Does it need my Discord login?', 'No. It talks to the Discord app on your PC, with no token and no sign-in.'],
+    ],
+  },
+  {
+    // winget (tools/winget/): this page goes up only once the package is accepted in microsoft/winget-pkgs. The identifier is the
+    // one in tools/winget/; check it before publishing.
+    slug: 'install-with-winget',
+    title: 'Install Pickroute with winget, in one command',
+    desc: 'Install Pickroute from Windows Package Manager with one command: winget install Sepd0x.Pickroute. No admin to install, the same exe as on GitHub.',
+    nav: 'Install with winget',
+    blurb: 'One command in Windows Terminal.',
+    eyebrow: 'Windows Package Manager',
+    h1: 'Install Pickroute with winget',
+    lead: 'winget, the Windows Package Manager, comes with Windows 10 and 11. One command downloads the same Pickroute.exe as the GitHub release, checks its SHA-256 and puts it on your PC, without asking for admin.',
+    crop: ['regions', 104, 40, 640, 470, 'The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping'],
+    related: ['is-it-safe', 'change-ip-with-phone', 'cs2-region-picker'],
+    sections: [
+      ['Install', `<ol><li>Open Windows Terminal (or PowerShell).</li><li>Run <code>winget install --id Sepd0x.Pickroute -e</code>.</li><li>Start Pickroute. It asks for admin when it runs, because routes and firewall rules are system settings. Started from winget's folder, which your user can change, it offers to install itself in <code>C:\\Program Files\\Pickroute</code> in one click, as it does from Downloads.</li></ol>`],
+      ['Update and remove', `<p>Pickroute updates itself, with a signature check. <code>winget upgrade --id Sepd0x.Pickroute</code> also works. To remove it, use Remove Pickroute in the app's Settings first (it takes out its rules and routes), then <code>winget uninstall --id Sepd0x.Pickroute</code>.</p>`],
+      ['The same file as GitHub', `<p>winget downloads the exe from the project's GitHub release and refuses it if its SHA-256 isn't the one in the package. You can check it yourself too (<a href="../is-it-safe/#check-your-download">check your download</a>).</p>`],
+    ],
+    faq: [
+      ['What is the winget command for Pickroute?', 'winget install --id Sepd0x.Pickroute -e'],
+      ['Does winget install Pickroute as admin?', 'No. Installing doesn\'t ask for admin; the app asks when you start it, because it changes routes and firewall rules.'],
+    ],
+  },
+];
+if (process.argv.includes('--drafts')) pages.push(...drafts);
 
 const bySlug = Object.fromEntries(pages.map((p) => [p.slug, p]));
 
@@ -1103,14 +1393,21 @@ const bySlug = Object.fromEntries(pages.map((p) => [p.slug, p]));
 // order everywhere: the home's list and the footer (below), README.md > Guides, site/llms.txt > Guides and each guide's
 // related guides (sorted by it). No address changes. tools/site-seo.test.mjs checks that all five follow it.
 export const GROUPS = [
-  ['Server picker', ['cs2-region-picker', 'cs2-server-picker-comparison', 'cs2-server-picker-not-working', 'cs2-ping-test', 'cs2-packet-loss-test', 'dota-2-deadlock-region-picker']],
-  ['Community servers over mobile data', ['change-ip-with-phone', 'cs2-iphone-hotspot', 'cs2-mobile-data', 'hide-ip-cs2', 'cs2-ip-ban']],
-  ['Accounts and configs', ['steam-account-switcher', 'steam-profile-editor', 'copy-cs2-config', 'cs2-config-file-location']],
-  ['The app', ['is-it-safe', 'screenshots']],
+  ['Server picker and network test', ['cs2-region-picker', 'cs2-server-picker-comparison', 'cs2-server-picker-not-working', 'cs2-ping-test', 'cs2-packet-loss-test', 'cs2-network-test', 'cs2-failed-to-reach-official-servers', 'dota-2-deadlock-region-picker']],
+  ['Community servers over mobile data', ['change-ip-with-phone', 'cs2-iphone-hotspot', 'cs2-mobile-data', 'hide-ip-cs2', 'cs2-ip-ban', 'phones-that-work']],
+  ['Steam accounts', ['steam-account-switcher', 'steam-profile-editor', 'steam-idle-hours']],
+  ['CS2 configs and crosshairs', ['copy-cs2-config', 'cs2-config-file-location', 'cs2-crosshair-code-not-working', 'cs2-crosshair-codes']],
+  ['The app', ['guides', 'is-it-safe', 'screenshots']],
 ];
 const ORDER = GROUPS.flatMap(([, slugs]) => slugs);
+const isDraft = (s) => drafts.some((d) => d.slug === s);
+// A group's anchor on the guides page: "Steam accounts" is #steam-accounts.
+const groupOf = (s) => GROUPS.find(([, slugs]) => slugs.includes(s))?.[0];
+// The guides page: one section per group, one line per guide (its name and its line from the home's list).
+for (const p of pages.filter((x) => x.list))
+  p.sections = GROUPS.map(([name, slugs]) => [name, `<ul class="glist">${slugs.filter((s) => s !== p.slug).map((s) => `<li><a href="../${s}/"><b>${esc(bySlug[s].nav)}</b></a> ${esc(bySlug[s].blurb)}</li>`).join('')}</ul>`]);
 {
-  const loose = pages.map((p) => p.slug).filter((s) => !ORDER.includes(s)), gone = ORDER.filter((s) => !bySlug[s]);
+  const loose = pages.map((p) => p.slug).filter((s) => !ORDER.includes(s) && !isDraft(s)), gone = ORDER.filter((s) => !bySlug[s]);
   if (loose.length || gone.length) throw new Error(`GROUPS: ${loose.length ? `no group for ${loose.join(', ')}` : ''}${gone.length ? ` no page for ${gone.join(', ')}` : ''}`);
 }
 for (const p of pages) p.related.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
@@ -1148,7 +1445,7 @@ const SIG = {
   'change-ip-with-phone': ['198.51.100.23', 'IP servers see', 'Example IP, not yours', 'From the Connection page of the app. Example IPs only.'],
   'cs2-mobile-data': ['198.51.100.23', 'IP servers see', 'Example IP, not yours', 'From the Connection page of the app. Example IPs only.'],
   'cs2-iphone-hotspot': ['192.0.2.140', 'IP servers see after Airplane Mode', 'Example IP, not yours', 'Airplane Mode on and off on the iPhone. Example IPs only.'],
-  'cs2-ip-ban': ['192.0.2.140', 'New IP after a ban', 'Example IP, new range (was 198.51)', 'From the log of Change IP and rejoin. Example IPs only.'],
+  'cs2-ip-ban': ['192.0.2.140', 'New IP after a ban', 'Example IP, new range (was 198.51)', 'From the log of Change IP & rejoin. Example IPs only.'],
   'hide-ip-cs2': ['203.0.•••.•••', 'Your home IP, as the app shows it', 'Masked', "Servers see the carrier's IP; your home IP stays masked in the app too."],
   'is-it-safe': [`${rel.virustotal.flagged}/${rel.virustotal.engines}`, 'VirusTotal engines that flag it', rel.tag, 'The latest release, scanned when it comes out.'],
   'steam-account-switcher': ['8/8', 'Accounts', 'Example', 'From the Accounts page of the app, with example names.'],
@@ -1156,12 +1453,22 @@ const SIG = {
   'cs2-region-picker': ['8/30', 'Regions CS2 can play in', 'Example', 'From the Regions page of the app.'],
   'cs2-server-picker-comparison': ['1', 'Program the CS2 rule blocks', 'cs2.exe', 'The three other pickers we read write rules that name no program: every program.'],
   'cs2-ping-test': ['38 ms', 'Ping to the closest region', 'Example', 'From the Regions page of the app. Example values only.'],
-  'cs2-packet-loss-test': ['0%', 'Packet loss to the closest region', 'Example', 'From Test the connection on the Regions page. Example values only.'],
+  'cs2-packet-loss-test': ['0%', 'Packet loss to the closest region', 'Example', 'From Test each region on the Regions page. Example values only.'],
   'cs2-config-file-location': ['4', 'Config files CS2 keeps per account', 'The ones the app copies', 'From the Configs page of the app.'],
   'steam-profile-editor': ['6/8', 'Accounts picked for one template', 'Example', 'From the Profiles page of the app, with example names.'],
   'cs2-server-picker-not-working': ['8/30', 'Regions CS2 can play in', 'Example', 'From the Regions page of the app, with the block on.'],
   'dota-2-deadlock-region-picker': ['3', 'Games on the Regions page', 'CS2, Dota 2, Deadlock', 'Each game with its own regions and its own rule.'],
-  'screenshots': ['6', 'Pages of the app on this page', 'Real screenshots', 'Taken from the app, with example IPs and names.'],
+  'screenshots': [String(GALLERY.length), 'Pages of the app on this page', 'Real screenshots', 'Taken from the app, with example IPs and names.'],
+  'cs2-crosshair-code-not-working': ['CS+44', 'Characters in a CS2 crosshair code', 'Since 30 Sep 2026', 'The code CS2 makes today. Pickroute turns old CSGO- codes into it.'],
+  'cs2-crosshair-codes': ['6', 'Crosshairs saved by name', 'Example', 'From the Crosshairs page of the app, with example names.'],
+  'cs2-network-test': ['3 s', 'One run of the Network test', 'About', 'Phone, route, DNS, Steam and Valve\'s relays, from the Network test page.'],
+  'cs2-failed-to-reach-official-servers': ['5', 'Things to check, in order', 'Quickest first', 'The Network test page of the app checks them all in one run.'],
+  'steam-idle-hours': ['32', 'Games Steam counts at once', 'Steam\'s own limit', 'From the Idle page of the app.'],
+  'guides': [String(pages.filter((x) => !x.list).length), 'Guides on this site', 'In 7 languages', 'Each one answers one question, with real screenshots of the app.'],
+  'cs2-discord': ['0', 'IPs and accounts sent to Discord', 'None', 'There is no field for them on the Discord page of the app.'],
+  'install-with-winget': ['1', 'Command to install', 'No admin to install', 'The same Pickroute.exe as the GitHub release.'],
+  // a number that doesn't change with the list, so its words keep their translations
+  'phones-that-work': ['3', 'Answers a model needs to be listed', 'Yes or No', 'Asked once after Phone setup, only with usage stats on.'],
 };
 
 // Each guide's piece of the 3D world (site/assets/guides/src/world.js): the scene, what it shows in words (on screen
@@ -1184,15 +1491,28 @@ const WORLD = {
   'cs2-server-picker-not-working': ['regions', "Example: the regions you turn off go dark, blocked for cs2.exe only; CS2 matches in the ones left on.", 'Play it again'],
   'dota-2-deadlock-region-picker': ['regions', "Example: the regions you turn off go dark, blocked for the game's exe only; it matches in the ones left on.", 'Play it again'],
   'screenshots': ['phone', "Only CS2, Steam and your servers take the phone; the browser, Discord and downloads stay home. Example IP.", 'Play it again'],
+  'phones-that-work': ['phone', "Only CS2, Steam and your servers take the phone; the browser, Discord and downloads stay home. Example IP.", 'Play it again'],
+  // the new pages take the nearest scene there is; a scene of their own is still to come
+  'cs2-crosshair-code-not-working': ['configs', "Example: binds, crosshair, settings, video and HUD go to another account, with a backup of each change.", 'Play it again'],
+  'cs2-crosshair-codes': ['configs', "Example: binds, crosshair, settings, video and HUD go to another account, with a backup of each change.", 'Play it again'],
+  'cs2-network-test': ['regions', "Example: each region with its ping; the far ones go dark when you turn them off.", 'Play it again'],
+  'cs2-failed-to-reach-official-servers': ['regions', "Example: each region with its ping; the far ones go dark when you turn them off.", 'Play it again'],
+  'steam-idle-hours': ['accounts', "Example: the account banned on that server is skipped and the next one logs in, with no password typed.", 'Play it again'],
+  'guides': ['regions', "Example: the regions you turn off go dark, blocked for cs2.exe only; CS2 matches in the ones left on.", 'Play it again'],
+  'cs2-discord': ['phone', "Only CS2, Steam and your servers take the phone; the browser, Discord and downloads stay home. Example IP.", 'Play it again'],
+  'install-with-winget': ['safe', "Public source, a GitHub Actions build with an attestation, a SHA-256 and a VirusTotal scan for each release.", 'Play it again'],
 };
 
 // The caption under the app's own screen in the text: which page of the app it is, and that it is the real one.
-const capOf = (p) => `The ${p.crop[0][0].toUpperCase() + p.crop[0].slice(1)} page of the app, a real screenshot${/accounts|profiles|configs/.test(p.crop[0]) ? ' with example names' : p.crop[0] === 'connection' ? ' with example IPs' : ''}. Select it to see it full size.`;
+const pageName = (n) => (n[0].toUpperCase() + n.slice(1)).replace('-', ' ');
+const capOf = (p) => `The ${pageName(p.crop[0])} page of the app, a real screenshot${/accounts|profiles|configs|crosshairs|idle/.test(p.crop[0]) ? ' with example names' : p.crop[0] === 'connection' ? ' with example IPs' : ''}. Select it to see it full size.`;
 
 const CARD = `${BASE}img/social-preview.png?v=${rel.version}`, CARD_ALT = "Pickroute: pick where CS2 plays, on the app's dial of regions by ping";
 function render(p, modified) {
   const url = `${BASE}${p.slug}/`;
-  // the screenshot under the name that says what it shows (tools/shot-names.mjs), and its alt with the app's name first
+  // the screenshot under the name that says what it shows (tools/shot-names.mjs), and its alt with the app's name first.
+  // It is the guide's link card too (og:image): AI answers showed the site's card cropped to its middle, where the app is
+  // not, and took other apps' pictures for ours; the app's own screen reads the same however it is cropped.
   const image = `${BASE}img/${shotFile(p.crop[0])}.png`, imageAlt = shotAlt(p.crop[0], p.crop[5]);
   const ld = {
     '@context': 'https://schema.org',
@@ -1210,7 +1530,11 @@ function render(p, modified) {
       { '@type': 'Person', '@id': `${BASE}#author`, name: 'Sepd0x', url: 'https://github.com/Sepd0x' },
       { '@type': 'BreadcrumbList', '@id': `${url}#crumbs`, itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Pickroute', item: BASE },
-        { '@type': 'ListItem', position: 2, name: p.nav, item: url }] },
+        ...(p.list ? [] : [{ '@type': 'ListItem', position: 2, name: 'Guides', item: `${BASE}guides/` }]),
+        { '@type': 'ListItem', position: p.list ? 2 : 3, name: p.nav, item: url }] },
+      // the guides page: every guide, in the groups' order
+      ...(p.list ? [{ '@type': 'ItemList', '@id': `${url}#list`, name: p.h1, numberOfItems: ORDER.length - 1,
+        itemListElement: ORDER.filter((s) => s !== p.slug).map((s, i) => ({ '@type': 'ListItem', position: i + 1, name: bySlug[s].nav, url: `${BASE}${s}/` })) }] : []),
       ...(p.howto ? [{ '@type': 'HowTo', '@id': `${url}#howto`, name: p.howto.h, description: p.desc, inLanguage: 'en', image,
         tool: [{ '@type': 'HowToTool', name: 'Pickroute (free, Windows 10 and 11)' }],
         step: p.howto.steps.map(([n, t], i) => ({ '@type': 'HowToStep', position: i + 1, name: n, text: t, url: `${url}#step-${i + 1}` })) }] : []),
@@ -1234,7 +1558,7 @@ function render(p, modified) {
   const shotVars = [`--pa:${cw}/${ch}`, `--pw:${pc(1240 / cw)}`, `--px:${pc(-cx / cw)}`, `--py:${pc(-cy / cw)}`,
     `--da:${vw}/${ch}`, `--dw:${pc(1240 / vw)}`, `--dx:${pc(-vx / vw)}`, `--dy:${pc(-cy / vw)}`,
     `--dk:${(vw / (cx + cw - vx) / 0.92).toFixed(3)}`, `--wmax:${Math.round(vw * 1.5)}px`].join(';');
-  const page = cn[0].toUpperCase() + cn.slice(1);
+  const page = pageName(cn);
   const shot = `<figure class="gwin" style="${shotVars}"><div class="gwin-bar" aria-hidden="true"><img src="../img/icon.png" alt="" width="16" height="16">Pickroute <i>/</i> <b>${esc(page)}</b></div><a class="gwin-view zoom" href="../img/${shotFile(cn)}.png"><picture><source type="image/webp" srcset="../img/${shotFile(cn)}.webp"><img src="../img/${shotFile(cn)}.png" alt="${esc(imageAlt)}" width="1240" height="800" loading="eager" fetchpriority="high"></picture><span class="vh">, open full size</span></a><figcaption class="gshot-cap">${esc(capOf(p))}</figcaption></figure>`;
   // Steps (every ordered list in the text) become a timeline: each step comes in, and the line to the next one fills.
   const steps = (html) => html.replace(/<ol( class="howto")?>([\s\S]*?)<\/ol>/g, (m, howto, inner) => `<ol class="tl${howto ? ' howto' : ''}">${inner.replace(/<li( |>)/g, '<li class="rv"$1')}</ol>`);
@@ -1250,7 +1574,7 @@ function render(p, modified) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(p.title)}</title>
 <meta name="description" content="${esc(p.desc)}">
-<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="robots" content="${isDraft(p.slug) ? 'noindex, follow' : 'index, follow, max-image-preview:large'}">
 <link rel="canonical" href="${url}">
 <link rel="icon" href="../img/favicon.ico" sizes="32x32"><link rel="icon" href="../img/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
 <meta name="theme-color" content="${themeColor}">
@@ -1260,13 +1584,13 @@ function render(p, modified) {
 <meta property="og:title" content="${esc(p.title)}">
 <meta property="og:description" content="${esc(p.desc)}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${CARD}">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="${esc(CARD_ALT)}">
+<meta property="og:image" content="${image}">
+<meta property="og:image:width" content="1240">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="${esc(imageAlt)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="${CARD}">
-<meta name="twitter:image:alt" content="${esc(CARD_ALT)}">
+<meta name="twitter:image" content="${image}">
+<meta name="twitter:image:alt" content="${esc(imageAlt)}">
 <link rel="preload" href="../fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/fragment-mono.woff2" as="font" type="font/woff2" crossorigin>
@@ -1293,7 +1617,7 @@ if(!(w.fetch&&w.ReadableStream&&w.Blob&&w.URL&&URL.createObjectURL))return go(sr
 fetch(src).then(function(r){if(!r.ok||!r.body)throw r.status;var rd=r.body.getReader(),bits=[],n=0,pump=function(){return rd.read().then(function(x){if(x.done)return;bits.push(x.value);n+=x.value.length;w.__ldStep&&__ldStep(.15+.32*Math.min(1,n/size));return pump()})};
 return pump().then(function(){go(URL.createObjectURL(new Blob(bits,{type:'text/javascript'})),1)})}).catch(function(){go(src)})};
 if(w.__bot)return;try{var c=d.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))return}catch(x){return}
-var q=location.pathname.replace(/index[.]html$/,'').split('/').filter(Boolean),lt=matchMedia('(pointer:coarse)').matches||!(q.length===1||q.length===2&&/^(pt-br|es|ru|tr)$/.test(q[1]));h.classList.add(lt?'ldp':'ld','ldu');var rm=matchMedia('(prefers-reduced-motion: reduce)').matches&&(function(){try{return localStorage.getItem('cs2-fx')!=='on'}catch(x){return true}})(),t0=performance.now(),seen=t0,p=0,done=false,K={32:1,33:1,34:1,35:1,36:1,37:1,38:1,39:1,40:1},O={capture:true,passive:false},EV=rm||lt?[]:['wheel','touchmove','keydown'],
+var q=location.pathname.replace(/index[.]html$/,'').split('/').filter(Boolean),lt=matchMedia('(pointer:coarse)').matches||!(q.length===1||q.length===2&&/^(pt-br|es|ru|tr|de|pl)$/.test(q[1]));h.classList.add(lt?'ldp':'ld','ldu');var rm=matchMedia('(prefers-reduced-motion: reduce)').matches&&(function(){try{return localStorage.getItem('cs2-fx')!=='on'}catch(x){return true}})(),t0=performance.now(),seen=t0,p=0,done=false,K={32:1,33:1,34:1,35:1,36:1,37:1,38:1,39:1,40:1},O={capture:true,passive:false},EV=rm||lt?[]:['wheel','touchmove','keydown'],
 hold=function(e){if(e.type!=='keydown'||K[e.keyCode]){e.preventDefault();e.stopImmediatePropagation()}},
 set=function(v){if(v>p){p=v;seen=performance.now();var e=d.querySelector('.ld-bar b');if(e)e.style.transform='scaleX('+v+')'}},
 dog=setInterval(function(){var n=performance.now();if(d.hidden){seen=n;return}if(n-seen>12e3||n-t0>45e3)end()},500),
@@ -1348,7 +1672,7 @@ ${style}
   <div class="gw" aria-hidden="true">${existsSync(join(site, 'img', `gp-${p.slug}.webp`)) ? `<img class="gw-poster" src="../img/gp-${p.slug}.webp" alt="" width="780" height="546" decoding="async">` : ''}<canvas class="gw-cv"></canvas></div>
   <div class="wrap ghero">
     <div class="ghero-copy">
-      <p class="crumbs"><a href="../">Pickroute</a><i aria-hidden="true">/</i><span>${esc(p.nav)}</span></p>
+      <p class="crumbs"><a href="../">Pickroute</a><i aria-hidden="true">/</i>${p.list ? '' : `<a href="../guides/#${slug(groupOf(p.slug) || '')}">Guides</a><i aria-hidden="true">/</i>`}<span>${esc(p.nav)}</span></p>
       <h1${p.h1.length > 56 ? ' class="long"' : ''}>${esc(p.h1)}</h1>
       <p class="lead">${p.leadHtml || esc(p.lead)}</p>
       <div class="guide-entry"><a class="guide-start" href="#${toc[0][0]}">Read the guide</a><details class="guide-contents"><summary>On this page</summary><nav aria-label="Guide contents"><ol>${toc.map(([id, h]) => `<li><a href="#${id}">${esc(h)}</a></li>`).join('')}</ol></nav></details></div>
@@ -1358,12 +1682,12 @@ ${style}
         <div class="gw-ctl"><button class="demo gw-pause" type="button" hidden aria-pressed="false" title="Pause motion">Pause motion</button><button class="demo gw-play" type="button" hidden><i><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 1.5v7l6-3.5z" fill="currentColor"/></svg></i>${esc(world[2])}</button></div>
         <p class="vh" role="status" aria-live="polite"></p>
       </div>
-      <div class="ro ro-sig">
+      ${p.list ? '' : `<div class="ro ro-sig">
       <div class="ro-head"><span>${esc(sig[1])}</span><span class="ro-state"><i class="led"></i>${esc(sig[2])}</span></div>
       <p class="ro-num" style="--em:${[...sig[0]].reduce((a, c) => a + (c === '.' || c === ' ' ? .34 : c === '/' ? .44 : .6), 0).toFixed(2)}"><span class="vh">${esc(sig[1])}: ${esc(sig[0].replace("/", " of "))}${/example/i.test(sig[2]) ? ' (example)' : ''}</span><span class="digits" aria-hidden="true">${esc(sig[0])}</span></p>
       <div class="ro-rule" aria-hidden="true"></div>
       <div class="ro-foot"><p>${esc(sig[3])}</p></div>
-      </div>
+      </div>`}
     </div>
   </div>
   </div>
@@ -1385,7 +1709,7 @@ ${style}
     <nav class="gtoc-m" aria-label="On this page"><p aria-hidden="true">On this page</p><ol>
       ${toc.map(([id, h]) => `<li><a href="#${id}">${esc(h)}</a></li>`).join('\n      ')}
     </ol></nav>
-    <div class="gshot">${shot}</div>
+    ${p.list ? '' : `<div class="gshot">${shot}</div>`}
     <article class="gtext${p.wide ? ' wide' : ''}">
 ${sections.map(([h, html, id], i) => `      <h2 id="${id || slug(h)}">${esc(h)}</h2>
       ${steps(labelTables(html))}${i ? '' : `
@@ -1452,6 +1776,8 @@ __ldGet('../assets/guides/world.min.js',964648,function(){window.__gw&&window.__
     try{api=window.GuideWorld.mount(cv,{scene:stg.getAttribute('data-world'),still:!fx,img:'../img/',vt:vt,frame:frame})}catch(x){api=null}
     if(!api){d.documentElement.classList.add('no-gl');return}
     cv.addEventListener('worldready',function(){gw.classList.add('ready')},{once:true});
+    // a device that cannot keep up even with the lighter 3D: the world stops; a phone gets the band's poster back, a PC the page without the band
+    cv.addEventListener('worldtier',function(e){if(e.detail!=='off')return;gw.classList.remove('ready');if(wide())d.documentElement.classList.add('no-gl');[pz,pl].forEach(function(b){if(b)b.hidden=true})});
     if(held)api.pause();
     if(!api.still)pl.hidden=false;
     pl.addEventListener('click',function(){api.play();if(held){held=false;api.resume();if(pz){pz.setAttribute('aria-pressed','false')}try{localStorage.setItem('cs2-motion','')}catch(x){}}live.textContent='';setTimeout(function(){live.textContent=/*t*/'Playing it again.'},60)});
@@ -1484,6 +1810,349 @@ for (const p of pages) {
   put(file, html);
 }
 
+// ------------------------------------------------------------ the share page
+// site/share/: what a Pickroute share link holds. The app copies links like .../share/#r1.<code> (a regions preset) and
+// .../share/#x1.<code> (a crosshair); the code is after "#", which browsers never send, and the page reads it with
+// assets/js/share-code.js (the app's own checks, the crosshair drawn). Not a guide: no 3D world and no loading screen (it is
+// opened from Discord on phones and must show at once), not in the guides' lists; without a code it is a short page on how
+// to share and import, indexed in every language. No visit counter on it, and no script on it sends anything.
+const SHARE = {
+  slug: 'share',
+  title: 'Share a CS2 region preset or crosshair · Pickroute',
+  desc: 'Open a Pickroute share link: see the CS2 regions preset or crosshair it holds before you import it. Read in your browser, never sent anywhere.',
+  nav: 'Share',
+  // the link card: Discord, Reddit and the rest never see the part after "#", so it is the site's card with a title of its own
+  card: 'Shared from Pickroute: a CS2 region preset or crosshair',
+  cardDesc: 'Open the link to see the regions or the crosshair it holds, then import it in Pickroute, free for Windows.',
+};
+// the loading screen of every page (the home's own): here there is no world to wait for, so the page's script ends it at once
+const LOADING = home.match(/<script>\n\/\* the loading screen:[\s\S]*?<\/script>/)[0];
+const SHARE_CSS = `<style>
+/* the share page: what a link holds first, then how to share and import, the download on the right (under it on a phone) */
+.smain{position:relative;z-index:1;padding-block:clamp(1.5rem,1rem + 2vw,3rem) clamp(3rem,2rem + 4vw,6rem)}
+.sh{display:grid;grid-template-columns:minmax(0,1fr) 19rem;column-gap:clamp(2.5rem,1rem + 4vw,7rem);align-items:start}
+.sh>*{grid-column:1;min-width:0}
+.sh>.sh-get{grid-column:2;grid-row:1/span 5;position:sticky;top:5.5rem}
+.sh .crumbs{font:400 .86rem/1.4 var(--sans);color:var(--ink3);margin:0 0 1.5rem;display:flex;flex-wrap:wrap;gap:.2rem .6rem}
+.sh .crumbs a{color:var(--ink2);text-decoration:none;display:inline-flex;align-items:center;min-height:24px}
+@media (hover:hover){.sh .crumbs a:hover{color:var(--ink)}}
+@media (pointer:coarse){.sh .crumbs a{min-height:44px;margin-block:-.7rem}}
+.sh .crumbs i{font-style:normal;color:var(--line2)}
+.sh h1{font:500 clamp(2.2rem,1rem + 3vw,4.2rem)/1 var(--disp);letter-spacing:-.045em;margin:0 0 1.2rem;max-width:18ch;overflow-wrap:anywhere}
+.sh h2{font:500 clamp(1.35rem,1.1rem + .8vw,1.8rem)/1.15 var(--disp);letter-spacing:-.025em;margin:0 0 1rem}
+.sh .lead{max-width:56ch}
+/* what the link holds: a card with the accent's flat line on top, as the guides' download card */
+.sh-got{position:relative;margin:0 0 clamp(2.75rem,2rem + 2.5vw,4.5rem);padding:clamp(1.25rem,.9rem + 1.4vw,2.25rem);border:1px solid var(--line);border-top:2px solid var(--t-accent);border-radius:0 0 16px 16px;background:var(--t-surface)}
+.sh-kind{display:flex;flex-wrap:wrap;gap:.25rem .9rem;margin:0 0 .9rem;font:400 .8125rem/1.4 var(--mono);color:var(--ink3)}
+.sh-kind span+span::before{content:"";display:inline-block;width:.4rem;height:.4rem;margin:0 .9rem .1rem 0;border-radius:50%;background:var(--accent);vertical-align:middle}
+.sh-got h1{font-size:clamp(2rem,1rem + 3vw,3.6rem);max-width:none}
+/* how many of the game's regions it allows: the number in the display face, the rest under it, and a bar of the two */
+.sh-count{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem 1rem;margin:0 0 .75rem}
+.sh-count b{font:500 clamp(1.35rem,1.1rem + .9vw,1.9rem)/1.15 var(--disp);letter-spacing:-.02em}
+.sh-count span{color:var(--ink3)}
+.sh-bar{height:6px;margin:0 0 1.5rem;border-radius:3px;background:linear-gradient(90deg,var(--t-good) calc(var(--on,1)*100%),var(--line2) 0)}
+.sh-rule{margin:0 0 1rem;color:var(--ink2)}
+.sh-list .gone b{color:var(--ink2)}
+.sh-label{margin:0 0 .5rem;font:400 .8125rem/1.4 var(--mono);color:var(--ink3)}
+.sh-view .btn{margin-top:.9rem}
+/* the regions: a mark and a word each, as the comparison's drawing (the green square of the app's StatusMark for on, the red cross for off) */
+.sh-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr));border-top:1px solid var(--line)}
+.sh-list li{display:grid;grid-template-columns:.625rem minmax(0,1fr);column-gap:.75rem;align-items:baseline;padding:.75rem .75rem .75rem 0;border-bottom:1px solid var(--line)}
+.sh-list i{position:relative;width:.625rem;height:.625rem;align-self:center}
+.sh-list .on i{background:var(--t-good);border-radius:2px}
+.sh-list .off i::before,.sh-list .off i::after{content:"";position:absolute;left:50%;top:-.1rem;bottom:-.1rem;width:2px;margin-left:-1px;background:var(--t-bad);transform:rotate(45deg)}
+.sh-list .off i::after{transform:rotate(-45deg)}
+.sh-list b{font-weight:500;color:var(--ink);overflow-wrap:anywhere}
+.sh-list span{grid-column:2;font-size:.875rem;line-height:1.45;color:var(--ink3);overflow-wrap:anywhere}
+.sh-list code{font:400 .8125rem/1.4 var(--mono);color:var(--ink3)}
+/* the crosshair, drawn as CS2 draws it at 1080p on the app's dark plate, and what it is set to */
+.sh-xh{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.25rem clamp(1.25rem,1rem + 2vw,2.5rem);align-items:start}
+.sh-view{margin:0}
+.sh-plate{display:grid;place-items:center;width:12rem;height:12rem;border-radius:12px;background:var(--t-side);box-shadow:inset 0 0 0 1px var(--line)}
+.sh-plate canvas{display:block;width:11rem;height:11rem}
+.sh-view figcaption{max-width:12rem;margin-top:.6rem;font-size:.8125rem;line-height:1.45;color:var(--ink3)}
+.sh-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 1.25rem;margin:1.5rem 0 0;border-top:1px solid var(--line)}
+.sh-facts dt,.sh-facts dd{margin:0;padding:.5rem 0;border-bottom:1px solid var(--line);font-size:.9375rem;line-height:1.4}
+.sh-facts dt{color:var(--ink3)}
+.sh-facts dd{font-family:var(--mono);font-size:.875rem;color:var(--ink);display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.sh-sw{width:1rem;height:1rem;border-radius:3px;box-shadow:inset 0 0 0 1px var(--line2)}
+.sh-code{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin:0}
+.sh-code code{flex:1 1 16rem;min-width:0;padding:.8rem .95rem;font-size:.875rem!important;border:1px solid var(--line2);border-radius:8px;background:var(--bg);font:400 .8125rem/1.4 var(--mono);color:var(--ink);overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.sh-note{margin:.6rem 0 0;font-size:.875rem;line-height:1.5;color:var(--ink3)}
+/* how to open it in the app */
+.sh-open{margin-top:clamp(1.75rem,1.4rem + 1.2vw,2.5rem);padding-top:clamp(1.25rem,1rem + 1vw,1.75rem);border-top:1px solid var(--line)}
+.sh-acts{display:flex;flex-wrap:wrap;gap:.75rem;margin:0 0 1.25rem}
+.sh ol{list-style:none;margin:0;padding:0;counter-reset:s}
+.sh ol li{counter-increment:s;position:relative;padding:0 0 .9rem 2.4rem;color:var(--ink2);max-width:62ch}
+.sh ol li::before{content:counter(s,decimal-leading-zero);content:counter(s,decimal-leading-zero) / "";position:absolute;left:0;top:.2rem;font:400 .8rem/1.4 var(--mono);color:var(--accent)}
+.sh b{font-weight:500;color:var(--ink)}
+.sh-bad{display:flex;align-items:center;gap:.75rem;margin:0 0 2.5rem;padding:1rem 1.1rem;border:1px solid color-mix(in srgb,var(--t-bad) 45%,transparent);border-radius:12px;background:color-mix(in srgb,var(--t-bad) 8%,transparent);color:var(--ink)}
+.sh-bad::before{content:"";flex:none;width:.625rem;height:.625rem;border-radius:2px;background:var(--t-bad)}
+.sh-bad[hidden]{display:none}
+/* how to share and import, two lists side by side on a PC */
+.sh-how2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem clamp(1.5rem,1rem + 2vw,3rem);margin-top:clamp(2rem,1.6rem + 1.4vw,3rem)}
+.sh-how2>div{padding-top:1.1rem;border-top:1px solid var(--line)}
+.sh ul{list-style:none;margin:0;padding:0}
+.sh-how2 li{padding:0 0 .9rem;color:var(--ink2)}
+.sh-priv{margin:clamp(2rem,1.6rem + 1.4vw,3rem) 0 0;padding-top:1.1rem;border-top:1px solid var(--line);max-width:62ch;font-size:.9375rem;color:var(--ink3)}
+.sh-get .rel,.sh-get .safe{margin:.8rem 0 0}
+.sh-get .get-desk .btn{width:100%}
+.sh-no{margin:0 0 1rem;color:var(--ink2)}
+@media (max-width:900px){
+  .sh{grid-template-columns:minmax(0,1fr)}
+  .sh>.sh-get{grid-column:1;grid-row:auto;position:static;margin-top:2.75rem}
+}
+@media (max-width:760px){
+  .sh h1{font-size:clamp(2rem,1.2rem + 4.2vw,2.5rem);line-height:1.04}
+  .sh-got{margin-inline:calc(-.5*var(--gutter));border-radius:0 0 16px 16px}
+  .sh-xh{grid-template-columns:minmax(0,1fr)}
+  .sh-view{justify-self:center}
+  .sh-how2{grid-template-columns:minmax(0,1fr)}
+  .sh-acts .btn{flex:1 1 100%}
+}
+</style>`;
+// The page's own words in its script are marked /*t*/ (tools/site-i18n.mjs translates them); every value from the link is put
+// on the page as text (textContent), never as HTML.
+const SHARE_JS = `(function(d){
+  var S=window.ShareCode,got=d.getElementById('got'),bad=d.getElementById('bad'),how=d.getElementById('how-h');
+  /* no 3D world here: the loading line at the top ends at once */
+  if(window.__ldEnd)__ldEnd();
+  if(!S||!got||!bad||!how)return;
+  var W={preset:/*t*/'Regions preset',crosshair:/*t*/'Crosshair',keep:/*t*/'Keeps only these regions on:',block:/*t*/'Turns these regions off:',all:/*t*/'Keeps every region on: it turns nothing off.',
+    allows:/*t*/'Allows {n} of {m} regions',blocks:/*t*/'Blocks the remaining {k}',unknown:/*t*/"Not in Valve's list for this game",
+    continent:/*t*/'Every region on this continent, new ones too',damaged:/*t*/'This link is damaged. Ask for it again.',newer:/*t*/'This code was made by a newer version of Pickroute: update the app.',
+    game:/*t*/"This preset is for a game Pickroute doesn't pick regions for.",
+    length:/*t*/'Length',gap:/*t*/'Gap',thickness:/*t*/'Thickness',outline:/*t*/'Outline',dot:/*t*/'Center dot',t:/*t*/'T style',color:/*t*/'Color',on:/*t*/'On',off:/*t*/'Off',half:/*t*/'Top and left only'},
+    C={'Europe':/*t*/'Europe','North America':/*t*/'North America','South America':/*t*/'South America','Asia':/*t*/'Asia','Middle East':/*t*/'Middle East','Africa':/*t*/'Africa','Oceania':/*t*/'Oceania'},
+    title=d.title,cur=null,$=function(id){return d.getElementById(id)};
+  var el=function(t,c,x){var e=d.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+  var level=function(t){if(how.tagName===t)return;var h=d.createElement(t);h.id=how.id;h.className=how.className;h.textContent=how.textContent;how.parentNode.replaceChild(h,how);how=h};
+  /* the copy buttons copy their data-copy (the site's own copy code above); here it becomes the link or the CS2 code */
+  var put=function(b,v){b.setAttribute('data-copy',v)};
+  var show=function(){
+    var r=S.read(location.hash.slice(1)),name=$('got-name');
+    cur=null;
+    bad.hidden=r.kind!=='error';bad.textContent=r.kind==='error'?W[r.why]:'';
+    if(r.kind!=='preset'&&r.kind!=='crosshair'){got.hidden=true;level('H1');d.title=title;return}
+    var link=S.link(r.code);
+    put($('got-copy'),link);
+    d.querySelectorAll('[data-share]').forEach(function(b){put(b,link)});
+    var h=el('h1',null,r.name);h.id='got-name';name.parentNode.replaceChild(h,name);
+    d.title=r.name+' · Pickroute';
+    var pre=r.kind==='preset';
+    $('got-kind').textContent=pre?W.preset:W.crosshair;$('got-game').textContent=pre?r.gameName:'CS2';
+    $('got-preset').hidden=!pre;$('got-xh').hidden=pre;$('open-preset').hidden=!pre;$('open-xh').hidden=pre;
+    if(pre){
+      var n=S.counts(r);
+      $('cnt-on').textContent=W.allows.replace('{n}',n.allowed).replace('{m}',n.total);
+      $('cnt-off').textContent=W.blocks.replace('{k}',n.blocked);
+      $('cnt-bar').style.setProperty('--on',n.total?(n.allowed/n.total).toFixed(3):'1');
+      $('got-rule').textContent=r.mode==='keep'?W.keep:r.ids.length?W.block:W.all;
+      var ul=$('got-list');ul.textContent='';ul.hidden=!r.ids.length;
+      r.ids.forEach(function(id){var g=S.region(id,r.game),li=el('li',r.mode==='keep'?'on':'off');li.appendChild(el('i'));
+        if(g.continent){li.appendChild(el('b',null,C[g.continent]||g.continent));li.appendChild(el('span',null,W.continent))}
+        else{li.appendChild(el('b',null,g.city||g.id));var s=el('span');if(g.city)s.appendChild(el('code',null,g.id));
+          if(g.unknown){li.className+=' gone';s.appendChild(d.createTextNode((g.city?' · ':'')+W.unknown))}
+          li.appendChild(s)}
+        ul.appendChild(li)});
+    }else{
+      var c=r.xh;cur=r;$('xh-code').textContent=r.cs2;put($('xh-copy'),r.cs2);
+      S.draw($('xh-big'),c,176,6,window.devicePixelRatio||1);
+      var dl=$('xh-facts'),row=function(k,v,sw){dl.appendChild(el('dt',null,k));var dd=el('dd',null,sw?null:v);if(sw){var i=el('i','sh-sw');i.style.background='rgb('+c.r+','+c.g+','+c.b+')';dd.appendChild(i);dd.appendChild(d.createTextNode(v))}dl.appendChild(dd)};
+      dl.textContent='';
+      row(W.length,c.length+' px');row(W.gap,c.gap+' px');row(W.thickness,c.thickness+' px');
+      row(W.outline,c.outlineMode===2?W.half:c.outlineMode?W.on:W.off);row(W.dot,c.dot?W.on:W.off);row(W.t,c.t?W.on:W.off);
+      row(W.color,c.r+' '+c.g+' '+c.b+' · '+Math.round(c.a/2.55)+'%',1);
+    }
+    level('H2');got.hidden=false;
+  };
+  /* Save image: the crosshair as a PNG card, drawn here and saved from memory (a blob), nothing fetched */
+  $('xh-save').addEventListener('click',function(){
+    if(!cur)return;
+    var r=cur,cv=d.createElement('canvas'),cs=getComputedStyle(d.documentElement),v=function(k){return cs.getPropertyValue(k).trim()};
+    var go=function(){
+      if(!S.drawCard(cv,r.xh,r.name,r.cs2,{bg:v('--t-bg'),side:v('--t-side'),line:v('--t-line-strong'),ink:v('--t-text'),ink3:v('--t-faint'),accent:v('--t-accent'),
+        disp:'"Funnel Display","Segoe UI",sans-serif',mono:'"Fragment Mono",Consolas,monospace',label:W.crosshair+' · CS2'}))return;
+      if(!cv.toBlob)return;
+      cv.toBlob(function(b){if(!b)return;var a=d.createElement('a');a.download=S.fileName(r.name);a.href=URL.createObjectURL(b);d.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)},'image/png');
+    };
+    if(d.fonts&&d.fonts.load)Promise.all([d.fonts.load('500 64px "Funnel Display"'),d.fonts.load('400 22px "Fragment Mono"')]).then(go,go);else go();
+  });
+  show();addEventListener('hashchange',show);
+})(document);`;
+
+function renderShare(modified) {
+  const url = `${BASE}${SHARE.slug}/`;
+  const ld = { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'WebPage', '@id': `${url}#page`, url, name: SHARE.title, description: SHARE.desc, inLanguage: 'en',
+      isPartOf: { '@id': `${BASE}#website` }, about: { '@id': `${BASE}#app` }, datePublished: firstAdded(`site/${SHARE.slug}/index.html`), dateModified: modified,
+      breadcrumb: { '@id': `${url}#crumbs` } },
+    { '@type': 'BreadcrumbList', '@id': `${url}#crumbs`, itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Pickroute', item: BASE },
+      { '@type': 'ListItem', position: 2, name: SHARE.nav, item: url }] },
+  ] };
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(SHARE.title)}</title>
+<meta name="description" content="${esc(SHARE.desc)}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="canonical" href="${url}">
+<link rel="icon" href="../img/favicon.ico" sizes="32x32"><link rel="icon" href="../img/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<meta name="theme-color" content="${themeColor}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pickroute">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="${esc(SHARE.card)}">
+<meta property="og:description" content="${esc(SHARE.cardDesc)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${CARD}">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="${esc(CARD_ALT)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(SHARE.card)}">
+<meta name="twitter:description" content="${esc(SHARE.cardDesc)}">
+<meta name="twitter:image" content="${CARD}">
+<meta name="twitter:image:alt" content="${esc(CARD_ALT)}">
+<link rel="preload" href="../fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/fragment-mono.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add('js')</script>
+${LOADING}
+<script type="application/ld+json">
+${JSON.stringify(ld, null, 1)}
+</script>
+${style}
+${SHARE_CSS}
+<link rel="stylesheet" href="../assets/site-menu.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../img/icon.png" alt="" width="28" height="28"><span>Pickroute</span></a>
+    <nav aria-label="Main">
+      <details class="site-menu">
+        <summary aria-label="Page navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
+        <div class="menu-links" role="navigation" aria-label="Pickroute">
+          <p>Pickroute</p>
+          <a href="../">Overview</a><a href="../#how">How it works</a>
+          <a href="../#features">The app</a><a href="../is-it-safe/">Is it safe?</a>
+          <a href="../#vpn">Phone or VPN</a><a href="../#setup">Setup</a>
+          <a href="../#guides">Guides</a><a href="../#faq">FAQ</a>
+        </div>
+      </details>
+      <a class="hide-s" href="../#features">Features</a>
+      <a class="hide-s" href="../#how">How it works</a>
+      <a class="hide-s" href="../is-it-safe/">Is it safe?</a>
+      <a class="hide-s" href="../#guides">Guides</a>
+      <a class="btn btn-s btn-ghost" href="${REPO}" title="Star Pickroute on GitHub">${star}<span>Star<span class="hide-s"> on GitHub</span></span></a>
+      <a class="btn btn-s get-desk" href="${EXE}">Download</a>
+    </nav>
+  </div>
+</header>
+<main id="main" class="smain">
+  <div class="wrap sh">
+    <p class="crumbs"><a href="../">Pickroute</a><i aria-hidden="true">/</i><span>${esc(SHARE.nav)}</span></p>
+    <!-- what the link holds: filled in by the script at the end from the part of the address after "#" -->
+    <div class="sh-got" id="got" hidden>
+      <p class="sh-kind"><span id="got-kind"></span><span id="got-game"></span></p>
+      <div id="got-name"></div>
+      <div id="got-preset" hidden>
+        <p class="sh-count"><b id="cnt-on"></b><span id="cnt-off"></span></p>
+        <div class="sh-bar" id="cnt-bar" aria-hidden="true"></div>
+        <p class="sh-rule" id="got-rule"></p>
+        <ul class="sh-list" id="got-list"></ul>
+      </div>
+      <div id="got-xh" class="sh-xh" hidden>
+        <figure class="sh-view"><div class="sh-plate"><canvas id="xh-big" width="176" height="176" role="img" aria-label="The crosshair, as CS2 draws it"></canvas></div><figcaption>As CS2 draws it on a 1080p screen, enlarged.</figcaption><button class="btn btn-s btn-ghost" type="button" id="xh-save">Save image</button></figure>
+        <div>
+          <p class="sh-label">CS2 code</p>
+          <div class="sh-code"><code id="xh-code"></code><button class="btn" type="button" id="xh-copy" data-copy="">Copy code</button></div>
+          <p class="sh-note">This is the code CS2 imports: in CS2, open Settings &gt; Game &gt; Crosshair, press Share or Import and paste it.</p>
+          <dl class="sh-facts" id="xh-facts"></dl>
+        </div>
+      </div>
+      <div class="sh-open">
+        <h2>Open it in Pickroute</h2>
+        <div class="sh-acts"><button class="btn" type="button" id="got-copy" data-copy="">Copy link</button></div>
+        <ol id="open-preset">
+          <li>In Pickroute, open <b>Regions</b>, then <b>Preset</b>, and press <b>Import preset…</b>. The link you copied is already in the box.</li>
+          <li>Press <b>Next</b>: you see what it allows and blocks with today's regions, and what it changes from yours now. You can rename it; <b>Save preset</b> keeps it.</li>
+          <li>Nothing changes until you pick it and press <b>Apply preset</b>.</li>
+        </ol>
+        <ol id="open-xh" hidden>
+          <li>In Pickroute, open <b>Crosshairs</b> and press <b>Add crosshair</b>.</li>
+          <li>Paste the link in the box: the crosshair is drawn at once. Press <b>Save</b>.</li>
+          <li>To use it, open its <b>…</b> menu and pick <b>Apply to accounts…</b>.</li>
+        </ol>
+      </div>
+    </div>
+    <p class="sh-bad" id="bad" role="alert" hidden></p>
+    <div class="sh-how">
+      <h1 id="how-h">Share a CS2 region preset or crosshair</h1>
+      <p class="lead">A Pickroute share link carries one regions preset or one crosshair, and nothing else: no account, no IP, nothing of your PC. Open one and this page shows what it holds before you import it.</p>
+      <div class="sh-how2">
+        <div>
+          <h2>Share yours</h2>
+          <ul>
+            <li><b>A regions preset:</b> on <b>Regions</b>, open <b>Preset</b>, pick the preset and press <b>Copy share link</b>.</li>
+            <li><b>A crosshair:</b> on <b>Crosshairs</b>, open the crosshair's <b>…</b> menu and pick <b>Copy share link</b>.</li>
+            <li>Paste it in Discord or anywhere else: the message has the name and the link.</li>
+          </ul>
+        </div>
+        <div>
+          <h2>Import one</h2>
+          <ul>
+            <li><b>A regions preset:</b> copy the link or the whole message, then on <b>Regions</b> open <b>Preset</b> and press <b>Import preset…</b>. You see what it does before it is saved.</li>
+            <li><b>A crosshair:</b> on <b>Crosshairs</b>, press <b>Add crosshair</b> and paste the link.</li>
+            <li>Nothing is applied by itself: a preset waits for <b>Apply preset</b>, a crosshair for <b>Apply to accounts…</b>.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="sh-priv">The code is the part of the link after the #. Your browser reads it on this page and never sends it to a server, this site's included. The site's visit counter only learns that this page was opened, never what it showed.</p>
+    </div>
+    <aside class="sh-get gcard" aria-label="Download">
+      <p class="sh-no">No Pickroute yet? It's free, for Windows 10 and 11.</p>
+      ${download(url)}
+      ${checks}
+      <p class="req">${req}</p>
+    </aside>
+  </div>
+</main>
+${footer}
+<script src="../assets/js/footer-fold.js" defer></script>
+<script src="../assets/js/site-navigation.js" defer></script>
+<script src="../assets/js/share-code.js"></script>
+<script>
+(function(){
+  var d=document;${shared}/* /shared */
+})();
+</script>
+<script>
+${SHARE_JS}
+</script>
+</body>
+</html>
+`;
+}
+// the share page keeps its date until its content changes, as the guides
+{
+  const file = join(site, SHARE.slug, 'index.html');
+  mkdirSync(dirname(file), { recursive: true });
+  const old = existsSync(file) ? readText(file) : '';
+  const was = (old.match(/"dateModified": "(\d{4}-\d\d-\d\d)"/) || [])[1];
+  const en = (h) => stamp(h, LANGS[0], { file: `${SHARE.slug}/index.html`, dir: `${SHARE.slug}/`, group: SHARE.slug, url: `${SHARE.slug}/` }, pagesOf(site));
+  let html = was ? en(renderShare(was)) : null;
+  SHARE.modified = html === old ? was : today;
+  if (html !== old) html = en(renderShare(today));
+  put(file, html);
+}
+
 // Sitemap: the home page with its screenshots, then every guide page with the screenshot it shows. The home page's date is
 // its last change in git (today while it has changes that aren't committed yet). The images go by the names that say what
 // they show (tools/shot-names.mjs): image search had none of ours.
@@ -1501,6 +2170,10 @@ ${pages.map((p) => `  <url>
     <lastmod>${p.modified}</lastmod>
 ${p.gallery ? p.gallery.map(([s]) => imageTag(s)).join('\n') : imageTag(p.crop[0])}
   </url>`).join('\n')}
+  <url>
+    <loc>${BASE}${SHARE.slug}/</loc>
+    <lastmod>${SHARE.modified}</lastmod>
+  </url>
 </urlset>
 `;
 put(join(site, 'sitemap.xml'), sitemap);

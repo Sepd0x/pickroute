@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Pickroute · Sugestões</title>
+<link rel="icon" href="/d/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/d/v5/home.css">
+<link rel="stylesheet" href="/d/sug/sug.css">
+<script type="module" src="/d/sug/sug.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/dashboard"><img class="mark" src="/d/logo.svg" alt="" width="22" height="22"><span class="bn">Pickroute</span></a>
+    <nav class="tabs" aria-label="Páginas"><a href="/dashboard">Resumo</a><a href="/sugestoes" aria-current="page">Sugestões</a><a href="/data" title="Todos os números, para quem faz a app">Dados</a></nav>
+    <span class="pill" id="pill" aria-live="polite"></span>
+  </div>
+</header>
+<main id="main" class="sug">
+  <section class="card s-head">
+    <h2>Sugestões da app</h2>
+    <p class="lead">O que as pessoas pedem em Log &gt; Feature ideas, ordenado por votos. Um voto por instalação. Links, e-mails, IPs e números longos já chegam trocados por [link], [e-mail], [IP] e [number].</p>
+    <div class="s-bar">
+      <div class="seg" id="filter" role="group" aria-label="Mostrar">
+        <button data-f="open" aria-pressed="true">Abertas</button><button data-f="new">Novas</button><button data-f="planned">Planeadas</button><button data-f="done">Feitas</button><button data-f="wont">Não vai</button><button data-f="held">À espera</button><button data-f="hidden">Escondidas</button><button data-f="all">Todas</button>
+      </div>
+      <input id="q" type="search" placeholder="Procurar" aria-label="Procurar nas sugestões">
+      <button class="b" id="hide-today" type="button">Esconder as de hoje</button>
+    </div>
+    <p class="s-today" id="today"></p>
+  </section>
+  <section class="card s-list"><ol id="list" class="ideas"><li class="none">A ler as sugestões…</li></ol></section>
+  <footer class="foot">As novas ficam à espera: só aparecem na app depois de Mostrar. Esconder as de hoje tira de uma vez todas as de hoje (para uma enxurrada de spam). Esconder tira a sugestão da app e volta a mostrar-se com Mostrar. Juntar passa os votos para a outra (um por instalação) e não se desfaz.</footer>
+</main>
+</body>
+</html>

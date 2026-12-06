@@ -37,10 +37,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up .NET 8
+      - name: Set up .NET 10
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Build the app
         run: dotnet build src/ServerRouteTool.csproj -c Release
@@ -55,7 +55,7 @@ jobs:
       - name: Check the design tokens
         run: node tools/design-tokens.mjs --check
 
-      # the site in pt-br, es, ru and tr: every English text translated, no language page older than the English
+      # the site in pt-br, es, ru, tr, de and pl: every English text translated, no language page older than the English
       - name: Check the site's languages
         run: node tools/site-i18n.mjs --check
 

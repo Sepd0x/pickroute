@@ -1,7 +1,7 @@
 // The CS2 packet loss test guide, the ping test's section on it, and the end of the comparison's drawing:
 // node --test tools/site-perda.test.mjs
 // No browser needed. Fails when the new guide leaves its group or one of the places that list the guides, when a number the
-// site gives for Regions > Test the connection is not the one in the code (Quality.Rate in src/Core/Network/LinkQuality.cs,
+// site gives for Regions > Test each region is not the one in the code (Quality.Rate in src/Core/Network/LinkQuality.cs,
 // RegionTest in src/Core/Network/RegionQuality.cs), when a language shows other numbers than English, when the page loses its
 // structured data, its picture of the Regions page after the test or its links, and when the comparison's drawing loses where
 // the lines were going (Valve's relay) or its lines from the rule to the result.
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = 'https://sepd0x.github.io/pickroute/';
 const SLUG = 'cs2-packet-loss-test';
-const LANGS = ['pt-br/', 'es/', 'ru/', 'tr/'];
+const LANGS = ['pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/'];
 const read = (f) => readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
 const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ');
 const articleOf = (h) => h.slice(h.indexOf('<article'), h.indexOf('</article>'));
@@ -35,14 +35,14 @@ assert.match(rq, /NoAnswer \? QualityLevel\.Unknown|Sent == 0 \|\| NoAnswer \? Q
 const page = read(`site/${SLUG}/index.html`), article = articleOf(page), text = plain(article);
 const ping = plain(articleOf(read('site/cs2-ping-test/index.html')));
 
-test('Packet loss guide: in the Server picker group, after the ping test, and in every place that lists the guides', () => {
+test('Packet loss guide: in the Server picker and network test group, after the ping test, and in every place that lists the guides', () => {
   const home = read('site/index.html'), block = home.match(/<!--guides-->[\s\S]*?<!--\/guides-->/)[0];
-  const first = block.match(/<div class="gset"><h3 id="gset-1">Server picker<\/h3>[\s\S]*?<\/div>/)[0];
+  const first = block.match(/<div class="gset"><h3 id="gset-1">Server picker and network test<\/h3>[\s\S]*?<\/div>/)[0];
   const order = [...first.matchAll(/<a href="([a-z0-9-]+)\/">/g)].map((m) => m[1]);
   assert.equal(order[order.indexOf('cs2-ping-test') + 1], SLUG, `the Server picker group: ${order.join(', ')}`);
   assert.match(first, new RegExp(`<li data-peek="[^"]+"><span class="n">\\d\\d</span><a href="${SLUG}/"><span class="t">CS2 packet loss test</span></a><span>[^<]+</span></li>`));
   const foot = home.match(/<nav aria-labelledby="f2">[\s\S]*?<\/nav>/)[0];
-  assert.match(foot, /<h4>Server picker<\/h4><ul>(?:<li>[\s\S]*?<\/li>)*?<li><a href="cs2-ping-test\/">CS2 ping test<\/a><\/li><li><a href="cs2-packet-loss-test\/">CS2 packet loss test<\/a><\/li>/);
+  assert.match(foot, /<h4>Server picker and network test<\/h4><ul>(?:<li>[\s\S]*?<\/li>)*?<li><a href="cs2-ping-test\/">CS2 ping test<\/a><\/li><li><a href="cs2-packet-loss-test\/">CS2 packet loss test<\/a><\/li>/);
   const readme = read('README.md');
   assert.ok(readme.includes(`- [CS2 packet loss test](${BASE}${SLUG}/):`), 'README > Guides');
   assert.ok(read('site/llms.txt').includes(`- [CS2 packet loss test](${BASE}${SLUG}/):`), 'llms.txt > Guides');
@@ -69,7 +69,7 @@ test('Packet loss guide: the limits and the counts are the code\'s, in the guide
   const rule = `any loss, ${fairMs} ms or more, or jitter of ${fairJ} ms or more is fair; ${badLoss}% loss, ${badMs} ms or jitter of ${badJ} ms is weak`;
   assert.ok(ping.includes(rule), `the ping test: "${rule}"`);
   assert.ok(ping.includes(`sends ${echoes} ICMP echoes to every region you allow, ${atOnce} regions at a time`), 'the ping test: the counts');
-  assert.ok(read('README.md').includes(`**Test the connection** sends ${echoes} pings to each region you allow`), 'README');
+  assert.ok(read('README.md').includes(`**Test each region** sends ${echoes} pings to each region you allow`), 'README');
   const llms = read('site/llms.txt');
   assert.ok(llms.includes(`${echoes} ICMP echoes to each allowed region, ${atOnce} regions at a time, ${gap} ms apart`), 'llms.txt: the counts');
   assert.ok(llms.includes(`fair: any loss, ${fairMs} ms or more, or jitter of ${fairJ} ms or more; weak: ${badLoss}% loss, ${badMs} ms or jitter of ${badJ} ms`), 'llms.txt: the limits');
@@ -98,10 +98,10 @@ test('Packet loss guide: CS2\'s telemetry said with care, the Regions page after
   assert.ok(article.includes('<code>cl_hud_telemetry_</code>'), 'its console commands');
   assert.ok(article.includes('href="https://help.steampowered.com/en/faqs/view/5E6F-5B36-5485-F6B9"'), "Valve's own page");
   assert.match(text, /not as a share of lost packets/, 'what the numbers are');
-  // the picture: the app's Regions page after Test the connection, 1240x800 like the other captures
+  // the picture: the app's Regions page after Test each region, 1240x800 like the other captures
   const img = article.match(/<figure class="shotfig"><a class="zoom" href="\.\.\/img\/([a-z0-9-]+\.webp)"><img src="\.\.\/img\/\1" alt="([^"]+)" width="1240" height="800"/);
   assert.ok(img, 'the figure of the Regions page after the test');
-  assert.match(img[2], /^Pickroute, the CS2 server picker\. The Regions page after Test the connection/);
+  assert.match(img[2], /^Pickroute, the CS2 server picker\. The Regions page after Test each region/);
   const webp = readFileSync(join(ROOT, 'site/img', img[1]));
   assert.equal(webp.toString('ascii', 0, 4) + webp.toString('ascii', 8, 16), 'RIFFWEBPVP8L', 'a lossless WebP');
   const bits = webp.readUInt32LE(21);

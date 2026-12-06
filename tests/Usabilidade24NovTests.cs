@@ -42,7 +42,9 @@ static class Usabilidade24NovTests
         check("Portas: os cartões têm estilo no tema (sem estilo o WPF carrega o tema do Windows)",
             Src("Theme.xaml").Contains("x:Key=\"Door\"") && Regex.Matches(xaml, "Style=\"\\{StaticResource Door\\}\"").Count == 2, "");
         var tour = Src("Views", "MainWindow.Tour.cs");
-        check("Portas: abrem onde a visita abria sozinha (uma vez, antes de qualquer telemóvel)", tour.Contains("OpenDoors();") && !tour.Contains("OpenTour(auto: true);"), "");
+        // Is Pickroute safe? vem antes, uma vez (OpenFirstStart, PrimeiroArranqueTests.cs); depois dele, ou sem ele, as portas
+        check("Portas: abrem onde a visita abria sozinha (uma vez, antes de qualquer telemóvel)", tour.Contains("OpenFirstStart();") && !tour.Contains("OpenTour(auto: true);")
+            && Src("Views", "MainWindow.Safe.cs").Contains("else OpenDoors();"), "");
         var start = Src("Views", "MainWindow.Start.cs");
         check("Portas: vistas ficam guardadas ao abrir, e a visita continua atrás de Show me around",
             start.Contains("_s.TourSeen = true;") && start.Contains("OpenTour(auto: true);"), "");
@@ -147,7 +149,7 @@ static class Usabilidade24NovTests
         check("Hotspot: nome escondido só com um Wi-Fi ligado", MainWindow.HotspotNameHidden(new[] { Wifi(null, hidden: true) }) && !MainWindow.HotspotNameHidden(new[] { Wifi("Casa") }), "");
 
         var phone = Src("Views", "MainWindow.Phone.cs");
-        check("Hotspot: a confirmação é a mesma da lista da Connection", phone.Contains("HotspotAskText(ssid)") && Src("Views", "MainWindow.Protection.cs").Contains("HotspotAskText(a.Ssid)"), "");
+        check("Hotspot: a confirmação é a mesma da lista da Connection", phone.Contains("HotspotAskText(NetShown(ssid))") && Src("Views", "MainWindow.Protection.cs").Contains("HotspotAskText(NetShown(a.Ssid))"), "");
         check("Hotspot: conta quem pede e quem fica no hotspot (phone_*, por instalação)", phone.Contains("Telemetry.Count(\"phone_hotspot_ask\");") && phone.Contains("Telemetry.Count(\"phone_hotspot_ok\");"), "");
         check("Hotspot: o botão cinzento e o azul na linha", Src("MainWindow.xaml").Contains("{Binding HasQuietAction") && Src("MainWindow.xaml").Contains("{Binding HasMainAction"), "");
     }
@@ -168,9 +170,9 @@ static class Usabilidade24NovTests
     // Phone setup pronto com a proteção desligada acaba em Turn on protection, com Close ao lado
     static void FimDoSetup(Action<string, bool, string> check)
     {
-        check("Fim do Phone setup: pronto e desligado: Close e Turn on protection", MainWindow.SetupEnd(true, false, false) == ("Close", false, true), "");
+        check("Fim do Phone setup: pronto e desligado: Close e Turn on protection", MainWindow.SetupEnd(true, false, false) == ("Close setup", false, true), "");
         check("Fim do Phone setup: pronto e ligado, ou No phone: Done como antes", MainWindow.SetupEnd(true, true, false) == ("Done", true, false) && MainWindow.SetupEnd(true, false, true) == ("Done", true, false), "");
-        check("Fim do Phone setup: por acabar: Close", MainWindow.SetupEnd(false, false, false) == ("Close", false, false), "");
+        check("Fim do Phone setup: por acabar: Close", MainWindow.SetupEnd(false, false, false) == ("Close setup", false, false), "");
         var phone = Src("Views", "MainWindow.Phone.cs");
         var handler = phone[phone.IndexOf("void SetupTurnOn_Click")..];
         check("Fim do Phone setup: liga pelo mesmo caminho da Connection (com a pergunta do CS2 aberto)",
@@ -184,7 +186,7 @@ static class Usabilidade24NovTests
         check("Regions: a linha do CS2 diz que fica e como se tira", cs2.StartsWith("Block is on. Only CS2 is affected.") && cs2.EndsWith(Texts.RegionsStaysOn), cs2);
         var dota = MainWindow.RuleOnText("Dota 2", true);
         check("Regions: por jogo, com o aviso de poucas regiões", dota.Contains("Only Dota 2 is affected") && dota.Contains("Few regions left") && dota.EndsWith(Texts.RegionsStaysOn), dota);
-        check("Regions: aponta para o botão que existe", Texts.RegionsStaysOn.Contains("Allow all (block off)") && Src("MainWindow.xaml").Contains("Content=\"Allow all (block off)\""), "");
+        check("Regions: aponta para o botão que existe", Texts.RegionsStaysOn.Contains("Allow all removes it") && Src("MainWindow.xaml").Contains("Content=\"Allow all\""), "");
     }
 
     // Na última paragem o "5 de 5" e os botões cabem em ru, es e pt-BR

@@ -22,7 +22,7 @@ static class GuiDialV4Tests
         var noLogin = MainWindow.CfgStatus(CfgMode.Main, false, false, false, false, true, 3, false);
         check("Configs v4: sem o When do login não promete o próximo login", noLogin.Text == "Differs · 3 settings differ", noLogin.Text);
         var left = MainWindow.CfgStatus(CfgMode.Main, false, false, false, false, false, 7, true);
-        check("Configs v4: Sync desligada numa conta é Left out, com quantas diferem", left.Text == "Left out · 7 settings differ" && left.Level == "off", left.Text);
+        check("Configs v4: Sync desligada numa conta é Sync off, com quantas diferem", left.Text == "Sync off · 7 settings differ" && left.Level == "off", left.Text);
         var waiting = MainWindow.CfgStatus(CfgMode.Main, false, false, false, true, true, 2, true);
         check("Configs v4: uma cópia à espera do CS2 fechar ganha a tudo menos à principal", waiting.Text == "Waiting for CS2 to close" && waiting.Level == "warn", waiting.Text);
         var off = MainWindow.CfgStatus(CfgMode.Off, false, false, false, false, true, null, true);
@@ -42,6 +42,9 @@ static class GuiDialV4Tests
             check($"Configs v4: o What it copies da Sync é o mesmo tick do Copy ({cat})", xaml.Contains($"x:Name=\"{cat}\"") && xaml.Contains($"ElementName={cat}, Mode=TwoWay"), cat);
         check("Configs v4: o menu da Sync guarda os modos e a conta principal com os nomes de antes",
             new[] { "CfgModeOff", "CfgModeMain", "CfgModePrevious", "CfgModeLatest", "CfgMainBox" }.All(n => xaml.IndexOf($"x:Name=\"{n}\"") > xaml.IndexOf("x:Name=\"CfgSyncMenu\"")), "");
-        check("Profiles v4: o passo 3 mostra as mesmas linhas que o passo 2", xaml.Contains("ItemsSource=\"{Binding ItemsSource, ElementName=ProfList}\""), "ProfReview");
+        // Desde a escala das listas: as mesmas linhas (os mesmos ProfileRow) que o passo 2, só as escolhidas (antes eram todas, com as outras dobradas)
+        var prof = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Profiles.cs"));
+        check("Profiles v4: o passo 3 mostra as mesmas linhas que o passo 2 (as escolhidas)", prof.Contains("ProfReview.ItemsSource = _profPicked;")
+            && prof.Contains("var picked = _profRows.Where(r => r.Selected).ToList();") && prof.Contains("SyncList(_profPicked, picked);"), "ProfReview");
     }
 }

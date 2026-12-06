@@ -4,13 +4,49 @@ namespace SRT.Core;
 /// "Only what you use": the parts of the app that can be off. Regions is always on.
 /// Phone is Connection and Servers: with it off, no adb, no iPhone search, no quality pings and no home IP questions (api.ipify.org,
 /// ipv4.icanhazip.com, checkip.amazonaws.com, ipwho.is). Accounts, Configs and Profiles share the Steam accounts watcher.
+/// SteamGames is Idle and Achievements: off from the start, for everyone (also settings saved before it), until it is turned on.
 /// </summary>
-public enum AppPart { Phone, Accounts, Configs, Profiles }
+/// Since 1.2 Steam cleanup (Cleanup) and Achievements are parts of their own, apart from Accounts and Idle (SteamGames): a settings
+/// file from before has neither, and each follows the part it was in, so an update shows the same pages.
+/// Crosshairs and Discord (1.2) have a switch of their own too: on unless turned off, so whoever had them keeps them.
+public enum AppPart { Phone, Accounts, Configs, Profiles, SteamGames, Cleanup, Achievements, Crosshairs, Discord }
 
-/// <summary>Which parts are on (Settings.PartPhone and the rest). Everything on is how the app always worked.</summary>
-public readonly record struct Parts(bool Phone, bool Accounts, bool Configs, bool Profiles)
+/// <summary>Which parts are on (Settings.PartPhone and the rest). <see cref="All"/> is how the app always worked: Idle and Achievements off.
+/// Cleanup and Achievements left out follow Accounts and SteamGames (Idle), as they did when they were in those parts; Crosshairs
+/// and Discord left out are on, as they always showed.</summary>
+public readonly record struct Parts
 {
+    public Parts(bool Phone, bool Accounts, bool Configs, bool Profiles, bool SteamGames = false, bool? Cleanup = null, bool? Achievements = null,
+        bool Crosshairs = true, bool Discord = true)
+    {
+        this.Phone = Phone;
+        this.Accounts = Accounts;
+        this.Configs = Configs;
+        this.Profiles = Profiles;
+        this.SteamGames = SteamGames;
+        this.Cleanup = Cleanup ?? Accounts;
+        this.Achievements = Achievements ?? SteamGames;
+        this.Crosshairs = Crosshairs;
+        this.Discord = Discord;
+    }
+
+    public bool Phone { get; init; }
+    public bool Accounts { get; init; }
+    public bool Configs { get; init; }
+    public bool Profiles { get; init; }
+    /// <summary>Idle (the name stays: settings files and the project config know it).</summary>
+    public bool SteamGames { get; init; }
+    /// <summary>Steam cleanup.</summary>
+    public bool Cleanup { get; init; }
+    public bool Achievements { get; init; }
+    public bool Crosshairs { get; init; }
+    /// <summary>The Discord page; off, nothing goes to Discord either.</summary>
+    public bool Discord { get; init; }
+
     public static readonly Parts All = new(true, true, true, true);
+
+    /// <summary>The games engine (Core/Steam/Local) may run: Idle or Achievements is on.</summary>
+    public bool GamesEngine => SteamGames || Achievements;
 
     public bool Has(AppPart part) => part switch
     {
@@ -18,6 +54,11 @@ public readonly record struct Parts(bool Phone, bool Accounts, bool Configs, boo
         AppPart.Accounts => Accounts,
         AppPart.Configs => Configs,
         AppPart.Profiles => Profiles,
+        AppPart.SteamGames => SteamGames,
+        AppPart.Cleanup => Cleanup,
+        AppPart.Achievements => Achievements,
+        AppPart.Crosshairs => Crosshairs,
+        AppPart.Discord => Discord,
         _ => true,
     };
 
@@ -27,6 +68,11 @@ public readonly record struct Parts(bool Phone, bool Accounts, bool Configs, boo
         AppPart.Accounts => this with { Accounts = on },
         AppPart.Configs => this with { Configs = on },
         AppPart.Profiles => this with { Profiles = on },
+        AppPart.SteamGames => this with { SteamGames = on },
+        AppPart.Cleanup => this with { Cleanup = on },
+        AppPart.Achievements => this with { Achievements = on },
+        AppPart.Crosshairs => this with { Crosshairs = on },
+        AppPart.Discord => this with { Discord = on },
         _ => this,
     };
 

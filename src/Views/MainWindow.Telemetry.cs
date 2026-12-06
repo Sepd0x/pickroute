@@ -27,10 +27,11 @@ public partial class MainWindow
     static string TelemetryLink(Adapter eg) => eg == null ? "none" : eg.IsPhone ? "usb" : eg.IsWifi ? "hotspot" : "other";
 
     /// <summary>The screen's id in the stats, the same as the dashboard's ui-map.js.</summary>
-    string TelemetryScreen() =>
-        NavNet.IsChecked == true ? "connection" : NavServers.IsChecked == true ? "servers" : NavRegions.IsChecked == true ? "regions"
-        : NavAccounts.IsChecked == true ? "accounts" : NavConfigs.IsChecked == true ? "configs" : NavProfiles.IsChecked == true ? "profiles"
-        : NavLog.IsChecked == true ? "log" : NavSettings.IsChecked == true ? "settings" : null;
+    string TelemetryScreen() => TelemetryScreenOf(_page);
+
+    /// <summary>The app's pages by their id in lower case ("connection"); a module's page isn't one of the dashboard's screens yet.</summary>
+    public static string TelemetryScreenOf(string page) =>
+        PageRegistry.Find(page) is { Translated: true } ? page.ToLowerInvariant() : null;
 
     (string, bool, bool, bool) TelemetryLive() =>
         (TelemetryScreen(), Steam.Cs2Running, _heroWanted.Item1 == "good", !IsVisible || WindowState == System.Windows.WindowState.Minimized);
@@ -165,18 +166,22 @@ public partial class MainWindow
         // The stats were never on here (Don't send at the first start): no ID was made, so there is nothing to delete and no new ID
         if (!Telemetry.HasId()) { Toast(Loc.T("Nothing to delete: there is no stats ID on this PC. One is only made when the stats are on."), Tone.Info); return; }
         if (!await Ask(Loc.T("Delete my stats"), Loc.T("Delete everything the stats server keeps under this install's ID? The app then starts over with a new ID. The stats stay as they are, on or off."), Loc.T("Delete"))) return;
+        using var busy = Busy(sender, "Deleting…");   // the server can take seconds
         if (await Telemetry.Forget())
         {
             // The server deleted them, but the new ID isn't saved here yet: said, and nothing is sent until it is
             if (Telemetry.IdUnsaved)
             {
                 Log.Warn("Usage stats deleted on the server, but the new stats ID couldn't be saved in telemetry.json. Nothing is sent until it is.");
-                Toast(Loc.T("Your stats were deleted on the server, but the new stats ID couldn't be saved on this PC. Nothing is sent until it is; check that SRT_Dados can be written."), Tone.Warn);
+                Toast(Loc.T("Your stats were deleted on the server, but the new stats ID couldn't be saved on this PC. Nothing is sent until it is; check that the settings folder can be written."), Tone.Warn);
             }
             else { Log.Ok("Usage stats deleted on the server. New stats ID made."); Toast(Loc.T("Your stats were deleted. The app has a new stats ID."), true); }
         }
         else Toast(Loc.T("Couldn't reach the stats server. Nothing was deleted; try again later."), Tone.Error);
     }
+
+    /// <summary>The shades beside a side panel (page settings, Configs, Crosshairs, Achievements' history): a click on one closes the panel.</summary>
+    internal FrameworkElement[] ClickShades() => [PagePanelShade, CfgDim, XhDim, AchDim];
 
     /// <summary>After Telemetry.Start: the screen open now, and the tray (no screen) when the window hides.</summary>
     void TelemetryHook()
@@ -193,7 +198,10 @@ public partial class MainWindow
         // beta.13: the heat map counts only this window, and not the clicks on Phone setup or a question over the page (nor
         // on the first start's doors or the tour, which landed on the map of the page under them)
         Telemetry.HeatFrom(this, () => SetupPane.Visibility == Visibility.Visible || Dialog.Visibility == Visibility.Visible
-            || StartPane.Visibility == Visibility.Visible || TourPane.Visibility == Visibility.Visible);
+            || SafePane.Visibility == Visibility.Visible || StartPane.Visibility == Visibility.Visible || TourPane.Visibility == Visibility.Visible
+            || IdeasPane.Visibility == Visibility.Visible || FeedbackPane.Visibility == Visibility.Visible);
+        // 1.2.0: a click on the shade beside a side panel closes it: it did something
+        foreach (var shade in ClickShades()) Telemetry.SetActs(shade, true);
         Loaded += (_, _) => Telemetry.Ready();
         Activated += (_, _) => Telemetry.Activated();
         Telemetry.Screen(TelemetryScreen());

@@ -156,8 +156,8 @@ static class SettingsAtualizacoesTests
         }
         var set = Src("Views", "MainWindow.Settings.cs");
         var data = Body(set, "void OpenData_Click(");
-        check("Open data folder diz quando a pasta não abriu",
-            data.Contains("is string why") && data.Contains("Toast(Loc.F(\"Couldn't open the data folder: {0}\", why), Tone.Error)"), data);
+        check("Open settings folder diz quando a pasta não abriu",
+            data.Contains("is string why") && data.Contains("Toast(Loc.F(\"Couldn't open the settings folder: {0}\", why), Tone.Error)"), data);
         var key = Body(set, "void ApiKeyLink_Click(");
         check("Get key diz quando o link não abriu", key.Contains("OpenUrl(\"https://steamcommunity.com/dev/apikey\") is string why") && key.Contains("Toast(why, Tone.Warn)"), key);
         var open = Body(Src("Views", "MainWindow.Update.cs"), "static string OpenUrl(string url)");

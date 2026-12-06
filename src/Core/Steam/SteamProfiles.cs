@@ -13,8 +13,8 @@ public static partial class Steam
 {
     // ------------------------------------------------------------ Public account status
 
-    // Not the SteamWeb client: these public reads (profile XML and page, the Web API, avatars from Steam's CDN) follow redirects and
-    // give up after 12 s; SteamWeb's signed-in calls never follow a redirect, keep no cookies and wait 25 s.
+    // Not the SteamWeb client: these public reads (profile XML and page, the Web API) follow redirects and give up after 12 s; the
+    // avatars have their own client that doesn't (AvatarHttp); SteamWeb's signed-in calls never follow a redirect, keep no cookies and wait 25 s.
     static readonly HttpClient Http = CreateHttp();
 
     /// <summary>The public profile reads' User-Agent: a desktop browser's start, then the app's own.</summary>
@@ -22,7 +22,8 @@ public static partial class Steam
 
     static HttpClient CreateHttp()
     {
-        var h = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
+        // Profile pages and the Web API answers are read whole: at most 4 MB each
+        var h = new HttpClient { Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = 4 * 1024 * 1024 };
         h.DefaultRequestHeaders.UserAgent.ParseAdd(ProfileUserAgent);
         h.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en-US,en;q=0.8");
         return h;
@@ -190,16 +191,34 @@ public static partial class Steam
     {
         if (string.IsNullOrEmpty(url) || !SteamIds.IsId64(steamId) || !AvatarUrl(url)) return null;
         var path = Path.Combine(Paths.Avatars, steamId + ".jpg");
-        using var r = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+        using var r = await AvatarHttp.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+        // A redirect is never followed: only the picture server the profile named may answer, never one it points to
+        if ((int)r.StatusCode is >= 300 and < 400 || !AvatarUrl(r.RequestMessage?.RequestUri?.AbsoluteUri)) return null;
         r.EnsureSuccessStatusCode();
         if (r.Content.Headers.ContentLength > MaxAvatar) return null;
-        var bytes = await r.Content.ReadAsByteArrayAsync();
-        if (bytes.Length > MaxAvatar) return null;
+        // Refused past MaxAvatar while it is still coming, never read whole first (an answer with no Content-Length)
+        using var src = await r.Content.ReadAsStreamAsync();
+        using var ms = new MemoryStream();
+        try { await Updater.CopyWithIdle(src, ms, TimeSpan.FromSeconds(30), MaxAvatar, null, CancellationToken.None); }
+        catch (InvalidDataException) { return null; }
+        var bytes = ms.ToArray();
         await File.WriteAllBytesAsync(path, bytes);
         return path;
     }
 
     const int MaxAvatar = 2 * 1024 * 1024;
+
+    /// <summary>The avatars' own client: as <see cref="Http"/> (12 s, the same User-Agent), but redirects are not followed and no
+    /// cookies are kept, so a picture link can't lead the app off Steam's picture servers (<see cref="AvatarUrl"/>).</summary>
+    static readonly HttpClient AvatarHttp = CreateAvatarHttp();
+
+    static HttpClient CreateAvatarHttp()
+    {
+        var h = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }, true)
+            { Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = MaxAvatar };
+        h.DefaultRequestHeaders.UserAgent.ParseAdd(ProfileUserAgent);
+        return h;
+    }
 
     /// <summary>Steam's picture servers only, over https (the link comes from the profile page).</summary>
     public static bool AvatarUrl(string url) =>

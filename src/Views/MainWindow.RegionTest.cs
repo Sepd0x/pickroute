@@ -50,7 +50,7 @@ public partial class MainWindow
                 state.View?.Refresh();
             }
             var q = results.Values.ToList();
-            Log.Info($"Regions: Test the connection, {state.Game.Name}, {results.Count} of {allowed.Count} regions{(stop.IsCancellationRequested ? " (stopped)" : "")}: "
+            Log.Info($"Regions: Test each region, {state.Game.Name}, {results.Count} of {allowed.Count} regions{(stop.IsCancellationRequested ? " (stopped)" : "")}: "
                 + $"{q.Count(x => x.Level == QualityLevel.Good)} good, {q.Count(x => x.Level == QualityLevel.Fair)} fair, {q.Count(x => x.Level == QualityLevel.Bad)} weak, {q.Count(x => x.NoAnswer)} no answer (ICMP).");
             if (stop.IsCancellationRequested && Speaks(state)) Toast(Loc.F("Test stopped: {0} of {1} regions tested.", results.Count, allowed.Count), Tone.Info);
         }
@@ -76,8 +76,8 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The button's word: Test the connection, Stop the test while it runs.</summary>
-    public static string TestButtonText(bool testing) => testing ? Loc.T("Stop the test") : Loc.T("Test the connection");
+    /// <summary>The button's word: Test each region (not "the connection": that is the Network test), Stop the test while it runs.</summary>
+    public static string TestButtonText(bool testing) => testing ? Loc.T("Stop the test") : Loc.T("Test each region");
 
     /// <summary>
     /// The part of the source line about the test: " · testing 3 of 8…" while it runs, " · tested 2 min ago through the phone (ICMP, not
@@ -86,6 +86,6 @@ public partial class MainWindow
     /// </summary>
     public static string TestSourceText(bool testing, int done, int total, DateTime testedAt, DateTime pingedAt, string path = "") =>
         testing ? Loc.F(" · testing {0} of {1}…", done, total)
-        : testedAt != default && testedAt >= pingedAt ? Loc.F(" · tested {0}{1} (ICMP, not the game's ping)", Fmt.Ago(testedAt), path ?? "")
+        : testedAt != default && testedAt >= pingedAt ? Loc.F(" · tested {0}{1} (estimated ping, not the game's own ping)", Fmt.Ago(testedAt), path ?? "")
         : null;
 }

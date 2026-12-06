@@ -1,0 +1,24 @@
+# What tools/ui-smoke.ps1 already saw on the app when it came (English, a new data folder): these don't fail it, anything new does.
+# One line per problem: its key, a tab, how many at most on one screen. A key is kind|where|control|ID ("-" no ID, "in a list" one
+# template for every item of a list). Take a line off when the problem is fixed; -Update writes the list from a run (read the diff).
+# docs/SMOKE.md says more.
+# cut|MainWindow/items/b|no answer: Regions, only when a region doesn't answer the ping (its column is too narrow for the words).
+name|Log|ListItem|in a list	1
+name|main|ComboBox|AccSort	1
+name|main|ComboBox|EgressCombo	1
+name|main|ComboBox|IdentSource	1
+name|main|ComboBox|LanguageBox	1
+name|main|ComboBox|NoticeKeepBox	1
+name|main|ComboBox|PrivComments	1
+name|main|ComboBox|PrivFriends	1
+name|main|ComboBox|PrivGames	1
+name|main|ComboBox|PrivInventory	1
+name|main|ComboBox|PrivProfile	1
+name|main|ComboBox|SideModeBox	1
+name|main|ComboBox|TplCombo	1
+name|main|ComboBox|TplCountry	1
+name|Profiles|CheckBox|in a list	1
+name|Regions > RegionsWarningFold|Button|-	1
+name|Regions|Button|-	1
+name|Regions|CheckBox|in a list	1
+name|Regions|ListItem|in a list	1

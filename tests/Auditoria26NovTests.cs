@@ -88,11 +88,11 @@ static class Auditoria26NovTests
             xaml.Contains("<Setter Property=\"ToolTip\" Value=\"{Binding SyncTip}\"/>") && Src("Views", "MainWindow.Configs.cs").Contains("public string SyncTip =>"), "");
 
         // As frases de segurança nomeiam os botões pelo texto que eles têm
-        foreach (var c in new[] { "pt-BR", "es", "ru" })
+        foreach (var c in LocTests.Translated.Where(c => c != "tr"))
         {
             var t = Loc.Load(c);
-            var allow = t["Allow all (block off)"];
-            var wrong = t.Where(kv => kv.Key.Contains("Allow all (block off)") && kv.Key != "Allow all (block off)" && !kv.Value.Contains(allow)).Select(kv => kv.Key[..40]).ToList();
+            var allow = t["Allow all"];
+            var wrong = t.Where(kv => kv.Key.Contains("Allow all") && kv.Key != "Allow all" && !kv.Value.Contains(allow)).Select(kv => kv.Key[..40]).ToList();
             check($"{c} chama Allow all pelo nome do botão", wrong.Count == 0, string.Join(" | ", wrong));
         }
         var pt = Loc.Load("pt-BR");
@@ -127,8 +127,8 @@ static class Auditoria26NovTests
         var hidden = Report.HideSsids(line);
         check("O relatório tapa o SSID de uma linha antiga do registo",
             !hidden.Contains("CasaExemplo") && !hidden.Contains("iPhone de Ana") && !hidden.Contains("Vizinho") && hidden.Contains("(hidden)") && Report.HideSsids("no ssid here") == "no ssid here", hidden);
-        // O Whole PC tirado por ligação fraca volta depois de um recomeço
-        check("O Whole PC volta com a primeira medida boa depois de um Change IP ou de reabrir",
+        // O Whole PC tirado por ligação fraca volta depois de um Change IP (ao reabrir a app esquece-se: ProtecaoModoTests)
+        check("O Whole PC volta com a primeira medida boa depois de um Change IP",
             MainWindow.WholePcBack(QualityLevel.Unknown, QualityLevel.Good, true) && MainWindow.WholePcBack(QualityLevel.Unknown, QualityLevel.Fair, true)
             && !MainWindow.WholePcBack(QualityLevel.Unknown, QualityLevel.Bad, true) && !MainWindow.WholePcBack(QualityLevel.Unknown, QualityLevel.Good, false)
             && !MainWindow.WholePcBack(QualityLevel.Good, QualityLevel.Good, true), "");
@@ -166,11 +166,13 @@ static class Auditoria26NovTests
             && !prof.Contains("ShowTemplate(t); SaveTemplates();") && prof.Split("ShowAfterCopy(t); SaveTemplates();").Length == 4, "");
         // A barra lateral tem os ícones das páginas
         var theme = Src("Theme.xaml");
-        var nav = theme.Substring(theme.IndexOf("<Style x:Key=\"Nav\" TargetType=\"RadioButton\">"), 2600);
-        var navRows = System.Text.RegularExpressions.Regex.Matches(xaml, "Style=\"\\{StaticResource Nav\\}\" Tag=\"&#x[0-9A-F]{4};\"").Count;
+        var navAt = theme.IndexOf("<Style x:Key=\"Nav\" TargetType=\"RadioButton\">");
+        var nav = theme.Substring(navAt, Math.Max(2600, theme.IndexOf("</Style>", navAt) - navAt));
+        // as páginas vêm do registo (src/Core/PageRegistry.cs): cada uma com um ícone de um carácter
+        var navRows = SRT.Core.PageRegistry.All.Count(p => p.Glyph.Length == 1 && p.Glyph[0] >= '' && p.Glyph[0] <= '');
         check("Barra lateral: cada página com o seu ícone antes do nome, a azul na página aberta",
             nav.Contains("<TextBlock x:Name=\"icon\" Text=\"{TemplateBinding Tag}\" FontFamily=\"{StaticResource Icons}\"")
-            && nav.Contains("<Setter TargetName=\"icon\" Property=\"Foreground\" Value=\"{StaticResource Accent}\"/>") && navRows == 8, navRows.ToString());
+            && nav.Contains("<Setter TargetName=\"icon\" Property=\"Foreground\" Value=\"{StaticResource Accent}\"/>") && navRows == SRT.Core.PageRegistry.All.Count && navRows >= 9, navRows.ToString());
         var key = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "tools", "release-key.mjs"));
         check("A frase-passe não se pede numa janela que a mostra (Git Bash sem TTY)",
             key.Contains("if (hidden && !canHide(process.stdin.isTTY))") && key.Contains("const canHide = (isTTY) => !!isTTY;"), "");

@@ -14,6 +14,10 @@ const read = (f) => readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
 const SCRIPT = read('tools/teste-real.ps1');
 const XAML = read('src/MainWindow.xaml') + read('src/Views/NoticeWindow.xaml');
 const NAMES = new Set([...XAML.matchAll(/x:Name="([A-Za-z0-9_]+)"/g)].map((m) => m[1]));
+// The sidebar's pages are made in code from src/Core/PageRegistry.cs: the last field of each entry is the button's AutomationId
+// (NavNet...), and its group is the one whose title or tile opens it (NavGroup_<group>)
+const REGISTRY = read('src/Core/PageRegistry.cs'), NAV = read('src/Views/MainWindow.Nav.cs');
+const PAGES = [...REGISTRY.matchAll(/new\("\w+", Loc\.Key\("[^"]*"\), "[^"]*", NavGroup\.(\w+), \d+, [^\n]*?, "(Nav[A-Za-z0-9]+)"\),/g)].map((m) => ({ id: m[2], group: m[1] }));
 function sources(dir, out = []) {
   for (const e of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
     const p = join(dir, e.name);
@@ -24,7 +28,24 @@ function sources(dir, out = []) {
 }
 const CODE = sources('src').join('\n');
 
-test('every AutomationId the script looks for is an x:Name of the app', () => {
+test('the sidebar\'s pages get their AutomationId from the registry, and its groups NavGroup_<group>', () => {
+  assert.ok(PAGES.length >= 10, `${PAGES.length} pages read from src/Core/PageRegistry.cs`);
+  for (const id of ['NavNet', 'NavServers', 'NavRegions', 'NavAccounts', 'NavConfigs', 'NavProfiles', 'NavLog', 'NavSettings']) assert.ok(PAGES.some((p) => p.id === id), `the registry has ${id}`);
+  assert.match(NAV, /AutomationProperties\.SetAutomationId\(b, holdsName \? p\.AutomationId \?\? "Nav_" \+ p\.Id : "Grp_" \+ p\.Id\);/, 'the page\'s button carries the registry\'s AutomationId');
+  assert.equal([...NAV.matchAll(/AutomationProperties\.SetAutomationId\([ht], "NavGroup_" \+ (?:key|g)\);/g)].length, 2, 'the list\'s titles and the tiles are NavGroup_<group>');
+});
+
+test('the script opens a page\'s own group when the page is hidden in it', () => {
+  const map = SCRIPT.match(/\$NavGroups = @\{([^}]*)\}/);
+  assert.ok(map, 'the script keeps each page\'s group');
+  const groups = Object.fromEntries([...map[1].matchAll(/(Nav\w+) = '(\w+)'/g)].map((m) => [m[1], m[2]]));
+  for (const p of PAGES.filter((p) => p.group !== 'Bottom')) assert.equal(groups[p.id], p.group, `${p.id} is in the ${p.group} group`);
+  assert.ok(SCRIPT.includes("$id = 'NavGroup_' + $NavGroups[$nav]"), 'Page opens NavGroup_<group>');
+  // the window is known by a page that is always in view (the foot of the sidebar), not one a closed group hides
+  assert.doesNotMatch(SCRIPT, /if \(ById \$w 'Nav(?!Settings')/);
+});
+
+test('every AutomationId the script looks for is an x:Name of the app or a page of the sidebar', () => {
   const ids = new Set();
   // ById $script:Win 'X' and ById $w 'X', and the ids kept in lists ('NavNet', @('PartPhoneBox', 'NavNet', ...), the doors)
   for (const m of SCRIPT.matchAll(/ById\s+\$[\w:]+\s+'([A-Za-z0-9_]+)'/g)) ids.add(m[1]);
@@ -32,33 +53,34 @@ test('every AutomationId the script looks for is an x:Name of the app', () => {
   for (const id of ['NavNet', 'NavRegions', 'NavSettings', 'PartPhoneBox', 'PartAccountsBox', 'PartConfigsBox', 'PartProfilesBox', 'DoorRegionsBtn',
     'DoorLaterBtn', 'RegionsTestBtn', 'RegionsClosestBtn', 'RegionsDiagBtn', 'RegionsWarningFold', 'StatsSeeBtn', 'StatsPreviewText', 'ContactsText',
     'CloseToTrayBox', 'RegionPresetSave', 'DialogInput', 'DialogOk', 'UpdateBtn', 'RejoinBtn', 'MoreBtn', 'MoreText']) assert.ok(ids.has(id), `the script no longer uses ${id}`);
-  const missing = [...ids].filter((id) => !NAMES.has(id));
-  assert.deepEqual(missing, [], `not an x:Name in the app: ${missing.join(', ')}`);
+  const missing = [...ids].filter((id) => !NAMES.has(id) && !PAGES.some((p) => p.id === id));
+  assert.deepEqual(missing, [], `not an x:Name or a page of the sidebar in the app: ${missing.join(', ')}`);
 });
 
 test('the texts the script clicks or compares are the app\'s own', () => {
-  // buttons and menu lines found by name, and the words of the Test the connection button and the Regions title
+  // buttons and menu lines found by name, and the words of the Test each region button and the Regions title
   const texts = ["Don't send", 'Send stats', 'See the full list', 'Before you start', 'Turn off and close', 'Keep and close', 'Quit', 'Open',
-    'Closest 3', 'Allow all (block off)', 'Test the connection', 'Stop the test', 'Join', '{0} only', 'not blocked yet', 'CS2 can play in {0} of {1} regions',
+    'Closest 3', 'Allow all', 'Test each region', 'Stop the test', 'Join', '{0} only', 'not blocked yet', 'CS2 can play in {0} of {1} regions',
     'All {0} regions allowed: CS2 picks as usual'];
   for (const t of texts) assert.ok(CODE.includes(t), `the app no longer says "${t}"`);
-  for (const t of ["Don't send", 'Send stats', 'Turn off and close', 'Keep and close', 'Closest 3', 'Allow all (block off)', 'Test the connection', 'Stop the test', 'Quit', 'Open']) {
+  for (const t of ["Don't send", 'Send stats', 'Turn off and close', 'Keep and close', 'Closest 3', 'Allow all', 'Test each region', 'Stop the test', 'Quit', 'Open']) {
     assert.ok(SCRIPT.includes(`'${t}'`) || SCRIPT.includes(`"${t}"`), `the script no longer uses "${t}"`);
   }
 });
 
 test('the Log lines the script waits for are written by the app', () => {
-  const lines = ['Regions: Test the connection, ', '(stopped)', 'picked in the notification area menu',
+  const lines = ['Regions: Test each region, ', '(stopped)', 'picked in the notification area menu',
     'Phone features (Connection, Servers) are off', 'is available on GitHub.', "the project's server didn't answer (", "), so GitHub is asked.",
     'Update check failed: ', 'You were ', 'marked as banned on ', 'banned the IP you have now', ', so the rejoin also switches account.',
-    'log in to ', 'CS2 is not writing console.log', 'Regions diagnostics'];
+    'log in to ', 'CS2 was started without -condebug', "the console.log the app reads isn't growing", 'Regions diagnostics'];
   for (const l of lines) assert.ok(CODE.includes(l), `the app no longer writes "${l}"`);
-  for (const re of ['Regions: Test the connection,', 'picked in the notification area menu', 'Phone features \\(Connection, Servers\\) are off',
-    "the project's server didn't answer", 'so the rejoin also switches account', 'CS2 is not writing console.log']) assert.ok(SCRIPT.includes(re), `the script no longer waits for ${re}`);
+  for (const re of ['Regions: Test each region,', 'picked in the notification area menu', 'Phone features \\(Connection, Servers\\) are off',
+    "the project's server didn't answer", 'so the rejoin also switches account', 'CS2 was started without -condebug', "the console\\.log the app reads isn''t growing"]) assert.ok(SCRIPT.includes(re), `the script no longer waits for ${re}`);
 });
 
 test('the Firewall rule, the IP sites and the icon\'s message are the app\'s', () => {
-  assert.match(CODE, /RulePrefix = "Pickroute"/);
+  assert.match(CODE, /RulePrefix = Name;/);
+  assert.match(CODE, /public const string Name = "Pickroute";/);
   assert.ok(CODE.includes('RulePrefix + " - CS2 regions turned off"'));
   assert.ok(SCRIPT.includes("'Pickroute - CS2 regions turned off'"));
   for (const site of ['api.ipify.org', 'ipv4.icanhazip.com', 'checkip.amazonaws.com', 'ipwho.is']) {
@@ -68,7 +90,9 @@ test('the Firewall rule, the IP sites and the icon\'s message are the app\'s', (
   assert.ok(CODE.includes('CallbackMsg = 0x8000 + 0x51') && CODE.includes('WmRButtonUp = 0x205'), 'the icon\'s callback changed');
   assert.ok(SCRIPT.includes('0x8051') && SCRIPT.includes('0x205'));
   assert.ok(CODE.includes('"SRT_UPDATE_URL"') && SCRIPT.includes('SRT_UPDATE_URL'));
-  assert.ok(CODE.includes('public const string InstallFolder = "CS2 IP Changer"') && SCRIPT.includes("'CS2 IP Changer\\SRT_Dados"));
+  // the real install's data: in the new folder, or in the older one of a copy that hasn't moved yet
+  assert.ok(CODE.includes('public const string InstallFolder = Name;') && CODE.includes('public const string LegacyDisplayName = "CS2 IP Changer";')
+    && SCRIPT.includes("foreach ($d in 'Pickroute', 'CS2 IP Changer')") && SCRIPT.includes('"$d\\SRT_Dados"'));
   // the settings the script changes in its own copy still exist with these names
   for (const p of ['PartConfigs', 'StreamerMode', 'CloseToTray', 'ProtectOnStart', 'CheckUpdates', 'CountUpdateCheck', 'LastGithubCheck', 'LastUpdateCheck', 'UpdateLatest', 'UpdateLatestTest', 'TestVersions']) {
     assert.match(CODE, new RegExp(`public (bool|bool\\?|string|DateTime\\?) ${p} \\{ get; set; \\}`), `Settings.${p} is gone`);

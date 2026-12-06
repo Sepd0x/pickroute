@@ -166,7 +166,10 @@ static class Estatisticas1_0Tests
         check("Estatísticas 1.0: desligar sobrevive a reiniciar e o aviso não volta", again.StatsOff && again.StatsAccepted && next.Go && asked == 0 && !next.JustAccepted, "");
         check("Estatísticas 1.0: quem aceitou na beta não tem o campo, e isso lê-se como ligado (o aviso 5 pergunta-lhe uma vez)",!Store.Load(WriteJson(tmp, "beta.json", "{ \"StatsAccepted\": true, \"StatsNotice\": 4 }"), () => new Settings()).StatsOff
             && !new Settings().StatsOff, "");
-        check("Estatísticas 1.0: o demo não pergunta nem desliga", App.StatsGate(new[] { "--demo" }, () => { asked++; return false; }, Path.Combine(tmp, "x.json")) is { Go: true, Off: false } && asked == 0, "");
+        // 1.1.2 (M3): só a build de desenvolvimento tem demo; na pública o --demo não muda nada (pergunta, e Don't send desliga)
+        var demo = App.StatsGate(new[] { "--demo" }, () => { asked++; return false; }, Path.Combine(tmp, "x.json"));
+        check("Estatísticas 1.0: o demo não pergunta nem desliga (na build pública não há demo)", AppIds.Args.IsDemo(new[] { "--demo" })
+            ? demo is { Go: true, Off: false } && asked == 0 : demo is { Go: true, Off: true, JustAccepted: true } && asked == 1, "");
     }
 
     static string WriteJson(string dir, string name, string json) { var p = Path.Combine(dir, name); File.WriteAllText(p, json); return p; }
@@ -191,9 +194,9 @@ static class Estatisticas1_0Tests
         var corpo = App.StatsNoticeBody(4);
         check("Aviso 5: a quem aceitou o 4 o aviso diz que já não são obrigatórias e onde se desligam, e só isso",
             mudou != "" && corpo == Telemetry.NoticeShort + "\n\n" + mudou && mudou.StartsWith("Changed since you last accepted: ") && mudou.Contains("no longer required")
-            && mudou.Contains("(Don't send)") && mudou.Contains("Settings > Send usage stats") && !mudou.Contains("shorter") && !mudou.Contains("every 30 minutes") && mudou.Length < 200, mudou);
+            && mudou.Contains("(Don't send)") && mudou.Contains("Settings > Privacy > Send usage stats") && !mudou.Contains("shorter") && !mudou.Contains("every 30 minutes") && mudou.Length < 200, mudou);
         check("Aviso 5: quem aceitou um aviso mais antigo lê isso e o resto que mudou",
-            new[] { 1, 2, 3 }.All(h => Telemetry.NoticeChangedFor(h) is var m && m.Contains("no longer required") && m.Contains("Settings > Send usage stats") && m.Contains("shorter")), Telemetry.NoticeChangedFor(3));
+            new[] { 1, 2, 3 }.All(h => Telemetry.NoticeChangedFor(h) is var m && m.Contains("no longer required") && m.Contains("Settings > Privacy > Send usage stats") && m.Contains("shorter")), Telemetry.NoticeChangedFor(3));
         // o que a janela principal grava ao responder (o aviso de agora e a escolha): não volta a perguntar, e a escolha fica
         var s = Store.Load(beta, () => new Settings());
         s.StatsNotice = Telemetry.NoticeVersion;
@@ -214,12 +217,12 @@ static class Estatisticas1_0Tests
         check("Aviso 5: o 1.º arranque não leva a frase do que mudou", App.StatsNoticeBody(0) == Telemetry.NoticeShort, "");
 
         string Read(params string[] p) => File.ReadAllText(Path.Combine(new[] { repo }.Concat(p).ToArray()));
-        foreach (var lang in new[] { "es", "pt-BR", "ru", "tr" })
+        foreach (var lang in LocTests.Translated)
         {
             var j = Read("src", "Lang", lang + ".json");
             check($"Aviso 5: {lang} tem as duas frases do que mudou",
-                j.Contains("\"Changed since you last accepted: the stats are no longer required. Turn them off here (Don't send) or any time in Settings > Send usage stats.\": \"")
-                && j.Contains("\"The stats are also no longer required: turn them off here (Don't send) or any time in Settings > Send usage stats.\": \""), lang);
+                j.Contains("\"Changed since you last accepted: the stats are no longer required. Turn them off here (Don't send) or any time in Settings > Privacy > Send usage stats.\": \"")
+                && j.Contains("\"The stats are also no longer required: turn them off here (Don't send) or any time in Settings > Privacy > Send usage stats.\": \""), lang);
         }
         var readme = Read("README.md");
         var log = Read("CHANGELOG.md");
@@ -354,7 +357,7 @@ static class Estatisticas1_0Tests
             && !Read("tests", "SecurityTests.cs").Contains("(Accept ou Quit)") && !Read("tests", "SecurityTests.cs").Contains("// Quit (ou Escape)"), "");
         var all = new[] { "src/Core/Telemetry.cs", "src/MainWindow.xaml", "src/Views/MainWindow.Telemetry.cs", "src/App.xaml.cs" }.Select(f => Read(f.Split('/'))).Aggregate((a, b) => a + b);
         check("Estatísticas 1.0: nenhum texto da app diz obrigatório ou em beta nas estatísticas", !all.Contains("required while") && !all.Contains("required in the beta") && !all.Contains("They are required") && !all.Contains("This beta sends"), "");
-        foreach (var lang in new[] { "es", "pt-BR", "ru", "tr" })
+        foreach (var lang in LocTests.Translated)
         {
             var j = Read("src", "Lang", lang + ".json");
             check($"Estatísticas 1.0: {lang} sem frases obrigatórias nas estatísticas",

@@ -38,8 +38,118 @@ public partial class MainWindow
         });
     }
 
-    static List<Cs2LaunchOptions.AccountResult> ApplyLaunchOptions() =>
-        Cs2LaunchOptions.ApplyAll(SteamUserData, Paths.File("launch-options"), () => !Steam.Closed);
+    static readonly object LaunchOptsLock = new();
+
+    /// <summary>One pass at a time: the pass of an app-made close and the one of the watch below can meet on the same file.</summary>
+    static List<Cs2LaunchOptions.AccountResult> ApplyLaunchOptions()
+    {
+        lock (LaunchOptsLock) return Cs2LaunchOptions.ApplyAll(SteamUserData, Paths.File("launch-options"), () => !Steam.Closed);
+    }
+
+    /// <summary>Steam was seen open since the last pass.</summary>
+    bool _steamSeenOpen;
+
+    /// <summary>
+    /// Every tick: Steam closing by any way (you, its own update, Windows signing out), not only when the app closes it, gets the
+    /// launch options in. An account added in Steam itself has no options until then: its localconfig.vdf is made at its first login.
+    /// </summary>
+    void WatchSteamForLaunchOptions()
+    {
+        if (_demo || !_s.Cs2LaunchOptions) return;   // off: not even a look at the processes
+        if (SteamWentAway(ref _steamSeenOpen, Steam.Closed) && !_launchOptsManual) AddLaunchOptionsIfSteamClosed();
+        WatchNewAccountLaunchOptions();
+    }
+
+    /// <summary>Accounts new on this PC in this run (SteamID64), and when they were first seen: they get the options before CS2 opens.</summary>
+    readonly Dictionary<string, DateTime> _launchOptsNew = new();
+
+    /// <summary>A new account showed up (Accounts' list, or Add account): it gets the options with a Steam restart, see below.</summary>
+    void LaunchOptionsForNewAccounts(IEnumerable<string> ids)
+    {
+        if (_demo || !_s.Cs2LaunchOptions || !_s.Cs2LaunchOptionsNewAccount) return;
+        foreach (var id in ids) _launchOptsNew.TryAdd(id, DateTime.UtcNow);
+    }
+
+    /// <summary>
+    /// Every tick while a new account waits: once Steam settled on it, the app closes Steam, adds the options and opens it again on that
+    /// account (<see cref="Cs2LaunchOptions.ForNewAccount"/> says when). Before, the account only got them the next time Steam closed, so
+    /// its first CS2 had no console log and no kick or ban was seen (the Log said "CS2 was started without -condebug").
+    /// </summary>
+    void WatchNewAccountLaunchOptions()
+    {
+        if (_launchOptsNew.Count == 0) return;
+        var steamRunning = !Steam.Closed;
+        var inUse = steamRunning ? Steam.InUseSteamId() : null;
+        var busy = _switching || _steamSwitch is { IsCompleted: false } || _launchOptsManual || AppClosing;
+        foreach (var (id, seen) in _launchOptsNew.ToList())
+        {
+            var name = _accounts.FirstOrDefault(a => a.SteamId == id)?.Name ?? id;
+            var since = DateTime.UtcNow - seen;
+            // Steam's files are read only once it may be time: not every tick of the 10 s Steam is left to settle
+            var ready = steamRunning && inUse == id && !busy && since >= Cs2LaunchOptions.NewAccountSettle;
+            var (step, why) = Cs2LaunchOptions.ForNewAccount(_s.Cs2LaunchOptions && _s.Cs2LaunchOptionsNewAccount, steamRunning, inUse, id, Steam.Cs2Running, busy,
+                ready && Steam.Remembered(id), ready && NextLogin(id), ready ? NewAccountConfig(id) : null, since);
+            if (step == Cs2LaunchOptions.NewAccountStep.Wait) continue;
+            _launchOptsNew.Remove(id);
+            if (why != null) Log.Info($"CS2 launch options: {name} is new on this PC; they go in the next time Steam closes ({why}).");
+            if (step == Cs2LaunchOptions.NewAccountStep.Restart) { _ = RestartSteamForLaunchOptions(name); return; }   // one restart at a time
+        }
+    }
+
+    /// <summary>Steam opened again logs in to this account (loginusers.vdf marks it for auto login).</summary>
+    static bool NextLogin(string id64)
+    {
+        try { return Steam.ReadAccounts().Any(a => a.SteamId == id64 && a.MostRecent); }
+        catch { return false; }   // Steam is writing it: not now
+    }
+
+    /// <summary>The new account's localconfig.vdf as it is now (null when Steam hasn't written it yet, or it can't be read).</summary>
+    static string NewAccountConfig(string id64)
+    {
+        try
+        {
+            if (SteamUserData is not string ud || SteamIds.Id32(id64) is not string id32) return null;
+            var file = Path.Combine(ud, id32, "config", "localconfig.vdf");
+            if (!File.Exists(file)) return null;
+            using var f = SafeFile.OpenRead(file);
+            using var r = new StreamReader(f, new System.Text.UTF8Encoding(false));
+            return r.ReadToEnd();
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Steam closed, the options added to every account, Steam opened again (it logs in to the same account by itself).</summary>
+    async Task RestartSteamForLaunchOptions(string name)
+    {
+        // Steam is closed from here until it opens again: closing the app waits for that (FinishSwitchThenClose)
+        if (SteamStepBegins("the launch options of a new account") is not { } held) return;
+        _launchOptsManual = true;
+        try
+        {
+            Log.Info($"CS2 launch options: {name} is new on this PC. Steam restarts once to add -condebug -conclearlog, as it only takes them while it is closed.");
+            Toast(Loc.T("Steam restarts once so the new account gets CS2's launch options."), true);
+            if (!await Steam.Close()) { Log.Warn("CS2 launch options: Steam didn't close, so nothing was changed. They go in the next time Steam closes."); return; }
+            LogLaunchOptions(await Task.Run(ApplyLaunchOptions), quiet: true);
+        }
+        catch (Exception ex) { Log.Warn("CS2 launch options: " + Loc.En(ex.Message)); }
+        finally
+        {
+            _launchOptsManual = false;
+            if (Steam.Closed)
+                try { Steam.Launch(_s.SteamSilent ? "-silent" : ""); } catch (Exception ex) { Log.Warn("CS2 launch options: " + Loc.En(ex.Message)); }
+            SteamStepEnds(held);
+            ShowLaunchOptions();
+        }
+    }
+
+    /// <summary>True once each time Steam goes from open to closed (never at the start, when it was never seen open).</summary>
+    public static bool SteamWentAway(ref bool seenOpen, bool closedNow)
+    {
+        if (!closedNow) { seenOpen = true; return false; }
+        if (!seenOpen) return false;
+        seenOpen = false;
+        return true;
+    }
 
     /// <summary>
     /// What Add to CS2's launch options now says. With no account in Steam's userdata it said "Every account already
@@ -115,13 +225,17 @@ public partial class MainWindow
                 return;
             reopen = true;
         }
-        LaunchOptsBtn.IsEnabled = false;
+        // Settings has no progress line (it is on Connection): the button says what is happening until Steam is back
+        using var busy = Busy(LaunchOptsBtn, reopen ? "Closing Steam…" : "Adding…");   // takes no click until the end
         _launchOptsManual = true;
         ShowProgress(Loc.T("Adding -condebug -conclearlog to CS2's launch options…"));
+        TaskCompletionSource held = null;
         try
         {
             if (reopen)
             {
+                // Steam is closed from here until it opens again below: closing the app waits for that (FinishSwitchThenClose)
+                if ((held = SteamStepBegins("the launch options change")) == null) { reopen = false; return; }
                 _cs2.Closing("the launch options change");   // Steam takes CS2 along: not a crash
                 if (!await Steam.Close()) { Toast(Loc.T("Steam didn't close, so nothing was changed."), false); return; }
             }
@@ -138,6 +252,7 @@ public partial class MainWindow
             HideProgress();
             LaunchOptsBtn.IsEnabled = true;
             if (reopen) try { Steam.Launch(_s.SteamSilent ? "-silent" : ""); } catch (Exception ex) { Toast(ex.Message, Tone.Error); }
+            SteamStepEnds(held);
             ShowLaunchOptions();
         }
     }

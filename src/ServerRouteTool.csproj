@@ -2,18 +2,18 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>CS2IPChanger</AssemblyName>
+    <AssemblyName>Pickroute</AssemblyName>
     <RootNamespace>SRT</RootNamespace>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Pickroute</Product>
-    <!-- The exe's version resource (Properties > Details, and what antivirus engines read): without these it said
-         "CS2IPChanger" as its description and had no company or copyright -->
+    <!-- The exe's version resource (Properties > Details, and what antivirus engines read): without these it would show the
+         assembly name as its description, with no company or copyright -->
     <AssemblyTitle>Pickroute</AssemblyTitle>
     <Company>Sepd0x</Company>
     <Authors>Sepd0x</Authors>
@@ -36,11 +36,19 @@
     <DefineConstants>$(DefineConstants);PRIVADO</DefineConstants>
     <InformationalVersion>$(Version)+dev</InformationalVersion>
   </PropertyGroup>
+  <!-- -p:NoPrivado=true: what a user gets, with the Privado/ folder there or not (tools/ui-smoke.ps1) -->
+  <PropertyGroup Condition="'$(NoPrivado)'=='true'">
+    <DefineConstants>$(DefineConstants.Replace(';PRIVADO', ''))</DefineConstants>
+    <InformationalVersion>$(Version)</InformationalVersion>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(NoPrivado)'=='true'">
+    <Compile Remove="Privado\**" />
+  </ItemGroup>
 
   <!-- Recording build (dotnet publish -c Release -p:Recording=true): personal data never reaches the screen, see Core/Recording.cs -->
   <PropertyGroup Condition="'$(Recording)'=='true'">
     <DefineConstants>$(DefineConstants);RECORDING</DefineConstants>
-    <AssemblyName>CS2IPChanger-Recording</AssemblyName>
+    <AssemblyName>Pickroute-Recording</AssemblyName>
     <InformationalVersion>$(Version)</InformationalVersion>
   </PropertyGroup>
 
@@ -60,15 +68,17 @@
     <ApplicationDefinition Remove="App.xaml" />
     <Page Include="App.xaml" />
     <Resource Include="app.ico" />
-    <!-- Command sounds: Kenney "Interface Sounds" (CC0), see Assets/Sounds/LICENSE-kenney.txt -->
+    <!-- Discord's images for the page's preview, the same files the site serves to Discord (tools/discord-images.mjs) -->
+    <Resource Include="Assets\Discord\*.png" />
+    <!-- The app's icons: our own font, made by tools/icon-font/icons.mjs -->
+    <Resource Include="Assets\Fonts\PickrouteIcons.ttf" />
+    <!-- The app's sounds, made by tools/tones.mjs -->
     <EmbeddedResource Include="Assets\Sounds\*.wav" LogicalName="Sounds.%(Filename).wav" />
     <!-- App languages (Loc.cs): English text -> translation, one file per language -->
     <EmbeddedResource Include="Lang\*.json" LogicalName="Lang.%(Filename).json" />
   </ItemGroup>
 
-  <!-- Profiles page: DPAPI for the saved Steam sign-ins (Microsoft, part of .NET) -->
-  <ItemGroup>
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
-  </ItemGroup>
+  <!-- Profiles page and the Steam Web API key: DPAPI (System.Security.Cryptography.ProtectedData) comes with .NET's Windows Desktop
+       runtime (UseWPF), so there is no NuGet package for it. The 8.0.0 package was dropped with .NET 10: NuGet prunes it (NU1510). -->
 
 </Project>

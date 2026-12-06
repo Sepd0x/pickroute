@@ -53,7 +53,8 @@ public static class RegionGames
 
         foreach (var library in libraries.Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            if (!Path.IsPathFullyQualified(library) || library.IndexOfAny(Path.GetInvalidPathChars()) >= 0) continue;
+            // Only paths with a drive letter: a \\server\share written in libraryfolders.vdf would be reached out to, as admin
+            if (!Steam.OnThisPc(library)) continue;
             var apps = Path.Combine(library, "steamapps");
             var manifest = readManifest(Path.Combine(apps, $"appmanifest_{game.AppId}.acf"));
             if (manifest == null) continue;

@@ -3,10 +3,11 @@ using SRT.Core;
 
 namespace SRT;
 
-// Kick or ban seen in CS2's console, "Change IP and rejoin" (button and its hotkey) and the switch (new IP, next account, rejoin)
+// Kick or ban seen in CS2's console, "Change IP & rejoin" (button and its hotkey) and the switch (new IP, next account, rejoin)
 public partial class MainWindow
 {
     readonly ConsoleTail _cs2Console = new();
+    readonly JoinWatch _joinWatch = new();
     DateTime _lastKickAt = DateTime.MinValue;
     KickKind _lastKickKind;
     DateTime? _cs2StartedAt, _cs2LogSeenAt;
@@ -27,14 +28,24 @@ public partial class MainWindow
                     if (_netReport.Feed(line) is NetReport r) LogNetReport(r);
             if (_netReport.Flush() is NetReport pending) LogNetReport(pending);
             _cs2Console.Reset();
+            _joinWatch.Reset();
             _consoleServer = null;   // a server from the last session is not where the next one goes
             _kicks.Forget();
             _cs2StartedAt = _cs2LogSeenAt = null;
             _cs2LogLen = -1;
-            _cs2LogOk = false;
+            _cs2LogOk = _condebugHinted = false;
+            _cs2Flags = null;
+            _cs2FlagsAsked = false;
             return;
         }
         _cs2StartedAt ??= Cs2Launch.StartedAt();
+        // As soon as CS2 is seen, its command line says whether it writes console.log (each CS2 start is asked once)
+        if (!_cs2FlagsAsked)
+        {
+            _cs2FlagsAsked = true;
+            _cs2Flags = Cs2Launch.WritesConsole();
+            if (_cs2Flags == false) OnCs2WithoutConsole();
+        }
         var path = Cs2ConsoleLog();
         if (path == null) return;
         CheckCondebug(path);
@@ -43,19 +54,34 @@ public partial class MainWindow
         foreach (var line in _cs2Console.ReadNew(path))
         {
             if (_netReport.Feed(line) is NetReport report) LogNetReport(report);
+            if (_joinWatch.Feed(line) is var (joined, map))
+            {
+                _cs2Map = DiscordText.MapAfterJoin(map);
+                Cs2Console.RaiseJoined(joined, map);
+            }
+            // A try that a block may stop before "Connected to": the same check, told once per try (SameBlock)
+            if (Cs2Console.TriedServer(line) is string tried) NoteBlocked(tried);
             if (Cs2Console.IsNoSteamLogon(line)) { OnNoSteamLogon(line); continue; }
             var valveBefore = _kicks.OnValve;
             _kicks.Feed(line, DateTime.Now);
+            _appJoin.ConsoleSaid(line);   // the menu or another server: the server the app opened is no longer where CS2 is (Discord)
             if (Cs2Console.IsConnectLine(line))
             {
                 _consoleServer = _kicks.Server;
                 // beta.13: CS2 joined a server (only how many times, never which one); the menu and local maps aren't one
                 if (Cs2Console.IsJoin(line)) Telemetry.Count("join");
+                // a kick or a crash before this join is no longer where you are (automations read it)
+                if (Cs2Console.IsJoin(line)) _joinedAt = DateTime.Now;
                 WarnBannedIpJoin(_consoleServer);
                 if (_consoleServer != null) RejoinBack(_consoleServer);
                 // You went to another server yourself: the retry on the full one stops, or it would pull you out of this one
                 if (FullRetryStops(_fullServer, _consoleServer)) _fullServer = null;
-                OfferAddJoined(_consoleServer);
+                // Game only kept CS2 away from a server not on the list: Connection says so (MainWindow.Blocked.cs), not "you joined"
+                if (!NoteBlocked(_consoleServer))
+                {
+                    OfferAddJoined(_consoleServer);
+                    OfferShareAfterJoin(_consoleServer);
+                }
                 if (_kicks.OnValve && !valveBefore) Log.Info("CS2 joined a Valve server: kicks and bans there are left alone.");
                 continue;
             }
@@ -130,7 +156,7 @@ public partial class MainWindow
         if ((DateTime.Now - _noSteamLogonAt).TotalSeconds < 20) return;
         _noSteamLogonAt = DateTime.Now;
         var notices = PhoneNotices(_s.Parts, _demo);
-        if (notices) System.Media.SystemSounds.Hand.Play();
+        if (notices) NeedsYou(Tones.Kind.Alert);
         // Only the code that is "No Steam logon" is called that; Steam dropping or a VAC check that timed out is the same family
         var said = Cs2Console.SaysNoSteamLogon(line);
         Log.Warn((said ? "Kicked with \"No Steam logon\": Steam" : "The server dropped you because Steam")
@@ -169,10 +195,76 @@ public partial class MainWindow
 
     /// <summary>A VPN or proxy block. On the home connection it was the home IP, and a new phone IP only counts with the phone.</summary>
     public static string VpnToast(bool home, bool noPhone) => !home
-        ? Loc.T("The server blocked the phone's IP as a VPN or proxy. New IP + next account gets you back (if every IP is blocked, it blocks your carrier).")
+        ? Loc.T("The server blocked the phone's IP as a VPN or proxy. Next account gets you back (if every IP is blocked, it blocks your carrier).")
         : Loc.T("The server blocked your home IP as a VPN or proxy. ") + (noPhone ? Loc.T("Pick Game only or Whole PC on Connection to play through the phone.") : Loc.T("Turn on protection to play through the phone."));
 
-    static string Cut(string line) => line.Length > 220 ? line[..220] + "…" : line;
+    /// <summary>A console line for the Log: one line, no characters that turn it around or hide text, at most 220 characters.</summary>
+    static string Cut(string line) => Cs2Console.CleanText(line, 220);
+
+    /// <summary>
+    /// The IP kept with a ban mark read in CS2's console, which puts the server behind the firewall for that IP: only when the engine's own
+    /// code was a ban. A ban said only in a message (a plugin's words before a plain kick, which chat or a player's name can copy) is
+    /// marked on the account without it, so nobody can cut you off a server by writing something.
+    /// </summary>
+    public static string BanMarkIp(Disconnect d, string seen) => d?.BanCode == true ? seen : null;
+
+    /// <summary>The running CS2's command line had -condebug (null: not asked yet, or Windows wouldn't say).</summary>
+    bool? _cs2Flags;
+    bool _cs2FlagsAsked;
+
+    /// <summary>
+    /// The Log line when CS2 started without -condebug. Seen on a real PC: each time it was an account that had logged in to Steam
+    /// for the first time a few minutes before (Steam makes its launch options then, empty), and the app only adds them when Steam
+    /// closes. <paramref name="optionOn"/>: the app adds them by itself (the setting); off, it says where to turn it on.
+    /// </summary>
+    public static string NoConsoleLogLine(bool optionOn) =>
+        "CS2 was started without -condebug, so kicks and bans can't be seen until it is opened again with it. "
+        + (optionOn ? "Usually an account new to Steam on this PC: the app adds -condebug -conclearlog to its launch options as soon as Steam closes. Close and reopen CS2 from Checks to have it now."
+            : "The setting See kicks and bans when Steam opens CS2 adds it to every account. Close and reopen CS2 from Checks to have it now.");
+
+    /// <summary>The toast that comes with it, with Close and reopen CS2 (CS2 restarts, Steam stays open). It never closes CS2 by itself.</summary>
+    public static string NoConsoleToast => Loc.T("CS2 opened without its console log, so kicks and bans aren't seen. Close and reopen CS2 to turn it on: Steam stays open.");
+
+    /// <summary>CS2 started without -condebug: said once for this CS2, with the button that reopens it with it (Checks keeps it).</summary>
+    void OnCs2WithoutConsole()
+    {
+        _condebugHinted = true;   // the console.log watch below has nothing to add
+        Log.Warn(NoConsoleLogLine(_s.Cs2LaunchOptions));
+        // Kicks and bans are for Servers (the rejoin) and Accounts (the ban marks): with both off, the Log line is enough
+        if (PhoneNotices(_s.Parts, _demo) || _s.PartAccounts) Toast(NoConsoleToast, Tone.Warn, "Close and reopen CS2", ReopenCs2WithConsole);
+    }
+
+    /// <summary>
+    /// What Close and reopen CS2 asks first. On a server by the console (a community one or Valve's): you leave that match.
+    /// Without a console log there is no knowing, so it says what happens if you are in one.
+    /// </summary>
+    public static string ReopenWarning(string server, bool onValve) =>
+        server != null ? Loc.F("You are on {0}: CS2 closes and you leave that match.", server)
+        : onValve ? Loc.T("You are in a Valve match: CS2 closes and you leave it.")
+        : Loc.T("If you are in a match, you will drop.");
+
+    /// <summary>
+    /// Closes CS2 and opens it again through Steam with -condebug -conclearlog (-applaunch reaches the Steam that is already
+    /// open, so Steam stays). Only from a click (the toast or Checks), and asked first: CS2 closes, and in a match you drop.
+    /// </summary>
+    async Task ReopenCs2WithConsole()
+    {
+        if (_demo) { Toast(Loc.T("Demo: CS2 reopened with its console log."), true); return; }
+        if (Steam.Cs2Running && !await Ask(Loc.T("Close and reopen CS2?"),
+                Loc.T("CS2 closes and opens again with -condebug, so kicks and bans are seen. Steam stays open.") + "\n\n" + ReopenWarning(_consoleServer, _kicks.OnValve),
+                Loc.T("Close and reopen CS2"), Loc.T("Not now")))
+            return;
+        if (Steam.Cs2Running) Toast(Loc.T("Closing CS2…"), Tone.Info);   // it can take a few seconds, then CS2 takes its own time to open
+        await _cs2.Close("reopening it with its console log");
+        if (Steam.Cs2Running) { Toast(Loc.T("CS2 didn't close. Close it yourself, then open it again."), Tone.Error); return; }
+        try
+        {
+            Steam.Launch(Cs2Launch.SteamArgs);
+            Log.Ok("CS2 reopened with -condebug -conclearlog: kicks and bans are seen in this session.");
+            Toast(Loc.T("CS2 is opening again with its console log."), true);
+        }
+        catch (Exception ex) { Log.Warn("Reopen CS2: " + Loc.En(ex.Message)); Toast(ex.Message, Tone.Error); }
+    }
 
     /// <summary>CS2 open for a while and console.log not written: it was started without -condebug.</summary>
     void CheckCondebug(string path)
@@ -187,19 +279,20 @@ public partial class MainWindow
         if (written >= _cs2StartedAt) return;
         if (DateTime.Now - _cs2StartedAt < TimeSpan.FromSeconds(90) || DateTime.Now - _cs2LogSeenAt < TimeSpan.FromSeconds(60)) return;
         _condebugHinted = true;
-        Log.Warn("CS2 is not writing console.log, so kicks and bans can't be detected. " + (_s.Cs2LaunchOptions
-            ? "The app adds -condebug -conclearlog to CS2's launch options the next time Steam is closed (Settings > Steam has a button that does it now)."
-            : "Settings > Steam > See kicks and bans when Steam opens CS2 adds -condebug -conclearlog to CS2's launch options."));
-        // Kicks and bans are for Servers (the rejoin) and Accounts (the ban marks): with both off, the Log line is enough
-        if (PhoneNotices(_s.Parts, _demo) || _s.PartAccounts) Toast(_s.Cs2LaunchOptions ? Loc.T("CS2 was opened without its console log, so kicks and bans aren't seen. Settings > Steam adds it in one click (Steam restarts).")
-            : Loc.T("To see kicks and bans, turn on Settings > Steam > See kicks and bans when Steam opens CS2."), false);
+        // The command line said -condebug was there: then CS2 writes its console.log somewhere the app doesn't look
+        if (_cs2Flags == true)
+        {
+            Log.Warn("CS2 was started with -condebug, but the console.log the app reads isn't growing: CS2 may run from another library folder. Copy all in Log and add it to your report.");
+            return;
+        }
+        OnCs2WithoutConsole();
     }
 
     /// <summary>The demo's kicks (it has no console): the same path as a real one.</summary>
     void OnKicked(KickKind kind, string line) => OnKicked(new Disconnect(kind, line, null, BanCode: kind == KickKind.Ban, Why: kind == KickKind.Ban ? KickReason.Banned : KickReason.Other));
 
     /// <summary>
-    /// A disconnect from a community server (Valve's never get here). A ban or a VPN block offers New IP + next account; a kick
+    /// A disconnect from a community server (Valve's never get here). A ban or a VPN block offers Next account; a kick
     /// only a rejoin; a timeout says it was the connection; a full server just says so. A map change or you leaving: nothing.
     /// </summary>
     void OnKicked(Disconnect d)
@@ -232,7 +325,7 @@ public partial class MainWindow
         _lastKickKind = kind;
         // With the phone features off, the Log and the ban mark on Accounts only
         if (!PhoneNotices(_s.Parts, _demo)) { KickedQuietly(d, server, inList, what); return; }
-        if (kind != KickKind.Full) System.Media.SystemSounds.Hand.Play();
+        if (kind != KickKind.Full) NeedsYou(Tones.Kind.Alert);
         var acc = KickAccount();
         var on = acc != null ? $" on {acc.Name}" : "";
         if (kind == KickKind.NoAnswer && server != null && _bannedIpTargets.Contains(server))
@@ -312,15 +405,15 @@ public partial class MainWindow
         }
         Telemetry.Count(kind switch { KickKind.Ban => "ban_seen", KickKind.Vpn => "vpn_seen", _ => "kick_seen" });
         Log.Warn($"You were {what} from {server ?? "the server"}{on}{(kind == KickKind.Ban ? d.ForEn : "")}{whyEn}. Console: " + Cut(line));
-        // A ban is on the account there (also a VPN block made with a ban): marked, so New IP + next account skips it
+        // A ban is on the account there (also a VPN block made with a ban): marked, so Next account skips it
         if ((kind == KickKind.Ban || (kind == KickKind.Vpn && d.BanCode)) && server != null)
         {
             if (acc == null) Log.Warn($"The ban on {server} wasn't marked: the account Steam is logged in to isn't in Accounts. Log in once with \"Remember me\" so it shows up.");
-            else if (inList != null) MarkServerBan(acc, inList, d.Minutes, ServersSeeIp());
+            else if (inList != null) MarkServerBan(acc, inList, d.Minutes, BanMarkIp(d, ServersSeeIp()));
             else
             {
                 // Not in your list: marked by address, so it counts as soon as you add the server.
-                MarkServerBan(acc, server, null, null, d.Minutes, ServersSeeIp());
+                MarkServerBan(acc, server, null, null, d.Minutes, BanMarkIp(d, ServersSeeIp()));
                 Log.Info($"{server} isn't in your server list. Add it on Servers to rejoin it with the app and see the ban mark there.");
             }
         }
@@ -339,7 +432,14 @@ public partial class MainWindow
                 asksProtection: SwitchChangesIp && IpStep(_protOn, _s.UseWithProtectionOff, afterBan: true) != IpWhenOff.Change)
             : Loc.F("You were kicked from the server{0}. Not a ban: you can rejoin.", why), false);
         UpdateRejoinBtn();
-        if (inList != null && Dialog.Visibility != Visibility.Visible && !_changingIp && !_rejoining) _ = OfferRejoin(d);
+        // An automation of yours that takes this ban asks nothing (it says why it ran on the Automations page); one that can't run
+        // now (a limit, the server not in your list) leaves the question as it always was
+        // Read from CS2's console.log, a file any program can write: a step that changes the IP asks on screen first
+        var auto = new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Kick = kind, Server = server, NeedsYes = true };
+        var taken = AutoTakes(auto);
+        if (taken) Log.Info("An automation of yours takes this one, so the app doesn't ask.");
+        if (!taken && inList != null && Dialog.Visibility != Visibility.Visible && !_changingIp && !_rejoining) _ = OfferRejoin(d);
+        AutoRaise(auto);
     }
 
     /// <summary>The account Steam is on, also one it logged in to a moment ago (the list is read again for it).</summary>
@@ -364,8 +464,8 @@ public partial class MainWindow
         Diag.Write("kick", new { kind = cooldown ? "cooldown" : what, line = d.Line, server, quiet = true });
         if (ban && acc != null)
         {
-            if (inList != null) MarkServerBan(acc, inList, d.Minutes, ServersSeeIp());
-            else MarkServerBan(acc, server, null, null, d.Minutes, ServersSeeIp());
+            if (inList != null) MarkServerBan(acc, inList, d.Minutes, BanMarkIp(d, ServersSeeIp()));
+            else MarkServerBan(acc, server, null, null, d.Minutes, BanMarkIp(d, ServersSeeIp()));
             Log.Info($"The ban on {server} is marked on {acc.Name}.");
         }
         if (cooldown && acc != null && _s.PartAccounts && !acc.InCooldown) Toast(CooldownToast(acc.Name), Tone.Warn, Loc.T("Set time"), () => AskCooldown(acc));
@@ -399,8 +499,9 @@ public partial class MainWindow
         if (!d.WantsSwitch)
         {
             // A kick is not about the IP or the account: the same account joins again, no new IP
-            if (await Ask(Loc.T("You were kicked"), Loc.F("CS2 says you were kicked from {0}{1}. Rejoin?", _s.LastServer, why), Loc.T("Rejoin"), Loc.T("Not now")))
-                await RunCommand(Loc.T("Rejoin"), Loc.T("starting…"), () => RunSwitch(new SwitchSteps(false, false, true, true), "After the kick"));
+            var rejoin = await Ask(Loc.T("You were kicked"), Loc.F("CS2 says you were kicked from {0}{1}. Rejoin?", _s.LastServer, why), Loc.T("Rejoin"), Loc.T("Not now"));
+            AutoBuiltin("askafter", Loc.F("Kicked from {0}", _s.LastServer), rejoin ? Loc.T("Asked whether to rejoin: you said yes") : Loc.T("Asked whether to rejoin: you said not now"));
+            if (rejoin) await RunCommand(Loc.T("Rejoin"), Loc.T("starting…"), () => RunSwitch(new SwitchSteps(false, false, true, true), "After the kick"));
             return;
         }
         var next = NextQuick(_servers.FirstOrDefault(x => x.Key == _s.LastServer));
@@ -412,14 +513,16 @@ public partial class MainWindow
             return;
         }
         var text = BanQuestion(d.Kind == KickKind.Vpn, _s.LastServer, d.BanCode, d.For, next.Name, OnHome, SwitchChangesIp);
-        if (await Ask(title, text, Loc.T("Switch and rejoin"), Loc.T("Not now")))
-            await RejoinAfterBan(d.Kind == KickKind.Vpn ? "After the VPN block" : "After the ban");
+        var yes = await Ask(title, text, Loc.T("Next account"), Loc.T("Not now"));
+        AutoBuiltin("askafter", d.Kind == KickKind.Vpn ? Loc.F("VPN-blocked on {0}", _s.LastServer) : Loc.F("Banned from {0}", _s.LastServer),
+            yes ? Loc.T("Asked whether to go to the next account: you said yes") : Loc.T("Asked whether to go to the next account: you said not now"));
+        if (yes) await RejoinAfterBan(d.Kind == KickKind.Vpn ? "After the VPN block" : "After the ban");
     }
 
     /// <summary>The last line of Join's "banned here" question: on the home connection the switch can't change the IP.</summary>
     public static string BanJoinTip(string hotkey, bool home) => home
-        ? Loc.F("On your home connection the IP stays: New IP + next account ({0}) only logs in to another account.", hotkey)
-        : Loc.F("New IP + next account ({0}) changes the IP and the account together.", hotkey);
+        ? Loc.F("On your home connection the IP stays: Next account ({0}) only logs in to another account.", hotkey)
+        : Loc.F("Next account ({0}) changes the IP and the account together.", hotkey);
 
     /// <summary>The question after a ban or a VPN block: the IP it names is the one the server saw, and "a new IP" only when the switch changes it.</summary>
     public static string BanQuestion(bool vpn, string server, bool banCode, string forText, string next, bool home, bool ipChanges)
@@ -431,7 +534,7 @@ public partial class MainWindow
     }
 
     /// <summary>New IP, the next account the server hasn't banned (nor its community), back to the last server.</summary>
-    Task RejoinAfterBan(string from) => RunCommand(Loc.T("Switch and rejoin"), Loc.T("starting…"), () => RunSwitch(new SwitchSteps(true, true, true, true, Ban: true), from));
+    Task<bool> RejoinAfterBan(string from) => RunCommand(Loc.T("Next account"), Loc.T("starting…"), () => RunSwitch(new SwitchSteps(true, true, true, true, Ban: true), from));
 
     /// <summary>The account in use has a ban mark on the last server (or its community).</summary>
     bool BannedOnLast() =>
@@ -475,7 +578,7 @@ public partial class MainWindow
         UpdateQuickInfo();
         var same = _servers.Count(x => x.Key != key && ServerNetwork.Same(key, name, network, x.Key, x.ServerName, x.Network));
         Log.Warn($"{a.Name} marked as banned on {key}" + (same > 0 ? $" and {Fmt.CountEn(same, "other server")} of the same community" : "")
-            + (minutes > 0 ? $" until {DateTime.Now.AddMinutes(minutes.Value):g}" : "") + ". New IP + next account skips it there.");
+            + (minutes > 0 ? $" until {DateTime.Now.AddMinutes(minutes.Value):g}" : "") + ". Next account skips it there.");
         Diag.Write("server-ban", new { steamId = a.SteamId, server = key, name, minutes });
     }
 
@@ -539,7 +642,7 @@ public partial class MainWindow
     /// </summary>
     void ApplyBannedIpBlock()
     {
-        if (_demo || _restored) return;
+        if (_demo || _restored || _s.SystemUndone) return;   // after Undo system changes nothing comes back by itself (About)
         var ip = ServersSeeIp();
         var targets = ServerBan.IpTargets(AllAccounts.Where(a => a.Meta.ServerBans != null).SelectMany(a => a.Meta.ServerBans),
             _servers.Select(s => (s.Key, s.ServerName, s.Network)), ip);
@@ -554,9 +657,10 @@ public partial class MainWindow
         {
             try
             {
-                if (list.Count == 0) { Firewall.Remove(Firewall.BannedIpRuleName); return; }
-                foreach (var r in list) Firewall.Apply(r);
-                Firewall.RemoveBannedIpExcept(list.Select(r => r.Name));
+                var net = NetworkBroker.Current;
+                if (list.Count == 0) { net.RemoveRule(Firewall.BannedIpRuleName); return; }
+                foreach (var r in list) net.ApplyRule(r);
+                net.RemoveBannedIpExcept(list.Select(r => r.Name));
             }
             catch (Exception ex) { Log.Warn("Could not update the block on servers that banned this IP: " + (ex.InnerException ?? ex).Message); }
         });
@@ -608,7 +712,7 @@ public partial class MainWindow
         DialogInput.Text = s.Network ?? "";
         DialogInput.Tag = known.Count > 0 ? Loc.F("E.g. {0}", string.Join(", ", known.Take(3))) : Loc.T("E.g. EXAMPLE.GG, MY COMMUNITY");
         var guess = ServerNetwork.Tag(s.ServerName);
-        if (!await Ask(Loc.F("Community of {0}", s.Title), Loc.T("Servers with the same community name share ban marks: a ban on one counts on all of them, and New IP + next account skips that account there.") + "\n\n"
+        if (!await Ask(Loc.F("Community of {0}", s.Title), Loc.T("Servers with the same community name share ban marks: a ban on one counts on all of them, and Next account skips that account there.") + "\n\n"
                 + (guess != null ? Loc.F("Empty: the app uses the tag from the server name ({0}).", guess) : Loc.T("Empty: the app guesses from the server name (none found for this one).")),
                 Loc.T("Save"), Loc.T("Cancel"), inputs: 1, label1: Loc.T("Community name"))) return;
         s.Network = ServerNetwork.Clean(DialogInput.Text);
@@ -623,7 +727,7 @@ public partial class MainWindow
         Toast(s.Network == null ? Loc.F("{0} uses the tag from its name again.", s.Title) : Loc.F("{0} is now in the community {1}.", s.Title, s.Network), true);
     }
 
-    /// <summary>One primary in Status: Turn on protection while it is off, else Change IP and rejoin with a last server, else Change IP.</summary>
+    /// <summary>One primary in Status: Turn on protection while it is off, else Change IP & rejoin with a last server, else Change IP.</summary>
     /// <paramref name="fixFirst"/> (not three blue buttons): something blocks the game (the phone's Wi-Fi is
     /// on, or the phone is gone), so its fix (Turn off phone Wi-Fi, Phone setup) is the one blue button, not Change IP.
     public static (string Rejoin, string ChangeIp) StatusPrimary(bool protOn, bool noPhone, bool lastServer, bool fixFirst = false) =>
@@ -653,7 +757,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Change IP and rejoin can run: a last server still in your list, and the IP can change (<paramref name="canChangeIp"/>) or it
+    /// Change IP & rejoin can run: a last server still in your list, and the IP can change (<paramref name="canChangeIp"/>) or it
     /// joins on the home connection (<paramref name="homeNoBan"/>: protection off with the option, and no ban there). Off in No phone mode.
     /// </summary>
     public static bool RejoinEnabled(bool busy, bool lastInList, bool noPhone, bool canChangeIp, bool homeNoBan) =>
@@ -672,6 +776,35 @@ public partial class MainWindow
 
     /// <summary>Why there is no rejoin: no last server yet, or it left your list.</summary>
     public static string NoRejoinWhy(string last) => last == null ? Loc.T("No last server yet. Join one from Servers first.") : Loc.F("The last server ({0}) is no longer in your list.", last);
+
+    /// <summary>
+    /// How long after its join the last server still counts for Next account when CS2 isn't on it now: CS2 closed or crashed a
+    /// moment ago. One hour covers a community match; a server from an earlier day never counts.
+    /// </summary>
+    public static readonly TimeSpan RejoinRecentFor = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// Next account's rejoin step goes back only to a server you were just on: the one CS2's console says it is on now, one joined
+    /// through the app since this CS2 started, or one joined in the last <see cref="RejoinRecentFor"/> (CS2 closed since). Never when
+    /// the console shows CS2 on another server, nor a server from weeks ago (no time saved, or a clock that went back, is not recent).
+    /// </summary>
+    public static bool RejoinRecent(string last, DateTime? lastAt, string consoleServer, DateTime? cs2StartedAt, DateTime now)
+    {
+        if (last == null) return false;
+        if (consoleServer != null) return consoleServer == last;
+        if (lastAt is not DateTime at) return false;
+        if (cs2StartedAt != null && at >= cs2StartedAt) return true;
+        var age = now - at;
+        return age >= TimeSpan.Zero && age <= RejoinRecentFor;
+    }
+
+    /// <summary>The last server is one Next account goes back to now (<see cref="RejoinRecent"/>); the demo always.</summary>
+    bool LastServerRecent => _demo || RejoinRecent(_s.LastServer, _s.LastServerAt, _consoleServer, _cs2StartedAt, DateTime.Now);
+
+    /// <summary>Why Next account doesn't rejoin the last server: it is from an earlier game.</summary>
+    public static string OldServerWhy(string last, DateTime? lastAt) =>
+        Loc.F("No recent server to rejoin: {0} is from {1}. Next account only rejoins a server from the game open now or the last hour.",
+            last, lastAt == null ? Loc.T("an earlier game") : Fmt.When(lastAt));
 
 
     /// <summary>What a switch does. Switch (button and hotkey) takes the steps from Settings; the rejoin hotkey is new IP, same account, rejoin.</summary>
@@ -694,22 +827,33 @@ public partial class MainWindow
     SwitchSteps QuickChoice => PartSteps(QuickSteps(SwitchChoice, _s.NoPhone, IphoneByHand && (_demo || ChangeIpReady), _demo || _adb != null && _phone?.Ready == true), _s.Parts);
 
     /// <summary>Why <see cref="QuickSteps"/> left the IP step out now, for the Log and the "nothing to do" toast.</summary>
-    string IpLeftOutWhy => !_s.PartPhone ? "the phone features are off (Settings > Pages)" : _s.NoPhone ? "no phone mode" : IphoneByHand ? "the iPhone changes its IP by hand" : "the phone isn't ready on ADB";
+    string IpLeftOutWhy => !_s.PartPhone ? "the phone features are off (Settings > Modules)" : _s.NoPhone ? "no phone mode" : IphoneByHand ? "the iPhone changes its IP by hand" : "the phone isn't ready on ADB";
 
     /// <summary>
     /// The normal Change IP, the next account by the quick switch rules, then the normal join to the last server: each step only if asked.
     /// <paramref name="ipLeftOut"/>: why Settings has the IP step but <see cref="QuickSteps"/> took it out (No phone mode, an iPhone, a
-    /// phone not ready on ADB), or null.
+    /// phone not ready on ADB), or null. <paramref name="recentOnly"/>: Next account, whose rejoin step goes back only to a server
+    /// you were just on (<see cref="LastServerRecent"/>); the rejoins after a kick or a ban, and Change IP &amp; rejoin, name theirs.
     /// </summary>
-    async Task<bool> RunSwitch(SwitchSteps steps, string from, string ipLeftOut = null)
+    async Task<bool> RunSwitch(SwitchSteps steps, string from, string ipLeftOut = null, bool recentOnly = false)
     {
         if (ipLeftOut != null) Log.Info($"{from}: {ipLeftOut}, so the IP stays the same.");
         ServerItem s = null;
+        var serverOld = false;
         if (steps.Rejoin && (s = _servers.FirstOrDefault(x => x.Key == _s.LastServer)) == null)
         {
             var why = NoRejoinWhy(_s.LastServer);
             if (!steps.Ip && !steps.Account) { Toast(why, false); return false; }
             Log.Info($"{from}: not rejoining. {Loc.En(why)}");
+        }
+        else if (s != null && recentOnly && !LastServerRecent)
+        {
+            s = null;
+            serverOld = true;
+            var why = OldServerWhy(_s.LastServer, _s.LastServerAt);
+            if (!steps.Ip && !steps.Account) { Toast(why, false); return false; }
+            Log.Info($"{from}: not rejoining {_s.LastServer}: last joined {(_s.LastServerAt is DateTime at ? at.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) : "at an unknown time")}, "
+                + "and Next account only rejoins the server of the CS2 open now or one from the last hour.");
         }
         var ip = steps.Ip;
         if (ip && steps.Account && !SwitchChangesIp)
@@ -743,7 +887,7 @@ public partial class MainWindow
                 if (!await TurnProtectionOn(ask: false) || CommandCancelled) return false;
             }
         }
-        if (!ip && next == null && s == null) { Toast(NothingText(steps.Ip || ipLeftOut != null, steps.Rejoin, ipLeftOut), false); return false; }
+        if (!ip && next == null && s == null) { Toast(NothingText(steps.Ip || ipLeftOut != null, steps.Rejoin, ipLeftOut, serverOld), false); return false; }
         Log.Info($"{from}: " + string.Join(", ", new[] { ip ? "new IP" : null, next != null ? $"log in to {next.Name}" : null, s != null ? $"rejoin {s.Key}" : null }.Where(x => x != null)) + ".");
         _rejoining = true;
         UpdateRejoinBtn();
@@ -770,16 +914,17 @@ public partial class MainWindow
     /// A switch left with nothing to run. <paramref name="ipSkipped"/>: the IP step was on but the IP can't change now (said just before);
     /// <paramref name="serverMissing"/>: the rejoin step was on but there is no last server in your list. Only with every step off, Settings.
     /// <paramref name="ipWhy"/>: why the IP stays, when nothing said it before (no phone mode, the phone not ready on ADB).
+    /// <paramref name="serverOld"/>: the last server is in your list but from an earlier game (<see cref="RejoinRecent"/>).
     /// </summary>
-    public static string NothingText(bool ipSkipped, bool serverMissing, string ipWhy = null) => !ipSkipped && !serverMissing
-        ? Loc.T("New IP + next account has nothing to do: turn on at least one step in Settings > New IP + next account.")
+    public static string NothingText(bool ipSkipped, bool serverMissing, string ipWhy = null, bool serverOld = false) => !ipSkipped && !serverMissing
+        ? Loc.T("Next account has nothing to do: turn on at least one step in Settings > Next account.")
         : Loc.F("Nothing to do now: {0}.", string.Join(Loc.T(" and "), new[] { ipSkipped ? Loc.T("the IP stays the same") + (ipWhy != null ? Loc.F(" ({0})", Loc.T(ipWhy)) : "") : null,
-            serverMissing ? Loc.T("the last server isn't in your list") : null }.Where(x => x != null)));
+            serverMissing ? (serverOld ? Loc.T("there is no recent server to rejoin") : Loc.T("the last server isn't in your list")) : null }.Where(x => x != null)));
 
     public enum IpWhenOff { Change, Skip, AskTurnOn }
 
     /// <summary>
-    /// The IP step of New IP + next account (and the rejoins) by protection: on, the IP changes; off, servers see the home IP, so it is
+    /// The IP step of Next account (and the rejoins) by protection: on, the IP changes; off, servers see the home IP, so it is
     /// left out with "Use the app with protection off", else protection is turned on first (one question). After a ban the home IP is
     /// the refused one, so the option never skips the new IP there. No phone mode is handled before.
     /// </summary>
@@ -832,7 +977,7 @@ public partial class MainWindow
     /// The rejoin hotkey and the button: new IP, same account, back to the last server (with all the usual checks).
     /// If that account is banned there, the same account would be refused again, so it also switches account.
     /// </summary>
-    Task ChangeIpAndRejoin(string from)
+    Task<bool> ChangeIpAndRejoin(string from)
     {
         // No server to go back to: nothing starts, so the IP doesn't change and drop you from the game for nothing
         if (!_servers.Any(x => x.Key == _s.LastServer))
@@ -840,7 +985,8 @@ public partial class MainWindow
             var why = NoRejoinWhy(_s.LastServer);
             Log.Info($"{from}: not rejoining. {Loc.En(why)}");
             Toast(why, false);
-            return Task.CompletedTask;
+            if (RefusalHeard(from)) Sound(Tones.Kind.Failed);   // pressed in game: the toast isn't seen there
+            return Task.FromResult(false);
         }
         Telemetry.Rejoin("try");
         (_rejoinTarget, _rejoinAt) = (_s.LastServer, DateTime.Now);
@@ -849,13 +995,14 @@ public partial class MainWindow
         return RejoinAfterBan(from);
     }
 
-    /// <summary>The rejoin's name in the top bar and the Log: just "Rejoin" when the IP step is left out (protection off with the option).</summary>
-    public static string RejoinName(bool noPhone, bool protOn, bool useWithOff) =>
-        !noPhone && IpStep(protOn, useWithOff) == IpWhenOff.Skip ? "Rejoin" : "Change IP and rejoin";
+    /// <summary>
+    /// The rejoin's name in the top bar and the Log: always "Change IP &amp; rejoin" (one name, docs/DESIGN.md). With protection off
+    /// and the option the IP step is left out; the button's tooltip and the Quick actions line say so, the name stays.
+    /// </summary>
+    public static string RejoinName(bool noPhone, bool protOn, bool useWithOff) => "Change IP & rejoin";
 
-    /// <summary>The button in Status: the rejoin's name, but "Change IP and rejoin" after a ban there (the click gets a new IP first).</summary>
-    public static string RejoinBtnText(bool noPhone, bool protOn, bool useWithOff, bool bannedOnLast) =>
-        Loc.T(bannedOnLast ? "Change IP and rejoin" : RejoinName(noPhone, protOn, useWithOff));
+    /// <summary>The button on Connection: the same name in every state (after a ban too).</summary>
+    public static string RejoinBtnText(bool noPhone, bool protOn, bool useWithOff, bool bannedOnLast) => Loc.T(RejoinName(noPhone, protOn, useWithOff));
 
     /// <summary>
     /// The rejoin hotkey on an iPhone, where the click would change the IP: refused, because the iPhone's Change IP is guided in the app
@@ -877,8 +1024,12 @@ public partial class MainWindow
         if (!SwitchHotkeyRefused(IphoneByHand, QuickChoice, _protOn, _s.UseWithProtectionOff)) return QuickSwitch(from);
         Log.Info($"{from}: not switching. {Loc.En(IphoneHotkeyText)}");
         Toast(IphoneHotkeyText, false);
+        Sound(Tones.Kind.Failed);   // a hotkey is pressed in game, where the toast isn't seen
         return Task.CompletedTask;
     }
+
+    /// <summary>A refusal from a hotkey or the tray is heard (Failed): the window, and its toast, may be behind the game.</summary>
+    public static bool RefusalHeard(string from) => from != null && (from.StartsWith("Hotkey", StringComparison.Ordinal) || from == "Tray");
 
     public static string IphoneHotkeyText => Loc.T("On an iPhone, Change IP is done in the app: its Airplane Mode steps can't be seen in game.");
 
@@ -888,6 +1039,7 @@ public partial class MainWindow
         if (!RejoinHotkeyRefused(IphoneByHand, _s.NoPhone, _protOn, _s.UseWithProtectionOff, BannedOnLast())) return ChangeIpAndRejoin(from);
         Log.Info($"{from}: not rejoining. {Loc.En(IphoneHotkeyText)}");
         Toast(IphoneHotkeyText, false);
+        Sound(Tones.Kind.Failed);
         return Task.CompletedTask;
     }
 }

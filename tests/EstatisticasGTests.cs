@@ -174,7 +174,7 @@ static class EstatisticasGTests
             && t.Contains("await Post(LiveBody(id, mode, link, screen, cs2, prot, tray, Dev || _st.Mine)") && t.Contains("var liveBody = LiveBody(")
             && t.Contains("if (!await Post(ForgetBody(id),") && t.Contains("var body = EnvBody(") && t.Contains("var env = EnvBody("), "");
         var x = Read("src", "MainWindow.xaml");
-        var privacy = x[x.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal)..x.IndexOf("Header=\"App\"", StringComparison.Ordinal)];
+        var privacy = x[x.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal)..x.IndexOf("Header=\"Pages\"", StringComparison.Ordinal)];
         check("See what is sent: Settings > Privacy tem See what is sent e a caixa só de leitura",
             privacy.Contains("x:Name=\"StatsSeeBtn\" Click=\"StatsSee_Click\"") && privacy.Contains("Content=\"See what is sent\"")
             && privacy.Contains("x:Name=\"StatsPreviewText\" IsReadOnly=\"True\"") && privacy.Contains("x:Name=\"StatsPreview\" Margin=\"0,0,0,12\" Visibility=\"Collapsed\""), "");
@@ -211,6 +211,7 @@ static class EstatisticasGTests
             ("The 5-minute signal", Fields(Telemetry.LiveBody(new string('a', 32), "game", "usb", "regions", true, true, false, false))),
             ("The setup report", Fields(Telemetry.EnvBody("pt", 1240, 1.25, 26100, null, false))),
             ("Delete my stats", Fields(Telemetry.ForgetBody(new string('a', 32)))),
+            ("Did Pickroute work on this phone?", Fields(PhoneAsk.Body(new PhoneFacts("samsung", "SM-S918B", "android", "14", "usb"), false, "tetheroff", false))),
         };
         foreach (var (section, sent) in bodies)
         {
@@ -236,10 +237,11 @@ static class EstatisticasGTests
         check("TELEMETRY.md: nenhuma linha dos contadores fala de um que o código já não conta", tokens.Count > 60 && orfas.Count == 0, string.Join(", ", orfas));
         check("TELEMETRY.md: o tr_ novo está na lista, com as suas faixas", table.Contains("| `tr_<band>` |") && table.Contains("`lt2`, `2_10`, `10_30`, `30_120`, `gt120`"), "");
 
-        // ligada do README, da guia is-it-safe (5 línguas) e da Settings > Privacy
+        // ligada do README, da guia is-it-safe (7 línguas) e da Settings > Privacy; cada língua traduz o nome da ligação, o inglês fica
         check("TELEMETRY.md: o README liga a lista", Read("README.md").Contains("[docs/TELEMETRY.md](docs/TELEMETRY.md)"), "");
-        foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/" })
-            check($"TELEMETRY.md: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} liga a lista", Read(("site/" + l + "is-it-safe/index.html").Split('/')).Contains("/blob/main/docs/TELEMETRY.md\">What the usage stats send</a>"), "");
+        foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/", "de/", "pl/" })
+            check($"TELEMETRY.md: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} liga a lista", Read(("site/" + l + "is-it-safe/index.html").Split('/')) is var safe
+                && (l != "" ? safe.Contains("/blob/main/docs/TELEMETRY.md\">") : safe.Contains("/blob/main/docs/TELEMETRY.md\">What the usage stats send</a>")), "");
         check("TELEMETRY.md: a Settings > Privacy diz onde está a lista", Read("src", "MainWindow.xaml").Contains("docs/TELEMETRY.md lists every field."), "");
     }
 
@@ -273,7 +275,7 @@ static class EstatisticasGTests
                     }
                 if (tele && (line.Contains("list.Add(") || line.Contains("new List<string> {") || line.Contains("Counts[\"") || line.Contains("\"chk_\""))) Take(line);
             }
-            foreach (var fn in new[] { "public static List<string> IphoneChangeCounts(", "public static string[] ClosedCounts(", "public static string[] TourCounts(", "public static string DoorCount(", "public const string SetUpPhoneCount" })
+            foreach (var fn in new[] { "public static List<string> IphoneChangeCounts(", "public static string[] ClosedCounts(", "public static string[] TourCounts(", "public static string DoorCount(", "public const string SetUpPhoneCount", "public static string SetupCount(" })
                 Take(string.Join("\n", Body(src, fn).Split('\n').Select(Code)));
             var now = Body(src, "(string, string, Dictionary<string, int>) TelemetryNow()");
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(now, "\\[\"([a-z_]+)\"\\]")) set.Add(m.Groups[1].Value);
@@ -299,7 +301,8 @@ static class EstatisticasGTests
         var srcs = Directory.GetFiles(Path.Combine(Repo, "src"), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "Privado" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
             .Where(f => File.ReadAllText(f).Contains("even: true")).Select(Path.GetFileName).ToList();
-        check("Aviso das estatísticas: só o aviso das estatísticas tem os dois botões iguais", srcs.SequenceEqual(new[] { "App.xaml.cs" }), string.Join(", ", srcs));
+        // 1.1.2: a pergunta do relatório de crash também é um envio que a pessoa autoriza, com Send e Don't send do mesmo peso
+        check("Aviso das estatísticas: só o aviso das estatísticas e a pergunta do relatório de crash têm os dois botões iguais", srcs.OrderBy(x => x).SequenceEqual(new[] { "App.xaml.cs", "MainWindow.CrashReport.cs" }), string.Join(", ", srcs));
 
         var cs = Read("src", "Views", "NoticeWindow.xaml.cs");
         var xaml = Read("src", "Views", "NoticeWindow.xaml");
@@ -319,7 +322,7 @@ static class EstatisticasGTests
             && !Telemetry.NoticeShort.Contains("Turn off") && !Telemetry.NoticeChangedFor(1).Contains("Turn off"), "");
 
         // as 4 línguas têm os dois botões, e o "Don't send" não é a palavra do "Turn off" (em turco "Kapat" é também "Close")
-        foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var lang in LocTests.Translated)
         {
             var t = JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", lang + ".json"))!;
             check($"Aviso das estatísticas: {lang} tem Send stats e Don't send, diferentes do Turn off e um do outro",
@@ -327,14 +330,14 @@ static class EstatisticasGTests
                 && !t.ContainsKey("Turn off sends nothing, and the app works the same.") && !t.ContainsKey("Accept"), lang);
             check($"Aviso das estatísticas: {lang} cita o Don't send nas frases do aviso",
                 t.TryGetValue(Telemetry.NoticeDontSend, out var m) && m.Contains(t["Don't send"].Trim('"'))
-                && t.TryGetValue("Changed since you last accepted: the stats are no longer required. Turn them off here (Don't send) or any time in Settings > Send usage stats.", out var c)
+                && t.TryGetValue("Changed since you last accepted: the stats are no longer required. Turn them off here (Don't send) or any time in Settings > Privacy > Send usage stats.", out var c)
                 && c.Contains(t["Don't send"]), lang);
         }
 
         // nenhum texto para pessoas ficou com os botões de antes (o CHANGELOG e as notas das versões contam a história)
         var velhos = new[] { "Accept and Turn off", "Accept or Turn off", "counts as Turn off", "(Turn off)", "Turn off sends nothing" };
         var textos = new[] { "README.md", "site/llms.txt", "site/index.html", "site/is-it-safe/index.html", "docs/PRIVACY-AND-SECURITY.md", "docs/SMOKE.md", "tools/site-pages.mjs" }
-            .Concat(new[] { "es", "pt-br", "ru", "tr" }.SelectMany(l => new[] { $"tools/i18n/{l}.json", $"site/{l}/index.html", $"site/{l}/is-it-safe/index.html" }));
+            .Concat(new[] { "es", "pt-br", "ru", "tr", "de", "pl" }.SelectMany(l => new[] { $"tools/i18n/{l}.json", $"site/{l}/index.html", $"site/{l}/is-it-safe/index.html" }));
         var ficaram = textos.Where(f => velhos.Any(Read(f.Split('/')).Contains)).ToList();
         check("Aviso das estatísticas: nenhum texto cita Accept e Turn off nas estatísticas", ficaram.Count == 0, string.Join(", ", ficaram));
         check("Aviso das estatísticas: o README, o llms.txt e a guia is-it-safe dizem os botões novos",

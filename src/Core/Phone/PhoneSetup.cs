@@ -202,6 +202,11 @@ public sealed record PhoneSetupState
     /// (<see cref="PhoneSetup.HotspotProblemText"/>). Null = the PC is on it, or no hotspot is picked.
     /// </summary>
     public string HotspotProblem { get; init; }
+    /// <summary>
+    /// The phone was ready on ADB earlier in this session and is gone now: the cable and USB debugging rows say how to get it back
+    /// (<see cref="Texts.PhoneDropped"/>) instead of how to plug in a phone for the first time.
+    /// </summary>
+    public bool SeenBefore { get; init; }
 }
 
 /// <summary>
@@ -334,14 +339,15 @@ public static class PhoneSetup
         PhoneStep.UsbDriverError => (problem is int c
                 ? Loc.F("Windows sees the phone but its USB driver failed (code {0}). Unplug it, use another USB port or cable, or restart the phone.", c)
                 : Loc.T("Windows sees the phone but its USB driver failed. Unplug it, use another USB port or cable, or restart the phone."))
-            + (problem == 28 && samsung ? " " + Loc.T("If it keeps failing, install \"Samsung USB Driver for Mobile Phones\" from Samsung's website.") : ""),
+            + (problem == 28 && samsung ? " " + Loc.T("If it keeps failing, install \"Samsung USB Driver for Mobile Phones\" from Samsung's website.") : "")
+            + (problem == 28 ? "\n" + Loc.T(Texts.RndisFix) : ""),
         PhoneStep.NoUsbDebugging => Loc.T("Turn on USB debugging. Without it everything works except Change IP.") + "\n\n" + Loc.T(UsbDebuggingSteps)
             + (samsung ? "\n\n" + Loc.T("Still not found? Install \"Samsung USB Driver for Mobile Phones\" from Samsung's website.") : ""),
         PhoneStep.Unauthorized => Loc.T("On the phone, tick \"Always allow from this computer\", then tap Allow."),
         PhoneStep.Offline => Loc.T("The phone is offline in ADB. Unplug the cable and plug it back in."),
         PhoneStep.TetherOff => Loc.T("Turn on USB tethering by hand: Settings > Network & internet > Hotspot & tethering (Samsung: Settings > Connections > Mobile Hotspot and Tethering), then USB tethering."),
         PhoneStep.WifiOn => Loc.T("Turn off the phone's Wi-Fi: with it on, the PC may get your home network instead of mobile data."),
-        PhoneStep.PcOnPhone => Loc.T("The rest of the PC is going through the phone. Turn on Settings > Mobile data > Save mobile data, or plug the PC into your home network."),
+        PhoneStep.PcOnPhone => Loc.T("The rest of the PC is going through the phone. Turn on Connection > Page settings > Mobile data > Save mobile data, or plug the PC into your home network."),
         _ => Loc.T("The phone is ready."),
     };
 
@@ -391,6 +397,7 @@ public static class PhoneSetup
         var away = HotspotAway(s);
         // On the hotspot the ADB rows are only for Change IP: they wait, and say so once nothing else is left
         var onlyChangeIp = (s.Hotspot || asked) && !plugged;
+        var cableFirst = Loc.T(s.SeenBefore ? Texts.PhoneDropped : Texts.CableTodo);
         var list = new List<SetupItem>
         {
             // On the hotspot (picked, or being joined) the phone tool is only for Change IP: it waits instead of being the step
@@ -408,13 +415,17 @@ public static class PhoneSetup
             // The same while the hotspot is being joined (that case had a sentence of its own that was never on screen: a row
             // that isn't the step to do only shows its title)
             : s.Hotspot || asked ? new(PhoneStep.NoUsb, Loc.T("USB cable"), StepState.Waiting, Loc.T("You use the hotspot: the cable is only needed for Change IP."), null)
-            // The hotspot from the first second, as a quiet button (the cable stays the main way: Change IP needs it)
-            : s.PcWifi ? new(PhoneStep.NoUsb, Loc.T("USB cable"), StepState.Todo, Loc.T(Texts.CableTodo) + "\n" + Loc.T(Texts.CableHotspot), Loc.T(Texts.HotspotUse), true)
-            : new(PhoneStep.NoUsb, Loc.T("USB cable"), StepState.Todo, Loc.T(Texts.CableTodo) + "\n" + Loc.T(Texts.CableNoWifi), null),
+            // The hotspot from the first second, as a quiet button (the cable stays the main way: Change IP needs it). Seen before and
+            // gone with the cable still in (after a call, say), the first lines are what brings it back, in order; the hotspot line, its
+            // button and the live line (LiveDetail) stay under them
+            : s.PcWifi ? new(PhoneStep.NoUsb, Loc.T("USB cable"), StepState.Todo, cableFirst + "\n" + Loc.T(Texts.CableHotspot), Loc.T(Texts.HotspotUse), true)
+            : new(PhoneStep.NoUsb, Loc.T("USB cable"), StepState.Todo, cableFirst + "\n" + Loc.T(Texts.CableNoWifi), null),
 
             inAdb ? new(PhoneStep.NoUsbDebugging, Loc.T("USB debugging"), StepState.Ok, Loc.T("On"), null)
             : onlyChangeIp ? new(PhoneStep.NoUsbDebugging, Loc.T("USB debugging"), StepState.Waiting, Loc.T(Texts.HotspotOnlyChangeIp), null)
             : !plugged || s.AdbState == null || !s.AdbTool ? new(PhoneStep.NoUsbDebugging, Loc.T("USB debugging"), StepState.Waiting, Loc.T("Checked once the phone is plugged in."), null)
+            // USB debugging was on a moment ago: not the first-time steps (Build number 7 times), the ones that bring it back
+            : s.SeenBefore ? new(PhoneStep.NoUsbDebugging, Loc.T("USB debugging"), StepState.Todo, Loc.T(Texts.PhoneDropped), null)
             // The steps themselves are drawn under the list, per brand (Texts.Guides); the row keeps why and what happens
             : new(PhoneStep.NoUsbDebugging, Loc.T("USB debugging"), StepState.Todo, Loc.T(Texts.DebugTodo)
                 + (samsung ? "\n" + Loc.T("Still not found? Install \"Samsung USB Driver for Mobile Phones\" from Samsung's website.") : ""), null),
@@ -537,15 +548,24 @@ public static class PhoneSetup
     /// cable step says what the app is looking at every 2 s and, after a while, what to try next, including the hotspot when there
     /// is no data cable; USB debugging and Allow add what to do when the phone doesn't answer.
     /// </summary>
-    public static string LiveDetail(SetupItem item, int seconds)
+    /// <remarks>
+    /// 1.2.0: USB tethering adds, after a while, what stops it most (a greyed out switch, then Windows without its RNDIS driver), and
+    /// the iPhone's Trust row says how to get the question back. <paramref name="iphone"/>: the iPhone's rows (Allow on Android
+    /// talks about USB debugging, which an iPhone doesn't have).
+    /// </remarks>
+    public static string LiveDetail(SetupItem item, int seconds, bool iphone = false)
     {
         if (item?.State != StepState.Todo) return item?.Detail;
         return item.Step switch
         {
-            PhoneStep.NoUsb when item.Detail.StartsWith(Loc.T(Texts.CableTodo), StringComparison.Ordinal) =>
+            PhoneStep.NoUsb when item.Detail.StartsWith(Loc.T(Texts.CableTodo), StringComparison.Ordinal) || item.Detail.StartsWith(Loc.T(Texts.PhoneDropped), StringComparison.Ordinal) =>
                 item.Detail + "\n" + Texts.CableLive(seconds) + (seconds >= Texts.CableHelpAfterSeconds ? "\n" + Loc.T(Texts.CableStillNothing) : ""),
             PhoneStep.NoUsbDebugging when seconds >= 45 => item.Detail + "\n" + Loc.T(Texts.DebugStillRed),
-            PhoneStep.Unauthorized when seconds >= Texts.AllowHelpAfterSeconds => item.Detail + "\n" + Loc.T(Texts.AllowNoQuestion),
+            PhoneStep.Unauthorized when iphone && seconds >= Texts.AllowHelpAfterSeconds => item.Detail + "\n" + Loc.T(Texts.IphoneTrustReset),
+            PhoneStep.Unauthorized when !iphone && seconds >= Texts.AllowHelpAfterSeconds => item.Detail + "\n" + Loc.T(Texts.AllowNoQuestion),
+            // Only the USB tethering row itself (not the hotspot's Connection row, which shares the step)
+            PhoneStep.TetherOff when !iphone && item.Title == Loc.T("USB tethering") && seconds >= Texts.TetherHelpAfterSeconds =>
+                item.Detail + "\n" + Loc.T(Texts.TetherGreyedOut) + (seconds >= 2 * Texts.TetherHelpAfterSeconds ? "\n" + Loc.T(Texts.TetherNoDriver) : ""),
             _ => item.Detail,
         };
     }

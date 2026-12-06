@@ -20,13 +20,22 @@ public static partial class Steam
         {
             using var k = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
             var p = k?.GetValue("SteamPath") as string;
-            if (!string.IsNullOrEmpty(p) && Directory.Exists(p)) return Path.GetFullPath(p);
+            if (OnThisPc(p) && Directory.Exists(p)) return Path.GetFullPath(p);
         }
         catch { }
         foreach (var d in new[] { @"C:\Program Files (x86)\Steam", @"C:\Program Files\Steam" })
             if (Directory.Exists(d)) return d;
         return null;
     }
+
+    /// <summary>
+    /// A path with a drive letter (C:\…). SteamPath and libraryfolders.vdf can be changed without admin rights: a \\server\share there
+    /// would have the app, as admin, reach out to that server before any check (and Windows offers it the user's sign-in), and a
+    /// \\?\ or \\.\ path names a device. Neither is ever looked at.
+    /// </summary>
+    public static bool OnThisPc(string p) =>
+        p is { Length: >= 3 } && char.IsAsciiLetter(p[0]) && p[1] == ':' && p[2] is '\\' or '/' && Path.IsPathFullyQualified(p)
+        && p.IndexOfAny(Path.GetInvalidPathChars()) < 0;
 
     public static string Exe => InstallDir() is string d ? Path.Combine(d, "steam.exe") : null;
     public static string LoginUsersPath => InstallDir() is string d ? Path.Combine(d, "config", "loginusers.vdf") : null;
@@ -186,7 +195,10 @@ public static partial class Steam
     public static bool SteamClosed(IEnumerable<string> processNames) =>
         !(processNames ?? Enumerable.Empty<string>()).Any(n => n.Equals("steam", StringComparison.OrdinalIgnoreCase) || n.Equals("steamwebhelper", StringComparison.OrdinalIgnoreCase));
 
-    static bool SteamClosedNow() => SteamClosed(Process.GetProcessesByName("steam").Select(_ => "steam").Concat(Process.GetProcessesByName("steamwebhelper").Select(_ => "steamwebhelper")).ToList());
+    // Only this Windows session's: another user's Steam (fast user switching) is neither waited for nor closed
+    static bool SteamClosedNow() => SteamClosed(SteamProcessNames.Where(SessionProcesses.Any).ToList());
+
+    static readonly string[] SteamProcessNames = { "steam", "steamwebhelper" };
 
     public static string ActiveSteamId()
     {
@@ -269,8 +281,109 @@ public static partial class Steam
     /// The cs2.exe that runs wins over the saved one: with two copies on the disk (an old library left behind) the CS2 lock must be on
     /// the one Steam started, or CS2 goes out from home. With CS2 closed the saved one, while it is still there. Null = search.
     /// </summary>
-    public static string PickCs2(string saved, bool savedExists, IEnumerable<string> running) =>
-        running.FirstOrDefault(p => p != null) ?? (savedExists ? saved : null);
+    /// <para>A running cs2 counts only when it is the saved one or a CS2 inside a Steam library (<paramref name="libraries"/>): any program
+    /// without admin rights can start a "cs2.exe" from %TEMP%, and the CS2 lock would then go to that one while the real game goes out
+    /// from home. Null libraries: any running one, as before (only the tests).</para>
+    /// <para>The libraries come from HKCU and libraryfolders.vdf, both written without admin rights, so a CS2 in one also needs
+    /// Valve's signature (<paramref name="valveSigned"/>; null = Adb.IsValveSigned, remembered per file). And the saved one, when it
+    /// is among the running ones, always wins: while the real CS2 runs from its saved place nothing else can take the lock.</para>
+    /// <para>A signature doesn't prove the place: the real, signed cs2.exe copied into a "library" in %TEMP% and started there would
+    /// pass. So a running one other than the saved one also needs Steam to have started it (<paramref name="bySteam"/>: its parent is
+    /// Steam's own steam.exe, signed by Valve; null = yes, only the tests). Order: the saved one running; a library CS2 Steam started
+    /// (the game moved to another library); the saved one while it is still there; else none. Only signed ones, the saved one too.</para>
+    public static string PickCs2(string saved, bool savedExists, IEnumerable<string> running, IEnumerable<string> libraries = null, Func<string, bool> valveSigned = null,
+        Func<string, bool> bySteam = null)
+    {
+        var libs = libraries?.Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
+        var list = running.Where(p => p != null).ToList();
+        valveSigned ??= ValveSignedCached;
+        bySteam ??= _ => true;
+        bool SavedGood() => saved != null && (libs == null || valveSigned(saved));
+        if (saved != null && list.FirstOrDefault(p => SamePath(p, saved)) is string same && SavedGood()) return same;
+        bool Trusted(string p) => libs == null || InLibrary(p, libs) && valveSigned(p) && bySteam(p);
+        return list.FirstOrDefault(Trusted) ?? (savedExists && SavedGood() ? saved : null);
+    }
+
+    /// <summary>
+    /// <paramref name="pid"/> was started by Steam: its parent is steam.exe in Steam's folder (<paramref name="steamDir"/>), signed by
+    /// Valve, and started before it (a parent id used again by another process doesn't count).
+    /// </summary>
+    public static bool StartedBySteam(int pid, string steamDir, Func<string, bool> valveSigned = null)
+    {
+        valveSigned ??= ValveSignedCached;
+        var ppid = ParentPid(pid);
+        if (ppid <= 0 || steamDir == null) return false;
+        try
+        {
+            using var child = System.Diagnostics.Process.GetProcessById(pid);
+            using var parent = System.Diagnostics.Process.GetProcessById(ppid);
+            if (parent.StartTime > child.StartTime) return false;
+        }
+        catch { return false; }
+        var exe = ImagePath(ppid);
+        return exe != null && SamePath(exe, Path.Combine(steamDir, "steam.exe")) && valveSigned(exe);
+    }
+
+    /// <summary>The id of the process that started <paramref name="pid"/>, or 0.</summary>
+    public static int ParentPid(int pid)
+    {
+        var h = OpenProcess(QueryLimitedInformation, false, pid);
+        if (h == IntPtr.Zero) return 0;
+        try
+        {
+            var info = new ProcessBasicInformation();
+            return NtQueryInformationProcess(h, 0, ref info, Marshal.SizeOf<ProcessBasicInformation>(), out _) == 0 ? (int)info.InheritedFromUniqueProcessId : 0;
+        }
+        catch { return 0; }
+        finally { CloseHandle(h); }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct ProcessBasicInformation
+    {
+        public IntPtr ExitStatus, PebBaseAddress, AffinityMask, BasePriority, UniqueProcessId, InheritedFromUniqueProcessId;
+    }
+
+    [DllImport("ntdll.dll")]
+    static extern int NtQueryInformationProcess(IntPtr h, int infoClass, ref ProcessBasicInformation info, int length, out int returned);
+
+    static readonly Dictionary<string, (long Length, DateTime Written, bool Signed)> _signed = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The tests only: which files count as signed by Valve (a made-up cs2.exe has no signature). Null in the app.</summary>
+    public static Func<string, bool> TestSigned { get; set; }
+
+    /// <summary>Valve's Authenticode signature on a file, checked once per path, size and time written (the Guard asks on every sync).</summary>
+    static bool ValveSignedCached(string path)
+    {
+        if (TestSigned != null) return TestSigned(path);
+        try
+        {
+            var fi = new FileInfo(path);
+            if (!fi.Exists) return false;
+            lock (_signed)
+                if (_signed.TryGetValue(path, out var c) && c.Length == fi.Length && c.Written == fi.LastWriteTimeUtc) return c.Signed;
+            var ok = Adb.IsValveSigned(path);
+            lock (_signed) _signed[path] = (fi.Length, fi.LastWriteTimeUtc, ok);
+            return ok;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Where CS2 sits in a Steam library, from the library's folder.</summary>
+    public static readonly string Cs2InLibrary = Path.Combine("steamapps", "common", "Counter-Strike Global Offensive", "game", "bin", "win64", "cs2.exe");
+
+    /// <summary><paramref name="exe"/> is the CS2 of one of <paramref name="libraries"/> (Steam's folder and libraryfolders.vdf's).</summary>
+    public static bool InLibrary(string exe, IEnumerable<string> libraries)
+    {
+        try { return libraries.Any(l => SamePath(exe, Path.Combine(l, Cs2InLibrary))); }
+        catch { return false; }
+    }
+
+    static bool SamePath(string a, string b)
+    {
+        try { return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase); }
+        catch { return false; }
+    }
 
     /// <summary>
     /// Path to cs2.exe: the one of the running process, else <paramref name="saved"/> (Settings.Cs2Path) if it is still there, else
@@ -280,39 +393,84 @@ public static partial class Steam
     public static string FindCs2(string saved)
     {
         var running = new List<string>();
+        var pids = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         try
         {
             foreach (var p in Cs2Launch.Processes())
-                using (p) running.Add(ImagePath(p.Id));
+                using (p)
+                    if (ImagePath(p.Id) is string exe) { running.Add(exe); pids.TryAdd(exe, p.Id); }
         }
         catch { }
-        var found = PickCs2(saved, saved != null && File.Exists(saved), running);
-        if (found == null && InstallDir() is string dir)
+        var libs = new List<string>();
+        var dir = InstallDir();
+        if (dir != null)
         {
-            var libs = new List<string> { dir };
+            libs.Add(dir);
             var lf = Path.Combine(dir, "steamapps", "libraryfolders.vdf");
             try
             {
                 if (File.Exists(lf))
                     foreach (var (_, v) in VdfNode.Parse(File.ReadAllText(lf)).Child("libraryfolders")?.Items ?? new())
-                        if (v is VdfNode n && n.Get("path") is string path) libs.Add(path);
+                        if (v is VdfNode n && n.Get("path") is string path && OnThisPc(path)) libs.Add(path);
             }
             catch { }
-            found = libs.Select(l => Path.Combine(l, "steamapps", "common", "Counter-Strike Global Offensive", "game", "bin", "win64", "cs2.exe"))
-                .FirstOrDefault(File.Exists);
+        }
+        var found = PickCs2(saved, saved != null && File.Exists(saved), running, libs, bySteam: p => pids.TryGetValue(p, out var id) && StartedBySteam(id, dir));
+        if (found == null)
+        {
+            // A library added to libraryfolders.vdf by another program could come first: one signed by Valve wins
+            found = libs.Select(l => Path.Combine(l, Cs2InLibrary)).Where(File.Exists).FirstOrDefault(ValveSignedCached);
+        }
+        Cs2Unsigned = null;
+        if (found == null)
+        {
+            // No candidate signed by Valve (a CS2 that isn't, or a signature Windows can't check here): the lock never stays off
+            // because of it. It goes on the CS2 it went on before, with a warning: the signature only picks between candidates
+            found = PickCs2Unsigned(saved, saved != null && File.Exists(saved), running, libs, p => pids.TryGetValue(p, out var id) && StartedBySteam(id, dir, _ => true));
+            if (found != null)
+            {
+                Cs2Unsigned = found;
+                Log.WarnOnce("cs2-unsigned", "CS2 isn't signed by Valve (or Windows couldn't check it): the lock uses the CS2 in your Steam library, " + found + ".");
+            }
         }
         return found;
+    }
+
+    /// <summary>The CS2 the lock went on without Valve's signature (<see cref="PickCs2Unsigned"/>), or null: Checks says so.</summary>
+    public static string Cs2Unsigned { get; private set; }
+
+    /// <summary>
+    /// The lock's CS2 when none is signed by Valve, as before the signature check: the saved one running; one in a Steam library that
+    /// Steam started; the saved one while it is there; the first library that has it. Never a cs2.exe outside the libraries that isn't
+    /// the saved one. <paramref name="exists"/>: File.Exists (the tests give their own).
+    /// </summary>
+    public static string PickCs2Unsigned(string saved, bool savedExists, IEnumerable<string> running, IEnumerable<string> libraries,
+        Func<string, bool> bySteam = null, Func<string, bool> exists = null)
+    {
+        var libs = (libraries ?? []).Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
+        var list = (running ?? []).Where(p => p != null).ToList();
+        bySteam ??= _ => true;
+        exists ??= File.Exists;
+        if (saved != null && list.FirstOrDefault(p => SamePath(p, saved)) is string same) return same;
+        if (list.FirstOrDefault(p => InLibrary(p, libs) && bySteam(p)) is string started) return started;
+        if (savedExists && saved != null) return saved;
+        return libs.Select(l => Path.Combine(l, Cs2InLibrary)).FirstOrDefault(exists);
     }
 
     /// <summary>
     /// Starts Steam as the signed-in user (through Explorer), so Steam, CS2 and what they open never get the app's admin rights.
     /// There is no fallback that starts it from this process: that would pass the admin rights on. Call it on the UI thread (STA).
+    /// <paramref name="dir"/>: Steam's folder when it isn't the one Windows names (picked by hand in Steam cleanup); null = Windows' one.
     /// </summary>
-    public static void Launch(string args)
+    public static void Launch(string args, string dir = null)
     {
-        var err = ShellLaunch.OpenAsUser(Exe, args ?? "", InstallDir());
+        dir ??= InstallDir();
+        var err = ShellLaunch.OpenAsUser(ExeIn(dir), args ?? "", dir);
         if (err != null) throw new InvalidOperationException(Loc.F("Explorer could not start Steam ({0}). Open Steam yourself and try again.", err));
     }
+
+    /// <summary>steam.exe in <paramref name="dir"/> (null for none).</summary>
+    public static string ExeIn(string dir) => dir == null ? null : Path.Combine(dir, "steam.exe");
 
     /// <summary>A steam:// or https:// link, opened as the signed-in user. Never opened from this process (see <see cref="Launch"/>).</summary>
     public static void OpenUrl(string url)
@@ -321,7 +479,8 @@ public static partial class Steam
         if (err != null) throw new InvalidOperationException(Loc.F("Explorer could not open {0} ({1}).", url, err));
     }
 
-    public static bool IsRunning => Process.GetProcessesByName("steam").Length > 0;
+    public const string ProcessName = "steam";
+    public static bool IsRunning => SessionProcesses.Any(ProcessName);
     public static bool Cs2Running => Cs2Launch.Running;
 
     /// <summary>
@@ -331,19 +490,35 @@ public static partial class Steam
     /// <paramref name="whileClosed"/> runs once Steam is closed and before it opens again: files Steam rewrites when it exits (CS2's
     /// launch options) can only be changed then. The caller passes it; null = nothing.
     /// </summary>
-    static async Task CloseSteam(Action whileClosed)
+    /// <summary>
+    /// Runs before the app closes Steam (account switch, restart, adding an account): the Steam helpers stop first, so no game is
+    /// left "in game" on the old account. Up to 5 s; a failure is logged and the close goes on.
+    /// </summary>
+    public static Func<Task> BeforeClose { get; set; }
+
+    static async Task StopBeforeClose()
     {
+        if (BeforeClose is not { } stop) return;
+        try { await Task.WhenAny(stop(), Task.Delay(TimeSpan.FromSeconds(5))); }
+        catch (Exception ex) { Log.Warn("Stopping the Steam games before closing Steam: " + ex.Message); }
+    }
+
+    static async Task CloseSteam(Action whileClosed, string dir = null)
+    {
+        await StopBeforeClose();
         // Already closed (by you): the files are changed now all the same, before the app opens it again
         if (SteamClosedNow()) { await WhileClosed(whileClosed); return; }
         // "-shutdown" only signals the running Steam, but it is still steam.exe started by this process: through Explorer, like the rest.
-        if (ShellLaunch.OpenAsUser(Exe, "-shutdown", InstallDir()) is string err) Log.Warn($"Could not ask Steam to close ({err}); closing it the hard way.");
+        dir ??= InstallDir();
+        if (ShellLaunch.OpenAsUser(ExeIn(dir), "-shutdown", dir) is string err) Log.Warn($"Could not ask Steam to close ({err}); closing it the hard way.");
         for (var i = 0; i < 80 && !SteamClosedNow(); i++) await Task.Delay(250);
         if (!SteamClosedNow())
         {
             Log.Warn("Steam didn't close within 20 s; closing it the hard way.");
-            foreach (var name in new[] { "steam", "steamwebhelper" })
-                foreach (var p in Process.GetProcessesByName(name))
-                    try { p.Kill(true); } catch { }
+            foreach (var name in SteamProcessNames)
+                foreach (var p in SessionProcesses.Named(name))
+                    using (p)
+                        try { p.Kill(true); } catch { }
             for (var i = 0; i < 20 && !SteamClosedNow(); i++) await Task.Delay(250);
         }
         await Task.Delay(1000);
@@ -360,8 +535,11 @@ public static partial class Steam
     /// <summary>Steam and its web helper are both closed.</summary>
     public static bool Closed => SteamClosedNow();
 
-    /// <summary>Closes Steam the clean way (see <see cref="CloseSteam"/>); true when it is closed.</summary>
-    public static async Task<bool> Close(Action whileClosed = null) { await CloseSteam(whileClosed); return SteamClosedNow(); }
+    /// <summary>
+    /// Closes Steam the clean way (see <see cref="CloseSteam"/>); true when it is closed. <paramref name="dir"/>: as for
+    /// <see cref="Launch"/>.
+    /// </summary>
+    public static async Task<bool> Close(Action whileClosed = null, string dir = null) { await CloseSteam(whileClosed, dir); return SteamClosedNow(); }
 
     const string Linked = SafeFile.SteamLinked;
 
@@ -501,12 +679,20 @@ public static partial class Steam
     /// </summary>
     static bool Redirected(string path) => SafeFile.Linked(path, Path.GetDirectoryName(Path.GetFullPath(path)));
 
-    /// <summary>A dated copy before each write (loginusers.vdf.srt-backup-yyyyMMdd-HHmmss), in the same pinned folder.</summary>
+    /// <summary>
+    /// A dated copy before each write (loginusers.vdf.srt-backup-yyyyMMdd-HHmmss-xxxxxxxx), in the same pinned folder. Always a new
+    /// file with a name nobody can guess (CREATE_NEW): Steam's folder is one programs without admin rights can change, and a file put
+    /// under a name known to the second (a hard link to a file only admins can change) would have been written through, as admin.
+    /// </summary>
     static void BackupLoginUsers(PinnedFolder folder, string name, byte[] bytes)
     {
-        using var f = folder.Open($"{name}.srt-backup-{DateTime.Now:yyyyMMdd-HHmmss}", FileMode.Create, FileAccess.Write);
+        using var f = folder.Open(BackupName(name, DateTime.Now), FileMode.CreateNew, FileAccess.Write);
         f.Write(bytes);
     }
+
+    /// <summary>The name of a dated copy: the time, then 8 random hex characters.</summary>
+    public static string BackupName(string name, DateTime local) =>
+        $"{name}.srt-backup-{local:yyyyMMdd-HHmmss}-{Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(4)).ToLowerInvariant()}";
 
     /// <summary>Only the 10 newest backups are kept, deleted through their own handle: a link in their place goes, never what it points to.</summary>
     public static void TidyBackups(PinnedFolder folder, string name)
@@ -559,7 +745,9 @@ public static partial class Steam
             var h = SafeFile.CreateFileW(Path.Combine(Real, name), rights | FileReadAttributes, share, IntPtr.Zero, disposition, OpenReparsePoint, IntPtr.Zero);
             if (h.IsInvalid) throw new IOException($"could not open {name} ({LastError()})");
             bool ok;
-            try { ok = !IsLink(h) && string.Equals(Path.GetDirectoryName(FinalPath(h)), Real, StringComparison.OrdinalIgnoreCase); }
+            // Written to (loginusers.vdf itself): one name only. A hard link put there by a program without admin rights could name a
+            // file only admins can change, and the app would write that one, as admin
+            try { ok = !IsLink(h) && string.Equals(Path.GetDirectoryName(FinalPath(h)), Real, StringComparison.OrdinalIgnoreCase) && ((rights & GenericWrite) == 0 || SafeFile.OneName(h)); }
             catch { ok = false; }
             if (!ok) { h.Dispose(); throw new IOException(Linked); }
             return h;
@@ -589,15 +777,35 @@ public static partial class Steam
         const int FileAttributeTagInfo = 9, FileDispositionInfo = 4;
     }
 
-    /// <summary>Closes and reopens Steam on the same account (e.g. so it connects through the protected connection).</summary>
-    public static async Task Restart(string args, Action whileClosed = null)
+    /// <summary>
+    /// Closes and reopens Steam on the same account (e.g. so it connects through the protected connection). The arguments are read only
+    /// once Steam is closed: the app closing meanwhile opens Steam without CS2.
+    /// </summary>
+    public static async Task Restart(Func<string> args, Action whileClosed = null)
     {
         if (Exe == null || !File.Exists(Exe)) throw new InvalidOperationException(Loc.T("Could not find Steam installed on this PC."));
         await CloseSteam(whileClosed);
         // A Steam still running would only get the arguments, on the network it was on
         if (!SteamClosedNow()) throw new InvalidOperationException(Loc.T("Steam didn't close, so it wasn't restarted. Close Steam yourself and try again."));
-        Launch(args);
+        Launch(args());
     }
+
+    /// <summary>
+    /// The account was saved with Remember me (loginusers.vdf's RememberPassword is 1), so Steam opened again logs in to it by itself.
+    /// False when it can't be read.
+    /// </summary>
+    public static bool Remembered(string steamId)
+    {
+        try
+        {
+            var path = LoginUsersPath;
+            if (steamId == null || path == null || !File.Exists(path)) return false;
+            return RememberedIn(File.ReadAllText(path), steamId);
+        }
+        catch { return false; }
+    }
+
+    public static bool RememberedIn(string loginUsers, string steamId) => VdfNode.Parse(loginUsers).Child("users")?.Child(steamId)?.Get("RememberPassword") == "1";
 
     /// <summary>The account is set to log in in offline mode (Steam does not confirm it to servers).</summary>
     public static bool WantsOffline(string steamId)

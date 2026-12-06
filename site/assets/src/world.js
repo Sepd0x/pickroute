@@ -9,6 +9,10 @@
 // api.set({ p, sub, cta }): p = story position (0..6, one unit per shot), sub = progress inside the ban beat (0..1)
 // The canvas fires 'worldready' after its first frame. Labels live in div.wd-labels right after the canvas (aria-hidden).
 // Colours only come from the CSS tokens.
+// How much 3D a device gets (see TIERS below): full by default; lite or none only where the device shows it cannot keep up.
+// The canvas fires 'worldtier' (detail: 'lite' or 'off') when the level drops; on 'off' the world stops and frees itself,
+// and the page shows its poster. mount() returns null for a device that gets no 3D from the start, as without WebGL.
+// ?3d=full|lite|off in the address, or localStorage cs2-3d, sets the level and turns the detection off.
 import {
   WebGLRenderer, WebGLRenderTarget, HalfFloatType, Scene, PerspectiveCamera, OrthographicCamera, Color, Vector2, Vector3, Group, Mesh, Points,
   BoxGeometry, PlaneGeometry, SphereGeometry, CylinderGeometry, TorusGeometry, RingGeometry, TubeGeometry, CircleGeometry, BufferGeometry, BufferAttribute,
@@ -119,14 +123,25 @@ function* build(canvas, opts = {}) {
   #endif`;
 
   // ---------- renderer: MSAA into a half float buffer, so edges are clean and the bloom has room ----------
+  // without a level set by hand, a browser that would draw WebGL in software (no GPU) says so here, and gets no world
   let renderer;
-  try { renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
+  try { renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !opts.asked }); }
   catch (e) { return null; }
   if (!renderer.capabilities.isWebGL2) { renderer.dispose(); return null; }
+  let tier = opts.tier === 'lite' ? 'lite' : 'full';
+  if (!opts.asked) {
+    const gl = renderer.getContext();
+    let gpu = '';
+    try { const ext = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); } catch (e) { /* not told */ }
+    const t = startTier(gpu, navigator.deviceMemory, navigator.hardwareConcurrency);
+    if (t === 'off') { renderer.dispose(); return null; }
+    if (t === 'lite') tier = 'lite';
+  }
+  document.documentElement.dataset.world3d = tier;
   renderer.debug.checkShaderErrors = false;
   yield;
   const small = () => (canvas.clientWidth || innerWidth) < 761;
-  const dpr = () => Math.min(devicePixelRatio, small() ? 2 : 1.75);
+  const dpr = () => Math.min(devicePixelRatio, TIERS[tier].px[small() ? 0 : 1]);
   renderer.setPixelRatio(dpr());
   renderer.setClearColor(C.bg, 1);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = VSMShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -671,7 +686,8 @@ function* build(canvas, opts = {}) {
       scrG.fillStyle = cssv('--t-text'); scrG.font = `600 ${size}px "Fragment Mono", Consolas, monospace`; scrG.textBaseline = 'middle';
       scrG.fillText(ip, x + 2, y + h / 2 + 1);
     };
-    if (!opts.plainScreen) patch(1240 * 0.6585, 800 * 0.016, 1240 * 0.074, 800 * 0.022, 11.5, '#111e19');
+    // The pill's IP ends at 910 of 1240 on the Connection of the 1.2 (908 before): the patch ends at 914, inside the pill (920)
+    if (!opts.plainScreen) patch(1240 * 0.6585, 800 * 0.016, 1240 * 0.0786, 800 * 0.022, 11.5, '#111e19');
     if (!opts.plainScreen) patch(1240 * 0.1024, 800 * 0.262, 1240 * 0.25, 800 * 0.047, 37, cssv('--t-bg'));
     scrTex.needsUpdate = true;
   }
@@ -1415,7 +1431,7 @@ function* build(canvas, opts = {}) {
 
   yield;
   // ---------- post: the bloom, on an MSAA half float buffer ----------
-  const rt = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4 });
+  const rt = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: TIERS[tier].samples });
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new Vector2(256, 256), 0.95, 0.55, 0.12);
@@ -1493,12 +1509,16 @@ function* build(canvas, opts = {}) {
   }
 
   function resize() {
+    if (destroyed) return;
     W = Math.max(1, canvas.clientWidth); H = Math.max(1, canvas.clientHeight);
     layout = W / H < 0.9 ? 'tall' : 'wide';
     wrap.classList.toggle('wd-tall', layout === 'tall');
     renderer.setPixelRatio(dpr()); renderer.setSize(W, H, false);
+    const T = TIERS[tier];
+    if (rt.samples !== T.samples) { rt.samples = T.samples; rt.dispose(); }   // made again at its new sample count when next drawn to
     composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(W, H);
-    const pr = renderer.getPixelRatio(); mirror.getRenderTarget().setSize(Math.round(W * pr / 2), Math.round(H * pr / 2)); mirror.material.uniforms.uTexel.value = 2 / Math.max(1, H * pr); bloomIn.setSize(Math.round(W * pr / 2), Math.round(H * pr / 2)); bloom.setSize(Math.round(W * pr), Math.round(H * pr));
+    // the floor's mirror and the bloom's own render at a half (lite: a third) of the picture's pixels on each side
+    const pr = renderer.getPixelRatio(), dv = T.div; mirror.getRenderTarget().setSize(Math.round(W * pr / dv), Math.round(H * pr / dv)); mirror.material.uniforms.uTexel.value = dv / Math.max(1, H * pr); bloomIn.setSize(Math.round(W * pr / dv), Math.round(H * pr / dv)); bloom.setSize(Math.round(W * pr), Math.round(H * pr));
     leds.uniforms.uPx.value = pr; leds.uniforms.uVH.value = H * pr; // the rack lights: their size in the frame's own pixels
     for (let i = 0; i < NS; i++) fitShot(i);
     labGen++;
@@ -1652,15 +1672,47 @@ function* build(canvas, opts = {}) {
   function frame(now) {
     raf = 0;
     if (pace && !pace(now, last)) { raf = requestAnimationFrame(frame); return; }
-    const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+    const gap = last ? now - last : 0;
+    const dt = last ? Math.min(0.05, gap / 1000) : 1 / 60;
     last = now;
     const moving = update(paused ? 0 : dt);
     renderAll();
     dirty = false;
     if (!first) { first = true; canvas.dispatchEvent(new Event('worldready')); }
+    if (probe && gap) watch(now, gap);
     if ((!still && !paused) || moving) request(); else last = 0;
   }
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; last = 0; }
+
+  // ---------- does this device keep up? The time between drawn frames over the first 2 s of motion on screen (after a
+  // second to settle, and again after a change of level) goes to probeVerdict: full that is slow drops to lite, lite that
+  // crawls drops to none. Nothing is measured with reduced motion (it draws only when the scroll changes the picture), when
+  // the level was set by hand, or once a level has passed. The level it drops to is kept for the tab (sessionStorage), so the
+  // next page starts there instead of lagging again; a new visit measures again from full ----------
+  let probe = still || opts.asked ? null : { iv: [], from: 0 };
+  function watch(now, gap) {
+    if (paused || hidden) { probe.iv = []; probe.from = 0; return; }
+    if (!probe.from) { probe.from = now + 1000; return; }
+    if (now < probe.from || gap > 250) return;   // settling, or a stall (a background tab), which says nothing of the drawing
+    probe.iv.push(gap);
+    if (probe.iv.reduce((a, b) => a + b, 0) < 2000) return;
+    const v = probeVerdict(probe.iv); probe.iv = []; probe.from = 0;
+    if (v === 'ok' || (v === 'slow' && tier === 'lite')) probe = null;
+    else setTier(tier === 'full' ? 'lite' : 'off');
+  }
+  function setTier(t) {
+    document.documentElement.dataset.world3d = t;
+    try { sessionStorage.setItem('cs2-3d-auto', t); } catch (e) { /* storage off: the next page measures again */ }
+    if (t === 'off') {
+      // the last frame stays while the page fades it out to its poster; then the world lets go of the GPU
+      ready = false; probe = null; stop();
+      canvas.dispatchEvent(new CustomEvent('worldtier', { detail: t }));
+      setTimeout(() => api.destroy(), 1700);
+      return;
+    }
+    tier = t; resize();
+    canvas.dispatchEvent(new CustomEvent('worldtier', { detail: t }));
+  }
 
   const fine = !still && matchMedia('(pointer: fine)').matches;
   const onPtr = e => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; };
@@ -1786,7 +1838,7 @@ function* build(canvas, opts = {}) {
   })();
 
   if (opts.debug) window.__wd = { contact: { phParts, plugPhone, plugPC, tailMesh, place: placePhonePlug, tail: () => tailCur, endPC, cableMain, J, PORT, USB_PC, MAT_Y, PLATE_TOP, CR }, scene, mArc, mAir, screenLight, key, rim, hemi, Lrack, L1, L2, L3, M, bloom, mirror, dots, floor, sky, skyline, leds, request: () => { dirty = true; request(); } };
-  return {
+  const api = {
     set(o) {
       let ch = false;
       for (const k of ['p', 'sub', 'cta']) if (o[k] != null && o[k] !== st[k]) { st[k] = o[k]; ch = true; }
@@ -1810,7 +1862,9 @@ function* build(canvas, opts = {}) {
       });
       composer.dispose(); bloom.dispose(); bloomIn.dispose(); if (envRT) envRT.dispose(); aoB.dispose(); mirror.dispose(); renderer.dispose();
     },
+    get tier() { return tier; },
   };
+  return api;
 }
 
 // Frame pacing: pace(now, last) says whether this animation frame draws. It watches the time between frames: the
@@ -1835,16 +1889,62 @@ function pacer() {
   };
 }
 
+// How much 3D a device gets. full is the default and every device starts there unless it is one of the clear cases in
+// startTier. lite is the same scene, shots, colours and glow, drawn with fewer pixels: the picture at most 1.25 pixels per
+// CSS pixel on a phone (full: 2) and 1 on a PC (full: 1.75), the floor's mirror and the bloom's own render at a third of
+// that on each side (full: a half). Below lite there is no 3D: the page keeps its poster.
+// px: [phone, PC] the most pixels per CSS pixel; div: the mirror's and the bloom render's size, 1/div of the picture's
+// side; samples: MSAA of the picture. Self-contained (tools/site-3d-tiers.test.mjs runs startTier and probeVerdict).
+const TIERS = {
+  full: { px: [2, 1.75], div: 2, samples: 4 },
+  lite: { px: [1.25, 1], div: 3, samples: 4 },
+};
+
+// The level a device starts at, from what the browser says of its hardware; only the clear cases leave full, and the
+// first seconds of motion (probeVerdict) still decide for the rest. gpu: the renderer's name (WEBGL_debug_renderer_info);
+// mem: navigator.deviceMemory in GB (Chromium only, 0.25 to 8); cores: navigator.hardwareConcurrency.
+//   off:  WebGL drawn in software, with no GPU (SwiftShader, llvmpipe, Microsoft's Basic Render Driver), or under 1 GB.
+//   lite: the oldest GPU generations (Mali-400 to T700, Adreno 300 and 400, PowerVR SGX, Intel HD Graphics up to the 4000s),
+//         or a Chromium device with 2 GB or less, or 2 cores or fewer (Safari does not report memory, and its core count
+//         is not the device's: it is not used there).
+function startTier(gpu, mem, cores) {
+  const g = String(gpu || '');
+  if (/swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic/i.test(g)) return 'off';
+  if (typeof mem === 'number' && mem > 0 && mem < 1) return 'off';
+  if (/\bMali-(4\d\d|T[67]\d\d)|Adreno[^\d]*[34]\d\d\b|PowerVR SGX|Intel\(R\) HD Graphics(?: [2-4]\d{3})?(?! ?\d)/i.test(g)) return 'lite';
+  if (typeof mem === 'number' && mem > 0 && (mem <= 2 || (cores > 0 && cores <= 2))) return 'lite';
+  return 'full';
+}
+
+// From the time between drawn frames (ms) over 2 s of motion: 'ok', 'slow' (the median frame over 22 ms, under ~45 frames a
+// second, or one frame in five over 34 ms, two screen frames missed at 60 Hz), or 'crawl' (the median over 45 ms, under
+// ~22 a second). A screen held at 30 Hz (a phone saving power) is 'slow': lite draws less, which is what it asks for.
+function probeVerdict(iv) {
+  if (!iv.length) return 'ok';
+  const s = iv.slice().sort((a, b) => a - b), med = s[s.length >> 1], late = iv.filter(d => d > 34).length / iv.length;
+  if (med > 45) return 'crawl';
+  if (med > 22 || late > 0.2) return 'slow';
+  return 'ok';
+}
+
 // The world is built a part at a time (each `yield` above), the page getting the thread back in between: built in one go it
 // was one ~220 ms task on a slow phone. The renderer comes first, so a browser without WebGL still gets null at once.
 // Until the last part is built, the api keeps what it is told (the newest set, pause or hide) and hands it on.
 function mount(canvas, opts = {}) {
+  // the level: set by hand (the address, then this browser's choice), else the one this tab already dropped to, else full
+  let asked = null, kept = null;
+  try { asked = (/[?&]3d=(full|lite|off)\b/.exec(location.search) || [])[1] || localStorage.getItem('cs2-3d'); } catch (e) { /* storage off */ }
+  if (!TIERS[asked] && asked !== 'off') asked = null;
+  try { kept = sessionStorage.getItem('cs2-3d-auto'); } catch (e) { /* storage off */ }
+  const level = asked || (kept === 'lite' || kept === 'off' ? kept : 'full');
+  if (level === 'off') { document.documentElement.dataset.world3d = 'off'; return null; }
+  opts = Object.assign({}, opts, { tier: level, asked: !!asked });
   // for profiling: with window.__wdSteps = [] set before the scene starts, each part's time in ms lands in it
   const steps = Array.isArray(window.__wdSteps) ? window.__wdSteps : null;
   const step = () => { const t = performance.now(), v = it.next(); if (steps) steps.push(Math.round(performance.now() - t)); return v; };
   const it = build(canvas, opts);
   let r = step();
-  if (r.done) return r.value;
+  if (r.done) { if (!r.value) document.documentElement.dataset.world3d = 'off'; return r.value; }
   let real = null, dead = false, want = null, paused = null, hidden = null;
   (async () => {
     while (!r.done) { await yieldTask(); r = step(); }
@@ -1865,6 +1965,7 @@ function mount(canvas, opts = {}) {
     hide(v) { if (real) real.hide(v); else hidden = !!v; },
     resize() { if (real) real.resize(); },
     get ready() { return !!real && real.ready; },
+    get tier() { return real ? real.tier : level; },
     destroy() { if (real) real.destroy(); else dead = true; },
   };
 }

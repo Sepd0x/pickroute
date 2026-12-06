@@ -9,4 +9,5 @@ public sealed partial class Settings
     public List<string> ConfigOptOut { get; set; } = new();   // SteamID64s whose config the sync never touches
     public bool ConfigOnNewAccount { get; set; } = true;  // a new account on this PC gets the config
     public bool ConfigOnLogin { get; set; } = true;       // before the app logs in to an account or opens CS2
+    public List<string> XhApplyTo { get; set; }           // Crosshairs > Apply to accounts: SteamID64s ticked at the last Apply; null = none yet
 }

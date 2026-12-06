@@ -40,7 +40,7 @@ static class CanaisTests
 
         // O texto do update diz quando é uma versão de teste
         check("Canais: o aviso de uma versão de teste diz que é de teste", MainWindow.UpdateToast("0.1.0-beta.12", true).StartsWith("Test version 0.1.0-beta.12 is out."), MainWindow.UpdateToast("0.1.0-beta.12", true));
-        check("Canais: o aviso de uma estável fica como era", MainWindow.UpdateToast("0.1.0-beta.12", false) == "Pickroute 0.1.0-beta.12 is available. Click Update under the version number.", MainWindow.UpdateToast("0.1.0-beta.12", false));
+        check("Canais: o aviso de uma estável fica como era", MainWindow.UpdateToast("0.1.0-beta.12", false).StartsWith("Pickroute 0.1.0-beta.12 is available. Click Update under the version number"), MainWindow.UpdateToast("0.1.0-beta.12", false));
         check("Canais: a dica do Update diz que é de teste", MainWindow.UpdateTip("0.1.0-beta.12", true).StartsWith("Test version 0.1.0-beta.12 is available.")
             && MainWindow.UpdateTip("0.1.0-beta.12", false).StartsWith("Version 0.1.0-beta.12 is available."), MainWindow.UpdateTip("0.1.0-beta.12", true));
         check("Canais: a pergunta do Update diz que é de teste", MainWindow.UpdateWhat("0.1.0-beta.12", true) == "test version 0.1.0-beta.12" && MainWindow.UpdateWhat("0.1.0-beta.12", false) == "version 0.1.0-beta.12", "");
@@ -49,21 +49,27 @@ static class CanaisTests
         var upd = Src("Views", "MainWindow.Update.cs");
         check("Canais: a procura diária e o Update usam o canal da opção",
             // desde a 1.1.0 a diária passa pelo RunCheck, que leva o canal da opção ao Worker e ao GitHub
-            upd.Contains("res = await RunCheck(_s, force, DateTime.Now, Updater.WorkerInUse, ct: cts.Token);") && upd.Contains("await Updater.Check(s.TestVersions,")
+            upd.Contains("res = await RunCheck(_s, force, DateTime.Now, Updater.WorkerInUse, ct: cts.Token);") && upd.Contains("var (test, count, lastGithub) = (s.TestVersions,") && upd.Contains("Updater.Check(test, manual, count, lastGithub,")
             && upd.Contains("_update = await Updater.Latest(_s.TestVersions, cts.Token) ?? _update;"), "");
         check("Canais: a app guarda se a versão vista é de teste", upd.Contains("_s.UpdateLatestTest = r?.Test == true;"), "");
         check("Canais: desligar a opção esquece uma versão de teste já vista e procura a estável",
             upd.Contains("if (!_s.TestVersions && _s.UpdateLatestTest) { _s.UpdateLatest = null; _s.UpdateLatestTest = false; _update = null; }"), "");
 
-        // Settings > App > Get test versions
+        // Settings > Updates > Get test versions (era App; as atualizações têm a sua secção desde a reorganização)
         var xaml = Src("MainWindow.xaml");
-        var app = xaml[xaml.IndexOf("Header=\"App\"")..xaml.IndexOf("Header=\"Maintenance\"")];
-        check("Canais: o interruptor está em Settings > App, depois de Check for updates",
+        var app = xaml[xaml.IndexOf("Header=\"Updates\"")..xaml.IndexOf("Header=\"Maintenance\"")];
+        check("Canais: o interruptor está em Settings > Updates, depois de Check for updates",
             app.Contains("x:Name=\"TestVersionsBox\" Style=\"{StaticResource Switch}\" Click=\"TestVersions_Click\"") && app.IndexOf("TestVersionsBox") > app.IndexOf("CheckUpdatesBox"), "");
-        check("Canais: o nome e a linha cinzenta", app.Contains("Text=\"Get test versions\"") && app.Contains("Text=\"New versions before they are fully tested. Off: only stable versions.\""), "");
+        check("Canais: o nome e a linha cinzenta", app.Contains("Text=\"Get test versions\"") && app.Contains("Text=\"Try new features before they come to everyone. Off: only stable versions.\""), "");
+        // 1.2.0: fixes and improvements go out stable at once; only new features may come first as a pre-release
+        var docs = File.ReadAllText(Path.Combine(repo, "docs", "FEATURES.md")) + File.ReadAllText(Path.Combine(repo, "README.md"));
+        check("Canais: a dica e os docs dizem que as correções saem logo estáveis, e não que cada versão sai primeiro como teste",
+            app.Contains("ToolTip=\"Fixes and improvements come out as stable versions right away. Only new features that need trying first can come out earlier as test versions")
+            && !app.Contains("Each new version comes out first as a test version") && !docs.Contains("every new version comes out first as a test version")
+            && docs.Contains("fixes and improvements come out as stable versions right away"), "");
         check("Canais: o grupo App tem no máximo 7 coisas", System.Text.RegularExpressions.Regex.Matches(app, "<(CheckBox|Button|TextBox|ComboBox|PasswordBox)\\b").Count <= 7, "");
         check("Canais: o Settings mostra o valor guardado", Src("Views", "MainWindow.Settings.cs").Contains("TestVersionsBox.IsChecked = _s.TestVersions;"), "");
-        check("Canais: o DESIGN tem a opção no grupo App", File.ReadAllText(Path.Combine(repo, "docs", "DESIGN.md")).Contains("| App | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox`, `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox` |"), "");
+        check("Canais: o DESIGN tem a opção no grupo Updates", File.ReadAllText(Path.Combine(repo, "docs", "DESIGN.md")).Contains("| Updates | `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox`, `CheckNowBtn`, `ProjectNewsBox` |"), "");
 
         // Telemetria: conta a opção quando sai do default, como UseWithProtectionOff
         check("Canais: a telemetria conta Get test versions ligada", Telemetry.SettingNames.Contains("TestVersions")

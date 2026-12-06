@@ -135,7 +135,7 @@ static class ContagemUTests
         var mw = Read("src", "Views", "MainWindow.Update.cs");
         check("Update check: \"nada novo\" do Worker não apaga a versão que o GitHub disse", mw.Contains("if (!res.Worker || r != null)"), "");
         check("Update check: as notas da versão nunca vêm do Worker (FromWorker só lê stable e test)", upd.Contains("p.Name is not (\"stable\" or \"test\")"), "");
-        check("Update check: a assinatura e o SHA-256 ficam iguais (o Download não mudou de caminho)", upd.Contains("if (!SignedByProject(r.Version, shaFile, await http.GetStringAsync(r.SigUrl, ct)))"), "");
+        check("Update check: a assinatura e o SHA-256 ficam iguais (o Download não mudou de caminho)", upd.Contains("if (!SignedByProject(r.Version, shaFile, Encoding.UTF8.GetString(await GetSmall(http, r.SigUrl, ct))))"), "");   // GetSmall: never more than a few KB
 
         // ---- a migração: quem já tinha a app e disse Don't send fica desligado; instalação nova e estatísticas ligadas, ligado
         check("Update check: instalação nova: ligado (mesmo que responda Don't send)", Settings.CountDefault(firstStart: true, statsOn: false), "");
@@ -155,14 +155,19 @@ static class ContagemUTests
         var cu = xaml.IndexOf("x:Name=\"CheckUpdatesBox\"", StringComparison.Ordinal);
         check("Update check: o interruptor está logo a seguir ao Check for updates", cu > 0 && xaml.IndexOf("x:Name=\"CountUpdatesBox\"", StringComparison.Ordinal) is var cn && cn > cu
             && cn < xaml.IndexOf("x:Name=\"TestVersionsBox\"", StringComparison.Ordinal) && xaml.Contains("Text=\"Count my daily update check\""), "");
+        // O sinal de 30 em 30 min (apps abertas) vai com este interruptor: o texto diz isso, no subtítulo e no fim da dica
+        var cuBox = xaml[xaml.IndexOf("x:Name=\"CountUpdatesBox\"", StringComparison.Ordinal)..xaml.IndexOf("x:Name=\"TestVersionsBox\"", StringComparison.Ordinal)];
+        check("Update check: o interruptor diz que também conta as apps abertas a cada 30 min, e que desligar para isso",
+            cuBox.Contains("Text=\"Helps us know how many people use Pickroute. No ID and no IP kept. Off: the check asks GitHub instead.\"")
+            && cuBox.Contains("While the app is open it also tells our server every 30 minutes, so we can count how many apps are open. Turning this off stops that too.\">"), "");
         check("Update check: o Check for updates já não diz que é só no GitHub", !xaml.Contains("Once a day, on GitHub.") && xaml.Contains("Once a day at most."), "");
         check("Update check: o aviso diz a frase nova nas duas listas", Telemetry.NoticeShort.Contains(Telemetry.NoticeDontSend) && Telemetry.NoticeText.Contains(Telemetry.NoticeDontSend)
-            && Telemetry.NoticeDontSend == "Don't send turns off the usage stats. The daily update check is counted apart, with no ID and no IP kept: Settings > Count my daily update check.", "");
+            && Telemetry.NoticeDontSend == "Don't send turns off the usage stats. The daily update check is counted apart, with no ID and no IP kept: Settings > Updates > Count my daily update check.", "");
         check("Update check: o NoticeVersion fica no 5", Telemetry.NoticeVersion == 5, "");
-        foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var lang in LocTests.Translated)
         {
             var t = JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", lang + ".json"))!;
-            var keys = new[] { "Count my daily update check", "Counted per day, with no ID and no IP kept. Off: the check asks GitHub.", Telemetry.NoticeDontSend,
+            var keys = new[] { "Count my daily update check", "Helps us know how many people use Pickroute. No ID and no IP kept. Off: the check asks GitHub instead.", Telemetry.NoticeDontSend,
                 "Once a day at most. Nothing installs without your OK and a matching SHA-256." };
             check($"Update check: {lang} tem os textos novos, e o aviso nomeia o interruptor como a Settings o chama", keys.All(k => t.TryGetValue(k, out var v) && v.Length > 0)
                 && t[Telemetry.NoticeDontSend].Contains(t["Count my daily update check"]) && t[Telemetry.NoticeDontSend].Contains(t["Settings"])
@@ -184,10 +189,15 @@ static class ContagemUTests
                 && text.Contains("The update check asks our server for the latest version once a day, at most."), f);
         }
         check("Update check: a página de privacidade já não diz que a procura só fala com o GitHub", !Read("docs", "PRIVACY-AND-SECURITY.md").Contains("| api.github.com, github.com | Update check, once a day (can be turned off) |"), "");
-        foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/" })
+        foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/", "de/", "pl/" })
         {
             var page = Read(("site/" + l + "is-it-safe/index.html").Split('/'));
-            check($"Update check: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} fala da contagem e não diz que desligar não manda nada", page.Contains("Count my daily update check")
+            // Every language names the app's switches as the app shows them in that language (src/Lang/<code>.json); English as is
+            var code = l.TrimEnd('/') is "pt-br" ? "pt-BR" : l.TrimEnd('/');
+            var named = l != ""
+                ? !Loc.Load(code).TryGetValue("Count my daily update check", out var own) || page.Contains(own)
+                : page.Contains("Count my daily update check");
+            check($"Update check: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} fala da contagem e não diz que desligar não manda nada", named
                 && !page.Contains("nothing is sent then"), "");
         }
         check("Update check: llms.txt fala da contagem", Read("site", "llms.txt").Contains("Count my daily update check"), "");

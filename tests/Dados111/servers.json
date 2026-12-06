@@ -1,0 +1,22 @@
+[
+  {
+    "Ip": "203.0.113.10",
+    "Port": 27015,
+    "Label": "[PT] Comunidade #1",
+    "Network": "Comunidade PT",
+    "Favorite": true
+  },
+  {
+    "Ip": "203.0.113.11",
+    "Port": 27016,
+    "Label": "[PT] Comunidade #2 Retakes",
+    "Network": "Comunidade PT",
+    "Favorite": false
+  },
+  {
+    "Ip": "198.51.100.200",
+    "Port": 27015,
+    "Label": "Servidor de treino",
+    "Favorite": false
+  }
+]

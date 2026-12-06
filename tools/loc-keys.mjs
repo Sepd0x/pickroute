@@ -62,7 +62,7 @@ export function codeKeys() {
   const re2 = new RegExp(String.raw`Fmt\.Count\([^,;]+,\s*` + LIT, 'g');
   // Calls whose first argument is a text the app shows: Loc.T/Loc.F, the Steam web errors (their constructor runs Loc.T), the
   // parts a run stops after. The argument can be a ternary (cond ? "a" : "b"): every branch is a key.
-  const HEADS = new RegExp(String.raw`(?:\bLoc\.[TF]|\bnew SteamWebException|\bnew StopRun|\bStopAfterStep)\(`, 'g');
+  const HEADS = new RegExp(String.raw`(?:\bLoc\.(?:[TF]|Key|In)|\bnew SteamWebException|\bnew StopRun|\bStopAfterStep)\(`, 'g');
   // constants the code passes to Loc.T through a variable, a return value or an exception message
   const consts = new Map();
   const files = walk('src').filter(f => f !== 'src/Loc.cs');

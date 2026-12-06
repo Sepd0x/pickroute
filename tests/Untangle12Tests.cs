@@ -254,7 +254,7 @@ static class Untangle12Tests
         check("Uma só regra: as mesmas regras nos sítios que leem ids", PlayerMatch.ParseProfile("76561198000000001").SteamId == "76561198000000001"
             && ProfileLink.Path("76561198000000001") == "/profiles/76561198000000001" && Steam.ShownName("76561198000000001") == null && Steam.ShownName("Ana") == "Ana"
             && Steam.Cs2FriendCode("1234") == null && Steam.Cs2FriendCode("76561198000000001") != null, "");
-        check("Uma só regra: o User-Agent da app vai no fim dos dois do Steam", SteamWeb.UserAgent.EndsWith(" CS2IPChanger/0.1") && Steam.ProfileUserAgent == "Mozilla/5.0 (Windows NT 10.0; Win64; x64) CS2IPChanger/0.1", "");
+        check("Uma só regra: o User-Agent da app vai no fim dos dois do Steam", SteamWeb.UserAgent.EndsWith(" Pickroute/0.1") && Steam.ProfileUserAgent == "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Pickroute/0.1", "");
 
         var tmp = Path.Combine(Path.GetTempPath(), "srt-b8-" + Guid.NewGuid().ToString("N")[..8]);
         var real = Path.Combine(tmp, "real");
@@ -316,9 +316,11 @@ static class Untangle12Tests
 
     static readonly string[] KvBefore =
     {
+        // 8 e 14 mudaram com o Cs2LaunchOptions.Patch que muda só a linha do 730: os dois continuam sem escrever nada, só a razão
+        // mudou ("a\nb" já não é "can't keep exactly", é "isn't a Steam localconfig.vdf"; "b sem fechar passou a "can't keep exactly")
         "BE88300335721EE6", "37AD33A47FA6FE09", "990FC7B1DAF7B785", "69A796092F15817C", "FC65196CE766F32C", "DC97B8AEBFA26D7E",
-        "AEFD98D26BF92F0C", "DEB47A8E35CE97FC", "B962AFD0F4B1DC31", "69AE862E3E7853D1", "8524258EBF2ED92D", "BAA173F1013B303D",
-        "12ACD40A3810F0D6", "96935D2E307CB4E6", "B2C10905F8EAB941", "2EEBDF2EEC133B0A", "B86CB6E36849B4A1", "B86CB6E36849B4A1",
+        "AEFD98D26BF92F0C", "DEB47A8E35CE97FC", "F5C169D5BE5505E7", "69AE862E3E7853D1", "8524258EBF2ED92D", "BAA173F1013B303D",
+        "12ACD40A3810F0D6", "96935D2E307CB4E6", "E655328BC16BEB0B", "2EEBDF2EEC133B0A", "B86CB6E36849B4A1", "B86CB6E36849B4A1",
         "0ED7445AF46AA4F5", "39386D3A48AC26DA", "77484F3091861C61", "399CD08E600DC446", "BBA1A62EBD83C4A6", "9A186A0491041611",
         "E9F2963F7E62EBF1", "A61776DA8CF96D8F", "599896E73643A44C", "C315A85FFD414CED", "D23DAA6A578701D4", "E530316C47DC6E22",
     };
@@ -352,7 +354,7 @@ static class Untangle12Tests
     {
         var diff = Enumerable.Range(0, KvSamples.Length).Where(i => KvSha(KvOf(KvSamples[i])) != KvBefore[i]).ToList();
         check("Uma só regra: um só leitor de KeyValues lê e escreve igual ao byte a antes (aspas, escapes, comentários, chaves sem valor, ordem, espaços, CRLF)",
-            diff.Count == 0, string.Join(",", diff));
+            diff.Count == 0, string.Join(",", diff.Select(i => $"{i}={KvSha(KvOf(KvSamples[i]))}")));
         var pairs = new System.Text.StringBuilder();
         foreach (var a in KvSamples)
             foreach (var b in KvSamples.Append(null))
@@ -514,28 +516,28 @@ static class Untangle12Tests
             Cs2Launch.ConsoleLog(@"D:\Steam\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe")
             == @"D:\Steam\steamapps\common\Counter-Strike Global Offensive\game\csgo\console.log", "");
         check("Abrir o CS2: o menu do CS2 é o loopback, um servidor não",
-            Cs2Console.IsMenu("CL:  Connected to 'loopback:0'") && !Cs2Console.IsMenu("CL:  Connected to '203.0.113.9:27015'") && !Cs2Console.IsMenu(null), "");
+            Cs2Console.IsMenu("[Client] CL:  Connected to 'loopback:0'") && !Cs2Console.IsMenu("[Client] CL:  Connected to '203.0.113.9:27015'") && !Cs2Console.IsMenu(null), "");
 
         var dir = Path.Combine(Path.GetTempPath(), "srt-b5-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(dir);
         try
         {
             var log = Path.Combine(dir, "console.log");
-            File.WriteAllText(log, "CL:  Connected to 'loopback:0'\nold line\n");
+            File.WriteAllText(log, "[Client] CL:  Connected to 'loopback:0'\nold line\n");
             var tail = new ConsoleTail();
             tail.StartAt(log);
             check("Abrir o CS2: o que já estava no console.log antes de abrir o CS2 não conta", tail.ReadNew(log).Count == 0, "");
-            File.AppendAllText(log, "CL:  Connected to 'loopback:0'\n");
+            File.AppendAllText(log, "[Client] CL:  Connected to 'loopback:0'\n");
             check("Abrir o CS2: o menu escrito depois de abrir o CS2 conta", tail.ReadNew(log).Any(Cs2Console.IsMenu), "");
 
             File.WriteAllText(log, new string('x', 200) + "\n");
             tail.StartAt(log);
-            File.WriteAllText(log, "CL:  Connected to 'loopback:0'\n");   // -conclearlog: CS2 starts the file again, shorter
+            File.WriteAllText(log, "[Client] CL:  Connected to 'loopback:0'\n");   // -conclearlog: CS2 starts the file again, shorter
             check("Abrir o CS2: um console.log começado de novo lê-se do início", tail.ReadNew(log).Any(Cs2Console.IsMenu), "");
 
             var later = Path.Combine(dir, "later.log");
             tail.StartAt(later);
-            File.WriteAllText(later, "CL:  Connected to 'loopback:0'\n");
+            File.WriteAllText(later, "[Client] CL:  Connected to 'loopback:0'\n");
             check("Abrir o CS2: sem console.log ao abrir, o que vier lê-se todo", tail.ReadNew(later).Any(Cs2Console.IsMenu), "");
         }
         finally { try { Directory.Delete(dir, true); } catch { } }
@@ -549,7 +551,7 @@ static class Untangle12Tests
         var names = System.Text.RegularExpressions.Regex.Matches(csproj, "<AssemblyName>([^<]+)</AssemblyName>").Select(m => m.Groups[1].Value).ToList();
         check("Nomes da app: o exe publicado chama-se como o AssemblyName do csproj", names.Count > 0 && names[0] + ".exe" == AppIds.ExeName, string.Join(", ", names));
         check("Nomes da app: o build Recording tem outro nome e não se atualiza sozinho", names.Skip(1).All(n => n != AppIds.Name) && names.Contains(AppIds.Name + "-Recording"), string.Join(", ", names));
-        check("Nomes da app: o update usa .new.exe e .old com o mesmo nome", AppIds.NewExeName == "CS2IPChanger.new.exe" && AppIds.ExeName + AppIds.OldSuffix == "CS2IPChanger.exe.old", "");
+        check("Nomes da app: o update usa .new.exe e .old com o mesmo nome", AppIds.NewExeName == "Pickroute.new.exe" && AppIds.ExeName + AppIds.OldSuffix == "Pickroute.exe.old", "");
 
         var cmd = File.ReadAllText(Path.Combine(repo, "tools", "restore.cmd"));
         // O prefixo novo e os de antes da 1.0.0, todos no restore.cmd
@@ -565,12 +567,12 @@ static class Untangle12Tests
         check("Nomes da app: um estado que a cópia nova não conhece não passa", AppIds.Args.ForUpdate(null) == "--updated" && AppIds.Args.ForUpdate("--demo") == "--updated", "");
         check("Nomes da app: --restore conta escrito à mão em qualquer caixa, os outros não",
             AppIds.Args.IsRestore(new[] { "--RESTORE" }) && !AppIds.Args.IsRestore(new[] { "--demo", "restore" }) && SRT.Program.DllSearchProblem(false, true, new[] { "--Restore" }) == null, "");
-        check("Nomes da app: o comando de desfazer é o exe com --restore", AppChanges.RestoreCommand(@"C:\x\" + AppIds.ExeName) == "\"C:\\x\\CS2IPChanger.exe\" --restore", "");
+        check("Nomes da app: o comando de desfazer é o exe com --restore", AppChanges.RestoreCommand(@"C:\x\" + AppIds.ExeName) == "\"C:\\x\\Pickroute.exe\" --restore", "");
         check("Nomes da app: a pasta de instalação é a do Installer, em Program Files",
-            Installer.Target == AppIds.InstallDir && AppIds.InstallDir.EndsWith(@"\CS2 IP Changer")
-            && SRT.Program.FolderProblem(Path.GetTempPath(), Path.GetTempPath())?.Contains($"create the folder {AppIds.InstallDir}, copy CS2IPChanger.exe into it") == true, "");
+            Installer.Target == AppIds.InstallDir && AppIds.InstallDir.EndsWith(@"\Pickroute")
+            && SRT.Program.FolderProblem(Path.GetTempPath(), Path.GetTempPath())?.Contains($"create the folder {AppIds.InstallDir}, copy Pickroute.exe into it") == true, "");
         check("Nomes da app: a pasta do ProgramData é a mesma para o Uninstall e o Install", Uninstall.Root == AppIds.ProgramDataDir && Installer.StageDir == Path.Combine(AppIds.ProgramDataDir, "install"), "");
-        check("Nomes da app: os pedidos da app levam o User-Agent de sempre", AppIds.UserAgent == "CS2IPChanger/0.1", "");
+        check("Nomes da app: os pedidos da app levam o User-Agent de sempre", AppIds.UserAgent == "Pickroute/0.1", "");
 
         // O Install deixa de fora o que o Store deixa ao lado de um ficheiro estragado ou a meio
         var dir = Path.Combine(Path.GetTempPath(), "srt-b3-" + Guid.NewGuid().ToString("N")[..8]);

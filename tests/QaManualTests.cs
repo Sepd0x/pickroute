@@ -106,7 +106,7 @@ static class QaManualTests
         check("Textos: a dica de Start with Windows sem o nome antigo, sem a pasta partida e sem --restore",
             box.Contains("ToolTip=\"A scheduled task opens the app") && !box.Contains("CS2 IP Changer") && !box.Contains("--restore") && !box.Contains("C:\\"), box.Length.ToString());
         var tip = Regex.Match(box, "ToolTip=\"([^\"]*)\"").Groups[1].Value.Replace("&gt;", ">");
-        foreach (var code in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var code in LocTests.Translated)
         {
             var t = Loc.Load(code);
             check($"Textos: {code} tem a dica nova, sem CS2 IP Changer", t.TryGetValue(tip, out var v) && !v.Contains("CS2 IP Changer") && !v.Contains("--restore"), "");
@@ -141,9 +141,9 @@ static class QaManualTests
             line == "(\"Regions: cs2.exe wasn't found.\" repeated 1 more time)" && !line.Contains("above") && longer.Length < 90 && longer.Contains("…\" repeated 3 more times")
             && Src("Core", "Util.cs").Contains("Text = RepeatedText(_lastText, _repeats)"), line);
 
-        var pages = MainWindow.PartLogText(AppPart.Phone, false, "Settings > Pages");
+        var pages = MainWindow.PartLogText(AppPart.Phone, false, "Settings > Modules");
         check("Textos: o porquê vem logo a seguir a \"are off\", e o Phone setup acaba a frase",
-            pages.StartsWith("Phone features (Connection, Servers) are off (Settings > Pages): no adb") && pages.EndsWith("or open Phone setup.")
+            pages.StartsWith("Phone features (Connection, Servers) are off (Settings > Modules): no adb") && pages.EndsWith("or open Phone setup.")
             && MainWindow.PartLogText(AppPart.Phone, false, null).StartsWith("Phone features (Connection, Servers) are off: no adb")
             && MainWindow.PartLogText(AppPart.Configs, true, "Configs opened") == "Configs is on (Configs opened).", pages);
     }

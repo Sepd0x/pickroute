@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -13,6 +13,10 @@ namespace SRT;
 public partial class MainWindow
 {
     readonly ObservableCollection<ProfileRow> _profRows = new();
+    /// <summary>Step 2's two columns as lines of two (the list makes only the lines on the screen).</summary>
+    readonly ObservableCollection<ListLine> _profLines = new();
+    /// <summary>Step 3 lists only these: the picked rows, in the same order. It made a row for every account and folded the others away.</summary>
+    readonly ObservableCollection<ProfileRow> _profPicked = new();
     readonly ObservableCollection<TemplateItem> _templates = new();
     SessionStore _sessions;
     SnapshotStore _snaps;
@@ -43,7 +47,8 @@ public partial class MainWindow
         _sessions = new SessionStore();
         _snaps = new SnapshotStore();
         _steamWeb = new SteamWeb();
-        ProfList.ItemsSource = _profRows;
+        ProfList.ItemsSource = _profLines;
+        ProfReview.ItemsSource = _profPicked;
         TplCombo.ItemsSource = _templates;
         TplCombo.DisplayMemberPath = nameof(TemplateItem.Title);
         IdentSource.ItemsSource = _profRows;
@@ -84,6 +89,7 @@ public partial class MainWindow
             RefreshSession(r);
             _profRows.Add(r);
         }
+        Lines(_profLines, _profRows, 2);
         IdentSource.SelectedItem = _profRows.FirstOrDefault(r => r.SteamId == source) ?? _profRows.FirstOrDefault(r => r.Account.Active) ?? _profRows.FirstOrDefault();
         ProfEmpty.Visibility = _profRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         // No column titles over an empty list, like Servers (Hidden keeps the row's height).
@@ -247,19 +253,24 @@ public partial class MainWindow
     void TplCopyFrom_Click(object sender, RoutedEventArgs e)
     {
         // a menu made here belongs to no element, so the window's zoom is given to it (ZoomFor)
-        var menu = new ContextMenu { PlacementTarget = TplCopyBtn, LayoutTransform = ZoomTransform(_zoom) };
+        // hundreds of accounts: the lines are made as the menu scrolls
+        var lines = new List<object>();
         foreach (var r in _profRows)
         {
-            var mi = new MenuItem { Header = r.Name + (r.SignedIn ? "" : "  " + Loc.T("(public profile)")), Tag = "" };
-            mi.Click += async (_, _) => { if (CurTemplate is ProfileTemplate t && await CopyLookInto(t, r)) { ShowAfterCopy(t); SaveTemplates(); Toast(Loc.F("Copied {0}'s look into \"{1}\".", r.Name, t.Title), true); } };
-            menu.Items.Add(mi);
+            lines.Add(new MenuLine
+            {
+                Text = r.Name + (r.SignedIn ? "" : "  " + Loc.T("(public profile)")), Glyph = "",
+                Pick = async () => { if (CurTemplate is ProfileTemplate t && await CopyLookInto(t, r)) { ShowAfterCopy(t); SaveTemplates(); Toast(Loc.F("Copied {0}'s look into \"{1}\".", r.Name, t.Title), true); } },
+            });
         }
         // Any profile, also one that isn't saved on this PC.
-        if (menu.Items.Count > 0) menu.Items.Add(new Separator());
-        var link = new MenuItem { Header = Loc.T("From a Steam profile link…"), Tag = "" };
-        link.Click += async (_, _) => { if (CurTemplate is ProfileTemplate t && await CopyLookFromLink(t)) { ShowAfterCopy(t); SaveTemplates(); Toast(Loc.F("Copied the profile's look into \"{0}\".", t.Title), true); } };
-        menu.Items.Add(link);
-        menu.IsOpen = true;
+        if (lines.Count > 0) lines.Add(new Separator());
+        lines.Add(new MenuLine
+        {
+            Text = Loc.T("From a Steam profile link…"), Glyph = "",
+            Pick = async () => { if (CurTemplate is ProfileTemplate t && await CopyLookFromLink(t)) { ShowAfterCopy(t); SaveTemplates(); Toast(Loc.F("Copied the profile's look into \"{0}\".", t.Title), true); } },
+        });
+        ListMenu(TplCopyBtn, lines, System.Windows.Controls.Primitives.PlacementMode.MousePoint).IsOpen = true;
     }
 
     // ------------------------------------------------------------ Template picture
@@ -303,8 +314,14 @@ public partial class MainWindow
         {
             if (ProfilePaths.Redirected(ProfilePaths.Avatars)) throw new IOException("the data folder goes through a link or junction");
             Directory.CreateDirectory(ProfilePaths.Avatars);
+            // The id names the file: one the app wouldn't make (a template from an older backup, "..\" in it) gets a new id first,
+            // and the file must land in the avatars folder itself
+            if (!ProfileTemplate.GoodId(t.Id)) t.Id = Guid.NewGuid().ToString("N");
             var name = $"{t.Id}-{DateTime.Now:yyyyMMddHHmmss}.jpg";
-            File.WriteAllBytes(Path.Combine(ProfilePaths.Avatars, name), jpg);
+            var file = Path.GetFullPath(Path.Combine(ProfilePaths.Avatars, name));
+            if (!string.Equals(Path.GetDirectoryName(file), Path.TrimEndingDirectorySeparator(Path.GetFullPath(ProfilePaths.Avatars)), StringComparison.OrdinalIgnoreCase))
+                throw new IOException("the picture's name points outside the avatars folder");
+            File.WriteAllBytes(Paths.NoLink(file, ProfilePaths.Avatars), jpg);
             t.Avatar = name;
         }
         if (old != null && old != t.Avatar) DeleteTemplateAvatar(t, old);
@@ -380,6 +397,7 @@ public partial class MainWindow
         IdentSource.IsEnabled = ProfIdentBtn.IsEnabled = ProfRestoreBtn.IsEnabled = any;
         if (!_profBusy) ProfApplyBtn.IsEnabled = any;   // while a run goes the button is Stop and is handled by its own click
         var picked = _profRows.Where(r => r.Selected).ToList();
+        SyncList(_profPicked, picked);
         ProfCount.Text = _profRows.Count == 0 ? "" : Loc.F("{0} of {1} picked", picked.Count, _profRows.Count);
         var t = CurTemplate;
         ProfSummary.Text = ProfSummaryText(t?.Title, picked.Count, _profRows.Count);

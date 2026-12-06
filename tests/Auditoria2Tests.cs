@@ -123,7 +123,7 @@ static class Auditoria2Tests
             && Src("Views", "MainWindow.Players.cs").Contains("ShowContacts();   // D15"), "");
         check("O seguimento só corre depois da porta da Servers", Body(Src("Views", "MainWindow.Servers.cs"), "async Task QueryServers(").Contains("await CheckFollowed();")
             && Body(Src("Views", "MainWindow.Servers.cs"), "async Task QueryServers(").Contains("if (_demo || !ServersAsked(_s.Parts)) return;"), "");
-        foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var lang in LocTests.Translated)
         {
             var tr = Loc.Load(lang);
             var what = Contacts.All.Single(c => c.Hosts.Contains("steamcommunity.com")).What;
@@ -187,9 +187,9 @@ static class Auditoria2Tests
             && lines.Any(l => l.StartsWith("CS2 console (kicked from 203.0.113.20:27015)")) && ((HashSet<string>)Get(off, "_addOffered")!).Count == 0, string.Join(" | ", lines));
         var kickSrc = Src("Views", "MainWindow.Kick.cs");
         check("O caminho calado vem antes do som, e as marcas de ban continuam (são da Accounts)",
-            Body(kickSrc, "void OnKicked(Disconnect d)").Contains("if (!PhoneNotices(_s.Parts, _demo)) { KickedQuietly(d, server, inList, what); return; }\n        if (kind != KickKind.Full) System.Media.SystemSounds.Hand.Play();")
-            && Body(kickSrc, "void KickedQuietly(").Contains("if (inList != null) MarkServerBan(acc, inList, d.Minutes, ServersSeeIp());")
-            && Body(kickSrc, "void KickedQuietly(").Contains("else MarkServerBan(acc, server, null, null, d.Minutes, ServersSeeIp());"), "");
+            Body(kickSrc, "void OnKicked(Disconnect d)").Contains("if (!PhoneNotices(_s.Parts, _demo)) { KickedQuietly(d, server, inList, what); return; }\n        if (kind != KickKind.Full) NeedsYou(Tones.Kind.Alert);")
+            && Body(kickSrc, "void KickedQuietly(").Contains("if (inList != null) MarkServerBan(acc, inList, d.Minutes, BanMarkIp(d, ServersSeeIp()));")
+            && Body(kickSrc, "void KickedQuietly(").Contains("else MarkServerBan(acc, server, null, null, d.Minutes, BanMarkIp(d, ServersSeeIp()));"), "");
         check("O No Steam logon e o IP banido não avisam com o telemóvel desligado", Body(kickSrc, "void OnNoSteamLogon(").Contains("if (notices) Toast(NoSteamLogonToast(OnHome, said), Tone.Error);")
             && Body(kickSrc, "void WarnBannedIpJoin(").Contains("if (PhoneNotices(_s.Parts, _demo)) Toast(text, Tone.Warn);"), "");
 

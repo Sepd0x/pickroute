@@ -208,7 +208,7 @@ test('Clean phone: every guide has the picture of its 3D band, shown under the l
 // The 404 and the four other languages on a phone; the lists made one; the guides' and the 404's header with
 // the home's menu; the page's address that broke in the middle of a name. Measured at 360 px (the narrowest phone).
 const NARROW = { ...PHONE, viewport: { width: 360, height: 800 } };
-for (const lang of ['', 'ru/', 'tr/']) {
+for (const lang of ['', 'ru/', 'tr/', 'de/', 'pl/']) {
   test(`Phone 404 (${lang || 'en'}): a menu with the home's parts and the languages over the page, one Send, the buttons one per row, the guides in a 16 px card`, async (t) => {
     if (!browser) return t.skip(why);
     const page = await open(t, NARROW, lang + '404.html');
@@ -222,21 +222,21 @@ for (const lang of ['', 'ru/', 'tr/']) {
       return { parts: document.querySelectorAll('.menu-links > a').length, langs: document.querySelectorAll('.menu-langs a').length, onTop: links[0] === top || links[0].contains(top), sends: sends.length,
         rows: btns.length === new Set(btns.map((b) => Math.round(b.top))).size, wide: btns.every((b) => Math.abs(b.width - btns[0].width) < 1), radius: more.borderTopLeftRadius, pad: more.paddingLeft, wider: document.documentElement.scrollWidth > innerWidth };
     });
-    assert.deepEqual(r, { parts: 8, langs: 5, onTop: true, sends: 1, rows: true, wide: true, radius: '16px', pad: '20px', wider: false });
+    assert.deepEqual(r, { parts: 8, langs: 7, onTop: true, sends: 1, rows: true, wide: true, radius: '16px', pad: '20px', wider: false });
   });
 }
 
-test('Phone: every guide in every language has the home\'s menu in its header (8 parts and 5 languages), and the header fits', async (t) => {
+test('Phone: every guide in every language has the home\'s menu in its header (8 parts and 7 languages), and the header fits', async (t) => {
   if (!browser) return t.skip(why);
   const guides = readdirSync(SITE, { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(join(SITE, d.name, 'index.html')) && readFileSync(join(SITE, d.name, 'index.html'), 'utf8').includes('class="gmain"')).map((d) => d.name);
   assert.ok(guides.length >= 14, `${guides.length} guides`);
-  for (const g of guides) for (const l of ['', 'pt-br/', 'es/', 'ru/', 'tr/']) {
+  for (const g of guides) for (const l of ['', 'pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/']) {
     const html = readFileSync(join(SITE, l, g, 'index.html'), 'utf8'), i = html.indexOf('<details class="site-menu">'), j = html.indexOf('</details>', i);
     assert.ok(i > 0 && i < html.indexOf('</header>'), `${l}${g}: no menu in the header`);
-    assert.equal((html.slice(i, j).match(/<a href=/g) || []).length, 13, `${l}${g}: the menu's links`);
+    assert.equal((html.slice(i, j).match(/<a href=/g) || []).length, 15, `${l}${g}: the menu's links`);
     assert.ok(html.includes('assets/js/site-navigation.js"'), `${l}${g}: the menu's script`);
   }
-  for (const l of ['', 'ru/', 'tr/']) {
+  for (const l of ['', 'ru/', 'tr/', 'de/', 'pl/']) {
     const page = await open(t, NARROW, l + 'cs2-ip-ban/');
     await page.tap('.site-menu > summary'); await page.waitForTimeout(300);
     const r = await page.evaluate(() => { const n = document.querySelector('.top nav').getBoundingClientRect(), m = document.querySelector('.menu-links').getBoundingClientRect(), s = document.querySelector('.top .get-top').getBoundingClientRect(), b = document.querySelector('.site-menu > summary').getBoundingClientRect(); const parts = [...document.querySelectorAll('.menu-links > a')].map((a) => a.getBoundingClientRect()); return { fits: n.right <= innerWidth && m.right <= innerWidth && m.left >= 0, sendLeft: s.right <= b.left, oneLine: Math.round(s.height) <= 48, oneColumn: new Set(parts.map((p) => Math.round(p.left))).size === 1, sameRows: new Set(parts.map((p) => Math.round(p.height))).size === 1, label: getComputedStyle(document.querySelector('.menu-links p')).fontFamily.split(',')[0] }; });
@@ -266,7 +266,7 @@ test('Phone: every list of links is the same row (the home\'s guides and more an
 
 test('Phone: the page\'s address breaks only after a slash, in every language; the sentences after the story are in the text face', async (t) => {
   if (!browser) return t.skip(why);
-  for (const l of ['', 'pt-br/', 'es/', 'ru/', 'tr/']) {
+  for (const l of ['', 'pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/']) {
     const urls = readFileSync(join(SITE, l, 'cs2-ip-ban', 'index.html'), 'utf8').match(/<code class="url">[\s\S]*?<\/code>/g) || [];
     assert.ok(urls.length >= 1, `${l}: no address`);
     for (const u of urls) assert.equal(u.replace(/<span class="nw">([^<]+)<\/span>/g, '$1').replace(/<\/?code[^>]*>/g, ''), `sepd0x.github.io/<wbr>pickroute/<wbr>${l ? l + '<wbr>' : ''}cs2-ip-ban`, u);
@@ -281,7 +281,7 @@ test('Phone: the page\'s address breaks only after a slash, in every language; t
 test('Phone, every language: on the home, the 404 and two guides no text runs past a 360 px screen, no heading cuts a word and no button wraps', async (t) => {
   if (!browser) return t.skip(why);
   const bad = [];
-  for (const l of ['', 'pt-br/', 'es/', 'ru/', 'tr/']) for (const p of ['', '404.html', 'cs2-ip-ban/', 'is-it-safe/']) {
+  for (const l of ['', 'pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/']) for (const p of ['', '404.html', 'cs2-ip-ban/', 'is-it-safe/']) {
     const page = await open(t, NARROW, l + p);
     bad.push(...(await page.evaluate(() => {
       const o = [], W = innerWidth;

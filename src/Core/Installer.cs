@@ -9,7 +9,7 @@ namespace SRT.Core;
 
 /// <summary>
 /// Install: run as admin from a folder other programs can change (Downloads, the Desktop), the app offers to copy itself to
-/// C:\Program Files\CS2 IP Changer and start from there. In two steps, so nothing of the app's window ever loads next to that exe:
+/// C:\Program Files\Pickroute and start from there. In two steps, so nothing of the app's window ever loads next to that exe:
 /// 1. The copy in Downloads only checks it is the file that is running, holds it, copies it to an admin-only folder in ProgramData
 ///    (<see cref="StageDir"/>) and starts that copy with <see cref="AppIds.Args.InstallFrom"/>. No window, no log, nothing written next to it.
 /// 2. That copy shows the Install window. Install copies it to Program Files, copies SRT_Dados from the old folder without ever going
@@ -19,12 +19,39 @@ public static class Installer
 {
     public static string Target => AppIds.InstallDir;
 
-    /// <summary>%ProgramData%\CS2IPChanger\install: admin-only, holds the copy that shows the Install window.</summary>
+    /// <summary>%ProgramData%\Pickroute\install: admin-only, holds the copy that shows the Install window.</summary>
     public static string StageDir => Path.Combine(AppIds.ProgramDataDir, "install");
 
     /// <summary>The Install window replaces the error: the app's own folder is the problem, and it isn't the install folder already.</summary>
     public static bool Offer(string appDir, string target = null) =>
         !SameDir(appDir, target ?? Target) && Adb.UsersCanWrite(Path.TrimEndingDirectorySeparator(Path.GetFullPath(appDir)));
+
+    /// <summary>The install folder, or the one older copies were installed in (Remove and Windows' Uninstall button work from both).</summary>
+    public static bool IsInstallDir(string dir, string target = null, string legacy = null) =>
+        dir != null && ((target != null ? SameDir(dir, target) : IsHome(dir)) || SameDir(dir, legacy ?? AppIds.LegacyInstallDir));
+
+    /// <summary>
+    /// A place an install may be: <see cref="Target"/>, or Program Files\Pickroute on another local fixed disk (the install's Where
+    /// step, Core/Setup.cs). Only the shape and the disk are read here; the app still checks at each start that only admins can
+    /// change the folder (Program.FolderProblem), so a folder others can write never runs.
+    /// </summary>
+    public static bool IsHome(string dir)
+    {
+        if (string.IsNullOrEmpty(dir)) return false;
+        try
+        {
+            if (SameDir(dir, Target)) return true;
+            var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir));
+            var root = Path.GetPathRoot(full);
+            if (root == null || root.Length != 3 || root[1] != ':' || !char.IsLetter(root[0])) return false;   // a drive letter, never \\server\share
+            if (!SameDir(full, Setup.HomeOn(root))) return false;
+            return new DriveInfo(root).DriveType == DriveType.Fixed;
+        }
+        catch { return false; }
+    }
+
+    /// <summary><paramref name="exe"/> is in <see cref="Target"/> or in the older install folder.</summary>
+    public static bool IsInstalled(string exe) => exe != null && IsInstallDir(Path.GetDirectoryName(Path.GetFullPath(exe)));
 
     public static bool SameDir(string a, string b) =>
         Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)).Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)), StringComparison.OrdinalIgnoreCase);
@@ -106,8 +133,9 @@ public static class Installer
     /// SRT_Dados from <paramref name="fromDir"/>. SRT_Dados is copied to a ".partial" folder first, so a copy cut short is never taken
     /// for a finished one.
     /// </summary>
-    public static Result Install(string fromDir, string target, string version)
+    public static Result Install(string fromDir, string target, string version, string legacyDir = null)
     {
+        legacyDir ??= LegacyFor(target);
         if (TargetProblem(target) is string before) throw new IOException(before);
         Directory.CreateDirectory(target);
         // Made now, it takes Program Files' permissions; checked again in case something was there first
@@ -117,6 +145,9 @@ public static class Installer
         var keepExe = KeepExe(installed, version);
         if (!keepExe)
             using (var self = OpenSelf()) CopyExe(self, exe);
+        // A copy installed in the older folder has the settings that count: they move here at the installed copy's first start
+        // (Relocate.Adopt), so the ones next to this exe are not copied, as when the install folder has its own already
+        if (LegacyDataWins(target, legacyDir)) return new Result(exe, keepExe ? installed : null, 0, 0, true);
         try
         {
             var (files, skipped, kept) = InstallData(fromDir, target);
@@ -124,6 +155,14 @@ public static class Installer
         }
         catch (Exception ex) { return new Result(exe, keepExe ? installed : null, 0, 0, false, ex.Message); }
     }
+
+    /// <summary>The older install folder whose settings Install may leave in place of the ones it was started next to: only for an
+    /// install to <see cref="Target"/>. Null otherwise.</summary>
+    public static string LegacyFor(string target) => SameDir(target, Target) ? AppIds.LegacyInstallDir : null;
+
+    /// <summary>Install leaves SRT_Dados to the older install folder's: it has one and the install folder has none yet.</summary>
+    public static bool LegacyDataWins(string target, string legacyDir) =>
+        legacyDir != null && !SameDir(target, legacyDir) && Relocate.HasData(legacyDir) && !Relocate.HasData(target);
 
     /// <summary>The version already installed is the same or newer: it stays (Install never takes it back to an older one).</summary>
     public static bool KeepExe(string installed, string version) =>
@@ -148,17 +187,60 @@ public static class Installer
         if (!Directory.Exists(data)) return (0, 0, false);
         var partial = toData + ".partial";
         if (Directory.Exists(partial) && !SRT.Program.DeleteTree(partial)) throw new IOException(Loc.F("{0} is left from an earlier try and can't be removed", partial));
+        var locked = LockedFromStart(partial, target);
         var (files, skipped) = CopyData(data, partial);
         if (files < 0)
             throw new IOException(Loc.F("{0} goes through a link, or where it really is couldn't be confirmed (a folder synced by OneDrive does this), so it wasn't copied. Copy it to {1} yourself.", data, toData));
+        // The old folder is one programs without admin rights can change: its settings come as a backup's do (protection never comes
+        // down, programs to open with CS2 off and never as admin, the usage stats asked again)
+        SettingsBackup.TameFile(Path.Combine(partial, SettingsBackup.SettingsFile));
         Directory.Move(partial, toData);
+        LockAfterCopy(toData, target, locked, Adb.Elevated);
         return (files, skipped, false);
+    }
+
+    /// <summary>
+    /// The copied data folder when <see cref="LockedFromStart"/> couldn't make it admins-only: locked now, under its final name, the way
+    /// each start of the app does it (<see cref="DataLock.AtStart"/>). Null = nothing to do, or locked now; otherwise why not, written to
+    /// the log, and the installed copy's first start tries again. Without admin nothing is locked here, as at the app's start.
+    /// </summary>
+    public static string LockAfterCopy(string dir, string appDir, bool lockedFromStart, bool elevated, Func<string, string, string> lockDir = null)
+    {
+        if (lockedFromStart || !elevated) return null;
+        string why;
+        try { why = (lockDir ?? ((d, a) => DataLock.Lock(d, a, true, DataLock.Me)))(dir, appDir); }
+        catch (Exception ex) { why = ex.Message; }
+        if (why != null) Log.Warn("The copied data folder: not admins-only yet (" + why + "); the next start locks it.");
+        return why;
+    }
+
+    /// <summary>
+    /// The copy's folder made with the data folder's own permissions (<see cref="DataLock.Acl"/>) before anything goes in, so the
+    /// imported log, settings and IDs are never readable by every account on the PC, not even until the next start locks the folder.
+    /// Only as admin and where programs without admin rights can't write (as <see cref="DataLock.Lock"/>); otherwise, or when Windows
+    /// refuses, the folder is made as before and locked once the copy is done (<see cref="LockAfterCopy"/>), or else at the next start.
+    /// </summary>
+    public static bool LockedFromStart(string dir, string appDir)
+    {
+        if (!Adb.Elevated || Adb.UsersCanWrite(appDir)) return false;
+        try { new DirectoryInfo(dir).Create(DataLock.Acl(DataLock.Me)); return true; }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or InvalidOperationException or System.Security.Principal.IdentityNotMappedException)
+        {
+            Log.Warn("The copied data folder: couldn't make it admins-only from the start (" + ex.Message + "); the next start does it.");
+            return false;
+        }
     }
 
     // ------------------------------------------------------------ Windows Settings > Installed apps
 
     /// <summary>The app's entry in Installed apps (and the old Programs and Features), only for the copy in <see cref="Target"/>.</summary>
-    public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\CS2IPChanger";
+    public const string UninstallKey = UninstallRoot + AppIds.Name;
+
+    /// <summary>The entry older copies wrote: the installed copy writes <see cref="UninstallKey"/> first, then takes this one away
+    /// (<see cref="Relocate"/>), and Remove deletes both.</summary>
+    public const string LegacyUninstallKey = UninstallRoot + AppIds.LegacyName;
+
+    const string UninstallRoot = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\";
 
     /// <summary>What the entry says: name, version, publisher, icon, size, folder, and Uninstall opens the app's own question.</summary>
     public static List<(string Name, object Value, RegistryValueKind Kind)> UninstallEntry(string exe, string version, long bytes, DateTime installed) =>
@@ -182,7 +264,7 @@ public static class Installer
     /// </summary>
     public static string KeepRegistered(string exe, string version, RegistryKey root = null, string key = UninstallKey, string target = null)
     {
-        if (exe == null || version == null || !SameDir(Path.GetDirectoryName(exe)!, target ?? Target)) return null;
+        if (exe == null || version == null || !(target != null ? SameDir(Path.GetDirectoryName(exe)!, target) : IsHome(Path.GetDirectoryName(exe)))) return null;
         try
         {
             using var hk = root == null ? RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64) : null;
@@ -236,6 +318,14 @@ public static class Installer
     public static void CopyExe(FileStream self, string dest)
     {
         var tmp = dest + ".tmp";
+        CopyChecked(self, tmp);
+        try { File.Move(tmp, dest, true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { File.Delete(tmp); throw new IOException(Loc.F("{0} is in use. If Pickroute is open from there, close it and try again.", dest)); }
+    }
+
+    /// <summary>Copies the held exe to <paramref name="tmp"/> and reads the copy back: same SHA-256, or the copy goes and this throws.</summary>
+    public static void CopyChecked(FileStream self, string tmp)
+    {
         if (File.Exists(tmp)) File.Delete(tmp);
         byte[] want;
         self.Position = 0;
@@ -250,8 +340,6 @@ public static class Installer
         }
         using (var check = File.OpenRead(tmp))
             if (!SHA256.HashData(check).AsSpan().SequenceEqual(want)) { File.Delete(tmp); throw new IOException(Loc.T("the copy doesn't match the app")); }
-        try { File.Move(tmp, dest, true); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { File.Delete(tmp); throw new IOException(Loc.F("{0} is in use. If Pickroute is open from there, close it and try again.", dest)); }
     }
 
     /// <summary>Files never copied: owned.json (the routes the app added, read only from an admin-only folder: one planted in the old
@@ -259,6 +347,15 @@ public static class Installer
     public static bool Skip(string name) =>
         name.Equals(AppIds.Files.Owned, StringComparison.OrdinalIgnoreCase) || name.Equals(AppIds.Files.RunningFlag, StringComparison.OrdinalIgnoreCase)
         || name.EndsWith(AppIds.Files.TmpSuffix, StringComparison.OrdinalIgnoreCase) || name.Contains(AppIds.Files.BrokenMark, StringComparison.OrdinalIgnoreCase)
+        // The copies a save keeps (settings.json.prev, owned.json.prev): Store.Load falls back to them when the file is damaged or
+        // missing, so one put in the old folder would come in untamed. Only the files themselves are copied, and settings.json tamed
+        || name.EndsWith(".prev", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".bak", StringComparison.OrdinalIgnoreCase)
+        || name.EndsWith(".old", StringComparison.OrdinalIgnoreCase)
+        // A crash report waiting to be sent: one put in the old folder would go out with no question
+        || name.Equals(AppIds.Files.CrashOutbox, StringComparison.OrdinalIgnoreCase) || name.Equals(AppIds.Files.CrashPending, StringComparison.OrdinalIgnoreCase)
+        // The install's choices (setup.txt) are only the ones this install writes: one in the old folder would bring the usage stats'
+        // answer and Check for updates in without asking, while there is no settings file yet
+        || name.Equals(AppIds.Files.Setup, StringComparison.OrdinalIgnoreCase)
         // No program from the old folder goes into Program Files. The app downloads ADB again, checked
         || name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
         || name.EndsWith(".sys", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)
@@ -286,7 +383,7 @@ public static class Installer
     }
 
     public static string OldCopyText(string fromDir) =>
-        Loc.F("The app is installed and has your settings. The old copy in {0} still has its SRT_Dados folder, with your saved Steam sign-ins.", fromDir)
+        Loc.F("The app is installed and has your settings. The old copy in {0} still has its settings folder, with your saved Steam sign-ins.", fromDir)
         + "\n\n" + Loc.T("Send it to the Recycle Bin? You can get it back from there.");
 
     /// <summary>To the Recycle Bin, never deleted for good: moved (a rename on the same disk), so a link inside is moved as a link.</summary>
@@ -318,10 +415,13 @@ public static class Installer
     /// inside, a junction, a symbolic link, a file with more than one name (hard link) or a file whose real place isn't where it was
     /// listed (a folder swapped for a link meanwhile) is skipped: as admin that would copy someone else's file into Program Files.
     /// Returns the files copied and skipped; Files is -1 when the folder itself was refused (nothing copied, <paramref name="to"/> not made).
+    /// A file another program holds open (in use) is not skipped: it is tried again for a moment, then this throws with its name, so
+    /// the copy isn't taken for a finished one (the server list or the accounts would be lost, and a new install wouldn't copy again).
     /// </summary>
-    public static (int Files, int Skipped) CopyData(string from, string to)
+    public static (int Files, int Skipped) CopyData(string from, string to, TimeSpan? inUseWait = null)
     {
         int files = 0, skipped = 0;
+        var wait = inUseWait ?? TimeSpan.FromSeconds(2);
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(from));
         using var hold = OpenDir(root);   // held without delete sharing: it can't be renamed or swapped while the copy runs
         if (hold == null || !GetFileInformationByHandle(hold, out var info) || (info.Attributes & 0x400) != 0
@@ -331,12 +431,21 @@ public static class Installer
         {
             var src = rel.Length == 0 ? root : Path.Combine(root, rel);
             if (depth > 16 || (rel.Length > 0 && Paths.IsLink(src))) { skipped++; return; }
-            Directory.CreateDirectory(rel.Length == 0 ? to : Path.Combine(to, rel));
+            // S1 (1.1.2): the saved Steam sign-ins keep their admins-only folder (Program Files lets every user read what it inherits)
+            if (SessionStore.IsSessionsDir(rel)) SessionStore.CreateLocked(Path.Combine(to, rel));
+            else Directory.CreateDirectory(rel.Length == 0 ? to : Path.Combine(to, rel));
             foreach (var f in Directory.GetFiles(src))
             {
                 var r = Path.Combine(rel, Path.GetFileName(f));
                 if (Skip(Path.GetFileName(f))) continue;
-                if (CopyFile(f, Path.Combine(root, r), Path.Combine(to, r))) files++; else skipped++;
+                var copied = CopyFile(f, Path.Combine(root, r), Path.Combine(to, r));
+                for (var until = DateTime.UtcNow + wait; copied == null && DateTime.UtcNow < until;)
+                {
+                    Thread.Sleep(200);
+                    copied = CopyFile(f, Path.Combine(root, r), Path.Combine(to, r));
+                }
+                if (copied == null) throw new IOException(Loc.F("{0} is in use by another program. Close that program and install again, or copy the settings folder (SRT_Dados) yourself", f));
+                if (copied == true) files++; else skipped++;
             }
             foreach (var d in Directory.GetDirectories(src))
                 if (!SkipDir(Path.GetFileName(d))) Copy(Path.Combine(rel, Path.GetFileName(d)), depth + 1);
@@ -345,22 +454,46 @@ public static class Installer
         return (files, skipped);
     }
 
-    static bool CopyFile(string src, string expected, string dest)
+    /// <summary>True = copied; false = refused (a link, a folder, a hard link, not where it was listed, or unreadable); null = another
+    /// program holds it open (a sharing or lock violation), nothing left at <paramref name="dest"/>.</summary>
+    static bool? CopyFile(string src, string expected, string dest)
     {
         const uint Read = 0x80000000, OpenReparsePoint = 0x00200000;
         try
         {
             using var h = CreateFileW(src, Read, FileShare.Read, IntPtr.Zero, FileMode.Open, OpenReparsePoint, IntPtr.Zero);
-            if (h.IsInvalid) return false;
+            if (h.IsInvalid) return InUse(Marshal.GetLastWin32Error()) ? null : false;
             if (!GetFileInformationByHandle(h, out var info) || (info.Attributes & 0x410) != 0 || info.Links != 1) return false;   // reparse point or folder
             if (!string.Equals(FinalPath(h, 0), expected, StringComparison.OrdinalIgnoreCase)) return false;
             using var input = new FileStream(h, FileAccess.Read);
-            using var output = new FileStream(dest, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            input.CopyTo(output);
-            return true;
+            return CopyTo(input, dest);
         }
         catch { return false; }
     }
+
+    /// <summary>True = <paramref name="input"/> copied whole to a new file at <paramref name="dest"/>; null = another program holds the
+    /// source (a sharing or lock violation); false = it couldn't be read or written. Written under a temporary name and given its own only
+    /// once whole, so a copy cut short (a read or disk error halfway) never ends up installed as the data file.</summary>
+    public static bool? CopyTo(Stream input, string dest)
+    {
+        var part = dest + ".copying";
+        var output = new FileStream(part, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        try
+        {
+            using (output) input.CopyTo(output);
+            File.Move(part, dest);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            output.Dispose();
+            try { File.Delete(part); } catch { }
+            return ex is IOException && InUse(ex.HResult & 0xFFFF) ? null : false;
+        }
+    }
+
+    /// <summary>ERROR_SHARING_VIOLATION or ERROR_LOCK_VIOLATION: another program has the file open.</summary>
+    static bool InUse(int win32) => win32 is 32 or 33;
 
     /// <summary>A folder opened without following a link (a junction is opened as itself) and without delete sharing; null if it can't be.</summary>
     static SafeFileHandle OpenDir(string path)

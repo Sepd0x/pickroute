@@ -11,10 +11,9 @@ static class Rename1Tests
     public static void Run(Action<string, bool, string> check)
     {
         var wf = Repo(".github", "workflows", "release.yml");
-        // A partir da 1.1.0 a release só leva o Pickroute.exe; o nome antigo confundia quem
-        // descarrega. O exe do build continua CS2IPChanger.exe (o nome instalado não muda) e é renomeado no workflow.
-        check("Pickroute.exe: o workflow dá ao exe o nome Pickroute.exe",
-            wf.Contains("Move-Item out/CS2IPChanger.exe out/Pickroute.exe") && !wf.Contains("Copy-Item out/CS2IPChanger.exe"), "");
+        // A partir da 1.1.0 a release só leva o Pickroute.exe, e o exe do build já sai com esse nome (AssemblyName no csproj)
+        check("Pickroute.exe: o workflow põe o Pickroute.exe do build, sem mudar nomes",
+            wf.Contains("Get-FileHash out/Pickroute.exe") && !wf.Contains("CS2IPChanger.exe out/") && !wf.Contains("Copy-Item out/CS2IPChanger.exe"), "");
         check("Pickroute.exe: o .sha256 tem o nome Pickroute.exe (a linha que o release-key e o Updater leem)",
             wf.Contains("WriteAllText(\"$PWD/out/Pickroute.exe.sha256\", \"$hash  Pickroute.exe`n\")"), "");
         check("Pickroute.exe: só o Pickroute.exe é atestado e só ele e o .sha256 vão para o rascunho",
@@ -38,11 +37,14 @@ static class Rename1Tests
             pages.Contains("const exe = ['Pickroute.exe', was.asset].map((n) => r.assets?.find((a) => a.name === n)).find(Boolean);")
             && pages.Contains("const next = { ...was, asset: exe.name,") && pages.Contains("a.name === `${exe.name}.sha256`"), "");
         check("Pickroute.exe: os links de download escritos à mão no README seguem o mesmo exe",
-            pages.Contains("s = s.replaceAll(/https:\\/\\/github\\.com\\/Sepd0x\\/(?:cs2-ip-changer|pickroute)\\/releases\\/latest\\/download\\/[^\")<\\s]+/g, EXE);\n  put(file, vtLinks(s));"), "");
+            pages.Contains("const EXE = `${REPO}/releases/download/${rel.tag}/${rel.asset}`;") && pages.Contains("s = s.replaceAll(EXE_LINK, EXE)"), "");
         var readme = Repo("README.md");
         var asset = System.Text.RegularExpressions.Regex.Match(Repo("site", "release.json"), "\"asset\": \"([^\"]+)\"").Groups[1].Value;
-        var links = System.Text.RegularExpressions.Regex.Matches(readme, "releases/latest/download/([^\")<\\s]+)").Select(m => m.Groups[1].Value).ToList();
-        check("Pickroute.exe: todos os Download do README apontam para o exe de release.json", links.Count >= 4 && links.All(l => l == asset), string.Join(",", links) + " / " + asset);
+        var tag = System.Text.RegularExpressions.Regex.Match(Repo("site", "release.json"), "\"tag\": \"([^\"]+)\"").Groups[1].Value;
+        // com a tag de release.json, nunca releases/latest/download: uma release que outro marque Latest não muda o botão
+        var links = System.Text.RegularExpressions.Regex.Matches(readme, "releases/download/([^/\"]+)/([^\")<\\s]+)").Select(m => m.Groups[1].Value + "/" + m.Groups[2].Value).ToList();
+        check("Pickroute.exe: todos os Download do README apontam para o exe e a tag de release.json",
+            links.Count >= 4 && links.All(l => l == tag + "/" + asset) && !readme.Contains("releases/latest/download"), string.Join(",", links) + " / " + tag + "/" + asset);
 
         check("Pickroute.exe: o Installer copia o exe que corre (Pickroute.exe também) com o nome de sempre",
             Repo("src", "Core", "Installer.cs").Contains("var exe = Path.Combine(target, AppIds.ExeName);") && Repo("src", "Core", "Installer.cs").Contains("var path = Environment.ProcessPath"), "");

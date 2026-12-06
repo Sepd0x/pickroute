@@ -2,7 +2,7 @@
 // said it was current. The manifest now records which Status piece the card was rendered from (tests/DesignSyncTests.cs checks it).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { socialFrom, cutShot } from '../../../tools/shots.mjs';
+import { socialFrom, cutShot, mapDrift } from '../../../tools/shots.mjs';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -25,4 +25,12 @@ test('shots: a dashboard capture that is not the whole page stops the run', () =
   assert.match(cutShot(dir, 'accounts'), /171 px/, 'still scrolls: cut');
   assert.ok(cutShot(dir, 'log'), 'not a number: not known to be whole');
   assert.match(cutShot(dir, 'regions'), /no regions\.left\.txt/, 'an old demo build that does not say: not known to be whole');
+});
+
+// The app sends networktest; the capture and its button map are network-test (the page's name in shots.mjs PAGES). The check that
+// ui-map.js still matches the captures reads the map by the screen's capture, or Network test's buttons would never be checked.
+test('shots: a moved button on Network test is reported, though its screen id and its capture have different names', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'shots-'));
+  writeFileSync(join(dir, 'network-test.json'), JSON.stringify([{ click: 'NtCopy_Click', text: 'Copy result', r: [900, 59, 76, 28] }]));
+  assert.deepEqual(mapDrift(dir), ['networktest NtCopy: [1050,56,76,28] -> [900,59,76,28]']);
 });

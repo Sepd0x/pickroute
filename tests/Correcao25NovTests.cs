@@ -20,7 +20,7 @@ static class Correcao25NovTests
         return end < 0 ? src[at..] : src[at..end];
     }
 
-    static readonly string[] Langs = { "es", "pt-BR", "ru", "tr" };
+    static string[] Langs => LocTests.Translated;
     static readonly Regex CounterName = new(@"^[A-Za-z0-9_]{1,48}$");
 
     public static void Run(Action<string, bool, string> check)
@@ -90,12 +90,12 @@ static class Correcao25NovTests
             now?.Step == PhoneStep.TetherOff && now.Title == "Connection" && now.Detail.StartsWith(why) && now.Detail.Contains(Texts.HotspotTodo) && now.Action == Texts.HotspotWifiList, now?.Detail);
         var summary = MainWindow.SetupSummaryText(steps, now, true, false);
         check("Hotspot guardado: o resumo já não diz \"ready\" nem manda ligar a proteção", !summary.Contains(Texts.HotspotReady) && !summary.Contains("Turn on protection") && summary.Contains("Next: Connection"), summary);
-        check("Hotspot guardado: e o painel acaba só com Close (sem Turn on protection)", MainWindow.SetupEnd(now == null, false, false) == ("Close", false, false), "");
+        check("Hotspot guardado: e o painel acaba só com Close (sem Turn on protection)", MainWindow.SetupEnd(now == null, false, false) == ("Close setup", false, false), "");
         check("Hotspot guardado: as linhas do cabo e da depuração continuam só à espera (para o Change IP)",
             steps.Where(i => i.Step is PhoneStep.NoAdbTool or PhoneStep.NoUsb or PhoneStep.NoUsbDebugging or PhoneStep.Unauthorized).All(i => i.State != PhoneSetup.StepState.Todo), "");
         var back = PhoneSetup.Steps(saved, ssid: "Galaxy A54");
         check("Hotspot guardado: com o PC no hotspot fica como era (pronto)", PhoneSetup.Current(back) == null
-            && MainWindow.SetupSummaryText(back, null, true, false).StartsWith(Texts.HotspotReady) && MainWindow.SetupEnd(true, false, false) == ("Close", false, true), "");
+            && MainWindow.SetupSummaryText(back, null, true, false).StartsWith(Texts.HotspotReady) && MainWindow.SetupEnd(true, false, false) == ("Close setup", false, true), "");
 
         var cable = PhoneSetup.Current(PhoneSetup.Steps(new PhoneSetupState { AdbTool = true, AdbState = "device", Hotspot = true, HotspotProblem = why }));
         check("Hotspot guardado: com o cabo ligado e o hotspot escolhido, o botão é a lista de Wi-Fi, não o tethering", cable?.Step == PhoneStep.TetherOff && cable.Action == Texts.HotspotWifiList, cable?.Action);
@@ -443,7 +443,7 @@ static class Correcao25NovTests
         ((ItemsControl)root.FindName("SetupSteps")).ItemsSource = steps.Select(i => new SetupStepRow(Item(i), Item(now), null, true, i == now ? P(PhoneSetup.LiveDetail(i, seconds)) : null)).ToList();
         ((TextBlock)root.FindName("SetupSummary")).Text = P(MainWindow.SetupSummaryText(steps, now, st.Hotspot && !st.Iphone, false));
         ((TextBlock)root.FindName("SetupFoot")).Text = P(Loc.T("Updates by itself. Do the red step and it turns green."));
-        ((Button)root.FindName("SetupCloseBtn")).Content = P(Loc.T("Close"));
+        ((Button)root.FindName("SetupCloseBtn")).Content = P(Loc.T("Close setup"));
         Layout(root, WinW, PaneH);
         // As linhas enchem-se por ligações aos dados: deixa-as correr e mede outra vez
         System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
@@ -484,7 +484,7 @@ static class Correcao25NovTests
         check("Bandeja: sem telemóvel visto, a linha do menu diz Set up the phone (abria o Phone setup a dizer Turn on protection)",
             noPhoneYet.Any(l => l.Key == "setup" && l.Text == Texts.SetUpPhone && l.Enabled) && noPhoneYet.All(l => l.Text != "Turn on protection"), "");
         var keys = noPhoneYet.Where(l => l.Key != null).Select(l => l.Key).ToList();
-        check("Bandeja: no mesmo sítio do menu, logo a seguir ao Open", keys.SequenceEqual(new[] { "state", "open", "setup", "switch", "changeip", "regions", "quit" }), string.Join(",", keys));
+        check("Bandeja: no mesmo sítio do menu, logo a seguir ao Open", keys.SequenceEqual(new[] { "state", "open", "setup", "switch", "rejoin", "changeip", "regions", "quit" }), string.Join(",", keys));
         check("Bandeja: com telemóvel visto, Turn on protection como antes",
             MainWindow.TrayLayout("x", false, true, phoneKnown: true).Any(l => l.Key == "on" && l.Text == "Turn on protection" && l.Enabled), "");
         check("Bandeja: com a proteção ligada desliga-a, com ou sem telemóvel visto",
@@ -496,7 +496,7 @@ static class Correcao25NovTests
         check("Bandeja: a linha corre o comando setup, que abre o Phone setup", ran.SequenceEqual(new[] { "setup" }) && MainWindow.TrayDoes("setup", false) == "setup", string.Join(",", ran));
         check("Bandeja: o texto da linha está nas 4 línguas", Langs.All(c => Loc.Load(c).ContainsKey(Texts.SetUpPhone)), "");
         check("Bandeja: o menu lê se já houve telemóvel de cada vez que abre",
-            Src("Views", "MainWindow.Tray.cs").Contains("return TrayItems(SideState.Text, _protOn && !_s.NoPhone, !_s.NoPhone, TrayCommand, _quickName, PhoneKnown"), "");
+            Src("Views", "MainWindow.Tray.cs").Contains("return TrayItems(SideState.Text, _protOn && !_s.NoPhone, !_s.NoPhone, TrayCommand, _quickWho, PhoneKnown"), "");
 
         var design = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "docs", "DESIGN.md"));
         check("Bandeja: o DESIGN.md tem a regra do fim do Phone setup (Close cinzento e Turn on protection azul)",

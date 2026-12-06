@@ -191,7 +191,7 @@ public sealed class AuthPoll
 
 /// <summary>
 /// Sign-in as a web browser (website "Community"): the result is a refresh token for steamcommunity.com, the same one the
-/// browser keeps. The device shows in Steam > Authorized devices as "Pickroute" ("CS2 IP Changer" before 1.0.0), so it can be revoked there.
+/// browser keeps. The device shows in Steam > Authorized devices as "Pickroute" (older versions used the older name), so it can be revoked there.
 /// </summary>
 public sealed class SteamAuth
 {
@@ -589,7 +589,12 @@ public sealed class CommunitySession
         if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || !SteamWeb.Allowed(u) || !u.Host.StartsWith("avatars", StringComparison.OrdinalIgnoreCase)) return null;
         using var r = await web.Send(new HttpRequestMessage(HttpMethod.Get, u), ct);
         if (!r.IsSuccessStatusCode || r.Content.Headers.ContentLength > AvatarImage.MaxInput) return null;
-        var bytes = await r.Content.ReadAsByteArrayAsync(ct);
+        // Refused past the limit while it is still coming, never read whole first (an answer with no Content-Length)
+        using var src = await r.Content.ReadAsStreamAsync(ct);
+        using var ms = new MemoryStream();
+        try { await Updater.CopyWithIdle(src, ms, TimeSpan.FromSeconds(30), AvatarImage.MaxInput, null, ct); }
+        catch (InvalidDataException) { return null; }
+        var bytes = ms.ToArray();
         return bytes.Length is > 0 and <= AvatarImage.MaxInput ? bytes : null;
     }
 }

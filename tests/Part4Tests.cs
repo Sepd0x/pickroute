@@ -81,8 +81,8 @@ static class Part4Tests
         valve.Feed(on, t);
         valve.Feed(Join("KICKED"), t);
         check("Kicks: depois da Valve, num comunitário volta a contar", !valve.OnValve && valve.Take(t)?.Kind == KickKind.Kick);
-        check("Kicks: o endereço da Valve não passa por servidor comunitário", Cs2Console.IsValveServer("CL:  Connected to '=[A:1:2705930261:29230]'")
-            && !Cs2Console.IsValveServer(on) && Cs2Console.ConnectedServer("CL:  Connected to '=[A:1:2705930261:29230]'") == null);
+        check("Kicks: o endereço da Valve não passa por servidor comunitário", Cs2Console.IsValveServer("[Client] CL:  Connected to '=[A:1:2705930261:29230]'")
+            && !Cs2Console.IsValveServer(on) && Cs2Console.ConnectedServer("[Client] CL:  Connected to '=[A:1:2705930261:29230]'") == null);
 
         // Kick com motivo
         var idle = Run(t, on, "[Client] Disconnected from server: NETWORK_DISCONNECT_KICKED_IDLE");

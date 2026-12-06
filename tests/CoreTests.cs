@@ -8,6 +8,9 @@ static class CoreTests
     public delegate void CheckFn(string name, bool ok, string detail = "");
 
     // Junção de teste numa pasta temporária (não precisa de admin)
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    static extern bool CreateHardLinkW(string newFile, string existing, IntPtr security);
+
     static bool Junction(string link, string target)
     {
         var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), $"/c mklink /J \"{link}\" \"{target}\"")
@@ -29,7 +32,7 @@ static class CoreTests
             var app = AppContext.BaseDirectory;
             var temp = Path.Combine(Path.GetTempPath(), ".net", "CS2IPChanger", "abc123") + "\\";
             check("Arranque: DLLs do WPF no %TEMP% recusadas", !SRT.Program.NativeDirSafe(safe, temp + ";" + app + ";" + temp.TrimEnd('\\') + ";", app));
-            check("Arranque: só a pasta da app (build normal) passa", SRT.Program.NativeDirSafe(safe, app + ";", app));
+            check("Arranque: no exe único, só a pasta da app (sem a extraída) recusada", !SRT.Program.NativeDirSafe(safe, app + ";", app));
             // Uma "base" que o utilizador criou: dentro dela, mas não só de admins
             var mine = Path.Combine(Path.GetTempPath(), "srt-core-net-" + Guid.NewGuid().ToString("N"));
             var inside = Path.Combine(mine, "CS2IPChanger", "x");
@@ -193,6 +196,33 @@ static class CoreTests
                     var refused = false;
                     try { folder.Open(@"..\fora.txt", FileMode.Create, FileAccess.Write).Dispose(); } catch (ArgumentException) { refused = true; }
                     check("Contas: nada fora da pasta presa", refused && !File.Exists(Path.Combine(root, "Steam", "fora.txt")));
+                    // Ataque: a cópia datada do loginusers.vdf tinha um nome que se adivinha ao segundo e abria com Create (escrevia
+                    // através de um hard link posto lá). Agora o nome leva 8 caracteres ao acaso e abre só como ficheiro novo
+                    var alvo = Path.Combine(root, "so-admins.txt");
+                    File.WriteAllText(alvo, "original");
+                    var plantado = "loginusers.vdf.srt-backup-20261205-200000";
+                    var hard = CreateHardLinkW(Path.Combine(config, plantado), alvo, IntPtr.Zero);
+                    var novoRecusado = false;
+                    try { folder.Open(plantado, FileMode.CreateNew, FileAccess.Write).Dispose(); } catch (IOException) { novoRecusado = true; }
+                    check("Contas: a cópia datada abre só como ficheiro novo e nunca escreve através de um hard link", !hard || novoRecusado && File.ReadAllText(alvo) == "original");
+                    var n1 = Steam.BackupName("loginusers.vdf", new DateTime(2026, 12, 5, 20, 0, 0));
+                    var n2 = Steam.BackupName("loginusers.vdf", new DateTime(2026, 12, 5, 20, 0, 0));
+                    check("Contas: o nome da cópia datada não se adivinha (hora e 8 caracteres ao acaso)", n1 != n2
+                        && System.Text.RegularExpressions.Regex.IsMatch(n1, @"^loginusers\.vdf\.srt-backup-20261205-200000-[0-9a-f]{8}$"));
+                    check("Contas: a cópia datada usa CreateNew", File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Steam", "SteamAccounts.cs"))
+                        .Contains("folder.Open(BackupName(name, DateTime.Now), FileMode.CreateNew, FileAccess.Write)"));
+                    // Ataque: o próprio loginusers.vdf trocado por um hard link para um ficheiro só de admins: a app reescrevia-o como admin
+                    var alvo2 = Path.Combine(root, "so-admins-2.txt");
+                    File.WriteAllText(alvo2, "original");
+                    var gemeo = "gemeo.vdf";
+                    var hard2 = CreateHardLinkW(Path.Combine(config, gemeo), alvo2, IntPtr.Zero);
+                    var escritaRecusada = false;
+                    try { folder.Open(gemeo, FileMode.Open, FileAccess.ReadWrite).Dispose(); } catch (IOException) { escritaRecusada = true; }
+                    var leitura = false;
+                    try { using (folder.Open(gemeo, FileMode.Open, FileAccess.Read)) leitura = true; } catch (IOException) { }
+                    check("Contas: um ficheiro com dois nomes (hard link) não se abre para escrever, só para ler", !hard2 || escritaRecusada && leitura && File.ReadAllText(alvo2) == "original");
+                    using (var f = folder.Open("loginusers.vdf", FileMode.Open, FileAccess.ReadWrite)) Steam.WriteAll(f, System.Text.Encoding.UTF8.GetBytes("de novo"));
+                    check("Contas: o loginusers.vdf com um nome só continua a escrever-se", File.ReadAllText(Path.Combine(config, "loginusers.vdf")) == "de novo");
                 }
                 // Uma junção na pasta config é recusada; uma pasta Steam inteira movida com junção continua a funcionar
                 var real = Path.Combine(root, "real");

@@ -45,9 +45,17 @@ public partial class MainWindow
             CountUpdatesBox.IsEnabled = _s.CheckUpdates;   // with no check there is nothing to count
             ShowContacts();   // Settings > Privacy > What the app contacts, when it is open
             TestVersionsBox.IsChecked = _s.TestVersions;
+            ProjectNewsBox.IsChecked = _s.ProjectNews;
+            WindowsNoticesBox.IsChecked = _s.WindowsNotices;
+            NoticeKeepBox.SelectedIndex = Array.IndexOf(NoticeCenter.KeepDaysChoices, NoticeCenter.KeepDaysOf(_s.NoticeKeepDays));
+            AutoBackupBox.IsChecked = _s.AutoBackup;
+            DropRemindersBox.IsChecked = _s.DropReminders;
+            DropsShownBox.IsChecked = _s.DropsShown;
+            DropRemindersBox.IsEnabled = _s.DropsShown;
             KeepOffBox.IsChecked = _s.KeepPcOffPhone;
             LockCs2Box.IsChecked = _s.LockCs2;
-            SteamEgressBox.IsChecked = _s.SteamOnEgress;
+            SteamEgressBox.IsChecked = SteamEgressConn.IsChecked = _s.SteamOnEgress;
+            SyncConnectionCards();   // Connection's Leak protection card and Keep changing box: the same settings
             AutoModeBox.IsChecked = _s.AutoModeByQuality;
             ApplyDevSettings();
             CleanupBox.IsChecked = _s.CleanupOnExit;
@@ -59,8 +67,14 @@ public partial class MainWindow
             StatsLine.ToolTip = Loc.T(Telemetry.NoticeSent) + " " + Loc.T("Details in the README, under Telemetry.");
             if (LanguageBox.Items.Count == 1) foreach (var n in Loc.Names) LanguageBox.Items.Add(new ComboBoxItem { Content = n });
             LanguageBox.SelectedIndex = _s.Language is null or "auto" ? 0 : Math.Max(0, Array.FindIndex(Loc.Codes, c => string.Equals(c, _s.Language, StringComparison.OrdinalIgnoreCase)) + 1);
+            SideModeBox.SelectedIndex = (int)_s.SideMode;
             LaunchOptsBox.IsChecked = _s.Cs2LaunchOptions;
+            LaunchOptsNewBox.IsChecked = _s.Cs2LaunchOptionsNewAccount;
+            LaunchOptsNewBox.IsEnabled = _s.Cs2LaunchOptions;   // without the options there is nothing to add
+            GameStateBox.IsChecked = _s.GameStateOn;
             (_s.DataWarnGb, DataWarnBox.Text) = DataWarnOnOpen(_s.DataWarnGb);
+            _s.DataResetDay = DataResetDayOf(_s.DataResetDay.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            DataResetBox.Text = _s.DataResetDay.ToString(System.Globalization.CultureInfo.InvariantCulture);
             ApiKeyBox.Text = _s.SteamApiKey ?? "";
             ApiKeyPwd.Password = _s.SteamApiKey ?? "";
             ShowApiKey(false);
@@ -77,7 +91,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Settings > Mobile data > Warn me after, when Settings fill in: the saved GB read as if typed (DataWarnGbOf), which the warning uses
+    /// Connection > Page settings > Mobile data > Monthly data plan, when Settings fill in: the saved GB read as if typed (DataWarnGbOf), which the warning uses
     /// from then on, and the box's text for exactly that value. A 0.04 kept by 1.1.0 showed "0" while the warning was on.
     /// </summary>
     public static (double Gb, string Text) DataWarnOnOpen(double saved)
@@ -87,10 +101,18 @@ public partial class MainWindow
         return (gb, gb > 0 ? gb.ToString("R", inv) : "0");
     }
 
+    /// <summary>Connection's Steam through the phone, under the modes: the same setting as Settings > Mobile data's switch.</summary>
+    void SteamEgressConn_Click(object sender, RoutedEventArgs e)
+    {
+        SteamEgressBox.IsChecked = SteamEgressConn.IsChecked == true;
+        SettingChanged(sender, e);
+    }
+
     void SettingChanged(object sender, RoutedEventArgs e)
     {
         if (_uiLock || !IsLoaded) return;
         _s.ChangeMethod = (MethodCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "data";
+        var (offWas, attWas, keyWas) = (_s.OffSeconds, _s.MaxAttempts, _s.SteamApiKey);
         if (int.TryParse(OffSecondsBox.Text, out var off)) _s.OffSeconds = Math.Clamp(off, 1, 60);
         if (int.TryParse(AttemptsBox.Text, out var att)) _s.MaxAttempts = Math.Clamp(att, 1, 10);
         _s.RequireNew16 = New16Box.IsChecked == true;
@@ -98,6 +120,8 @@ public partial class MainWindow
         _s.AutoJoinFollowed = AutoJoinBox.IsChecked == true;
         var launchOptsOn = !_s.Cs2LaunchOptions && LaunchOptsBox.IsChecked == true;
         _s.Cs2LaunchOptions = LaunchOptsBox.IsChecked == true;
+        _s.Cs2LaunchOptionsNewAccount = LaunchOptsNewBox.IsChecked == true;
+        LaunchOptsNewBox.IsEnabled = _s.Cs2LaunchOptions;
         if (launchOptsOn) AddLaunchOptionsIfSteamClosed();
         _s.SwitchIp = SwIpBox.IsChecked == true;
         _s.SwitchAccount = SwAccountBox.IsChecked == true;
@@ -110,13 +134,19 @@ public partial class MainWindow
         var guardChanged = _s.LockCs2 != (LockCs2Box.IsChecked == true) || _s.SteamOnEgress != (SteamEgressBox.IsChecked == true);
         _s.LockCs2 = LockCs2Box.IsChecked == true;
         _s.SteamOnEgress = SteamEgressBox.IsChecked == true;
+        SteamEgressConn.IsChecked = _s.SteamOnEgress;
+        SyncConnectionCards();
         ReadDevSettings();
-        if (guardChanged) _ = SyncNow(force: true);
+        if (guardChanged) _ = SyncThenMark(sender as FrameworkElement);
         _s.CleanupOnExit = CleanupBox.IsChecked == true;
         _s.ProtectOnStart = ProtectOnStartBox.IsChecked == true;
         var key = ApiKeyBox.Visibility == Visibility.Visible ? ApiKeyBox.Text : ApiKeyPwd.Password;
         _s.SteamApiKey = string.IsNullOrWhiteSpace(key) ? null : key.Trim();
         if (_s.SteamApiKey != null) ApiKeyLostText.Visibility = Visibility.Collapsed;
+        // A box saves when you leave it: "✓ Saved" in it says so, and a number out of range says where it stopped
+        if (sender == OffSecondsBox && FieldMark(OffSecondsBox.Text, off, _s.OffSeconds, offWas, 1, 60) is { } offMark) Mark(OffSecondsBox, offMark.Text, offMark.Ok);
+        if (sender == AttemptsBox && FieldMark(AttemptsBox.Text, att, _s.MaxAttempts, attWas, 1, 10) is { } attMark) Mark(AttemptsBox, attMark.Text, attMark.Ok);
+        if ((sender == ApiKeyBox || sender == ApiKeyPwd) && _s.SteamApiKey != keyWas) Mark((FrameworkElement)sender, _s.SteamApiKey == null ? "Removed" : "Saved");
         OffSecondsBox.Text = _s.OffSeconds.ToString();
         AttemptsBox.Text = _s.MaxAttempts.ToString();
         SaveSettings();
@@ -171,7 +201,7 @@ public partial class MainWindow
         }
         if (string.Equals(text, rejoin ? _s.HotkeySwitch : _s.HotkeyRejoin, StringComparison.OrdinalIgnoreCase))
         {
-            Toast(rejoin ? Loc.F("{0} is already the New IP + next account hotkey.", text) : Loc.F("{0} is already the rejoin hotkey.", text), false);
+            Toast(rejoin ? Loc.F("{0} is already the Next account key.", text) : Loc.F("{0} is already the rejoin hotkey.", text), false);
             return;
         }
         box.Text = text;
@@ -179,7 +209,7 @@ public partial class MainWindow
         SaveSettings();
         UpdateQuickInfo();
         UpdateRejoinBtn();
-        Log.Info($"{(rejoin ? "Change IP and rejoin" : "New IP + next account")} hotkey: {text}.");
+        Log.Info($"{(rejoin ? "Change IP & rejoin" : "Next account")} hotkey: {text}.");
     }
 
     // ------------------------------------------------------------ Steam Web API key: hidden unless you ask (never while Hide logins is on)
@@ -214,25 +244,51 @@ public partial class MainWindow
     void SwitchSteps_Click(object sender, RoutedEventArgs e)
     {
         NavSettings.IsChecked = true;
-        Dispatcher.BeginInvoke(() => SettingsGo(SetGroups.Children.IndexOf(SwitchGroup)), DispatcherPriority.Loaded);
+        Dispatcher.BeginInvoke(() => GoToGroup(SwitchGroup), DispatcherPriority.Loaded);
     }
 
-    // ------------------------------------------------------------ Settings' list of groups: a click scrolls to the group,
-    // the scroll picks the group in the list. The list and the groups are in the same order (SetNav, SetGroups).
+    // ------------------------------------------------------------ Settings: the app's own settings in sections, one section at a
+    // time (13 groups in one 3660 px page read as the whole app's and nobody found anything). A page's own settings are not here:
+    // they open on the page (MainWindow.PagePanel.cs).
 
-    double? _setNavTarget;
+    void PageSettings_Loaded(object sender, RoutedEventArgs e)
+    {
+        SetCount.Text = Loc.T("Settings for the whole app. A page's own settings open on that page.");
+        SetCount.TextWrapping = TextWrapping.Wrap;
+        // Settings opens at the section you left it on, also after a restart (the demo always at General, for the captures)
+        if (!_sectionRead) { _sectionRead = true; _section = LastSection(_s.SettingsSection, _demo); }
+        ShowSection(_section);
+        if (!_sectionFollows) { _sectionFollows = true; FollowChecked(SetNav, () => _section, ShowSection); }
+    }
 
-    void PageSettings_Loaded(object sender, RoutedEventArgs e) =>
-        SetCount.Text = Loc.F("{0} groups", SetGroups.Children.OfType<HeaderedContentControl>().Count());
+    bool _sectionFollows;
 
-    void SetNav_Click(object sender, RoutedEventArgs e) => SettingsGo(SetNav.Children.IndexOf((UIElement)sender));
+    /// <summary>
+    /// Settings' sections also change when their button is checked without a click: UI Automation's Select (Voice Access, screen
+    /// readers, the UI smoke test) checks it and raises no Click, so the button showed picked over General's groups. A click checks it
+    /// first and then clicks: the second ShowSection of the same section only scrolls to the top again, as a click on the open one does.
+    /// ShowSection checks the buttons itself after it took the new section, so that doesn't come back here.
+    /// </summary>
+    public static void FollowChecked(Panel nav, Func<string> shown, Action<string> show)
+    {
+        foreach (var r in nav.Children.OfType<RadioButton>())
+            r.Checked += (s, _) => { if ((s as FrameworkElement)?.Tag is string n && n != shown()) show(n); };
+    }
+
+    bool _sectionRead;
+
+    /// <summary>The section Settings opens at: the one saved, if it still is one; else General.</summary>
+    public static string LastSection(string saved, bool demo) =>
+        !demo && saved != null && SectionGroups(saved) != null ? saved : "General";
+
+    void SetNav_Click(object sender, RoutedEventArgs e) => ShowSection((sender as FrameworkElement)?.Tag as string);
 
     /// <summary>
     /// The space on each side of Settings' list and groups on a wide window (at some sizes things sat on the
     /// left and the right stayed empty): the list (196) and the groups (900 + 52 of margins) sit together in the middle; the
     /// scroll bar stays at the window's edge. 0 while they fill the page.
     /// </summary>
-    public static double SettingsPad(double pageWidth) => Math.Max(0, Math.Floor((pageWidth - 196 - 952) / 2));
+    public static double SettingsPad(double pageWidth) => Math.Max(0, Math.Floor((pageWidth - 196 - 902) / 2));   // 850 + 52
 
     void PageSettings_SizeChanged(object sender, SizeChangedEventArgs e)
     {
@@ -246,45 +302,72 @@ public partial class MainWindow
     double SettingsGroupTop(int i) =>
         Math.Max(0, ((FrameworkElement)SetGroups.Children[i]).TranslatePoint(new Point(0, 0), SetContent).Y - 16);
 
+    /// <summary>
+    /// The app's own settings in the order of Settings' list: each section and the groups it shows (by their English names).
+    /// Nothing left out: every group of Settings is in one section, or a page's (PageSettingsGroups), or Modules.
+    /// </summary>
+    public static readonly (string Name, string[] Groups)[] SettingsSections =
+    [
+        ("General", ["General", "Notifications"]),
+        ("Appearance", ["Appearance"]),
+        ("Quick actions and keys", ["Next account", "Hotkeys and sounds"]),
+        ("Steam and CS2", ["Steam", "CS2", "Open with CS2"]),
+        ("Privacy", ["Privacy"]),
+        ("Updates", ["Updates"]),
+        ("Maintenance", ["Maintenance", "Backup and restore", "Remove Pickroute"]),
+        ("About", ["About", "What's new"]),
+    ];
+
+    /// <summary>The pages on and off: the lower list's Modules shows them in Settings, as a section of their own.</summary>
+    public static readonly string[] ModuleGroups = ["Pages", "More pages"];
+
+    /// <summary>The section of Settings a group shows in (Modules for the pages on and off), or null for a page's own group.</summary>
+    public static string SectionOf(string group) =>
+        SettingsSections.FirstOrDefault(s => s.Groups.Contains(group)).Name ?? (ModuleGroups.Contains(group) ? "Modules" : null);
+
+    public static string[] SectionGroups(string section) =>
+        section == "Modules" ? ModuleGroups : SettingsSections.FirstOrDefault(s => s.Name == section).Groups;
+
+    string _section = "General";
+
+    /// <summary>Settings shows one section: its name picked in the list, only its groups on the right, from the top.</summary>
+    void ShowSection(string name)
+    {
+        if (name == null || SectionGroups(name) is not { } groups) return;
+        _section = name;
+        if (!_demo && _s.SettingsSection != name) { _s.SettingsSection = name; SaveSettings(); }
+        foreach (var r in SetNav.Children.OfType<RadioButton>()) r.IsChecked = r.Tag as string == name;
+        if (SetFind.Text.Length == 0) { SetFound.Children.Clear(); SetFound.Visibility = Visibility.Collapsed; SetNav.Visibility = Visibility.Visible; }
+        ShowOnlyGroups(groups);
+        SetScroll.ScrollToTop();
+    }
+
+    /// <summary>A link to a section of Settings (Privacy's "Open Updates", the page panel's links): Settings opens at it.</summary>
+    void SetSectionLink_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not string name) return;
+        ClosePagePanel();
+        NavSettings.IsChecked = true;
+        Dispatcher.BeginInvoke(() => ShowSection(name), DispatcherPriority.Loaded);
+    }
+
+    /// <summary>Goes to a group wherever it lives: its section of Settings, or its page's panel. The group's name ends up at the top.</summary>
+    void GoToGroup(HeaderedContentControl h)
+    {
+        if (h == null) return;
+        var name = Loc.En(h.Header as string);
+        if (PagePanelGroups.Children.Contains(h)) { OpenPagePanel(PageOfGroup(name)); h.BringIntoView(); return; }
+        ShowSection(SectionOf(name));
+        SetContent.UpdateLayout();
+        SetScroll.ScrollToVerticalOffset(SettingsGroupTop(SetGroups.Children.IndexOf(h)));
+    }
+
     void SettingsGo(int i)
     {
-        if (i < 0 || i >= SetGroups.Children.Count) return;
-        if (i < SetNav.Children.Count) ((RadioButton)SetNav.Children[i]).IsChecked = true;
-        _setNavTarget = SettingsGroupTop(i);
-        SetScroll.ScrollToVerticalOffset(_setNavTarget.Value);
+        if (i >= 0 && i < SetGroups.Children.Count) GoToGroup(SetGroups.Children[i] as HeaderedContentControl);
     }
 
-    void SetScroll_Changed(object sender, ScrollChangedEventArgs e)
-    {
-        if (SetGroups == null || SetNav == null) return;
-        var at = SetScroll.VerticalOffset;
-        // after a click the group clicked stays picked, also when the scroll can't bring it to the top (the last groups)
-        if (_setNavTarget is double t && Math.Abs(at - Math.Min(t, SetScroll.ScrollableHeight)) < 1) return;
-        _setNavTarget = null;
-        var tops = Enumerable.Range(0, SetGroups.Children.Count).Select(i => i == 0 ? 0 : SettingsGroupTop(i)).ToList();
-        var cur = SettingsGroupAt(at, SetScroll.ScrollableHeight, SetScroll.ViewportHeight, tops);
-        if (cur < SetNav.Children.Count) ((RadioButton)SetNav.Children[cur]).IsChecked = true;
-    }
-
-    /// <summary>
-    /// The group picked on the left for a scroll at <paramref name="at"/>: the last one whose title is above a reading line 40 px
-    /// from the top. Scrolled to the end, the left stayed the same: the last groups never reach the top, so
-    /// Privacy stayed picked with App, Maintenance and Remove on screen. In the last screen of scroll the line slides down to the
-    /// bottom of the view, so each of them gets its turn and the end picks the last one.
-    /// </summary>
-    public static int SettingsGroupAt(double at, double scrollable, double viewport, IReadOnlyList<double> tops)
-    {
-        var line = at + 40;
-        var left = scrollable - at;
-        var span = Math.Min(viewport, scrollable);   // a short page starts with the line at the top too
-        if (viewport > 80 && span > 0 && left < span) line += (1 - Math.Max(0, left) / span) * (viewport - 64);
-        var cur = 0;
-        for (var i = 1; i < tops.Count; i++)
-            if (tops[i] <= line) cur = i;
-        return cur;
-    }
-
-    /// <summary>Settings > App > Language: saved as "auto" or a code of Loc.Codes; it applies the next time the window opens.</summary>
+    /// <summary>Settings > General > Language: saved as "auto" or a code of Loc.Codes; it applies the next time the window opens.</summary>
     void LanguageBox_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_uiLock || !IsLoaded || LanguageBox.SelectedIndex < 0) return;
@@ -303,32 +386,12 @@ public partial class MainWindow
 
     void SaveSettings() { if (!_demo) Store.Save(Paths.File(AppIds.Files.Settings), _s); }
 
-    async void Restore_Click(object sender, RoutedEventArgs e)
-    {
-        if (!_protOn || _turningOff || !await Ask(Loc.T("Turn off protection?"), TurnOffAsk(!_demo && Steam.Cs2Running), Loc.T("Turn off protection"), danger: true)) return;
-        _protOn = false;
-        if (_demo) { DemoProtection(false); return; }
-        // Everything of protection goes and is read back (the Regions rule stays: regions don't depend on protection); then the
-        // sync goes on with protection off, so the phone and accounts keep being watched (the tick no longer stops). Turn on waits
-        // until this is done (_turningOff), so the toast below never says "off" over protection you just turned on again.
-        _turningOff = true;
-        string left;
-        try
-        {
-            left = await _guard.RestoreAll(_servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: true);
-            await SyncNow(force: true);
-        }
-        finally { _turningOff = false; }
-        // RestoreAll took the banned-IP block off with the rest; with protection off the home IP decides it again
-        _bannedIpSig = "?";
-        ApplyBannedIpBlock();
-        ShowRegionsStatus();
-        if (left == null) Toast(Loc.T("Protection is off and checked. Turn on protection (Connection or the tray icon) brings it back."), true);
-        else Toast(Loc.F("Couldn't remove: {0}. Restart the PC to clear the routes, or run the app with --restore.", left), Tone.Error);
-    }
+    // Connection's Turn off protection and the tray's (TrayCommand "off"): always with the question (TurnProtectionOff)
+    async void Restore_Click(object sender, RoutedEventArgs e) => await TurnProtectionOff(ask: true);
 
-    static string TurnOffText => Loc.T("Turns off the kill switch, the routes and the CS2 lock. Until you click Turn on protection (in Connection, or the tray icon), servers see your home IP. " +
-        "Your servers stay saved, and the regions you turned off stay off (Regions > Allow all (block off) lifts them).");
+    // One name for it on screen: protection. What it does is said in plain words (no "kill switch", "block" or "CS2 lock")
+    static string TurnOffText => Loc.T("Stops sending your servers and CS2 through the phone, and stops blocking them if it drops. Until you click Turn on protection (on Connection, or in the tray icon), servers see your home IP. " +
+        "Your servers stay saved, and the regions you turned off stay off (Regions > Allow all lifts them).");
 
     /// <summary>The Turn off question. With CS2 open, the server you are on sees the home IP at once: said in the same question.</summary>
     public static string TurnOffAsk(bool cs2Open) => TurnOffText + (cs2Open ? "\n\n" + Cs2OpenHomeNow : "");
@@ -361,7 +424,8 @@ public partial class MainWindow
     void OpenData_Click(object sender, RoutedEventArgs e)
     {
         if (ShellLaunch.OpenAsUser(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"\"{Paths.Data}\"", null) is string why)   // not as admin
-            Toast(Loc.F("Couldn't open the data folder: {0}", why), Tone.Error);
+            Toast(Loc.F("Couldn't open the settings folder: {0}", why), Tone.Error);
+        else Starting();   // Explorer takes a moment to show
     }
 
     void ApiKeyLink_Click(object sender, RoutedEventArgs e)

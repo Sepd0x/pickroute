@@ -43,7 +43,8 @@ function seed(days = 25, installs = 40) {
       const devs = i === 2 ? [0, 1] : [i % 11 === 0 ? 1 : 0];
       for (const dev of devs) {
         for (let q = 0; q < reports; q++) {
-          const ts = Date.parse(day + 'T00:00:00Z') + Math.floor(r() * 864e5);
+          // kept to the hour, as the Worker writes them (src/index.js hourOf)
+          const ts = Math.floor((Date.parse(day + 'T00:00:00Z') + Math.floor(r() * 864e5)) / 3600_000) * 3600_000;
           ins.p.run(day, ts, id, q ? pick(apps) : app, '10.0.26100', pick(modes), pick(links), auto ? 0 : Math.floor(r() * 40), dev, country);
           if (kept) ins.c.run(day, id, 'id_install', 1, dev);
           for (const n of names) if (r() < 0.3) ins.c.run(day, id, n, n === 'accounts' || n === 'servers' ? Math.floor(r() * 8) : 1 + Math.floor(r() * 4), dev);
@@ -206,8 +207,9 @@ test('schema: schema.sql has every index, table and trigger the migrations make 
     const sql = readFileSync(new URL(f, dir), 'utf8').replace(/^--.*$/gm, '');
     const stmts = sql.split(';').map(norm).filter(Boolean);
     assert.ok(stmts.length, f);
-    // (a DROP in a migration replaces an object that exists in old databases only; its CREATE is what schema.sql must have)
-    for (const s of stmts.filter((x) => !/^DROP /i.test(x))) assert.ok(norm(schema).includes(s), `${f}: schema.sql lacks: ${s.slice(0, 90)}`);
+    // (a DROP in a migration replaces an object that exists in old databases only; its CREATE is what schema.sql must have. An
+    // UPDATE or DELETE changes rows already kept, which a new database doesn't have)
+    for (const s of stmts.filter((x) => !/^(DROP|UPDATE|DELETE) /i.test(x))) assert.ok(norm(schema).includes(s), `${f}: schema.sql lacks: ${s.slice(0, 90)}`);
   }
 });
 
@@ -225,4 +227,35 @@ test('written days: the free plan stops a request at 50 D1 queries: a cold brief
   q = 0;
   await dash.default.scheduled({ cron: dash.DAILY_CRON, scheduledTime: NOW }, { DB: counted, GITHUB_REPO: 'a/b' });
   assert.ok(q <= 50, `the daily cron: ${q}`);
+});
+
+test('V1: a written day keeps the newest report\'s hour (ta, tm), never its exact time, also from reports kept before 1.2.0', async () => {
+  const DB = fakeD1();
+  const d = '2026-11-10', t = Date.parse(d + 'T13:47:12.345Z'), h = Date.parse(d + 'T13:00:00Z');
+  const ins = DB.raw.prepare('INSERT INTO pings (day, ts, id, app, os, mode, link, minutes, dev, country) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)');
+  ins.run(d, t - 3600_000, ID(9), '1.1.1', '10.0.26100', 'game', 'usb', 5, 'PT');
+  ins.run(d, t, ID(9), '1.1.2', '10.0.26100', 'cs2open', 'usb', 5, 'PT');
+  await rollDay(DB, d);
+  const row = DB.raw.prepare('SELECT ta, tm, j FROM iday WHERE id = ?').get(ID(9));
+  assert.equal(row.ta, `${h}|1.1.2`);
+  assert.equal(row.tm, `${h}|cs2open`);
+  assert.deepEqual(JSON.parse(row.j).h.sort(), [Math.floor(h / 3600_000) - 1, Math.floor(h / 3600_000)]);
+});
+
+test('V1 and V4: migration 0009 rounds what is already kept (reports and day summaries to the hour, ideas to the day) and drops the ideas\' clicks', () => {
+  const DB = fakeD1(), d = '2026-11-10', t = Date.parse(d + 'T13:47:12.345Z'), h = Date.parse(d + 'T13:00:00Z'), day0 = Date.parse(d);
+  DB.raw.prepare("INSERT INTO pings (day, ts, id, app, minutes, dev) VALUES (?, ?, ?, '1.1.2', 5, 0)").run(d, t, ID(3));
+  DB.raw.prepare("INSERT INTO iday (day, id, dev, ta, tm, r, j) VALUES (?, ?, 0, ?, ?, 1, ?)").run(d, ID(3), `${t}|1.1.2`, `${t}|game`, JSON.stringify({ c: {}, k: { IdeaVote_Click: 2, ChangeIp_Click: 1 }, e: [], h: [] }));
+  DB.raw.prepare("INSERT INTO clicks (day, id, name, n, dev) VALUES (?, ?, 'IdeaSend_Click', 1, 0), (?, ?, 'ChangeIp_Click', 1, 0)").run(d, ID(3), d, ID(3));
+  DB.raw.prepare("INSERT INTO ideas (ts, t, norm, author, app) VALUES (?, 'an idea long enough', 'an idea long enough', 'x', '1.1.2')").run(t);
+  DB.raw.prepare("INSERT INTO idea_votes (n, voter, ts) VALUES (1, 'x', ?)").run(t);
+  const sql = readFileSync(new URL('../migrations/0009-hours-not-times.sql', import.meta.url), 'utf8');
+  DB.raw.exec(sql);
+  DB.raw.exec(sql);   // safe twice
+  assert.equal(DB.raw.prepare('SELECT ts FROM pings').get().ts, h);
+  const r = DB.raw.prepare('SELECT ta, tm, j FROM iday').get();
+  assert.deepEqual([r.ta, r.tm, JSON.parse(r.j).k], [`${h}|1.1.2`, `${h}|game`, { ChangeIp_Click: 1 }]);
+  assert.deepEqual(DB.raw.prepare('SELECT name FROM clicks').all().map((x) => x.name), ['ChangeIp_Click']);
+  assert.equal(DB.raw.prepare('SELECT ts FROM ideas').get().ts, day0);
+  assert.equal(DB.raw.prepare('SELECT ts FROM idea_votes').get().ts, day0);
 });

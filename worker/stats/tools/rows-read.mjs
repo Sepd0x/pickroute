@@ -1,9 +1,9 @@
 // Rows D1 reads per dashboard call, measured on a local D1 (Miniflare: the same SQLite and the same rows_read count as
-// Cloudflare) loaded from a backup of the production database (npx wrangler d1 export cs2ipc-stats --remote --output ...).
+// Cloudflare) loaded from a backup of the production database (npx wrangler@4.101.0 d1 export cs2ipc-stats --remote --output ...).
 // Nothing leaves the PC. From worker/stats:
 //   node tools/rows-read.mjs <backup.sql> [--indexes] [--now=2026-11-12T22:00:00Z]
 // --indexes applies migrations/*.sql first (production has them; the backup below is from before).
-// Miniflare comes from the global wrangler (npm i -g wrangler) or MINIFLARE=<path to miniflare's dist/src/index.js>.
+// Miniflare comes from the global wrangler (npm i -g wrangler@4.101.0) or MINIFLARE=<path to miniflare's dist/src/index.js>.
 // test/rows-read.test.mjs uses the same functions to fail when a load reads too much again.
 // It also writes the days that have ended (src/roll.js) and reads the loads again; --stretch=k copies the data
 // k times further back first, to see how the reads grow with the days.
@@ -114,7 +114,7 @@ async function main() {
   const nowArg = args.find((a) => a.startsWith('--now='));
   const NOW = nowArg ? Date.parse(nowArg.slice(6)) : Date.parse('2026-11-12T22:00:00Z');
   const mfMod = await loadMiniflare();
-  if (!mfMod) { console.error('no Miniflare: npm i -g wrangler, or MINIFLARE=<path>'); process.exit(2); }
+  if (!mfMod) { console.error('no Miniflare: npm i -g wrangler@4.101.0, or MINIFLARE=<path>'); process.exit(2); }
   const { db, dispose } = await localD1(mfMod.Miniflare, file, { indexes: args.includes('--indexes') });
   const api = await import(pathToFileURL(join(HERE, 'src', 'api.js')).href);
   const dash = await import(pathToFileURL(join(HERE, 'src', 'dashboard.js')).href);

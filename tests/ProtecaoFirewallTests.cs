@@ -51,7 +51,7 @@ static class ProtecaoFirewallTests
             && MainWindow.AllowAllEnabled(true, false, 0, false), "");
         var regions = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Regions.cs"));
         check("Sem a lista tira a regra pelo nome do jogo e relê antes de dizer que saiu",
-            regions.Contains("if (state.Infos == null && !_demo) return await AllowAllWithoutList(state);") &&regions.Contains("Firewall.Remove(game.RuleName);") && regions.Contains("Firewall.IsRegionRule(n, game)"), "");
+            regions.Contains("if (state.Infos == null && !_demo) return await AllowAllWithoutList(state);") &&regions.Contains("NetworkBroker.Current.RemoveRule(game.RuleName);") && regions.Contains("Firewall.IsRegionRule(n, game)"), "");
 
         // Android por USB, sem ADB, sem IP de casa e o telemóvel no Wi-Fi de casa.
         // A app não consegue ver o Wi-Fi do telemóvel nem comparar IPs: fica bloqueado e não confirmado, nunca Protected

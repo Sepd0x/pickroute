@@ -11,7 +11,7 @@ import { withoutUpdateCheck } from './update-check-parts.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
-const LANGS = ['', 'pt-br/', 'es/', 'ru/', 'tr/'];
+const LANGS = ['', 'pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/'];
 const guides = readdirSync(join(ROOT, 'site'), { withFileTypes: true })
   .filter((d) => d.isDirectory() && !LANGS.includes(d.name + '/') && existsSync(join(ROOT, 'site', d.name, 'index.html'))).map((d) => d.name);
 const PAGES = LANGS.flatMap((l) => ['', ...guides.map((g) => g + '/')].map((g) => `site/${l}${g}index.html`));
@@ -28,7 +28,7 @@ test('docs facts: no text says the usage stats are on by default (the app asks b
     const bad = sentences(read(f)).filter((x) => STATS.test(x) && DEFAULT.test(x));
     assert.deepEqual(bad.map((x) => x.trim().slice(0, 160)), [], `${f} says the stats are on by default`);
   }
-  for (const lang of ['pt-br', 'es', 'ru', 'tr']) {
+  for (const lang of ['pt-br', 'es', 'ru', 'tr', 'de', 'pl']) {
     const units = Object.values(JSON.parse(read(`tools/i18n/${lang}.json`))).flatMap((g) => Object.entries(g));
     const bad = units.filter(([en, t]) => STATS.test(en) && DEFAULT.test(en) || STATS.test(t) && DEFAULT.test(t)).map(([en]) => en.slice(0, 100));
     assert.deepEqual(bad, [], `tools/i18n/${lang}.json still has a stats text that says on by default`);
@@ -38,13 +38,13 @@ test('docs facts: no text says the usage stats are on by default (the app asks b
 // Rows with an install ID are deleted after 90 days, not 12 months (worker/stats, RETAIN_DAYS; the push of the
 // texts goes out with the deploy of that Worker). Every text that says how long, and the app's notice, says 90 days.
 test('docs facts: the stats are kept 90 days, everywhere it is said', () => {
-  const long = /12 months|12 meses|12 месяц|12 ay\b|one year|a year/i;
+  const long = /12 months|12 meses|12 месяц|12 ay\b|12 Monate|12 miesięcy|one year|a year/i;
   for (const f of ['README.md', 'docs/PRIVACY-AND-SECURITY.md', 'site/llms.txt', 'src/Core/Telemetry.cs', ...PAGES.filter((p) => p.includes('is-it-safe'))]) {
     const t = read(f);
-    assert.match(t, /90 days|90 dias|90 días|90 дней|90 gün/, `${f} says how long the stats are kept`);
-    assert.deepEqual(sentences(t).filter((x) => long.test(x) && /deleted|kept|apagad|borran|удаляются|silinir/i.test(x)).map((x) => x.trim().slice(0, 120)), [], `${f} still says 12 months`);
+    assert.match(t, /90 days|90 dias|90 días|90 дней|90 gün|90 Tage|90 dni/, `${f} says how long the stats are kept`);
+    assert.deepEqual(sentences(t).filter((x) => long.test(x) && /deleted|kept|apagad|borran|удаляются|silinir|gelöscht|usuwan/i.test(x)).map((x) => x.trim().slice(0, 120)), [], `${f} still says 12 months`);
   }
-  for (const lang of ['pt-BR', 'es', 'ru', 'tr']) {
+  for (const lang of ['pt-BR', 'es', 'ru', 'tr', 'de', 'pl'].filter((l) => existsSync(join(ROOT, 'src', 'Lang', `${l}.json`)))) {
     const notice = Object.entries(JSON.parse(read(`src/Lang/${lang}.json`))).find(([k]) => k.startsWith('Kept by the author'));
     assert.ok(notice && notice[0].includes('for 90 days') && /90/.test(notice[1]) && !/12/.test(notice[1]), `src/Lang/${lang}.json: the notice says 90 days`);
   }
@@ -82,7 +82,7 @@ test('docs facts: the server picker sentences are in the README, the region guid
   assert.ok(read('site/index.html').includes(only), 'the home page says it on the Regions card');
   assert.ok(read('site/llms.txt').includes(only), 'llms.txt says it');
   assert.match(read('site/index.html'), /<meta name="description" content="[^"]*server picker\? No phone, VPN or Steam sign-in\.">/);
-  for (const lang of ['pt-br/', 'es/', 'ru/', 'tr/']) assert.doesNotMatch(read(`site/${lang}index.html`), /Only want the CS2 server picker/, `site/${lang}: translated`);
+  for (const lang of ['pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/']) assert.doesNotMatch(read(`site/${lang}index.html`), /Only want the CS2 server picker/, `site/${lang}: translated`);
   // what the other pickers do only where it links to their code (site/cs2-server-picker-comparison/): the
   // README's sentence carries the link; the home, the region guide and llms.txt say it in their own words, next to that page
   assert.match(read('README.md'), /Other pickers block the relay IPs for every program on the PC \(\[[^\]]+\]\(https:\/\/sepd0x\.github\.io\/pickroute\/cs2-server-picker-comparison\/\)\)/);
@@ -123,15 +123,16 @@ test('docs facts: our comparison row has the latest release date, and no old ver
   assert.match(llms, /stable since 1\.0\.0 \(27 November 2026\)/);
   assert.doesNotMatch(llms, /The Windows file is still called CS2IPChanger\.exe/);
   const setup = read('docs/SETUP.md');
-  assert.doesNotMatch(setup.replace(/\(`CS2IPChanger\.exe --restore` in an installed copy\)|in an installed copy, `CS2IPChanger\.exe --restore`/g, ''), /CS2IPChanger\.exe --restore/, 'SETUP says Pickroute.exe --restore');
+  // The installed copy is Pickroute.exe in C:\Program Files\Pickroute too: no older name or folder in the setup guide
+  assert.doesNotMatch(setup, /CS2IPChanger|CS2 IP Changer/, 'SETUP says Pickroute.exe and its folders');
   assert.match(setup, /run `Pickroute\.exe --restore`/);
 });
 
 // The basis is consent, GDPR art. 6(1)(a). "Legitimate interest" never comes back, in any language.
 test('docs facts: no text gives legitimate interest as the basis of the stats, in any language', () => {
-  const OLD = /legitimate interest|6\(1\)\(f\)|interesse legítimo|interés legítimo|законный интерес|meşru menfaat/i;
+  const OLD = /legitimate interest|6\(1\)\(f\)|interesse legítimo|interés legítimo|законный интерес|meşru menfaat|berechtigtes Interesse|uzasadniony interes/i;
   for (const f of [...DOCS, ...PAGES, 'tools/site-legal.mjs']) if (existsSync(join(ROOT, f))) assert.doesNotMatch(withoutUpdateCheck(read(f)), OLD, f);
-  for (const lang of ['pt-br', 'es', 'ru', 'tr']) assert.doesNotMatch(withoutUpdateCheck(read(`tools/i18n/${lang}.json`)), OLD, `tools/i18n/${lang}.json`);
+  for (const lang of ['pt-br', 'es', 'ru', 'tr', 'de', 'pl']) assert.doesNotMatch(withoutUpdateCheck(read(`tools/i18n/${lang}.json`)), OLD, `tools/i18n/${lang}.json`);
   // the update check's own basis is there, where it is explained
   for (const f of ['README.md', 'docs/PRIVACY-AND-SECURITY.md', 'site/is-it-safe/index.html']) assert.match(read(f), /legitimate interest \(GDPR art\. 6\(1\)\(f\)\)/, f);
   for (const f of ['README.md', 'docs/PRIVACY-AND-SECURITY.md', 'site/is-it-safe/index.html']) assert.match(read(f), /your consent \(GDPR art\. 6\(1\)\(a\)\)/, f);
@@ -165,4 +166,24 @@ test('docs facts: README, the privacy page, llms.txt and the safety guide say wh
   // the code behind it: the notice is answered before the app opens, and closing it (false) is Don't send
   const app = read('src/App.xaml.cs');
   assert.match(app, /var on = ask\(\);\n\s*return new\(true, JustAccepted: true, AskedAgain: had > 0, Off: !on\);/);
+});
+
+// 1.2.0 sends a crash report when the person presses Send. Where the README says so, the site's privacy text (in every language)
+// and llms.txt say it too: what it carries, that the person sees all of it, and that nothing goes without Send.
+test('docs facts: the crash report is told on the site (every language) and in llms.txt, as the README tells it', () => {
+  assert.match(read('README.md'), /Crash reports only with Send/);
+  const llms = read('site/llms.txt');
+  assert.match(llms, /^- Crash report \(since 1\.2\.0\):.*shows the whole report, with Send and Don't send, and it is sent only if the person presses Send/m);
+  assert.match(llms, /taken out before it is shown/);
+  const says = {
+    '': [/the whole crash report/, /only if you press Send/, /taken out before you see it/],
+    'pt-br/': [/relatório de falha inteiro/, /só é enviado se você apertar Send/, /tirados antes de você ver/],
+    'es/': [/informe de fallo completo/, /Solo se envía si pulsas Send/, /se quitan antes de que lo veas/],
+    'ru/': [/весь записанный отчёт о сбое/, /только если нажать «Отправить»/, /убираются до того, как вы его увидите/],
+    'tr/': [/çökme raporunun tamamını/, /yalnızca Gönder'e basarsan gider/, /sen görmeden önce çıkarılır/],
+  };
+  for (const [l, res] of Object.entries(says)) {
+    const page = read(`site/${l}is-it-safe/index.html`).replace(/&#39;|&apos;/g, "'");
+    for (const re of res) assert.match(page, re, `site/${l}is-it-safe`);
+  }
 });

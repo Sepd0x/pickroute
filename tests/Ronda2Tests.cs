@@ -18,15 +18,14 @@ static class Ronda2Tests
         check("Sem proteção: o Status usa o título e a cor da opção", prot.Contains("SetHero(OffHeroKind(_s.UseWithProtectionOff), OffHeroTitle(_s.UseWithProtectionOff),"), "");
         check("Sem proteção: mudar a opção atualiza logo o topo", Src("Views", "MainWindow.Settings.cs").Contains("UpdateQuickInfo();\n        UpdateStatusUi();   // the red \"Home IP\""), "");
 
-        // O nome do botão diz cada passo, também o rejoin
-        check("Nome do botão: New IP + conta + rejoin", MainWindow.QuickName(true, "atlas", true) == ("New IP + ", " + rejoin"), "");
-        check("Nome do botão: Log in + rejoin (proteção desligada com a opção)", MainWindow.QuickName(false, "Acc2", true) == ("Log in to ", " + rejoin"), "");
-        check("Nome do botão: sem rejoin, o nome fica como era", MainWindow.QuickName(true, "atlas", false) == ("New IP + ", "") && MainWindow.QuickName(false, "Acc2", false) == ("Log in to ", ""), "");
-        check("Nome do botão: só o rejoin chama-se Rejoin", MainWindow.QuickName(false, null, true) == ("Rejoin", ""), "");
-        check("Nome do botão: só o IP com rejoin", MainWindow.QuickName(true, null, true) == ("New IP", " + rejoin"), "");
+        // Os passos vão na linha por baixo do nome, também o rejoin (o nome é sempre Next account)
+        var all = MainWindow.NextLine(true, null, true, "atlas", 4, true, true);
+        check("Linha dos passos: new IP › conta › rejoin", all.Plain == "new IP › log in to atlas › rejoin last server" && !all.Blocked, all.Plain);
+        var home = MainWindow.NextLine(true, "protection is off", true, "Acc2", 4, true, true);
+        check("Linha dos passos: o IP riscado com a proteção desligada e a opção", home.Steps[0].Struck && home.Warn == "new IP off: protection is off", home.Plain);
+        check("Linha dos passos: sem rejoin na lista, só os outros", MainWindow.NextLine(true, null, true, "atlas", 4, false, false).Plain == "new IP › log in to atlas", "");
         var acc = Src("Views", "MainWindow.Accounts.cs");
-        check("Nome do botão: o rejoin só entra no nome com um último servidor na lista", acc.Contains("var rejoin = c.Rejoin && _s.LastServer != null && _servers.Any(x => x.Key == _s.LastServer);"), "");
-        check("Nome do botão: o topo e Accounts mostram o fim do nome", acc.Contains("SideQuickTail.Text = tail;") && acc.Contains("+ tail;"), "");
+        check("Linha dos passos: o rejoin só entra com um último servidor na lista", acc.Contains("var rejoin = recent && _s.LastServer != null && _servers.Any(x => x.Key == _s.LastServer);"), "");
         var servers = Src("Views", "MainWindow.Servers.cs");
         check("Nome do botão: o nome atualiza quando o último servidor muda ou sai da lista",
             servers.Contains("UpdateRejoinBtn();\n        UpdateQuickInfo();") && servers.Contains("UpdateQuickInfo();   // the last server may be gone"), "");

@@ -14,15 +14,19 @@ public partial class MainWindow
     bool _commandDeclined;
     readonly DispatcherTimer _activityTimer = new() { Interval = TimeSpan.FromSeconds(6) };
 
-    /// <summary>Runs a command with feedback. The work returns true when it did what was asked.</summary>
-    async Task RunCommand(string name, string firstStep, Func<Task<bool>> work)
+    /// <summary>
+    /// Runs a command with feedback. The work returns true when it did what was asked; so does this (false when it didn't start,
+    /// failed or threw), so an automation counts its failures.
+    /// </summary>
+    async Task<bool> RunCommand(string name, string firstStep, Func<Task<bool>> work)
     {
         await TakeOver(name);
-        if (!BeginCommand(name, firstStep)) return;
+        if (!BeginCommand(name, firstStep)) return false;
         var ok = false;
         try { ok = await work(); }
         catch (Exception ex) { Log.Error($"{name}: {ex.Message}"); Toast(ex.Message, Tone.Error); }
         finally { EndCommand(ok); }
+        return ok;
     }
 
     CancellationTokenSource _commandCts;
@@ -51,23 +55,37 @@ public partial class MainWindow
 
     /// <summary>
     /// What Cancel in the top bar does. While a command only waits (your answer, CS2, Steam): it stops now. During an IP change or an
-    /// account switch inside New IP + next account or a rejoin: it stops after that step, which always finishes (never cut in half).
+    /// account switch inside Next account or a rejoin: it stops after that step, which always finishes (never cut in half).
     /// </summary>
     public static CancelKind CancelFor(bool command, bool waiting, bool midStep, bool inSwitch, bool cancelled) =>
         !command || cancelled ? CancelKind.None : waiting && !midStep ? CancelKind.Now : midStep && inSwitch ? CancelKind.AfterStep : CancelKind.None;
 
     /// <summary>Once a stop after the step is asked for, Cancel stays for the waits after it (they stop at once).</summary>
-    CancelKind CancelNow => CancelFor(_command != null, _commandWaiting > 0, _changingIp || _switching, _rejoining, CommandCancelled) is var k
-        && k == CancelKind.AfterStep && _stopAfterStep ? CancelKind.None : k;
+    CancelKind CancelNow => CancelWhile(_command != null, _commandWaiting > 0, _changingIp, _switching, _rejoining, CommandCancelled, _stopAfterStep);
+
+    /// <summary>
+    /// Cancel during a command. An Android IP change stops now at any step, alone or inside a rejoin: the phone's data is always turned
+    /// back on (Adb.Cycle) and protection stays as it is. With the cable dropping mid-change it could wait minutes with no way out.
+    /// A login still finishes its step first (Steam isn't left half switched).
+    /// </summary>
+    public static CancelKind CancelWhile(bool command, bool waiting, bool changingIp, bool switching, bool rejoining, bool cancelled, bool stopAsked) =>
+        CancelFor(command, waiting || changingIp, switching, rejoining, cancelled) is var k && k == CancelKind.AfterStep && stopAsked ? CancelKind.None : k;
 
     /// <summary>Cancel was pressed during a step of a switch: it ends after that step (see <see cref="StopAfterStep"/>).</summary>
     bool _stopAfterStep;
 
+    /// <summary>
+    /// The pill's Cancel steps aside while a question is open: the question's own X and Cancel stop the command, and at the
+    /// default 1240 px the pill then has room to say what it waits for ("Join · asking you" was "Join · w…").
+    /// </summary>
+    public static bool PillCancelShown(CancelKind kind, bool dialogOpen) => kind != CancelKind.None && !dialogOpen;
+
     void ShowCancel()
     {
         var kind = CancelNow;
-        ActivityCancel.Visibility = kind == CancelKind.None ? Visibility.Collapsed : Visibility.Visible;
+        ActivityCancel.Visibility = PillCancelShown(kind, Dialog.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
         ActivityCancel.ToolTip = kind == CancelKind.AfterStep ? Loc.T("Stops after the step that is running: the IP change or the login finishes first, then nothing else starts.")
+            : _changingIp ? Loc.T("Stops the IP change now: the phone's data is turned back on, and protection stays as it was.")
             : Loc.T("Stops what the app is waiting for. Nothing that already happened is undone.");
     }
 
@@ -90,7 +108,7 @@ public partial class MainWindow
         _commandCts?.Cancel();
         if (Dialog.Visibility == Visibility.Visible) { Dialog.Visibility = Visibility.Collapsed; _dialogTcs?.TrySetResult(false); }
         ShowCancel();
-        Toast(Loc.T("Cancelled. Nothing else was started."), Tone.Info);
+        Toast(_changingIp ? Loc.T("Stopping Change IP: turning the phone's data back on first…") : Loc.T("Cancelled. Nothing else was started."), Tone.Info);
     }
 
     sealed class Scope(Action end) : IDisposable { public void Dispose() => end(); }
@@ -145,8 +163,9 @@ public partial class MainWindow
         ActivityText.Foreground = Ui.Text;
         ActivityIcon.Text = "";
         ActivityIcon.Foreground = (System.Windows.Media.Brush)FindResource("Accent");
-        if (ActivitySpin.HasAnimatedProperties == false)
-            ActivitySpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(1.1)) { RepeatBehavior = RepeatBehavior.Forever });
+        // With fewer animations in Windows the arrows stand still: the text already says it's busy
+        if (ActivitySpin.HasAnimatedProperties == false && Motion.On)
+            ActivitySpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(Motion.Spin)) { RepeatBehavior = RepeatBehavior.Forever });
         ActivityPill.Visibility = ActivityLine.Visibility = Visibility.Visible;
         Taskbar().ProgressState = TaskbarItemProgressState.Indeterminate;
     }
@@ -193,4 +212,15 @@ public partial class MainWindow
     TaskbarItemInfo Taskbar() => TaskbarItemInfo ??= new TaskbarItemInfo();
 
     void Sound(Tones.Kind kind) { if (_s.CommandSounds) Tones.Play(kind); }
+
+    /// <summary>
+    /// Something that needs you now, heard in game: protection dropped or a kick (Alert), the player you follow is on a server or a
+    /// slot opened (Notice). The app's own sound with the sounds on (the Windows scheme can be silent, and its sounds don't go with
+    /// the others); Windows' own sound with them off, as before.
+    /// </summary>
+    void NeedsYou(Tones.Kind kind)
+    {
+        if (_s.CommandSounds) Tones.Play(kind);
+        else (kind == Tones.Kind.Alert ? System.Media.SystemSounds.Hand : System.Media.SystemSounds.Asterisk).Play();
+    }
 }

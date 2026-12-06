@@ -9,16 +9,17 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { TOOL_PAGES } from './site-i18n.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = join(ROOT, 'site');
 const BASE = 'https://sepd0x.github.io/pickroute/';
-const LANGS = ['pt-br/', 'es/', 'ru/', 'tr/'];
+const LANGS = ['pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/'];
 const read = (f) => readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
 const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const guides = readdirSync(SITE, { withFileTypes: true })
-  .filter((d) => d.isDirectory() && !LANGS.includes(d.name + '/') && existsSync(join(SITE, d.name, 'index.html'))).map((d) => d.name);
-const GROUPS = ['Server picker', 'Community servers over mobile data', 'Accounts and configs', 'The app'];
+  .filter((d) => d.isDirectory() && !LANGS.includes(d.name + '/') && existsSync(join(SITE, d.name, 'index.html')) && !TOOL_PAGES.includes(d.name)).map((d) => d.name);
+const GROUPS = ['Server picker and network test', 'Community servers over mobile data', 'Steam accounts', 'CS2 configs and crosshairs', 'The app'];
 const slugs = (s, re) => [...s.matchAll(re)].map((m) => m[1]);
 const SLUG = '([a-z0-9]+(?:-[a-z0-9]+)+|[a-z]+)';
 
@@ -26,18 +27,18 @@ const SLUG = '([a-z0-9]+(?:-[a-z0-9]+)+|[a-z]+)';
 const home = read('site/index.html');
 const ORDER = slugs(home.match(/<!--guides-->[\s\S]*?<!--\/guides-->/)[0], new RegExp(`<a href="${SLUG}/">`, 'g'));
 
-test('Groups: the home lists every guide once, in four groups with their headings, numbered 01 on', () => {
+test('Groups: the home lists every guide once, in five groups with their headings, numbered 01 on', () => {
   assert.deepEqual([...ORDER].sort(), [...guides].sort(), 'every guide, once');
   const block = home.match(/<!--guides-->[\s\S]*?<!--\/guides-->/)[0];
-  assert.deepEqual(slugs(block, /<h3 id="gset-\d">([^<]+)<\/h3>/g), GROUPS, 'the four group headings, in order');
-  assert.equal((block.match(/<ul class="guides"/g) || []).length, 4, 'one list per group');
+  assert.deepEqual(slugs(block, /<h3 id="gset-\d">([^<]+)<\/h3>/g), GROUPS, 'the five group headings, in order');
+  assert.equal((block.match(/<ul class="guides"/g) || []).length, GROUPS.length, 'one list per group');
   // the first group is the server picker, and the comparison is right after the region guide
   assert.deepEqual(ORDER.slice(0, 2), ['cs2-region-picker', 'cs2-server-picker-comparison']);
   assert.deepEqual(ORDER.slice(-2), ['is-it-safe', 'screenshots']);
   for (const l of LANGS) {
     const h = read(`site/${l}index.html`), b = h.match(/<!--guides-->[\s\S]*?<!--\/guides-->/)[0];
     const heads = slugs(b, /<h3 id="gset-\d">([^<]+)<\/h3>/g);
-    assert.equal(heads.length, 4, `${l}: four headings`);
+    assert.equal(heads.length, GROUPS.length, `${l}: five headings`);
     for (const g of heads) assert.ok(!GROUPS.includes(g), `${l}: "${g}" is still in English`);
   }
 });
@@ -93,8 +94,14 @@ test('Comparison: every claim about another picker links to its code at a fixed 
   assert.match(table, /cs2-Region-Picker\/blob\/b4d5230bca376a514b43a8abea5beefe613dff61\/Firewall\.cs#L60-L74">Every program/);
   // the cells left open: the signature of CS2 Region Picker's exe, and when its check runs
   assert.ok((plain(table).match(/Not checked|not checked/g) || []).length >= 3, 'what was not checked says so');
-  // our own weak spot of 1.0.1 stays said
-  assert.match(plain(article), /in 1\.0\.1 the 30-second check lets extra IPs in the rule pass/);
+  // our own weak spots stay said
+  assert.match(plain(article), /Pickroute's own weak spots are in the table too: no Linux build, no Authenticode signature yet/);
+  // Pickroute's column, the "Version read" row and the commit say the same release (AI answers quoted an old version from here)
+  const head = table.match(/<th scope="col" class="us">Pickroute (\d+\.\d+\.\d+)<\/th>/)[1];
+  const row = article.match(/Sepd0x<\/th><td[^>]*>(\d+\.\d+\.\d+)<\/td><td[^>]*>[^<]+<\/td><td[^>]*><a href="https:\/\/github\.com\/Sepd0x\/pickroute\/tree\/([0-9a-f]{40})"/);
+  assert.equal(row[1], head);
+  for (const u of table.matchAll(/Sepd0x\/pickroute\/blob\/([0-9a-f]{40})\//g)) assert.equal(u[1], row[2], 'every link of our column at the release read');
+  assert.doesNotMatch(article, /1\.0\.1/, 'no old version left on the page');
 });
 
 test('Comparison: the drawing is HTML (no picture), with both ways and the three games, and its words are translated', () => {

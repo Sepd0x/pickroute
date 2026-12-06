@@ -36,6 +36,23 @@ public partial class MainWindow
         if (PageConfigs?.IsVisible == true) ShowConfigs();
         ShowApiKey(false);
         RemaskLog();
+        // 1.1.2: Connection's home IP, its carrier and town follow it at once; turning it on covers an IP the eye had shown
+        if (HideLogins && _reveal) { _reveal = false; RevealBtn.Content = ""; }   // the eye, as in the XAML
+        if (_s != null && HomeIp != null) ShowIps();
+        // The phone's IPs go like the home one: Previous IPs and the Status box's text (a toast hides them as it comes)
+        if (History != null) ShowHistory();
+        if (HeroSub != null) RemaskHero();
+        // Checks' Show all and the Network test's Show all: the local IP and the hotspot's name
+        MaskChecks();
+        // and the hotspot's name in How the PC connects to the phone, the page's subtitle and the line under it
+        RemaskEgress();
+        if (PageNetworkTest?.IsVisible == true) DrawNetworkTest();
+        // The module pages show an account's name too ("Steam: name", Apply to accounts): drawn again when open
+        if (PageAchievements?.IsVisible == true) ShowAchievements(list: false);
+        // The Jump List shows on screen too: its recent accounts go while logins are hidden
+        UpdateJumpList();
+        if (PageIdle?.IsVisible == true) ShowIdle(library: false);
+        XhRefreshNames();
     }
 
     void AutoStreamer_Click(object sender, RoutedEventArgs e)
@@ -71,8 +88,12 @@ public partial class MainWindow
         if (_s != null) { yield return _s.EgressSsid; yield return _s.SteamApiKey; }
         foreach (var w in ProfileWords()) yield return w;
         yield return Environment.UserName;
+        // The user's folder keeps its first name when the account is renamed, and the Log has paths in it (Bug report saved: ...)
+        yield return ProfileFolder;
         yield return Environment.MachineName;
     }
+
+    static readonly string ProfileFolder = Report.ProfileFolderName();
 
     // A note that is one plain label, like a tag: the app's own text uses these words too.
     static readonly HashSet<string> NoteLabels = new(StringComparer.OrdinalIgnoreCase)

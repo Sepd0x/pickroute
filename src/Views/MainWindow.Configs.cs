@@ -30,7 +30,7 @@ public partial class MainWindow
             // config until the app restarted; it is made again once Steam is there
             if (_cfg != null && !CfgStale(_cfg.UserData, _demo, () => Steam.InstallDir())) return _cfg;
             var userData = _demo ? _cfgDemoUserData : Steam.InstallDir() is string d ? Path.Combine(d, "userdata") : null;
-            var root = _demo ? _cfgDemoStore ?? Path.Combine(Path.GetTempPath(), "CS2IPChanger-demo", "configs") : Paths.File("configs");
+            var root = _demo ? _cfgDemoStore ?? Path.Combine(Path.GetTempPath(), AppIds.Name + "-demo", "configs") : Paths.File("configs");
             _cfg = new Cs2ConfigStore(userData, root);
             if (_demo) _cfg.Cs2Running = () => false;
             return _cfg;
@@ -133,12 +133,14 @@ public partial class MainWindow
 
     string CfgName(string steamId) => _accounts.FirstOrDefault(a => a.SteamId == steamId)?.Name ?? Loc.T("an account");
 
-    string CfgSourceLabel(CfgJob j) => j.Snapshot != null ? Loc.F("snapshot {0}", j.Snapshot) : CfgName(j.SourceId);
+    string CfgSourceLabel(CfgJob j) => j.Crosshair != null ? Loc.F("crosshair {0}", j.CrosshairName ?? j.Crosshair)
+        : j.Snapshot != null ? Loc.F("snapshot {0}", j.Snapshot) : CfgName(j.SourceId);
 
     internal static string CfgReasonText(string r) => r switch
     {
         CfgTrigger.New => Loc.T("new account"), CfgTrigger.Login => Loc.T("before login"), CfgTrigger.Cs2 => Loc.T("before CS2 opened"), CfgTrigger.Closed => Loc.T("CS2 closed"),
-        CfgTrigger.Manual => Loc.T("Sync now"), CfgTrigger.Copy => Loc.T("copy"), CfgTrigger.Restore => Loc.T("before a restore"), CfgTrigger.Queued => Loc.T("after CS2 closed"), _ => r,
+        CfgTrigger.Manual => Loc.T("Sync now"), CfgTrigger.Copy => Loc.T("copy"), CfgTrigger.Restore => Loc.T("before a restore"), CfgTrigger.Queued => Loc.T("after CS2 closed"),
+        CfgTrigger.Crosshair => Loc.T("crosshair"), _ => r,
     };
 
     void RunCfgJobs(List<CfgJob> jobs, string why, bool manual)
@@ -153,6 +155,13 @@ public partial class MainWindow
             catch (Exception ex) { results.Add(new CfgResult(CfgOutcome.Failed, j.Target, j.Categories, Cs2ConfigStore.Why(ex))); }
         }
         ReportCfg(results, why, manual, jobs);
+        // the copies the app makes by itself (not Sync now, Copy or a crosshair you asked for) show on the Automations page
+        if (!manual && !CfgTrigger.Asked(why))
+        {
+            var failed = results.Count(r => r.Outcome == CfgOutcome.Failed);
+            AutoBuiltin("configs", Loc.F("Config copy: {0}", CfgReasonText(why)), failed > 0 ? Loc.F("{0} of {1} copies failed (the Log says why)", failed, results.Count)
+                : Loc.F("Copies: {0} done, {1} waiting for CS2 to close", results.Count(r => r.Outcome is CfgOutcome.Copied or CfgOutcome.Same), results.Count(r => r.Outcome == CfgOutcome.Queued)), failed == 0);
+        }
     }
 
     /// <summary>
@@ -276,9 +285,9 @@ public partial class MainWindow
     {
         string Differ(int n) => (n == 1 ? Loc.T("1 setting differs.") : Loc.F("{0} settings differ.", n)).TrimEnd('.');
         if (isMain) return (Loc.T("Main: the others copy it"), "none");
-        if (linked) return (Loc.T("Left out: CS2 folder is a link"), "off");
+        if (linked) return (Loc.T("Sync off: CS2 folder is a link"), "off");
         if (pending) return (Loc.T("Waiting for CS2 to close"), "warn");
-        if (!sync) return (mode == CfgMode.Main && diffs > 0 ? Loc.T("Left out") + " · " + Differ(diffs.Value) : Loc.T("Left out"), "off");
+        if (!sync) return (mode == CfgMode.Main && diffs > 0 ? Loc.T("Sync off") + " · " + Differ(diffs.Value) : Loc.T("Sync off"), "off");
         if (mode == CfgMode.Off) return (Loc.T("Sync is off"), "off");
         if (empty) return (Loc.T("No CS2 config yet"), "off");
         if (mode == CfgMode.Previous) return (Loc.T("Gets the previous account's config"), "off");
@@ -455,8 +464,7 @@ public partial class MainWindow
                     Linked = linked,
                     CrosshairText = xhText,
                     ChangedText = changedText,
-                    CrosshairImage = CrosshairImage(xh, 36),   // the list's box is 36 px
-                    CrosshairSmall = CrosshairImage(xh, 20),   // and 20 px in Copy config… > To
+                    MakeCrosshair = size => CrosshairImage(xh, size),   // 36 px in the list's box, 20 px in Copy config… > To; drawn when shown
                     GroupKey = set.Empty ? CfgAccountRow.NoConfig : Cs2Config.CrosshairSummary(set) ?? "default",
                     StatusText = status,
                     StatusBrush = level switch { "good" => Ui.Good, "warn" => Ui.Warn, "off" => Ui.Faint, _ => null },
@@ -464,9 +472,10 @@ public partial class MainWindow
             }
             foreach (var r in _cfgRows) r.PropertyChanged += (_, ev) => { if (ev.PropertyName == nameof(CfgAccountRow.Selected) && !_cfgBulk) ShowCfgToCount(); };
             ShowCfgAccounts();
-            _cfgToView = new System.Windows.Data.CollectionViewSource { Source = _cfgRows }.View;
+            // a view of its own (a CollectionViewSource's view, once no list showed it, failed on Refresh)
+            _cfgToView = new System.Windows.Data.ListCollectionView(_cfgRows);
             _cfgToView.Filter = o => o is CfgAccountRow r && r.SteamId != (CfgFromBox.SelectedItem as CfgSourceItem)?.SteamId && CfgAccountRow.Matches(r, CfgToSearch.Text);
-            CfgToList.ItemsSource = _cfgToView;
+            ShowCfgTo(refresh: false);
             ShowCfgToCount();
             ShowCfgFrom();
             CfgAccountsEmpty.Visibility = _cfgRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -588,6 +597,19 @@ public partial class MainWindow
         Toast(r.Sync ? Loc.F("The sync copies to {0} again.", r.Name) : Loc.F("The sync won't touch {0}'s config.", r.Name), true);
     }
 
+    /// <summary>
+    /// The Sync status beside the Auto-sync switch is the switch's label: a click on it flips the switch, as a CheckBox's own text
+    /// would (people clicked there and nothing happened). The main account has no switch, so its line does nothing.
+    /// </summary>
+    public static bool CfgStatusFlips(CfgAccountRow r) => r is { IsMain: false };
+
+    void CfgStatus_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not CfgAccountRow r || !CfgStatusFlips(r)) return;
+        r.Sync = !r.Sync;
+        CfgOptOut_Click(sender, e);
+    }
+
     void CfgSyncNow_Click(object sender, RoutedEventArgs e)
     {
         if (_s.ConfigMode == CfgMode.Off) { Toast(Loc.T("Pick a mode under Sync first, or use Copy."), false); return; }
@@ -693,7 +715,23 @@ public partial class MainWindow
 
     void CfgAccSearch_Changed(object sender, TextChangedEventArgs e) { if (!_cfgLoading) ShowCfgAccounts(); }
 
-    void CfgToSearch_Changed(object sender, TextChangedEventArgs e) => _cfgToView?.Refresh();
+    void CfgToSearch_Changed(object sender, TextChangedEventArgs e) => ShowCfgTo();
+
+    /// <summary>A row of Copy config… > To (its template's Height).</summary>
+    public const double CfgToRowHeight = 32;
+    RowWindow<CfgAccountRow> _cfgToRows;
+
+    /// <summary>
+    /// To: the accounts the filter and From leave (_cfgToView), with only the rows in sight made. With 1,000 accounts the panel took
+    /// over 5 s to open and clearing the filter 2 s, every row made each time.
+    /// </summary>
+    void ShowCfgTo(bool refresh = true)
+    {
+        if (_cfgToView == null) return;
+        if (refresh) _cfgToView.Refresh();
+        _cfgToRows ??= new RowWindow<CfgAccountRow>(CfgCopyScroll, CfgToList, CfgToRowHeight);
+        _cfgToRows.Show(_cfgToView.OfType<CfgAccountRow>());
+    }
 
     void ShowCfgToCount()
     {
@@ -726,7 +764,7 @@ public partial class MainWindow
     {
         var from = (CfgFromBox.SelectedItem as CfgSourceItem)?.SteamId;
         if (from != null) foreach (var r in _cfgRows) if (r.SteamId == from) r.Selected = false;   // a hidden tick must not stay on
-        _cfgToView?.Refresh();
+        ShowCfgTo();
         if (CfgToCount != null) ShowCfgToCount();
         ShowCfgFrom();
     }
@@ -974,10 +1012,10 @@ public sealed class CfgAccountRow : Observable
     public bool Sync { get => _sync; set => Set(ref _sync, value); }
     public bool Selected { get => _selected; set => Set(ref _selected, value); }
     public bool IsMain { get; init; }
-    /// <summary>The page's Sync is off: the Gets sync switch draws off (dimmed, RouteOff ring) whatever it holds, and keeps its value
+    /// <summary>The page's Sync is off: the Auto-sync switch draws off (dimmed, RouteOff ring) whatever it holds, and keeps its value
     /// for when Sync is back (four switches lit in the accent next to "Sync is off").</summary>
     public bool SyncPaused { get; init; }
-    /// <summary>Gets sync's tip: what the switch does, or, with Sync off for the page, that it keeps the choice.</summary>
+    /// <summary>Auto-sync's tip: what the switch does, or, with Sync off for the page, that it keeps the choice.</summary>
     public string SyncTip => SyncPaused ? Loc.T("Sync is off, so no account gets it now. This keeps your choice for when Sync is on again.")
         : Loc.T("Off: the sync never touches this account's config (Copy config… still can)");
     public bool Pending { get; init; }
@@ -985,9 +1023,12 @@ public sealed class CfgAccountRow : Observable
     public bool Linked { get; init; }
     public string CrosshairText { get; init; }
     public string ChangedText { get; init; }
-    public ImageSource CrosshairImage { get; init; }
+    ImageSource _xhImage, _xhSmall;
+    public ImageSource CrosshairImage { get => _xhImage ??= MakeCrosshair?.Invoke(36); init => _xhImage = value; }
     /// <summary>The same crosshair drawn for the 20 px boxes of Copy config… > To.</summary>
-    public ImageSource CrosshairSmall { get; init; }
+    public ImageSource CrosshairSmall { get => _xhSmall ??= MakeCrosshair?.Invoke(20); init => _xhSmall = value; }
+    /// <summary>Draws the crosshair at a size when it is first shown (hundreds of accounts: 2 pictures each were made on opening the page).</summary>
+    public Func<int, ImageSource> MakeCrosshair { get; init; }
     public bool HasCrosshair => CrosshairImage != null;
     /// <summary>The Sync status column (<see cref="MainWindow.CfgStatus"/>): the line and its mark's colour (null: no mark).</summary>
     public string StatusText { get; init; }

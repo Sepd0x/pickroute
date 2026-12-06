@@ -63,6 +63,7 @@ public partial class MainWindow
         // One stray Wi-Fi answer (an adb error, a timeout) neither flips the block nor lifts it: see Adb.SteadyWifi.
         var (read, full) = await Adb.Read(_adb, _phone, WifiOnlyRead(wifiOnly, _phone?.Ready == true, (DateTime.UtcNow - _phoneFullAt).TotalSeconds));
         if (full) _phoneFullAt = DateTime.UtcNow;
+        read = await RecoverAdb(read);
         var info = Adb.SteadyWifi(read, _phone, ref _wifiOnReads);
         _phone = info;   // SetPhone below redraws the buttons for it (PhoneFirstRun)
         if (info?.Ready == true) NotePhoneKind(false);
@@ -83,7 +84,7 @@ public partial class MainWindow
             SetPhone(Ui.Good, Loc.T("Ready to change IP"), info.Summary + " · " + Loc.T("Wi-Fi on, not connected (still mobile data)"));
         else if (info.WifiOn)
             SetPhone(Ui.Warn, Loc.T("Phone Wi-Fi is on"),
-                (info.WifiSsid != null ? Loc.F("Connected to {0}.", info.WifiSsid) + " " : "") + Loc.T("With Wi-Fi on, the PC may get your home network instead of mobile data."));
+                (info.WifiSsid != null ? Loc.F("Connected to {0}.", NetShown(info.WifiSsid)) + " " : "") + Loc.T("With Wi-Fi on, the PC may get your home network instead of mobile data."));
         else if (_last != null && _last.Egress == null && _last.Candidate == null)
             SetPhone(Ui.Warn, Loc.T("Phone found, no connection yet"), info.Summary + ". " + Loc.T("Turn on USB tethering."));
         else SetPhone(Ui.Good, Loc.T("Ready to change IP"), info.Summary);
@@ -164,9 +165,10 @@ public partial class MainWindow
         var drop = IpChangeDrops ? " " + Loc.T("If you are on a server, you will drop.") : "";
         ChangeIpBtn.ToolTip = _s.NoPhone ? Loc.T("Off in the no phone mode: pick another option under What goes through the phone.")
             : iphone ? Loc.T("Tells you when to turn Airplane Mode on and off on the iPhone, then shows the new IP.") + drop
-            : Loc.T("Turns the phone's mobile data off and on until the carrier gives a new IP. Needs the phone set up over ADB.") + drop;
+            : Loc.T("Turns the phone's mobile data off and on until the carrier gives a new IP. Needs Phone setup done first.") + drop;
         UpdateRejoinBtn();
         UpdateDataCheck();
+        UpdateNetAsk();
     }
 
     /// <summary>
@@ -176,8 +178,8 @@ public partial class MainWindow
     public static bool CanChangeIp(bool noPhone, bool adbReady, bool iphone, bool iphoneUp) => !noPhone && (adbReady || iphone && iphoneUp);
 
     /// <summary>
-    /// The one rule for "the phone can change its IP now": the Change IP button, Change IP and rejoin (RejoinEnabled) and the IP step
-    /// of New IP + next account on an iPhone (QuickChoice) follow it. With the account step the switch also needs ADB (SwitchChangesIp).
+    /// The one rule for "the phone can change its IP now": the Change IP button, Change IP & rejoin (RejoinEnabled) and the IP step
+    /// of Next account on an iPhone (QuickChoice) follow it. With the account step the switch also needs ADB (SwitchChangesIp).
     /// </summary>
     bool ChangeIpReady => CanChangeIp(_s.NoPhone, _phone?.Ready == true, IphoneByHand, PhoneLink.Exit(_last) != null);
 
@@ -233,19 +235,24 @@ public partial class MainWindow
     async void WifiOff_Click(object sender, RoutedEventArgs e)
     {
         if (_phone?.Ready != true) return;
-        await TurnPhoneWifiOff();
-        await Task.Delay(5000);
-        await RefreshPhone();
-        await RefreshPublicIps();
+        // The phone takes a few seconds to answer and to move to mobile data: the button says so until the IPs are read again
+        await Working(sender, "Turning off…", async () =>
+        {
+            await TurnPhoneWifiOff();
+            await Task.Delay(5000);
+            await RefreshPhone();
+            await RefreshPublicIps();
+        });
     }
 
     async Task TurnPhoneWifiOff()
     {
-        var serial = _phone.Serial;
+        var serial = _phone?.Serial;
         // Read before Wi-Fi goes off: a phone with mobile data off would be left with no internet (Adb.PhoneNetSteps)
         var dataOn = await Adb.MobileDataOn(_adb, serial);
         var r = await Adb.DisableWifi(_adb, serial);
         if (r.Ok) { Log.Ok("Phone Wi-Fi turned off: tethering now uses mobile data."); Toast(Loc.T("Phone Wi-Fi turned off."), true); }
+        else if (Adb.IsGone(r.Output)) { Log.Warn("Turning off the phone Wi-Fi: " + Adb.Gone); Toast(Loc.T(Adb.Gone), false); return; }
         else { Log.Warn("Turning off the phone Wi-Fi: " + r.Output); Toast(Loc.T("The phone refused. Turn off Wi-Fi manually."), false); }
         await TurnPhoneDataOn(serial, dataOn);
     }
@@ -356,7 +363,7 @@ public partial class MainWindow
 
     async void AdbInstall_Click(object sender, RoutedEventArgs e)
     {
-        var ok = await Ask(Loc.T("Install phone tool (ADB)"), Loc.T("Download Google's official platform-tools (about 7 MB) from dl.google.com into the app's data folder? You only need to do this once.") + MobileDataNote(), Loc.T("Download"));
+        var ok = await Ask(Loc.T("Install phone tool (ADB)"), Loc.T("Download Google's official platform-tools (about 7 MB) from dl.google.com into the app's settings folder? You only need to do this once.") + MobileDataNote(), Loc.T("Download"));
         if (!ok) return;
         await InstallAdb(t => ProgressText.Text = t, showProgress: true);
     }
@@ -441,25 +448,44 @@ public partial class MainWindow
     /// Asks the phone for USB tethering (rndis) and waits up to 30 s for Windows to add the phone's adapter. Returns that adapter,
     /// or null with what to do by hand. ADB stays connected on the phones tried (Android 15); if it drops, it comes back on its own.
     /// </summary>
-    async Task<(Adapter Adapter, string Why)> TurnOnTethering(Action<string> report)
+    /// <param name="nothingThrough">Nothing came through the phone (Change IP's wait, or no answer after the cable dropped and came
+    /// back): with Windows seeing it and the phone saying it's on, tethering is turned off and on (Adb.TetherAsk).</param>
+    async Task<(Adapter Adapter, string Why)> TurnOnTethering(Action<string> report, bool nothingThrough = false, CancellationToken ct = default)
     {
         // Asking again while it's on resets the phone's USB link and drops the connection for up to a minute: only ask when Windows
         // doesn't see it. The phone has to say tethering is on too, so a USB modem or another phone isn't taken for this one.
-        if (Net.PickEgress(await Task.Run(Net.Scan), null, null) is Adapter on && await Adb.TetheringOn(_adb, _phone.Serial))
+        var on = Net.PickEgress(await Task.Run(Net.Scan), null, null);
+        var step = Adb.TetherAsk(on != null, on != null && await Adb.TetheringOn(_adb, _phone?.Serial), nothingThrough);
+        if (step == Adb.TetherStep.AlreadyOn)
         {
             Log.Info($"USB tethering is already on (Windows sees the phone as {on.Name}).");
             return (on, null);
         }
         // Changing the USB mode resets the phone's USB link, so adb often reports an error even when it worked (Android 15):
         // what counts is Windows seeing the phone below, not adb's answer.
+        // The phone dropped on the way here (Change IP's airplane mode, a call): nothing to ask, and nothing to wait 30 s for
+        if (!Adb.ValidSerial(_phone?.Serial)) return (null, Loc.T(Adb.Gone));
+        if (ct.IsCancellationRequested || CommandCancelled) return (null, Loc.T("Cancelled."));
         _tetherAskedAt = DateTime.UtcNow;
-        var r = await Adb.EnableUsbTether(_adb, _phone.Serial);
-        Log.Info("USB tethering request: " + (r.Ok ? "sent" : "sent (adb dropped while the phone switched its USB mode)"));
+        if (step == Adb.TetherStep.Reset)
+        {
+            // The adapter is there and the phone says it shares, but nothing came through: after a cable drop the phone can stay in
+            // the mode without sharing, and asking for the same mode changes nothing
+            Log.Info($"USB tethering is on (Windows sees the phone as {on.Name}), but nothing comes through it: turning it off and on on the phone.");
+            var reset = await Adb.ResetUsbTether(_adb, _phone.Serial);
+            Log.Info("USB tethering off and on: " + (reset.Ok ? "sent" : "sent (adb dropped while the phone switched its USB mode)"));
+            await Pause(2000, ct);   // Windows takes the old adapter away first: the one seen below is the phone's new one
+        }
+        else
+        {
+            var r = await Adb.EnableUsbTether(_adb, _phone.Serial);
+            Log.Info("USB tethering request: " + (r.Ok ? "sent" : "sent (adb dropped while the phone switched its USB mode)"));
+        }
         var sw = Stopwatch.StartNew();
         while (sw.Elapsed < TetherWait)
         {
-            await Task.Delay(1000);
-            if (CommandCancelled) return (null, Loc.T("Cancelled."));
+            await Pause(1000, ct);
+            if (CommandCancelled || ct.IsCancellationRequested) return (null, Loc.T("Cancelled."));
             report?.Invoke(Loc.F("Turning on USB tethering: waiting for Windows to see the phone ({0} s)…", (int)sw.Elapsed.TotalSeconds));
             var phone = Net.PickEgress(await Task.Run(Net.Scan), null, null);
             if (phone != null)
@@ -492,6 +518,9 @@ public partial class MainWindow
 
     async void PhoneHelp_Click(object sender, RoutedEventArgs e) => await RunPhoneSetup();
 
+    /// <summary>A click on the phone in Connection's route (its name and its state) opens Phone setup, as the button on the right.</summary>
+    async void RoutePhone_Click(object sender, MouseButtonEventArgs e) => await RunPhoneSetup();
+
     /// <summary>Demo only (development build): the panel with made-up steps.</summary>
     partial void DemoPhoneSetup();
 
@@ -511,6 +540,7 @@ public partial class MainWindow
         var wasOpen = SetupPane.Visibility == Visibility.Visible;
         PartWanted(AppPart.Phone, "Phone setup opened");   // before the setup reads the phone
         SetupSteps.ItemsSource = _setupRows;
+        if (!wasOpen) ResetSetupAsk();
         SetupPane.Visibility = Visibility.Visible;
         if (_demo) { DemoPhoneSetup(); return; }
         if (wasOpen) return;
@@ -574,8 +604,9 @@ public partial class MainWindow
         _setupRows.Clear();
         foreach (var i in steps)
             _setupRows.Add(new SetupStepRow(i, now, _setupBusy == i.Step ? _setupBusyText : null, _setupBusy == null,
-                i == now ? PhoneSetup.LiveDetail(i, seconds) : null, _setupBusy == i.Step ? _setupPercent : null));
-        ShowGuide(now?.Step == PhoneStep.NoUsbDebugging && _setupBusy == null ? st : null);
+                i == now ? PhoneSetup.LiveDetail(i, seconds, st.Iphone) : null, _setupBusy == i.Step ? _setupPercent : null));
+        ShowSetupAsk(st, steps, now, seconds);
+        ShowGuide(now?.Step == PhoneStep.NoUsbDebugging && _setupBusy == null && !st.SeenBefore ? st : null);
         SetupSummary.Text = SetupSummaryText(steps, now, st.Hotspot && !st.Iphone, _protOn);
         SetupFoot.Text = _s.NoPhone ? Loc.T("You picked No phone under What goes through the phone, so the app isn't using the phone right now.")
             : now == null ? Loc.T("For less lag in game:") + " " + NetReport.Tips(_last?.Egress?.IsWifi == true)
@@ -587,12 +618,13 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// How Phone setup ends: nothing left to do with protection off gives Close and Turn on protection (the step that was
-    /// missing after Done); with protection on, or in No phone, Done as before; a step still to do, Close.
+    /// How Phone setup ends: nothing left to do with protection off gives Close setup and Turn on protection (the step that was
+    /// missing after Done); with protection on, or in No phone, Done as before; a step still to do, Close setup. Never a bare
+    /// "Close": that is the window's X, which closes the app.
     /// </summary>
     public static (string Close, bool ClosePrimary, bool TurnOn) SetupEnd(bool ready, bool protOn, bool noPhone) =>
-        !ready ? ("Close", false, false)
-        : !protOn && !noPhone ? ("Close", false, true)
+        !ready ? ("Close setup", false, false)
+        : !protOn && !noPhone ? ("Close setup", false, true)
         : ("Done", true, false);
 
     /// <summary>Phone setup's Turn on protection: closes the panel and turns it on as the Connection button does (with the CS2 question).</summary>
@@ -620,13 +652,28 @@ public partial class MainWindow
         ? Loc.T("The phone is ready. The app checks its IP, then servers see it instead of your home IP.")
         : Loc.T("The phone is ready. Turn on protection so servers see its IP instead of your home IP.");
 
+    /// <summary>A Phone setup step in the Log's words ("the USB cable step"), not its internal key ("nousb") alone.</summary>
+    public static string SetupStepName(PhoneStep step) => step switch
+    {
+        PhoneStep.NoAdbTool or PhoneStep.AdbFailed => "phone tool (ADB)",
+        PhoneStep.NoUsb => "USB cable",
+        PhoneStep.UsbDriverError => "USB driver",
+        PhoneStep.NoUsbDebugging => "USB debugging",
+        PhoneStep.Unauthorized => "allow this PC",
+        PhoneStep.Offline => "phone not answering",
+        PhoneStep.TetherOff => "USB tethering",
+        PhoneStep.WifiOn => "phone Wi-Fi",
+        PhoneStep.PcOnPhone => "PC on the phone",
+        _ => "last",
+    };
+
     void SetupClose_Click(object sender, RoutedEventArgs e)
     {
         SetupPane.Visibility = Visibility.Collapsed;
         _setupTimer?.Stop();
         if (_demo || _setupFirstTodo == null) return;
         CountSetupClosed();
-        Log.Info("Phone setup closed" + (PhoneSetup.Current(PhoneSetup.Steps(_setupState ?? new PhoneSetupState())) is { } left ? " at " + PhoneSetup.Key(left.Step) + "." : ": the phone is ready."));
+        Log.Info("Phone setup closed" + (PhoneSetup.Current(PhoneSetup.Steps(_setupState ?? new PhoneSetupState())) is { } left ? " at the " + SetupStepName(left.Step) + " step (" + PhoneSetup.Key(left.Step) + ")." : ": the phone is ready."));
         _ = RefreshPhone();
     }
 
@@ -686,7 +733,7 @@ public partial class MainWindow
                     var wifi = HotspotJoined(await Task.Run(Net.Scan), _hotspotFrom, _hotspotFromGateway);
                     if (wifi?.Ssid != ssid) { why = Loc.T(Texts.HotspotMoved); break; }
                     // The same question as Connection > Phone > How the PC connects to the phone (the app can't tell a phone from a router)
-                    if (!await Ask(Loc.T("Phone hotspot"), HotspotAskText(ssid), Loc.T("It's the phone"))) break;
+                    if (!await Ask(Loc.T("Phone hotspot"), HotspotAskText(NetShown(ssid)), Loc.T("It's the phone"))) break;
                     Busy(Loc.T("Using the phone's hotspot…"));
                     Telemetry.Count("phone_hotspot_ok");
                     await UseOffer(new ConnectionOffer(wifi.Id, ssid, null, true));
@@ -737,7 +784,8 @@ public partial class MainWindow
     async Task<PhoneSetupState> ReadSetupState()
     {
         _adb ??= Adb.Find();
-        var info = _adb == null ? null : Adb.SteadyWifi(await Adb.Status(_adb), _phone, ref _wifiOnReads);
+        var read = _adb == null ? null : await RecoverAdb(await Adb.Status(_adb, _phone));
+        var info = _adb == null ? null : Adb.SteadyWifi(read, _phone, ref _wifiOnReads);
         if (info != null) _phone = info;
         var usb = info?.Ready == true ? PhoneUsbState.None : await Task.Run(PhoneUsb.Scan);
         // The phone's own addresses first: an adapter Windows names in a way the app doesn't know is still found by its gateway
@@ -768,7 +816,34 @@ public partial class MainWindow
             WifiJoined = _hotspotAsked ? HotspotJoined(adapters, _hotspotFrom, _hotspotFromGateway)?.Ssid : null,
             WifiNameHidden = _hotspotAsked && HotspotNameHidden(adapters),
             HotspotProblem = PhoneSetup.HotspotProblemText(hotspot, phone != null, linkProblem, _s.EgressSsid),
+            SeenBefore = _phoneSeenReady,
         };
+    }
+
+    /// <summary>The phone was ready on ADB earlier in this session: when it drops, Phone setup says how to get it back, not how to plug it in.</summary>
+    bool _phoneSeenReady;
+
+    /// <summary>adb's server was already restarted for this drop (Adb.RestartWorth): once, until the phone is ready again.</summary>
+    bool _adbRestarted;
+
+    /// <summary>
+    /// adb lost the phone (offline, or nothing listed while the cable is still there): its server is restarted once and the phone read
+    /// again. The rest of the time the read comes back as it was.
+    /// </summary>
+    async Task<PhoneInfo> RecoverAdb(PhoneInfo info)
+    {
+        if (info?.Ready == true) { _phoneSeenReady = true; _adbRestarted = false; return info; }
+        if (_adb == null || info == null || !Adb.RestartWorth(info.State, true, _phoneSeenReady, _adbRestarted, _changingIp)) return info;
+        // The cable is still there when Windows sees the phone on USB or its tethering adapter is up
+        var cable = info.State == "offline" || (await Task.Run(PhoneUsb.Scan)).Seen
+            || (_last?.Adapters?.Any(a => a.IsPhone && !a.IsWifi && a.Up) ?? false);
+        if (!Adb.RestartWorth(info.State, cable, _phoneSeenReady, _adbRestarted, _changingIp)) return info;
+        _adbRestarted = true;
+        Log.Info(info.State == "offline" ? "ADB shows the phone offline: restarting ADB once." : "ADB lost the phone, but it is still on the cable: restarting ADB once.");
+        var again = await Adb.RestartServer(_adb, _phone);
+        if (again?.Ready == true) { Log.Ok("ADB sees the phone again."); _phoneSeenReady = true; }
+        else Log.Warn("ADB still doesn't see the phone after a restart. Phone setup says what to try.");
+        return again ?? info;
     }
 
     // ------------------------------------------------------------ The phone's hotspot from Phone setup's cable step
@@ -874,7 +949,7 @@ public partial class MainWindow
 
     /// <summary>The carrier kept the same IP. Airplane mode is suggested only where it would be new: not already the method, never on the hotspot.</summary>
     public static string SameIpToast(bool airplane, bool hotspot) =>
-        Loc.T("The carrier kept giving the same IP.") + " " + (airplane || hotspot ? Loc.T("Wait a few minutes and try again.") : Loc.T("Try Airplane mode in Settings > Change IP > Method, or wait a few minutes."));
+        Loc.T("The carrier kept giving the same IP.") + " " + (airplane || hotspot ? Loc.T("Wait a few minutes and try again.") : Loc.T("Try Airplane mode in Connection > Page settings > Change IP > Method, or wait a few minutes."));
 
     /// <summary>Cycles the phone's data until the carrier gives a new IP. True if the IP really changed (and isn't the home IP).</summary>
     async Task<bool> ChangeIp(bool confirm)
@@ -901,7 +976,12 @@ public partial class MainWindow
         // With protection off CS2 is on the home connection and doesn't drop, unless the whole PC is on the phone
         if (confirm && Steam.Cs2Running && IpChangeDrops && !await Ask(Loc.T("CS2 is open"), Loc.T("If you are on a server, you will be disconnected when the IP changes. Continue?"), Loc.T("Change IP"))) return false;
 
+        // Cancel in the top bar stops it at any step (CancelWhile): the phone's data is turned back on, protection stays as it is
+        var ct = _commandCts?.Token ?? CancellationToken.None;
+        // Started on a connection that came back from a drop with nothing through it since (checked before trust goes below)
+        var staleTether = TetherStale(_droppedSinceAnswer, _noAnswerSince != null, hotspot);
         _changingIp = true;
+        ShowCancel();
         _ipChangeQuiet = true;   // until the new IP is checked and synced (finally): the drop is on purpose
         // Protection off: the phone's IP changes all the same (servers see it once protection is on). The new IP isn't known yet: untrusted (servers and CS2 blocked) until it is measured again.
         _verifiedKey = null;
@@ -916,6 +996,7 @@ public partial class MainWindow
         var tries = 0;
         QualityLevel? measured = null;
         var took = Stopwatch.StartNew();   // for the stats: how long, how many attempts, the quality (Telemetry.IpChange)
+        (string Ip, string Range, bool SameRange)? newIp = null;   // a new IP came: checked through the phone before it turns green
         _ipChangedAt = DateTime.Now.AddTicks(-(DateTime.Now.Ticks % TimeSpan.TicksPerSecond));
         Diag.Write("change-ip", new { from = first });
         try
@@ -926,63 +1007,28 @@ public partial class MainWindow
             {
                 ShowProgress(Loc.T("The phone's Wi-Fi is on: turning it off to use mobile data…"));
                 await TurnPhoneWifiOff();
-                await Task.Delay(3000);
+                await Pause(3000, ct);
             }
-            // A connection too jittery to keep adds an attempt (Quality.GoodRetries at most), so it never uses up the attempts for a new IP
-            var max = Math.Max(1, _s.MaxAttempts);
-            var afterBadLink = false;   // the last attempt's new IP was too jittery to keep: this one looks for another cell
-            for (var attempt = 1; attempt <= max + goodRetries; attempt++)
+            var off = Math.Clamp(_s.OffSeconds, 1, 60);
+            var run = await IpChangeRun.Run(new(method, _s.MaxAttempts, _s.OffSeconds, hotspot, first, _history.Select(h => h.Ip).ToList(), _s.RequireNew16, _s.RequireGoodLink, staleTether),
+                new IpChangeRun.Ops
+                {
+                    // On the hotspot airplane mode is never used, not even as the fallback where "svc data" is missing: it drops the hotspot
+                    Cycle = (how, c) => Adb.Cycle(_adb, _phone?.Serial, how, off, allowAirplane: !hotspot, ct: c),
+                    WaitIp = WaitForEgressIp,
+                    Tether = async (again, c) => (await TurnOnTethering(ShowProgress, again, c)).Adapter != null,
+                    Measure = MeasureNewLink,
+                    Progress = ShowProgress,
+                    Info = Log.Info,
+                }, ct);
+            (got, tries, goodRetries, measured) = (run.Got, run.Tries, run.GoodRetries, run.Measured);
+            if (run.Error != null) { Log.Error(run.Error); Toast(CycleErrorText(run.Error), Tone.Error); return false; }
+            // Cancelled before a new IP came: nothing else is done. A new IP that came all the same counts as changed, below.
+            if (ChangeStopped(run.Cancelled, got, first))
             {
-                var of = max + goodRetries;
-                tries = attempt;
-                var how = Quality.MethodFor(method, afterBadLink, hotspot);
-                afterBadLink = false;
-                ShowProgress(how != method ? Loc.F("Attempt {0}/{1}: airplane mode for {2} s, so the phone looks for another cell…", attempt, of, _s.OffSeconds)
-                    : Loc.F("Attempt {0}/{1}: phone data off for {2} s…", attempt, of, _s.OffSeconds));
-                // On the hotspot airplane mode is never used, not even as the fallback where "svc data" is missing: it drops the hotspot
-                var (err, used) = await Adb.Cycle(_adb, _phone.Serial, how, Math.Clamp(_s.OffSeconds, 1, 60), allowAirplane: !hotspot);
-                // A phone that refuses airplane mode was left as it was: the retry goes the usual way
-                if (err != null && how != method && err.StartsWith(Adb.Refused, StringComparison.Ordinal))
-                {
-                    Log.Info("The phone refused airplane mode: trying again with " + (method == Adb.Method.Airplane ? "airplane mode." : "mobile data off and on."));
-                    how = method;
-                    (err, used) = await Adb.Cycle(_adb, _phone.Serial, how, Math.Clamp(_s.OffSeconds, 1, 60), allowAirplane: !hotspot);
-                }
-                how = used;   // the method the phone really went through (a fallback to airplane mode too), for the tethering check below
-                if (err != null) { Log.Error(err); Toast(CycleErrorText(err), Tone.Error); return false; }
-
-                ShowProgress(Loc.F("Attempt {0}/{1}: waiting for the mobile network…", attempt, of));
-                got = await WaitForEgressIp(TimeSpan.FromSeconds(50));
-                // Some phones drop USB tethering in airplane mode: turned back on once (only asked when Windows no longer sees the phone).
-                if (got == null && how == Adb.Method.Airplane && !hotspot)
-                {
-                    var (back, _) = await TurnOnTethering(ShowProgress);
-                    if (back != null) got = await WaitForEgressIp(TimeSpan.FromSeconds(30));
-                }
-                if (got == null) { ShowProgress(Loc.T("The network hasn't come back yet…")); continue; }
-                if (got == first) { Log.Info($"The carrier gave back the same IP ({got})."); continue; }
-                // Many admins ban the whole range: optionally keep going until the /16 is new, against every earlier IP
-                // (the same list the range note after the change uses).
-                if (_s.RequireNew16 && attempt < of && IpRange.FirstSame16(got, _history.Select(h => h.Ip).Append(first).Where(x => x != null)) is string seen)
-                {
-                    Log.Info($"New IP {got} is in the same range as {seen}: trying again.");
-                    continue;
-                }
-                // On mobile data the lag is upload jitter, and another IP can land on another cell: measured like the Quality check
-                if (_s.RequireGoodLink && await MeasureNewLink(got, attempt, of) is LinkQuality q)
-                {
-                    measured = q.Level;
-                    if (Quality.ChangeAgain(q, goodRetries))
-                    {
-                        goodRetries++;
-                        afterBadLink = true;
-                        Log.Info($"New IP {got}: {q.Text}. Jitter of {Quality.GoodJitterMs} ms or more, or 2 of 10 pings lost: trying again ({goodRetries}/{Quality.GoodRetries})"
-                            + (hotspot ? "." : " with airplane mode, so the phone looks for another cell."));
-                        continue;
-                    }
-                    Log.Info($"New IP {got}: {q.Text}.");
-                }
-                break;
+                Log.Info($"Change IP cancelled after {Fmt.CountEn(tries, "attempt", "attempts")}: the phone's data is on, protection is as it was.");
+                Toast(Loc.T("Change IP stopped. Protection is as it was."), Tone.Info);
+                return false;
             }
 
             if (got != null) ResetSteamAfterIpChange();
@@ -1004,7 +1050,7 @@ public partial class MainWindow
                 AddHistory(got, _egressInfo, "trocado", _ipChangedAt);
                 ResetQuality();
                 Log.Ok($"Mobile data back on: {got} (the IP before wasn't known, so it can't be compared). {Loc.En(range)}");
-                Toast(Loc.F("New IP: {0}.", got) + " " + range + (_protOn ? "" : " " + Loc.T("Protection is off: turn it on so servers see this IP.")), !sameRange);
+                newIp = (got, range, sameRange);   // green and said once it is checked through the phone (finally)
                 return true;
             }
             else if (got != null && got != first)
@@ -1016,7 +1062,7 @@ public partial class MainWindow
                 ResetQuality();
                 if (sameRange) Log.Warn($"IP changed: {first} → {got}. {Loc.En(range)}");
                 else Log.Ok($"IP changed: {first} → {got}. {Loc.En(range)}");
-                Toast(Loc.F("New IP: {0}.", got) + " " + range + (_protOn ? "" : " " + Loc.T("Protection is off: turn it on so servers see this IP.")), !sameRange);
+                newIp = (got, range, sameRange);
                 return true;
             }
             else if (got != null && got == first)
@@ -1034,9 +1080,12 @@ public partial class MainWindow
         finally
         {
             _changingIp = false;
+            ShowCancel();
             ChangeIpBtn.Content = Loc.T("Change IP");
             UpdatePhoneCheck();
-            HideProgress();
+            // A new IP: "Checking new IP…" until the check through the phone; the same IP or a failure said their own way above
+            if (newIp != null) ShowIpCheck();
+            else HideProgress();
             ShowIps();
             try
             {
@@ -1045,9 +1094,31 @@ public partial class MainWindow
                 await RefreshPublicIps();
                 await SyncNow();   // waits for the sync that trust started, so no report from before it raises the alarm
             }
-            finally { _ipChangeQuiet = false; }
+            finally
+            {
+                _ipChangeQuiet = false;
+                if (newIp is var (ip, range, sameRange))
+                {
+                    HideProgress();
+                    var verified = VerifiedPhoneIp() == ip;
+                    if (verified) FlashNewIp();   // green only once the phone's IP is confirmed
+                    Toast(NewIpText(ip, verified, _protOn) + (range.Length > 0 ? " " + range : ""), (verified || !_protOn) && !sameRange);
+                }
+            }
         }
     }
+
+    /// <summary>The phone's IP once the check through the phone confirmed it (the same test the iPhone's change waits for), or null.</summary>
+    string VerifiedPhoneIp() => _egressFailSince == null && _verifiedKey != null && _verifiedKey == _last?.CandidateKey ? _egressPublic : null;
+
+    /// <summary>
+    /// What a change that brought a new IP says once it is checked: verified through the phone, or not yet (then it stays grey and
+    /// your servers stay blocked until it is). Protection off: the phone's IP changed, servers see it once protection is on.
+    /// </summary>
+    public static string NewIpText(string ip, bool verified, bool protOn) =>
+        !protOn ? Loc.F("New IP: {0}.", ip) + " " + Loc.T("Protection is off: turn it on so servers see this IP.")
+        : verified ? Loc.F("New IP verified: {0}.", ip)
+        : Loc.F("New IP {0}, not confirmed through the phone yet: your servers stay blocked until it is.", ip);
 
     /// <summary>The English error of Adb.Cycle, in the app's language for the toast (the Log keeps the English).</summary>
     static string CycleErrorText(string err)
@@ -1068,10 +1139,11 @@ public partial class MainWindow
     /// "Keep changing until the connection is good": 10 pings to the IP test address, only through the phone. Null when the test
     /// route isn't on the phone (the home connection would be measured instead), so nothing is decided on it.
     /// </summary>
-    async Task<LinkQuality> MeasureNewLink(string ip, int attempt, int of)
+    async Task<LinkQuality> MeasureNewLink(string ip, int attempt, int of, CancellationToken ct)
     {
         ShowProgress(Loc.F("Attempt {0}/{1}: checking the connection on {2}…", attempt, of, ip));
-        await Task.Delay(3000);   // the first seconds after data comes back are always rough
+        await Pause(3000, ct);   // the first seconds after data comes back are always rough
+        if (ct.IsCancellationRequested) return null;
         var egress = Net.PickEgress(await Task.Run(Net.Scan), _s.EgressAdapterId, _s.EgressSsid);
         if (egress != null && Net.BestInterface(Net.EchoIp) != egress.Index) await SyncNow(force: true);
         if (egress == null || Net.BestInterface(Net.EchoIp) != egress.Index)
@@ -1079,7 +1151,7 @@ public partial class MainWindow
             Log.Info($"New IP {ip}: the connection check was skipped (the test route isn't on the phone right now).");
             return null;
         }
-        return await Quality.Measure(Net.EchoIp, _phone?.Ready == true ? _phone.NetType : null, count: 10);
+        return await Quality.Measure(Net.EchoIp, _phone?.Ready == true ? _phone.NetType : null, count: 10, ct: ct);
     }
 
     /// <summary>Whether the new IP's /16 shows up in the previous IPs (call before adding it to the history).</summary>
@@ -1092,7 +1164,7 @@ public partial class MainWindow
         same = seen != null;
         return !same ? Loc.F("New range ({0}.x.x).", r)
             : Loc.F("Same range ({0}.x.x) as {1}.", r, seen) + " " + (_s.RequireNew16 ? Loc.T("If the server banned that range, change again.")
-                : Loc.T("If the server banned that range, change again or turn on \"Keep changing until the IP is in a new range\" in Settings."));
+                : Loc.T("If the server banned that range, change again or tick \"Keep changing until the IP is in a new range\" under Change IP."));
     }
 
     /// <summary>The new IP's ISP and country, asked through the phone and never through home (see Net.Lookup).</summary>
@@ -1102,11 +1174,11 @@ public partial class MainWindow
         return await Net.Lookup(ip, egress?.Index ?? -1, egress?.LocalIp);
     }
 
-    async Task<string> WaitForEgressIp(TimeSpan max)
+    async Task<string> WaitForEgressIp(TimeSpan max, CancellationToken ct)
     {
         var sw = Stopwatch.StartNew();
-        await Task.Delay(2500);
-        while (sw.Elapsed < max)
+        await Pause(2500, ct);
+        while (sw.Elapsed < max && !ct.IsCancellationRequested)
         {
             var adapters = await Task.Run(Net.Scan);
             var egress = Net.PickEgress(adapters, _s.EgressAdapterId, _s.EgressSsid);
@@ -1117,16 +1189,32 @@ public partial class MainWindow
                 if (Net.BestInterface(Net.EchoIp) != egress.Index) await SyncNow(force: true);
                 try
                 {
-                    using var cts = new CancellationTokenSource(6000);
+                    using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    cts.CancelAfter(6000);
                     var ip = await Net.EgressPublicIp(egress, cts.Token);
                     if (ip != null) return ip;
                 }
                 catch { }
             }
-            await Task.Delay(2000);
+            await Pause(2000, ct);
         }
         return null;
     }
+
+    /// <summary>A wait that Cancel cuts short (it returns, it doesn't throw).</summary>
+    static async Task Pause(int ms, CancellationToken ct)
+    {
+        try { await Task.Delay(ms, ct); } catch (OperationCanceledException) { }
+    }
+
+    /// <summary>
+    /// The phone's adapter came back from a drop (<paramref name="droppedSinceAnswer"/>) and its IP hasn't answered since: the phone
+    /// may still be in USB tethering mode with nothing going through, so Change IP turns tethering off and on first. Never on the hotspot.
+    /// </summary>
+    public static bool TetherStale(bool droppedSinceAnswer, bool noAnswer, bool hotspot) => droppedSinceAnswer && noAnswer && !hotspot;
+
+    /// <summary>Change IP ends as cancelled: Cancel was pressed before a new IP came (one that came all the same counts as changed).</summary>
+    public static bool ChangeStopped(bool cancelled, string got, string first) => cancelled && (got == null || got == first);
 }
 
 /// <summary>One line of the Phone setup panel: green done, red to do (the current one stands out), grey waiting for the one before.</summary>

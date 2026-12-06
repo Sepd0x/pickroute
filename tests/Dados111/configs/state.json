@@ -1,0 +1,27 @@
+{
+  "Known": [
+    "76561190000000101",
+    "76561190000000102",
+    "76561190000000103"
+  ],
+  "Written": {
+    "76561190000000102": {
+      "config.cfg": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    }
+  },
+  "Pending": [
+    {
+      "SourceId": "76561190000000101",
+      "Target": "76561190000000103",
+      "Categories": [
+        "binds"
+      ],
+      "Reason": "Login",
+      "At": "2026-11-20T18:25:00Z"
+    }
+  ],
+  "LastSyncId": "76561190000000102",
+  "LastSyncAt": "2026-11-20T17:30:00Z",
+  "LastResult": "Copied binds, crosshair and video from Principal",
+  "LastAt": "2026-11-20T17:30:00Z"
+}

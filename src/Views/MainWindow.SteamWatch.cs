@@ -13,6 +13,8 @@ public partial class MainWindow
     /// <summary>Time (to the second) of the last IP change: until Steam logs on again after it, don't join.</summary>
     DateTime? _ipChangedAt;
     readonly List<Process> _cs2Watched = new();
+    /// <summary>Which CS2 exits get their one Log line (a STILL_ACTIVE "exit" isn't one).</summary>
+    readonly Cs2Exits _cs2Exits = new();
     /// <summary>
     /// After a crash inside a server, that server keeps the old session. About 3 to 4 min later Steam
     /// tells it the session is over and it kicks the account with "No Steam logon", even if you already rejoined
@@ -121,6 +123,9 @@ public partial class MainWindow
             try
             {
                 var start = p.StartTime;
+                // Its exit was written already, or its "exited" came while it still ran (it waits for CheckCs2Gone): not watched again,
+                // or the Log got "closed with error 0x00000103" every 5 s
+                if (!_cs2Exits.ShouldWatch(p.Id, start)) { p.Dispose(); continue; }
                 p.EnableRaisingEvents = true;
                 p.Exited += (_, _) =>
                 {
@@ -137,16 +142,46 @@ public partial class MainWindow
 
     void OnCs2Exit(Process p, int? code, DateTime start)
     {
+        var pid = p.Id;
         _cs2Watched.Remove(p);
-        if (_cs2Regions?.PendingPreset?.Pid == p.Id) _cs2Regions.PendingPreset = null;
         p.Dispose();
+        // No real code while the same CS2 is still listed: no exit yet (Windows said STILL_ACTIVE), so no line; CheckCs2Gone waits for it
+        var listed = (code is null or Cs2Exits.StillActive) && Cs2Listed(pid, start);
+        var (report, real) = _cs2Exits.Exited(pid, start, code, listed);
+        if (report) Cs2Closed(pid, real, start);
+    }
+
+    /// <summary>The 5 s tick: a CS2 whose "exited" came while it still ran, gone from the list now, closed (one line, no code).</summary>
+    void CheckCs2Gone()
+    {
+        if (!_cs2Exits.Waiting) return;
+        foreach (var (pid, start) in _cs2Exits.Gone(Cs2Listed)) Cs2Closed(pid, null, start);
+    }
+
+    /// <summary>A cs2.exe with this id and start time is in the list now.</summary>
+    static bool Cs2Listed(int pid, DateTime start)
+    {
+        var found = false;
+        foreach (var p in Cs2Launch.Processes())
+            using (p)
+                try { found |= p.Id == pid && p.StartTime == start; } catch { }
+        return found;
+    }
+
+    /// <summary>One CS2 closed: its one Log line (null code: Windows didn't give one, so no "error"), and what waited for it.</summary>
+    void Cs2Closed(int pid, int? code, DateTime start)
+    {
+        if (_cs2Regions?.PendingPreset?.Pid == pid) _cs2Regions.PendingPreset = null;
         ConfigsCs2Closed();   // queued config copies, and Latest change wins (Configs page)
+        if (PageCrosshairs.IsVisible) ShowCrosshairs();   // "CS2 closed" on its title line, the crosshairs that waited are on
         var min = (int)(DateTime.Now - start).TotalMinutes;
         var hex = code == null ? "?" : $"0x{(uint)code.Value:X8}";
         var name = code is int c && CrashCodes.TryGetValue((uint)c, out var n) ? n : null;
         Diag.Write("cs2-exit", new { code, hex, reason = name, minutes = min });
+        AutoRaise(new AutoEvent(AutoTrigger.Cs2Closed, DateTime.Now) { Exit = Cs2ExitOf(_cs2.ClosedReason != null, code) });
         if (_cs2.ClosedReason is string why) Log.Info($"CS2 closed by {why} after {min} min.");
         else if (code == 0) Log.Info($"CS2 closed normally after {min} min.");
+        else if (code == null) Log.Info($"CS2 closed after {min} min (Windows didn't give its exit code).");
         else
         {
             Log.Warn($"CS2 closed with error {hex}{(name != null ? $" ({name})" : "")} after {min} min. If it was a crash, use Copy all in Log and add it to your report.");

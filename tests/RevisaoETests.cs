@@ -12,7 +12,30 @@ static class RevisaoETests
         string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { repo, "src" }.Concat(p).ToArray())).Replace("\r\n", "\n");
         check("Guard e rotas: as fontes leem-se", Src("MainWindow.xaml").Length > 0, "");
         Closing(check, Src);
+        UmaCopia(check, Src);
         await GuardAndRoutes(check, Src);
+    }
+
+    // O cadeado de uma cópia: uma cópia que perdeu e deixou a mensagem "already running" aberta não pode travar os arranques seguintes
+    static void UmaCopia(Action<string, bool, string> check, Func<string[], string> src)
+    {
+        var name = @"Local\srt-teste-uma-copia-" + Guid.NewGuid().ToString("N")[..8];
+        bool OnThread(Func<bool> f) { var r = false; var t = new Thread(() => r = f()); t.Start(); t.Join(); return r; }
+        using var dono = new ManualResetEventSlim(); using var largar = new ManualResetEventSlim(); using var largou = new ManualResetEventSlim();
+        var primeira = false;
+        var t1 = new Thread(() => { var (m, f) = InstanceLock.Take(name); primeira = f; dono.Set(); largar.Wait(); m.ReleaseMutex(); m.Dispose(); largou.Set(); });
+        t1.Start(); dono.Wait();
+        Mutex perdedora = null;
+        var segunda = OnThread(() => { var (m, f) = InstanceLock.Take(name); perdedora = m; return f; });   // perde e fica com o handle (a janela aberta)
+        largar.Set(); largou.Wait(); t1.Join();
+        Mutex terceiraM = null;
+        var terceira = OnThread(() => { var (m, f) = InstanceLock.Take(name); terceiraM = m; return f; });
+        check("Uma cópia: a primeira fica com o cadeado e a segunda perde", primeira && !segunda, $"{primeira} {segunda}");
+        check("Uma cópia: com a primeira fechada e a mensagem da que perdeu ainda aberta, a seguinte arranca", terceira, terceira.ToString());
+        perdedora?.Dispose(); terceiraM?.Dispose();
+        var app = src(new[] { "App.xaml.cs" });
+        check("Uma cópia: a que perde larga o cadeado antes de mostrar a mensagem", app.Contains("InstanceLock.Take(InstanceName)")
+            && app.IndexOf("_single?.Dispose();") is int d && d > 0 && d < app.IndexOf("AlreadyRunningWindow(OpenInOtherSession())"), "");
     }
 
     static string OwnedFile(int metricIf, params string[] routes)
@@ -59,10 +82,73 @@ static class RevisaoETests
         check("O comportamento não mudou (os blocos da Valve só com Steam through the phone)", guard.Contains("if (s.SteamOnEgress && egress != null)"), "");
 
         // A regra do CS2 vai para o cs2.exe que corre, não para uma cópia antiga guardada
-        check("Com o CS2 a correr, a regra vai para o cs2.exe que corre", Steam.PickCs2(@"C:\old\cs2.exe", true, new[] { @"D:\SteamLibrary\cs2.exe" }) == @"D:\SteamLibrary\cs2.exe", "");
-        check("Com o CS2 fechado, o guardado vale enquanto existe", Steam.PickCs2(@"C:\old\cs2.exe", true, Array.Empty<string>()) == @"C:\old\cs2.exe"
-            && Steam.PickCs2(@"C:\old\cs2.exe", false, Array.Empty<string>()) == null && Steam.PickCs2(@"C:\old\cs2.exe", true, new string[] { null }) == @"C:\old\cs2.exe", "");
-        check("O FindCs2 usa essa ordem", Body(Src("Core", "Steam", "SteamAccounts.cs"), "public static string FindCs2(").Contains("PickCs2(saved, saved != null && File.Exists(saved), running)"), "");
+        var libs = new[] { @"C:\Program Files (x86)\Steam", @"D:\SteamLibrary" };
+        var inLib = Path.Combine(@"D:\SteamLibrary", Steam.Cs2InLibrary);
+        var saved = Path.Combine(@"C:\Program Files (x86)\Steam", Steam.Cs2InLibrary);
+        Func<string, bool> valve = _ => true, naoValve = _ => false;
+        check("Com o CS2 a correr, a regra vai para o cs2.exe que corre (numa biblioteca, assinado pela Valve)", Steam.PickCs2(saved, true, new[] { inLib }, libs, valve) == inLib, "");
+        // Ataque: as bibliotecas vêm do HKCU e do libraryfolders.vdf, graváveis sem admin. Um programa junta uma biblioteca sua e corre
+        // lá um cs2.exe: sem a assinatura da Valve não leva a regra; e com o CS2 guardado a correr, nada lhe tira a regra
+        var plantada = Path.Combine(@"C:\Temp\x", Steam.Cs2InLibrary);
+        var comPlantada = libs.Append(@"C:\Temp\x").ToArray();
+        check("Uma biblioteca plantada com um cs2.exe sem a assinatura da Valve não leva a regra", Steam.PickCs2(saved, true, new[] { plantada }, comPlantada, p => p == saved) == saved
+            && Steam.PickCs2(null, false, new[] { plantada }, comPlantada, naoValve) == null, "");
+        check("Com o CS2 guardado a correr, mais nada leva a regra (nem um assinado noutra biblioteca, posto antes na lista)",
+            Steam.PickCs2(saved, true, new[] { plantada, saved }, comPlantada, valve) == saved, "");
+        var codigoSteam = Src("Core", "Steam", "SteamAccounts.cs");
+        check("A assinatura confirmada é a da Valve (Adb.IsValveSigned), lembrada por ficheiro, também na procura nas bibliotecas",
+            codigoSteam.Contains("var ok = Adb.IsValveSigned(path);") && codigoSteam.Contains(".Where(File.Exists).FirstOrDefault(ValveSignedCached);")
+            && !codigoSteam.Contains("?? there.FirstOrDefault()"), "");
+        check("Com o CS2 fechado, o guardado (assinado) vale enquanto existe", Steam.PickCs2(@"C:\old\cs2.exe", true, Array.Empty<string>(), libs, valve) == @"C:\old\cs2.exe"
+            && Steam.PickCs2(@"C:\old\cs2.exe", false, Array.Empty<string>(), libs, valve) == null && Steam.PickCs2(@"C:\old\cs2.exe", true, new string[] { null }, libs, valve) == @"C:\old\cs2.exe", "");
+        // Ataque: o cs2.exe verdadeiro (assinado) copiado para uma "biblioteca" em %TEMP% e arrancado por outro programa. A assinatura não
+        // prova o sítio: um novo só conta quando foi a Steam (steam.exe assinado) a abri-lo. E nunca um sem assinatura, nem o guardado
+        Func<string, bool> soSteamAbre = p => p == inLib, ninguemAbre = _ => false;
+        check("Um cs2 assinado numa biblioteca que a Steam não abriu não tira a regra ao guardado",
+            Steam.PickCs2(saved, true, new[] { plantada }, comPlantada, valve, ninguemAbre) == saved && Steam.PickCs2(null, false, new[] { plantada }, comPlantada, valve, ninguemAbre) == null, "");
+        check("O CS2 que a Steam abriu noutra biblioteca (o jogo mudou de sítio) leva a regra, mesmo com o guardado no disco",
+            Steam.PickCs2(saved, true, new[] { plantada, inLib }, comPlantada, valve, soSteamAbre) == inLib, "");
+        check("O guardado sem a assinatura da Valve não leva a regra, nem a correr", Steam.PickCs2(saved, true, Array.Empty<string>(), libs, naoValve) == null
+            && Steam.PickCs2(saved, true, new[] { saved }, libs, naoValve) == null, "");
+        // Recurso seguro: sem nenhum candidato assinado (um CS2 sem a assinatura, ou o Windows sem a conseguir ver aqui) a regra não
+        // fica de fora: vai para o CS2 de antes, com aviso. A assinatura só escolhe entre candidatos
+        var existe = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { inLib };
+        check("Sem assinatura: o guardado a correr leva a regra", Steam.PickCs2Unsigned(saved, true, new[] { saved }, libs, null, existe.Contains) == saved, "");
+        check("Sem assinatura: o CS2 que a Steam abriu numa biblioteca vem antes do guardado parado",
+            Steam.PickCs2Unsigned(saved, true, new[] { plantada, inLib }, comPlantada, soSteamAbre, existe.Contains) == inLib, "");
+        check("Sem assinatura: com o CS2 fechado, o guardado; sem guardado, o da biblioteca",
+            Steam.PickCs2Unsigned(saved, true, Array.Empty<string>(), libs, null, existe.Contains) == saved
+            && Steam.PickCs2Unsigned(null, false, Array.Empty<string>(), libs, null, existe.Contains) == inLib, "");
+        check("Sem assinatura: nunca um cs2 fora das bibliotecas nem um que a Steam não abriu, e sem nada, nenhum",
+            Steam.PickCs2Unsigned(null, false, new[] { Path.Combine(Path.GetTempPath(), "cs2.exe") }, libs, null, _ => false) == null
+            && Steam.PickCs2Unsigned(null, false, new[] { plantada }, comPlantada, ninguemAbre, _ => false) == null, "");
+        var corpoFind = Body(Src("Core", "Steam", "SteamAccounts.cs"), "public static string FindCs2(");
+        check("O FindCs2 só cai no recurso sem assinatura quando nenhum assinado aparece, e avisa no Log e nas Checks",
+            corpoFind.IndexOf("FirstOrDefault(ValveSignedCached)", StringComparison.Ordinal) < corpoFind.IndexOf("found = PickCs2Unsigned(", StringComparison.Ordinal)
+            && corpoFind.Contains("Cs2Unsigned = found;") && corpoFind.Contains("Log.WarnOnce(\"cs2-unsigned\"")
+            && Src("Views", "MainWindow.Protection.cs").Contains("rep.Cs2LockOk == true && Steam.Cs2Unsigned != null ? Loc.T(\"CS2 isn't signed by Valve: the lock uses the CS2 in your Steam library\")"), "");
+        System.Security.Cryptography.X509Certificates.X500DistinguishedName Nome(string s) => new(s);
+        check("Assinatura da Valve: aceita O=Valve Corp. e O=Valve Corporation (C=US), não outro nome nem outro país",
+            Adb.IsSubject(Nome("CN=Valve Corp., O=Valve Corp., L=Bellevue, S=Washington, C=US"), "Valve Corp.", "US")
+            && Adb.IsSubject(Nome("CN=Valve Corporation, O=Valve Corporation, C=US"), "Valve Corporation", "US")
+            && !Adb.IsSubject(Nome("CN=Valve Corp., O=Valve Corp. Fake, C=US"), "Valve Corp.", "US") && !Adb.IsSubject(Nome("O=Valve Corp., C=CA"), "Valve Corp.", "US")
+            && Src("Core", "Phone", "Adb.cs").Contains("IsSubject(cert.SubjectName, \"Valve Corp.\", \"US\") || IsSubject(cert.SubjectName, \"Valve Corporation\", \"US\")"), "");
+        // Com o CS2 instalado neste PC: o cs2.exe verdadeiro passa no IsValveSigned (sem CS2, não há nada para ver e o teste não corre)
+        var steamDir = Steam.InstallDir();
+        string vdfLibs = null;
+        try { if (steamDir != null) vdfLibs = File.ReadAllText(Path.Combine(steamDir, "steamapps", "libraryfolders.vdf")); } catch { }
+        var cs2Real = steamDir == null ? null : OwnedGames.Libraries(steamDir, vdfLibs).Select(l => Path.Combine(l, Steam.Cs2InLibrary)).FirstOrDefault(File.Exists);
+        if (cs2Real != null) check("Assinatura da Valve: o cs2.exe instalado neste PC passa no IsValveSigned", Adb.IsValveSigned(cs2Real), "");
+        var pai = Steam.ParentPid(Environment.ProcessId);
+        check("Processo pai: lê-se o do próprio processo, e não foi a Steam a abri-lo", pai > 0 && pai != Environment.ProcessId
+            && !Steam.StartedBySteam(Environment.ProcessId, Path.GetTempPath(), _ => true) && Steam.ParentPid(-5) == 0, pai.ToString());
+        // Ataque: um programa sem admin arranca um "cs2.exe" seu (em %TEMP%): a regra do CS2 iria para ele e o jogo a sério sairia por casa
+        var falso = Path.Combine(Path.GetTempPath(), "cs2.exe");
+        check("Um cs2 a correr fora das bibliotecas da Steam não leva a regra (fica o guardado)", Steam.PickCs2(saved, true, new[] { falso }, libs, valve) == saved
+            && Steam.PickCs2(saved, true, new[] { falso, inLib }, libs, valve) == inLib && Steam.PickCs2(null, false, new[] { falso }, libs, valve) == null, "");
+        check("O guardado a correr vale mesmo fora das bibliotecas", Steam.PickCs2(@"E:\Jogos\cs2.exe", true, new[] { @"e:\jogos\CS2.EXE" }, libs, valve) == @"e:\jogos\CS2.EXE", "");
+        check("O FindCs2 usa essa ordem, com as bibliotecas e quem abriu o CS2", Body(Src("Core", "Steam", "SteamAccounts.cs"), "public static string FindCs2(")
+            .Contains("PickCs2(saved, saved != null && File.Exists(saved), running, libs, bySteam: p => pids.TryGetValue(p, out var id) && StartedBySteam(id, dir))"), "");
 
         // O IP de casa nunca se mede por uma VPN (o telemóvel a partilhar o Wi-Fi de casa passava)
         var vpn = new Adapter { Index = 40, IsVpn = true, Up = true, Gateway = "10.8.0.1" };
@@ -108,7 +194,7 @@ static class RevisaoETests
         check("Sem nada a sobrar, como antes (muda, reescreve; pedido, reescreve)",
             Guard.HomeRewriteDue(false, true, t0, default) && !Guard.HomeRewriteDue(false, false, t0, default) && Guard.HomeRewriteDue(true, false, t0, t0.AddSeconds(60)), "");
         check("A assinatura do modo desligado só fica sem bloqueio a sobrar (lido, sem contar um Firewall ilegível)",
-            Body(guard, "async Task<GuardReport> HomeMode(").Contains("if (fwProblem == null && Firewall.BlockLeft(Firewall.Remaining(), unreadableCounts: false))")
+            Body(guard, "async Task<GuardReport> HomeMode(").Contains("if (fwProblem == null && Firewall.BlockLeft(_fw.Remaining(), unreadableCounts: false))")   // _fw: a Firewall do Windows (GuardFirewallTests)
             && Body(guard, "async Task<GuardReport> HomeMode(").Contains("errors.Add(\"a protection rule is still there\");"), "");
 
         // Ao acordar do sono o telemóvel é medido outra vez
@@ -155,12 +241,15 @@ static class RevisaoETests
             Firewall.WholePcRules.OrderBy(n => n).SequenceEqual(new[] { Firewall.DnsUdpRuleName, Firewall.DnsTcpRuleName, Firewall.Ipv6RuleName }.OrderBy(n => n))
             && !Firewall.WholePcRules.Contains(Firewall.RuleName) && !Firewall.WholePcRules.Contains(Firewall.Cs2RuleName) && !Firewall.WholePcRules.Contains(Firewall.EchoRuleName), "");
         check("O ramo do Keep tira-as sempre, também sem a métrica aplicada",
-            closing.Contains("if (!_s.CleanupOnExit && _protOn)\n        {\n            e.Cancel = true;\n            await KeepAndClose();") && !closing.Contains("if (!_guard.PcOffPhoneApplied) return;")
+            closing.Contains("if (!_s.CleanupOnExit && _protOn)\n        {\n            e.Cancel = true;\n")
+            && closing[closing.IndexOf("if (!_s.CleanupOnExit && _protOn)", StringComparison.Ordinal)..] is var keepBranch
+            && keepBranch.IndexOf("await KeepAndClose();", StringComparison.Ordinal) is > 0 and var kc && kc < keepBranch.IndexOf("e.Cancel = true;\n        // Removing the block", StringComparison.Ordinal)
+            && !closing.Contains("if (!_guard.PcOffPhoneApplied) return;")
             && keep.Contains("await _guard.KeepOnClose(Steam.Cs2Running);"), "");
         check("O Keep tira o DNS e o IPv6 e as rotas 0/1 e 128/1 só com o CS2 fechado (o jogo aberto precisa delas)",
-            onClose.Contains("foreach (var n in Firewall.WholePcRules) if (rules.Error != null || Firewall.Has(rules, n)) Firewall.Remove(n);")
-            && onClose.Contains("if (!cs2Running) await RemoveSplitRoutes(Net.Scan());") && onClose.Contains("await RestoreMetric();")
-            && !onClose.Contains("Firewall.Remove(Firewall.RuleName)") && !onClose.Contains("RemoveAll("), "");
+            onClose.Contains("foreach (var n in Firewall.WholePcRules) if (rules.Error != null || Firewall.Has(rules, n)) _net.RemoveRule(n);")
+            && onClose.Contains("if (!cs2Running) await RemoveSplitRoutes(_scan());") && onClose.Contains("await RestoreMetric();")   // _scan: Net.Scan (GuardFirewallTests passa as suas)
+            && !onClose.Contains("RemoveRule(Firewall.RuleName)") && !onClose.Contains("RemoveAll("), "");
         check("O kill switch que fica ainda mantém o jogo no arranque seguinte com o CS2 aberto",
             Guard.OnAtStart(false, Array.Empty<string>(), false, leftOn: Firewall.BlockLeft(new[] { Firewall.RuleName }), cs2Running: true, noPhone: false), "");
 

@@ -85,7 +85,7 @@ test('logo: the dashboard shows the app logo (docs/assets/logo-24.svg, the same 
 
 test('tabs: Dados has the same Resumo | Dados tabs as Resumo, at the top and a normal size, not a small link under the side bar', () => {
   const html = read('../dashboard/v4/index.html');
-  assert.match(html, /<nav class="tabs" aria-label="Páginas do painel"><a href="\/dashboard">Resumo<\/a><a href="\/data" aria-current="page">Dados<\/a><\/nav>/);
+  assert.match(html, /<nav class="tabs" aria-label="Páginas do painel"><a href="\/dashboard">Resumo<\/a><a href="\/sugestoes">Sugestões<\/a><a href="\/data" aria-current="page">Dados<\/a><\/nav>/);
   const app = read('../dashboard/v4/app.js');
   assert.doesNotMatch(app, /class="links"><a href="\/dashboard">/, 'the old small link is gone');
   const css = read('../dashboard/v4/v4.css');

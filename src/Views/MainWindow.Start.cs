@@ -7,7 +7,7 @@ namespace SRT;
 // The first start's two doors: 46 of 57 real installs never
 // plugged in a phone and Regions is the most used page, while the tour and Phone setup pushed everyone to the phone. The doors open
 // where the tour opened by itself (StartTourWhenFree: once, before any phone, when nothing else is on top); the tour is still there
-// behind Show me around and in Settings > App.
+// behind Show me around and in Settings > General.
 public partial class MainWindow
 {
     /// <summary>
@@ -59,6 +59,8 @@ public partial class MainWindow
         System.Windows.Automation.AutomationProperties.SetName(DoorRegionsBtn, regions);
         System.Windows.Automation.AutomationProperties.SetName(DoorPhoneBtn, phone);
         ResetDoorTicks();   // Choose what shows starts closed, its ticks as the parts are
+        // The install's What goes in step already picked the pages: the doors don't ask again
+        DoorChooseBtn.Visibility = Shown(!DoorsKeepParts(_s.PartsChosen));
         StartPane.Visibility = Visibility.Visible;
         Dispatcher.BeginInvoke(() => DoorRegionsBtn.Focus(), System.Windows.Threading.DispatcherPriority.Loaded);
     }
@@ -77,6 +79,7 @@ public partial class MainWindow
         }
         // The parts after the doors (DoorParts, saved in SetPart). Pick my regions leaves the phone off until it is turned
         // on in Settings > Pages or Phone setup opens; the ticks under Choose what shows decide Accounts, Configs and Profiles
+        if (DoorsKeepParts(_s.PartsChosen)) return;   // picked at the install: Pick my regions leaves them as they are
         var parts = DoorParts(DoorTicks(), _doorPhoneTouched, door, _protOn);
         foreach (var part in Enum.GetValues<AppPart>())
             if (parts.Has(part) != _s.Parts.Has(part)) SetPart(part, parts.Has(part), door == Texts.Door.Regions ? "Pick my regions" : "Choose what shows");

@@ -10,7 +10,7 @@ public partial class MainWindow
 {
     async void DeleteLogs_Click(object sender, RoutedEventArgs e)
     {
-        if (!await Ask(Loc.T("Delete log files"), Loc.T("Deletes registo.log, its older copy and crash.txt from SRT_Dados. They hold your home IP, Steam names and servers. Save bug report won't have them afterwards."), Loc.T("Delete"))) return;
+        if (!await Ask(Loc.T("Delete log files"), Loc.T("Deletes the app's log, its older copy and the crash report from the settings folder. They hold your home IP, Steam names and servers. Save bug report won't have them afterwards."), Loc.T("Delete"))) return;
         var (n, left) = Log.DeleteFiles();
         LogClear_Click(sender, e);
         var (text, ok) = DeleteLogsResult(n, left);
@@ -29,18 +29,12 @@ public partial class MainWindow
     {
         if (_demo) { Toast(Loc.T("Demo: the .zip would go to the Desktop."), true); return; }
         if (Rec.On) { Toast(Loc.T("Off in the recording build: use the normal app to save a bug report."), false); return; }
+        if (_working.Contains(sender as System.Windows.Controls.Primitives.ButtonBase)) return;   // a second click made a second zip
         ShowProgress(Loc.T("Collecting info for the bug report…"));
+        using var busy = Busy(sender, "Collecting…");   // 2 to 6 s, and the progress line is on Connection
         try
         {
-            var now = await BuildReportText();
-            var copy = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(_s));
-            copy.ForgetApiKey();
-            copy.LastHomeIp = null;
-            var json = JsonSerializer.Serialize(copy, new JsonSerializerOptions { WriteIndented = true });
-            var steamDir = Steam.InstallDir();
-            var console = Cs2ConsoleLog();
-            var hide = HomeIpsToHide();   // also a home IP from before a change this session (the Log's lines have it)
-            var personal = PersonalWords().Where(w => w != _homeInfo?.Country && w != _egressInfo?.Country).ToList();   // the country helps a bug report
+            var (now, json, steamDir, console, hide, personal) = await ReportParts();
             var path = await Task.Run(() => Report.Export(now, json, steamDir, console, hide, personal: personal));
             Log.Ok("Bug report saved: " + path);
             Toast(Loc.F("Bug report saved: {0}. Your home IP, API key, usernames, Steam names and IDs are left out; check the zip before you post it.", path), true);
@@ -63,12 +57,28 @@ public partial class MainWindow
         return $"https://github.com/{Updater.Repo}/issues/new?title={Uri.EscapeDataString("Problem: ")}&body={Uri.EscapeDataString(body)}";
     }
 
-    async void ReportProblem_Click(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// What goes in the bug report's .zip, the same for Save bug report and the form: the moment's text, the settings without the API
+    /// key, the home IP and what you wrote for Discord (Report.SettingsJson), Steam's folder, CS2's console, the home IPs to hide and
+    /// the personal words (without the country).
+    /// </summary>
+    async Task<(string Now, string Json, string SteamDir, string Console, List<string> Hide, List<string> Personal)> ReportParts()
+    {
+        var now = await BuildReportText();
+        var json = Report.SettingsJson(_s);
+        var hide = HomeIpsToHide().ToList();   // also a home IP from before a change this session (the Log's lines have it)
+        var personal = PersonalWords().Where(w => w != _homeInfo?.Country && w != _egressInfo?.Country).ToList();   // the country helps a bug report
+        return (now, json, Steam.InstallDir(), Cs2ConsoleLog(), hide, personal);
+    }
+
+    /// <summary>The form's Use GitHub instead: a new GitHub issue in the browser, as Report a problem did before the form.</summary>
+    async void FeedbackGithub_Click(object sender, RoutedEventArgs e)
     {
         if (!await Ask(Loc.T("Report a problem"), Loc.T("Opens a new issue on GitHub in your browser, with the app and Windows versions filled in. Nothing is sent until you "
                 + "press Submit there (a GitHub account is needed).") + "\n\n" + Loc.T("To attach the log, use Save bug report first and check the .zip."), Loc.T("Open GitHub"))) return;
         if (_demo) { Toast(Loc.T("Demo: GitHub would open."), true); return; }
-        OpenUrl(IssueUrl(AppInfo.Version.Split('+')[0], Environment.OSVersion.Version.ToString(), _s.Mode));
+        // a browser that didn't open copied the link: said, as Get key and the About links do
+        if (OpenUrl(IssueUrl(AppInfo.Version.Split('+')[0], Environment.OSVersion.Version.ToString(), _s.Mode)) is string why) Toast(why, Tone.Warn);
     }
 
     /// <summary>The moment of the export: version, Windows, adapters, the app's routes and rules, the last check and the paths.</summary>
@@ -83,7 +93,7 @@ public partial class MainWindow
         sb.AppendLine($"Phone: {_phone?.Summary ?? "none"} · ADB: {_adb ?? "not found"} · Phone public IP: {_egressPublic ?? "not measured"}");
         sb.AppendLine();
         sb.AppendLine("== Checks");
-        foreach (var c in _checks) sb.AppendLine($"{(c.Ok == true ? "OK " : c.Ok == false ? "BAD" : " - ")} {c.Title}: {c.Detail}");
+        foreach (var c in _checks) sb.AppendLine($"{(c.Ok == true ? "OK " : c.Ok == false ? "BAD" : " - ")} {c.Title}: {c.FullDetail}");
         if (rep != null)
         {
             sb.AppendLine();

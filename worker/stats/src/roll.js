@@ -8,7 +8,7 @@
 // remove it too: src/index.js forget, src/dashboard.js prune).
 //
 // What is kept per install-day is the raw material of the summary, never a result: the sums of the day's minutes, the newest
-// report's time with its version and mode, the counters as [sum, highest], the clicks, the errors and the hours with a report. So the
+// report's hour (never a finer time: src/index.js hourOf) with its version and mode, the counters as [sum, highest], the clicks, the errors and the hours with a report. So the
 // summary works out exactly the same numbers from it as from the tables (test/roll.test.mjs compares the two).
 
 import { keptFrom } from './retain.js';
@@ -48,7 +48,7 @@ export function rawFromDay(last, now) {
 export async function rollDay(db, d) {
   const q = async (sql) => (await db.prepare(sql).bind(d).all()).results ?? [];
   const [pg, hr, cn, ck, er] = await Promise.all([
-    q(`SELECT id, dev, SUM(minutes) AS ms, MAX(ts || '|' || app) AS ta, MAX(ts || '|' || COALESCE(mode, '')) AS tm, MAX(country) AS country, MAX(${LINK_CASE}) AS lk, MAX(os) AS os, COUNT(*) AS r
+    q(`SELECT id, dev, SUM(minutes) AS ms, MAX(((ts / 3600000) * 3600000) || '|' || app) AS ta, MAX(((ts / 3600000) * 3600000) || '|' || COALESCE(mode, '')) AS tm, MAX(country) AS country, MAX(${LINK_CASE}) AS lk, MAX(os) AS os, COUNT(*) AS r
        FROM pings WHERE day = ? GROUP BY id, dev`),
     q('SELECT id, dev, CAST(ts / 3600000 AS INTEGER) AS h FROM pings WHERE day = ? GROUP BY id, dev, h'),
     q('SELECT id, dev, name, SUM(n) AS n, MAX(n) AS mx FROM counts WHERE day = ? GROUP BY id, dev, name'),

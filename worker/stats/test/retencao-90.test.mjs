@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeD1 } from './d1.mjs';
 import { summary, INSTALL_DAYS, PERIODS, AGE_FROM } from '../src/api.js';
-import { prune, RETAIN_DAYS, BRIEF_BACK_DAYS } from '../src/dashboard.js';
+import { prune, RETAIN_DAYS, BRIEF_BACK_DAYS, LIVE_KEEP_MS } from '../src/dashboard.js';
 import { keptFrom } from '../src/retain.js';
 import { rollMissing, lastRolled } from '../src/roll.js';
 import { buildHome } from '../dashboard/v5/model.js';
@@ -60,7 +60,7 @@ test('90 days: the cron deletes the rows with an ID from 90 days back (the 90th 
   }
   await prune(DB, NOW);
   for (const t of ['pings', 'counts', 'clicks', 'errors']) assert.deepEqual(DB.raw.prepare(`SELECT id FROM ${t} ORDER BY id`).all().map((x) => x.id), [ID(2), ID(3)], t);
-  assert.deepEqual(DB.raw.prepare('SELECT id FROM live ORDER BY id').all().map((x) => x.id), [ID(3)], 'live by its time: 90 days and a minute is gone');
+  assert.deepEqual(DB.raw.prepare('SELECT id FROM live ORDER BY id').all().map((x) => x.id), [], 'live by its time: a day after its last signal it is gone');
   for (const t of ['site', 'env', 'heat', 'gh_daily']) assert.equal(DB.raw.prepare(`SELECT COUNT(*) n FROM ${t}`).get().n, 3, `${t} has no ID and stays`);
 });
 
@@ -183,4 +183,12 @@ test('dashboard page: a brief from before (no month, no day of the regions) draw
   const H = buildHome({ B });
   assert.ok(!H.path.back || H.path.back.every((x) => x.label !== 'Voltaram passado um mês'));
   assert.equal(H.journey.regionsWhen, undefined);
+});
+
+test('live: the line of an install goes a day after its last signal, the one from the last hours stays for the Agora', async () => {
+  assert.equal(LIVE_KEEP_MS, 864e5);
+  const DB = fakeD1();
+  for (const [n, ms] of [[1, 864e5 + 60_000], [2, 864e5 - 60_000], [3, 5 * 60_000]]) DB.raw.prepare("INSERT INTO live (id, ts, app) VALUES (?, ?, '1.2.0')").run(ID(n), NOW - ms);
+  await prune(DB, NOW);
+  assert.deepEqual(DB.raw.prepare('SELECT id FROM live ORDER BY id').all().map((x) => x.id), [ID(2), ID(3)]);
 });

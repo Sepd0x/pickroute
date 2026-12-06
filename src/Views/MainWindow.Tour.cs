@@ -8,7 +8,7 @@ using SRT.Core;
 namespace SRT;
 
 // The first-run tour: 5 short stops on the real controls, Skip at any time, once by itself,
-// again from Settings > App. Texts in Texts.Tour.
+// again from Settings > General. Texts in Texts.Tour.
 public partial class MainWindow
 {
     int _tourAt = -1;
@@ -37,7 +37,7 @@ public partial class MainWindow
             if (!IsVisible || WindowState == WindowState.Minimized || Dialog.Visibility == Visibility.Visible || SetupPane.Visibility == Visibility.Visible
                 || _command != null || PhoneKnown) return;
             _tourWait.Stop();
-            OpenDoors();   // the two doors first; the tour is behind Show me around (MainWindow.Start.cs)
+            OpenFirstStart();   // How Pickroute works once (MainWindow.Safe.cs), then the two doors; the tour is behind Show me around (MainWindow.Start.cs)
         };
         _tourWait.Start();
     }
@@ -89,11 +89,17 @@ public partial class MainWindow
 
     static bool IsNav(FrameworkElement e) => e is RadioButton;
 
-    /// <summary>The control a stop points at, as it is on screen now: a hidden Change IP falls back to Status.</summary>
+    /// <summary>
+    /// The control a stop points at, as it is on screen now: a page inside a closed group of the sidebar points at its group's
+    /// title or tile (not at Status, far from the sidebar); a hidden Change IP falls back to Status.
+    /// </summary>
     FrameworkElement TourTarget(int i)
     {
         var t = FindName(Texts.Tour[i].Target) as FrameworkElement;
-        return t is { IsVisible: true } ? t : Hero;
+        if (t is { IsVisible: true }) return t;
+        if (t is RadioButton r && _navId.TryGetValue(r, out var id) && PageRegistry.Find(id) is { } p
+            && _navGroups.TryGetValue(p.Group, out var g) && g.Head.IsVisible) return g.Head;
+        return Hero;
     }
 
     void PlaceTour()

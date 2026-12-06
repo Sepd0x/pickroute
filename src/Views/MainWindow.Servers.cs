@@ -43,7 +43,7 @@ public partial class MainWindow
         var twice = list.Where(s => ValidIp(s.Ip) && s.Port is >= 1 and <= 65535).GroupBy(s => s.Key).Sum(g => g.Count() - 1);
         if (badPort > 0) Log.Warn($"Removed {Fmt.CountEn(badPort, "server")} from the server list: the port isn't between 1 and 65535.");
         if (twice > 0) Log.Info($"Removed {Fmt.CountEn(twice, "server")} from the server list that {(twice == 1 ? "was" : "were")} in it twice.");
-        foreach (var s in list.Where(s => ValidIp(s.Ip) && s.Port is >= 1 and <= 65535).GroupBy(s => s.Key).Select(g => g.First()))
+        foreach (var s in ServerAddress.Kept(list))
         {
             s.PlayersText = "—"; s.PingText = "—"; s.Map = "—";
             _servers.Add(s);
@@ -51,19 +51,41 @@ public partial class MainWindow
         if (!_demo) SaveServers();
     }
 
+    /// <summary>
+    /// The page opens: its rows measured again for the window as it is now. Rows drawn on a wider window kept that width after the
+    /// window was made narrower on another page (columns off their titles, Join out of sight) until a scroll. After the list's own
+    /// passes (the panel measures its cache in the background and arranged the old width again at Loaded).
+    /// </summary>
+    void ServerRowsFit() => Dispatcher.BeginInvoke(() => Inside<VirtualizingStackPanel>(ServerList)?.InvalidateMeasure(), DispatcherPriority.ContextIdle);
+
     void ServerList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         var n = ServerList.SelectedItems.Count;
         RemoveBtn.IsEnabled = n > 0;
         // The button says what it asks (with one server marked, Refresh only ever asked that one)
-        QueryBtn.Content = RefreshLabel(n, !string.IsNullOrEmpty(ServerSearch.Text.Trim()));
+        ShowQueryBtn();
+    }
+
+    /// <summary>The Refresh button's words and state now: what it asks, or busy while a Refresh it started runs.</summary>
+    void ShowQueryBtn()
+    {
+        QueryBtn.Content = RefreshLabel(ServerList.SelectedItems.Count, !string.IsNullOrEmpty(ServerSearch.Text.Trim()), _queryBusy);
+        QueryBtn.IsEnabled = !_queryBusy;
     }
 
     public static string RefreshLabel(int selected) => RefreshLabel(selected, false);
 
-    /// <summary>With a search, none marked asks only the servers shown (it said "Refresh all").</summary>
-    public static string RefreshLabel(int selected, bool filtered) =>
-        selected <= 0 ? (filtered ? Loc.T("Refresh shown") : Loc.T("Refresh all")) : selected == 1 ? Loc.T("Refresh 1") : Loc.F("Refresh {0}", selected);
+    /// <summary>With a search, none marked asks only the servers shown (it said "Refresh all"). Busy: a Refresh is running.</summary>
+    public static string RefreshLabel(int selected, bool filtered, bool busy = false) =>
+        busy ? Loc.T("Refreshing…")
+        : selected <= 0 ? (filtered ? Loc.T("Refresh shown") : Loc.T("Refresh all")) : selected == 1 ? Loc.T("Refresh 1") : Loc.F("Refresh {0}", selected);
+
+    /// <summary>
+    /// Refresh with no server in the list: nothing to ask, so it says how to add one (with no server the click looked like it did
+    /// nothing, or blamed the phone). Null when there are servers.
+    /// </summary>
+    public static string RefreshNothingText(int servers) =>
+        servers > 0 ? null : Loc.T("No servers to refresh yet. Paste a server's IP:port in the box above, or import a file.");
 
     /// <summary>
     /// Unmarking a server (there was no way back to none marked): a click on the only marked row, a click on the empty
@@ -101,28 +123,11 @@ public partial class MainWindow
 
     /// <summary>A public IPv4 a game server can have. Local network addresses (the home router, the phone, a LAN) are refused:
     /// the kill switch would block them on every adapter except the phone and route them through it, which can cut the PC's DNS.</summary>
-    public static bool ValidIp(string ip)
-    {
-        if (ip == null) return false;
-        var p = ip.Split('.');
-        // Digits only, 1 to 3 of them, no leading zero: int.TryParse also takes " 1" and "+1" (a space would split the netsh argument
-        // it goes into), and "010" is read as 8 by some Windows tools.
-        if (p.Length != 4 || !p.All(x => x.Length is >= 1 and <= 3 && x.All(char.IsAsciiDigit) && (x.Length == 1 || x[0] != '0') && int.Parse(x) <= 255)) return false;
-        int a = int.Parse(p[0]), b = int.Parse(p[1]);
-        if (a == 0 || a == 127 || a >= 224) return false;
-        if (IsLocalNet(ip)) return false;
-        if (a == 198 && b is 18 or 19) return false;                                                   // benchmarking
-        return ip != Net.EchoIp;                                                                       // the app's own IP test
-    }
+    /// <remarks>The rule is <see cref="ServerAddress.ValidIp"/>, which a backup's restore checks with too.</remarks>
+    public static bool ValidIp(string ip) => ServerAddress.ValidIp(ip);
 
     /// <summary>A local network address: private networks, carrier NAT and link-local (what the Log calls "local network").</summary>
-    public static bool IsLocalNet(string ip)
-    {
-        var p = ip?.Split('.');
-        if (p is not { Length: 4 } || !int.TryParse(p[0], out var a) || !int.TryParse(p[1], out var b)) return false;
-        return a == 10 || (a == 172 && b is >= 16 and <= 31) || (a == 192 && b == 168)   // private networks
-            || (a == 100 && b is >= 64 and <= 127) || (a == 169 && b == 254);            // carrier NAT, link-local
-    }
+    public static bool IsLocalNet(string ip) => ServerAddress.IsLocalNet(ip);
 
     int ParseInto(string text, out List<string> ignored, out int dupes)
     {
@@ -205,7 +210,16 @@ public partial class MainWindow
         return Loc.F("{0} added. {1}", Fmt.Count(added, "server"), now) + (ignored > 0 ? Loc.F(" {0} ignored.", ignored) : "");
     }
 
-    async void AddServers_Click(object sender, RoutedEventArgs e) { var t = BulkInput.Text; BulkInput.Clear(); await AddFromText(t); }
+    async void AddServers_Click(object sender, RoutedEventArgs e)
+    {
+        // An empty box: say what goes in it and put the cursor there ("Nothing to add." left people clicking Add again)
+        if (AddEmptyText(BulkInput.Text) is string empty) { Toast(empty, Tone.Info); BulkInput.Focus(); return; }
+        var t = BulkInput.Text; BulkInput.Clear(); await AddFromText(t);
+    }
+
+    /// <summary>What Add says with nothing in the box (null when there is something to add).</summary>
+    public static string AddEmptyText(string box) => !string.IsNullOrWhiteSpace(box) ? null
+        : Loc.T("Type or paste a server's IP:port in the box first, like 1.2.3.4:27015. One or many at once, then Add.");
 
     async void PasteServers_Click(object sender, RoutedEventArgs e)
     {
@@ -267,7 +281,7 @@ public partial class MainWindow
             return s.Key.Contains(q, StringComparison.OrdinalIgnoreCase) || (s.ServerName ?? "").Contains(q, StringComparison.OrdinalIgnoreCase)
                 || (s.Map ?? "").Contains(q, StringComparison.OrdinalIgnoreCase) || (s.Label ?? "").Contains(q, StringComparison.OrdinalIgnoreCase);
         };
-        QueryBtn.Content = RefreshLabel(ServerList.SelectedItems.Count, !string.IsNullOrEmpty(q));
+        ShowQueryBtn();
     }
 
     List<ServerItem> SelectedOrAll()
@@ -301,11 +315,20 @@ public partial class MainWindow
     /// <summary>A Refresh or new servers came in while the servers were being asked: one more round right after.</summary>
     bool _queryAgain;
 
+    /// <summary>A Refresh clicked by hand is running: its button says so and waits (3 clicks in a second on it were common).</summary>
+    bool _queryBusy;
+
     async Task QueryServers(bool quiet, bool queue = false)
     {
         // Servers off (the phone part) asks no server, also on the home connection, where PhoneWork doesn't
         // hold it: no A2S, no ping, and nothing queued for later
         if (_demo || !ServersAsked(_s.Parts)) return;
+        if (!quiet && RefreshNothingText(_servers.Count) is string none)
+        {
+            Toast(none, Tone.Info);
+            BulkInput.Focus();
+            return;
+        }
         if (_querying)
         {
             if (!quiet || queue) _queryAgain = true;
@@ -318,13 +341,14 @@ public partial class MainWindow
         if (egress?.LocalIp == null)
         {
             if (!quiet) Toast(OnHome ? Loc.T("No connection to ask the servers through.")
-                : !_protOn ? Loc.T("Protection is off: the servers aren't asked over your home network. Turn it on to see players and ping (or Settings > Use the app with protection off).")
+                : !_protOn ? Loc.T("Protection is off: the servers aren't asked over your home network. Turn it on to see players and ping (or Page settings > Use the app with protection off).")
                 : NoLinkWhy(_last) + Loc.T(" Servers aren't asked over your home network."), false);
             // Nothing is asked now: the last answers would read as live
             foreach (var srv in _servers) ClearLive(srv);
             return;
         }
         _querying = true;
+        if (!quiet) { _queryBusy = true; ShowQueryBtn(); }
         try
         {
             var targets = quiet ? _servers.ToList() : SelectedOrAll();
@@ -339,7 +363,11 @@ public partial class MainWindow
             }));
             if (!quiet) Toast(RespondedText(ok, targets.Count, notAsked), ok > 0);
         }
-        finally { _querying = false; }
+        finally
+        {
+            _querying = false;
+            if (_queryBusy) { _queryBusy = false; ShowQueryBtn(); }
+        }
         ApplyServerBans();   // the network of a ban is known by name only after the server answers
         await CheckFollowed();
         if (_queryAgain) { _queryAgain = false; await QueryServers(true); }
@@ -414,8 +442,7 @@ public partial class MainWindow
     {
         var list = SelectedOrAll();
         if (list.Count == 0) return;
-        Clipboard.SetText(string.Join("\r\n", list.Select(s => s.Key)));
-        Toast(Loc.F("{0} copied.", Fmt.Count(list.Count, "server")), true);
+        Copy(sender, string.Join("\r\n", list.Select(s => s.Key)), Loc.F("{0} copied.", Fmt.Count(list.Count, "server")));
     }
 
     async void RemoveServers_Click(object sender, RoutedEventArgs e)
@@ -468,6 +495,10 @@ public partial class MainWindow
     /// On the home connection on purpose (No phone, Use the app with protection off) there is nothing to lose.</summary>
     public static bool ProtectionChanged(bool onHome, bool protOn, bool distrust) => !onHome && (!protOn || distrust);
 
+    /// <summary>The Log line when a join stops at "Protection is off" without a yes: not joined, and CS2 not opened for it.</summary>
+    public static string ProtectionOffNoJoin(string server, bool cs2Running) =>
+        $"Not joining {server}: protection is off and wasn't turned on" + (cs2Running ? "." : ", so CS2 wasn't opened.");
+
     /// <summary>Joins through the phone after all the checks. True when CS2 was sent to the server (or a slot wait started).</summary>
     async Task<bool> Connect(ServerItem s, bool fromSlotWait = false, bool openWith = true)
     {
@@ -479,7 +510,12 @@ public partial class MainWindow
             // With "Use the app with protection off" on, you chose that: the join goes ahead on the home connection.
             if (!_protOn && !OnHome)
             {
-                if (!await Ask(Loc.T("Protection is off"), Loc.F("{0} would see your home IP. Turn protection on and join through the phone?", s.Title), Loc.T("Turn on and join"))) return false;
+                if (!await Ask(Loc.T("Protection is off"), Loc.F("{0} would see your home IP. Turn protection on and join through the phone?", s.Title), Loc.T("Turn on and join")))
+                {
+                    // Said in the Log too: after a Next account the question was the only word of why CS2 never opened
+                    Log.Info(ProtectionOffNoJoin(s.Key, Steam.Cs2Running));
+                    return false;
+                }
                 if (!await TurnProtectionOn(ask: false)) return false;
             }
             await SyncNow(force: true);
@@ -584,6 +620,7 @@ public partial class MainWindow
         Diag.Write("join", new { server = s.Key, name = s.Title, isProtected = s.Protected, mode = _last?.EffectiveMode, steamOnEgress = _last?.SteamOnEgress, steamIps = _last?.Steam.LocalIps });
         Log.Ok(JoinLogText(s.Key, _s.NoPhone, OnHome, _last != null && HomeIsPhone(_last)));
         Toast(Loc.F("Opening {0} in Steam…", s.Title), true);
+        _appJoin.Joined(s.Key, DateTime.UtcNow);   // Discord's "where" when console.log can't say (MainWindow.Extras.cs, PresenceNow)
         MarkLast(s);
     }
 
@@ -611,7 +648,7 @@ public partial class MainWindow
 
     /// <summary>
     /// What the wait after opening CS2 does at second <paramref name="sec"/> (Steam's "Cloud Conflict" kept CS2 from
-    /// opening, and New IP + next account showed "Opening CS2…" for 2 min with no word of why). Steam's question shows inside
+    /// opening, and Next account showed "Opening CS2…" for 2 min with no word of why). Steam's question shows inside
     /// Steam's own window, so the app can't see it: after 20 s without CS2 it says Steam may be asking, once, and never answers
     /// for you. Once CS2 runs, its menu gets 90 s from then.
     /// </summary>
@@ -739,7 +776,7 @@ public partial class MainWindow
             // Cancel (or another wait) while the server was being asked: this answer no longer belongs to a wait, so nothing joins
             if (!ReferenceEquals(_slotServer, s)) return;
             if (IsFull(s.PlayerCount, s.Bots, s.MaxPlayers)) { SlotText.Text = Loc.F("Waiting for a slot on {0} ({1}).", s.Title, s.PlayersText); return; }
-            System.Media.SystemSounds.Asterisk.Play();
+            NeedsYou(Tones.Kind.Notice);
             var auto = SlotAutoBox.IsChecked == true;
             if (SlotAutoJoins(auto, CommandBusy, Dialog.Visibility == Visibility.Visible))
             {
@@ -770,8 +807,13 @@ public partial class MainWindow
         StopSlotWait();
     }
 
+    /// <summary>What Restart Steam opens Steam with: CS2 too, but not once the app is closing (nothing would protect CS2 then).</summary>
+    public static string RestartArgs(bool closing, bool silent) => closing ? (silent ? "-silent" : "") : Cs2Launch.SteamRestartArgs(silent);
+
     async Task<bool> RestartSteamAndConnect(ServerItem s, bool openWith = true)
     {
+        // Steam is closed from here until it opens again: closing the app waits for that (FinishSwitchThenClose)
+        if (SteamStepBegins("Restart Steam") is not { } held) return false;
         ShowProgress(Loc.T("Restarting Steam through the phone…"));
         try
         {
@@ -781,7 +823,10 @@ public partial class MainWindow
             var menu = new ConsoleTail();
             menu.StartAt(log);
             ConfigsBeforeCs2();
-            await Steam.Restart(Cs2Launch.SteamRestartArgs(_s.SteamSilent), WhileSteamClosed);
+            try { await Steam.Restart(() => RestartArgs(AppClosing, _s.SteamSilent), WhileSteamClosed); }
+            finally { SteamStepEnds(held); }
+            // Steam opened while the app closes: no CS2 and no join
+            if (AppClosing) { Log.Info("Restart Steam: Steam opened again; CS2 wasn't opened, the app is closing."); return false; }
             if (openWith) OpenWithCs2();
             Diag.Write("steam-restarted", new { server = s.Key });
             Log.Ok($"Steam restarted through the phone; CS2 opens and joins {s.Key}.");
@@ -791,7 +836,7 @@ public partial class MainWindow
             return await ConnectWhenMenuReady(s, log, menu);
         }
         catch (Exception ex) { Log.Error("Restart Steam: " + ex.Message); Toast(ex.Message, Tone.Error); return false; }
-        finally { HideProgress(); }
+        finally { SteamStepEnds(held); HideProgress(); }
     }
 
     /// <summary>Saves the server as the last one (in the app and in the logged-in account) and highlights it in the list.</summary>
@@ -829,6 +874,6 @@ public partial class MainWindow
         ApplyServerBans();
         _serverView.Refresh();
         UpdateRejoinBtn();
-        UpdateQuickInfo();   // New IP + next account says "+ rejoin" only with a last server to go back to
+        UpdateQuickInfo();   // Next account says "+ rejoin" only with a last server to go back to
     }
 }

@@ -49,10 +49,177 @@ static class SecurityTests
         return 0;
     }
 
+    /// <summary>
+    /// Respostas lidas inteiras têm teto (MaxResponseContentBufferSize: o GetStringAsync e o ReadAsStringAsync de uma resposta
+    /// guardada param nele), e os envios com o ID (ideias, relatórios) não seguem 307/308, que reenviariam o corpo para outro sítio.
+    /// </summary>
+    static void LeiturasERedirecionamentos(CoreTests.CheckFn check)
+    {
+        string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { Repo(), "src" }.Concat(p).ToArray()));
+        var comTeto = new (string Nome, string Texto, int Quantos)[]
+        {
+            ("Ideas.cs", Src("Core", "Ideas.cs"), 1), ("Regions.cs", Src("Core", "Network", "Regions.cs"), 1),
+            ("PublicIp.cs", Src("Core", "Network", "PublicIp.cs"), 2), ("SteamProfiles.cs", Src("Core", "Steam", "SteamProfiles.cs"), 1),
+            ("Updater.cs", Src("Core", "Updater.cs"), 1), ("MainWindow.NetworkTest.cs", Src("Views", "MainWindow.NetworkTest.cs"), 1),
+        };
+        var falta = comTeto.Where(f => System.Text.RegularExpressions.Regex.Matches(f.Texto, @"MaxResponseContentBufferSize = ").Count < f.Quantos).Select(f => f.Nome).ToList();
+        check("Rede: as respostas lidas inteiras têm teto", falta.Count == 0, string.Join(", ", falta));
+        var ideias = Src("Core", "Ideas.cs");
+        var tele = Src("Core", "Telemetry.cs");
+        var envio = tele[tele.IndexOf("static async Task<bool> PostNow", StringComparison.Ordinal)..];
+        envio = envio[..envio.IndexOf("SendAsync", StringComparison.Ordinal)];
+        check("Rede: ideias e relatórios não seguem redirecionamentos", ideias.Contains("AllowAutoRedirect = false") && envio.Contains("AllowAutoRedirect = false")
+            && Ideas.MaxListBytes <= 4 * 1024 * 1024, "");
+        // O envio das estatísticas só lê o estado e os cabeçalhos da resposta: o corpo nunca é lido inteiro, e tem teto se for
+        var postNow = tele[tele.IndexOf("static async Task<bool> PostNow", StringComparison.Ordinal)..];
+        postNow = postNow[..postNow.IndexOf("return false;   // kept for the next try", StringComparison.Ordinal)];
+        check("Rede: o envio das estatísticas não lê a resposta inteira",
+            envio.Contains("MaxResponseContentBufferSize = MaxAnswerBytes") && Telemetry.MaxAnswerBytes <= 64 * 1024
+            && postNow.Contains("SendAsync(req, HttpCompletionOption.ResponseHeadersRead)") && !postNow.Contains("PostAsync")
+            && !postNow.Contains("ReadAsStringAsync") && !postNow.Contains("ReadAsByteArrayAsync") && !postNow.Contains("ReadAsStreamAsync"), "");
+    }
+
+    /// <summary>
+    /// O SteamPath do HKCU e o libraryfolders.vdf mudam-se sem admin: um \\servidor\pasta ali fazia a app (como admin) ir à rede antes
+    /// de qualquer verificação. Só caminhos com letra de disco contam.
+    /// </summary>
+    static void CaminhosDaSteam(CoreTests.CheckFn check)
+    {
+        check("Steam: caminho com letra de disco conta", Steam.OnThisPc(@"C:\Program Files (x86)\Steam") && Steam.OnThisPc("D:/SteamLibrary"), "");
+        var maus = new[] { @"\\192.0.2.1\steam", "//192.0.2.1/steam", @"\\?\C:\Steam", @"\\.\PhysicalDrive0", @"C:Steam", "Steam", "", null, "C:\\a\0b" };
+        var aceites = maus.Where(Steam.OnThisPc).ToList();
+        check("Steam: partilha de rede, dispositivo ou caminho relativo não contam", aceites.Count == 0, string.Join(" | ", aceites));
+        var vdf = "\"libraryfolders\" { \"0\" { \"path\" \"E:\\\\Jogos\" } \"1\" { \"path\" \"\\\\\\\\192.0.2.1\\\\x\" } }";
+        var libs = OwnedGames.Libraries(@"C:\Steam", vdf);
+        check("Steam: a biblioteca numa partilha de rede fica de fora", libs.Count == 2 && libs[1] == @"E:\Jogos", string.Join(" | ", libs));
+        var src = File.ReadAllText(Path.Combine(Repo(), "src", "Core", "Steam", "SteamAccounts.cs"));
+        check("Steam: o SteamPath e as bibliotecas do FindCs2 passam pelo OnThisPc", src.Contains("if (OnThisPc(p) && Directory.Exists(p))")
+            && src.Contains("n.Get(\"path\") is string path && OnThisPc(path)"), "");
+    }
+
+    /// <summary>
+    /// A instalação copia o SRT_Dados antigo (log, definições, IDs) para o Program Files: a pasta da cópia nasce já só para admins
+    /// (DataLock.Acl), em vez de ficar legível por todas as contas até ao arranque seguinte.
+    /// </summary>
+    static void DadosCopiadosFechados(CoreTests.CheckFn check, string tmp)
+    {
+        var src = File.ReadAllText(Path.Combine(Repo(), "src", "Core", "Installer.cs"));
+        var install = src[src.IndexOf("public static (int Files, int Skipped, bool Kept) InstallData", StringComparison.Ordinal)..];
+        var trancar = install.IndexOf("LockedFromStart(partial, target);", StringComparison.Ordinal);
+        var copiar = install.IndexOf("CopyData(data, partial)", StringComparison.Ordinal);
+        check("Instalar: a pasta da cópia dos dados nasce fechada, antes de entrar qualquer ficheiro", trancar > 0 && copiar > trancar, $"{trancar} {copiar}");
+        if (!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))
+        {
+            var d = Path.Combine(tmp, "dados-fechados");
+            check("Instalar: sem admin a pasta não é feita aqui (fica para o CopyData, como antes)", !Installer.LockedFromStart(d, tmp) && !Directory.Exists(d), "");
+        }
+        // Se a pasta não nasceu fechada, fecha-se logo depois da cópia, já com o nome final; se nem assim, fica no registo e o
+        // arranque seguinte (DataLock.AtStart, sempre que a app abre) volta a tentar e regista o motivo
+        var chamadas = new List<(string Dir, string App)>();
+        string Fecha(string dir, string app, string resposta) { chamadas.Add((dir, app)); return resposta; }
+        var pasta = Path.Combine(tmp, "Pickroute", "SRT_Dados");
+        var app = Path.Combine(tmp, "Pickroute");
+        check("Instalar: pasta que já nasceu fechada não se fecha outra vez",
+            Installer.LockAfterCopy(pasta, app, true, true, (a, b) => Fecha(a, b, "x")) == null && chamadas.Count == 0, chamadas.Count.ToString());
+        check("Instalar: sem admin não se tenta fechar (como no arranque)",
+            Installer.LockAfterCopy(pasta, app, false, false, (a, b) => Fecha(a, b, "x")) == null && chamadas.Count == 0, chamadas.Count.ToString());
+        check("Instalar: pasta que não nasceu fechada fecha-se depois da cópia",
+            Installer.LockAfterCopy(pasta, app, false, true, (a, b) => Fecha(a, b, null)) == null && chamadas.Count == 1 && chamadas[0] == (pasta, app), chamadas.Count.ToString());
+        check("Instalar: se nem assim fechar, devolve o motivo",
+            Installer.LockAfterCopy(pasta, app, false, true, (a, b) => Fecha(a, b, "a link in the folder")) == "a link in the folder"
+            && Installer.LockAfterCopy(pasta, app, false, true, (_, _) => throw new UnauthorizedAccessException("negado")) == "negado", "");
+        var depois = install[..install.IndexOf("return (files, skipped, false);", StringComparison.Ordinal)];
+        check("Instalar: o resultado do LockedFromStart é usado depois de a cópia ter o nome final",
+            install.Contains("var locked = LockedFromStart(partial, target);")
+            && depois.IndexOf("LockAfterCopy(toData, target, locked, Adb.Elevated);", StringComparison.Ordinal) > depois.IndexOf("Directory.Move(partial, toData);", StringComparison.Ordinal)
+            && depois.IndexOf("Directory.Move(partial, toData);", StringComparison.Ordinal) > 0, "");
+        var arranque = File.ReadAllText(Path.Combine(Repo(), "src", "App.xaml.cs"));
+        check("Arranque: o DataLock fecha a pasta em cada arranque e regista porque não fechou",
+            arranque.Contains("var why = DataLock.AtStart();") && arranque.Contains("if (why != null && Adb.Elevated) Log.Warn(\"The data folder: left readable as it was (\" + why + \").\");"), "");
+    }
+
+    /// <summary>
+    /// O zip do relatório de erros vai para o Ambiente de Trabalho, uma pasta que outros programas mudam: escreve-se como as outras
+    /// exportações (SafeFile.WriteExport), sem nunca passar por uma junção. Recusado ali, vai para a pasta de dados da app.
+    /// </summary>
+    static void ZipDoRelatorio(CoreTests.CheckFn check, string tmp)
+    {
+        var src = File.ReadAllText(Path.Combine(Repo(), "src", "Core", "Report.cs"));
+        check("Relatório: o zip é escrito como as exportações (WriteExport), não pelo SafeFile.Write",
+            src.Contains("SafeFile.WriteExport(path, bytes);") && !src.Contains("SafeFile.Write(path"), "");
+        var normal = Path.Combine(tmp, "rel-normal");
+        Directory.CreateDirectory(normal);
+        var z1 = Report.Export("agora", "{}", null, null, null, normal, fallbackDir: Path.Combine(tmp, "nao-existe"));
+        check("Relatório: numa pasta normal o zip fica lá", Path.GetDirectoryName(z1) == normal && File.Exists(z1), z1);
+        var real = Path.Combine(tmp, "rel-real");
+        var junta = Path.Combine(tmp, "rel-junta");
+        var outra = Path.Combine(tmp, "rel-outra");
+        Directory.CreateDirectory(real);
+        Directory.CreateDirectory(outra);
+        if (!Mklink($"/J \"{junta}\" \"{real}\"", junta)) { check("Relatório: junção de teste feita", false, "mklink /J falhou"); return; }
+        var z2 = Report.Export("agora", "{}", null, null, null, junta, fallbackDir: outra);
+        check("Relatório: pasta por uma junção é recusada e o zip vai para a pasta de dados",
+            Path.GetDirectoryName(z2) == outra && File.Exists(z2) && Directory.GetFiles(real).Length == 0, z2);
+        var msg = "";
+        try { Report.Export("agora", "{}", null, null, null, junta, fallbackDir: junta); } catch (IOException ex) { msg = ex.Message; }
+        check("Relatório: sem outra pasta, a junção dá erro e nada se escreve por ela", msg == SafeFile.ExportLinked && Directory.GetFiles(real).Length == 0, msg);
+    }
+
+    /// <summary>
+    /// As fotos de conta vêm de um link que o perfil dá: o cliente delas não segue redirecionamentos (um 302 nunca leva a app para
+    /// fora dos servidores de imagens da Steam) e o DownloadAvatar não guarda nada de uma resposta 3xx.
+    /// </summary>
+    static void AvataresSemRedirecionamentos(CoreTests.CheckFn check)
+    {
+        var src = File.ReadAllText(Path.Combine(Repo(), "src", "Core", "Steam", "SteamProfiles.cs"));
+        var corpo = src[src.IndexOf("public static async Task<string> DownloadAvatar(", StringComparison.Ordinal)..];
+        corpo = corpo[..corpo.IndexOf("\n    }", StringComparison.Ordinal)];
+        check("Avatares: o download usa o cliente próprio e recusa um 3xx",
+            corpo.Contains("AvatarHttp.GetAsync(url, HttpCompletionOption.ResponseHeadersRead)") && !corpo.Contains(" Http.GetAsync")
+            && corpo.Contains("(int)r.StatusCode is >= 300 and < 400 || !AvatarUrl(r.RequestMessage?.RequestUri?.AbsoluteUri)) return null;"), "");
+        var criar = typeof(Steam).GetMethod("CreateAvatarHttp", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        check("Avatares: há um cliente próprio que se pode testar", criar != null, "");
+        if (criar == null) return;
+        var l = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        l.Start();
+        var port = ((System.Net.IPEndPoint)l.LocalEndpoint).Port;
+        var pedidos = 0;
+        var servidor = Task.Run(async () =>
+        {
+            while (true)
+            try
+            {
+                using var c = await l.AcceptTcpClientAsync();
+                Interlocked.Increment(ref pedidos);
+                var s = c.GetStream();
+                var buf = new byte[4096];
+                var lido = "";
+                while (!lido.Contains("\r\n\r\n")) { var n = await s.ReadAsync(buf); if (n == 0) break; lido += System.Text.Encoding.ASCII.GetString(buf, 0, n); }
+                var resposta = $"HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:{port}/outro.jpg\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+                await s.WriteAsync(System.Text.Encoding.ASCII.GetBytes(resposta));
+            }
+            catch { return; }   // o l.Stop() no fim acaba a espera
+        });
+        try
+        {
+            using var http = (System.Net.Http.HttpClient)criar.Invoke(null, null)!;
+            using var r = http.GetAsync($"http://127.0.0.1:{port}/a.jpg").GetAwaiter().GetResult();
+            check("Avatares: um 302 não é seguido (chega como 302, um só pedido)", (int)r.StatusCode == 302 && pedidos == 1, $"{(int)r.StatusCode} {pedidos}");
+        }
+        catch (Exception ex) { check("Avatares: um 302 não é seguido (chega como 302, um só pedido)", false, ex.Message); }
+        finally { l.Stop(); }
+        _ = servidor;
+    }
+
     public static void Run(CoreTests.CheckFn check)
     {
         var tmp = Path.Combine(Path.GetTempPath(), "srt-seg-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tmp);
+        LeiturasERedirecionamentos(check);
+        CaminhosDaSteam(check);
+        DadosCopiadosFechados(check, tmp);
+        ZipDoRelatorio(check, tmp);
+        AvataresSemRedirecionamentos(check);
         try
         {
             // Uma DLL posta ao lado do exe (ou na pasta atual) deixa de ser carregada pelo nome; as do System32 continuam
@@ -123,6 +290,51 @@ static class SecurityTests
                     check($"API key: o bug report não leva o bloco cifrado nem o texto ({(who == lost ? "ilegível" : "normal")})", report["SteamApiKeySealed"] == null && report["SteamApiKey"] == null, report.ToJsonString().Length.ToString());
                 }
 
+                // O settings.json do .zip (Save bug report e o formulário Report a problem): sem a chave, o IP de casa, nada do que a
+                // pessoa escreveu na página Discord (linhas, links dos botões e das imagens, o Application ID próprio, os presets) nem a
+                // pasta da última cópia; os interruptores ficam, e as definições a sério não são tocadas
+                {
+                    var look = new SRT.Core.DiscordLook
+                    {
+                        Name = "NomeDoCanal", Details = "a jogar com o TimeExemplo", State = "linha de estado minha", LargeImage = "own", SmallImage = "own",
+                        LargeUrl = "https://files.catbox.moe/exemplo1.png", SmallUrl = "https://files.catbox.moe/exemplo2.png", LargeText = "texto grande meu", SmallText = "texto pequeno meu",
+                        LargeLink = "https://steamcommunity.com/id/perfilexemplo", OwnAppId = "123456789012345678", MenuDetails = "menu meu", MatchState = "partida minha",
+                        Buttons = [new() { Label = "A minha Twitch", Url = "https://twitch.tv/canalexemplo" }, new() { Label = "Perfil Steam", Url = "https://steamcommunity.com/id/perfilexemplo" }],
+                    };
+                    var mine = new Settings
+                    {
+                        Mode = "all", DiscordPresence = true, DiscordShowProtection = true, LastHomeIp = "198.51.100.7", SteamApiKey = "CHAVEDOZIP123",
+                        DiscordLook = look, LastBackupFile = @"D:\Copias da Familia Exemplo\pickroute-backup.zip",
+                        DiscordProfiles = [new() { Name = "PresetDoCla", Look = new() { Details = "linha do preset", Buttons = [new() { Label = "Discord do cla", Url = "https://discord.gg/claexemplo" }] } }],
+                    };
+                    var json = SRT.Core.Report.SettingsJson(mine);
+                    var leaked = new[] { "NomeDoCanal", "TimeExemplo", "linha de estado", "catbox", "texto grande", "texto pequeno", "perfilexemplo", "123456789012345678", "menu meu", "partida minha",
+                        "Twitch", "twitch.tv", "PresetDoCla", "linha do preset", "claexemplo", "198.51.100.7", "CHAVEDOZIP123", "Familia Exemplo" }.Where(json.Contains).ToList();
+                    var node = System.Text.Json.Nodes.JsonNode.Parse(json);
+                    check("Bug report: o settings.json do .zip não leva nada do que foi escrito na página Discord, a chave, o IP de casa nem a pasta da cópia",
+                        leaked.Count == 0 && node["DiscordProfiles"].AsArray().Count == 0 && node["DiscordLook"]["Buttons"].AsArray().Count == 0 && node["DiscordLook"]["OwnAppId"] == null
+                        && node["LastHomeIp"] == null && node["LastBackupFile"] == null && node["SteamApiKeySealed"] == null, string.Join(", ", leaked));
+                    check("Bug report: os interruptores ficam no .zip (o modo, Show CS2 on Discord) e o aspeto vai como o de origem",
+                        node["Mode"].GetValue<string>() == "all" && node["DiscordPresence"].GetValue<bool>() && node["DiscordShowProtection"].GetValue<bool>()
+                        && node["DiscordLook"].ToJsonString() == System.Text.Json.JsonSerializer.Serialize(new SRT.Core.DiscordLook()), node["DiscordLook"].ToJsonString());
+                    check("Bug report: as definições a sério ficam como estavam", mine.DiscordLook == look && mine.DiscordLook.Buttons.Count == 2 && mine.DiscordProfiles.Count == 1
+                        && mine.LastHomeIp == "198.51.100.7" && mine.SteamApiKey == "CHAVEDOZIP123" && mine.LastBackupFile != null);
+                    var views = File.ReadAllText(Path.Combine(Repo(), "src", "Views", "MainWindow.Report.cs"));
+                    check("Bug report: Save bug report e o formulário usam essa cópia", views.Contains("var json = Report.SettingsJson(_s);") && !views.Contains("JsonSerializer.Serialize(_s)"));
+
+                    // A pasta do utilizador guarda o nome antigo quando a conta muda de nome: o Log tem caminhos com ela ("Bug report saved: ...")
+                    check("Bug report: o nome da pasta do utilizador sai do caminho, com ou sem barra no fim, e uma raiz não dá nome",
+                        SRT.Core.Report.ProfileFolderName(@"C:\Users\Outra") == "Outra" && SRT.Core.Report.ProfileFolderName(@"C:\Users\Outra\") == "Outra"
+                        && SRT.Core.Report.ProfileFolderName(@"C:\") == null && SRT.Core.Report.ProfileFolderName("") == null
+                        && SRT.Core.Report.ProfileFolderName() == Path.GetFileName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd('\\')));
+                    var line = SRT.Core.Report.Clean(@"12:00:00 OK  Bug report saved: C:\Users\Outra\Desktop\Pickroute-diagnostics-20261206-120000.zip", Array.Empty<string>(),
+                        new[] { "Nome", SRT.Core.Report.ProfileFolderName(@"C:\Users\Outra") });
+                    check("Bug report: a pasta do perfil com o nome antigo da conta fica escondida no registo do .zip", !line.Contains("Outra") && line.Contains(@"C:\Users\(hidden)\Desktop"), line);
+                    var words = File.ReadAllText(Path.Combine(Repo(), "src", "Views", "MainWindow.Recording.cs"));
+                    check("Bug report: as palavras pessoais levam o nome da pasta do perfil, além do utilizador de agora",
+                        words.Contains("yield return Environment.UserName;") && words.Contains("yield return ProfileFolder;") && words.Contains("static readonly string ProfileFolder = Report.ProfileFolderName();"));
+                }
+
                 // A ilegível não se perde ao gravar; colar uma nova substitui-a e apaga o aviso
                 var lf = Path.Combine(tmp, "lost.json");
                 Store.Save(lf, lost);
@@ -163,7 +375,10 @@ static class SecurityTests
                 var asked = 0;
                 var go = App.StatsGate(Array.Empty<string>(), () => { asked++; return false; }, Path.Combine(fresh, "settings.json"));
                 check("Telemetria: Turn off (ou Escape) abre a app, sem enviar nem criar nada, e fica guardado como desligado", go is { Go: true, JustAccepted: true, Off: true } && asked == 1 && !Directory.Exists(Path.GetDirectoryName(fresh)!) && !Telemetry.Running);
-                check("Telemetria: o demo não pergunta", App.StatsGate(new[] { "--demo" }, () => { asked++; return false; }, Path.Combine(fresh, "settings.json")).Go && asked == 1);
+                // 1.1.2 (M3): só a build de desenvolvimento tem demo; na pública o --demo não muda nada e o aviso aparece
+                var demoAsked = 0;
+                var demoGo = App.StatsGate(new[] { "--demo" }, () => { demoAsked++; return false; }, Path.Combine(fresh, "settings.json")).Go;
+                check("Telemetria: o demo não pergunta (e na build pública não há demo: pergunta)", demoGo && demoAsked == (AppIds.Args.IsDemo(new[] { "--demo" }) ? 0 : 1) && asked == 1);
                 // Quem vem da beta.7 (sem campo) e da beta.8 de teste (UsageStats sim ou não) vê o aviso; quem aceitou não volta a ver
                 foreach (var (name, json) in new[] { ("b7", "{ \"Mode\": \"servers\" }"), ("b8-sim", "{ \"UsageStats\": true }"), ("b8-nao", "{ \"UsageStats\": false }"), ("estragado", "{ nao é json") })
                     check($"Telemetria: settings {name} vê o aviso", !App.StatsAcceptedIn(WriteJson(tmp, $"s-{name}.json", json)) && !Store.Load(Path.Combine(tmp, $"s-{name}.json"), () => new Settings()).StatsAccepted);
@@ -237,8 +452,8 @@ static class SecurityTests
                 check("Instalar: fora da pasta preparada o argumento não conta", Installer.StagedSource(new[] { AppIds.Args.InstallFrom, tmp }, tmp, stage) == null);
                 check("Instalar: origem relativa, que não existe ou em falta não conta", Installer.StagedSource(new[] { AppIds.Args.InstallFrom, "Downloads" }, stage, stage) == null
                     && Installer.StagedSource(new[] { AppIds.Args.InstallFrom, Path.Combine(tmp, "nao-existe") }, stage, stage) == null && Installer.StagedSource(new[] { AppIds.Args.InstallFrom }, stage, stage) == null);
-                check("Instalar: a pasta preparada fica em ProgramData\\CS2IPChanger", Installer.StageDir.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), StringComparison.OrdinalIgnoreCase)
-                    && Installer.StageDir.EndsWith(@"CS2IPChanger\install", StringComparison.OrdinalIgnoreCase));
+                check("Instalar: a pasta preparada fica em ProgramData\\Pickroute", Installer.StageDir.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), StringComparison.OrdinalIgnoreCase)
+                    && Installer.StageDir.EndsWith(@"Pickroute\install", StringComparison.OrdinalIgnoreCase));
 
                 // Nunca leva uma versão instalada para trás
                 check("Instalar: mais nova ou igual instalada fica; mais antiga ou nenhuma é substituída", Installer.KeepExe("0.1.0-beta.9", "0.1.0-beta.8") && Installer.KeepExe("0.1.0-beta.8", "0.1.0-beta.8+dev")
@@ -307,12 +522,17 @@ static class SecurityTests
                 // Um owned.json posto na pasta antiga não passa a ser de confiança; restos de gravações também não vão
                 var src3 = Path.Combine(tmp, "dados3");
                 Directory.CreateDirectory(src3);
-                foreach (var f in new[] { "owned.json", "running.flag", "settings.json.tmp", "settings.json.broken-20261101-120000", "settings.json", "settings.json.prev" })
+                foreach (var f in new[] { "owned.json", "running.flag", "settings.json.tmp", "settings.json.broken-20261101-120000", "settings.json", "settings.json.prev",
+                    "owned.json.prev", "servers.json.bak", "crash-send.json", "crash-report.json" })
                     File.WriteAllText(Path.Combine(src3, f), "{}");
                 var dst3 = Path.Combine(tmp, "dados3-destino");
                 Installer.CopyData(src3, dst3);
                 var got3 = Directory.GetFiles(dst3).Select(Path.GetFileName).OrderBy(f => f).ToList();
-                check("Instalar: owned.json, running.flag, .tmp e .broken ficam de fora", got3.SequenceEqual(new[] { "settings.json", "settings.json.prev" }), string.Join(", ", got3));
+                // Os .prev ficam de fora: o Store.Load cai neles com o ficheiro estragado ou em falta, e passariam sem o filtro
+                // (um settings.json.prev com "Abrir com o CS2" como admin, um owned.json.prev com rotas que não são da app).
+                // A fila de relatórios de erro também: iria sem pergunta
+                check("Instalar: owned.json, running.flag, .tmp, .broken, .prev, .bak e a fila de relatórios ficam de fora", got3.SequenceEqual(new[] { "settings.json" }), string.Join(", ", got3));
+                check("Instalar: os nomes da fila de relatórios são os da app", AppIds.Files.CrashOutbox == "crash-send.json" && AppIds.Files.CrashPending == "crash-report.json", "");
 
                 // Uma cópia cortada a meio (.partial) não conta como SRT_Dados feito; com SRT_Dados no destino, fica o de lá
                 var from4 = Path.Combine(tmp, "orig4");
@@ -324,6 +544,39 @@ static class SecurityTests
                 var d4 = Installer.InstallData(from4, to4);
                 check("Instalar: um .partial antigo é refeito e acaba como SRT_Dados", d4 == (1, 0, false) && File.Exists(Path.Combine(to4, "SRT_Dados", "settings.json"))
                     && !File.Exists(Path.Combine(to4, "SRT_Dados", "meio.json")) && !Directory.Exists(Path.Combine(to4, "SRT_Dados.partial")), d4.ToString());
+                // A pasta antiga é gravável sem admin: um settings.json posto lá por outro programa chega como o de uma cópia de outra
+                // pessoa (proteção não baixa, programas com o CS2 desligados e sem admin, estatísticas perguntadas outra vez)
+                var from6 = Path.Combine(tmp, "orig6");
+                Directory.CreateDirectory(Path.Combine(from6, "SRT_Dados"));
+                File.WriteAllText(Path.Combine(from6, "SRT_Dados", "settings.json"), "{\"Mode\":\"home\",\"LockCs2\":false,\"StatsAccepted\":true,\"Language\":\"es\","
+                    + "\"openWithCs2\":[{\"Path\":\"C:\\\\x.exe\",\"Enabled\":true,\"AsAdmin\":true}],\"ProfileAutoTemplateId\":\"t1\"}");
+                var to6 = Path.Combine(tmp, "dest6");
+                Installer.InstallData(from6, to6);
+                Store.TryParse<Settings>(File.ReadAllText(Path.Combine(to6, "SRT_Dados", "settings.json")), out var s6);
+                check("Instalar: as definições da pasta antiga vêm domadas (proteção, Abrir com o CS2, estatísticas, modelo)",
+                    s6 != null && s6.Mode != "home" && s6.LockCs2 && !s6.StatsAccepted && s6.Language == "es" && s6.OpenWithCs2.Count == 1
+                    && !s6.OpenWithCs2[0].Enabled && !s6.OpenWithCs2[0].AsAdmin && s6.ProfileAutoTemplateId == null, File.ReadAllText(Path.Combine(to6, "SRT_Dados", "settings.json")));
+                var from7 = Path.Combine(tmp, "orig7");
+                Directory.CreateDirectory(Path.Combine(from7, "SRT_Dados"));
+                File.WriteAllText(Path.Combine(from7, "SRT_Dados", "settings.json"), "{\"Mode\":\"servers\",\"mode\":\"home\"}");
+                var to7 = Path.Combine(tmp, "dest7");
+                Installer.InstallData(from7, to7);
+                check("Instalar: umas definições com um nome repetido ficam de lado e a app começa do zero",
+                    !File.Exists(Path.Combine(to7, "SRT_Dados", "settings.json")) && File.Exists(Path.Combine(to7, "SRT_Dados", "settings.json" + AppIds.Files.BrokenMark + "outside")), "");
+                // Um setup.txt na pasta antiga (sem settings.json) não chega à instalação: o primeiro arranque leria dele o "sim" às
+                // estatísticas e o Check for updates sem perguntar
+                var from8 = Path.Combine(tmp, "orig8");
+                Directory.CreateDirectory(Path.Combine(from8, "SRT_Dados"));
+                File.WriteAllText(Path.Combine(from8, "SRT_Dados", AppIds.Files.Setup), "lang=auto;parts=phone;stats=on;count=on;check=off");
+                File.WriteAllText(Path.Combine(from8, "SRT_Dados", "accounts.json"), "[]");
+                var to8 = Path.Combine(tmp, "dest8");
+                var d8 = Installer.InstallData(from8, to8);
+                var data8 = Path.Combine(to8, "SRT_Dados");
+                check("Instalar: o setup.txt da pasta antiga não é copiado (estatísticas e atualizações não chegam sem perguntar)",
+                    Installer.Skip(AppIds.Files.Setup) && Installer.Skip("SETUP.TXT") && d8 == (1, 0, false) && File.Exists(Path.Combine(data8, "accounts.json"))
+                    && !File.Exists(Path.Combine(data8, AppIds.Files.Setup))
+                    && Setup.ReadNew(Path.Combine(data8, AppIds.Files.Setup), Path.Combine(data8, AppIds.Files.Settings)) == null, d8.ToString());
+
                 // Segunda revisão: o SRT_Dados do destino está numa pasta do utilizador aqui (tmp), como um movido em vez de copiado
                 var msg4 = "";
                 try { Installer.InstallData(from4, to4); } catch (IOException ex) { msg4 = ex.Message; }
@@ -346,8 +599,8 @@ static class SecurityTests
                 var busyDir = Path.Combine(tmp, "busy");
                 Directory.CreateDirectory(busyDir);
                 check("Instalar: sem cópia preparada não está ocupada", !Installer.StageBusy(busyDir));
-                File.WriteAllText(Path.Combine(busyDir, "CS2IPChanger.exe"), "x");
-                using (new FileStream(Path.Combine(busyDir, "CS2IPChanger.exe"), FileMode.Open, FileAccess.Read, FileShare.Read))
+                File.WriteAllText(Path.Combine(busyDir, AppIds.ExeName), "x");
+                using (new FileStream(Path.Combine(busyDir, AppIds.ExeName), FileMode.Open, FileAccess.Read, FileShare.Read))
                     check("Instalar: cópia preparada em uso está ocupada", Installer.StageBusy(busyDir));
                 if (new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))
                     using (var self = Installer.OpenSelf())
@@ -379,7 +632,7 @@ static class SecurityTests
             {
                 var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
                 var why = SRT.Program.FolderProblem(tmp, Path.Combine(tmp, "SRT_Dados"));
-                check("Pasta: do utilizador recusada, com o que fazer", why != null && why.Contains(tmp) && why.Contains(@"C:\Program Files\CS2 IP Changer"), why);
+                check("Pasta: do utilizador recusada, com o que fazer", why != null && why.Contains(tmp) && why.Contains(@"C:\Program Files\Pickroute"), why);
                 check("Pasta: Program Files passa", SRT.Program.FolderProblem(programFiles, Path.Combine(programFiles, "nao-existe-SRT_Dados")) == null);
                 var data = Path.Combine(tmp, "SRT_Dados");
                 Directory.CreateDirectory(data);
@@ -450,7 +703,24 @@ static class SecurityTests
                 var slip = Path.Combine(tmp, "slip.zip");
                 using (var z = ZipFile.Open(slip, ZipArchiveMode.Create))
                 using (var w = new StreamWriter(z.CreateEntry("../fora.txt").Open())) w.Write("x");
-                check("ADB: entrada do zip para fora da pasta recusada", Throws(() => Adb.Extract(slip, to)) && !File.Exists(Path.Combine(tmp, "fora.txt")));
+                Throws(() => Adb.Extract(slip, to));
+                check("ADB: entrada do zip para fora da pasta não sai", !File.Exists(Path.Combine(tmp, "fora.txt")));
+                // Um zip trocado pelo caminho (servidor ou TLS partido): só os ficheiros do ADB saem; um settings.json ou outro qualquer não
+                var trocado = Path.Combine(tmp, "trocado.zip");
+                using (var z = ZipFile.Open(trocado, ZipArchiveMode.Create))
+                {
+                    using (var w = new StreamWriter(z.CreateEntry("settings.json").Open())) w.Write("{\"Mode\":\"home\"}");
+                    using (var w = new StreamWriter(z.CreateEntry("platform-tools/fastboot.exe").Open())) w.Write("x");
+                    using (var w = new StreamWriter(z.CreateEntry("platform-tools/AdbWinApi.dll").Open())) w.Write("y");
+                }
+                var to3 = Path.Combine(tmp, "dados-zip-trocado");
+                Directory.CreateDirectory(to3);
+                Adb.Extract(trocado, to3);
+                check("ADB: do zip só saem adb.exe e as duas DLL, nada mais no SRT_Dados", !File.Exists(Path.Combine(to3, "settings.json"))
+                    && !File.Exists(Path.Combine(to3, "platform-tools", "fastboot.exe")) && File.Exists(Path.Combine(to3, "platform-tools", "AdbWinApi.dll"))
+                    && Adb.TakenFromZip("platform-tools/adb.exe") && !Adb.TakenFromZip("platform-tools/../settings.json") && !Adb.TakenFromZip("adb.exe"));
+                check("ADB: um ficheiro acima do teto é recusado", Adb.MaxAdbFile == 64L * 1024 * 1024
+                    && File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Phone", "Adb.cs")).Contains("if (got > MaxAdbFile) throw new IOException("));
             }
 
             // O signatário do ADB é lido campo a campo (O=Google LLC e C=US), não por texto

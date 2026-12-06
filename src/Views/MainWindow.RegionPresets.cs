@@ -43,6 +43,7 @@ public partial class MainWindow
         RegionPresetApply.IsEnabled = selected && hasRegions;
         RegionPresetSave.IsEnabled = hasRegions;
         RegionPresetRename.IsEnabled = RegionPresetRemove.IsEnabled = selected;
+        if (RegionPresetShare != null) RegionPresetShare.IsEnabled = RegionPresetManage.IsEnabled = selected;
     }
 
     void RegionPresetPicker_Changed(object sender, SelectionChangedEventArgs e) => UpdateRegionPresetButtons();
@@ -57,6 +58,15 @@ public partial class MainWindow
     }
 
     async void RegionPresetSave_Click(object sender, RoutedEventArgs e) => await EditRegionPreset(null);
+
+    /// <summary>Manage: its menu (Rename preset, Remove preset) under the button, in the presets' panel.</summary>
+    void RegionPresetManage_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button b || b.ContextMenu is not ContextMenu m) return;
+        m.PlacementTarget = b;
+        m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        m.IsOpen = true;
+    }
 
     async void RegionPresetRename_Click(object sender, RoutedEventArgs e)
     {
@@ -83,6 +93,9 @@ public partial class MainWindow
         settings.RegionPresets = updated;
         SaveSettings();
         if (state == _regionGame) RefreshRegionPresets(id);
+        // the popup closed before the question: only the pill's label changed, so it is said
+        var name = updated.FirstOrDefault(p => p.Id == id)?.Name ?? DialogInput.Text;
+        Toast(preset == null ? Loc.F("Preset “{0}” saved.", name) : Loc.F("Preset renamed to “{0}”.", name), true);
     }
 
     async void RegionPresetRemove_Click(object sender, RoutedEventArgs e)
@@ -100,11 +113,67 @@ public partial class MainWindow
         }
         SaveSettings();
         if (state == _regionGame) RefreshRegionPresets();
+        Toast(Loc.F("Preset “{0}” removed.", preset.Name), true);
+    }
+
+    // ------------------------------------------------------------ Share a preset by link, import one (Core/ShareCode.cs)
+
+    /// <summary>Copies the picked preset's link: its name, the game and its regions, nothing else.</summary>
+    void RegionPresetShare_Click(object sender, RoutedEventArgs e)
+    {
+        if (RegionPresetPicker.SelectedItem is not RegionPreset preset || _regionGame == null) return;
+        RegionPresetsPanel.IsExpanded = false;
+        try
+        {
+            Clipboard.SetText(ShareCode.PresetMessage(preset, _regionGame.Game));
+            Toast(Loc.F("Share link to “{0}” copied. It has the preset's name and regions, nothing else.", preset.Name), true);
+        }
+        catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
+    }
+
+    /// <summary>
+    /// Import preset…: the code or link (the clipboard's when it has one), then the review (what it allows and blocks with today's list,
+    /// how it differs from now, the name to save it under), then Save preset. Refused before the review: the same regions as a saved
+    /// preset, or a preset that would leave no region on. It is saved in its game's presets and never applied: Apply preset is a click.
+    /// </summary>
+    async void RegionPresetImport_Click(object sender, RoutedEventArgs e)
+    {
+        RegionPresetsPanel.IsExpanded = false;   // the popup closes before the question, as in EditRegionPreset
+        string clip = null;
+        try { if (Clipboard.ContainsText() && ShareCode.Has(Clipboard.GetText())) clip = Clipboard.GetText().Trim(); } catch { }
+        DialogInput.Text = clip ?? "";
+        DialogInput.Tag = Loc.T("Paste the code or the link");
+        if (!await Ask(Loc.T("Import preset"), Loc.T("Paste a preset's share code, its link or the whole message. You see what it does before anything is saved."),
+            Loc.T("Next"), inputs: 1, label1: Loc.T("Code or link"))) return;
+        var read = ShareCode.Read(DialogInput.Text);
+        if (!read.Ok) { Toast(read.Error, false); return; }
+        if (read.Preset is not { } shared) { Toast(Loc.T("This is a crosshair: add it on the Crosshairs page."), false); return; }
+        if (_regionGames.FirstOrDefault(s => s.Game == shared.Game) is not { } state) return;
+        var settings = state.Settings;
+        if (ShareCode.SameAs(settings.RegionPresets, shared) is { } had) { Toast(Loc.F("You already have this preset as “{0}”.", had.Name), true); return; }
+        if (ShareCode.LeavesNothing(shared, state.Infos)) { Toast(Loc.T("This preset leaves no region on with today's list, so it wasn't imported."), false); return; }
+        if ((settings.RegionPresets?.Count ?? 0) >= RegionPresets.Limit) { Toast(Loc.T("The preset list is full. Remove a preset to save another."), false); return; }
+
+        DialogInput.Text = ShareCode.FreePresetName(settings.RegionPresets, shared.Name);
+        DialogInput.Tag = "";
+        if (!await Ask(Loc.T("Review imported preset"), ShareCode.PresetQuestion(shared, state.Infos, settings.BlockedRegions), Loc.T("Save preset"),
+            inputs: 1, label1: Loc.T("Preset name"))) return;
+        var id = Guid.NewGuid();
+        var updated = RegionPresets.Save(settings.RegionPresets, id, DialogInput.Text, shared.Blocked, shared.Keep, out var error);
+        if (error != null) { Toast(Loc.T(error), false); return; }
+        var name = updated.Last().Name;
+        settings.RegionPresets = updated;
+        SaveSettings();
+        Log.Info($"Regions: imported a shared preset for {state.Game.Name}.");
+        if (state != _regionGame) RegionGamePicker.SelectedItem = state.Game;
+        if (state == _regionGame) RefreshRegionPresets(id);
+        Toast(Loc.F("Preset imported as “{0}”. Not applied: press Apply preset to use it.", name), true);
     }
 
     async void RegionPresetApply_Click(object sender, RoutedEventArgs e)
     {
-        if (RegionPresetPicker.SelectedItem is RegionPreset preset) await ApplyRegionPresetNow(_regionGame, preset);
+        // "✓ Applied" on the button: a preset the same as now changed nothing you could see
+        if (RegionPresetPicker.SelectedItem is RegionPreset preset && await ApplyRegionPresetNow(_regionGame, preset)) Mark(sender as FrameworkElement, "Applied");
     }
 
     /// <summary>A preset picked by hand: on the page (Apply) or in the notification area's menu. Same path, same checks.</summary>
@@ -160,6 +229,9 @@ public partial class MainWindow
         catch (ArgumentException) { return false; }
         catch (InvalidOperationException) { return false; }
         catch (Win32Exception) { return false; }
-        return await ApplyRegionPreset(state, preset, onStart: true) != null;   // tried: the list's read stops here, as before
+        var applied = await ApplyRegionPreset(state, preset, onStart: true);
+        AutoBuiltin("startpreset", Loc.F("{0} opened", state.Game.Name), applied == true ? Loc.F("Applied the region preset {0}", preset.Name)
+            : Loc.F("The region preset {0} wasn't applied (the Log says why)", preset.Name), applied == true);
+        return applied != null;   // tried: the list's read stops here, as before
     }
 }

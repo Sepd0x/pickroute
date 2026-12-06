@@ -134,7 +134,7 @@ static class Feedback9NovTests
         check("A regra sai no Turn off, ao fechar, no --restore e no Keep; não conta como proteção que ficou",
             Firewall.RulesToRemove(true).Contains(Firewall.BannedIpRuleName) && Firewall.RulesToRemove(false).Contains(Firewall.BannedIpRuleName)
             && !Firewall.BlockLeft(new[] { Firewall.BannedIpRuleName }) && Firewall.Meaning(Firewall.BannedIpRuleName) != "From an older version"
-            && Src("Core", "Network", "Guard.cs").Contains("Firewall.Remove(Firewall.BannedIpRuleName)"), "");
+            && Src("Core", "Network", "Guard.cs").Contains("_net.RemoveRule(Firewall.BannedIpRuleName)"), "");
 
         var text = MainWindow.IpBanText("Retakes #2", "192.0.2.20", "conta1", ban.At, onHome: false, noPhone: false);
         check("O aviso diz o IP, quando, a conta e o que fazer (Change IP; proteção desligada: ligar)",
@@ -145,8 +145,8 @@ static class Feedback9NovTests
         var kick = Src("Views", "MainWindow.Kick.cs");
         var servers2 = Src("Views", "MainWindow.Servers.cs");
         check("Só os bans do console guardam o IP (a marca à mão não), e o Join para antes de entrar",
-            kick.Contains("MarkServerBan(acc, inList, d.Minutes, ServersSeeIp())")
-            && kick.Contains("MarkServerBan(acc, server, null, null, d.Minutes, ServersSeeIp())")
+            kick.Contains("MarkServerBan(acc, inList, d.Minutes, BanMarkIp(d, ServersSeeIp()))")
+            && kick.Contains("MarkServerBan(acc, server, null, null, d.Minutes, BanMarkIp(d, ServersSeeIp()))")
             && kick.Contains("MarkServerBan(a, s);") && !kick.Contains("MarkServerBan(a, s, ")
             && servers2.Contains("if (IpBanOn(s) is { } ib && !await LeaveBannedIp(s, ib)) return false;")
             && servers2.IndexOf("IpBanOn(s) is { } ib") < servers2.IndexOf("Steam.OpenUrl($\"steam://connect/{s.Key}\")"), "");

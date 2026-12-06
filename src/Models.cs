@@ -18,13 +18,26 @@ public sealed partial class Settings
     /// <summary>A phone connection was checked at least once. Until then cs2.exe isn't locked, so trying the app without a phone
     /// (and closing it) never leaves CS2 unable to connect at home.</summary>
     public bool PhoneSeen { get; set; }
-    /// <summary>The first-run tour was shown. It opens by itself once, only before a phone is seen; Settings > App opens it again.</summary>
+    /// <summary>The first-run tour was shown. It opens by itself once, only before a phone is seen; Settings > General opens it again.</summary>
     public bool TourSeen { get; set; }
+    /// <summary>The first start's "How Pickroute works" page was shown (once, before the doors; never to someone updating, see MainWindow.SafeDue).</summary>
+    public bool SafeSeen { get; set; }
+    /// <summary>The version whose What's new was shown (or that was installed new, which has nothing to show). Null in a settings file
+    /// from before: that copy was updated, so What's new shows once (Core/WhatsNew.cs).</summary>
+    public string WhatsNewSeen { get; set; }
     /// <summary>The first start's door: "regions", "phone", or null (none picked). With no phone yet the app opens on
     /// Regions, unless "phone" was picked (MainWindow.StartOnRegions).</summary>
     public string StartDoor { get; set; }
-    /// <summary>App language: null or "auto" follows Windows, else en, pt-BR, es, ru or tr (Settings > App, Loc.cs).</summary>
+    /// <summary>App language: null or "auto" follows Windows, else en, pt-BR, es, ru, tr, de or pl (Settings > General, Loc.cs).</summary>
     public string Language { get; set; }
+    /// <summary>The sidebar's Pinned pages by id, in order; null = PageRegistry.DefaultPinned. An id whose page is gone stays (it comes back pinned).</summary>
+    public List<string> PinnedPages { get; set; }
+    /// <summary>The sidebar: Automatic (the list from 1336 px wide, else tiles), Expanded (always the list) or Compact (always tiles). Settings > Pages.</summary>
+    public SideMode SideMode { get; set; }
+    /// <summary>The groups folded in the sidebar's list ("Steam"...), so it opens as it was left.</summary>
+    public List<string> NavFolded { get; set; }
+    /// <summary>The groups opened in the sidebar's tiles ("Steam"...), so they open as they were left.</summary>
+    public List<string> NavTilesOpen { get; set; }
     /// <summary>Regions said once what the phone adds (most new users use Regions and never plug in a phone).</summary>
     public bool RegionsPitchSeen { get; set; }
     /// <summary>The phone was last seen as an iPhone (beta.12): a hotspot over Wi-Fi alone can't tell, so this decides there.</summary>
@@ -41,6 +54,11 @@ public sealed partial class Settings
     public bool RequireNew16 { get; set; }               // Change IP keeps trying until the /16 differs from the IP before
     public bool RequireGoodLink { get; set; }            // Change IP keeps trying while the new connection's jitter is too high
     public bool CheckUpdates { get; set; } = true;
+    /// <summary>
+    /// The line on Idle and Achievements ("You use these at your own risk") was closed with Got it: one flag for both pages. Which
+    /// of them show is Settings.PartSteamGames.
+    /// </summary>
+    public bool SteamGamesNoticeSeen { get; set; }
     /// <summary>Connection > Checks shows every row, not only the ones that need you (beta.11).</summary>
     public bool ChecksShowAll { get; set; }
     /// <summary>
@@ -60,7 +78,7 @@ public sealed partial class Settings
     public bool StatsOff { get; set; }
     public DateTime? LastUpdateCheck { get; set; }
     /// <summary>
-    /// Settings > App > Count my daily update check. On, the automatic check asks the project's server, which
+    /// Settings > Updates > Count my daily update check. On, the automatic check asks the project's server, which
     /// counts the requests per day and channel (no ID, no IP kept); off, it asks GitHub. Null in a settings file from before 1.1.0:
     /// decided once at the start (<see cref="CountDefault"/>), so nobody who said Don't send gets it turned on.
     /// </summary>
@@ -76,7 +94,7 @@ public sealed partial class Settings
     public string UpdateLatest { get; set; }              // highest version seen on GitHub at the last check
     /// <summary>That version is a test version (a pre-release on GitHub).</summary>
     public bool UpdateLatestTest { get; set; }
-    /// <summary>Settings > App > Get test versions: the update also offers the pre-releases, the test channel. Off (also in an older
+    /// <summary>Settings > Updates > Get test versions: the update also offers the pre-releases, the test channel. Off (also in an older
     /// settings file): only the stable versions, the one GitHub marks Latest.</summary>
     public bool TestVersions { get; set; }
     /// <summary>The Steam Web API key, in memory only. settings.json keeps it encrypted for this Windows user (SteamApiKeySealed).</summary>
@@ -140,17 +158,22 @@ public sealed partial class Settings
     public bool CloseToTray { get; set; }
     /// <summary>The "still running in the notification area" notice was shown once.</summary>
     public bool TrayHinted { get; set; }
-    /// <summary>Mobile data counted through the phone's adapter this month ("2026-11"), and the warning (GB a month, 0 = off).</summary>
+    /// <summary>Mobile data counted through the phone's adapter this month ("2026-11"), and the monthly plan (GB, 0 = off).</summary>
     public string DataMonth { get; set; }
     public long DataMonthBytes { get; set; }
     public double DataWarnGb { get; set; }
+    /// <summary>The month the plan's used-up warning was shown.</summary>
     public string DataWarnedMonth { get; set; }
+    /// <summary>The month the 80 % warning was shown (or passed over by the used-up one).</summary>
+    public string DataNearMonth { get; set; }
+    /// <summary>The day of the month the mobile data plan renews (1 = the calendar month): the plan's month runs from it.</summary>
+    public int DataResetDay { get; set; } = 1;
     /// <summary>The close question (keep protection or turn it off) was answered once: the answer is CleanupOnExit, changed in Settings.</summary>
     public bool CloseAsked { get; set; }
     public int DefaultPort { get; set; } = 27015;
     public bool LegacyCleaned { get; set; }
     /// <summary>
-    /// No Firewall rule named before ("ServerRouteTool v9 - …", "CS2 IP Changer - …") was left after a sync (Guard: until then it looks
+    /// No Firewall rule named before (AppIds.LegacyRulePrefixes) was left after a sync (Guard: until then it looks
     /// each sync). Saved under a new name with Pickroute, so a PC that had only the v9 names renamed looks once more.
     /// </summary>
     [JsonPropertyName("RulesRenamedPickroute")]
@@ -169,8 +192,10 @@ public sealed partial class Settings
     public bool AutoJoinFollowed { get; set; }            // a followed player moves to another server while CS2 is open: offer to join
     /// <summary>-condebug -conclearlog in CS2's launch options of every account, added while Steam is closed (Cs2LaunchOptions).</summary>
     public bool Cs2LaunchOptions { get; set; } = true;
+    /// <summary>An account new on this PC while Steam is open: Steam is restarted once so it gets them before CS2 opens (Cs2LaunchOptions.ForNewAccount).</summary>
+    public bool Cs2LaunchOptionsNewAccount { get; set; } = true;
     public string HotkeySwitch { get; set; } = DefaultHotkeySwitch;   // global hotkey for Switch (never Ctrl+Alt: that is AltGr)
-    public string HotkeyRejoin { get; set; } = DefaultHotkeyRejoin;   // global hotkey for Change IP and rejoin
+    public string HotkeyRejoin { get; set; } = DefaultHotkeyRejoin;   // global hotkey for Change IP & rejoin
     public const string DefaultHotkeySwitch = "Ctrl+Shift+F9", DefaultHotkeyRejoin = "Ctrl+Shift+F10";
     public bool SwitchIp { get; set; } = true;            // Switch: change the IP first
     public bool SwitchAccount { get; set; } = true;       // Switch: log in to the next account
@@ -196,6 +221,14 @@ public sealed class OpenWithItem : Observable
 
 public sealed class IpHistoryEntry
 {
+    /// <summary>Previous IPs keeps this many, the newest.</summary>
+    public const int Max = 30;
+
+    /// <summary>The newest <see cref="Max"/>, newest first: a settings.json from another version or written by hand kept every one it had
+    /// (and wrote them all back at each save of the settings) until the next new IP.</summary>
+    public static List<IpHistoryEntry> Recent(IEnumerable<IpHistoryEntry> history) =>
+        (history ?? []).Where(h => h != null).OrderByDescending(h => h.Time).Take(Max).ToList();
+
     public DateTime Time { get; set; }
     public string Ip { get; set; }
     public string Isp { get; set; }
@@ -204,6 +237,13 @@ public sealed class IpHistoryEntry
     [JsonIgnore] public string ReasonText => Reason switch { "trocado" => Loc.T("changed"), "detetado" => Loc.T("detected"), _ => Reason };   // not only at startup (also when the phone comes back)
     /// <summary>"ISP · City · Country" without the country, so the city still fits at the smallest window (the tooltip has it all).</summary>
     [JsonIgnore] public string IspShort => Isp?.Split(" · ") is { Length: >= 3 } p ? string.Join(" · ", p[..^1]) : Isp;
+
+    /// <summary>
+    /// The row as Previous IPs shows it. With Hide usernames on (and the eye not pressed) a copy: the IP as •••.•••.•••.•••, as the home IP
+    /// then, and only the carrier (its town and country say where you are). Off, the entry itself. Never saved.
+    /// </summary>
+    public IpHistoryEntry Shown(bool hide) => !hide ? this
+        : new IpHistoryEntry { Time = Time, Ip = Ip == null ? null : Fmt.MaskIp(Ip, all: true), Isp = Isp?.Split(" · ")[0], Reason = Reason };
 }
 
 public sealed class CheckItem : Observable
@@ -213,7 +253,13 @@ public sealed class CheckItem : Observable
     /// <summary>Settable: a row whose explanation depends on the protection state (VPN app) changes it with the state.</summary>
     public string Help { get => _help; set => Set(ref _help, value); }
     public bool? Ok { get => _ok; set { if (Set(ref _ok, value)) { Raise(nameof(Glyph)); Raise(nameof(Brush)); Raise(nameof(DetailBrush)); } } }
-    public string Detail { get => _detail; set => Set(ref _detail, value); }
+    /// <summary>What the row shows: <see cref="Masked"/> with Hide usernames on, else the text as it was set.</summary>
+    public string Detail { get => _masked ?? _detail; set => Set(ref _detail, value); }
+    /// <summary>The text as it was set, whole: the Network test reads it (and masks it the same way when it draws), and so does the bug report.</summary>
+    public string FullDetail => _detail;
+    string _masked;
+    /// <summary>With Hide usernames on, the detail with its IP and network name as ••• (<see cref="ChecksView.Hidden"/>); null shows it as it is.</summary>
+    public string Masked { get => _masked; set { if (Set(ref _masked, value)) Raise(nameof(Detail)); } }
     /// <summary>Not OK yet, but safe: blocked while waiting for the phone (amber, not red).</summary>
     public bool Waiting { get => _waiting; set { if (Set(ref _waiting, value)) { Raise(nameof(Brush)); Raise(nameof(DetailBrush)); } } }
     public string Glyph => Ok switch { true => "", false => "", _ => "" };
@@ -226,6 +272,12 @@ public sealed class CheckItem : Observable
     public bool Attention => Ok == false || (Waiting && !Chosen);
     bool _shown = true;
     public bool Shown { get => _shown; set => Set(ref _shown, value); }
+
+    string _actionText;
+    /// <summary>A button under the detail that fixes it ("Close and reopen CS2", already translated). Null: no button.</summary>
+    public string ActionText { get => _actionText; set { if (Set(ref _actionText, value)) Raise(nameof(HasAction)); } }
+    public Func<Task> Action { get; set; }
+    public bool HasAction => ActionText != null;
 }
 
 /// <summary>
@@ -264,6 +316,22 @@ public static class ChecksView
     public static string VpnHelpOff => Loc.T("A VPN carries your PC's traffic. Protection isn't on, so servers and CS2 see the VPN's IP, not the phone's. The app wasn't tested with every VPN app and its kill switch.");
 
     public static string VpnHelpFor(bool unprotected) => unprotected ? VpnHelpOff : VpnHelp;
+
+    /// <summary>
+    /// A row's text as Connection's Checks and the Network test's lines show it. With Hide usernames on, every IP is •••.•••.•••.•••
+    /// (as the home IP then) and each network name in <paramref name="networks"/> (the hotspot's SSID) is •••. Off, the text as it is.
+    /// </summary>
+    public static string Hidden(string text, bool hide, IEnumerable<string> networks = null)
+    {
+        if (!hide || string.IsNullOrEmpty(text)) return text;
+        text = Fmt.MaskIps(text);
+        // the longest first: "Casa 5G" goes whole before "Casa" could leave "••• 5G"
+        foreach (var n in (networks ?? Enumerable.Empty<string>()).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim())
+                     .Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(n => n.Length))
+            text = System.Text.RegularExpressions.Regex.Replace(text, @"(?<!\w)" + System.Text.RegularExpressions.Regex.Escape(n) + @"(?!\w)", Rec.Mask,
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        return text;
+    }
 }
 
 // ------------------------------------------------------------ Servers
@@ -370,6 +438,11 @@ public sealed class PlayerFlag : Observable
     bool _follow;
     public const string StaffColor = "#F05A4F";
     public static readonly string[] Colors = { StaffColor, "#E3BF4B", "#7CC95A", "#5BA8F0", "#B98AF0", "#9B9B9B" };
+
+    /// <summary>The most flags the app keeps (as many as a backup restores): past it, a new flag is refused with <see cref="FullText"/>.</summary>
+    public const int Max = 50_000;
+    public static bool Full(int count) => count >= Max;
+    public static string FullText() => Loc.F("You have {0} player flags, the most the app keeps. Remove some in Servers > Page settings > Player flags to add more.", Max.ToString("N0", System.Globalization.CultureInfo.CurrentCulture));
 
     public string Name { get; set; }                     // the name seen on the server, or the profile name when added by link
     public string SteamId { get; set; }
@@ -527,13 +600,15 @@ public sealed class AccountItem : Observable
     /// else the login. A bare SteamID64 is skipped: a profile that was never set up shows that instead of a name.
     /// With Hide usernames on, that last step is the hidden login (the title showed the login the line under it hid).
     /// </summary>
-    public string Name => Steam.ShownName(Steam.WebText(Meta.Profile?.Persona)) ?? Steam.ShownName(Local.PersonaName) ?? LoginShown;
+    public string Name => SteamName ?? LoginShown;
+    /// <summary>The Steam name alone (null when the account has none): never the login, whatever Hide usernames says.</summary>
+    public string SteamName => Steam.ShownName(Steam.WebText(Meta.Profile?.Persona)) ?? Steam.ShownName(Local.PersonaName);
     public string Initial => Rec.On ? "?" : Fmt.Initial(Name);
 
     public bool Active { get => _active; set { if (Set(ref _active, value)) { Raise(nameof(CardBorder)); Raise(nameof(LoginText)); } } }
     /// <summary>The card's button: "In use" on the account Steam is on, "Log in" on the others.</summary>
     public string LoginText => Active ? Loc.T("In use") : Loc.T("Log in");
-    public bool Streamer { get => _streamer; set { if (Set(ref _streamer, value)) { Raise(nameof(LoginShown)); Raise(nameof(Name)); Raise(nameof(Initial)); Raise(nameof(Tip)); } } }
+    public bool Streamer { get => _streamer; set { if (Set(ref _streamer, value)) { Raise(nameof(LoginShown)); Raise(nameof(Name)); Raise(nameof(Initial)); Raise(nameof(Tip)); Raise(nameof(LastServerText)); Raise(nameof(ServerBansTip)); } } }
     public bool Busy { get => _busy; set => Set(ref _busy, value); }
     public bool Favorite { get => Meta.Favorite; set { Meta.Favorite = value; Raise(nameof(Favorite)); Raise(nameof(StarGlyph)); } }
     public string StarGlyph => Favorite ? "" : "";
@@ -587,12 +662,12 @@ public sealed class AccountItem : Observable
     public bool Excluded => Meta.ExcludeQuick;
     public string QuickGlyph => "";
     public Brush QuickBrush => Excluded ? Ui.LineStrong : Ui.Muted;
-    /// <summary>New IP + next account can pick this account (the "In rotation" box on the card).</summary>
+    /// <summary>Next account can pick this account (the "In rotation" box on the card).</summary>
     public bool InRotation => !Excluded && !Meta.Hidden;   // a hidden account is never picked, even while Show hidden has it on the list
-    public string QuickTip => Meta.Hidden ? Loc.T("Hidden: New IP + next account never picks a hidden account. Right-click > Show in list to bring it back.")
+    public string QuickTip => Meta.Hidden ? Loc.T("Hidden: Next account never picks a hidden account. Right-click > Show in list to bring it back.")
         : Excluded
-        ? Loc.T("Not in rotation: New IP + next account never picks this account. Tick to put it back.")
-        : Loc.T("In rotation: New IP + next account can pick this account. Untick to leave it out.");
+        ? Loc.T("Not in rotation: Next account never picks this account. Tick to put it back.")
+        : Loc.T("In rotation: Next account can pick this account. Untick to leave it out.");
     // A hidden account's box shows empty and did the opposite (a click took it out of the rotation for when it came
     // back). While hidden the box and the menu line are off: Show in list is what brings it back, with its own In rotation.
     public bool RotationEditable => !Meta.Hidden;
@@ -603,7 +678,9 @@ public sealed class AccountItem : Observable
     public bool HasLastServer => Meta.LastServer != null;
     public string LastServerText => Meta.LastServer == null ? null
         // the time first, on one line cut at its end ("ago" wrapped alone onto the card's next line)
-        : Loc.F("Last: {0} · {1}", Fmt.Ago(Meta.LastServerAt), string.IsNullOrWhiteSpace(Meta.LastServerName) ? Meta.LastServer : Meta.LastServerName);
+        : Loc.F("Last: {0} · {1}", Fmt.Ago(Meta.LastServerAt), !string.IsNullOrWhiteSpace(Meta.LastServerName) ? Meta.LastServerName : HideAddress ? "•••" : Meta.LastServer);
+    /// <summary>Hide usernames on (not the recording build, which blurs on screen): server addresses show as •••.</summary>
+    bool HideAddress => Streamer && !Rec.On;
     /// <summary>Eligible for Switch: not skipped, no cooldown, no VAC/game ban.</summary>
     public bool Usable => InRotation && !InCooldown && !HasVac && !HasGameBan;
     public string CooldownText => InCooldown ? Loc.F("Cooldown {0}", Fmt.Left(Meta.CooldownUntil.Value - AppClock.Now)) : null;
@@ -630,8 +707,8 @@ public sealed class AccountItem : Observable
         return null;
     }
     public string ServerBansTip => !HasServerBans ? null
-        : Loc.T("Banned by these servers (not a Steam ban):") + "\n" + string.Join("\n", Meta.ServerBans.OrderByDescending(b => b.Value?.At).Select(b => $"• {b.Value?.Name ?? b.Key} ({b.Key}), {Fmt.When(b.Value?.At)}" + (b.Value?.Until is DateTime u ? ", " + Loc.F("until {0}", Fmt.When(u)) : "")))
-          + "\n" + Loc.T("It also counts on servers of the same community (same name tag, or the community name you set on Servers). New IP + next account skips this account there. Right-click > Clear server bans to undo.");
+        : Loc.T("Banned by these servers (not a Steam ban):") + "\n" + string.Join("\n", Meta.ServerBans.OrderByDescending(b => b.Value?.At).Select(b => $"• {b.Value?.Name ?? (HideAddress ? "•••" : b.Key)} ({(HideAddress ? "•••" : b.Key)}), {Fmt.When(b.Value?.At)}" + (b.Value?.Until is DateTime u ? ", " + Loc.F("until {0}", Fmt.When(u)) : "")))
+          + "\n" + Loc.T("It also counts on servers of the same community (same name tag, or the community name you set on Servers). Next account skips this account there. Right-click > Clear server bans to undo.");
 
     public Brush CardBorder => Active ? Ui.Accent : Ui.Line;
 
@@ -639,7 +716,10 @@ public sealed class AccountItem : Observable
     {
         get
         {
-            var lines = new List<string> { Name, Loc.F("Username: {0}", LoginShown), $"SteamID64: {SteamId}" };
+            // With Hide usernames on: no SteamID64 (it leads to the profile, and ties your other accounts to you on stream) and no
+            // server address (where you play). The recording build blurs them on screen instead.
+            var hide = HideAddress;
+            var lines = new List<string> { Name, Loc.F("Username: {0}", LoginShown), $"SteamID64: {(hide ? "•••" : SteamId)}" };
             if (P != null)
             {
                 lines.Add("");
@@ -655,9 +735,9 @@ public sealed class AccountItem : Observable
             }
             else lines.Add("\n" + Loc.T("No status yet: click \"Refresh\"."));
             if (InCooldown) lines.Add("\n" + Loc.F("Cooldown set by you until {0}", Fmt.When(Meta.CooldownUntil)));
-            if (Excluded) lines.Add(Loc.T("Not in rotation: New IP + next account never picks it."));
-            if (HasServerBans) lines.Add(Loc.F("Banned on {0} in your list: {1}", Fmt.Count(Meta.ServerBans.Count, "server"), string.Join(", ", Meta.ServerBans.Keys)));
-            if (Meta.LastServer != null) lines.Add(Loc.F("Last server: {0} ({1}), {2}", Meta.LastServerName ?? Meta.LastServer, Meta.LastServer, Fmt.When(Meta.LastServerAt)));
+            if (Excluded) lines.Add(Loc.T("Not in rotation: Next account never picks it."));
+            if (HasServerBans) lines.Add(Loc.F("Banned on {0} in your list: {1}", Fmt.Count(Meta.ServerBans.Count, "server"), hide ? "•••" : string.Join(", ", Meta.ServerBans.Keys)));
+            if (Meta.LastServer != null) lines.Add(Loc.F("Last server: {0} ({1}), {2}", hide && Meta.LastServerName == null ? "•••" : Meta.LastServerName ?? Meta.LastServer, hide ? "•••" : Meta.LastServer, Fmt.When(Meta.LastServerAt)));
             if (HasNote) lines.Add("\n" + Loc.F("Note: {0}", Note));
             lines.Add("\n" + Loc.T("Click Log in to switch. Right-click for more options."));
             return string.Join("\n", lines);
@@ -683,6 +763,30 @@ public sealed class AccountItem : Observable
         Raise(nameof(Tip));
     }
 
+    // ------------------------------------------------------------ Weekly drops (Core/WeeklyDrops.cs; the window sets them, ShowDrops)
+
+    bool _dropClaimed, _dropRemind;
+    string _dropHours;
+
+    /// <summary>This week's drop was marked as claimed: the drop mark on the card is lit (Good).</summary>
+    public bool DropClaimed { get => _dropClaimed; set { if (Set(ref _dropClaimed, value)) { Raise(nameof(DropBrush)); Raise(nameof(DropTip)); Raise(nameof(DropMenuText)); } } }
+    /// <summary>A reminder for this account when the drops reset: the small bell by the mark.</summary>
+    public bool DropRemind { get => _dropRemind; set { if (Set(ref _dropRemind, value)) { Raise(nameof(DropTip)); Raise(nameof(DropRemindMenuText)); } } }
+    /// <summary>"2.5 h since the reset", from the public profile's CS2 hours (null when the week has no start yet).</summary>
+    public string DropHours { get => _dropHours; set { if (Set(ref _dropHours, value)) { Raise(nameof(HasDropHours)); Raise(nameof(DropTip)); } } }
+    public bool HasDropHours => _dropHours != null;
+    public Brush DropBrush => DropClaimed ? Ui.Good : Ui.RouteOff;
+    public string DropTip => (DropClaimed ? Loc.T("Weekly drop marked as claimed. Click to undo.") : Loc.T("Mark this week's drop as claimed. The app can't check Steam: you mark it."))
+        + (DropHours != null ? "\n" + DropHours : "")
+        + (DropRemind ? "\n" + Loc.T("Weekly reminder on.") : "")
+        + "\n" + Loc.T("Right-click the account for the reminder.");
+    public string DropMenuText => DropClaimed ? Loc.T("Unmark weekly drop") : Loc.T("Mark weekly drop as claimed");
+    public string DropRemindMenuText => DropRemind ? Loc.T("Turn off weekly drop reminder") : Loc.T("Remind me each week");
+
+    bool _dropsShown = true;
+    /// <summary>Settings.DropsShown: off hides the mark on every card and row.</summary>
+    public bool DropsShown { get => _dropsShown; set => Set(ref _dropsShown, value); }
+
     public void TickCooldown()
     {
         Raise(nameof(InCooldown));
@@ -701,10 +805,30 @@ public static class Ui
     public static Brush Bad => B("Bad");
     public static Brush BadSoft => B("BadSoft");
     public static Brush Faint => B("Faint");
+    public static Brush RouteOff => B("RouteOff");
     public static Brush Text => B("Text");
     public static Brush Accent => B("Accent");
     public static Brush Line => B("Line");
     public static Brush LineStrong => B("LineStrong");
     public static Brush Muted => B("Muted");
     public static Brush Info => B("Info");
+}
+
+/// <summary>
+/// One line of a list that shows several things side by side (Accounts' cards, Profiles' two columns). The list makes only the
+/// lines on the screen, which a grid of every item can't do (1 000 accounts made 1 000 cards).
+/// </summary>
+public sealed class ListLine
+{
+    public ListLine(IReadOnlyList<object> items, int columns) { Items = items; Columns = columns; }
+    public IReadOnlyList<object> Items { get; }
+    public int Columns { get; }
+
+    /// <summary>The same objects in the same order, in as many columns.</summary>
+    public bool Same(IReadOnlyList<object> items, int columns)
+    {
+        if (columns != Columns || items.Count != Items.Count) return false;
+        for (var i = 0; i < items.Count; i++) if (!ReferenceEquals(items[i], Items[i])) return false;
+        return true;
+    }
 }

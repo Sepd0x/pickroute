@@ -10,11 +10,12 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = join(ROOT, 'site');
-const LANGS = ['', 'pt-br/', 'es/', 'ru/', 'tr/'];
+const LANGS = ['', 'pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/'];
 const read = (f) => readFileSync(join(SITE, f), 'utf8');
 const guides = readdirSync(SITE, { withFileTypes: true })
-  .filter((d) => d.isDirectory() && !LANGS.includes(d.name + '/') && existsSync(join(SITE, d.name, 'index.html'))).map((d) => d.name);
+  .filter((d) => d.isDirectory() && !LANGS.includes(d.name + '/') && existsSync(join(SITE, d.name, 'index.html')) && !TOOL_PAGES.includes(d.name)).map((d) => d.name);
 import { withoutUpdateCheck } from './update-check-parts.mjs';
+import { TOOL_PAGES } from './site-i18n.mjs';
 const plain = (s) => s.replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const walk = (d) => readdirSync(join(SITE, d), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
 const noCode = (h) => h.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, '');
@@ -63,7 +64,8 @@ test('Stats review: "Is it safe?" gives the legal basis the README and the priva
   for (const l of LANGS) {
     const h = plain(withoutUpdateCheck(read(`${l}is-it-safe/index.html`)));
     assert.ok(!/The basis is that you accept|La base es que aceptes|A base é você aceitar|Основание: вы принимаете|Dayanak, bildirimi kabul/.test(h), `${l}is-it-safe: the basis is still "you accept the notice"`);
-    assert.ok(h.includes('6(1)(a)') && !h.includes('6(1)(f)'), `${l}is-it-safe: the legal basis is consent (GDPR art. 6(1)(a))`);
+    // German and Polish cite the article the way it is written there: Art. 6 Abs. 1 lit. a DSGVO, art. 6 ust. 1 lit. a RODO
+    assert.ok(/6\(1\)\(a\)|6 Abs\. 1 lit\. a|6 ust\. 1 lit\. a/.test(h) && !/6\(1\)\(f\)|6 Abs\. 1 lit\. f|6 ust\. 1 lit\. f/.test(h), `${l}is-it-safe: the legal basis is consent (GDPR art. 6(1)(a))`);
   }
   for (const l of LANGS.slice(1)) assert.ok(!plain(read(`${l}is-it-safe/index.html`)).includes('your consent'), `${l}is-it-safe: the basis is still in English`);
 });
@@ -131,7 +133,7 @@ test('SEO: the three newest guides are linked from the text of other guides and 
 test('SEO: the region guide names what people call a server picker and the tool AI answers list first, and has a Download button in its text', () => {
   const h = plain(read('cs2-region-picker/index.html'));
   for (const w of ['region changer', 'region selector', 'region blocker', 'region lock', 'Steam Route Tool']) assert.ok(h.includes(w), `cs2-region-picker: "${w}"`);
-  assert.ok(/<a class="btn[^"]*"[^>]*href="https:\/\/github\.com\/Sepd0x\/pickroute\/releases\/latest\/download\/Pickroute\.exe"/.test(article(read('cs2-region-picker/index.html'))), 'no Download button in the text of the guide');
+  assert.ok(/<a class="btn[^"]*"[^>]*href="https:\/\/github\.com\/Sepd0x\/pickroute\/releases\/download\/v[0-9A-Za-z.+-]+\/Pickroute\.exe"/.test(article(read('cs2-region-picker/index.html'))), 'no Download button in the text of the guide');
 });
 
 test('Site facts: the notices of the libraries are also served as a text file next to the scripts, the same as THIRD-PARTY-NOTICES', () => {

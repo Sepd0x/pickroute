@@ -55,6 +55,66 @@ static class AtualizacoesTests
         R2(check);
         R3(check);
         R4(check);
+        Teto(check);
+    }
+
+    /// <summary>Um corpo que conta quanto foi lido, sem Content-Length.</summary>
+    sealed class Contado(long total) : Stream
+    {
+        public long Lido;
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var n = (int)Math.Min(count, total - Lido);
+            for (var i = 0; i < n; i++) buffer[offset + i] = (byte)'a';
+            Lido += n;
+            return n;
+        }
+        public override bool CanRead => true; public override bool CanSeek => false; public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException(); public override long Position { get => Lido; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long o, SeekOrigin s) => throw new NotSupportedException();
+        public override void SetLength(long v) => throw new NotSupportedException();
+        public override void Write(byte[] b, int o, int c) => throw new NotSupportedException();
+    }
+
+    sealed class SemTamanho(Contado body) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var c = new StreamContent(body);
+            c.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+            c.Headers.ContentLength = null;
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = c });
+        }
+    }
+
+    /// <summary>
+    /// A resposta do Worker (/v1/latest) sem Content-Length: antes era lida inteira para a memória e só depois comparada com os 4096.
+    /// Agora pára logo a seguir ao teto. O nome da aplicação do Discord segue a mesma regra.
+    /// </summary>
+    static void Teto(Action<string, bool, string> check)
+    {
+        var body = new Contado(50L * 1024 * 1024);
+        Exception erro = null;
+        try { Updater.LatestFromWorker("https://worker.invalid", false, "1.2.0", new SemTamanho(body)).GetAwaiter().GetResult(); }
+        catch (Exception ex) { erro = ex; }
+        check("Atualizações: uma resposta do Worker sem tamanho e enorme é recusada sem ser lida toda",
+            erro is InvalidDataException && body.Lido < 200_000, (erro?.GetType().Name ?? "sem erro") + " " + body.Lido);
+        var discord = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "DiscordLook.cs"));
+        var nome = discord[discord.IndexOf("public static async Task<string> Name(", StringComparison.Ordinal)..];
+        check("Discord: o nome da aplicação lê-se com teto enquanto chega, nunca inteiro primeiro",
+            nome.Contains("Updater.CopyWithIdle(src, ms, TimeSpan.FromSeconds(6), MaxBody,") && !nome[..nome.IndexOf("\n    }", StringComparison.Ordinal)].Contains("ReadAsStringAsync"), "");
+        string Corpo(string rel, string start)
+        {
+            var src = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Steam", rel));
+            var at = src.IndexOf(start, StringComparison.Ordinal);
+            return at < 0 ? "" : src[at..src.IndexOf("\n    }", at, StringComparison.Ordinal)];
+        }
+        var a1 = Corpo("SteamProfiles.cs", "public static async Task<string> DownloadAvatar(");
+        var a2 = Corpo("SteamWeb.cs", "public static async Task<byte[]> DownloadAvatar(");
+        check("Avatares: as fotos da Steam leem-se com teto enquanto chegam, nunca inteiras primeiro",
+            a1.Contains("Updater.CopyWithIdle(src, ms, TimeSpan.FromSeconds(30), MaxAvatar,") && !a1.Contains("ReadAsByteArrayAsync")
+            && a2.Contains("Updater.CopyWithIdle(src, ms, TimeSpan.FromSeconds(30), AvatarImage.MaxInput,") && !a2.Contains("ReadAsByteArrayAsync"), "");
     }
 
     static void R1(Action<string, bool, string> check)
@@ -70,7 +130,11 @@ static class AtualizacoesTests
         check("Atualizações: os links são os do Pickroute.exe no repo novo",
             r?.ExeUrl == "https://github.com/Sepd0x/pickroute/releases/download/v1.1.0/Pickroute.exe"
             && r.ShaUrl == r.ExeUrl + ".sha256" && r.SigUrl == r.ExeUrl + ".sha256.sig", r?.ExeUrl ?? "");
-        check("Atualizações: dois pedidos, o antigo e o novo", gh.Asked.Count == 2, string.Join(" ", gh.Asked));
+        // A app já pergunta no endereço do repo novo: um pedido só (o salto do endereço antigo continua aceite, ver abaixo)
+        check("Atualizações: um pedido, já no endereço do repo novo", gh.Asked.Count == 1 && gh.Asked[0] == "https://github.com/Sepd0x/pickroute/releases/latest", string.Join(" ", gh.Asked));
+        check("Atualizações: um salto para o releases/latest de qualquer dos dois nomes do repo ainda se segue",
+            Updater.RenamedLatest(new Uri("https://github.com/Sepd0x/cs2-ip-changer/releases/latest")) != null
+            && Updater.RenamedLatest(new Uri("https://github.com/Sepd0x/pickroute/releases/latest")) != null, "");
 
         foreach (var to in new[] { "https://evil.example/Sepd0x/pickroute/releases/latest", "https://github.com/someone/pickroute/releases/latest",
                                    "http://github.com/Sepd0x/pickroute/releases/latest", "https://github.com/Sepd0x/pickroute/releases" })
@@ -112,12 +176,12 @@ static class AtualizacoesTests
         check("Check now: uma versão conhecida mais antiga não se oferece", older.StartsWith("You have the latest version"), older);
 
         var xaml = Src("MainWindow.xaml");
-        // em Maintenance, logo a seguir ao grupo App (que já tem as 7 coisas do DESIGN.md), e à cabeça dele
-        var maint = xaml[xaml.IndexOf("Header=\"Maintenance\"")..];
-        maint = maint[..maint.IndexOf("Header=\"Remove the app\"")];
-        check("Check now: o Check now está em Settings > Maintenance, à cabeça",
+        // em Updates (a secção das atualizações), no fim, depois do canal que ele usa
+        var maint = xaml[xaml.IndexOf("Header=\"Updates\"")..];
+        maint = maint[..maint.IndexOf("Header=\"Maintenance\"")];
+        check("Check now: o Check now está em Settings > Updates, depois de Get test versions",
             maint.Contains("x:Name=\"CheckNowBtn\"") && maint.Contains("Click=\"CheckNow_Click\"") && maint.Contains("x:Name=\"CheckNowText\"")
-            && maint.IndexOf("CheckNowBtn") < maint.IndexOf("OpenData_Click"), "");
+            && maint.IndexOf("CheckNowBtn") > maint.IndexOf("TestVersionsBox"), "");
         var upd = Src("Views", "MainWindow.Update.cs");
         check("Check now: procura já (force) e o texto segue cada procura",
             upd.Contains("await CheckForUpdates(force: true)") && upd.Contains("_lastCheck = outcome") && upd.Contains("ShowCheckNow();"), "");
@@ -137,7 +201,7 @@ static class AtualizacoesTests
     static void R4(Action<string, bool, string> check)
     {
         string[] keys = ["Hide usernames is on (Settings > Privacy): the key stays hidden.", "OBS or Streamlabs is open (Settings > Privacy): the key stays hidden.", "Hides the key"];
-        foreach (var (code, bad) in new[] { ("pt-BR", "tecla"), ("es", "tecla"), ("ru", "клавиш") })
+        foreach (var (code, bad) in new[] { ("pt-BR", "tecla"), ("es", "tecla"), ("ru", "клавиш"), ("pl", "klawisz"), ("de", "Taste") }.Where(x => LocTests.Translated.Contains(x.Item1)))
         {
             var t = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Lang", code + ".json")))!;
             var wrong = keys.Where(k => t.TryGetValue(k, out var v) && v.Contains(bad, StringComparison.OrdinalIgnoreCase)).ToList();

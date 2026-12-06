@@ -18,7 +18,7 @@ static class RevisaoATests
         // Sem telemóvel visto o CS2 não está trancado (o Guard só arma a regra depois), por isso nada promete o CS2 bloqueado
         check("À espera do primeiro telemóvel, o Status não diz que o CS2 espera", !MainWindow.WaitingSub(true, lockCs2: true).Contains("CS2 wait")
               && MainWindow.WaitingSub(true, lockCs2: true).Contains("CS2 isn't locked") && !MainWindow.WaitingSub(true, lockCs2: false).Contains("CS2 isn't locked"), "");
-        check("O toast do Turn on sem telemóvel só nomeia o que está bloqueado", !prot.Contains("servers and CS2 stay blocked. Phone setup") && prot.Contains("{0} stay blocked. Phone setup") && prot.Contains("Blocked(_last, lower: true)), false);"), "");
+        check("O toast do Turn on sem telemóvel só nomeia o que está bloqueado", !prot.Contains("servers and CS2 stay blocked. Phone setup") && prot.Contains("{0} stay blocked. Phone setup") && prot.Contains("Blocked(_last, lower: true)), Tone.Warn);"), "");
         check("O Check do CS2 por armar diz que não está trancado (âmbar)", MainWindow.Cs2NotLockedYet.StartsWith("Not locked") && !prot.Contains("\"Waits for the phone\""), "");
         check("A pergunta do Turn on com o CS2 aberto só diz 'or blocks it' com o lock armado",
               MainWindow.TurnOnCs2Open(true).Contains("or blocks it") && !MainWindow.TurnOnCs2Open(false).Contains("blocks") && prot.Contains("TurnOnCs2Open(_s.LockCs2 && PhoneKnown)"), "");
@@ -31,8 +31,10 @@ static class RevisaoATests
               prot.Contains("bool PhoneKnown => _s.PhoneSeen || _last?.Egress != null || (_demo && _history.Count > 0);"), "");
 
         // "can't leak" e "You're safe" só com o CS2 trancado; o Log da queda diz o que está bloqueado
-        check("O toast da queda só diz 'can't leak' com o CS2 trancado", !MainWindow.DropToast(null, true, cs2Locked: false).Contains("can't leak")
-              && MainWindow.DropToast(null, true, cs2Locked: true).Contains("Servers and CS2 are now blocked: your IP can't leak.")
+        check("O toast da queda nunca promete 'can't leak'; o tráfego do CS2 bloqueado só com o CS2 trancado",
+              !MainWindow.DropToast(null, true, cs2Locked: false).Contains("can't leak") && !MainWindow.DropToast(null, true, cs2Locked: true).Contains("can't leak")
+              && !MainWindow.DropToast(null, true, cs2Locked: false).Contains("CS2 traffic")
+              && MainWindow.DropToast(null, true, cs2Locked: true) == "The phone connection dropped. Your servers are now blocked. CS2 traffic was blocked to protect your home IP."
               && MainWindow.DropToast(null, false, true).Contains("isn't confirmed"), "");
         check("Sem o CS2 trancado o Status não diz 'You're safe'", !MainWindow.DisconnectedSafe(false).Contains("safe") && MainWindow.DisconnectedSafe(true).StartsWith("You're safe: servers and CS2"), "");
         check("O Log da queda não diz sempre 'servers and CS2 blocked'", !prot.Contains("Kill switch on: servers and CS2 blocked.\")") && prot.Contains("Kill switch on: {Blocked(rep, lower: true)} blocked."), "");
@@ -53,14 +55,14 @@ static class RevisaoATests
         check("Proteção desligada, IP igual ao de casa sem 'blocked'", !MainWindow.SameIpText("1.2.3.4", unprotected: true).Contains("blocked")
               && MainWindow.SameIpText("1.2.3.4", unprotected: false).Contains("blocked"), "");
         check("Proteção desligada, o som e o toast de bloqueio não saem",
-              prot.Contains("if (same && unprotected) Log.Warn(SameIpText(e, unprotected: true));\n                else if (same)\n                {\n                    Log.Error(SameIpText(e, unprotected: false));\n                    if (Steam.Cs2Running) System.Media.SystemSounds.Hand.Play();"), "");
+              prot.Contains("if (same && unprotected) Log.Warn(SameIpText(e, unprotected: true));\n                else if (same)\n                {\n                    Log.Error(SameIpText(e, unprotected: false));\n                    if (Steam.Cs2Running) NeedsYou(Tones.Kind.Alert);"), "");
         check("Proteção desligada, sem IP de casa não diz 'blocked'", !MainWindow.NoHomeText(true).Contains("blocked") && MainWindow.NoHomeText(false).Contains("blocked"), "");
         check("Proteção desligada, o IP verificado não diz que os servidores já o veem",
               MainWindow.CheckedText("1.2.3.4", true).Contains("once protection is on") && MainWindow.CheckedText("1.2.3.4", false) == "Phone connection checked: servers see 1.2.3.4.", "");
 
         // Turn off com o CS2 aberto diz que o servidor onde se está vê o IP de casa
         check("Turn off com o CS2 aberto avisa do servidor onde se está", MainWindow.TurnOffAsk(true).Contains("if you are on a server, it sees your home IP from now on")
-              && !MainWindow.TurnOffAsk(false).Contains("CS2 is open") && settings.Contains("TurnOffAsk(!_demo && Steam.Cs2Running)"), "");
+              && !MainWindow.TurnOffAsk(false).Contains("CS2 is open") && prot.Contains("TurnOffAsk(!_demo && Steam.Cs2Running)"), "");   // TurnProtectionOff
 
         // Proteção desligada, a caixa do IP não escreve o IP de casa nem "phone ready" sem confiança
         check("Proteção desligada, IP sem confiança não aparece nem diz 'ready'", !MainWindow.OffEgressLine("198.51.100.85", ready: false).Contains("198.51.100.85")
@@ -118,7 +120,8 @@ static class RevisaoATests
               && prot.Contains("else if (quiet) { }") && prot.Contains("if (!quiet) _wasProtected = protectedNow;"), "");
         check("O silêncio da troca acaba só depois do IP novo verificado e sincronizado (Android)",
               phone.IndexOf("_ipChangeQuiet = true;") > 0 && phone.IndexOf("_ipChangeQuiet = true;") < phone.IndexOf("_verifiedKey = null;\n        await SyncNow(force: true);")
-              && phone.IndexOf("await RefreshPublicIps();\n                await SyncNow();") < phone.IndexOf("finally { _ipChangeQuiet = false; }"), "");
+              && phone.IndexOf("await RefreshPublicIps();\n                await SyncNow();") < phone.IndexOf("finally\n            {\n                _ipChangeQuiet = false;")
+              && phone.IndexOf("finally\n            {\n                _ipChangeQuiet = false;") > 0, "");
         check("O Change IP guiado do iPhone também não dá o alarme", iphoneSrc.Contains("_ipChangeQuiet = true;") && iphoneSrc.Contains("finally { _ipChangeQuiet = false; }"), "");
 
         // No iPhone o IP novo ficava "at startup", sem o verde nem a contagem
@@ -144,7 +147,9 @@ static class RevisaoATests
         // No phone desliga a proteção à vista; sair não a liga sozinha, pergunta
         check("No phone desliga a proteção, os outros modos deixam-na como está", !MainWindow.ProtOnAfterMode(true, "home") && MainWindow.ProtOnAfterMode(true, "servers")
               && MainWindow.ProtOnAfterMode(true, "all") && !MainWindow.ProtOnAfterMode(false, "servers"), "");
-        check("Escolher No phone põe _protOn a false antes de mudar o modo", prot.IndexOf("_protOn = ProtOnAfterMode(_protOn, mode);") is var p7 && p7 > 0 && p7 < prot.IndexOf("_s.Mode = mode;"), "");
+        // SetMode: o ApplyMode lê o modo anterior e põe _protOn a false antes de mudar o modo
+        check("Escolher No phone põe _protOn a false antes de mudar o modo", prot.Contains("(_protOn, var wasHome) = ApplyMode(_s, _protOn, mode, game);")
+            && prot.IndexOf("protOn = ProtOnAfterMode(protOn, mode);") is var p7 && p7 > 0 && p7 < prot.IndexOf("s.Mode = mode;", p7), "");
         check("A pergunta de No phone não promete que voltar protege", !MainWindow.NoPhoneAsk(false).Contains("to protect again.\"") && MainWindow.NoPhoneAsk(false).Contains("then turn protection on")
               && !prot.Contains("Pick another option here to protect again.") && !prot.Contains("under What goes through the phone to protect again."), "");
         check("No phone com o CS2 pelo telemóvel diz que o servidor passa a ver o IP de casa", MainWindow.NoPhoneAsk(true).Contains(MainWindow.Cs2OpenHomeNow) && !MainWindow.NoPhoneAsk(false).Contains("CS2 is open"), "");

@@ -103,7 +103,8 @@ public static class Regions
 
     static async Task<string> Download(string url)
     {
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        // Steam's relay list is a few hundred KB: at most 4 MB is read
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 4 * 1024 * 1024 };
         return await http.GetStringAsync(url);
     }
 
@@ -136,6 +137,9 @@ public static class Regions
         ["South Africa"] = "Africa",
         ["Australia"] = "Oceania", ["Guam"] = "Oceania", ["New Zealand"] = "Oceania",
     };
+
+    /// <summary>The countries this table knows, in English (share codes read a region's id back into its city with them).</summary>
+    public static IEnumerable<string> KnownCountries => ContinentOf.Keys;
 
     /// <summary>
     /// The country in the app's language, for the Regions list (it said "Spain", "United States · Virginia" in pt-BR). The
@@ -368,9 +372,7 @@ public static class Regions
     public static void Apply(IEnumerable<RegionInfo> regions, IEnumerable<string> blocked, string gamePath, RegionGame game = null)
     {
         game ??= RegionGames.Cs2;
-        var rule = Rule(regions, blocked, gamePath, game);
-        if (rule == null) Firewall.Remove(game.RuleName);
-        else Firewall.Apply(rule);
+        NetworkBroker.Current.SetRegionRule(Rule(regions, blocked, gamePath, game), game);
     }
 
     // ------------------------------------------------------------ Ping

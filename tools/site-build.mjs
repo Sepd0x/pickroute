@@ -2,7 +2,7 @@
 //   site/assets/js/scenes.min.js        the home's world        (site/assets/src/scenes.js, which imports world.js)
 //   site/assets/guides/world.min.js     the guides' and the 404's world: the same world.js plus site/assets/guides/src/guides.js
 // node tools/site-build.mjs [--vendor <folder with node_modules>] [--out <site folder>]
-// The vendor folder needs three@0.186.1 and esbuild (npm i three@0.186.1 esbuild in any folder; THREE_VENDOR=<folder> works too).
+// The vendor folder needs three@0.186.1 and esbuild (npm i three@0.186.1 esbuild@0.28.2 in any folder; THREE_VENDOR=<folder> works too).
 // The result matches the files in the repo apart from the end of lines, so a change to world.js can be built and tested here.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -16,7 +16,8 @@ const VENDOR = resolve(arg('vendor', process.env.THREE_VENDOR || join(ROOT, 'nod
 const OUT = resolve(arg('out', join(ROOT, 'site')));
 const esbuild = (await import(pathToFileURL(createRequire(join(VENDOR, 'x.js')).resolve('esbuild')).href)).default;
 const NEED = ['opts.extend && opts.extend({', 'if (__gx.tick) __gx.tick(dt, time, s, p);', '!lb.tall &&', 'if (!opts.plainScreen) patch(', 'if (opts.ios)'];
-const common = { bundle: true, minify: true, format: 'iife', target: 'es2020', legalComments: 'none', nodePaths: [VENDOR], logLevel: 'warning' };
+// the folder may be node_modules itself or the folder that holds it
+const common = { bundle: true, minify: true, format: 'iife', target: 'es2020', legalComments: 'none', nodePaths: [VENDOR, join(VENDOR, 'node_modules')], logLevel: 'warning' };
 
 const world = readFileSync(join(ROOT, 'site/assets/src/world.js'), 'utf8');
 for (const n of NEED) if (!world.includes(n)) throw new Error('site/assets/src/world.js: the guides need this hook: ' + n);

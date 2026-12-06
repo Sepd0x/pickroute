@@ -1,7 +1,9 @@
 // Dashboard v5: desenha a página principal a partir do model.js. Três pedidos (/api/brief, /api/github, /api/live),
 // o ao vivo outra vez a cada minuto e o resto a cada 5. Gráficos em SVG feitos aqui (sem bibliotecas: a CSP só deixa 'self').
 // Os números contam até ao valor ao aparecer (menos com "reduzir movimento"). Nada de jargão: o detalhe está em /data.
-import { buildHome, num, dayPt, NO_REF } from './model.js';
+import { buildHome, num, dayPt, NO_REF, hm, halfHour, dayOf, releaseAlert } from './model.js';
+import { buildImpact } from './impact.js';
+import { renderImpact, drawImpactCharts } from './impact-view.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -10,6 +12,8 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = { get: (k) => { try { return localStorage.getItem('v5.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('v5.' + k, v); } catch { /* sem armazenamento */ } } };
 
 let H = null;
+// The Impact block: what it is made from (the four answers) and what buildImpact made of them
+let IM = null, IX = null;
 let metric = store.get('metric') || 'active';
 let first = true;
 
@@ -114,7 +118,7 @@ function nowHtml() {
 function renderHero() {
   const s = H.status;
   $('#hero').innerHTML = `<div class="hl"><h1>${esc(H.headline.text)}</h1><p class="sub">${H.updated ? `Atualizado às ${esc(H.updated)}` : ''}</p></div>
-    ${H.live.stale || H.empty ? '' : `<div class="now" id="now" aria-live="polite">${nowHtml()}</div>`}
+    ${H.live.stale || H.empty || IX ? '' : `<div class="now" id="now" aria-live="polite">${nowHtml()}</div>`}
     ${s ? `<div class="banner ${s.tone}" role="status"><span class="bd" aria-hidden="true"></span><span>${esc(s.text)}${s.link ? ` <a href="${esc(s.link)}">Ver a causa</a>` : ''}</span></div>` : ''}`;
   counters($('#hero'));
 }
@@ -213,7 +217,7 @@ function renderQuality() {
   const c = q.crashFree;
   el.innerHTML = `<h2>A app a funcionar</h2><p class="lead">Últimos 7 dias completos</p>
     <div class="pr"><div class="ps"><span class="ps-n">${c.sessions >= 10 ? `${Math.floor(1000 * c.value) / 10}%`.replace('.', ',') : `${num(c.sessions - c.crashes)} de ${num(c.sessions)}`}</span><span class="ps-l">Sessões sem crash</span><span class="ps-s">${esc(q.text)}</span></div></div>
-    <p class="note">Uma sessão é cada vez que a app abre. Os erros e onde a app fechou estão em <a href="/data#qualidade">Dados</a>.</p>`;
+    <p class="note">Uma sessão é cada vez que a app abre. Os erros e onde a app fechou estão em <a href="/data#qualidade">Dados</a>; os relatórios que as pessoas enviaram (1.1.2 em diante), em <a href="/crashes">Relatórios de crash</a>; os problemas e as ideias enviados pelo formulário da app, com o .zip, em <a href="/feedback">Enviados pela app</a>.</p>`;
 }
 // 1.1.0: what is counted and what is estimated, side by side and never mixed. The estimate shows its sum.
 function renderCounting() {
@@ -232,13 +236,13 @@ function renderCounting() {
         <p class="ct-h">Procuras de atualizações por dia <span class="ct-d">(versão 1.1.0 ou mais nova, sem ID)</span></p>
         ${c.noTable ? '<p class="none">Ainda não chegou nenhuma procura: aparecem quando houver quem use a 1.1.0.</p>' : `<div class="plotbox ct-plot"></div>
         <p class="ct-y">Ontem: <b>${num(c.checks.yesterday)}</b>${c.checks.today != null ? ` · hoje, até agora: <b>${num(c.checks.today)}</b>` : ''}</p>`}
-        ${c.checks.atCap.length ? `<p class="note warn">Em ${c.checks.atCap.length === 1 ? '1 dia' : `${c.checks.atCap.length} dias`} a contagem chegou ao limite de 10 000: o número real é maior.</p>` : ''}
+        ${c.checks.atCap.length ? `<p class="note warn">Em ${c.checks.atCap.length === 1 ? '1 dia' : `${c.checks.atCap.length} dias`} a contagem chegou ao limite${c.checks.cap ? ` de ${num(c.checks.cap)}` : ''}: o número real é maior.</p>` : ''}
         <div class="pr ct-r">${cell(c.live, 'Ao vivo, com estatísticas')}${cell(c.installs.yesterday, 'Ontem, com estatísticas')}${cell(c.installs.d7, 'Últimos 7 dias, com estatísticas')}${cell(c.installs.d30, 'Últimos 30 dias, com estatísticas')}</div>
         <p class="ct-h ct-h2">Downloads do GitHub por versão <span class="ct-d">(o total de cada uma)</span></p>${dl}
       </div>
       <div class="ct-c ct-e"><h3 class="grp">Estimado</h3>
         ${s ? `<div class="ct-s"><span class="ps-n">${esc(c.pct)}</span><span class="ps-l">Parte que manda estatísticas</span>
-          <span class="ps-s">${num(s.num)} instalações com estatísticas em ${num(s.den)} procuras, de ${dayPt(s.from)} a ${dayPt(s.to)}${s.low ? ' (ainda poucas: a estimativa mexe muito)' : ''}</span></div>
+          <span class="ps-s">${num(s.num)} instalações com estatísticas em ${num(s.den)} procuras, de ${dayPt(s.from)} a ${dayPt(s.to)}${s.low ? ' (ainda poucas: a estimativa mexe muito)' : ''}</span>${s.over ? `<span class="ps-s">Há mais instalações com estatísticas do que procuras, por isso fica em 100 %: uma instalação procura no máximo uma vez em 24 horas (num dia em que abre a app pode não procurar) e quem desliga a procura ou a contagem manda estatísticas sem procura. As estimativas de todos ficam iguais às contadas.</span>` : ''}</div>
         <div class="pr ct-r">${est(c.est.live, 'Ao vivo, todos')}${est(c.est.d7, 'Últimos 7 dias, todos')}${est(c.est.d30, 'Últimos 30 dias, todos')}</div>`
     : '<p class="none">Ainda sem estimativa: aparece quando houver procuras e instalações 1.1.0 com estatísticas nos 14 dias completos antes de hoje.</p>'}
         <p class="ct-f"><b>A conta:</b> todos ≈ com estatísticas × (procuras ÷ instalações 1.1.0 ou mais nova com estatísticas), com a razão dos 14 dias completos antes de hoje, nunca a do próprio dia. A parte que manda estatísticas é o inverso dessa razão.</p>
@@ -247,6 +251,83 @@ function renderCounting() {
     </div>`;
   const plot = $('.ct-plot', el);
   if (plot) drawChart(plot, { id: 'checks', series: c.checks.series, what: 'Procuras de atualizações por dia', unit: ['procura', 'procuras'] }, []);
+}
+
+// 1.2.0: as apps abertas agora (o sinal de 30 em 30 minutos, sem ID), o gráfico das meias horas dos 7 dias e, dia a dia, o funil
+// dos downloads às apps abertas
+function renderOpen() {
+  const o = H.open, el = $('#open');
+  el.hidden = !o;
+  if (!o) return;
+  const cell = (n, label, sub) => `<div class="ps"><span class="ps-n">${n == null ? '—' : num(n)}</span><span class="ps-l">${esc(label)}</span>${sub ? `<span class="ps-s">${esc(sub)}</span>` : ''}</div>`;
+  const head = o.missing || !o.any
+    ? `<p class="none op-none">${o.missing ? 'Ainda não chegou nenhum sinal' : 'Nenhum sinal nos últimos 7 dias'}: as apps abertas contam a partir da 1.2.0.</p>`
+    : `<div class="op-top"><div class="op-big"><span class="op-n" data-count="${o.now ?? ''}">${first ? '0' : num(o.now)}</span><span class="op-l">${o.now === 1 ? 'app aberta' : 'apps abertas'} das ${esc(halfHour(o.at))}</span><span class="ps-s">a última meia hora completa</span></div>
+      <div class="pr op-r">${cell(o.peak, 'Pico de hoje', o.peakAt ? `às ${hm(o.peakAt)}` : '')}${cell(o.running, 'Esta meia hora, até agora', 'ainda a contar')}</div></div>
+      <div class="plotbox op-plot"></div>`;
+  const tdv = (v) => (v == null ? '<td class="nd">—</td>' : `<td>${num(v)}</td>`);
+  const rows = o.days.map((d) => `<tr${d.today ? ' class="op-today"' : ''}><th scope="row">${d.today ? 'Hoje' : esc(dayPt(d.date))}</th>${tdv(d.downloads)}${tdv(d.fresh)}${tdv(d.checks)}${tdv(d.peak)}</tr>`).join('');
+  const w = o.week;
+  el.innerHTML = `<h2>Apps abertas agora <span class="op-ap">(≈)</span></h2>
+    <p class="lead">Cada app aberta manda um sinal a cada 30 minutos, sem ID nem IP: uma app = um sinal por meia hora.</p>
+    ${head}
+    ${o.atCap.length ? `<p class="note warn">Em ${o.atCap.length === 1 ? '1 meia hora' : `${o.atCap.length} meias horas`} a contagem chegou ao limite${o.cap ? ` de ${num(o.cap)}` : ''}: o número real é maior.</p>` : ''}
+    <h3 class="op-h">Dos downloads às apps abertas, dia a dia</h3>
+    <div class="op-tw"><table class="op-t"><thead><tr><th scope="col">Dia</th><th scope="col">Downloads<span>GitHub, o .exe</span></th><th scope="col">Novas<span>com estatísticas</span></th><th scope="col">Procuras<span>de atualizações</span></th><th scope="col">Pico<span>apps abertas</span></th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <p class="note">Nos 7 dias completos: <b>${num(w.downloads)}</b> downloads, <b>${num(w.fresh)}</b> instalações novas com estatísticas, <b>${num(w.checks)}</b> procuras de atualizações${w.peak != null ? ` e, no máximo, <b>${num(w.peak)}</b> ${w.peak === 1 ? 'app aberta' : 'apps abertas'} na mesma meia hora` : ''}.
+      Os downloads contam tudo o que descarrega o .exe (pessoas, robôs, antivírus e a própria app a atualizar-se); o resto só conta quem abriu a app.</p>
+    <p class="note">Só contam as apps 1.2.0 ou mais novas com a procura de atualizações e a sua contagem ligadas. Sem ID: uma app que fecha e abre na mesma meia hora conta duas vezes; os teus PCs também contam.</p>`;
+  counters(el);
+  const plot = $('.op-plot', el);
+  if (plot) drawWindows(plot, o.series);
+}
+/** As meias horas dos 7 dias numa área em degraus, com os dias por baixo (meia-noite de Lisboa) e o valor de cada uma num balão. */
+function drawWindows(host, pts) {
+  const W = Math.max(280, host.clientWidth), small = W < 560, Hh = small ? 150 : 190;
+  const L = small ? 28 : 36, R = 4, T = 10, Bm = 28;
+  const n = pts.length;
+  if (!n) { host.innerHTML = ''; return; }
+  const top = Math.max(4, ...pts.map((p) => p.v || 0));
+  const nice = top <= 4 ? 4 : top <= 10 ? 10 : Math.ceil(top / 5) * 5;
+  const base = Hh - Bm, step = (W - L - R) / n;
+  const X = (i) => L + i * step, Y = (v) => T + (1 - (v || 0) / nice) * (base - T);
+  let line = '';
+  pts.forEach((p, i) => { line += `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(p.v).toFixed(1)}L${X(i + 1).toFixed(1)},${Y(p.v).toFixed(1)}`; });
+  const area = `M${X(0).toFixed(1)},${base}L${line.slice(1)}L${X(n).toFixed(1)},${base}Z`;
+  const grid = [0, nice / 2, nice].map((g) => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(g).toFixed(1)}" y2="${Y(g).toFixed(1)}"/><text class="yl" x="${L - 8}" y="${(Y(g) + 4).toFixed(1)}">${num(g)}</text>`).join('');
+  // a meia-noite de Lisboa de cada dia: uma linha fina e o nome do dia
+  const days = []; pts.forEach((p, i) => { if (hm(p.at) === '00:00') days.push(i); });
+  const xl = days.map((i) => `<line class="gl op-dl" x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${T}" y2="${base}"/><text class="xl" x="${(X(i) + 4).toFixed(1)}" y="${Hh - 8}">${esc(dayOf(pts[i].at, small))}</text>`).join('');
+  host.innerHTML = `<svg class="big" viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" role="img" aria-label="Apps abertas por meia hora, últimos 7 dias">
+    <defs><linearGradient id="fade-op" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".22"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs>
+    ${grid}${xl}<g class="plot"><path class="op-area" d="${area}"/><path class="line" d="${line}"/></g><line class="base" x1="${L}" x2="${W - R}" y1="${base}" y2="${base}"/>
+    <line class="cross" x1="0" x2="0" y1="${T}" y2="${base}" visibility="hidden"/><rect class="hit" x="${L}" y="0" width="${W - L - R}" height="${Hh}"/></svg>`;
+  const svg = $('svg', host), cross = $('.cross', svg), tip = $('#tip');
+  const show = (ev) => {
+    const r = svg.getBoundingClientRect(), px = ((ev.clientX - r.left) / r.width) * W;
+    const i = Math.max(0, Math.min(n - 1, Math.floor((px - L) / step))), p = pts[i], cx = X(i) + step / 2;
+    cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<div class="t-d">${esc(dayOf(p.at))}, ${esc(halfHour(p.at))}</div><div class="t-v">${p.v == null ? 'sem dados' : `<b>${num(p.v)}</b> ${p.v === 1 ? 'app aberta' : 'apps abertas'}`}</div>`;
+    tip.hidden = false;
+    const tx = r.left + (cx / W) * r.width, tw = tip.offsetWidth;
+    tip.style.left = `${Math.max(8, Math.min(innerWidth - tw - 8, tx - tw / 2)) + scrollX}px`;
+    tip.style.top = `${r.top + scrollY + (Y(p.v) / Hh) * r.height - tip.offsetHeight - 12}px`;
+  };
+  const hide = () => { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+  const hit = $('.hit', svg);
+  hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show); hit.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') hide(); });
+  host._hide = hide;
+}
+
+// A release marcada Latest sem a assinatura do projeto (model.js releaseAlert): pedida à parte, aparece mesmo que os números falhem
+async function renderRelease() {
+  const el = $('#release');
+  if (!el) return;
+  let a;
+  try { a = releaseAlert(await get('/api/release-check')); } catch { return; }   // sem resposta: fica como estava
+  el.hidden = !a;
+  el.innerHTML = a ? `<h2>${esc(a.title)}</h2><p>${esc(a.text)}</p>` : '';
 }
 
 function renderEmpty() {
@@ -259,15 +340,20 @@ function render() {
   document.body.classList.toggle('empty', H.empty);
   renderHero(); pill(); renderChanges();
   const cap = document.querySelector('.b-cap'); if (cap && H.cap) cap.textContent = H.cap;   // beta.13: the cards' days, said with their dates
+  renderImpact($('#impact'), H.empty ? null : IX);
+  renderOpen();
   if (H.empty) renderEmpty(); else { renderBoard(); renderCounting(); renderPath(); renderArrive(); renderJourney(); renderPages(); renderQuality(); }
   document.body.classList.add('ready');
   first = false;
 }
 
 async function load() {
+  renderRelease();
   try {
-    const [B, G, L] = await Promise.all([get('/api/brief'), get('/api/github').catch(() => null), get('/api/live').catch(() => null)]);
+    const [B, G, L, I] = await Promise.all([get('/api/brief'), get('/api/github').catch(() => null), get('/api/live').catch(() => null), get('/api/impact').catch(() => null)]);
     H = buildHome({ B, G, L });
+    IM = { I, B, G, L };
+    try { IX = buildImpact(IM); } catch { IX = null; }
     render();
   } catch (e) {
     $('#hero').innerHTML = `<div class="hl"><h1>Não deu para ler os números.</h1><p class="sub">${esc(e.message || e)}. Tenta outra vez daqui a um minuto.</p></div>`;
@@ -279,12 +365,14 @@ async function liveTick() {
   try {
     const L = await get('/api/live');
     Object.assign(H.live, { now: L.now, inGame: L.inGame, protectedN: L.protectedN, peakToday: Math.max(H.live.peakToday || 0, L.now || 0) });
-    $('#now').innerHTML = nowHtml(); counters($('#now')); pill();
+    if ($('#now')) { $('#now').innerHTML = nowHtml(); counters($('#now')); }
+    pill();
+    if (IM) { IM = { ...IM, L }; try { IX = buildImpact(IM); renderImpact($('#impact'), IX); } catch { /* fica o que estava */ } }
   } catch { /* o próximo minuto tenta outra vez */ }
 }
 let rz = 0, lastW = innerWidth;
-addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rz); rz = setTimeout(() => { if (H && !H.empty) { renderPanel(); renderCounting(); } }, 120); });
-addEventListener('pointerdown', (e) => { if (!e.target.closest || !e.target.closest('.hit')) { const h = $('#panel .plotbox'); if (h && h._hide) h._hide(); } });
+addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rz); rz = setTimeout(() => { if (H && H.open) { const p = $('#open .op-plot'); if (p) drawWindows(p, H.open.series); } if (H && !H.empty) { renderPanel(); renderCounting(); drawImpactCharts($('#impact'), IX); } }, 120); });
+addEventListener('pointerdown', (e) => { if (!e.target.closest || !e.target.closest('.hit')) { for (const h of $$('#panel .plotbox, #open .op-plot')) if (h._hide) h._hide(); } });
 addEventListener('scroll', () => { const t = $('#tip'); if (t && !t.hidden) t.hidden = true; }, { passive: true });
 load();
 setInterval(liveTick, 60_000);

@@ -24,7 +24,7 @@ static class AvisoTests
         var kept = linhas.FirstOrDefault(l => l.StartsWith("Kept by")) ?? "";
         // 90 dias (worker/stats, RETAIN_DAYS), antes 12 meses
         check("Aviso: Kept by diz Cloudflare, 90 dias, Delete my stats, as issues e a autoridade de proteção de dados",
-            kept.Contains("Cloudflare") && kept.Contains("for 90 days") && !kept.Contains("12 months") && kept.Contains("Settings > Delete my stats") && kept.Contains("GitHub issues")
+            kept.Contains("Cloudflare") && kept.Contains("for 90 days") && !kept.Contains("12 months") && kept.Contains("Settings > Privacy > Delete my stats") && kept.Contains("GitHub issues")
             && kept.Contains("data protection authority") && !kept.Contains("because you accept this notice") && kept.Contains("only to fix bugs"), kept);
         check("Aviso: o curto diz quando envia e que se pode desligar (nunca obrigatório)", !curto.Contains("required") && !curto.Contains("beta") && curto.Contains("every 30 minutes")
             && curto.Contains("turn them off here or any time in Settings") && curto.Contains(Telemetry.NoticeDontSend) && curto.Contains("counted apart") && !curto.Contains("Quit"), "");
@@ -76,7 +76,7 @@ static class AvisoTests
         finally { try { Directory.Delete(tmp, true); } catch { } }
 
         // a build de gravação continua sem enviar nada nem perguntar
-        check("Aviso: a build de gravação não pergunta nem envia", app.Contains("if (args.Contains(AppIds.Args.Demo) || Rec.On) return new(true);")
+        check("Aviso: a build de gravação não pergunta nem envia", app.Contains("if (AppIds.Args.IsDemo(args) || Rec.On) return new(true);")
             && Src("Core", "Telemetry.cs").Contains("if (demo || Rec.On) return;"), "");
     }
 }

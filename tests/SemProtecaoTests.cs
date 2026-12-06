@@ -45,7 +45,7 @@ static class SemProtecaoTests
         check("Lógica: a conta escolhe-se antes de ligar a proteção", kick.IndexOf("(next = PickQuick(s)) == null) return false;") < kick.IndexOf("is var step && step != IpWhenOff.Change"), "");
         check("Lógica: Cancel durante o ligar da proteção não muda o IP", kick.Contains("if (!await TurnProtectionOn(ask: false) || CommandCancelled) return false;"), "");
         check("Lógica: no switch, fora de um passo e sem espera, o Cancel não promete parar depois", MainWindow.CancelFor(true, false, false, true, false) == MainWindow.CancelKind.None, "");
-        check("Lógica: o nome do botão usa a mesma conta que o clique (último servidor)", Src("Views", "MainWindow.Accounts.cs").Contains("NextQuick(c.Rejoin ? _servers.FirstOrDefault(x => x.Key == _s.LastServer) : null)"), "");
+        check("Lógica: o nome do botão usa a mesma conta que o clique (último servidor)", Src("Views", "MainWindow.Accounts.cs").Contains("NextQuick(recent ? _servers.FirstOrDefault(x => x.Key == _s.LastServer) : null)"), "");
         check("Lógica: X ou Esc no aviso do crash não entra no servidor", Src("Views", "MainWindow.SteamWatch.cs").Contains("if (!wait && !_dialogCancelClicked) return false;"), "");
         check("Lógica: X ou Esc no Steam noutra rede não entra no servidor", servers.Contains("if (!_dialogCancelClicked) return false;   // X or Escape: neither, so no join"), "");
         check("Lógica: a espera por vaga funciona pela ligação de casa", servers.Contains("(OnHome ? HomeAdapter : _last?.Egress) is not Adapter eg"), "");
@@ -53,8 +53,9 @@ static class SemProtecaoTests
         check("Lógica: o relatório de rede em casa não fala do telemóvel", kick.Contains("var via = home ? \"home connection\""), "");
         check("Lógica: rede que não volta não diz que a operadora deu o mesmo IP", Src("Views", "MainWindow.Phone.cs").Contains("else if (got != null && got == first)"), "");
         check("Lógica: a troca de conta não escreve com o Steam ainda aberto", Src("Core", "Steam", "SteamAccounts.cs").Contains("if (!SteamClosedNow()) throw new InvalidOperationException(Loc.T(\"Steam didn't close"), "");
-        check("Switch: o nome do botão tira o New IP quando o IP não muda", Src("Views", "MainWindow.Accounts.cs").Contains("IpStep(_protOn, _s.UseWithProtectionOff) == IpWhenOff.Skip)) c = c with { Ip = false }"), "");
-        check("Switch: o botão atualiza quando a proteção muda", Src("Views", "MainWindow.Protection.cs").Contains("UpdateQuickInfo();     // New IP + next account"), "");
+        check("Switch: a linha dos passos risca o New IP quando o IP não muda", Src("Views", "MainWindow.Accounts.cs").Contains("if (ipOff != null) c = c with { Ip = false };")
+            && Src("Views", "MainWindow.QuickActions.cs").Contains("IpStep(_protOn, _s.UseWithProtectionOff) == IpWhenOff.Skip ? Loc.T(\"protection is off\") : null"), "");
+        check("Switch: o botão atualiza quando a proteção muda", Src("Views", "MainWindow.Protection.cs").Contains("UpdateQuickInfo();     // Next account"), "");
 
         // Cancel no switch: para depois do passo, nunca a meio
         check("Cancel: à espera, cancela já", MainWindow.CancelFor(true, true, false, false, false) == MainWindow.CancelKind.Now, "");

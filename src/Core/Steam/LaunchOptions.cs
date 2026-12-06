@@ -25,11 +25,16 @@ public static class Cs2LaunchOptions
         return Needed.All(n => w.Any(x => x.Equals(n, StringComparison.OrdinalIgnoreCase)));
     }
 
+    static List<string> Missing(string options)
+    {
+        var w = Words(options);
+        return Needed.Where(n => !w.Any(x => x.Equals(n, StringComparison.OrdinalIgnoreCase))).ToList();
+    }
+
     /// <summary>The options with the missing ones added at the end; what was there stays exactly as it was.</summary>
     public static string Add(string options)
     {
-        var w = Words(options);
-        var missing = Needed.Where(n => !w.Any(x => x.Equals(n, StringComparison.OrdinalIgnoreCase))).ToList();
+        var missing = Missing(options);
         if (missing.Count == 0) return options;
         var kept = (options ?? "").TrimEnd();
         return (kept.Length == 0 ? "" : kept + " ") + string.Join(" ", missing);
@@ -38,28 +43,179 @@ public static class Cs2LaunchOptions
     /// <summary>Already: both options were there, nothing to write (not a failure). Why: the words for the Log when not Changed.</summary>
     public sealed record Patched(string Text, string Before, string After, bool Changed, string Why, bool Already = false);
 
+    const string CantKeep = "the file has something the app can't keep exactly, so it was left as it is";
+
     /// <summary>
     /// localconfig.vdf with 730's LaunchOptions completed. Changed false with a reason when nothing should be written (already there,
     /// or a file the app can't keep exactly). A missing apps or 730 section is made, as Steam does when you type launch options.
+    /// Only that one line changes: every other byte of the file stays as it was. Rewriting the whole file left out any account whose
+    /// file the parser couldn't write back exactly (an escape such as \n in a friend's text, say), and that account then opened CS2
+    /// without its console log. Still left as it is: words without quotes, a quoted brace, a section that doesn't close, or two
+    /// sections with the same name on the way to 730 (which one Steam reads is a guess).
     /// </summary>
     public static Patched Patch(string vdf)
     {
         if (string.IsNullOrWhiteSpace(vdf)) return new(null, null, null, false, "the file is empty");
-        if (!VdfNode.RoundTrips(vdf)) return new(null, null, null, false, "the file has something the app can't keep exactly, so it was left as it is");
-        VdfNode root;
-        try { root = VdfNode.Parse(vdf); }
-        catch { return new(null, null, null, false, "the file couldn't be read"); }
-        var steam = root.At(SteamSection);
+        var root = Spans.Read(vdf);
+        if (root == null) return new(null, null, null, false, CantKeep);
+        var steam = root.At(SteamSection, out var twice);
+        if (twice) return new(null, null, null, false, CantKeep);
         if (steam == null) return new(null, null, null, false, "it isn't a Steam localconfig.vdf");
-        var apps = steam.Child(Apps);
-        if (apps == null) { apps = new VdfNode(); steam.Items.Add(new(Apps, apps)); }
-        var cs2 = apps.Child(AppId);
-        if (cs2 == null) { cs2 = new VdfNode(); apps.Items.Add(new(AppId, cs2)); }
-        var before = cs2.Get(Key);
-        var after = Add(before);
-        if (before != null && after == before) return new(null, before, before, false, "already there", Already: true);
-        cs2.Set(Key, after);
-        return new(root.Write(), before, after, true, null);
+        var nl = vdf.Contains("\r\n") ? "\r\n" : "\n";
+        string Q(string s) => "\"" + s + "\"";
+        string Section(string key, string body, string ind) => ind + Q(key) + nl + ind + "{" + nl + body + ind + "}" + nl;
+        var line = Q(Key) + "\t\t" + Q(string.Join(" ", Needed));
+        var apps = steam.Child(Apps, out twice);
+        if (twice) return new(null, null, null, false, CantKeep);
+        string text, before = null;
+        if (apps == null)
+        {
+            var ind = steam.Indent(vdf) + "\t";
+            text = steam.InsertBeforeClose(vdf, Section(Apps, Section(AppId, ind + "\t\t" + line + nl, ind + "\t"), ind));
+        }
+        else if (apps.Child(AppId, out twice) is not Spans.Node cs2)
+        {
+            if (twice) return new(null, null, null, false, CantKeep);
+            var ind = apps.Indent(vdf) + "\t";
+            text = apps.InsertBeforeClose(vdf, Section(AppId, ind + "\t" + line + nl, ind));
+        }
+        else
+        {
+            var value = cs2.Value(Key, out twice);
+            if (twice || cs2.Child(Key, out _) != null) return new(null, null, null, false, CantKeep);
+            if (value == null) text = cs2.InsertBeforeClose(vdf, cs2.Indent(vdf) + "\t" + line + nl);
+            else
+            {
+                before = value.Text;
+                var missing = Missing(before);
+                if (missing.Count == 0) return new(null, before, before, false, "already there", Already: true);
+                // The raw text keeps its own escapes: the options go after it, and they have none of their own
+                var raw = vdf[(value.Start + 1)..(value.End - 1)].TrimEnd(' ', '\t');
+                text = vdf[..value.Start] + Q((raw.Length == 0 ? "" : raw + " ") + string.Join(" ", missing)) + vdf[value.End..];
+            }
+        }
+        // Read back the way Steam will: the options are there, and nothing else moved
+        var check = Spans.Read(text)?.At(SteamSection, out _)?.Child(Apps, out _)?.Child(AppId, out _)?.Value(Key, out _);
+        if (check == null || !Has(check.Text)) return new(null, null, null, false, CantKeep);
+        return new(text, before, Add(before), true, null);
+    }
+
+    /// <summary>
+    /// Steam's localconfig.vdf read with where each piece is, so one line can change and the rest stays byte for byte.
+    /// The same reading as <see cref="KeyValues.Steam"/> (a backslash takes the next character, // comments skipped), but stricter:
+    /// anything that reader would have to guess at (a word without quotes, a quoted "{" or "}", a key with no value, a section left
+    /// open, nesting past 32) gives null, and the file is not written.
+    /// </summary>
+    internal static class Spans
+    {
+        public sealed record Token(string Text, bool Quoted, int Start, int End);
+
+        public sealed class Node
+        {
+            /// <summary>The "{" and "}" of this section (-1 for the file itself).</summary>
+            public Token Open, Close;
+            public readonly List<(Token Key, Token Value, Node Child)> Items = new();
+
+            IEnumerable<(Token Key, Token Value, Node Child)> Named(string key) => Items.Where(i => i.Key.Text.Equals(key, StringComparison.OrdinalIgnoreCase));
+
+            /// <summary>The section named key (any case, as Steam), or null. Twice: there is more than one item by that name.</summary>
+            public Node Child(string key, out bool twice)
+            {
+                var all = Named(key).ToList();
+                twice = all.Count > 1;
+                return all.Count == 1 ? all[0].Child : null;
+            }
+
+            /// <summary>The text value named key, or null.</summary>
+            public Token Value(string key, out bool twice)
+            {
+                var all = Named(key).ToList();
+                twice = all.Count > 1;
+                return all.Count == 1 ? all[0].Value : null;
+            }
+
+            public Node At(IEnumerable<string> keys, out bool twice)
+            {
+                var n = this;
+                twice = false;
+                foreach (var k in keys) if ((n = n.Child(k, out twice)) == null || twice) return null;
+                return n;
+            }
+
+            /// <summary>The tabs or spaces before this section's "}" when it starts its own line (as Steam writes it).</summary>
+            public string Indent(string text)
+            {
+                var lineStart = text.LastIndexOf('\n', Close.Start - 1) + 1;
+                var lead = text[lineStart..Close.Start];
+                return lead.All(c => c is ' ' or '\t') ? lead : "";
+            }
+
+            /// <summary>The text with <paramref name="lines"/> put on their own lines just before this section's "}".</summary>
+            public string InsertBeforeClose(string text, string lines)
+            {
+                var lineStart = text.LastIndexOf('\n', Close.Start - 1) + 1;
+                if (text[lineStart..Close.Start].All(c => c is ' ' or '\t')) return text[..lineStart] + lines + text[lineStart..];
+                var nl = lines.EndsWith("\r\n", StringComparison.Ordinal) ?"\r\n" : "\n";
+                return text[..Close.Start] + nl + lines + text[Close.Start..];
+            }
+        }
+
+        public static Node Read(string text)
+        {
+            var tokens = Tokens(text);
+            if (tokens == null) return null;
+            var i = 0;
+            var root = Body(tokens, ref i, 0, null);
+            return root != null && i == tokens.Count ? root : null;
+        }
+
+        static Node Body(List<Token> k, ref int i, int depth, Token open)
+        {
+            if (depth > 32) return null;
+            var node = new Node { Open = open };
+            while (i < k.Count)
+            {
+                var key = k[i++];
+                if (!key.Quoted && key.Text == "}") { if (open == null) return null; node.Close = key; return node; }
+                if (!key.Quoted || i >= k.Count) return null;   // a "{" with no name, or a name at the very end
+                var v = k[i++];
+                if (!v.Quoted && v.Text == "{")
+                {
+                    var child = Body(k, ref i, depth + 1, v);
+                    if (child == null) return null;
+                    node.Items.Add((key, null, child));
+                }
+                else if (v.Quoted) node.Items.Add((key, v, null));
+                else return null;   // a name straight before "}"
+            }
+            return open == null ? node : null;   // a section never closed
+        }
+
+        static List<Token> Tokens(string t)
+        {
+            var list = new List<Token>();
+            var p = 0;
+            while (p < t.Length)
+            {
+                var ch = t[p];
+                if (char.IsWhiteSpace(ch)) { p++; continue; }
+                if (ch == '/' && p + 1 < t.Length && t[p + 1] == '/') { while (p < t.Length && t[p] != '\n') p++; continue; }
+                if (ch is '{' or '}') { list.Add(new(ch.ToString(), false, p, p + 1)); p++; continue; }
+                if (ch != '"') return null;   // a word without quotes (#include, [$WIN32]): its meaning is a guess
+                var start = p++;
+                var sb = new StringBuilder();
+                while (p < t.Length && t[p] != '"')
+                {
+                    if (t[p] == '\\' && p + 1 < t.Length) { sb.Append(t[p + 1]); p += 2; continue; }
+                    sb.Append(t[p++]);
+                }
+                if (p >= t.Length) return null;   // a quote never closed
+                var s = sb.ToString();
+                if (s is "{" or "}") return null;   // the app's own reader takes it as a brace, Steam as text
+                list.Add(new(s, true, start, ++p));
+            }
+            return list;
+        }
     }
 
     // Where the launch options are in localconfig.vdf: UserLocalConfigStore > Software > Valve > Steam > apps > 730 > LaunchOptions.
@@ -109,7 +265,66 @@ public static class Cs2LaunchOptions
             }
             catch (Exception ex) { results.Add(new(id, false, null, null, Cs2ConfigStore.Why(ex))); }
         }
+        if (results.Any(r => r.Changed)) PruneBackups(backupDir);
         return results;
+    }
+
+    /// <summary>The copies of one account's localconfig.vdf kept in the backup folder: its first one (as it was before the app) and the newest.</summary>
+    public const int KeepNewest = 2;
+
+    /// <summary>
+    /// Each write keeps a whole copy of the account's localconfig.vdf (it can be a few MB), and the options go in again at each Steam close
+    /// the app makes when Steam took them out: with hundreds of accounts the folder only grew. Per account, the oldest copy and the
+    /// <see cref="KeepNewest"/> newest stay; the rest go (never through a link).
+    /// </summary>
+    public static int PruneBackups(string backupDir)
+    {
+        var removed = 0;
+        try
+        {
+            if (backupDir == null || !Directory.Exists(backupDir) || Paths.IsLink(backupDir)) return 0;
+            var byAccount = Directory.GetFiles(backupDir, "*-localconfig-*.vdf")
+                .GroupBy(f => Path.GetFileName(f)[..Path.GetFileName(f).IndexOf("-localconfig-", StringComparison.Ordinal)], StringComparer.OrdinalIgnoreCase);
+            foreach (var g in byAccount)
+            {
+                var files = g.OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal).ToList();
+                foreach (var f in files.Skip(1).SkipLast(KeepNewest))
+                    try { File.Delete(Paths.NoLink(f, backupDir)); removed++; } catch { }
+            }
+        }
+        catch { }
+        return removed;
+    }
+
+    /// <summary>What the app does for an account that just appeared on this PC while Steam is open.</summary>
+    public enum NewAccountStep { Wait, Drop, Restart }
+
+    /// <summary>A new account is looked at for this long, then left to the next time Steam closes.</summary>
+    public static readonly TimeSpan NewAccountWatch = TimeSpan.FromMinutes(10);
+
+    /// <summary>Steam is left this long after the account appears, to finish its first login, before it is closed.</summary>
+    public static readonly TimeSpan NewAccountSettle = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// An account logged in on this PC for the first time while Steam runs: Steam read its localconfig.vdf (none yet, or one without the
+    /// options) at that login and writes it back when it exits, so the options only go in with Steam closed. Without this, the new
+    /// account opened CS2 without -condebug until Steam happened to close. Restart: close Steam once, add them, open it again on the
+    /// same account. Only when that is safe: CS2 isn't open, the account is Steam's account to log in to with Remember me (otherwise
+    /// Steam would open on its login screen), and nothing else of the app's is closing Steam (<paramref name="busy"/>: wait).
+    /// Drop with a reason for the Log when it is left to the next Steam close; Drop with null when there is nothing to do.
+    /// <paramref name="localConfig"/>: the account's localconfig.vdf, null when Steam hasn't written one yet.
+    /// </summary>
+    public static (NewAccountStep Step, string Why) ForNewAccount(bool on, bool steamRunning, string inUse, string id64, bool cs2Running, bool busy,
+        bool remembered, bool autoLogin, string localConfig, TimeSpan sinceSeen)
+    {
+        if (!on || !steamRunning) return (NewAccountStep.Drop, null);   // Steam closed: the close itself puts them in
+        if (localConfig != null && Patch(localConfig) is { Changed: false } p)
+            return (NewAccountStep.Drop, p.Already ? null : p.Why.Replace(", so it was left as it is", "", StringComparison.Ordinal));
+        if (cs2Running) return (NewAccountStep.Drop, "CS2 was already open");
+        if (sinceSeen > NewAccountWatch) return (NewAccountStep.Drop, inUse != id64 ? "Steam wasn't on that account" : "Steam was busy all that time");
+        if (inUse != id64 || busy || sinceSeen < NewAccountSettle) return (NewAccountStep.Wait, null);
+        if (!remembered || !autoLogin) return (NewAccountStep.Drop, "it wasn't saved with Remember me, so Steam would open on its login screen");
+        return (NewAccountStep.Restart, null);
     }
 
     /// <summary>Accounts whose launch options already have both (read only, Steam may be open). Null when it can't be read.</summary>

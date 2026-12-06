@@ -37,15 +37,15 @@ Yes, the protection does: an iPhone's USB tethering (Personal Hotspot) shows up 
 It runs as admin, changes network settings and isn't code-signed, which is what some heuristics look for. Every release is built by GitHub Actions from this source and attested, and [Privacy and security](PRIVACY-AND-SECURITY.md) lists every Windows function it uses with admin rights and why. [Check your download](../README.md#check-your-download) before you run it.
 
 **Can it run in the background or start with Windows?**<br>
-Yes. Settings > App: the X can hide the window next to the clock, and the copy installed in `C:\Program Files\CS2 IP Changer` can start with Windows, in the notification area, without a UAC prompt each time. Both are off until you turn them on.
+Yes. Settings > General: the X can hide the window next to the clock, and the copy installed in `C:\Program Files\Pickroute` can start with Windows, in the notification area, without a UAC prompt each time. Both are off until you turn them on.
 
 **How much mobile data does it use?**<br>
-CS2 itself uses little next to a download, but Steam's downloads also go through the phone while it's connected. The Phone box on the Connection page counts what went through the phone this session and this month, and Settings > Mobile data warns you at a limit you pick.
+CS2 itself uses little next to a download, but Steam's downloads also go through the phone while it's connected. The Phone box on the Connection page counts what went through the phone this session and this month, and Connection > Page settings > Mobile data warns you at a limit you pick.
 
 ## Bans
 
 **I'm banned on a server. Will this get me back in?**<br>
-If it's an IP ban, change IP and join again. A ban on your Steam account follows the account, not the IP, so a new IP won't lift it, and your other accounts aren't affected by it. The app marks that account as banned on that server and its network, and New IP + next account won't pick it there.
+If it's an IP ban, change IP and join again. A ban on your Steam account follows the account, not the IP, so a new IP won't lift it, and your other accounts aren't affected by it. The app marks that account as banned on that server and its network, and Next account won't pick it there.
 
 **Some admins ban a whole IP range. Does that matter?**<br>
 After each change the app tells you whether the new IP is in a new /16 or in the same one as before. If you want it to keep going until the range changes, turn on Settings > Keep changing until the IP is in a new range.
@@ -54,7 +54,7 @@ After each change the app tells you whether the new IP is in a new /16 or in the
 No app can stop an admin from banning you. What it does is keep your home IP out of every server's ban list, so a ban never sticks to your house and getting back in takes a few seconds.
 
 **Does forcing a region get me banned?**<br>
-The Regions page doesn't touch the game, its files or its memory. It adds one outbound Windows Firewall rule that stops `cs2.exe` from reaching Valve's relays in the regions you turned off, so CS2 sees those regions as unreachable and matchmaking plays elsewhere. To the game it looks the same as a bad connection to those relays. Still, we can't speak for Valve and can't promise anything about how they treat it. Allow all (block off) removes the rule, and so does `--restore`. Turn off protection and No phone mode leave it on. More in the [region picker guide](https://sepd0x.github.io/pickroute/cs2-region-picker/).
+The Regions page doesn't touch the game, its files or its memory. It adds one outbound Windows Firewall rule that stops `cs2.exe` from reaching Valve's relays in the regions you turned off, so CS2 sees those regions as unreachable and matchmaking plays elsewhere. To the game it looks the same as a bad connection to those relays. Still, we can't speak for Valve and can't promise anything about how they treat it. Allow all removes the rule, and so does `--restore`. Turn off protection and No phone mode leave it on. More in the [region picker guide](https://sepd0x.github.io/pickroute/cs2-region-picker/).
 
 ## Your IP
 
@@ -73,7 +73,7 @@ Change IP can put you on another cell, and Game only keeps the rest of the PC of
 Most often the cable only charges: use a data cable, ideally the one that came with the phone. Unlock the phone, try another USB port (one on the back of the PC), and keep Phone setup open: it checks every 2 seconds and turns the step green as soon as Windows sees the phone. No data cable at hand? Use the phone's Wi-Fi hotspot (next question) and plug in a cable later for Change IP.
 
 **Do I have to download ADB myself?**<br>
-No. Phone setup downloads Google's platform-tools (about 7 MB) by itself when you open it, with a progress bar. On the phone's mobile data it waits for you to press Install. If it keeps failing, download "SDK Platform-Tools for Windows" from developer.android.com and unzip it into the app's data folder (Settings > Maintenance > Open data folder).
+No. Phone setup downloads Google's platform-tools (about 7 MB) by itself when you open it, with a progress bar. On the phone's mobile data it waits for you to press Install. If it keeps failing, download "SDK Platform-Tools for Windows" from developer.android.com and unzip it into the app's settings folder (Settings > Maintenance > Open settings folder).
 
 **Can I use the phone's Wi-Fi hotspot instead of a cable?**<br>
 Yes. Connect the PC to the hotspot and pick it under Connection > How the PC connects to the phone. The app remembers the network name, and if Windows jumps back to your home router it blocks everything. Change IP works on the hotspot too if the phone is also plugged in by USB with USB debugging on (the cable is only for ADB, tethering can stay off).
@@ -93,4 +93,4 @@ Routes and firewall rules are system settings, and Windows only lets admins chan
 `-condebug` makes CS2 write its console to `console.log`, which is how the app sees a kick or a ban. `-conclearlog` empties that file each time CS2 starts, so it doesn't grow forever. The app adds both when it opens CS2. If you start CS2 from Steam, add them to the launch options (CS2 > Properties).
 
 **What happens when I close the app?**<br>
-Protection stays on, so closing the app can't leak your IP. If you'd rather have it turn off, there's a setting for that. Until a phone has been connected once, CS2 isn't locked, so trying the app without a phone never leaves CS2 unable to connect at home. If the app is ended in Task Manager or the PC loses power while Whole PC is on, websites may stop loading once the phone is unplugged: open the app once (or run `CS2IPChanger.exe --restore`) and it puts that back.
+Protection stays on. While the app is closed nothing watches the phone's connection, and an Android phone can join your home Wi-Fi by itself, so with CS2 closed your servers and CS2's game traffic stay blocked from every connection, the phone's too, until you open the app again. If CS2 is still open, the app tells you before it closes: CS2 keeps its way through the phone so the match isn't cut, and if the phone joins a Wi-Fi network in the meantime, CS2 goes out through that network until you open the app again. To avoid that, close the app after the match. If the app closes by itself on an error, it blocks them the same way as with CS2 closed. If the app is ended in Task Manager, nothing can run: the rules stay as they were, so open the app again before you play. If you'd rather have it turn off, there's a setting for that. Until a phone has been connected once, CS2 isn't locked, so trying the app without a phone never leaves CS2 unable to connect at home. If the app is ended in Task Manager or the PC loses power while Whole PC is on, websites may stop loading once the phone is unplugged: open the app once (or run `Pickroute.exe --restore`) and it puts that back.

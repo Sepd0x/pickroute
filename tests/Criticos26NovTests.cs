@@ -24,7 +24,7 @@ static class Criticos26NovTests
         var pt = Lang("pt-BR");
         check("Traduções: pt-BR com uma palavra para cada ação (Join, Log in, Sign in)",
             pt["Join"] == "Conectar" && pt["Log in"] == "Entrar" && pt["Sign in"] == "Fazer login", $"{pt["Join"]} / {pt["Log in"]} / {pt["Sign in"]}");
-        foreach (var code in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var code in LocTests.Translated)
         {
             var t = Lang(code);
             check($"Traduções: {code} sem a mesma palavra para Join e Sign in", t["Join"] != t["Sign in"], t["Join"]);
@@ -70,7 +70,8 @@ static class Criticos26NovTests
         check("Connection: a linha de casa em duas linhas no máximo", Has(xaml, "x:Name=\"HomeLine\"", "MaxHeight=\"33.6\"") && Has(xaml, "x:Name=\"HomeLine\"", "TextTrimming=\"CharacterEllipsis\""), "");
         foreach (var b in new[] { "TurnOffBtn", "ChecksToggle", "ClearHistoryBtn", "RegionsRefreshBtn" })
             check($"Connection: {b} com o texto rente à borda direita (-8 px)", Has(xaml, $"x:Name=\"{b}\"", ",-8,0\""), b);
-        check("Connection: Turn off protection continua a perguntar antes", Src("Views", "MainWindow.Settings.cs").Contains("Ask(Loc.T(\"Turn off protection?\")"), "");
+        check("Connection: Turn off protection continua a perguntar antes", Src("Views", "MainWindow.Protection.cs").Contains("Ask(Loc.T(\"Turn off protection?\")")
+            && Src("Views", "MainWindow.Settings.cs").Contains("=> await TurnProtectionOff(ask: true);"), "");   // TurnProtectionOff, sempre com ask no botão
 
         // Configs: a mira cortada a meio do hex; interruptores acesos com a Sync desligada; o chevron do lado errado
         check("Configs: uma cor personalizada diz-se por nome",

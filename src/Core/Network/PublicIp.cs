@@ -52,10 +52,17 @@ public static partial class Net
                 catch { s.Dispose(); throw; }
             },
         };
-        var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(timeoutSec + 1) };
+        // An IP, a trace or a small JSON: at most 256 KB is read
+        var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(timeoutSec + 1), MaxResponseContentBufferSize = 256 * 1024 };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
         return http;
     }
+
+    /// <summary>
+    /// An HTTP client that only goes through <paramref name="via"/> (the phone or the home network), for the bufferbloat test's load
+    /// and the diagnosis. The caller disposes it.
+    /// </summary>
+    public static HttpClient ClientThrough(Adapter via, int timeoutSec = 20) => ClientVia(via.Index, via.LocalIp, timeoutSec);
 
     /// <summary>The public IP servers see (through the protected connection).</summary>
     public static async Task<string> EgressPublicIp(Adapter egress, CancellationToken ct = default)
@@ -104,7 +111,7 @@ public static partial class Net
     /// <summary>Public IP with no conditions (tests and diagnostics).</summary>
     public static async Task<string> AnyPublicIp()
     {
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 256 * 1024 };
         foreach (var url in HomeEndpoints)
         {
             try

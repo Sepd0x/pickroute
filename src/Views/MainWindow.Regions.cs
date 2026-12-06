@@ -28,8 +28,9 @@ public partial class MainWindow
             foreach (var state in _regionGames.Where(g => g.Settings.BlockedRegions.Count == 0 && Regions.RuleLeft(remaining, game: g.Game)))
             {
                 if (_restored) return;
-                await Task.Run(() => Firewall.Remove(state.Game.RuleName));
-                Log.Warn($"Regions: removed a leftover {state.Game.Name} rule from another copy of the app.");
+                var game = state.Game;
+                var (removed, line) = await Task.Run(() => RemoveLeftoverRule(NetworkBroker.Current, game, Adb.Elevated, Firewall.Remaining));
+                if (removed) Log.Warn(line); else Log.WarnOnce("regions-leftover|" + game.RuleName, line);
             }
         }
         if (_restored) return;
@@ -38,6 +39,21 @@ public partial class MainWindow
         await Task.WhenAll(_regionGames.Where(g => g == _cs2Regions || g.Settings.BlockedRegions.Count > 0 || g.PendingPreset != null)
             .Select(g => LoadRegions(atStart: true, state: g)));
         PingRegionsAtStart();
+    }
+
+    /// <summary>
+    /// A rule of <paramref name="game"/> left in the Firewall by another copy of the app, with nothing blocked here. Without admin rights
+    /// Windows refuses, so nothing is tried. With them it is removed and read back: the Log says it went only when it went, else one line
+    /// that it is still there. <paramref name="read"/>: the app's rules now (Firewall.Remaining).
+    /// </summary>
+    public static (bool Removed, string Line) RemoveLeftoverRule(INetworkBroker net, RegionGame game, bool admin, Func<IEnumerable<string>> read)
+    {
+        var still = $"Regions: a {game.Name} rule from another copy of the app is still in the Firewall";
+        if (!admin) return (false, still + ". Only the app run as administrator can remove it.");
+        net.RemoveRule(game.RuleName);
+        return Regions.RuleLeft(read(), unreadableCounts: true, game: game)
+            ? (false, still + ": Windows didn't let the app remove it.")
+            : (true, $"Regions: removed a leftover {game.Name} rule from another copy of the app.");
     }
 
     /// <summary>
@@ -87,6 +103,10 @@ public partial class MainWindow
         if (Math.Abs(col.Width.Value - list) > 0.5) col.Width = new GridLength(list);
         var left = DialLeft(Math.Max(0, page - list - 28), PageRegions.RowDefinitions[2].ActualHeight - 16);
         if (Math.Abs(RegionDialView.Margin.Left - left) > 0.5) RegionDialView.Margin = new Thickness(left, 16, 0, 0);
+        // The header spans the three columns, which the dial's least width can make wider than the page (1080p at 200 %): it
+        // takes the page's width instead, so Refresh at its right end stays in the window
+        if (page > 0 && !(Math.Abs(RegionsHead.Width - page) <= 0.5)) RegionsHead.Width = page;
+        RegionsHead_SizeChanged(sender, e);
     }
 
     /// <summary>
@@ -110,8 +130,33 @@ public partial class MainWindow
         return over / 2 * Math.Clamp((over - DialSlack) / DialSlack, 0, 1);
     }
 
+    /// <summary>
+    /// Regions' Page settings: Regions has no settings of its own, so its gear opens a strip under the header with what else
+    /// touches the regions (blocks that stay until Allow all, Windows Firewall, the connection the ping goes through), as every
+    /// page's gear opens that page's settings. The gear and the strip's X toggle it; Esc closes it.
+    /// </summary>
+    void RegionsInfo_Click(object sender, RoutedEventArgs e) =>
+        RegionsInfo.Visibility = RegionsInfo.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+
+    /// <summary>Esc closes the strip while it is open and Regions is the page in view.</summary>
+    public static bool RegionsInfoEsc(bool open, bool regionsInView, System.Windows.Input.Key key) =>
+        open && regionsInView && key == System.Windows.Input.Key.Escape;
+
+    /// <summary>The strip's What goes through the phone link: the Connection page (its modes are there), or Settings when Connection is turned off.</summary>
+    void RegionsInfoMode_Click(object sender, RoutedEventArgs e)
+    {
+        RegionsInfo.Visibility = Visibility.Collapsed;
+        ShowPage(PageRegistry.Find("Connection") is PageEntry p && PageOn(p) ? "Connection" : "Settings");
+    }
+
+    // Also on the two buttons' SizeChanged and from the page's (RegionDialRoom_SizeChanged). The header spans the list, the gap and the dial's column, and at
+    // 1080p and 200 % the dial's least width makes those columns wider than the page: measured on the header alone, the source
+    // line took that extra room and pushed Refresh out of the window. So the room is the narrower of the header and the page.
     void RegionsHead_SizeChanged(object sender, SizeChangedEventArgs e) =>
-        RegionsSource.MaxWidth = RegionsSourceRoom(RegionsHead.ActualWidth, RegionsRefreshBtn.ActualWidth + RegionsTestBtn.ActualWidth + 10);
+        RegionsSource.MaxWidth = RegionsSourceRoom(HeaderRoom(RegionsHead.ActualWidth, PageRegions.ActualWidth), RegionsRefreshBtn.ActualWidth + RegionsTestBtn.ActualWidth + 10);
+
+    /// <summary>The header's room: its own width, never more than the page it sits on (0 while the page isn't laid out).</summary>
+    public static double HeaderRoom(double header, double page) => page > 0 ? Math.Min(header, page) : header;
 
     /// <summary>The header's width less the title's 240, the 16 between them, Refresh and its 10 px gap; 560 at most.</summary>
     public static double RegionsSourceRoom(double header, double refresh) => Math.Clamp(header - 240 - 16 - 10 - refresh + 8, 0, 560);
@@ -120,7 +165,8 @@ public partial class MainWindow
     {
         if (!_regionRulesReady) return;
         var state = _regionGame;
-        await LoadRegions(atStart: false, asked: true, state: state);
+        // Valve's list can take up to 10 s: the button says so (then "Measuring…" while the pings run, as before)
+        using (Busy(sender, "Loading…")) await LoadRegions(atStart: false, asked: true, state: state);
         // Keep the Valve warning visible even when the ping finishes before it expires.
         if (state == _regionGame) await PingRegions(quiet: state.Config?.FromCache == true);
     }
@@ -321,6 +367,30 @@ public partial class MainWindow
         _ = SetBlocked(set, keepUnknown: true);
     }
 
+    /// <summary>
+    /// A click on a continent's name on the dial (it toggled the city beside the name): all its regions on, or all off when
+    /// they are all on. Turning off the last regions left is refused by SetBlocked, as with a spoke.
+    /// </summary>
+    void RegionDial_ContinentClicked(string continent)
+    {
+        if (_regionGame == null) return;
+        _ = SetBlocked(ContinentToggled(_regionGame.Settings.BlockedRegions, _regionGame.Rows, continent), keepUnknown: true);
+    }
+
+    /// <summary>The blocked set after a click on a continent's name: its regions all allowed, or all blocked when they all were allowed.</summary>
+    public static HashSet<string> ContinentToggled(IEnumerable<string> blocked, IEnumerable<RegionItem> rows, string continent)
+    {
+        var set = (blocked ?? Enumerable.Empty<string>()).ToHashSet();
+        var ids = (rows ?? Enumerable.Empty<RegionItem>()).Where(r => r.Continent == continent).Select(r => r.Id).ToList();
+        if (ids.Count == 0) return set;
+        if (ids.All(id => !set.Contains(id))) set.UnionWith(ids);
+        else set.ExceptWith(ids);
+        return set;
+    }
+
+    /// <summary>The dial's limit knob dragged: the "Ping under" slider follows (nothing is blocked until Block slower).</summary>
+    void RegionDial_LimitDragged(int ms) => RegionsMaxPing.Value = Math.Clamp(ms, RegionsMaxPing.Minimum, RegionsMaxPing.Maximum);
+
     // The row under the mouse lights its spoke in the dial, and the dial's spoke under the mouse does the same here.
     void RegionRow_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e) =>
         RegionDialView.HoverId = ((sender as FrameworkElement)?.DataContext as RegionItem)?.Id;
@@ -421,9 +491,10 @@ public partial class MainWindow
             keep: new[] { Regions.ContinentKey(continent) }, state: state);
     }
 
-    void RegionsAllowAll_Click(object sender, RoutedEventArgs e) => _ = AllowAll(_regionGame);
+    // "✓ All allowed" on the button, also when nothing was blocked and nothing on the page changed
+    async void RegionsAllowAll_Click(object sender, RoutedEventArgs e) { if (await AllowAll(_regionGame)) Mark(sender as FrameworkElement, "All allowed"); }
 
-    /// <summary>Allow all (block off) for <paramref name="state"/>, with or without Valve's list.</summary>
+    /// <summary>Allow all for <paramref name="state"/>, with or without Valve's list.</summary>
     async Task<bool> AllowAll(RegionGameState state)
     {
         if (state == null) return false;
@@ -449,7 +520,7 @@ public partial class MainWindow
             var game = state.Game;
             left = await Task.Run(() =>
             {
-                Firewall.Remove(game.RuleName);
+                NetworkBroker.Current.RemoveRule(game.RuleName);
                 return Firewall.Remaining() is var rules && (rules.Error != null || rules.Any(n => Firewall.IsRegionRule(n, game)));
             });
         }
@@ -607,9 +678,8 @@ public partial class MainWindow
             {
                 try
                 {
-                    if (rule == null) Firewall.Remove(game.RuleName);
-                    else Firewall.Apply(rule);
-                    // Removing never throws (Firewall.Remove only logs), so read it back like a written rule.
+                    NetworkBroker.Current.SetRegionRule(rule, game);
+                    // Removing never throws (RemoveRule only logs), so read it back like a written rule.
                     if (rule == null) return Regions.RuleLeft(Firewall.Remaining(), unreadableCounts: true, game: game) ? Loc.T("the old rule is still there after removing it") : null;
                     return Firewall.Verify(rule) ? null : Loc.T("the rule didn't check out after writing it");
                 }
@@ -625,8 +695,9 @@ public partial class MainWindow
                 settings.RegionsRevision = rev;
                 SaveSettings();
                 if (rule != null && !_demo) Telemetry.RegionRule();   // the first rule since the first start, once (tr_)
+                if (rule != null && !quiet) WentWell();   // 1.2.0: a region you turned off; the star request may follow
                 Log.Ok(rule == null ? $"Regions: {game.Name}, all allowed, rule removed."
-                    : $"Regions: {game.Exe} blocked from {rule.RemoteIps.Count} Valve relays ({state.Rows.Count(r => !r.Allowed)} regions off).");
+                    : $"Regions: {game.Exe} blocked from {rule.RemoteIps.Count} Valve relays ({Fmt.CountEn(state.Rows.Count(r => !r.Allowed), "region")} off).");
             }
             else if (!quiet || was == null)
             {
@@ -750,6 +821,9 @@ public partial class MainWindow
         + (fewLeft ? Loc.T(" Few regions left: expect longer queues.") : "")
         + " " + Loc.T(Texts.RegionsStaysOn);
 
+    /// <summary>The tip of Closest 3, the continent's pill and Block slower while they wait for Valve's list (null once it is here).</summary>
+    public static string RegionsWaitTip(bool listHere) => listHere ? null : Loc.T("No regions yet: press Refresh when you're online.");
+
     void ShowRegionsStatus()
     {
         UpdateRegionsCheck();
@@ -757,14 +831,18 @@ public partial class MainWindow
         if (RegionsStatus == null || state == null) return;
         RemeasureIfPathChanged();
         // Nothing to act on until Valve's list is here (the buttons would only answer "No regions yet"). The demo fills the page itself.
-        RegionsClosestBtn.IsEnabled = RegionsContinentBtn.IsEnabled = RegionsUnderBtn.IsEnabled = _regionInfos != null || (_demo && _sdr != null);
+        var listHere = _regionInfos != null || (_demo && _sdr != null);
+        RegionsClosestBtn.IsEnabled = RegionsContinentBtn.IsEnabled = RegionsUnderBtn.IsEnabled = listHere;
+        // Off, they say why (they were clicked off with no word): the same line as the toast of a pick with no list
+        RegionsUnderBtn.ToolTip = RegionsWaitTip(listHere) ?? Loc.T("Turns off every region above that ping (and the ones that didn't answer)");
+        RegionsClosestBtn.ToolTip = RegionsWaitTip(listHere) ?? Loc.T("Keeps the 3 regions with the lowest ping and turns the rest off");
         RegionsAllowAllBtn.IsEnabled = AllowAllEnabled(_regionInfos != null, _demo && _sdr != null, state.Settings.BlockedRegions.Count, state.RuleOn);
         UpdateRegionPresetButtons();
         // "<continent> only" for where you play from; hidden until the app knows it (a ping, or your home country).
         var mine = MyContinent;
         RegionsContinentBtn.Tag = mine;
         RegionsContinentBtn.Content = Loc.F("{0} only", mine == null ? null : Loc.T(mine));
-        RegionsContinentBtn.ToolTip = Loc.F("Keeps every region in {0} and turns the rest off", mine == null ? null : Loc.T(mine));
+        RegionsContinentBtn.ToolTip = RegionsWaitTip(listHere) ?? Loc.F("Keeps every region in {0} and turns the rest off", mine == null ? null : Loc.T(mine));
         RegionsContinentBtn.Visibility = mine == null ? Visibility.Collapsed : Visibility.Visible;
         var total = _regions.Count;
         var off = _regions.Count(r => !r.Allowed);
@@ -817,7 +895,7 @@ public partial class MainWindow
         RegionsSummaryCount.Text = Loc.F("{0} allowed", on);
         RegionsSummaryCount.Foreground = RegionsStatus.Foreground;
         RegionsSummaryRest.Text = (best >= 0 ? Loc.F(" · best {0} ms", best) : "")
-            + (off == 0 ? Loc.T(" · block off") : state.RuleOn && state.Error == null ? Loc.T(" · block on") : Loc.T(" · block not on"));
+            + (off > 0 && state.RuleOn && state.Error == null ? Loc.T(" · region blocking on") : Loc.T(" · region blocking off"));
         RegionsSummary.ToolTip = RegionsStatus.Text + "\n" + RegionsRule.Text;
 
         var src = Loc.F("Region list updated {0}", Fmt.Ago(_sdr.FetchedAt));

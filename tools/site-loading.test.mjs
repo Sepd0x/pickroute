@@ -16,12 +16,14 @@ import { createRequire } from 'node:module';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { shotSource } from './shot-names.mjs';
+import { TOOL_PAGES } from './site-i18n.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = resolve(process.env.SITE_DIR || join(ROOT, 'site'));
 const BASE = '/pickroute';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json' };
-const GUIDES = readdirSync(SITE).filter((n) => existsSync(join(SITE, n, 'index.html')));
+// the guides and the language folders; the share page has no 3D world and no loading screen (TOOL_PAGES)
+const GUIDES = readdirSync(SITE).filter((n) => existsSync(join(SITE, n, 'index.html')) && !TOOL_PAGES.includes(n));
 const PAGES = ['index.html', '404.html', ...GUIDES.map((g) => `${g}/index.html`)];
 const read = (f) => readFileSync(join(SITE, f), 'utf8').replace(/\r\n/g, '\n');
 const headBlock = (s) => (/<script>\n\/\* the loading screen:[\s\S]*?<\/script>/.exec(s) || [''])[0];

@@ -42,7 +42,7 @@ static class AdminTests
             var admin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
             Check("Corre como admin", admin);
             if (!admin) return 1;
-            try { await Body(); await OpenWithNotElevated(); AdbFolder(); await RegionTests.Admin(Check); }
+            try { await Body(); await OpenWithNotElevated(); await SteamHelperNotElevated(); AdbFolder(); await RegionTests.Admin(Check); InstaladorTests.Admin(Check); }
             catch (Exception ex) { Check("Exceção", false, ex.ToString()); }
             finally { await Cleanup(); }
             _out.WriteLine(_fails == 0 ? "TUDO OK" : $"{_fails} FALHA(S)");
@@ -163,6 +163,39 @@ static class AdminTests
         try { if (!opened.CloseMainWindow() || !opened.WaitForExit(3000)) opened.Kill(); } catch { }
     }
 
+    /// <summary>
+    /// O helper da Steam (Idle e Achievements) a partir de um processo admin: o token do Explorer, sem admin, dentro do Job, e a
+    /// responder pelo pipe. Primeiro com o runner (modo de teste, sem Steam), depois com o exe Release da app, que pede admin no manifesto.
+    /// </summary>
+    static async Task SteamHelperNotElevated()
+    {
+        foreach (var exe in new[] { Environment.ProcessPath, IdleConquistasTests.ReleaseExe() })
+        {
+            if (!File.Exists(exe)) { Check("Helper da Steam: exe para o teste", false, exe); continue; }
+            var name = Path.GetFileName(exe);
+            using var launcher = new HelperLauncher(exe);
+            try
+            {
+                using var c = await HelperConnection.Open(launcher, 440, "ok");
+                var elevated = IsElevated(c.Pid);
+                var hello = await c.Ask(HelperProtocol.OpHello);
+                Check($"Helper da Steam ({name}): arranca sem admin a partir da app admin", elevated == false, elevated == null ? "não deu para ler o token" : "");
+                Check($"Helper da Steam ({name}): responde pelo pipe", hello.Ok && hello.AppId == 440);
+                // o Secondary Logon põe cada helper num Job seu: um segundo helper pelo mesmo lançador também tem de arrancar
+                using var c2 = await HelperConnection.Open(launcher, 730, "ok");
+                var hello2 = await c2.Ask(HelperProtocol.OpHello);
+                Check($"Helper da Steam ({name}): um segundo helper ao mesmo tempo arranca e responde", hello2.Ok && hello2.AppId == 730 && IsElevated(c2.Pid) == false);
+                var pids = new[] { c.Pid, c2.Pid };
+                launcher.KillAll();
+                bool Gone(int pid) { try { using var p = Process.GetProcessById(pid); return p.HasExited; } catch { return true; } }
+                var gone = false;
+                for (var i = 0; i < 40 && !gone; i++) { await Task.Delay(100); gone = pids.All(Gone); }
+                Check($"Helper da Steam ({name}): o Job acaba com os dois", gone);
+            }
+            catch (Exception ex) { Check($"Helper da Steam ({name}): arranque", false, ex.Message); }
+        }
+    }
+
     [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
     static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
     [System.Runtime.InteropServices.DllImport("advapi32.dll", SetLastError = true)]
@@ -209,7 +242,7 @@ static class AdminTests
             Check("adb: pasta nova nasce só de admins", Adb.AdminOnly(fresh));
             var adb = Adb.Find();
             if (adb != null)
-                Check("adb: corre da cópia segura", adb.StartsWith(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "CS2IPChanger", "adb"), StringComparison.OrdinalIgnoreCase)
+                Check("adb: corre da cópia segura", adb.StartsWith(Path.Combine(AppIds.ProgramDataDir, "adb") + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
                     && Adb.AdminOnly(Path.GetDirectoryName(adb)!), adb);
         }
         finally

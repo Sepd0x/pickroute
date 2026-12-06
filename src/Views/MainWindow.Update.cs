@@ -16,7 +16,11 @@ public partial class MainWindow
     /// <summary>What a check found (Settings > Maintenance > Check now says it): skipped (demo, off, not due, one already running),
     /// the latest version, a newer one, or failed with its reason.</summary>
     public enum UpdateOutcome { Skipped, Latest, Found, Failed }
-    public sealed record UpdateCheckResult(UpdateOutcome Outcome, string Error = null);
+    public sealed record UpdateCheckResult(UpdateOutcome Outcome, string Error = null)
+    {
+        /// <summary>Nothing newer to install, but a newer version is on GitHub without its signature yet (Updater.Release.Pending).</summary>
+        public string Pending { get; init; }
+    }
 
     UpdateCheckResult _lastCheck;
 
@@ -48,8 +52,14 @@ public partial class MainWindow
             var r = res.Release;
             var wasKnown = _s.UpdateLatest;
             if (!TakeCheck(_s, test, res, DateTime.Now)) return outcome = new(UpdateOutcome.Skipped);
-            // The check itself worked: a settings file that can't be written is its own Log line, and the new version is still said
-            try { SaveSettings(); }
+            // The check itself worked: a settings file that can't be written is its own Log line, and the new version is still said.
+            // Written off the window's thread: its flush to a busy disk took 4 s there ("didn't respond ... CheckForUpdates")
+            try
+            {
+                if (!_demo)
+                    _ = Store.SaveInBackground(Paths.File(AppIds.Files.Settings), _s).ContinueWith(t => Log.Warn("Couldn't save the settings after the update check: " + t.Exception?.GetBaseException().Message),
+                        TaskContinuationOptions.OnlyOnFaulted);
+            }
             catch (Exception ex) { Log.Warn("Couldn't save the settings after the update check: " + ex.Message); }
             if (r != null && Updater.IsNewer(r.Version, AppInfo.Version))
             {
@@ -62,6 +72,7 @@ public partial class MainWindow
                     Toast(UpdateToast(r.Version, r.Test), Tone.Info);
                 }
             }
+            else if (Updater.IsNewer(r?.Pending, AppInfo.Version)) outcome = new(UpdateOutcome.Latest) { Pending = r.Pending };
             return outcome;
         }
         finally
@@ -94,7 +105,7 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ Settings > Maintenance > Check now
     // The only way to force an update was turning on Get test versions. Check for updates on asked once, by itself, and
-    // said nothing when there was nothing newer. Check now asks GitHub on the channel set in Settings > App and says what it found.
+    // said nothing when there was nothing newer. Check now asks GitHub on the channel set in Settings > General and says what it found.
     // In Maintenance, right under App, because App already has the 7 things a group may have (DESIGN.md).
 
     async void CheckNow_Click(object sender, RoutedEventArgs e)
@@ -122,6 +133,9 @@ public partial class MainWindow
     public static string CheckNowSays(UpdateCheckResult last, DateTime? lastAt, string known, bool knownTest, string current) =>
         last?.Outcome == UpdateOutcome.Failed ? Loc.F("Couldn't check: {0} Try again later.", Sentence(last.Error))
         : Updater.IsNewer(known, current) ? UpdateToast(Updater.Clean(known), knownTest)
+        // A newer release still without its signature: this isn't the latest version, only the newest one that can be installed now
+        : lastAt is DateTime p && Updater.IsNewer(last?.Pending, current)
+            ? Loc.F("Version {0} is on GitHub but isn't signed yet, so it can't be installed. You have {1}. Checked {2}.", Updater.Clean(last.Pending), Updater.Clean(current), Fmt.When(p))
         : lastAt is DateTime t ? Loc.F("You have the latest version ({0}). Checked {1}.", Updater.Clean(current), Fmt.When(t))
         : Loc.T("Not checked yet.");
 
@@ -133,12 +147,16 @@ public partial class MainWindow
     /// switches) it asks GitHub; the automatic one asks <paramref name="worker"/> when the count is on and GitHub was asked in the last
     /// week (Updater.ViaWorker), else GitHub. A check that asked GitHub is noted, for the weekly one. Static, with the network passed
     /// in, so the tests see every request.
+    /// The asking runs off the window's thread: a request's setup (Windows' proxy lookup can take seconds on a new PC), the server's
+    /// answer, the JSON of GitHub's releases and the Log lines on the way all held the window before ("didn't respond for 6 s ...
+    /// CheckForUpdates"). Only the settings are read and written on the caller's thread, before and after.
     /// </summary>
     public static async Task<Updater.CheckResult> RunCheck(Settings s, bool manual, DateTime now, string worker, HttpMessageHandler handler = null,
         Func<bool, CancellationToken, Task<Updater.Release>> github = null, CancellationToken ct = default)
     {
         if (!s.CheckUpdates) return null;
-        var res = await Updater.Check(s.TestVersions, manual, s.CountUpdateCheck == true, s.LastGithubCheck, now, AppInfo.Version, worker, handler, github, ct);
+        var (test, count, lastGithub) = (s.TestVersions, s.CountUpdateCheck == true, s.LastGithubCheck);
+        var res = await Task.Run(() => Updater.Check(test, manual, count, lastGithub, now, AppInfo.Version, worker, handler, github, ct), ct);
         if (!res.Worker) s.LastGithubCheck = now;
         return res;
     }
@@ -152,18 +170,49 @@ public partial class MainWindow
         (last is not DateTime t || now - t >= TimeSpan.FromHours(24) || now < t)
         && !(now < retryAt && retryAt - now <= TimeSpan.FromHours(1));
 
-    /// <summary>The toast when the check finds a newer version; a test version (pre-release) says so.</summary>
+    // ------------------------------------------------------------ 1.2.0: the open-app signal (Updater.SignalOpen)
+    DateTime _nextOpenSignal;   // UTC; MinValue: the first goes at the first tick after the window opens
+    bool _openSignalSaid;
+
+    /// <summary>From each tick (every 5 s): an open-app signal when it is due and allowed. The real update check stays once a day.</summary>
+    void OpenSignalTick()
+    {
+        var worker = Updater.WorkerInUse;
+        if (!Updater.OpenSignalOn(_s.CheckUpdates, _s.CountUpdateCheck, _demo, worker)) return;
+        var now = DateTime.UtcNow;
+        if (!Updater.OpenSignalDue(_nextOpenSignal, now)) return;
+        _nextOpenSignal = Updater.NextOpenSignal(now, Random.Shared.NextDouble());
+        if (!_openSignalSaid) { _openSignalSaid = true; Log.Info("Open-app count: while the app is open it tells the project's server every 30 minutes (no ID, no IP kept). Off with Count my daily update check."); }
+        // Off the window's thread, like the update check (RunCheck): the request's setup doesn't hold the window
+        var test = _s.TestVersions;
+        _ = Task.Run(() => Updater.SignalOpen(worker, test));
+    }
+
+    /// <summary>
+    /// The toast when the check finds a newer version; a test version (pre-release) says so. 1.2.0: it also says that what you
+    /// set stays and how long it takes (9 saw it in a week, 1 updated: it only said where to click).
+    /// </summary>
     public static string UpdateToast(string v, bool test) => test
         ? Loc.F("Test version {0} is out. Click Update under the version number.", v)
-        : Loc.F("Pickroute {0} is available. Click Update under the version number.", v);
+        : Loc.F("Pickroute {0} is available. Click Update under the version number: it takes a few seconds and keeps your settings.", v);
 
     /// <summary>The Update button's tooltip.</summary>
     public static string UpdateTip(string v, bool test) =>
         test ? Loc.F("Test version {0} is available. Downloads it from GitHub, checks its SHA-256 and restarts the app.", v)
-        : Loc.F("Version {0} is available. Downloads it from GitHub, checks its SHA-256 and restarts the app.", v);
+        : Loc.F("Version {0} is available. Downloads it from GitHub, checks its SHA-256 and restarts the app.", v)
+          + " " + Loc.T("Your settings, servers and accounts stay as they are.");
 
     /// <summary>The version in the Update question: "test version 0.1.0-beta.12" or "version 0.1.0-beta.12".</summary>
     public static string UpdateWhat(string v, bool test) => test ? Loc.F("test version {0}", v) : Loc.F("version {0}", v);
+
+    /// <summary>
+    /// The Update question's text: what it downloads, that the file is checked before it replaces the app, that what you set
+    /// stays; then what happens to protection. <paramref name="note"/> is MobileDataNote.
+    /// </summary>
+    public static string UpdateQuestion(string v, bool test, string size, string note, bool protOn) =>
+        Loc.F("Download {0}{1} from GitHub, check its SHA-256 and restart the app?{2}", UpdateWhat(v, test), size, note)
+        + "\n\n" + Loc.T("Your settings, servers and accounts stay as they are.")
+        + "\n\n" + (!protOn ? Loc.T("Protection stays off, as now.") : Loc.T("Protection stays on while it restarts. If you are on a server, you will be disconnected for a few seconds while the new version checks the phone's IP."));
 
     void ShowUpdateNotice()
     {
@@ -180,6 +229,8 @@ public partial class MainWindow
         if (_updating) return;
         if (_demo) { Toast(Loc.T("Demo: update."), true); return; }
         _updating = true;
+        // the sidebar's button or the band's: the one pressed says so (the steps are on Connection's progress line)
+        using var busy = Busy(sender, "Updating…");
         UpdateBtn.IsEnabled = false;
         try
         {
@@ -192,7 +243,7 @@ public partial class MainWindow
                 _s.UpdateLatestTest = r?.Test == true;
                 SaveSettings();
                 ShowUpdateNotice();
-                Toast(Loc.T("You already have the latest version."), true);
+                Toast(NothingToInstallSays(r, AppInfo.Version), true);
                 return;
             }
             // Never installs without the release's own hash; the dev build (DLLs next to the exe) can't replace itself either.
@@ -205,14 +256,17 @@ public partial class MainWindow
             }
             HideProgress();
             var size = r.Size > 0 ? Loc.F(" (about {0} MB)", Math.Max(1, (r.Size + 500_000) / 1_000_000)) : "";
-            if (!await Ask(Loc.T("Update Pickroute"), Loc.F("Download {0}{1} from GitHub, check its SHA-256 and restart the app?{2}", UpdateWhat(r.Version, r.Test), size, MobileDataNote()) + "\n\n" + (!_protOn ? Loc.T("Protection stays off, as now.") : Loc.T("Protection stays on while it restarts. If you are on a server, you will be disconnected for a few seconds while the new version checks the phone's IP.")), Loc.T("Update"))) { Telemetry.Count("upd_declined"); return; }
+            if (!await Ask(Loc.T("Update Pickroute"), UpdateQuestion(r.Version, r.Test, size, MobileDataNote(), _protOn) + UpdateCs2Note(Steam.Cs2Running), Loc.T("Update"))) { Telemetry.Count("upd_declined"); return; }
             Telemetry.Count("upd_accepted");
             ShowProgress(Loc.T("Downloading the update…"));
             var sha = await Updater.Download(r, new Progress<string>(t => ProgressText.Text = t));
             Log.Ok($"Update {r.Version} downloaded, SHA-256 matches ({sha[..12]}…). Restarting.");
             ProgressText.Text = Loc.T("Restarting…");
             Telemetry.BeforeRestart();   // beta.13: the stats go and are saved before the new copy reads them (they arrived twice)
-            Updater.Install(sha, PrepareExitForUpdate, AppIds.Args.UpdateState(_protOn));
+            // Off the window's thread: Install reads the 60 MB exe twice for its SHA-256, which held the window. What frees the
+            // hotkeys and the single-instance lock still runs on the window's thread (the lock is released by the thread that holds it)
+            var state = AppIds.Args.UpdateState(_protOn);
+            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state));
             Application.Current.Shutdown();
         }
         catch (Exception ex)
@@ -221,10 +275,23 @@ public partial class MainWindow
             Log.Error("Update: " + ex.Message);
             Telemetry.Count("upd_failed");
             Toast(Loc.F("Update failed: {0}", ex.Message), Tone.Error);
-            if (_closingDone) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); }
+            if (_closingDone) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); Crash.Resume(); }
         }
         finally { HideProgress(); _updating = false; UpdateBtn.IsEnabled = true; }
     }
+
+    /// <summary>Update found nothing newer to install: the latest version, or a newer one on GitHub that isn't signed yet (it can't be installed).</summary>
+    public static string NothingToInstallSays(Updater.Release r, string current) =>
+        Updater.IsNewer(r?.Pending, current) ? Loc.F("Version {0} is on GitHub but isn't signed yet, so it can't be installed. Try again later.", Updater.Clean(r.Pending))
+        : Loc.T("You already have the latest version.");
+
+    /// <summary>
+    /// Under the Update question while CS2 is open: close the game first, because in full screen it hides the app while it restarts.
+    /// Update still goes on with CS2 open.
+    /// </summary>
+    public static string UpdateCs2Note(bool cs2Open) => cs2Open
+        ? "\n\n" + Loc.T("CS2 is open. Close the game before you update: in full screen it can hide the app while it restarts. Update also works with CS2 open.")
+        : "";
 
     /// <summary>Why Update opens the release page instead of installing (null: it installs). Each case its own reason.</summary>
     public static string NoInstallReason(Updater.Release r, bool canSelfUpdate) =>
@@ -242,6 +309,9 @@ public partial class MainWindow
     {
         _closingDone = true;
         UnregisterHotkeys();
+        // 1.1.2: the marker goes before the lock: the new copy takes the lock at once, and must not find this one's marker (it would
+        // say the last session didn't close normally, and ask about a crash)
+        Crash.Ended();
         App.ReleaseSingleInstance();
     }
 
@@ -249,6 +319,7 @@ public partial class MainWindow
     {
         _ = Updater.CleanupOld();
         if (!_justUpdated) return;
+        if (_startArgs.Contains(AppIds.Args.Restored)) { AfterRestoreStart(); return; }   // a restart for a backup, not an update
         Telemetry.Count("upd_done");
         Log.Ok($"Updated to {AppInfo.Version}.");
         Toast(Loc.F("Updated to {0}.", AppInfo.Version), true);
@@ -260,7 +331,7 @@ public partial class MainWindow
     /// </summary>
     static string OpenUrl(string url)
     {
-        if (ShellLaunch.OpenAsUser(url, "", null) is not string why) return null;
+        if (ShellLaunch.OpenAsUser(url, "", null) is not string why) { Starting(); return null; }   // the browser takes a few seconds to show
         // No fallback that starts the browser from here: it would run as admin. The link goes to the clipboard instead.
         bool copied;
         try { Clipboard.SetText(url); copied = true; } catch { copied = false; }
@@ -283,7 +354,7 @@ public partial class MainWindow
         else ShowUpdateNotice();
     }
 
-    /// <summary>Settings > App > Count my daily update check. Takes effect at the next automatic check; nothing is sent now.</summary>
+    /// <summary>Settings > Updates > Count my daily update check. Takes effect at the next automatic check; nothing is sent now.</summary>
     void CountUpdates_Click(object sender, RoutedEventArgs e)
     {
         _s.CountUpdateCheck = CountUpdatesBox.IsChecked == true;
@@ -293,7 +364,7 @@ public partial class MainWindow
             : "Update check count off: the daily check asks GitHub.");
     }
 
-    /// <summary>Settings > App > Get test versions. Turned off, a test version already seen is no longer offered.</summary>
+    /// <summary>Settings > Updates > Get test versions. Turned off, a test version already seen is no longer offered.</summary>
     void TestVersions_Click(object sender, RoutedEventArgs e)
     {
         _s.TestVersions = TestVersionsBox.IsChecked == true;

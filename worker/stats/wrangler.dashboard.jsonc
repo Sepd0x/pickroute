@@ -1,6 +1,6 @@
 // The stats page (src/dashboard.js), a second Worker on the same database (it writes from its cron, and since 12 Nov. 2026 its added-up answers to the memo table, src/memo.js). Only for the person who runs the project:
 // Cloudflare Access in front of all of it, and the Worker checks the Access token too. Steps: publish/dashboard-passos.md
-// (outside the repo). Deploy from this folder: npx wrangler deploy -c wrangler.dashboard.jsonc
+// (outside the repo). Deploy from this folder: npx wrangler@4.101.0 deploy -c wrangler.dashboard.jsonc
 // Secrets (wrangler secret put NAME -c wrangler.dashboard.jsonc): TEAM_DOMAIN, POLICY_AUD, DASHBOARD_EMAIL, GITHUB_TOKEN,
 // and optionally EXCLUDE_IDS (old fixed install IDs of your own PCs) and SERVICE_TOKEN_IDS (v4: the Client IDs of the Access
 // service tokens allowed to read /api/brief, and nothing else). Beta.13, optional: GSC_KEY (the JSON key of a Google service account
@@ -8,7 +8,7 @@
 // the daily cron then keeps Google's search impressions and clicks per day (src/dashboard.js snapshotSearch).
 {
   "name": "stats-dashboard",
-  "main": "src/dashboard.js",
+  "main": "src/dashboard-main.js",
   "compatibility_date": "2026-06-01",
   "workers_dev": true,
   // Preview URLs would be other addresses for the same code, outside the Access application
