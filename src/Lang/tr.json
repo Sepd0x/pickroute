@@ -3169,6 +3169,7 @@
  "none allowed · {0} ms": "hiçbiri izinli değil · {0} ms",
  "none allowed · {0} to {1} ms": "hiçbiri izinli değil · {0}-{1} ms",
  "not a full path": "tam yol değil",
+ "a network path": "bir ağ yolu",
  "not an .exe file": ".exe dosyası değil",
  "not back yet: open Personal Hotspot on the iPhone, or plug the cable in again…": "henüz gelmedi: iPhone'da Kişisel Erişim Noktası'nı aç veya kabloyu yeniden tak…",
  "not changed (see Log)": "değişmedi (Günlük'e bak)|değişmedi (Günlük'e bak)",

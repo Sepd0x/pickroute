@@ -189,6 +189,9 @@ SinoCopiaDropsTests.Run(Check);
 Sino3Tests.Run(Check);
 // A cópia e o restauro quando algo corre mal (CopiaRestauroTests.cs; "--copia-restauro" corre só estes)
 CopiaRestauroTests.Run(Check);
+// Falhas que não se viam: o Cancel antigo num Change IP de automação, o "ocupado" para sempre, o restauro que não escreveu, programas de rede (FalhasCaladasTests.cs; "--falhas-caladas")
+if (args is ["--falhas-caladas"]) { FalhasCaladasTests.Run(Check); return fails == 0 ? 0 : 1; }
+FalhasCaladasTests.Run(Check);
 // Snapshots e restauro sem perder nada: substituir a meio, reinício falhado, listas vazias, snapshots a mais, servidores que saem (SnapshotsRestauroTests.cs; "--snapshots-restauro")
 SnapshotsRestauroTests.Run(Check);
 // "--discord": só os do Discord à medida de cada um: marcadores, limites, links, imagens e o ID próprio (DiscordPersonalizadoTests.cs)

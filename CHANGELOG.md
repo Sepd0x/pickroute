@@ -119,6 +119,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ### Fixed
 - Texts that send you to Settings now name the section where the setting is: Quick actions and keys > Next account, Steam and CS2 (the Steam Web API key and Open with CS2), and Maintenance (Remove Pickroute, Backup and restore).
+- A settings file with a value the app doesn't know (from a backup someone else made, or edited by hand) no longer stops the app from opening or leaves the Regions page stuck: a sidebar choice that isn't one of the three goes back to Automatic, and an empty list of blocked regions for Dota 2 or Deadlock is read as none.
 - Discord: after you leave a server you joined from the app and go back to the menu, Discord no longer stays on "Community server" with that server's name until CS2 closes (when Read live match data from CS2 is off, or CS2 hasn't read it yet). The app forgets its own join when CS2's console says the menu or another server.
 - Discord: the "Restart CS2" note no longer stays on the Discord page after you turn Read live match data from CS2 off.
 - Deleting, changing or putting back an automation while it waits (a Wait step) now stops it: the steps after the wait no longer run.
@@ -285,6 +286,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Undo last restore with more config snapshots than one restore takes now says how many are left out and that they stay in the recovery folder. It used to leave them out without a word.
 - Restore from backup and Undo last restore now wait for an automatic backup that is being saved, so they never move your files while it reads them. If it takes longer than 30 seconds, nothing is restored and the app says why.
 - Saving a config snapshot no longer deletes another snapshot whose save had failed twice in a row and was waiting to be put back, when both names make the same folder name (like "Retakes/A" and "Retakes_A"). The new one goes in a folder of its own.
+- An automation's Change IP step no longer stops by itself with "Change IP stopped" after you cancelled some other command earlier (or a hotkey took over one that was waiting). It kept failing until you ran a command by hand, and after 3 in a row the automation paused itself.
+- Change IP no longer leaves the app saying "Still busy with Change IP", with Change IP and Rejoin greyed out until a restart, when an error happens right as it starts.
+- Settings > Maintenance > Backup and restore: a restore no longer says it is done when it couldn't write a settings file. If another program (an antivirus, a sync tool) was holding that file when the app started, the restore now stops, puts everything back as it was and tells you to restart the app and restore again.
 
 ### Security
 - Save bug report (and the .zip of Report a problem) leaves out what you write on the Discord page: your lines, button links, picture links, your own Application ID and saved presets. The folder of your last settings backup is left out too.
@@ -326,6 +330,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - The Download buttons on the website, the links in the README and the download in `llms.txt` now point at one version (for example `releases/download/v1.1.1/Pickroute.exe`) instead of "whatever GitHub marks Latest". A release that someone else marks Latest, or an exe swapped on one, no longer changes what you download, and the file you get is the one whose SHA-256 the website shows. The links move to a new version when it comes out.
 - Check your download (README and the website's Is it safe? page, in every language) now shows the full SHA-256 of the exe and a PowerShell line that compares your file with it. Before, the README compared the exe with the `.sha256` file next to it, which a fake download can bring too, and the website showed only the first 12 characters. `gh attestation verify` now also checks that the exe came from the project's Release workflow (`--signer-workflow`).
 - Every 10 minutes the project checks that the release GitHub marks Latest is signed with the project's key and that its exe is the one its `.sha256` names, so a swapped exe is noticed at once.
+- Open with CS2 no longer accepts a program on another computer (a path like `\servershareapp.exe`), and a backup or settings file that lists one is restored without it. Before, such a program came back turned off, one click from running the next time CS2 started.
 
 ## [1.1.1] - 2026-11-29
 
