@@ -89,7 +89,7 @@ static class RevisaoBTests
         check("O rejoin desliga-se sem o servidor na lista", !MainWindow.RejoinEnabled(false, lastInList: false, false, true, true), "");
         var gone = MainWindow.RejoinTip(false, "1.2.3.4:27015", false, true, false, "F10");
         check("O tooltip diz que o servidor saiu da lista", gone.StartsWith("1.2.3.4:27015 is no longer in your list") && !gone.Contains("Changes the IP"), gone);
-        var cir = kick[kick.IndexOf("Task ChangeIpAndRejoin(string from)")..];
+        var cir = kick[kick.IndexOf("Task<bool> ChangeIpAndRejoin(string from)")..];
         check("Change IP & rejoin procura o servidor antes de começar",
             cir.IndexOf("if (!_servers.Any(x => x.Key == _s.LastServer))") is var i5 && i5 > 0 && i5 < cir.IndexOf("RunCommand("), "");
         check("O switch com o IP e sem servidor continua a trocar o IP", kick.Contains("if (!steps.Ip && !steps.Account) { Toast(why, false); return false; }"), "");

@@ -529,7 +529,7 @@ public partial class MainWindow
     }
 
     /// <summary>New IP, the next account the server hasn't banned (nor its community), back to the last server.</summary>
-    Task RejoinAfterBan(string from) => RunCommand(Loc.T("Next account"), Loc.T("starting…"), () => RunSwitch(new SwitchSteps(true, true, true, true, Ban: true), from));
+    Task<bool> RejoinAfterBan(string from) => RunCommand(Loc.T("Next account"), Loc.T("starting…"), () => RunSwitch(new SwitchSteps(true, true, true, true, Ban: true), from));
 
     /// <summary>The account in use has a ban mark on the last server (or its community).</summary>
     bool BannedOnLast() =>
@@ -931,7 +931,7 @@ public partial class MainWindow
     /// The rejoin hotkey and the button: new IP, same account, back to the last server (with all the usual checks).
     /// If that account is banned there, the same account would be refused again, so it also switches account.
     /// </summary>
-    Task ChangeIpAndRejoin(string from)
+    Task<bool> ChangeIpAndRejoin(string from)
     {
         // No server to go back to: nothing starts, so the IP doesn't change and drop you from the game for nothing
         if (!_servers.Any(x => x.Key == _s.LastServer))
@@ -939,7 +939,7 @@ public partial class MainWindow
             var why = NoRejoinWhy(_s.LastServer);
             Log.Info($"{from}: not rejoining. {Loc.En(why)}");
             Toast(why, false);
-            return Task.CompletedTask;
+            return Task.FromResult(false);
         }
         Telemetry.Rejoin("try");
         (_rejoinTarget, _rejoinAt) = (_s.LastServer, DateTime.Now);

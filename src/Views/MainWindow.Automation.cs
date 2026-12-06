@@ -157,8 +157,9 @@ public partial class MainWindow
                         ? new(true, Loc.F("Started Idle ({0} games running)", now)) : new(false, Loc.T("Idle didn't start a game (the Idle page says why)"));
                 }
                 case AutoCatalog.ChangeIpRejoin:
-                    await w.ChangeIpAndRejoin("Automation");
-                    return new(true, Loc.T("Ran Change IP & rejoin (the Log has each step)"));
+                    // Its result counts: a rejoin that didn't get there is a failure, and 3 in a row stop the automation
+                    return await w.ChangeIpAndRejoin("Automation") ? new(true, Loc.T("Ran Change IP & rejoin (the Log has each step)"))
+                        : new(false, Loc.T("Change IP & rejoin didn't get there (the Log says why)"));
             }
             return new(false, step.Action);
         }
