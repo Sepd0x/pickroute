@@ -479,7 +479,8 @@ public static partial class Steam
         if (err != null) throw new InvalidOperationException(Loc.F("Explorer could not open {0} ({1}).", url, err));
     }
 
-    public static bool IsRunning => SessionProcesses.Any("steam");
+    public const string ProcessName = "steam";
+    public static bool IsRunning => SessionProcesses.Any(ProcessName);
     public static bool Cs2Running => Cs2Launch.Running;
 
     /// <summary>

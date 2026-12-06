@@ -187,6 +187,7 @@ static class CriticoRestoTests
         check("M6: o CS2 (ver, esperar, fechar) só nesta sessão", launch.Contains("public static Process[] Processes() => SessionProcesses.Named(ProcessName);")
             && !launch.Contains("GetProcessesByName"));
         check("M6: o Steam (aberto, fechado, fechar à força) só nesta sessão",
-            !steam.Contains("GetProcessesByName(\"steam") && steam.Contains("SessionProcesses.Named(name)") && steam.Contains("IsRunning => SessionProcesses.Any(\"steam\")"));
+            !steam.Contains("GetProcessesByName(\"steam") && steam.Contains("SessionProcesses.Named(name)") && steam.Contains("public const string ProcessName = \"steam\";")
+            && steam.Contains("IsRunning => SessionProcesses.Any(ProcessName)"));
     }
 }

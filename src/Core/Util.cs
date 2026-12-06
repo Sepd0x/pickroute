@@ -835,6 +835,67 @@ public static class SessionProcesses
     }
 }
 
+/// <summary>
+/// "Does a process called X run in this session?" asked over and over by one owner (each Steam helper asks it about Steam every
+/// 2 s). The processes it found are held by handle: while one of them still runs the answer is yes without listing anything; only
+/// when all of them have exited does it list the processes again (<see cref="SessionProcesses.Any"/>'s answer, 7 to 35 ms each on
+/// a PC with 500 processes). Not shared between threads.
+/// </summary>
+public sealed class ProcessAlive : IDisposable
+{
+    readonly Func<(bool Found, List<Microsoft.Win32.SafeHandles.SafeProcessHandle> Held)> _find;
+    List<Microsoft.Win32.SafeHandles.SafeProcessHandle> _held = new();
+
+    /// <summary>How many times it listed the processes (the tests count them).</summary>
+    public int Looks { get; private set; }
+
+    public ProcessAlive(string name) : this(() => OpenNamed(name)) { }
+
+    /// <param name="find">Lists: whether one runs, and the handles it could open to them (one it couldn't open is looked for again next time).</param>
+    public ProcessAlive(Func<(bool Found, List<Microsoft.Win32.SafeHandles.SafeProcessHandle> Held)> find) { _find = find; }
+
+    public bool Now()
+    {
+        foreach (var h in _held)
+            if (!h.IsClosed && !h.IsInvalid && WaitForSingleObject(h, 0) == WaitTimeout) return true;
+        Release();
+        Looks++;
+        var (found, held) = _find();
+        _held = held ?? new();
+        return found;
+    }
+
+    void Release()
+    {
+        foreach (var h in _held) h.Dispose();
+        _held = new();
+    }
+
+    public void Dispose() => Release();
+
+    /// <summary>The processes called <paramref name="name"/> in this session, each opened only to wait on (SYNCHRONIZE).</summary>
+    public static (bool Found, List<Microsoft.Win32.SafeHandles.SafeProcessHandle> Held) OpenNamed(string name)
+    {
+        var held = new List<Microsoft.Win32.SafeHandles.SafeProcessHandle>();
+        var ps = SessionProcesses.Named(name);
+        foreach (var p in ps)
+            using (p)
+            {
+                var h = OpenProcess(Synchronize, false, (uint)p.Id);
+                if (h.IsInvalid) h.Dispose(); else held.Add(h);
+            }
+        return (ps.Length > 0, held);
+    }
+
+    const uint Synchronize = 0x00100000, WaitTimeout = 0x102;
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    static extern Microsoft.Win32.SafeHandles.SafeProcessHandle OpenProcess(uint access, bool inherit, uint pid);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    static extern uint WaitForSingleObject(Microsoft.Win32.SafeHandles.SafeProcessHandle h, uint ms);
+}
+
 public static class Streaming
 {
     // OBS Studio (64 and 32 bit) and Streamlabs Desktop. XSplit's process names aren't confirmed yet, so it isn't listed.
