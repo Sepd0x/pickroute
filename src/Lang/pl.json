@@ -3981,5 +3981,11 @@
  "Steam isn't signed in to an account yet.": "Steam nie jest jeszcze zalogowany na żadne konto.",
  "This Steam account doesn't own the game (it may be installed by another account).": "To konto Steam nie ma tej gry (mogło ją zainstalować inne konto).",
  "Steam won't run the game now, though this account has it (Family Sharing may have locked it).": "Steam nie uruchomi teraz gry, choć to konto ją ma (mogło ją zablokować Udostępnianie rodzinne).",
- "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam nie uruchomi gry na tym koncie (może jej nie mieć albo zablokowało ją Udostępnianie rodzinne)."
+ "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam nie uruchomi gry na tym koncie (może jej nie mieć albo zablokowało ją Udostępnianie rodzinne).",
+ "Reading this Steam account's games…": "Wczytywanie gier tego konta Steam…",
+ "No games of this Steam account were found.": "Nie znaleziono gier tego konta Steam.",
+ "Steam's list of games on this PC couldn't be read. Open Steam's Library once, then Refresh.": "Nie udało się odczytać listy gier Steam na tym PC. Otwórz raz Bibliotekę Steam, a potem Odśwież.",
+ "Steam didn't give the account's games.": "Steam nie podał gier konta.",
+ "Steam didn't say which account is signed in.": "Steam nie podał, które konto jest zalogowane.",
+ "Steam switched to another account.": "Steam przełączył się na inne konto."
 }

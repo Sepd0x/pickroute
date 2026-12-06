@@ -3978,5 +3978,11 @@
  "Steam isn't signed in to an account yet.": "Steam ещё не вошёл в аккаунт.",
  "This Steam account doesn't own the game (it may be installed by another account).": "У этого аккаунта Steam нет этой игры (возможно, её установил другой аккаунт).",
  "Steam won't run the game now, though this account has it (Family Sharing may have locked it).": "Steam сейчас не запускает игру, хотя она есть у этого аккаунта (возможно, её заблокировал семейный доступ).",
- "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam не запускает игру для этого аккаунта (возможно, её нет у аккаунта или её заблокировал семейный доступ)."
+ "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam не запускает игру для этого аккаунта (возможно, её нет у аккаунта или её заблокировал семейный доступ).",
+ "Reading this Steam account's games…": "Читаем игры этого аккаунта Steam…",
+ "No games of this Steam account were found.": "Игр этого аккаунта Steam не найдено.",
+ "Steam's list of games on this PC couldn't be read. Open Steam's Library once, then Refresh.": "Не удалось прочитать список игр Steam на этом ПК. Откройте один раз Библиотеку Steam, затем Обновить.",
+ "Steam didn't give the account's games.": "Steam не передал игры аккаунта.",
+ "Steam didn't say which account is signed in.": "Steam не сообщил, в какой аккаунт выполнен вход.",
+ "Steam switched to another account.": "Steam переключился на другой аккаунт."
 }

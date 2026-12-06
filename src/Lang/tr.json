@@ -3981,5 +3981,11 @@
  "Steam isn't signed in to an account yet.": "Steam henüz bir hesaba giriş yapmadı.",
  "This Steam account doesn't own the game (it may be installed by another account).": "Bu Steam hesabında oyun yok (başka bir hesap kurmuş olabilir).",
  "Steam won't run the game now, though this account has it (Family Sharing may have locked it).": "Bu hesapta oyun olsa da Steam şu an oyunu açmıyor (Aile Paylaşımı kilitlemiş olabilir).",
- "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam oyunu bu hesap için açmıyor (hesapta oyun olmayabilir ya da Aile Paylaşımı kilitlemiş olabilir)."
+ "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam oyunu bu hesap için açmıyor (hesapta oyun olmayabilir ya da Aile Paylaşımı kilitlemiş olabilir).",
+ "Reading this Steam account's games…": "Bu Steam hesabının oyunları okunuyor…",
+ "No games of this Steam account were found.": "Bu Steam hesabına ait oyun bulunamadı.",
+ "Steam's list of games on this PC couldn't be read. Open Steam's Library once, then Refresh.": "Steam'in bu bilgisayardaki oyun listesi okunamadı. Steam Kütüphanesi'ni bir kez açın, sonra Yenile.",
+ "Steam didn't give the account's games.": "Steam hesabın oyunlarını vermedi.",
+ "Steam didn't say which account is signed in.": "Steam hangi hesabın giriş yaptığını söylemedi.",
+ "Steam switched to another account.": "Steam başka bir hesaba geçti."
 }

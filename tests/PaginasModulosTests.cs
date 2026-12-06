@@ -635,8 +635,8 @@ static class PaginasModulosTests
             && code.Contains("else if (!want && _idleClock.IsEnabled) _idleClock.Stop();") && page.Contains("IsVisibleChanged=\"PageIdle_VisibleChanged\""), "");
         check("Motor: arranca pelo StartIdle, o sim do reembolso pelo refundOk, para pelo Stop e StopAll", code.Contains("await g.StartIdle(a, cs2, refundOk)")
             && code.Contains("await IdleStart(new List<uint> { r.AppId }, refundOk: true);") && code.Contains("await _games.Stop(r.AppId);") && code.Contains("await _games.StopAll(\"Stopped.\");"), "");
-        check("Motor: nada arranca sozinho ao abrir a página (só lê os jogos deste PC)", Regex.Match(code, @"void ShowIdlePage\(\)[\s\S]*?\n    \}").Value is var open
-            && open.Contains("AchReadGames()") && !open.Contains("StartIdle") && !open.Contains("Games is"), "");
+        check("Motor: nada arranca sozinho ao abrir a página (só lê a biblioteca da conta)", Regex.Match(code, @"void ShowIdlePage\(bool force = false\)[\s\S]*?\n    \}").Value is var open
+            && open.Contains("LibraryNow()") && open.Contains("RefreshLibrary(force)") && !open.Contains("StartIdle") && !open.Contains("Games is"), "");
     }
 
     // A página Achievements (src/Views/MainWindow.Achievements.cs) e a parte Idle e Achievements, escondida de origem

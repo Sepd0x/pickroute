@@ -29,10 +29,13 @@ static class IdleConquistasTests
         Regras(check);
         Historico(check);
         Jogos(check);
+        Biblioteca(check);
+        BibliotecaDestePc(env);
         Lancador(check);
         Assinatura(check, env);
         Codigo(check);
         await Processos(check, env);
+        await ProcessosBiblioteca(check);
     }
 
     // ------------------------------------------------------------ Sem processos
@@ -54,6 +57,11 @@ static class IdleConquistasTests
             maus.All(a => SteamHelper.Parse(a) == null), string.Join(" | ", maus.Where(a => SteamHelper.Parse(a) != null).Select(a => string.Join(" ", a))));
         check("Idle: o helper recusa correr como admin, antes de abrir o pipe", SteamHelper.Run(SteamHelper.Args(730, pipe, "ok"), elevated: true) == SteamHelper.ExitElevated, "");
         check("Idle: argumentos maus saem com o código próprio", SteamHelper.Run(new[] { SteamHelper.Arg, "0", pipe }, elevated: false) == SteamHelper.ExitArgs, "");
+        var lib = SteamHelper.Parse(SteamHelper.Args(0, pipe));
+        var libFake = SteamHelper.Parse(SteamHelper.Args(0, pipe, "other"));
+        check("Biblioteca: o helper da biblioteca arranca com a palavra library em vez do jogo (o jogo 0 continua recusado)",
+            SteamHelper.Args(0, pipe)[1] == "library" && lib is { AppId: 0, Library: true, Fake: null } && libFake is { Library: true, Fake: "other" }
+            && SteamHelper.Parse(new[] { SteamHelper.Arg, "Library", pipe }) == null && o is { Library: false }, $"{lib} {libFake}");
         check("Idle: só a primeira palavra --steam-app faz do processo um helper", SteamHelper.IsHelper(new[] { "--steam-app" }) && !SteamHelper.IsHelper(new[] { "--tray", "--steam-app" }) && !SteamHelper.IsHelper(Array.Empty<string>()), "");
     }
 
@@ -65,6 +73,9 @@ static class IdleConquistasTests
         check("Achievements: o JSON não leva quebras de linha (uma mensagem por linha)", !HelperProtocol.Write(new HelperReply { Error = "a\nb" }).Contains('\n'), "");
         bool V(HelperRequest r) => HelperProtocol.Valid(r);
         check("Achievements: pedidos conhecidos são válidos", V(new() { Re = 1, Op = "hello" }) && V(new() { Re = 1, Op = "achievements" }) && V(new() { Re = 1, Op = "quit" }) && V(req), "");
+        var games = HelperProtocol.Read<HelperReply>(HelperProtocol.Write(new HelperReply { Ok = true, Games = new() { new() { AppId = 70, Name = "Half-Life", Kind = "game", ForEveryone = true } } }));
+        check("Biblioteca: o pedido library é válido e a lista de jogos vai e volta pelo JSON",
+            V(new() { Re = 1, Op = HelperProtocol.OpLibrary }) && games?.Games is [{ AppId: 70, Name: "Half-Life", Kind: "game", ForEveryone: true }], "");
         var invalidos = new (string, HelperRequest?)[]
         {
             ("op desconhecido", new() { Re = 1, Op = "reset-all-stats" }), ("sem número", new() { Op = "hello" }), ("set vazio", new() { Re = 1, Op = "set", Changes = new() }),
@@ -388,6 +399,208 @@ static class IdleConquistasTests
             && OwnedGames.FromApi("k", "123", new System.Net.Http.HttpClient()).Result == null, "");
     }
 
+    // ------------------------------------------------------------ A biblioteca da conta (appcache da Steam, feito aqui à mão)
+
+    static void Str(BinaryWriter w, string s) { w.Write(Encoding.UTF8.GetBytes(s)); w.Write((byte)0); }
+
+    /// <summary>Um packageinfo.vdf: versão 28 (com token) ou 27, cada pacote com as suas apps.</summary>
+    static byte[] PackageInfo(bool v28, params (uint Id, uint[] Apps)[] pkgs)
+    {
+        using var m = new MemoryStream();
+        using var w = new BinaryWriter(m);
+        w.Write(v28 ? SteamLibrary.PackageMagic28 : SteamLibrary.PackageMagic27); w.Write(1u);
+        foreach (var (id, apps) in pkgs)
+        {
+            w.Write(id); w.Write(new byte[20]); w.Write(7u); if (v28) w.Write(0UL);
+            w.Write((byte)0); Str(w, id.ToString());
+            w.Write((byte)2); Str(w, "packageid"); w.Write((int)id);
+            w.Write((byte)2); Str(w, "billingtype"); w.Write(10);
+            w.Write((byte)0); Str(w, "appids");
+            for (var i = 0; i < apps.Length; i++) { w.Write((byte)2); Str(w, i.ToString()); w.Write((int)apps[i]); }
+            w.Write((byte)8);
+            w.Write((byte)0); Str(w, "extended"); w.Write((byte)1); Str(w, "freeondemand"); Str(w, "1"); w.Write((byte)8);
+            w.Write((byte)8);
+            w.Write((byte)8);
+        }
+        w.Write(0xFFFFFFFFu);
+        return m.ToArray();
+    }
+
+    /// <summary>
+    /// Um appinfo.vdf: versão 29 (nomes das chaves numa tabela no fim) ou 28 (chaves no texto). Cada app com o common (nome e tipo) e
+    /// coisas que se saltam (um número de 64 bits, um texto largo, um objeto). <paramref name="lixo"/>: uma app com o conteúdo estragado.
+    /// </summary>
+    static byte[] AppInfo(bool v29, (uint Id, string Name, string Type)[] apps, uint lixo = 0)
+    {
+        var keys = new List<string>();
+        int K(string k) { var i = keys.IndexOf(k); if (i < 0) { keys.Add(k); i = keys.Count - 1; } return i; }
+        using var m = new MemoryStream();
+        using var w = new BinaryWriter(m);
+        void Key(BinaryWriter b, string k) { if (v29) b.Write(K(k)); else Str(b, k); }
+        w.Write(v29 ? SteamLibrary.AppMagic29 : SteamLibrary.AppMagic28); w.Write(1u);
+        var tablePos = m.Position;
+        if (v29) w.Write(0L);
+        foreach (var (id, name, type) in new[] { (lixo, "", "") }.Concat(apps).Where(a => a.Item1 != 0))
+        {
+            using var e = new MemoryStream();
+            using var b = new BinaryWriter(e);
+            b.Write(new byte[60]);
+            if (id == lixo) b.Write(new byte[] { 0x09, 1, 2, 3, 4, 5 });
+            else
+            {
+                b.Write((byte)0); Key(b, "appinfo");
+                b.Write((byte)2); Key(b, "appid"); b.Write((int)id);
+                b.Write((byte)0); Key(b, "common");
+                b.Write((byte)7); Key(b, "gameid"); b.Write((ulong)id);
+                b.Write((byte)5); Key(b, "wide"); b.Write(Encoding.Unicode.GetBytes("ab")); b.Write((short)0);
+                b.Write((byte)0); Key(b, "small_capsule"); b.Write((byte)1); Key(b, "english"); Str(b, "x.jpg"); b.Write((byte)8);
+                b.Write((byte)1); Key(b, "name"); Str(b, name);
+                b.Write((byte)1); Key(b, "type"); Str(b, type);
+                b.Write((byte)8);
+                b.Write((byte)0); Key(b, "config"); b.Write((byte)1); Key(b, "name"); Str(b, "not this one"); b.Write((byte)8);
+                b.Write((byte)8);
+                b.Write((byte)8);
+            }
+            w.Write(id); w.Write((uint)e.Length); w.Write(e.ToArray());
+        }
+        w.Write(0u);
+        if (v29)
+        {
+            var at = m.Position;
+            w.Write((uint)keys.Count);
+            foreach (var k in keys) Str(w, k);
+            m.Position = tablePos; w.Write(at);
+        }
+        return m.ToArray();
+    }
+
+    static void Biblioteca(Action<string, bool, string> check)
+    {
+        // packageinfo.vdf: as apps de cada pacote; o pacote 0 (o de todas as contas) à parte
+        var pk = PackageInfo(true, (0, new uint[] { 480, 440 }), (965364, new uint[] { 70 }), (54029, new uint[] { 730, 731 }), (8538, new uint[] { 440 }));
+        var (lic, todos) = SteamLibrary.PackageApps(pk);
+        check("Biblioteca: o packageinfo.vdf dá as apps de cada pacote, e as do pacote 0 à parte",
+            lic.SetEquals(new uint[] { 70, 730, 731, 440 }) && todos.SetEquals(new uint[] { 480, 440 }), $"{string.Join(",", lic)} | {string.Join(",", todos)}");
+        check("Biblioteca: o packageinfo.vdf da versão 27 (sem token) também se lê",
+            SteamLibrary.PackageApps(PackageInfo(false, (965364, new uint[] { 70 }))).Licensed.SetEquals(new uint[] { 70 }), "");
+        var cortado = SteamLibrary.PackageApps(pk[..(pk.Length - 40)]);
+        check("Biblioteca: um packageinfo.vdf cortado guarda o que leu antes; outro ficheiro não dá nada e nada rebenta",
+            cortado.Licensed.Contains(70) && SteamLibrary.PackageApps(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }).Licensed.Count == 0
+            && SteamLibrary.PackageApps(null!).Licensed.Count == 0 && SteamLibrary.PackageApps(Encoding.UTF8.GetBytes("\"lixo\"{}")).Everyone.Count == 0, "");
+
+        // appinfo.vdf: nome e tipo de cada app, versões 29 (tabela de chaves) e 28
+        var apps = new (uint, string, string)[]
+        {
+            (70, "Half-Life", "Game"), (730, "Counter-Strike 2", "Game"), (731, "CS2 Dedicated Server", "Tool"), (480, "Spacewar", "Game"),
+            (440, "Team Fortress 2", "Game"), (4000, "Garry's Mod" + (char)0x2067, "game"), (5368860, "Grilluminati Demo", "Demo"), (431960, "Wallpaper Engine", "Application"),
+        };
+        var info29 = SteamLibrary.AppInfo(AppInfo(true, apps, lixo: 999));
+        var info28 = SteamLibrary.AppInfo(AppInfo(false, apps));
+        check("Biblioteca: o appinfo.vdf (versão 29) dá o nome e o tipo de cada app, sem o nome de outras partes da app",
+            info29.Count == 8 && info29[70] == ("Half-Life", "game") && info29[731].Kind == "tool" && info29[5368860] == ("Grilluminati Demo", "demo"),
+            string.Join(",", info29.Select(x => $"{x.Key}={x.Value}")));
+        check("Biblioteca: o appinfo.vdf da versão 28 (chaves no texto) também se lê", info28.Count == 8 && info28[431960] == ("Wallpaper Engine", "application"), "");
+        check("Biblioteca: caracteres invisíveis saem dos nomes do appinfo", info29[4000].Name == "Garry's Mod", info29[4000].Name);
+        check("Biblioteca: uma app estragada no appinfo.vdf salta-se pelo tamanho e as outras leem-se", !info29.ContainsKey(999) && info29.ContainsKey(431960), "");
+        var ai = AppInfo(true, apps);
+        check("Biblioteca: um appinfo.vdf cortado, de outro formato ou vazio não rebenta",
+            SteamLibrary.AppInfo(ai[..100]).Count == 0 && SteamLibrary.AppInfo(new byte[16]).Count == 0 && SteamLibrary.AppInfo(null!).Count == 0
+            && SteamLibrary.AppInfo(PackageInfo(true, (1, new uint[] { 70 }))).Count == 0, "");
+
+        // Os candidatos: só jogos, demos e software, com nome; o pacote 0 marcado
+        var cand = SteamLibrary.Candidates((lic, todos), info29);
+        check("Biblioteca: candidatos são os jogos, demos e software dos pacotes (sem ferramentas nem apps sem appinfo), e os do pacote 0 vão marcados",
+            cand.Select(c => c.AppId).SequenceEqual(new uint[] { 70, 440, 480, 730 }) && cand.Single(c => c.AppId == 480).ForEveryone
+            && cand.Single(c => c.AppId == 440).ForEveryone && !cand.Single(c => c.AppId == 70).ForEveryone, string.Join(",", cand.Select(c => c.AppId)));
+        var tem = new HashSet<uint> { 480, 440, 730 };
+        check("Biblioteca: ficam os candidatos que a Steam diz que a conta tem (BIsSubscribedApp)",
+            SteamLibrary.Owned(cand, tem.Contains).Select(c => c.AppId).SequenceEqual(new uint[] { 440, 480, 730 }), "");
+
+        // A resposta do helper como a app a guarda
+        var limpo = SteamLibrary.Clean(new List<LibraryApp>
+        {
+            new() { AppId = 70, Name = "Half-Life" + (char)0x202E, Kind = "game" }, new() { AppId = 70, Name = "outra vez", Kind = "game" }, new() { AppId = 0, Name = "zero", Kind = "game" },
+            new() { AppId = 731, Name = "Servidor", Kind = "tool" }, null!, new() { AppId = 9, Name = new string('n', 500) + "\nfim", Kind = "demo" },
+        });
+        check("Biblioteca: a resposta do helper lê-se como um ficheiro: um por jogo, sem zero nem tipos fora, nomes limpos e curtos",
+            limpo.Count == 2 && limpo[0].Name == "Half-Life" && limpo[1].Name!.Length <= 200 && !limpo[1].Name!.Contains('\n'), string.Join(",", limpo.Select(x => x.AppId)));
+
+        // A lista da conta: a biblioteca, com as horas e o instalado deste PC; nada só por estar instalado ou no localconfig
+        const string eu = "76561197960265729", outro = "76561197960265730";
+        var biblioteca = new List<LibraryApp>
+        {
+            new() { AppId = 70, Name = "Half-Life", Kind = "game" }, new() { AppId = 4000, Name = "Garry's Mod", Kind = "game" },
+            new() { AppId = 440, Name = "Team Fortress 2", Kind = "game", ForEveryone = true }, new() { AppId = 480, Name = "Spacewar", Kind = "game", ForEveryone = true },
+            new() { AppId = 1840, Name = "Source Filmmaker", Kind = "application", ForEveryone = true },
+        };
+        var corridos = new List<OwnedGame> { new() { AppId = 70, Minutes = 125, LastPlayed = 1_700_000_000 }, new() { AppId = 480, Minutes = 3 }, new() { AppId = 12345, Minutes = 50 } };
+        var instalados = new List<OwnedGame>
+        {
+            new() { AppId = 4000, Name = "Garry's Mod", Installed = true, InstalledBy = outro }, new() { AppId = 1840, Name = "SFM", Installed = true, InstalledBy = eu },
+            new() { AppId = 5368860, Name = "Grilluminati Demo", Installed = true, InstalledBy = outro },
+        };
+        var conta = OwnedGames.ForAccount(biblioteca, eu, corridos, instalados);
+        string Ids(IEnumerable<OwnedGame> l) => string.Join(",", l.Select(x => x.AppId));
+        check("Biblioteca: a lista é a da conta: jogos que tem e não estão instalados entram, os instalados por outra conta que ela não tem não",
+            conta.Any(x => x is { AppId: 70, Installed: false, Minutes: 125, LastPlayed: 1_700_000_000 }) && conta.Any(x => x is { AppId: 4000, Installed: true })
+            && !conta.Any(x => x.AppId is 5368860 or 12345), Ids(conta));
+        check("Biblioteca: um jogo do pacote 0 (que a Steam diz que todas as contas têm) só entra se a conta o correu ou o instalou ela",
+            !conta.Any(x => x.AppId == 440) && conta.Any(x => x.AppId == 480) && conta.Any(x => x.AppId == 1840), Ids(conta));
+        check("Biblioteca: o nome vem da Steam e a lista fica por nome", conta.Single(x => x.AppId == 1840).Name == "Source Filmmaker" && conta.First().Name == "Garry's Mod", Ids(conta));
+        check("Biblioteca: sem biblioteca a lista é vazia (nunca os instalados deste PC)", OwnedGames.ForAccount(null!, eu, corridos, instalados).Count == 0, "");
+
+        // Sem a palavra da Steam: só os ficheiros da conta (o localconfig e o que ela instalou)
+        var dir = Path.Combine(Path.GetTempPath(), "pickroute-biblioteca-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "steamapps"));
+            File.WriteAllText(Path.Combine(dir, "steamapps", "appmanifest_70.acf"), "\"AppState\"\n{\n\"appid\"\t\"70\"\n\"name\"\t\"Half-Life\"\n\"LastOwner\"\t\"" + outro + "\"\n}\n");
+            File.WriteAllText(Path.Combine(dir, "steamapps", "appmanifest_220.acf"), "\"AppState\"\n{\n\"appid\"\t\"220\"\n\"name\"\t\"Half-Life 2\"\n\"LastOwner\"\t\"" + eu + "\"\n}\n");
+            File.WriteAllText(Path.Combine(dir, "steamapps", "appmanifest_10.acf"), "\"AppState\"\n{\n\"appid\"\t\"10\"\n\"name\"\t\"Counter-Strike\"\n\"LastOwner\"\t\"0\"\n}\n");
+            var cfg = Path.Combine(dir, "userdata", SteamIds.Id32(eu)!, "config");
+            Directory.CreateDirectory(cfg);
+            File.WriteAllText(Path.Combine(cfg, "localconfig.vdf"), "\"UserLocalConfigStore\"\n{\n\"Software\"\n{\n\"Valve\"\n{\n\"Steam\"\n{\n\"apps\"\n{\n\"730\"\n{\n\"Playtime\"\t\"90\"\n}\n}\n}\n}\n}\n}\n");
+            var local = OwnedGames.FromLocal(dir, eu);
+            check("Biblioteca: sem a Steam, só os jogos da conta neste PC (o localconfig dela e o que ela instalou), nunca os de outra conta",
+                Ids(local) == "220,730" && OwnedGames.FromLocal(dir, null!).Count == 0, Ids(local));
+            check("Biblioteca: o appmanifest diz quem o instalou (LastOwner, só se for um SteamID)",
+                OwnedGames.Installed(dir).Single(x => x.AppId == 220).InstalledBy == eu && OwnedGames.Installed(dir).Single(x => x.AppId == 10).InstalledBy == null, "");
+            var comFicheiros = OwnedGames.ForAccount(biblioteca, dir, eu);
+            check("Biblioteca: com os ficheiros deste PC, o instalado por outra conta conta como instalado para quem o tem", comFicheiros.Single(x => x.AppId == 70).Installed, Ids(comFicheiros));
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+
+        // Trocar de conta: a lista velha deixa de servir e lê-se outra vez
+        var t0 = new DateTime(2026, 12, 6, 12, 0, 0, DateTimeKind.Utc);
+        check("Biblioteca: a lista lida para uma conta não serve para outra; sem saber a conta, fica a que há",
+            SteamLibrary.StillFor(eu, eu) && !SteamLibrary.StillFor(eu, outro) && SteamLibrary.StillFor(eu, null) && !SteamLibrary.StillFor(null, eu), "");
+        check("Biblioteca: lê-se outra vez com Refresh, outra conta, a última leitura falhada ou passados 30 s; não a cada visita",
+            !SteamLibrary.ReadAgain(false, false, eu, eu, t0, t0.AddSeconds(10)) && SteamLibrary.ReadAgain(true, false, eu, eu, t0, t0.AddSeconds(1))
+            && SteamLibrary.ReadAgain(false, false, eu, outro, t0, t0.AddSeconds(1)) && SteamLibrary.ReadAgain(false, true, eu, eu, t0, t0.AddSeconds(1))
+            && SteamLibrary.ReadAgain(false, false, eu, eu, t0, t0.AddSeconds(31)) && SteamLibrary.ReadAgain(false, false, null, null, t0, t0), "");
+        var marcados = new HashSet<uint> { 70, 220, 440 };
+        SRT.MainWindow.IdleKeepOwned(marcados, new[] { new OwnedGame { AppId = 220 }, new OwnedGame { AppId = 440 } });
+        var semLista = new HashSet<uint> { 70 };
+        SRT.MainWindow.IdleKeepOwned(semLista, null!);
+        check("Biblioteca: com a lista de outra conta, os vistos de jogos que ela não tem saem (nunca arrancam na conta nova)",
+            marcados.SetEquals(new uint[] { 220, 440 }) && semLista.Contains(70), string.Join(",", marcados));
+        check("Biblioteca: a linha sem jogos diz que está a ler, porque não leu, ou que a conta não tem jogos",
+            SRT.MainWindow.IdleNoGamesText(false, true, null) == "Reading this Steam account's games…"
+            && SRT.MainWindow.IdleNoGamesText(false, false, "Steam isn't running.") == "Steam isn't running."
+            && SRT.MainWindow.IdleNoGamesText(true, false, null) == "No games of this Steam account were found."
+            && SRT.MainWindow.IdleNoGamesText(false, true, "Steam isn't running.") == "Reading this Steam account's games…", "");
+    }
+
+    /// <summary>Os ficheiros da Steam deste PC leem-se (sem a Steam: só a leitura do appcache).</summary>
+    static void BibliotecaDestePc(Action<string, bool, string> env)
+    {
+        var dir = Steam.InstallDir();
+        var t = Stopwatch.StartNew();
+        var cand = dir == null ? null : SteamLibrary.ReadCandidates(dir, out _);
+        env("Biblioteca: o appcache da Steam deste PC dá os jogos candidatos", cand is { Count: > 0 },
+            $"{cand?.Count ?? 0} candidatos, {cand?.Count(c => c.ForEveryone) ?? 0} do pacote 0, {t.ElapsedMilliseconds} ms");
+    }
+
     static void Lancador(Action<string, bool, string> check)
     {
         var casos = new[] { "simples", "com espaço", "aspas\"dentro", @"C:\Program Files\x\", @"fim\\", "", "a\\\"b" };
@@ -467,6 +680,20 @@ static class IdleConquistasTests
             !nativo.Contains("Steam isn't signed in, or the game is locked by Family Sharing") && nativo.Contains("Refused(SignedInWithoutGame(appId, out var owns), owns)")
             && corpo.Contains("SetEnvironmentVariable(\"SteamAppId\", null)") && corpo.Contains("ClientReleaseUser") && corpo.Split("ClientReleaseSteamPipe").Length == 3
             && corpo.Contains("UserLoggedOn") && corpo.Contains("AppsIsSubscribedApp"), "");
+        var semJogoLib = nativo.IndexOf("public string ConnectWithoutGame(", StringComparison.Ordinal);
+        var lig = semJogoLib < 0 ? "" : nativo[semJogoLib..nativo.IndexOf("bool SignedInWithoutGame(", semJogoLib, StringComparison.Ordinal)];
+        var helperSrc = Src("Core", "Steam", "Local", "SteamHelper.cs");
+        var libClass = helperSrc[helperSrc.IndexOf("public sealed class RealLibrary", StringComparison.Ordinal)..helperSrc.IndexOf("public sealed class RealGame", StringComparison.Ordinal)];
+        check("Biblioteca: o helper da biblioteca liga à Steam sem jogo (SteamAppId apagado, sem stats) e não muda nada",
+            lig.Contains("SetEnvironmentVariable(\"SteamAppId\", null)") && !lig.Contains("ClientGetISteamUserStats") && !lig.Contains("UtilsGetAppID")
+            && libClass.Contains("_c.ConnectWithoutGame(") && !libClass.Contains("SetAchievement") && !libClass.Contains("StoreStats") && !libClass.Contains("RequestUserStats"), "");
+        var paginas = Src("Views", "MainWindow.Idle.cs") + Src("Views", "MainWindow.Achievements.cs");
+        var motor = Src("Views", "MainWindow.SteamGames.cs");
+        check("Biblioteca: o Idle e as Achievements mostram a biblioteca da conta, não os jogos instalados no PC",
+            !paginas.Contains("OwnedGames.FromLocal(") && paginas.Contains("LibraryNow()") && motor.Contains("games.ReadLibrary()")
+            && motor.Contains("OwnedGames.ForAccount(apps, dir, id)") && Src("MainWindow.xaml.cs").Contains("WatchLibrary();"), "");
+        check("Biblioteca: uma leitura que acaba logo (a Steam fechada) não deixa a página presa a ler para sempre",
+            motor.Contains("_libraryRead = read.IsCompleted ? null : read;") && motor.Contains("_libraryRead = null;"), "");
         check("Idle: o helper a sério espera pela Steam a entrar e liga de novo do zero em cada tentativa",
             Src("Core", "Steam", "Local", "SteamHelper.cs") is var sh && sh.Contains("SteamHelper.ConnectWaiting(() =>") && sh.Contains("if (why != null) _c.Dispose();"), "");
         check("Idle: nada no helper nem no gestor volta a tentar sozinho",!Src("Core", "Steam", "Local", "SteamGames.cs").Contains("retry", StringComparison.OrdinalIgnoreCase)
@@ -746,6 +973,39 @@ static class IdleConquistasTests
         }
     }
 
+    /// <summary>A biblioteca pelo helper a sério (o runner com --fake): a conta e os jogos dela, outra conta, a Steam fechada.</summary>
+    static async Task ProcessosBiblioteca(Action<string, bool, string> check)
+    {
+        var exe = Environment.ProcessPath!;
+        using var launcher = new HelperLauncher(exe, () => false);
+        var starter = new Contador(launcher);
+        using (var games = new SteamGames(starter, fake: "ok"))
+        {
+            var (id, list) = await games.ReadLibrary();
+            check("Processos: a biblioteca vem pelo helper da biblioteca, com a conta e os jogos dela (instalados ou não), e o helper sai a seguir",
+                id == FakeGame.FakeSteamId && list.Select(g => g.AppId).SequenceEqual(new uint[] { 70, 4000, 440 }) && list.Single(g => g.AppId == 440).ForEveryone
+                && starter.Starts == 1 && await Ate(() => !starter.Pids.Any(Vivo), 5000), $"{id} {string.Join(",", list.Select(g => g.AppId))}");
+            check("Processos: ler a biblioteca não põe nenhum jogo a correr", games.Sessions.Count == 0 && games.Idling.Count == 0, "");
+        }
+        using (var games = new SteamGames(starter, fake: "other"))
+        {
+            var (id, list) = await games.ReadLibrary();
+            check("Processos: com outra conta na Steam, a biblioteca é a dessa conta", id == FakeGame.OtherSteamId && list is [{ AppId: 220 }], $"{id} {list.Count}");
+        }
+        using (var games = new SteamGames(starter, fake: "nosteam"))
+        {
+            string? why = null;
+            try { await games.ReadLibrary(); } catch (Exception ex) { why = ex.Message; }
+            check("Processos: com a Steam fechada a biblioteca não vem e diz porquê", why == "Steam isn't running.", why ?? "veio");
+        }
+        {
+            using var c = await HelperConnection.Open(launcher, 440, "ok");
+            var r = await c.Ask(HelperProtocol.OpLibrary);
+            check("Processos: o helper de um jogo não dá a biblioteca", !r.Ok && r.Games == null && r.Error!.Contains("not the library"), r.Error ?? "");
+            await c.Stop("teste");
+        }
+    }
+
     /// <summary>
     /// "--steam-local ...": o motor com a Steam a sério deste PC, sem janela (o guião manual). Corre sem admin, como os testes.
     /// games | idle &lt;jogo&gt;[,&lt;jogo&gt;...] [segundos] | ach &lt;jogo&gt; | set &lt;jogo&gt; &lt;id&gt; on|off | undo. O histórico fica na pasta temporária.
@@ -767,6 +1027,15 @@ static class IdleConquistasTests
             {
                 case "games":
                     foreach (var g in OwnedGames.FromLocal(steamDir!, me!)) Console.WriteLine($"  {g.AppId,8}  {OwnedGames.Shown(g)}  {(g.Minutes is int m ? m + " min" : "")}  {(g.Installed ? "instalado" : "")}");
+                    return 0;
+                case "library":
+                    // a biblioteca da conta com sessão iniciada, pelo helper da biblioteca (sem jogo: ninguém fica "em jogo"); só leitura
+                    var relogio = Stopwatch.StartNew();
+                    var (conta, apps) = await games.ReadLibrary();
+                    var lib = OwnedGames.ForAccount(apps, steamDir!, conta);
+                    Console.WriteLine($"  conta da Steam: {(conta == me ? "a mesma que a app vê" : "outra (" + conta + ")")} · {lib.Count} jogos · {lib.Count(g => g.Installed)} instalados · {relogio.ElapsedMilliseconds} ms");
+                    foreach (var w in args.Skip(2).Select(App)) Console.WriteLine($"  {w}: {(lib.Any(g => g.AppId == w) ? "na lista" : "fora da lista")}");
+                    foreach (var g in lib) Console.WriteLine($"  {g.AppId,8}  {OwnedGames.Shown(g)}  {(g.Installed ? "instalado" : "não instalado")}  {(g.Minutes is int m2 ? m2 + " min" : "")}");
                     return 0;
                 case "idle":
                     var ids = args[2].Split(',').Select(App).ToList();
@@ -799,7 +1068,7 @@ static class IdleConquistasTests
                     Console.WriteLine($"  desfeito: {last.AppId} {string.Join(",", last.Changes.Select(c => c.Id))} · recusados: {string.Join(" | ", f2)}");
                     return 0;
                 default:
-                    Console.WriteLine("games | idle <jogo>[,<jogo>] [segundos] | ach <jogo> | set <jogo> <id> on|off | undo");
+                    Console.WriteLine("games | library [jogo ...] | idle <jogo>[,<jogo>] [segundos] | ach <jogo> | set <jogo> <id> on|off | undo");
                     return 2;
             }
         }
