@@ -141,7 +141,7 @@ static class SinoCopiaDropsTests
         check("Restauro: a pergunta diz o ficheiro, quando e com que versão foi feita, o que vem, que as credenciais não vêm, o que volta desligado, a cópia de recuperação e que reinicia",
             q.StartsWith("Pickroute-backup-2026-12-04_1800.zip\n", StringComparison.Ordinal) && q.Contains(" · Pickroute 1.2.0") && q.Contains("• Settings\n") && q.Contains("• Servers: 12")
             && q.Contains("• Steam credentials and API keys: not included") && q.Contains("Comes back off, for you to turn on again:")
-            && q.Contains("• Open with CS2: Discord.exe") && q.Contains("A recovery copy is saved in SRT_Dados first, then Pickroute restarts."), q);
+            && q.Contains("• Open with CS2: Discord.exe") && q.Contains("A recovery copy is saved in the settings folder first, then Pickroute restarts."), q);
         check("Restauro: com o CS2 aberto e a proteção ligada, a pergunta diz que a proteção fica durante o reinício",
             MainWindow.RestartCs2Note(true, true).Contains("protection stays on") && MainWindow.RestartCs2Note(false, true) == "" && MainWindow.RestartCs2Note(true, false) == "", "");
         check("Cópia: o toast diz o ficheiro e que a chave não vai", MainWindow.BackupSavedText("Pickroute-backup-2026-12-05_1432.zip") == "Backup saved: Pickroute-backup-2026-12-05_1432.zip. Your Steam Web API key isn't in it.", "");

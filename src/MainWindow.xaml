@@ -301,9 +301,10 @@
                         <ColumnDefinition Width="170"/>
                         <ColumnDefinition Width="160"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
+                        <!-- shared with the head over the rows (AccHead): Drop over the gift, Rotation over the box -->
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="AccMarks"/>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="AccRot"/>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="AccLogin"/>
                     </Grid.ColumnDefinitions>
                     <Grid Width="24" Height="24" VerticalAlignment="Center">
                         <Border Background="{StaticResource Lift}" CornerRadius="5">
@@ -988,7 +989,7 @@
                                             </Button>
                                             <Border Height="1" Background="{StaticResource Line}" Margin="4,6"/>
                                             <Button Style="{StaticResource LinkBtn}" HorizontalAlignment="Left" Margin="2,0,0,0" Click="SwitchSteps_Click" Content="Steps of Next account…"/>
-                                            <Button Style="{StaticResource LinkBtn}" HorizontalAlignment="Left" Margin="2,0,0,2" Click="QaKeys_Click" Content="Keys: Settings > Hotkeys and sounds"/>
+                                            <Button Style="{StaticResource LinkBtn}" HorizontalAlignment="Left" Margin="2,0,0,2" Click="QaKeys_Click" Content="Keys: Settings > Quick actions and keys"/>
                                         </StackPanel>
                                     </Border>
                                 </Popup>
@@ -1375,17 +1376,17 @@
                                                 <!-- beta.10: protection starts off; this is the one way on (also in the tray icon's menu) -->
                                                 <Button x:Name="TurnOnBtn" Style="{StaticResource Primary}" Padding="13,0" Height="28" Margin="0,0,8,0" VerticalAlignment="Top" Click="TurnOn_Click" Content="Turn on protection"
                                                         Visibility="Collapsed"
-                                                        ToolTip="The kill switch, the routes and the CS2 lock: servers only see the phone's IP, and if the phone drops they are blocked instead of seeing your home IP. It stays on until you turn it off."/>
+                                                        ToolTip="Sends your servers and CS2 through the phone, and blocks them if the phone drops: they only see the phone's IP, never your home IP. It stays on until you turn it off."/>
                                                 <Button x:Name="ChangeIpBtn" Style="{StaticResource Primary}" Padding="13,0" Height="28" Margin="0,0,8,0" VerticalAlignment="Top" Click="ChangeIp_Click" Content="Change IP"
                                                         ToolTipService.ShowOnDisabled="True"
                                                         ToolTip="Turns the phone's mobile data off and on until the carrier gives a new IP. Needs Phone setup done first. If you are on a server, you will drop."/>
                                                 <StackPanel Margin="0,0,8,0" VerticalAlignment="Top">
                                                     <Button x:Name="RejoinBtn" Click="Rejoin_Click" Padding="13,0" Height="28" Margin="0" Content="Change IP &amp; rejoin"
-                                                            ToolTip="Changes the IP, then joins the last server again. Only joins with protection confirmed. In game: the rejoin hotkey (Settings > Hotkeys and sounds)."/>
+                                                            ToolTip="Changes the IP, then joins the last server again. Only joins with protection confirmed. In game: the rejoin hotkey (Settings > Quick actions and keys)."/>
                                                     <!-- under the button, out of the row's height (the next section's 48 px leave room for it) -->
                                                     <Canvas Height="0">
                                                         <StackPanel x:Name="RejoinHotkeyHint" Orientation="Horizontal" Canvas.Left="4" Canvas.Top="6" Background="Transparent"
-                                                                    ToolTip="Works anywhere, also in game. Change it in Settings > Hotkeys and sounds.">
+                                                                    ToolTip="Works anywhere, also in game. Change it in Settings > Quick actions and keys.">
                                                             <Border Style="{StaticResource KeyBox}">
                                                                 <TextBlock x:Name="RejoinHotkeyKeys" Text="Ctrl+Shift+F10" FontFamily="{StaticResource Mono}" FontSize="11.5" Foreground="{StaticResource Muted}"/>
                                                             </Border>
@@ -1396,7 +1397,7 @@
                                                 <Button x:Name="LeakBtn" Style="{StaticResource LinkBtn}" Click="LeakTest_Click" VerticalAlignment="Top" Content="Run leak test"
                                                         ToolTip="Full test: Firewall, block, each server's route and whether the phone's IP really differs from your home IP."/>
                                                 <Button x:Name="TurnOffBtn" DockPanel.Dock="Right" Style="{StaticResource DangerLink}" Click="Restore_Click" Margin="8,0,-8,0" VerticalAlignment="Top" Content="Turn off protection" Visibility="Collapsed"
-                                                        ToolTip="Removes the block, the routes and the CS2 lock. Use it if your internet stops working. Turn on protection brings it back. Your servers stay saved, and regions you turned off stay off (Regions > Allow all lifts them)."/>
+                                                        ToolTip="Stops sending your servers and CS2 through the phone, and stops blocking them if it drops. Use it if your internet stops working. Turn on protection brings it back. Your servers stay saved, and regions you turned off stay off (Regions > Allow all lifts them)."/>
                                             </DockPanel>
 
                                             <Grid x:Name="ProgressPanel" VerticalAlignment="Center" Visibility="Collapsed">
@@ -1489,9 +1490,10 @@
                                 <StackPanel x:Name="NetRight" Grid.Column="2">
                                     <HeaderedContentControl Style="{StaticResource NetSection}" Header="Checks">
                                         <StackPanel>
-                                            <!-- beta.11: only the rows that need you, unless Show all (remembered). Run diagnosis opens the Network test page -->
+                                            <!-- beta.11: only the rows that need you, unless Show all (remembered). Network test opens the Network test page
+                                                 (1.2.0: named as the page, it was "Run diagnosis") -->
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,-28,0,0">
-                                                <Button x:Name="RunDiagnosisBtn" Style="{StaticResource LinkBtn}" Content="Run diagnosis" Click="RunDiagnosis_Click"
+                                                <Button x:Name="RunDiagnosisBtn" Style="{StaticResource LinkBtn}" Content="Network test" Click="RunDiagnosis_Click"
                                                         ToolTip="Opens the Network test: can you play, and what to fix first"/>
                                                 <Button x:Name="ChecksToggle" Style="{StaticResource LinkBtn}" HorizontalAlignment="Right" Margin="0,0,-8,0" Content="Show all" Click="ChecksToggle_Click"
                                                         ToolTip="Every check, also the ones that are fine"/>
@@ -2057,7 +2059,7 @@
                                 <!-- 620 (was 560), room for the connection of the last measurement in Russian -->
                                 <TextBlock x:Name="RegionsSource" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="620" Visibility="Collapsed"/>
                                 <!-- 20 ICMP echoes to each allowed region; the result goes on the rows and the dial, the same word stops it -->
-                                <Button x:Name="RegionsTestBtn" Style="{StaticResource LinkBtn}" Margin="10,0,0,0" Click="RegionsTest_Click" SizeChanged="RegionsHead_SizeChanged" Content="Test the connection" IsEnabled="False"
+                                <Button x:Name="RegionsTestBtn" Style="{StaticResource LinkBtn}" Margin="10,0,0,0" Click="RegionsTest_Click" SizeChanged="RegionsHead_SizeChanged" Content="Test each region" IsEnabled="False"
                                         ToolTip="Sends 20 ICMP echoes to each region you allow, 8 at a time, on the connection the game uses now, and shows the jitter and the packet loss. An estimated ping (ICMP), not the game's own ping."/>
                                 <Button x:Name="RegionsRefreshBtn" Style="{StaticResource LinkBtn}" Margin="10,0,-8,0" Click="RegionsRefresh_Click" SizeChanged="RegionsHead_SizeChanged" Content="Refresh"
                                         ToolTip="Reads Valve's relay list again and measures the ping to every region on the connection the game uses now"/>
@@ -2596,13 +2598,32 @@
                             </Border>
                         </DockPanel>
 
-                            <Grid Grid.Row="2" Margin="0,16,0,0">
+                            <Grid Grid.Row="2" Margin="0,16,0,0" Grid.IsSharedSizeScope="True">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <!-- 1.2.0: the table's short head, so the gift and the box say what they are without their tip: Drop (the
+                                     weekly drop, only with Show weekly drops on) and Rotation (Next account picks it). Only in the table; it
+                                     takes no width of its own (the columns are the rows', AccMarks and AccRot), the words centred on the marks -->
+                                <Grid x:Name="AccHead" Margin="10,0,16,2" Visibility="Collapsed" IsHitTestVisible="False">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="AccMarks"/>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="AccRot"/>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="AccLogin"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="AccHeadDrop" Grid.Column="1" Text="Drop" Width="60" Margin="-18,0,-18,0" TextAlignment="Center" HorizontalAlignment="Left"
+                                               FontSize="12" Foreground="{StaticResource Muted}"/>
+                                    <TextBlock Grid.Column="2" Text="Rotation" Width="80" Margin="-23,0,-35,0" TextAlignment="Center" HorizontalAlignment="Left"
+                                               FontSize="12" Foreground="{StaticResource Muted}"/>
+                                </Grid>
                                 <!-- From 8 accounts the list is rows by itself until a view is picked with the button next to the
                                      order (MainWindow.ShowRows), so the offer that asked "Many accounts?" is gone. The list scrolls
                                      itself and makes only what is on the screen (rows, or rows of cards): inside a page's
                                      ScrollViewer it made every account, 4.8 s and 600 MB with 1 000. Each line is 12 px wider
                                      than the list (ItemContainerStyle) so the gap after the last card on the right is cut, as before -->
-                                <ItemsControl x:Name="AccountsPanel" ItemTemplate="{StaticResource AccountRow}" SizeChanged="AccountsPanel_SizeChanged" Focusable="False"
+                                <ItemsControl x:Name="AccountsPanel" Grid.Row="1" ItemTemplate="{StaticResource AccountRow}" SizeChanged="AccountsPanel_SizeChanged" Focusable="False"
                                               VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
                                               ScrollViewer.CanContentScroll="True">
                                     <ItemsControl.Template>
@@ -2623,7 +2644,7 @@
                                         </Style>
                                     </ItemsControl.ItemContainerStyle>
                                 </ItemsControl>
-                                <StackPanel x:Name="AccountsEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+                                <StackPanel x:Name="AccountsEmpty" Grid.RowSpan="2" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
                                     <TextBlock Text="No accounts yet" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                                     <TextBlock x:Name="AccountsEmptyText" Text="No saved accounts found in Steam on this PC." Foreground="{StaticResource Muted}" TextAlignment="Center" Margin="0,4,0,12"/>
                                     <Button Style="{StaticResource Primary}" Click="AccAdd_Click" Content="Add account" HorizontalAlignment="Center" Margin="0"/>
@@ -3108,7 +3129,14 @@
                                                         <Image Source="{Binding CrosshairImage}" Width="36" Height="36" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
                                                     </Grid>
                                                     <StackPanel Grid.Column="4" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" LineHeight="18.2" LineStackingStrategy="BlockLineHeight"/>
+                                                        <!-- 1.2.0: Show right after the group's name (under Auto-sync it read as that column's value); the
+                                                             DockPanel is as wide as its words, so a long name ends in "..." and Show stays -->
+                                                        <DockPanel HorizontalAlignment="Left">
+                                                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Content="{Binding ToggleText}" Click="CfgGroupToggle_Click"
+                                                                    Height="20" MinHeight="0" Padding="6,0" Margin="2,-1,0,-1" VerticalAlignment="Center" ToolTip="{Binding ToggleTip}"/>
+                                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" LineHeight="18.2" LineStackingStrategy="BlockLineHeight"
+                                                                       VerticalAlignment="Center"/>
+                                                        </DockPanel>
                                                         <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Muted}" FontFamily="{StaticResource Mono}" FontSize="11.5" TextTrimming="CharacterEllipsis"
                                                                    LineHeight="16.8" LineStackingStrategy="BlockLineHeight" Visibility="{Binding IsCrosshairGroup, Converter={StaticResource Vis}}"/>
                                                         <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Faint}" FontSize="12" TextTrimming="CharacterEllipsis"
@@ -3116,8 +3144,6 @@
                                                     </StackPanel>
                                                     <TextBlock Grid.Column="6" Grid.ColumnSpan="3" Text="{Binding Names}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" MaxHeight="34"
                                                                TextTrimming="CharacterEllipsis" LineHeight="16.8" LineStackingStrategy="BlockLineHeight" VerticalAlignment="Center" ToolTip="{Binding Names}"/>
-                                                    <Button Grid.Column="10" Grid.ColumnSpan="3" Style="{StaticResource LinkBtn}" Content="{Binding ToggleText}" Click="CfgGroupToggle_Click"
-                                                            HorizontalAlignment="Left" Margin="-8,0,0,0" VerticalAlignment="Center" ToolTip="{Binding ToggleTip}"/>
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
@@ -4755,13 +4781,17 @@
                                     </Button>
                                 </StackPanel>
 
-                                <!-- The columns: crosshair 50 | name and its line | code 220 | copy 36 | more 30 -->
+                                <!-- The columns: crosshair 50 | name and its line | code 220 | Apply… (its own width, the same on every row) | copy 36 | more 30
+                                     (1.2.0: Apply… on each row, so putting it on accounts is a button you see; a click on the row still opens it) -->
+                                <!-- the head and the rows share the Apply… column's width (XhApply), so it fits the word in every language -->
+                                <StackPanel x:Name="XhTable" Grid.IsSharedSizeScope="True">
                                 <Border x:Name="XhHead" Height="26" Margin="0,14,0,0" Padding="8,0" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="50"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="220"/>
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="XhApply"/>
                                             <ColumnDefinition Width="36"/>
                                             <ColumnDefinition Width="30"/>
                                         </Grid.ColumnDefinitions>
@@ -4778,6 +4808,7 @@
                                                         <ColumnDefinition Width="50"/>
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="220"/>
+                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="XhApply"/>
                                                         <ColumnDefinition Width="36"/>
                                                         <ColumnDefinition Width="30"/>
                                                     </Grid.ColumnDefinitions>
@@ -4792,11 +4823,13 @@
                                                     </StackPanel>
                                                     <TextBlock Grid.Column="2" Text="{Binding Code}" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Muted}"
                                                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" ToolTip="{Binding Code}"/>
-                                                    <Button Grid.Column="3" Style="{StaticResource XhSq}" Click="XhRowCopy_Click" ToolTip="Copy code" AutomationProperties.Name="{Binding CopyName}"
+                                                    <Button Grid.Column="3" Style="{StaticResource RowBtn}" Content="Apply…" Padding="14,0" Click="XhRowApply_Click" ToolTip="Apply to accounts"
+                                                            AutomationProperties.Name="{Binding ApplyName}" HorizontalAlignment="Left" Margin="0,0,6,0"/>
+                                                    <Button Grid.Column="4" Style="{StaticResource XhSq}" Click="XhRowCopy_Click" ToolTip="Copy code" AutomationProperties.Name="{Binding CopyName}"
                                                             HorizontalAlignment="Left" VerticalAlignment="Center">
                                                         <TextBlock Text="&#xE8C8;" FontFamily="{StaticResource Icons}" FontSize="13"/>
                                                     </Button>
-                                                    <Button Grid.Column="4" Style="{StaticResource XhSq}" Click="XhRowMore_Click" ToolTip="More" AutomationProperties.Name="{Binding MoreName}"
+                                                    <Button Grid.Column="5" Style="{StaticResource XhSq}" Click="XhRowMore_Click" ToolTip="More" AutomationProperties.Name="{Binding MoreName}"
                                                             Foreground="{StaticResource Faint}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="-6,0,0,0">
                                                         <Button.ContextMenu>
                                                             <ContextMenu>
@@ -4816,6 +4849,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                </StackPanel>
                                 <TextBlock x:Name="XhNoMatch" Text="No crosshair matches the search." FontSize="12" Foreground="{StaticResource Faint}" Margin="8,14,0,0" Visibility="Collapsed"/>
 
                                 <!-- CS2 open: Apply to accounts waits for it (Cs2ConfigStore queues each account until CS2 closes) -->
@@ -6202,7 +6236,7 @@
                                     <TextBlock Text="In about 3 seconds it checks the phone, the route, DNS, Steam and the Valve relays, and says whether you can play and what to fix first."
                                                Style="{StaticResource EmptyText}"/>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                        <Button x:Name="NtEmptyRunBtn" Style="{StaticResource PrimaryFill}" Content="Run diagnosis" Margin="0" Click="NtRun_Click"/>
+                                        <Button x:Name="NtEmptyRunBtn" Style="{StaticResource PrimaryFill}" Content="Run test" Margin="0" Click="NtRun_Click"/>
                                         <Button Style="{StaticResource LinkBtn}" Content="What it checks" Foreground="{StaticResource Text}" Margin="6,0,0,0" Click="NtWhat_Click"/>
                                     </StackPanel>
                                     <Border Style="{StaticResource EmptyOpts}" Margin="0,22,0,0">
@@ -6361,7 +6395,7 @@
                             </ListBox>
                         <DockPanel Grid.Row="3" LastChildFill="False" Margin="0,0,0,0">
                             <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource Line}"/>
-                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Click="LogClear_Click" Margin="0,14,-8,0" Content="Clear screen" ToolTip="Clears this list. The log file stays in SRT_Dados."/>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Click="LogClear_Click" Margin="0,14,-8,0" Content="Clear screen" ToolTip="Clears this list. The log file stays in the settings folder."/>
                             <WrapPanel Margin="0,14,0,0">
                                 <Button Click="LogCopy_Click" Margin="0,0,8,0" Content="Copy all" ToolTip="Copies the log so you can paste it where you need it (e.g. to ask for help)"/>
                                 <Button Click="AppChanges_Click" Content="What the app changed" Margin="0,0,8,0"
@@ -6689,10 +6723,10 @@
                                             </StackPanel>
                                         </CheckBox>
                                         <CheckBox x:Name="CleanupBox" Style="{StaticResource Switch}" Click="SettingChanged"
-                                                  ToolTip="Off: the block stays on after you close the app, so CS2 stays locked to the phone. The first time you close the app with protection on, it asks you and sets this from your answer. Regions you turned off stay off either way.">
+                                                  ToolTip="Off: protection stays on after you close the app, so CS2 still goes only through the phone. The first time you close the app with protection on, it asks you and sets this from your answer. Regions you turned off stay off either way.">
                                             <StackPanel>
                                                 <TextBlock Text="Turn off protection when closing the app"/>
-                                                <TextBlock Text="Off: the block stays on after you close the app. Regions you turned off stay off." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="Off: protection stays on after you close the app. Regions you turned off stay off." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                     </StackPanel>
@@ -6988,10 +7022,10 @@
                                 <HeaderedContentControl Style="{StaticResource Group}" Header="CS2">
                                     <StackPanel>
                                         <CheckBox x:Name="LaunchOptsBox" Style="{StaticResource Switch}" Click="SettingChanged"
-                                                  ToolTip="Adds -condebug -conclearlog to CS2's launch options (Steam > CS2 > Properties) of every account on this PC. What you already have there stays. Only while Steam is closed: Steam would overwrite it otherwise. A backup of each file goes to SRT_Dados\launch-options.">
+                                                  ToolTip="Adds -condebug -conclearlog to CS2's launch options (Steam > CS2 > Properties) of every account on this PC. What you already have there stays. Only while Steam is closed: Steam would overwrite it otherwise. A backup of each file goes to the settings folder.">
                                             <StackPanel>
                                                 <TextBlock Text="See kicks and bans when Steam opens CS2"/>
-                                                <TextBlock Text="CS2 only writes its console log with -condebug. The app adds it to CS2's launch options while Steam is closed, and keeps what you have there." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="To spot kicks and bans, the app reads CS2's console. It adds -condebug to CS2's launch options while Steam is closed, and keeps what you have there." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
@@ -7051,7 +7085,7 @@
                                                     ToolTip="Shows the next report, the 5-minute signal and the setup report exactly as they would go out now, and when the last report went. Only shows: nothing is sent from here. Under them, every service the app contacts."/>
                                             <Button Click="DeleteStats_Click" Margin="0,0,8,0" HorizontalAlignment="Left" Content="Delete my stats"
                                                     ToolTip="Deletes everything the stats server keeps under this install's ID, then the app starts over with a new ID."/>
-                                            <Button Click="DeleteLogs_Click" Margin="0" Content="Delete log files" ToolTip="Deletes the log files in SRT_Dados (they hold your home IP, Steam names and servers). The log keeps about 14 days on its own."/>
+                                            <Button Click="DeleteLogs_Click" Margin="0" Content="Delete log files" ToolTip="Deletes the log files in the settings folder (they hold your home IP, Steam names and servers). The log keeps about 14 days on its own."/>
                                         </StackPanel>
                                         <!-- See what is sent: what the switch above means, said first, then the JSON in a read-only box (copy works) -->
                                         <StackPanel x:Name="StatsPreview" Margin="0,0,0,12" Visibility="Collapsed">
@@ -7270,7 +7304,7 @@
                                                   ToolTip="The update check asks our server for the latest version once a day, at most. We count those requests per day and channel, keep no IP and no ID, and you can turn the count off here or the whole check off. Off: the check asks GitHub. Once a week, and when you check by hand, it asks GitHub anyway. While the app is open it also tells our server every 30 minutes, so we can count how many apps are open. Turning this off stops that too.">
                                             <StackPanel>
                                                 <TextBlock Text="Count my daily update check"/>
-                                                <TextBlock Text="Counted per day, and per half hour while the app is open, with no ID and no IP kept. Off: the check asks GitHub." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="Helps us know how many people use Pickroute. No ID and no IP kept. Off: the check asks GitHub instead." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <CheckBox x:Name="TestVersionsBox" Style="{StaticResource Switch}" Click="TestVersions_Click"
@@ -7308,7 +7342,7 @@
                                     <StackPanel>
                                         <Border Style="{StaticResource SetRow}">
                                             <StackPanel Orientation="Horizontal">
-                                                <Button Click="OpenData_Click" Margin="0,0,8,0" Content="Open data folder" ToolTip="Opens the SRT_Dados folder, next to the .exe"/>
+                                                <Button Click="OpenData_Click" Margin="0,0,8,0" Content="Open settings folder" ToolTip="Opens the settings folder (SRT_Dados) next to the app, with your settings, backups and logs."/>
                                                 <Button Click="OpenFirewall_Click" Margin="0" Content="Open Windows Firewall" ToolTip="The app's rules are under Outbound Rules, named 'Pickroute'."/>
                                             </StackPanel>
                                         </Border>
@@ -7322,7 +7356,7 @@
                                         <Border Style="{StaticResource SetRow}">
                                             <DockPanel>
                                                 <Button x:Name="RestoreBackupBtn" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Content="Restore from backup…" Click="RestoreBackup_Click"
-                                                        ToolTip="Asks first, with what the backup has. What you have now is kept as a recovery copy in SRT_Dados, then the app restarts."/>
+                                                        ToolTip="Asks first, with what the backup has. What you have now is kept as a recovery copy in the settings folder, then the app restarts."/>
                                                 <Button x:Name="BackupBtn" DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Content="Back up settings…" Click="Backup_Click"
                                                         ToolTip="Saves a ZIP file where you choose. Nothing leaves this PC."/>
                                                 <StackPanel>
@@ -7336,7 +7370,7 @@
                                         <!-- only while a recovery copy of the last restore is there: it comes back the same way, and the app restarts -->
                                         <!-- 1.2.0: once a week into SRT_Dados\backups, the last 5 kept (MainWindow.Backup.cs, WatchAutoBackup) -->
                                         <CheckBox x:Name="AutoBackupBox" Style="{StaticResource Switch}" Click="AutoBackup_Click"
-                                                  ToolTip="Once a week, the same backup as Back up settings is saved in SRT_Dados\backups on this PC. The oldest go when there are more than 5. Restore from backup opens them like any other.">
+                                                  ToolTip="Once a week, the same backup as Back up settings is saved in the settings folder on this PC. The oldest go when there are more than 5. Restore from backup opens them like any other.">
                                             <StackPanel>
                                                 <TextBlock Text="Back up automatically"/>
                                                 <TextBlock x:Name="AutoBackupText" Text="Saves a backup every week. Keeps the latest 5 automatic backups." Style="{StaticResource OptSub}"/>
@@ -7348,7 +7382,7 @@
                                                         ToolTip="Asks first. Puts back what you had before the last restore; the app restarts."/>
                                                 <StackPanel>
                                                     <TextBlock Text="Undo last restore"/>
-                                                    <TextBlock x:Name="UndoRestoreText" Style="{StaticResource OptSub}" Text="What you had before the last restore is kept in SRT_Dados."/>
+                                                    <TextBlock x:Name="UndoRestoreText" Style="{StaticResource OptSub}" Text="What you had before the last restore is kept in the settings folder."/>
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
@@ -7413,7 +7447,7 @@
                                         <Border Style="{StaticResource SetRow}">
                                             <StackPanel>
                                                 <TextBlock Text="What the project can turn off"/>
-                                                <TextBlock Style="{StaticResource OptSub}" Text="The project can turn a part off, never on: a config signed on the maintainer's PC can turn off Idle, Achievements, Discord, Feature ideas, crash reports or applying crosshairs, and show a notice. Never protection, routes or the firewall."/>
+                                                <TextBlock Style="{StaticResource OptSub}" Text="If a part breaks for everyone, the project can turn it off (Idle, Achievements, Discord, Feature ideas, crash reports or applying crosshairs) and show a notice. It can't turn anything on, and never touches protection, routes or the firewall."/>
                                             </StackPanel>
                                         </Border>
                                         <Border Style="{StaticResource SetRow}">
@@ -8189,8 +8223,30 @@
                     </Border>
 
                     <!-- Toast -->
-                    <Border x:Name="ToastBox" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,28" MaxWidth="420"
+                    <!-- Toasts (1.2.0): two at most, the newest at the bottom (ToastBox) and the one before it 8 px above (ToastPrev,
+                         placed in MainWindow.Feedback.cs); the same words again count up (×2); an error stays until closed (X) or solved -->
+                    <Border x:Name="ToastPrev" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,28" MaxWidth="440"
                             Background="{StaticResource Surface}" BorderBrush="{StaticResource Edge}" BorderThickness="1" Visibility="Collapsed" Opacity="0">
+                        <Border BorderBrush="{StaticResource Line}" BorderThickness="1">
+                            <DockPanel>
+                                <Border x:Name="ToastPrevStrip" DockPanel.Dock="Top" Height="2" Background="{StaticResource TopLine}"/>
+                                <StackPanel Orientation="Horizontal" Margin="12,9,12,10">
+                                    <TextBlock x:Name="ToastPrevIcon" Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource Good}" VerticalAlignment="Top" Margin="0,2,10,0"/>
+                                    <StackPanel>
+                                        <TextBlock x:Name="ToastPrevText" TextWrapping="Wrap" MaxWidth="360"/>
+                                        <Button x:Name="ToastPrevActionBtn" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="12,3"
+                                                Visibility="Collapsed" Click="ToastPrevAction_Click"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="ToastPrevCount" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="8,1,0,0" Visibility="Collapsed"/>
+                                    <Button x:Name="ToastPrevClose" Style="{StaticResource Chrome}" Width="24" Height="22" Content="&#xE8BB;" VerticalAlignment="Top" Margin="6,-2,-6,0"
+                                            Visibility="Collapsed" Click="ToastPrevClose_Click" ToolTip="Close" AutomationProperties.Name="Close"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </Border>
+                    <Border x:Name="ToastBox" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,28" MaxWidth="440"
+                            Background="{StaticResource Surface}" BorderBrush="{StaticResource Edge}" BorderThickness="1" Visibility="Collapsed" Opacity="0"
+                            SizeChanged="ToastBox_SizeChanged">
                         <Border BorderBrush="{StaticResource Line}" BorderThickness="1">
                             <DockPanel>
                                 <Border x:Name="ToastStrip" DockPanel.Dock="Top" Height="2" Background="{StaticResource TopLine}"/>
@@ -8202,6 +8258,9 @@
                                         <Button x:Name="ToastActionBtn" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="12,3"
                                                 Visibility="Collapsed" Click="ToastAction_Click"/>
                                     </StackPanel>
+                                    <TextBlock x:Name="ToastCount" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="8,1,0,0" Visibility="Collapsed"/>
+                                    <Button x:Name="ToastClose" Style="{StaticResource Chrome}" Width="24" Height="22" Content="&#xE8BB;" VerticalAlignment="Top" Margin="6,-2,-6,0"
+                                            Visibility="Collapsed" Click="ToastClose_Click" ToolTip="Close" AutomationProperties.Name="Close"/>
                                 </StackPanel>
                             </DockPanel>
                         </Border>

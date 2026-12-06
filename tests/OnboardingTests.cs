@@ -41,7 +41,7 @@ static class OnboardingTests
         check("Onboarding ADB: nos dados móveis espera pelo Install", wait.Action == Texts.AdbInstall && wait.Detail.Contains("mobile data"), wait.Detail);
         var fail = PhoneSetup.Steps(st with { AdbFailed = "no connection to dl.google.com" })[0];
         check("Onboarding ADB: falhou, diz porquê, Try again e o caminho à mão", fail.Action == Texts.AdbTryAgain && fail.Detail.Contains("no connection to dl.google.com")
-            && fail.Detail.Contains("developer.android.com") && fail.Detail.Contains("Settings > Maintenance > Open data folder"), fail.Detail);
+            && fail.Detail.Contains("developer.android.com") && fail.Detail.Contains("Settings > Maintenance > Open settings folder"), fail.Detail);
         check("Onboarding ADB: com ADB a linha fica verde como antes", PhoneSetup.Steps(st with { AdbTool = true })[0].State == PhoneSetup.StepState.Ok, "");
         check("Onboarding ADB: o passo continua a ser noadbtool (o funil da dashboard)", PhoneSetup.StepKey(PhoneSetup.Steps(st)) == "noadbtool", "");
 

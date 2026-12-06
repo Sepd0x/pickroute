@@ -124,14 +124,14 @@ public static class Telemetry
         + NoticeSent + "\n"
         + Loc.T("Never sent: IPs, servers, accounts, Steam names or IDs, your carrier, anything you type.") + "\n"
         + Loc.T("Kept by the author (Sepd0x on GitHub) on Cloudflare, only to fix bugs and improve the app, for 90 days. "
-        + "Delete them any time: Settings > Delete my stats. Questions: GitHub issues. You can also complain to your data protection authority.") + "\n\n"
+        + "Delete them any time: Settings > Privacy > Delete my stats. Questions: GitHub issues. You can also complain to your data protection authority.") + "\n\n"
         + Loc.T(NoticeDontSend);
 
     /// <summary>
     /// The notice's last line, in the short notice and the full list: Don't send turns the usage stats off, and the
     /// daily update check is counted apart (Settings.CountUpdateCheck: on for a new install, whatever the answer here).
     /// </summary>
-    public const string NoticeDontSend = "Don't send turns off the usage stats. The daily update check is counted apart, with no ID and no IP kept: Settings > Count my daily update check.";
+    public const string NoticeDontSend = "Don't send turns off the usage stats. The daily update check is counted apart, with no ID and no IP kept: Settings > Updates > Count my daily update check.";
 
     /// <summary>The "Sent:" line of the notice, also the tooltip of the stats line in Settings > Privacy (one text, never a shorter copy).</summary>
     public static string NoticeSent =>
@@ -146,7 +146,7 @@ public static class Telemetry
 
     /// <summary>The 7 items of the full list, unchanged since beta.10.</summary>
     public static string NoticeList =>
-        Loc.T("•  a random ID made for this install, with no name, never from your PC or from you (Settings > Delete my stats deletes everything kept under it), and how long ago the app was set up, only in rough bands (this week, 2 to 4 weeks…)") + "\n"
+        Loc.T("•  a random ID made for this install, with no name, never from your PC or from you (Settings > Privacy > Delete my stats deletes everything kept under it), and how long ago the app was set up, only in rough bands (this week, 2 to 4 weeks…)") + "\n"
         + Loc.T("•  the app and Windows versions, and your country as two letters") + "\n"
         + Loc.T("•  the mode, how the phone is connected, minutes the app was open and on each screen, and every few minutes while it's open what is on (screen, CS2 open, protection on)") + "\n"
         + Loc.T("•  how often each button and hotkey is used, where on each screen you click (a coarse grid, added up with everyone's, anonymous), a few counters (IP changes, kicks seen, leak tests passed or failed, which Checks rows are red) and how long your lists are, in rough bands") + "\n"
@@ -174,13 +174,13 @@ public static class Telemetry
     {
         if (had <= 0 || had >= NoticeVersion) return "";
         // notice 4 (beta.11 to beta.14) only differs in this: the stats can be turned off now
-        if (had >= 4) return Loc.T("Changed since you last accepted: the stats are no longer required. Turn them off here (Don't send) or any time in Settings > Send usage stats.");
+        if (had >= 4) return Loc.T("Changed since you last accepted: the stats are no longer required. Turn them off here (Don't send) or any time in Settings > Privacy > Send usage stats.");
         var s = Loc.T("Changed since you last accepted: this notice is shorter, with every item still under See the full list, and it now says "
             + "who keeps the stats, for how long and how to ask about them or complain.");
         if (had < 3) s += " " + Loc.T("The stats now also go out every 30 minutes while the app is open (and before the PC sleeps), not only when it opens and closes.");
         if (had < 2) s += " " + Loc.T("The ID is now kept for this install instead of new every day, so the stats can tell people who come back from new installs. "
             + "It is still random and has no name.");
-        return s + " " + Loc.T("The stats are also no longer required: turn them off here (Don't send) or any time in Settings > Send usage stats.");
+        return s + " " + Loc.T("The stats are also no longer required: turn them off here (Don't send) or any time in Settings > Privacy > Send usage stats.");
     }
 
     /// <summary>Stats are on (the notice was answered, they aren't turned off, and this isn't the demo or the recording build).</summary>

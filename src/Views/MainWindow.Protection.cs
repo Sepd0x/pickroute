@@ -142,7 +142,7 @@ public partial class MainWindow
     public static (bool OnlySetup, string Count) TurnOnPress(bool phoneKnown) => phoneKnown ? (false, null) : (true, SetUpPhoneCount);
 
     /// <summary>The XAML's tooltip of Turn on protection, kept for when a phone was checked.</summary>
-    public const string TurnOnTip = "The kill switch, the routes and the CS2 lock: servers only see the phone's IP, and if the phone drops they are blocked instead of seeing your home IP. It stays on until you turn it off.";
+    public const string TurnOnTip = "Sends your servers and CS2 through the phone, and blocks them if the phone drops: they only see the phone's IP, never your home IP. It stays on until you turn it off.";
 
     /// <summary>
     /// Connection's top button with protection off: Turn on protection, the page's main button, once a phone was checked on
@@ -360,8 +360,9 @@ public partial class MainWindow
                     _dropCounterShown = ToastText.Text;
                     break;
                 default:
-                    // the counter still on screen takes the new count; nothing new pops up
-                    if (ToastBox.Visibility == Visibility.Visible && _dropCounterShown == ToastText.Text) ToastText.Text = _dropCounterShown = DropCounterText(n, Cs2Locked(rep));
+                    // the counter still on screen (at the bottom or above a newer toast) takes the new count; nothing new pops up
+                    var counter = DropCounterText(n, Cs2Locked(rep));
+                    if (RetextToast(_dropCounterShown, counter)) _dropCounterShown = counter;
                     break;
             }
         }
@@ -370,8 +371,9 @@ public partial class MainWindow
             Toast(Loc.T("Protection is back."), true);
         if (protectedNow) _everProtected = true;
         // Protection is back (with or without its toast): the notice center marks the drops before it resolved; they stay, read
+        // and its warnings on screen go: an error stays only until what it is about is solved
         if (ResolvesProtection(_wasProtected, protectedNow, quiet, home, cs2WaitsNow, _backWaitsCs2))
-            try { Notices.Resolve(NoticeKind.Protection); } catch (Exception ex) { Log.WarnOnce("notices-resolve", "The notice center missed a resolve (" + ex.Message + ")."); }
+            try { ResolveToasts(NoticeKind.Protection); Notices.Resolve(NoticeKind.Protection); } catch (Exception ex) { Log.WarnOnce("notices-resolve", "The notice center missed a resolve (" + ex.Message + ")."); }
         _backWaitsCs2 = BackWaitsCs2(_wasProtected, _backWaitsCs2, protectedNow, quiet, home, cs2WaitsNow);
         if (!quiet) _wasProtected = protectedNow;
 
@@ -382,7 +384,7 @@ public partial class MainWindow
             if (home) { srv.Protected = null; srv.RouteText = HomeRouteText(rep.EffectiveMode); continue; }
             var ok = rep.RouteOk.TryGetValue(srv.Ip, out var r) && r && rep.KillSwitchOk;
             srv.Protected = rep.Egress == null ? (rep.KillSwitchOk ? null : false) : ok;
-            srv.RouteText = Loc.T(rep.Egress == null ? (rep.KillSwitchOk ? "Blocked" : "Protection off") : ok ? "Protected" : !rep.KillSwitchOk ? "No kill switch" : "Route failed");
+            srv.RouteText = Loc.T(rep.Egress == null ? (rep.KillSwitchOk ? "Blocked" : "Protection off") : ok ? "Protected" : !rep.KillSwitchOk ? "Block missing" : "Route failed");
         }
 
         TrackSteam(rep);
@@ -504,7 +506,7 @@ public partial class MainWindow
             SetHero("warn", warnTitle, warnSub);
         }
         if (rep.FirewallProblem != null)
-            SetHero("bad", Loc.T("Windows Firewall is off"), rep.FirewallProblem + ". " + FirewallHint(Loc.T("there is no kill switch")));
+            SetHero("bad", Loc.T("Windows Firewall is off"), rep.FirewallProblem + ". " + FirewallHint(Loc.T("nothing is blocked if the phone drops")));
         else if (rep.Distrust == Distrust.Unchecked)
         {
             var (title, sub) = UncheckedHero(NoAnswerTooLong(_noAnswerSince, DateTime.Now), Blocked(rep));
@@ -796,12 +798,15 @@ public partial class MainWindow
     public static string ChangingSub(bool drops) => Loc.T("Mobile data goes off and on until the carrier gives a new IP.") + " "
         + (drops ? Loc.T("If you are on a server, you will drop.") : Loc.T("Servers see it once protection is on."));
 
+    /// <summary>The Status line after the change, while the new IP is checked through the phone (it turns green after).</summary>
+    public static string CheckingSub => Loc.T("The new IP is checked through the phone before your servers use it.");
+
     void SetHero(string kind, string title, string sub)
     {
         _heroWanted = (kind, title, sub);
         if (kind == "good") { Telemetry.ProtectedNow(); if (!_demo) Telemetry.First("firstprot"); }   // 1.2.0: the first Protected ever, once
         if (_changingTitle != null)
-            (kind, title, sub) = ("warn", _changingTitle, ChangingSub(IpChangeDrops));
+            (kind, title, sub) = ("warn", _changingTitle, _changingTitle == Loc.T("Checking new IP…") ? CheckingSub : ChangingSub(IpChangeDrops));
         var (fg, bg, glyph, side) = kind switch
         {
             "good" => (Ui.Good, Ui.GoodSoft, "", Loc.T("Protected")),
@@ -1026,7 +1031,7 @@ public partial class MainWindow
 
     /// <summary>The question before No phone. Protection goes off with it, and coming back doesn't turn it on by itself.</summary>
     public static string NoPhoneAsk(bool cs2OnPhoneNow) =>
-        Loc.T("CS2 and every server will see your home IP: no kill switch, no CS2 lock and no Change IP. Accounts, Configs, Profiles and Regions keep working.") + "\n\n"
+        Loc.T("CS2 and every server will see your home IP: nothing goes through the phone, nothing is blocked if it drops, and no Change IP. Accounts, Configs, Profiles and Regions keep working.") + "\n\n"
         + (cs2OnPhoneNow ? Cs2OpenHomeNow + "\n\n" : "")
         + Loc.T("Protection turns off. To protect again, pick another option here, then turn protection on.");
 
@@ -1498,14 +1503,14 @@ public partial class MainWindow
             var seen = _history[0];
             _history[0] = new IpHistoryEntry { Time = seen.Time, Ip = ip, Isp = info?.Short ?? seen.Isp, Reason = reason };
             Telemetry.Count("ip_changed");
-            FlashNewIp();
+            if (!_changingIp) FlashNewIp();   // mid-change it turns green once checked through the phone (ChangeIp's finally)
             WentWell("firstip");
             _s.IpHistory = _history.ToList();
             SaveSettings();
             return;
         }
         if (_history.Count > 0 && _history[0].Ip == ip) return;
-        if (reason == "trocado") { Telemetry.Count("ip_changed"); FlashNewIp(); WentWell("firstip"); }
+        if (reason == "trocado") { Telemetry.Count("ip_changed"); if (!_changingIp) FlashNewIp(); WentWell("firstip"); }
         var h = new IpHistoryEntry { Time = DateTime.Now, Ip = ip, Isp = info?.Short, Reason = reason };
         _history.Insert(0, h);
         while (_history.Count > IpHistoryEntry.Max) _history.RemoveAt(_history.Count - 1);
@@ -1594,7 +1599,7 @@ public partial class MainWindow
         if (_demo) { Toast(Loc.T("Test finished: everything protected."), true); return true; }
         if (!_protOn) { Toast(Loc.T("Protection is off: turn it on first, then test it."), false); return false; }
         LeakBtn.IsEnabled = false;
-        ShowProgress(Loc.T("Testing: Firewall, kill switch, routes and public IP…"));
+        ShowProgress(Loc.T("Testing: Firewall, protection, routes and public IP…"));
         try
         {
             await SyncNow(force: true);

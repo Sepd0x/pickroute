@@ -59,8 +59,8 @@ static class PaginasModulosTests
             Framed(page, "XhScroll") && Regex.IsMatch(page, @"x:Name=""XhAddBtn""[^>]*Style=""\{StaticResource PrimaryFill\}""")
             && page.Contains("<Grid Width=\"200\">") && page.Contains("Tag=\"Search crosshairs\"") && page.Contains("Content=\"From an account…\"")
             && page.Contains("Header=\"Import a list…\"") && page.Contains("Header=\"Export the list…\""), "");
-        check("Crosshairs: colunas 50 | nome | código 220 | 36 | 30, linhas de 54 com a mira a 36",
-            Regex.Matches(page, @"<ColumnDefinition Width=""50""/>\s*<ColumnDefinition Width=""\*""/>\s*<ColumnDefinition Width=""220""/>\s*<ColumnDefinition Width=""36""/>\s*<ColumnDefinition Width=""30""/>").Count == 2
+        check("Crosshairs: colunas 50 | nome | código 220 | Apply… (partilhada) | 36 | 30, linhas de 54 com a mira a 36",
+            Regex.Matches(page, @"<ColumnDefinition Width=""50""/>\s*<ColumnDefinition Width=""\*""/>\s*<ColumnDefinition Width=""220""/>\s*<ColumnDefinition Width=""Auto"" SharedSizeGroup=""XhApply""/>\s*<ColumnDefinition Width=""36""/>\s*<ColumnDefinition Width=""30""/>").Count == 2
             && page.Contains("<Setter Property=\"Height\" Value=\"54\"/>") && page.Contains("<Image Source=\"{Binding Image}\" Width=\"36\" Height=\"36\""), "");
         check("Crosshairs: o ⋯ da linha tem Rename, Copy code, Copy console commands e Remove em último",
             Regex.IsMatch(page, @"Header=""Rename…""[\s\S]*Header=""Copy code""[\s\S]*Header=""Copy console commands""[\s\S]*<Separator/>\s*<MenuItem Header=""Remove"""), "");
@@ -100,10 +100,10 @@ static class PaginasModulosTests
         check("Aplicar: sem ficheiro de definições precisa de abrir o CS2; com a mira já tem; o resto pode mudar",
             put != null && MainWindow.XhFitOf(Set(null), x) == MainWindow.XhFit.NeedsLaunch && MainWindow.XhFitOf(Set(put), x) == MainWindow.XhFit.Has
             && MainWindow.XhFitOf(Set(conv), x) == MainWindow.XhFit.Can, "");
-        check("Aplicar: o rodapé diz quantas mudam, o backup e o Undo last sync", MainWindow.XhApplyHint(3, false) == ("3 accounts will change.", " A backup is made first; Undo last sync takes it back.")
+        check("Aplicar: o rodapé diz quantas mudam, o backup e o Undo last sync", MainWindow.XhApplyHint(3, false) == ("3 accounts will change.", " A backup is made first: Configs > Undo last sync takes it back.")
             && MainWindow.XhApplyHint(1, false).Lead == "1 account will change." && MainWindow.XhApplyHint(2, true).Tail.Contains("CS2 is open")
             && MainWindow.XhApplyButton(3) == "Apply to 3 accounts" && MainWindow.XhApplyButton(0) == "Apply", "");
-        check("Aplicar: o aviso no fim diz o que aconteceu", MainWindow.XhAppliedText("drift", 3, 0, 0) == "drift is on 3 accounts. Undo last sync takes it back."
+        check("Aplicar: o aviso no fim diz o que aconteceu", MainWindow.XhAppliedText("drift", 3, 0, 0) == "drift is on 3 accounts. Configs > Undo last sync takes it back."
             && MainWindow.XhAppliedText("drift", 0, 2, 0).StartsWith("CS2 is open") && MainWindow.XhAppliedText("drift", 2, 0, 1).StartsWith("Some accounts"), "");
         check("Aplicar: com conta a mudar, vai pelo ApplyCrosshair (backup e Undo last sync) e o relatório da Configs",
             code.Contains("Cfg.ApplyCrosshair(r.Code, targets, NewSyncId(), r.Name)") && code.Contains("ReportCfg(results, CfgTrigger.Crosshair, false, jobs);"), "");
@@ -386,8 +386,8 @@ static class PaginasModulosTests
             && Regex.IsMatch(page, @"Text=""What to do""[\s\S]*Text=""Evidence""[\s\S]*Text=""Earlier runs""[\s\S]*Text=""Phone against home""[\s\S]*Text=""Steam"" Style=""\{StaticResource ZoneTitle\}"""), "");
         check("Network test: Test under load é uma pílula e Phone | Home têm 90 cada", Regex.IsMatch(page, @"x:Name=""NtLoadBtn""[^>]*Style=""\{StaticResource Pill\}"" Content=""Test under load""")
             && Regex.IsMatch(page, @"<ColumnDefinition Width=""\*""/>\s*<ColumnDefinition Width=""90""/>\s*<ColumnDefinition Width=""90""/>"), "");
-        check("Network test: o vazio usa as peças comuns, com Run diagnosis, What it checks e Under load",
-            Regex.IsMatch(page, @"x:Name=""NtEmpty"" Style=""\{StaticResource EmptyCentre\}""") && page.Contains("Text=\"Not run yet.\"") && page.Contains("Content=\"Run diagnosis\"")
+        check("Network test: o vazio usa as peças comuns, com Run test, What it checks e Under load",
+            Regex.IsMatch(page, @"x:Name=""NtEmpty"" Style=""\{StaticResource EmptyCentre\}""") && page.Contains("Text=\"Not run yet.\"") && page.Contains("Content=\"Run test\"")
             && page.Contains("Content=\"What it checks\"") && page.Contains("Text=\"Under load\"") && page.Contains("Style=\"{StaticResource EmptyOpt}\""), "");
         check("Network test: o ? de cada linha tem nome para o leitor de ecrã", page.Contains("AutomationProperties.Name=\"What this means\""), "");
         check("Network test: as capturas pedem a página nos seus estados", Repo("tools", "shots.mjs").Contains("'network-test': 'network-test'")
@@ -396,8 +396,8 @@ static class PaginasModulosTests
 
         // ---------------- Connection > Checks > Run diagnosis (só este elemento na Connection)
         var net = xaml.Substring(At("x:Name=\"PageNet\""), At("x:Name=\"PageServers\"") - At("x:Name=\"PageNet\""));
-        check("Run diagnosis: na Connection, no cabeçalho do Checks ao lado do Show all, uma palavra (LinkBtn) que abre o Network test",
-            Regex.IsMatch(net, @"<Button x:Name=""RunDiagnosisBtn"" Style=""\{StaticResource LinkBtn\}"" Content=""Run diagnosis"" Click=""RunDiagnosis_Click""")
+        check("Network test: na Connection, no cabeçalho do Checks ao lado do Show all, uma palavra (LinkBtn) com o nome da página que abre",
+            Regex.IsMatch(net, @"<Button x:Name=""RunDiagnosisBtn"" Style=""\{StaticResource LinkBtn\}"" Content=""Network test"" Click=""RunDiagnosis_Click""")
             && Regex.IsMatch(net, @"x:Name=""RunDiagnosisBtn""[\s\S]{0,300}x:Name=""ChecksToggle""")
             && Repo("src", "Views", "MainWindow.NetworkTest.cs").Contains("if (NavNetworkTest is { } nav) nav.IsChecked = true;"), "");
 
@@ -447,7 +447,7 @@ static class PaginasModulosTests
         var off = NetworkTest.TodoOf(broken, null);
         check("O que fazer: sem nada a responder, os dados móveis com Phone setup a azul e Run it again no fim, sem repetir a Steam",
             off.Count == 3 && off[0].What == "Turn on mobile data on the phone" && off[0].Go == "phone" && MainWindow.NtGoText("phone", true) == ("Phone setup", true)
-            && MainWindow.NtGoText("phone", false) == ("Phone setup", false) && off[1].What == "Names (DNS)" && off[2] == new NetworkTest.Todo("Run it again", "When the phone is back, to see the rest.", null, false), string.Join(" | ", off));
+            && MainWindow.NtGoText("phone", false) == ("Phone setup", false) && off[1].What == "Addresses (DNS)" && off[2] == new NetworkTest.Todo("Run it again", "When the phone is back, to see the rest.", null, false), string.Join(" | ", off));
         var homeOff = Run(true, SteamVerdict.YourInternet, "home", null, I("dns", DiagLevel.Bad));
         check("O que fazer: pelo telemóvel é o telemóvel que volta; em casa, a ligação", NetworkTest.TodoOf(homeOff, null)[^1].How == "When the connection is back, to see the rest.", "");
         check("Provas: o que está bem numa linha, com o telemóvel e as quedas", NetworkTest.Evidence(issues, "Pixel 8 · o2 · 5G") == "Fine: phone ready (Pixel 8 · o2 · 5G), protected, no drops in 30 min."
@@ -513,7 +513,7 @@ static class PaginasModulosTests
         check("Network test: os textos estão nas 4 línguas", LocTests.Translated.All(l =>
         {
             var tr = Loc.Load(l);
-            return new[] { "Network test", "Playable with issues", "Broken: nothing on the internet answers", "Phone against home", "Test under load", "Run diagnosis", "Earlier runs", MainWindow.WhatItChecks }
+            return new[] { "Network test", "Playable with issues", "Broken: nothing on the internet answers", "Phone against home", "Test under load", "Run test", "Earlier runs", MainWindow.WhatItChecks }
                 .All(k => tr.TryGetValue(k, out var v) && v.Length > 0);
         }), "");
     }

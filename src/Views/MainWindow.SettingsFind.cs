@@ -301,12 +301,11 @@ public partial class MainWindow
     void LinkToSettings(string text)
     {
         if (ToastActionBtn.Visibility == Visibility.Visible || !IsLoaded) return;
-        if (SettingsLinkIn(Loc.En(text), SettingsNames()) is not string target) return;
-        _toastAction = () => { OpenSettingsAt(target); return Task.CompletedTask; };
-        ToastActionBtn.Content = Loc.T("Open Settings");
-        ToastActionBtn.Visibility = Visibility.Visible;
-        _toastTimer.Stop();
-        _toastTimer.Interval = TimeSpan.FromSeconds(12);
-        _toastTimer.Start();
+        if (SettingsLinkIn(Loc.En(text), SettingsNames()) is not string target || _toasts.Newest is not { } t) return;
+        t.Action = () => { OpenSettingsAt(target); return Task.CompletedTask; };
+        t.ActionText = Loc.T("Open Settings");
+        // a button stays 12 s, so there is time to press it (an error stays anyway)
+        t.Until = DateTime.Now + ToastStack.Life(t.Tone, t.Text.Length, true);
+        ShowToasts();
     }
 }

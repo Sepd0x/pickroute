@@ -21,7 +21,7 @@ static class QuickActionsTests
             check($"Quick actions: o menu tem {n} com o nome, a linha dos passos e a tecla",
                 xaml.Contains($"x:Name=\"{n}\"") && xaml.Contains($"x:Name=\"{n}Name\"") && xaml.Contains($"x:Name=\"{n}Steps\"") && xaml.Contains($"x:Name=\"{n}Key\""), "");
         check("Quick actions: os nomes do menu são os fixos", xaml.Contains("Text=\"Next account\"") && xaml.Contains("Text=\"Change IP &amp; rejoin\"") && xaml.Contains("x:Name=\"QaChangeName\" Style=\"{StaticResource QuickName}\" Text=\"Change IP\""), "");
-        check("Quick actions: no fim, os passos e as teclas", xaml.Contains("Content=\"Steps of Next account…\"") && xaml.Contains("Content=\"Keys: Settings > Hotkeys and sounds\""), "");
+        check("Quick actions: no fim, os passos e as teclas", xaml.Contains("Content=\"Steps of Next account…\"") && xaml.Contains("Content=\"Keys: Settings > Quick actions and keys\""), "");
 
         check("Quick actions: \"no key\" mais apagado do que uma tecla posta", qa.Contains("k.Foreground = k.Text == Loc.T(\"no key\") ? Ui.Faint : Ui.Text;"), "");
 

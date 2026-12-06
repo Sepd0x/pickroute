@@ -41,7 +41,7 @@ public static class Texts
     /// <summary>The download failed: why, what to try, and the way that always works.</summary>
     public static string AdbFailed(string why) =>
         Loc.F("The download didn't work ({0}). Check that the PC has internet and press Try again.", why) + "\n"
-        + Loc.T("Still failing? Download \"SDK Platform-Tools for Windows\" from developer.android.com and unzip it into the app's data folder (Settings > Maintenance > Open data folder).");
+        + Loc.T("Still failing? Download \"SDK Platform-Tools for Windows\" from developer.android.com and unzip it into the app's settings folder (Settings > Maintenance > Open settings folder).");
 
     // ------------------------------------------------------------ Phone setup: the USB cable
 

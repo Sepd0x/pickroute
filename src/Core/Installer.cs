@@ -383,7 +383,7 @@ public static class Installer
     }
 
     public static string OldCopyText(string fromDir) =>
-        Loc.F("The app is installed and has your settings. The old copy in {0} still has its SRT_Dados folder, with your saved Steam sign-ins.", fromDir)
+        Loc.F("The app is installed and has your settings. The old copy in {0} still has its settings folder, with your saved Steam sign-ins.", fromDir)
         + "\n\n" + Loc.T("Send it to the Recycle Bin? You can get it back from there.");
 
     /// <summary>To the Recycle Bin, never deleted for good: moved (a rename on the same disk), so a link inside is moved as a link.</summary>
@@ -444,7 +444,7 @@ public static class Installer
                     Thread.Sleep(200);
                     copied = CopyFile(f, Path.Combine(root, r), Path.Combine(to, r));
                 }
-                if (copied == null) throw new IOException(Loc.F("{0} is in use by another program. Close that program and install again, or copy SRT_Dados yourself", f));
+                if (copied == null) throw new IOException(Loc.F("{0} is in use by another program. Close that program and install again, or copy the settings folder (SRT_Dados) yourself", f));
                 if (copied == true) files++; else skipped++;
             }
             foreach (var d in Directory.GetDirectories(src))

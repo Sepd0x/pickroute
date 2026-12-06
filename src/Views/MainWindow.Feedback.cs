@@ -23,7 +23,16 @@ public partial class MainWindow
     /// <summary>The Windows notifications shown while the window is hidden (BalloonGate).</summary>
     readonly BalloonGate _balloons = new();
 
-    void Toast(string text, Tone tone)
+    void Toast(string text, Tone tone) => PushToast(text, tone, null, null);
+
+    /// <summary>The toasts on screen (two at most) and the ones in ToastBox (the newest) and ToastPrev (the one before) now.</summary>
+    readonly ToastStack _toasts = new();
+    ToastItem _toastShown, _toastPrevShown;
+
+    /// <summary>How far ToastPrev sits above ToastBox's place (ToastBox's height and 8 px).</summary>
+    double _prevLift;
+
+    void PushToast(string text, Tone tone, string action, Func<Task> run)
     {
         text = Loc.T(text);   // a text the caller already translated stays as it is
         // What the notification said stays in the Log after it fades (in English)
@@ -35,52 +44,147 @@ public partial class MainWindow
         // At most a few an hour, never the same text twice in 10 minutes (BalloonGate): the Log and the window keep the rest
         // Settings > General > Notifications > Windows notifications off: only problems and the protection notices (NoticeCenter.WindowsNotice)
         if (!IsVisible && NoticeCenter.WindowsNotice(NoticeCenter.LevelOf(tone.ToString()), _noticeKind, _s?.WindowsNotices != false) && _tray != null && _balloons.Allow(text, DateTime.Now)) _tray.Balloon(tone == Tone.Error ? Loc.T("Pickroute: problem") : "Pickroute", text);
-        ToastText.Text = text;
-        _toastAction = null;
-        ToastActionBtn.Visibility = Visibility.Collapsed;
-        ToastIcon.Text = tone switch { Tone.Ok => "", Tone.Error => "", Tone.Info => "", _ => "" };
-        ToastIcon.Foreground = tone switch { Tone.Ok => Ui.Good, Tone.Error => Ui.Bad, Tone.Info => Ui.Muted, _ => Ui.Warn };
-        // The strip on top: the brand line, red for an error.
-        ToastStrip.Background = tone == Tone.Error ? Ui.Bad : (Brush)FindResource("TopLine");
-        // Comes up 8 px as it fades in (Motion); a toast already on screen only changes its text, it doesn't come in again
-        var showing = ToastBox.Visibility == Visibility.Visible && ToastBox.Opacity > 0.99 && !_toastLeaving;
-        _toastLeaving = false;
-        ToastBox.Visibility = Visibility.Visible;
-        if (!showing) Motion.FadeIn(ToastBox, Motion.Enter, ToastBox.Opacity, Motion.Rise);
-        _toastTimer.Stop();
-        _toastTimer.Interval = TimeSpan.FromSeconds(Math.Clamp(text.Length / 14.0, 3.5, 9));
-        _toastTimer.Start();
-        LinkToSettings(text);   // "… Settings > Privacy …" gets Open Settings
+        // OK and notes stay 3 s or more, warnings 6 s or more, an error until it is closed or solved; the same words again count up
+        var now = DateTime.Now;
+        var item = _toasts.Push(new ToastItem
+        {
+            Text = text, Tone = tone.ToString(), Kind = _noticeKind, Sticky = tone == Tone.Error,
+            Until = now + ToastStack.Life(tone.ToString(), text.Length, action != null), ActionText = action == null ? null : Loc.T(action), Action = run,
+        }, now);
+        ShowToasts();
+        if (action == null && item != null && item == _toasts.Newest) LinkToSettings(text);   // "… Settings > Privacy …" gets Open Settings
     }
-
-    Func<Task> _toastAction;
 
     /// <summary>A toast with one button (beta.11). It stays a little longer, so there is time to press it.</summary>
-    void Toast(string text, Tone tone, string action, Func<Task> run)
+    void Toast(string text, Tone tone, string action, Func<Task> run) => PushToast(text, tone, action, run);
+
+    /// <summary>Puts the stack on screen: the newest in ToastBox, the one before it just above (ToastPrev), and arms the timer.</summary>
+    void ShowToasts()
     {
-        Toast(text, tone);
-        _toastAction = run;
-        ToastActionBtn.Content = Loc.T(action);
-        ToastActionBtn.Visibility = Visibility.Visible;
+        var newest = _toasts.Newest;
+        var prev = _toasts.Previous;
+        if (newest == null)
+        {
+            if (ToastBox.Visibility == Visibility.Visible && !_toastLeaving)
+            {
+                _toastLeaving = true;
+                // A toast that came in while this one faded keeps its place
+                Motion.FadeOut(ToastBox, () => { if (_toastLeaving) { _toastLeaving = false; ToastBox.Visibility = Visibility.Collapsed; } });
+            }
+        }
+        else
+        {
+            // Comes up 8 px as it fades in (Motion). The same toast counted up only changes its number; the one above coming down
+            // when the newest went slides into place (120 ms); a new one comes in under the old, which moves up
+            var showing = ToastBox.Visibility == Visibility.Visible && ToastBox.Opacity > 0.99 && !_toastLeaving;
+            var cameDown = newest == _toastPrevShown && newest != _toastShown;
+            FillToast(newest, ToastStrip, ToastIcon, ToastText, ToastActionBtn, ToastCount, ToastClose);
+            _toastLeaving = false;
+            ToastBox.Visibility = Visibility.Visible;
+            if (cameDown && showing) Motion.Slide(ToastBox, -_prevLift);
+            else if (newest != _toastShown) { ToastBox.BeginAnimation(OpacityProperty, null); ToastBox.Opacity = 0; showing = false; }
+            if (!showing) Motion.FadeIn(ToastBox, Motion.Enter, ToastBox.Opacity, Motion.Rise);
+        }
+        if (prev == null)
+        {
+            if (ToastPrev.Visibility == Visibility.Visible && _toastPrevShown != null)
+                Motion.FadeOut(ToastPrev, () => { if (_toasts.Previous == null) ToastPrev.Visibility = Visibility.Collapsed; });
+        }
+        else
+        {
+            FillToast(prev, ToastPrevStrip, ToastPrevIcon, ToastPrevText, ToastPrevActionBtn, ToastPrevCount, ToastPrevClose);
+            PlaceToastPrev(false);
+            if (prev != _toastPrevShown)
+            {
+                ToastPrev.Visibility = Visibility.Visible;
+                // the one that was at the bottom moves up from there; one that comes back above fades in
+                if (prev == _toastShown) { ToastPrev.BeginAnimation(OpacityProperty, null); ToastPrev.Opacity = 1; Motion.Slide(ToastPrev, _prevLift); }
+                else Motion.FadeIn(ToastPrev, Motion.Enter);
+            }
+        }
+        _toastShown = newest;
+        _toastPrevShown = prev;
+        ArmToastTimer();
+    }
+
+    void FillToast(ToastItem t, Border strip, TextBlock icon, TextBlock text, Button action, TextBlock count, Button close)
+    {
+        text.Text = t.Text;
+        icon.Text = t.Tone switch { "Ok" => "", "Error" => "", "Info" => "", _ => "" };
+        icon.Foreground = t.Tone switch { "Ok" => Ui.Good, "Error" => Ui.Bad, "Info" => Ui.Muted, _ => Ui.Warn };
+        // The strip on top: the brand line, red for an error.
+        strip.Background = t.Tone == "Error" ? Ui.Bad : (Brush)FindResource("TopLine");
+        action.Content = t.ActionText;
+        action.Visibility = t.Action != null ? Visibility.Visible : Visibility.Collapsed;
+        count.Text = "×" + t.Count;
+        count.Visibility = t.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        close.Visibility = t.Sticky ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>ToastPrev 8 px above the newest; when the newest grows or shrinks it slides along (120 ms).</summary>
+    void PlaceToastPrev(bool slide)
+    {
+        ToastBox.UpdateLayout();
+        var lift = ToastBox.ActualHeight + 8;
+        if (slide && ToastPrev.Visibility == Visibility.Visible && Math.Abs(lift - _prevLift) > 0.5) Motion.Slide(ToastPrev, lift - _prevLift);
+        _prevLift = lift;
+        ToastPrev.Margin = new Thickness(0, 0, 28, 28 + lift);
+    }
+
+    void ToastBox_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (_toasts.Previous != null && e.HeightChanged) PlaceToastPrev(true);
+    }
+
+    void ArmToastTimer()
+    {
         _toastTimer.Stop();
-        _toastTimer.Interval = TimeSpan.FromSeconds(12);
+        if (_toasts.NextEnd is not DateTime end) return;
+        _toastTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(50, (end - DateTime.Now).TotalMilliseconds));
         _toastTimer.Start();
     }
 
-    async void ToastAction_Click(object sender, RoutedEventArgs e)
+    void ToastTick()
     {
-        var run = _toastAction;
-        _toastAction = null;
-        HideToast();
+        if (_toasts.Expire(DateTime.Now)) ShowToasts();
+        else ArmToastTimer();
+    }
+
+    /// <summary>The words of a toast still on screen change (the drop counter's count); false when it isn't there any more.</summary>
+    bool RetextToast(string old, string text)
+    {
+        if (old == null || _toasts.Shown.FirstOrDefault(t => t.Text == old) is not { } item) return false;
+        item.Text = text;
+        ShowToasts();
+        return true;
+    }
+
+    /// <summary>What a toast was about is solved (protection is back): its warnings and errors go.</summary>
+    void ResolveToasts(string kind)
+    {
+        if (_toasts.Resolve(kind)) ShowToasts();
+    }
+
+    async void ToastAction_Click(object sender, RoutedEventArgs e) => await RunToast(_toasts.Newest);
+
+    async void ToastPrevAction_Click(object sender, RoutedEventArgs e) => await RunToast(_toasts.Previous);
+
+    async Task RunToast(ToastItem t)
+    {
+        var run = t?.Action;
+        if (t != null) { t.Action = null; _toasts.Close(t); ShowToasts(); }
         if (run != null) await run();
     }
 
+    void ToastClose_Click(object sender, RoutedEventArgs e) { _toasts.Close(_toasts.Newest); ShowToasts(); }
+
+    void ToastPrevClose_Click(object sender, RoutedEventArgs e) { _toasts.Close(_toasts.Previous); ShowToasts(); }
+
+    /// <summary>The newest toast goes (a dialog says it already); the one above, if any, comes down to its place.</summary>
     void HideToast()
     {
-        _toastTimer.Stop();
-        _toastLeaving = true;
-        // A toast that came in while this one faded keeps its place
-        Motion.FadeOut(ToastBox, () => { if (_toastLeaving) { _toastLeaving = false; ToastBox.Visibility = Visibility.Collapsed; } });
+        _toasts.Close(_toasts.Newest);
+        ShowToasts();
     }
 
     /// <summary>The toast is fading out: a new one stops the fade and comes in from where it is.</summary>
@@ -88,16 +192,38 @@ public partial class MainWindow
 
     static readonly Regex AttemptLine = new(@"^Attempt (\d+)/(\d+): (.+)$");
 
+    /// <summary>The part of an IP change a step is in: the phone's data going off and on, the phone reconnecting, the new IP checked.</summary>
+    public enum IpPhase { Changing, Reconnecting, Checking }
+
+    /// <summary>The phase of a step, from its English words (IpChangeRun's and MeasureNewLink's progress lines).</summary>
+    public static IpPhase PhaseOf(string stepEn) =>
+        stepEn == null ? IpPhase.Changing
+        : stepEn.Contains("checking the connection", StringComparison.OrdinalIgnoreCase) ? IpPhase.Checking
+        : stepEn.Contains("waiting for the mobile network", StringComparison.OrdinalIgnoreCase) || stepEn.Contains("USB tethering", StringComparison.OrdinalIgnoreCase) ? IpPhase.Reconnecting
+        : IpPhase.Changing;
+
+    /// <summary>The Status title while an IP change runs: what is happening now, and which attempt.</summary>
+    public static string PhaseTitle(IpPhase p, string attempt, string of) => p switch
+    {
+        IpPhase.Reconnecting => Loc.F("Reconnecting phone… attempt {0}/{1}", attempt, of),
+        IpPhase.Checking => Loc.F("Checking new IP… attempt {0}/{1}", attempt, of),
+        _ => Loc.F("Changing IP… attempt {0}/{1}", attempt, of),
+    };
+
     // The progress line takes the place of the hero's buttons, so nothing below moves.
-    // An IP change ("Attempt 1/3: …") also turns the Status title into "Changing IP… attempt 1/3", so the line under it stays short.
+    // An IP change ("Attempt 1/3: …") also turns the Status title into what happens now ("Changing IP…", "Reconnecting phone…",
+    // "Checking new IP…" with the attempt), so the line under it stays short. The step is read in English (the line comes
+    // translated), so the title follows in every language.
     void ShowProgress(string text)
     {
-        var m = AttemptLine.Match(text ?? "");
+        var m = AttemptLine.Match(Loc.En(text ?? ""));
         if (m.Success)
         {
-            var title = Loc.F("Changing IP… attempt {0}/{1}", m.Groups[1].Value, m.Groups[2].Value);
+            var title = PhaseTitle(PhaseOf(m.Groups[3].Value), m.Groups[1].Value, m.Groups[2].Value);
             var rest = m.Groups[3].Value;
-            ProgressText.Text = Loc.T(char.ToUpperInvariant(rest[0]) + rest[1..]);
+            // the step in the app's language: what comes after the "Attempt 1/3: " of the line as it came
+            var shown = text.IndexOf(": ", StringComparison.Ordinal) is var at and > 0 && at + 2 < text.Length ? text[(at + 2)..] : rest;
+            ProgressText.Text = char.ToUpperInvariant(shown[0]) + shown[1..];
             // The Mobile data check follows the change: off for N s, then coming back.
             _changingData = rest.Contains(" off ", StringComparison.OrdinalIgnoreCase) ? Loc.F("Off for {0} s", _s.OffSeconds) : Loc.T("Coming back on…");
             if (title != _changingTitle)
@@ -112,6 +238,15 @@ public partial class MainWindow
         ProgressPanel.Visibility = Visibility.Visible;
         ActionRow.Visibility = Visibility.Hidden;
         Step(text);
+    }
+
+    /// <summary>After the change, before the new IP turns green: it is checked through the phone first.</summary>
+    void ShowIpCheck()
+    {
+        _changingTitle = Loc.T("Checking new IP…");
+        SetHero(_heroWanted.Kind, _heroWanted.Title, _heroWanted.Sub);
+        ShowProgress(Loc.T("Checking the new IP through the phone…"));
+        ShowIps();
     }
 
     void HideProgress()
@@ -151,7 +286,8 @@ public partial class MainWindow
         _dialogTcs = new TaskCompletionSource<bool>();
         _dialogCancelClicked = false;
         if (ToastBox.Visibility == Visibility.Visible) HideToast();   // the dialog says it already
-        if (_command != null) { Sound(Tones.Kind.Ask); Step(Loc.T("waiting for your answer in the app")); }   // in game only the sound gets through
+        // in game only the sound gets through; short, so the pill reads whole at the default 1240 px ("Join · asking you")
+        if (_command != null) { Sound(Tones.Kind.Ask); Step(Loc.T("asking you")); }
         DialogTitle.Text = Loc.T(title);
         DialogText.Text = Screen(Loc.T(text));   // with Hide usernames on, no IP in it (a banned phone IP, a server)
         DialogOk.Content = Loc.T(ok);
@@ -167,6 +303,7 @@ public partial class MainWindow
         // The shade fades in and the box rises 6 px as it does (Motion); a question that replaces another one is just there
         if (Dialog.Visibility != Visibility.Visible) { Motion.FadeIn(Dialog, Motion.Shade); Motion.FadeIn(DialogBox, Motion.Dialog, 0, Motion.DialogRise); }
         Dialog.Visibility = Visibility.Visible;
+        ShowCancel();   // the pill's Cancel steps aside while the question is open (its X and Cancel stop the command)
         if (_command != null)
         {
             var wait = CommandWait();

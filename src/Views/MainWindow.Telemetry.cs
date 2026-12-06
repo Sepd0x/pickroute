@@ -173,7 +173,7 @@ public partial class MainWindow
             if (Telemetry.IdUnsaved)
             {
                 Log.Warn("Usage stats deleted on the server, but the new stats ID couldn't be saved in telemetry.json. Nothing is sent until it is.");
-                Toast(Loc.T("Your stats were deleted on the server, but the new stats ID couldn't be saved on this PC. Nothing is sent until it is; check that SRT_Dados can be written."), Tone.Warn);
+                Toast(Loc.T("Your stats were deleted on the server, but the new stats ID couldn't be saved on this PC. Nothing is sent until it is; check that the settings folder can be written."), Tone.Warn);
             }
             else { Log.Ok("Usage stats deleted on the server. New stats ID made."); Toast(Loc.T("Your stats were deleted. The app has a new stats ID."), true); }
         }

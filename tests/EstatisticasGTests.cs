@@ -330,7 +330,7 @@ static class EstatisticasGTests
                 && !t.ContainsKey("Turn off sends nothing, and the app works the same.") && !t.ContainsKey("Accept"), lang);
             check($"Aviso das estatísticas: {lang} cita o Don't send nas frases do aviso",
                 t.TryGetValue(Telemetry.NoticeDontSend, out var m) && m.Contains(t["Don't send"].Trim('"'))
-                && t.TryGetValue("Changed since you last accepted: the stats are no longer required. Turn them off here (Don't send) or any time in Settings > Send usage stats.", out var c)
+                && t.TryGetValue("Changed since you last accepted: the stats are no longer required. Turn them off here (Don't send) or any time in Settings > Privacy > Send usage stats.", out var c)
                 && c.Contains(t["Don't send"]), lang);
         }
 

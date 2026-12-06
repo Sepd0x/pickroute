@@ -65,7 +65,7 @@ static class QuebraEProtecaoTests
         check("Volta: o toast e o sino usam a regra com o bloqueio do CS2",
             p.Contains("var cs2WaitsNow = _s.LockCs2 && rep.Cs2LockOk == false;")
             && p.Contains("else if (ResolvesProtection(_wasProtected, protectedNow, quiet, home, cs2WaitsNow, _backWaitsCs2) && _lastEgressKey != null")
-            && p.Contains("if (ResolvesProtection(_wasProtected, protectedNow, quiet, home, cs2WaitsNow, _backWaitsCs2))\n            try { Notices.Resolve(NoticeKind.Protection); }")
+            && p.Contains("if (ResolvesProtection(_wasProtected, protectedNow, quiet, home, cs2WaitsNow, _backWaitsCs2))\n            try { ResolveToasts(NoticeKind.Protection); Notices.Resolve(NoticeKind.Protection); }")
             && p.IndexOf("_backWaitsCs2 = BackWaitsCs2(", StringComparison.Ordinal) < p.IndexOf("if (!quiet) _wasProtected = protectedNow;", StringComparison.Ordinal), "");
     }
 }

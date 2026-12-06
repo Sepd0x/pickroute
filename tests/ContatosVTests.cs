@@ -65,7 +65,7 @@ static class ContatosVTests
         var txt = MainWindow.RegionsDiagnostics(d, new[] { "nightfall_main" }, DateTime.Now);
         check("Copy diagnostics: diz versão, jogo, Firewall, regra, regiões, idade da lista, medição e erro", txt.Contains("Pickroute 1.1.0") && txt.Contains("Game: Counter-Strike 2 (730)")
             && txt.Contains("Windows Firewall: on") && txt.Contains("Region rule: in place, checks out") && txt.Contains("Allowed: 3 of 30 (fra, ams, vie)")
-            && txt.Contains("Valve's list: revision 1234567, read 6 min ago") && txt.Contains("Last measurement: Test the connection (ICMP), 1 min ago, through the phone, old: the connection changed since")
+            && txt.Contains("Valve's list: revision 1234567, read 6 min ago") && txt.Contains("Last measurement: Test each region (ICMP), 1 min ago, through the phone, old: the connection changed since")
             && txt.Contains("Last error on the page: Couldn't change the Firewall"), txt);
         check("Copy diagnostics: sem IP, sem a conta, sem a pasta do utilizador", !txt.Contains("203.0.113.5") && !txt.Contains("nightfall_main") && !txt.Contains(profile, StringComparison.OrdinalIgnoreCase)
             && !txt.Contains("someone") && !txt.Contains(Environment.UserName, StringComparison.OrdinalIgnoreCase) && txt.Contains("%USERPROFILE%"), txt);

@@ -50,7 +50,7 @@ public sealed partial class Settings
     /// The settings of a new install (no settings file yet): the defaults, plus what only a new install starts with. Only local
     /// things here: the weekly backup stays in SRT_Dados and nothing leaves the PC.
     /// </summary>
-    public static Settings NewInstall() => new() { AutoBackup = true };
+    public static Settings NewInstall() => new() { AutoBackup = true, PinnedPages = SRT.Core.PageRegistry.NewInstallPinned.ToList() };
 
     /// <summary>When the last automatic backup was made (never in a backup).</summary>
     public DateTime? LastAutoBackupAt { get; set; }

@@ -193,7 +193,7 @@ public static class SteamStatus
         SteamVerdict.YourInternet => Loc.T("Check the phone's mobile data, the cable or the router."),
         SteamVerdict.SteamDown or SteamVerdict.Cs2Down => Loc.T("Nothing to fix on your side, and a new IP won't help. Try again in a few minutes."),
         SteamVerdict.Cs2Slow => Loc.T("Searches may take longer. A new IP won't help."),
-        SteamVerdict.DropsHere => Loc.T("Run the diagnosis on the Connection page to see what drops."),
+        SteamVerdict.DropsHere => Loc.T("The phone and route lines of this test show what drops."),
         SteamVerdict.Unknown => Loc.T("Try again in a minute."),
         _ => "",
     };

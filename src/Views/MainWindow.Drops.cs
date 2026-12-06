@@ -23,6 +23,7 @@ public partial class MainWindow
             a.DropHours = WeeklyDrops.HoursText(d.HoursSince(a.SteamId, a.Meta.Profile?.Cs2Hours, utc));
         }
         AccDrops.Visibility = shown && _accounts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ShowAccHead();   // the table's Drop goes with the gifts
         AccDrops.Text = WeeklyDrops.SummaryText(_accounts.Count(a => d.Claimed(a.SteamId, utc)), _accounts.Count, utc);
         AccDropsLinkText.Text = DropFilterText(_dropFilter);
     }

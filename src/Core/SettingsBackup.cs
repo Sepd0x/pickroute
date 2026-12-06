@@ -49,7 +49,7 @@ public sealed class RestoreNotUndoneException : IOException
 {
     public string Aside { get; }
     public RestoreNotUndoneException(string aside, Exception inner)
-        : base(Loc.F("The restore stopped and some of what you had before couldn't be put back: it is in SRT_Dados\\{0}.", Path.GetFileName(aside)), inner) => Aside = aside;
+        : base(Loc.F("The restore stopped and some of what you had before couldn't be put back: it is in {0}, in the settings folder.", Path.GetFileName(aside)), inner) => Aside = aside;
 }
 
 /// <summary>

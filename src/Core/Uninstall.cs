@@ -217,7 +217,7 @@ public static class Uninstall
 
     /// <summary>What goes either way, above the two choices.</summary>
     public static string Text() =>
-        Loc.F("Removes the Firewall rules and routes the app made (Regions too), the Start with Windows task, the app's files in {0} and the app itself, and stops the phone tool. Steam and CS2 keep their own files.", Root);
+        Loc.F("Removes the Firewall rules and routes the app made (region blocks too), the Start with Windows task, the app's files in {0} and the app itself, and stops the phone tool. Steam and CS2 keep their own files.", Root);
 
     /// <summary>The two choices: Keep (first, picked at the start) and Everything.</summary>
     public static string[] Choices(string dataDir, bool installed) =>
@@ -225,7 +225,7 @@ public static class Uninstall
         Loc.T("Keep my settings and accounts") + "\n" + (installed
             ? Loc.F("{0} stays, so installing the app again brings everything back.", dataDir)
             : Loc.F("{0} stays, next to where the app was.", dataDir)),
-        Loc.T("Delete everything") + "\n" + Loc.T("SRT_Dados goes too: settings, servers, accounts list, saved Steam sign-ins, config backups and logs."),
+        Loc.T("Delete everything") + "\n" + Loc.T("Your settings folder goes too: settings, servers, accounts list, saved Steam sign-ins, config backups and logs."),
     ];
 
     /// <summary>The window after Remove. Problem = something was left that needs you.</summary>

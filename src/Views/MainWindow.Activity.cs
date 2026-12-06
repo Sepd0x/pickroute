@@ -74,10 +74,16 @@ public partial class MainWindow
     /// <summary>Cancel was pressed during a step of a switch: it ends after that step (see <see cref="StopAfterStep"/>).</summary>
     bool _stopAfterStep;
 
+    /// <summary>
+    /// The pill's Cancel steps aside while a question is open: the question's own X and Cancel stop the command, and at the
+    /// default 1240 px the pill then has room to say what it waits for ("Join · asking you" was "Join · w…").
+    /// </summary>
+    public static bool PillCancelShown(CancelKind kind, bool dialogOpen) => kind != CancelKind.None && !dialogOpen;
+
     void ShowCancel()
     {
         var kind = CancelNow;
-        ActivityCancel.Visibility = kind == CancelKind.None ? Visibility.Collapsed : Visibility.Visible;
+        ActivityCancel.Visibility = PillCancelShown(kind, Dialog.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
         ActivityCancel.ToolTip = kind == CancelKind.AfterStep ? Loc.T("Stops after the step that is running: the IP change or the login finishes first, then nothing else starts.")
             : _changingIp ? Loc.T("Stops the IP change now: the phone's data is turned back on, and protection stays as it was.")
             : Loc.T("Stops what the app is waiting for. Nothing that already happened is undone.");

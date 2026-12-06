@@ -141,7 +141,8 @@ static class Beta11QualidadeTests
         check("Servers vazio: quem está banido não é mandado entrar para escrever status", xamlSrv.Contains("Banned there? Ask on its Discord or website for the IP")
             && !xamlSrv.Contains("join it in CS2 and type"), "");
         check("Toast com ação: o XAML tem o botão", Src("MainWindow.xaml").Contains("x:Name=\"ToastActionBtn\""), "");
-        check("Toast normal: esconde o botão", Src("Views", "MainWindow.Feedback.cs").Contains("_toastAction = null;\n        ToastActionBtn.Visibility = Visibility.Collapsed;"), "");
+        check("Toast normal: esconde o botão (cada toast traz o seu; sem ação, sem botão)",
+            Src("Views", "MainWindow.Feedback.cs").Contains("action.Visibility = t.Action != null ? Visibility.Visible : Visibility.Collapsed;"), "");
 
         // ---------------- 8. What the app changed
         check("Mudanças: IPs do kill switch", AppChanges.Blocks("203.0.113.10/255.255.255.255,198.51.100.40") == "203.0.113.10, 198.51.100.40", AppChanges.Blocks("203.0.113.10/255.255.255.255,198.51.100.40"));

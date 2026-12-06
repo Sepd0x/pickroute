@@ -1034,6 +1034,8 @@ CliquesRodaTests.Run(Check);
 MovimentoSonsTests.Run(Check);
 // Cada clique responde: o botão a trabalhar diz o que faz, "✓ Saved" e "✓ Copied" no sítio, recusas em jogo ouvem-se (RespostaCliquesTests.cs)
 RespostaCliquesTests.Run(Check);
+// Usabilidade, 2.ª passagem: a pasta de definições pelo nome, um nome para o teste e para a proteção, caminhos de Settings (Usabilidade2Tests.cs)
+Usabilidade2Tests.Run(Check);
 // A instalação em passos (língua, o que entra, opções, onde), as portas sem repetir a escolha e o What's new (InstaladorTests.cs)
 InstaladorTests.Run(Check);
 // Depois de atualizar, o ecrã do que é novo com um interruptor por página; Crosshairs e Discord com interruptor; o Pinned editável (EntradaPinnedTests.cs)

@@ -182,7 +182,7 @@ public static class NetworkTest
         : r.NoInternet ? Loc.T("Broken: nothing on the internet answers")
         : r.Steam == SteamVerdict.SteamDown ? Loc.T("Broken: Steam is down at Valve")
         : r.Steam == SteamVerdict.Cs2Down ? Loc.T("Broken: CS2 matchmaking is down at Valve")
-        : r.Lines.Any(l => l.Key == "dns" && l.Level == DiagLevel.Bad) ? Loc.T("Broken: Steam's names don't resolve")
+        : r.Lines.Any(l => l.Key == "dns" && l.Level == DiagLevel.Bad) ? Loc.T("Broken: Steam's addresses don't load")
         : VerdictWord(r.Verdict);
 
     /// <summary>The connection tested, before the line under the answer: "Phone, USB cable".</summary>
@@ -356,7 +356,7 @@ public static class NetworkTest
     {
         "maxping" => Loc.T("CS2 max ping"),
         "phone" => Loc.T("Phone setup"),
-        "dns" => Loc.T("Names (DNS)"),
+        "dns" => Loc.T("Addresses (DNS)"),
         "relays" => Loc.T("Valve relays"),
         "steamstatus" => Loc.T("Steam status"),
         "vpn" => Loc.T("VPN app"),
@@ -386,7 +386,7 @@ public static class NetworkTest
         "data" => Loc.T("mobile data on"),
         "quality" => Loc.T("good signal"),
         "steam" => Loc.T("Steam through the phone"),
-        "dns" => Loc.T("names resolve"),
+        "dns" => Loc.T("Steam's addresses load"),
         "relays" => Loc.T("relays answer"),
         "steamstatus" => Loc.T("Steam answers"),
         "regions" => Loc.T("regions as you set them"),
