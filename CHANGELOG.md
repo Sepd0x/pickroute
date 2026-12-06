@@ -116,6 +116,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - With protection on, CS2 open and a phone the app can't watch over USB debugging (an iPhone, or an Android without it), the phone's IP is checked every 5 seconds instead of every 15, so a phone that joins your home Wi-Fi by itself is caught sooner.
 
 ### Fixed
+- Uninstall and Settings > Remove Pickroute now also delete the old `C:\Program Files\CS2 IP Changer` folder when the move to `C:\Program Files\Pickroute` hadn't finished (only the app's own files, and its settings folder with Delete everything). Before, the old copy stayed, and opening it installed the app again.
+- Delete everything no longer leaves `C:\Program Files\Pickroute` behind after an update that was cut short or failed: the update's leftover files (`.old`, `.new.exe`, `.part`, `.tmp`) go with the app.
+- Installing while Pickroute is still open, even only as an icon in the notification area (an older version that starts with Windows, say), now asks you to quit it first. Before, the new install only brought the old copy's window back.
 - Discord: after you leave a server you joined from the app and go back to the menu, Discord no longer stays on "Community server" with that server's name until CS2 closes (when Read live match data from CS2 is off, or CS2 hasn't read it yet). The app forgets its own join when CS2's console says the menu or another server.
 - Discord: the "Restart CS2" note no longer stays on the Discord page after you turn Read live match data from CS2 off.
 - Deleting, changing or putting back an automation while it waits (a Wait step) now stops it: the steps after the wait no longer run.

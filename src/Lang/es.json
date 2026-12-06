@@ -4433,5 +4433,7 @@
  "Apply {0} to accounts": "Aplicar {0} a cuentas",
  "Drop": "Drop",
  "Rotation": "Rotación",
- "The new IP is checked through the phone before your servers use it.": "La IP nueva se comprueba por el teléfono antes de que tus servidores la usen."
+ "The new IP is checked through the phone before your servers use it.": "La IP nueva se comprueba por el teléfono antes de que tus servidores la usen.",
+ "Close Pickroute first": "Cierra Pickroute primero",
+ "Pickroute is already open, maybe only as an icon in the notification area. Right-click that icon, pick Quit, then click Continue.": "Pickroute ya está abierta, quizá solo como un ícono en el área de notificaciones. Haz clic derecho en ese ícono, elige Salir y luego haz clic en Continuar."
 }

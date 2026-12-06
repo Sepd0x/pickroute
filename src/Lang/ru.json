@@ -4430,5 +4430,7 @@
  "Apply {0} to accounts": "Применить {0} к аккаунтам",
  "Drop": "Дроп",
  "Rotation": "Ротация",
- "The new IP is checked through the phone before your servers use it.": "Новый IP проверяется через телефон, прежде чем ваши серверы начнут его использовать."
+ "The new IP is checked through the phone before your servers use it.": "Новый IP проверяется через телефон, прежде чем ваши серверы начнут его использовать.",
+ "Close Pickroute first": "Сначала закройте Pickroute",
+ "Pickroute is already open, maybe only as an icon in the notification area. Right-click that icon, pick Quit, then click Continue.": "Pickroute уже открыт, возможно, только как значок в области уведомлений. Нажмите на этот значок правой кнопкой, выберите «Выйти», затем нажмите «Продолжить»."
 }
