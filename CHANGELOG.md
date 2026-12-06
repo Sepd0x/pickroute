@@ -128,6 +128,13 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - The limit of 3 IP changes in 10 minutes now counts each step that changes the IP, so one automation with several of them can't go over it, and a step that never started doesn't use one up.
 - Next account in an automation now counts as failed when the switch fails, so the automation stops after 3 failures in a row like the others.
 - Test on Automations no longer says "Would run now" for an automation that changes the IP without your yes; it says it needs your yes first, and still lists its steps.
+- An automation of yours that only warns you (or waits, or picks a region preset) after a kick or a ban no longer stops the app from asking whether to rejoin or switch to the next account. Only one that changes the IP or the account takes that question.
+- A region preset waiting for the end of a matchmaking match is no longer lost when the app is in the notification area: it waits until CS2 closes, instead of being dropped because the app couldn't ask you.
+- An automation with a Wait step (Idle when I close CS2) no longer holds back the others on the same event: they run right away, in the order of the list.
+- With Read live match data from CS2 off, an automation no longer changes your IP in the middle of a match on Valve's servers: CS2's console log is enough to tell you're in one.
+- When the clock goes back (the end of summer time, or a clock set by hand), automations no longer stay held for an hour (or more) saying they ran "ended ago", and the next run is no longer taken for one caused by the run before.
+- The high ping automation no longer fires right after the PC wakes up from sleep, or after a while with no phone: a minute of high ping has to be seen again.
+- An automation stopped after 3 failures in a row no longer runs a step that was waiting for the end of the match.
 - The bell no longer marks a protection drop as resolved while the CS2 lock isn't confirmed yet. "Protection is back" and Resolved now wait for it, as Connection does.
 - Network test > Test under load gave no grade at home on a fast line ("moved too little to measure") after using 16 MB: the line moved the data before the first ping went out. The pings under load now start 50 ms after the load and go every 100 ms, home gets up to 48 MB (the phone stays at 16 MB), and a line faster than even that says so, with its speed, instead of saying it moved too little.
 - Achievements: when a big Apply (more than 10 000 changes, sent in parts) stops halfway because the Steam helper closed or didn't answer, what the parts before already changed is now in History, so Undo can take it back. Before, those changes had no entry.

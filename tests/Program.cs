@@ -213,8 +213,10 @@ DiscordFicheiroTests.Run(Check);
 if (args is ["--limpeza"]) { LimpezaSteamTests.Run(Check); return fails == 0 ? 0 : 1; }
 LimpezaSteamTests.Run(Check);
 // "--automacoes": só os das automações (motor com um mundo falso, limites, proteção, Testar sem fazer, as da app) (AutomacoesTests.cs)
-if (args is ["--automacoes"]) { AutomacoesTests.Run(Check); QuebraEProtecaoTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--automacoes"]) { AutomacoesTests.Run(Check); AutomacoesCombinadasTests.Run(Check); QuebraEProtecaoTests.Run(Check); return fails == 0 ? 0 : 1; }
 AutomacoesTests.Run(Check);
+// Várias automações ao mesmo tempo, eventos repetidos e fora de ordem, meia-noite, hora mudada, suspensão, ciclos (AutomacoesCombinadasTests.cs)
+AutomacoesCombinadasTests.Run(Check);
 // A ligação fraca não tira o PC inteiro com o CS2 onde a app não vê; o sino espera pela regra do CS2 (QuebraEProtecaoTests.cs)
 QuebraEProtecaoTests.Run(Check);
 // "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)

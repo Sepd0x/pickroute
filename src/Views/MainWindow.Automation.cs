@@ -84,7 +84,7 @@ public partial class MainWindow
     /// <summary>The window behind the engine: reads the app's state, and runs a step with the method its button uses.</summary>
     sealed class AutoWorld(MainWindow w) : IAutoWorld
     {
-        public bool InMatch => w._match.InMatch || (Steam.Cs2Running && w._consoleServer != null);
+        public bool InMatch => InMatchNow(w._match.InMatch, Steam.Cs2Running, w._consoleServer != null, w._kicks.OnValve);
         public bool WindowShown => w.IsVisible && w.WindowState != WindowState.Minimized;
         public string Busy => w._command ?? (w._changingIp ? Loc.T("Change IP") : w._switching || w._rejoining ? Loc.T("the account switch") : null);
         public Task Pause(TimeSpan t) => Task.Delay(t);
@@ -219,6 +219,13 @@ public partial class MainWindow
         AutoTrigger.MatchStarted => cs2Running && consoleOnServer,
         _ => false,
     };
+
+    /// <summary>
+    /// In a match, for the automations: CS2's match info says so, or CS2 is open and its console is on a server, a community one or
+    /// one of Valve's (matchmaking). Valve's count too, so with the match info off a step that changes the IP still waits.
+    /// </summary>
+    public static bool InMatchNow(bool matchInfo, bool cs2Running, bool consoleOnServer, bool consoleOnValve) =>
+        matchInfo || cs2Running && (consoleOnServer || consoleOnValve);
 
     /// <summary>When CS2 last joined a server (its console) or started a match (its match info): a kick before it is over.</summary>
     DateTime _joinedAt;
