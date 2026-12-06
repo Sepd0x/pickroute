@@ -161,7 +161,10 @@ public sealed class AutoEngine
     public void AgreedHere(string template) { if (template != null) _agreedHere.Add(template); }
 
     /// <summary>The saved yes counts: given in this run, or saved where only admins can write.</summary>
-    bool YesCounts(AutoSetup s) => s.Agreed && (s.Template != null && _agreedHere.Contains(s.Template) || _fileTrusted());
+    bool YesCounts(AutoSetup s) => s.Agreed && (s.Key != null && _agreedHere.Contains(s.Key) || _fileTrusted());
+
+    /// <summary>A condition read now: the clock's ones here (time of day, days), the rest by the app.</summary>
+    (bool Ok, string Text) Cond(string c, AutoSetup s, AutoEvent e) => AutoCatalog.CheckClock(c, e.At) ?? _w.Check(c, s, e);
 
     /// <summary>Runs waiting for the match to end.</summary>
     public int Waiting => _afterMatch.Count;
@@ -206,15 +209,17 @@ public sealed class AutoEngine
     /// <summary>Test without doing: the same decisions with what is true now, every step planned, nothing done and nothing counted.</summary>
     public AutoRun Test(AutoSetup s, AutoEvent e)
     {
-        var t = AutoCatalog.Find(s.Template);
+        var t = AutoCatalog.Of(s);
         e = e with { Pretend = true };
+        if (t == null)
+            return new AutoRun { Id = s.Key, Name = s.Name ?? Loc.Key("My automation"), Test = true, At = _now(), When = "", End = RunEnd.NotRun, Result = Loc.T("It has no steps yet.") };
         var run = new AutoRun { Id = t.Id, Name = t.Name, Test = true, At = _now(), When = Loc.F("Simulated trigger: {0}", When(e, s)) };
         var held = Held(s, t, e, test: true);
         if (held != null) run.Lines.Add(new(false, Loc.F("Right now it would be held: {0}", held)));
         var ok = held == null;
         foreach (var c in t.Conditions)
         {
-            var (good, text) = _w.Check(c, s, e);
+            var (good, text) = Cond(c, s, e);
             run.Lines.Add(new(good, text));
             ok &= good;
         }
@@ -222,7 +227,7 @@ public sealed class AutoEngine
         {
             if (step.Recheck != null)
             {
-                var (good, text) = _w.Check(step.Recheck, s, e);
+                var (good, text) = Cond(step.Recheck, s, e);
                 run.Lines.Add(new(good, Loc.F("Read again before the next step: {0}", text)));
                 ok &= good;
             }
@@ -254,7 +259,7 @@ public sealed class AutoEngine
         var go = new List<(AutoSetup, AutoTemplate, AutoRun)>();
         foreach (var s in setups ?? [])
         {
-            if (s is not { On: true } || AutoCatalog.Find(s.Template) is not { } t || !AutoCatalog.Matches(t, e)) continue;
+            if (s is not { On: true } || AutoCatalog.Of(s) is not { } t || !AutoCatalog.Matches(t, e)) continue;
             // a sample under the limit, or not long enough yet, is not news: no record
             if (t.Trigger == AutoTrigger.LinkSample && commit)
             {
@@ -274,7 +279,7 @@ public sealed class AutoEngine
             var ok = true;
             foreach (var c in t.Conditions)
             {
-                var (good, text) = _w.Check(c, s, e);
+                var (good, text) = Cond(c, s, e);
                 run.Lines.Add(new(good, text));
                 if (!good) { ok = false; run.Result = Loc.F("Skipped: {0}", text); break; }
             }
@@ -353,7 +358,7 @@ public sealed class AutoEngine
                 }
                 if (step.Recheck != null)
                 {
-                    var (good, text) = _w.Check(step.Recheck, s, e);
+                    var (good, text) = Cond(step.Recheck, s, e);
                     run.Lines.Add(new(good, Loc.F("Read again before the next step: {0}", text)));
                     if (!good) { stopped = text; break; }
                 }

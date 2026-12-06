@@ -42,7 +42,7 @@ static class AutomacoesTests
         {
             Planos++;
             if (step.Action == NaoPode) return new(false, "no other account to rejoin with");
-            return step.Action == AutoCatalog.Preset ? new(s.Preset != null, "preset", NivelPreset) : new(true, step.Action);
+            return step.Action == AutoCatalog.Preset ? new((step.Preset ?? s.Preset) != null, "preset", NivelPreset) : new(true, step.Action);
         }
 
         public Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e)
@@ -71,6 +71,130 @@ static class AutomacoesTests
         Definicoes(check);
         Escondidas(check);
         Pagina(check);
+        Livres(check).GetAwaiter().GetResult();
+    }
+
+    // As tuas, livres: gatilho, condições (horas, dias, conta), passos e nome de cada uma; as de antes leem-se iguais
+    static async Task Livres(Action<string, bool, string> check)
+    {
+        foreach (var velha in new[] { Ban(), Laggy(), Idle() })
+        {
+            var t = AutoCatalog.Find(velha.Template); var o = AutoCatalog.Of(velha);
+            check($"Livres: a {velha.Template} sem mudanças corre como o modelo (gatilho, condições, passos, limites)", o.Id == t.Id && o.Name == t.Name && o.Trigger == t.Trigger
+                && o.Conditions.SequenceEqual(t.Conditions) && o.Steps.SequenceEqual(t.Steps) && o.MinGap == t.MinGap && o.MaxPerHour == t.MaxPerHour && o.Closes == t.Closes && o.Level == t.Level, o.Id);
+        }
+
+        // Noites de fim de semana: quando o CS2 abre, só das 20:00 às 02:00 de sexta a domingo, avisa e aplica um preset
+        var preset = Guid.NewGuid();
+        AutoSetup Noite() => new()
+        {
+            Id = "a1", Name = "Evenings: regions near me", On = true, Trigger = AutoTrigger.Cs2Opened,
+            Conditions = [AutoCatalog.TimeCondition(20 * 60, 2 * 60), AutoCatalog.DaysCondition([DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday])],
+            Steps = [new() { Action = AutoCatalog.Notify }, new() { Action = AutoCatalog.Preset, Preset = preset }],
+        };
+        var w = new Mundo(); var r = new Relogio();   // sábado 20:00
+        var e = new AutoEngine(w, r.Now);
+        var runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, r.Agora), [Noite()]);
+        check("Livres: o teu gatilho (CS2 abre) com horas e dias certos corre os teus passos por ordem", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify, AutoCatalog.Preset })
+            && runs.Single().End == RunEnd.Done && runs[0].Id == "a1" && runs[0].Name == "Evenings: regions near me", runs.FirstOrDefault()?.Plain);
+        check("Livres: o passo leva o seu próprio preset", AutoCatalog.Of(Noite()).Steps[1].Preset == preset, "");
+        w = new Mundo(); e = new AutoEngine(w, r.Now);
+        runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, new DateTime(2026, 12, 5, 15, 0, 0)), [Noite()]);
+        check("Livres: fora das horas não corre, e o registo diz a hora", w.Feitos.Count == 0 && runs.Single().End == RunEnd.NotRun && runs[0].Result.Contains("not between 20:00"), runs.Single().Result);
+        runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, new DateTime(2026, 12, 6, 1, 30, 0)), [Noite()]);
+        check("Livres: das 20:00 às 02:00 passa a meia-noite (01:30 de domingo conta)", w.Feitos.Count == 2 && runs.Single().End == RunEnd.Done, runs.Single().Result);
+        w = new Mundo(); e = new AutoEngine(w, r.Now);
+        runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, new DateTime(2026, 12, 8, 21, 0, 0)), [Noite()]);
+        check("Livres: numa terça não corre (dias)", w.Feitos.Count == 0 && runs.Single().Result.Contains("not one of its days"), runs.Single().Result);
+        check("Livres: das 10:00 às 10:00 é o dia todo", AutoCatalog.CheckClock("time:1000-1000", new DateTime(2026, 12, 5, 3, 0, 0))?.Ok == true
+            && AutoCatalog.CheckClock("time:0900-1700", new DateTime(2026, 12, 5, 17, 0, 0))?.Ok == false && AutoCatalog.CheckClock(AutoCatalog.Cs2Open, DateTime.Now) == null, "");
+        check("Livres: outro gatilho não a corre", (await new AutoEngine(new Mundo(), r.Now).Raise(new AutoEvent(AutoTrigger.Cs2Closed, r.Agora) { Exit = Cs2Exit.Normal }, [Noite()])).Count == 0, "");
+
+        // Gatilhos com opções: o ban também com kick normal; o CS2 fecha com erro; a troca de conta da app nunca conta
+        var kick = new AutoSetup { Id = "a2", On = true, Trigger = AutoTrigger.Kicked, AnyKick = true, Steps = [new() { Action = AutoCatalog.Notify }] };
+        var semKick = new AutoSetup { Id = "a3", On = true, Trigger = AutoTrigger.Kicked, Steps = [new() { Action = AutoCatalog.Notify }] };
+        check("Livres: \"também um kick\" apanha o kick; sem ele só ban e VPN; servidor cheio nunca",
+            AutoCatalog.Matches(AutoCatalog.Of(kick), Banido(r.Agora) with { Kick = KickKind.Kick }) && !AutoCatalog.Matches(AutoCatalog.Of(semKick), Banido(r.Agora) with { Kick = KickKind.Kick })
+            && AutoCatalog.Matches(AutoCatalog.Of(semKick), Banido(r.Agora)) && !AutoCatalog.Matches(AutoCatalog.Of(kick), Banido(r.Agora) with { Kick = KickKind.Full }), "");
+        var crash = new AutoSetup { Id = "a4", On = true, Trigger = AutoTrigger.Cs2Closed, Closes = CloseKind.Crash, Steps = [new() { Action = AutoCatalog.Notify }] };
+        var qualquer = new AutoSetup { Id = "a5", On = true, Trigger = AutoTrigger.Cs2Closed, Steps = [new() { Action = AutoCatalog.Notify }] };
+        AutoEvent Fecha(Cs2Exit x) => new(AutoTrigger.Cs2Closed, r.Agora) { Exit = x };
+        check("Livres: CS2 fecha com erro só apanha o crash; qualquer fecho apanha os dois; a troca de conta da app nunca",
+            AutoCatalog.Matches(AutoCatalog.Of(crash), Fecha(Cs2Exit.Crash)) && !AutoCatalog.Matches(AutoCatalog.Of(crash), Fecha(Cs2Exit.Normal))
+            && AutoCatalog.Matches(AutoCatalog.Of(qualquer), Fecha(Cs2Exit.Normal)) && AutoCatalog.Matches(AutoCatalog.Of(qualquer), Fecha(Cs2Exit.Crash))
+            && !AutoCatalog.Matches(AutoCatalog.Of(qualquer), Fecha(Cs2Exit.ByApp)) && !AutoCatalog.Matches(AutoCatalog.Of(crash), Fecha(Cs2Exit.ByApp)), "");
+        var idleMudada = Idle(); idleMudada.Closes = CloseKind.Any;
+        check("Livres: o Idle pode passar a contar também o crash", AutoCatalog.Matches(AutoCatalog.Of(idleMudada), Fecha(Cs2Exit.Crash)) && !AutoCatalog.Matches(AutoCatalog.Of(Idle()), Fecha(Cs2Exit.Crash)), "");
+
+        // Depois de um "Wait", o gatilho lê-se outra vez (como o Idle de sempre)
+        var espera = new AutoSetup { Id = "a6", On = true, Trigger = AutoTrigger.Cs2Closed, Steps = [new() { Action = AutoCatalog.Wait, Minutes = 5 }, new() { Action = AutoCatalog.IdleStop }] };
+        var oe = AutoCatalog.Of(espera);
+        check("Livres: depois de esperar, lê outra vez se o CS2 continua fechado; o primeiro passo não", oe.Steps[0].Recheck == null && oe.Steps[1].Recheck == AutoCatalog.Cs2Closed && oe.Steps[0].Minutes == 5, "");
+
+        // Os passos que cortam a ligação: o mesmo sim e os mesmos limites que o ban de sempre
+        var ip = new AutoSetup { Id = "a7", On = true, Trigger = AutoTrigger.Cs2Opened, Steps = [new() { Action = AutoCatalog.ChangeIp }] };
+        w = new Mundo(); e = new AutoEngine(w, r.Now);
+        runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, r.Agora), [ip]);
+        check("Livres: uma tua que muda o IP sem o teu sim não corre", w.Feitos.Count == 0 && runs.Single().Result.Contains("yes on screen") && AutoCatalog.Of(ip).Level == AutoLevel.CutsConnection && AutoCatalog.Of(ip).ChangesIp, runs.Single().Result);
+        check("Livres: Change IP, Change IP and rejoin e Next account contam como trocas de IP e mexem na rede; Stop Idle não",
+            new[] { AutoCatalog.ChangeIp, AutoCatalog.ChangeIpRejoin, AutoCatalog.NextAccount }.All(a => AutoCatalog.ChangesIp(a) && AutoCatalog.TouchesNetwork(a) && AutoCatalog.Actions[a] == AutoLevel.CutsConnection)
+            && !AutoCatalog.ChangesIp(AutoCatalog.IdleStop) && AutoCatalog.Actions[AutoCatalog.IdleStop] == AutoLevel.Undoable, "");
+        ip.Agreed = true; w.Partida = true;
+        runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, r.Agora), [ip]);
+        check("Livres: com o sim, nunca a meio de uma partida", w.Feitos.Count == 0 && runs.Single().Result.Contains("match"), runs.Single().Result);
+
+        // Duas tuas com o mesmo gatilho: cada uma com os seus limites
+        w = new Mundo(); e = new AutoEngine(w, r.Now);
+        var a = new AutoSetup { Id = "b1", On = true, Trigger = AutoTrigger.Cs2Opened, Steps = [new() { Action = AutoCatalog.Notify }] };
+        var b = new AutoSetup { Id = "b2", On = true, Trigger = AutoTrigger.Cs2Opened, Steps = [new() { Action = AutoCatalog.Notify }] };
+        runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, r.Agora), [a, b]);
+        check("Livres: duas tuas com o mesmo gatilho correm as duas, cada uma no seu registo", runs.Count == 2 && runs.All(x => x.End == RunEnd.Done) && runs.Select(x => x.Id).SequenceEqual(new[] { "b1", "b2" }), "");
+        var c = new AutoSetup { Id = "b3", On = true, Trigger = AutoTrigger.Cs2Opened, PerHour = 1, Steps = [new() { Action = AutoCatalog.Notify }] };
+        await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, r.Agora), [c]);
+        r.Agora = r.Agora.AddMinutes(5);
+        runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, r.Agora), [c]);
+        check("Livres: \"no máximo 1 vez por hora\" é teu", runs.Single().End == RunEnd.NotRun && runs[0].Result.Contains("in the last hour"), runs.Single().Result);
+
+        // Um settings.json escrito à mão: o que esta versão não conhece fica de fora, nunca corre como outra coisa
+        var mao = new AutoSetup
+        {
+            Id = "../../x", Name = "  " + new string('n', 90) + "\u0007 ", Trigger = (AutoTrigger)99, Closes = (CloseKind)7, PerHour = 500,
+            Conditions = ["time:2500-0100", "days:9", "account:", "format-c", AutoCatalog.Cs2Open, AutoCatalog.Cs2Open, "time:0900-1700"],
+            Steps = [new() { Action = "format-c" }, null, new() { Action = AutoCatalog.Wait, Minutes = 900 }, new() { Action = AutoCatalog.Notify }, new() { Action = AutoCatalog.Notify },
+                new() { Action = AutoCatalog.Notify }, new() { Action = AutoCatalog.Notify }, new() { Action = AutoCatalog.Notify }, new() { Action = AutoCatalog.Idle, Games = [0, 10, 10] }],
+        }.Clamp();
+        check("Livres: à mão, só ficam ações e condições conhecidas, no máximo 5 passos e 6 condições, valores nos limites",
+            mao.Id == null && mao.Name.Length == AutoSetup.MaxName && !mao.Name.Any(char.IsControl) && mao.Trigger == null && mao.Closes == null && mao.PerHour == 20
+            && mao.Conditions.SequenceEqual(new[] { AutoCatalog.Cs2Open, "time:0900-1700" })
+            && mao.Steps.Count == 5 && mao.Steps[0].Action == AutoCatalog.Wait && mao.Steps[0].Minutes == 30 && mao.Steps.All(s => AutoCatalog.Actions.ContainsKey(s.Action)), string.Join(",", mao.Conditions ?? []));
+        check("Livres: sem passos ou sem gatilho nem modelo, não há nada para correr", AutoCatalog.Of(new AutoSetup { Id = "z", Trigger = AutoTrigger.Cs2Opened, Steps = [] }) == null
+            && AutoCatalog.Of(new AutoSetup { Id = "z", Steps = [new() { Action = AutoCatalog.Notify }] }) == null
+            && new AutoEngine(new Mundo(), r.Now).Test(new AutoSetup { Id = "z" }, new AutoEvent(AutoTrigger.Cs2Opened, r.Agora)).End == RunEnd.NotRun, "");
+
+        // settings.json: as tuas vão e voltam; o Key (só de leitura) não vai para o ficheiro; um ficheiro de antes lê-se igual
+        var json = JsonSerializer.Serialize(Noite());
+        var volta = JsonSerializer.Deserialize<AutoSetup>(json);
+        check("Livres: uma tua vai e volta do settings.json igual", volta.Key == "a1" && volta.Trigger == AutoTrigger.Cs2Opened && volta.Conditions.SequenceEqual(Noite().Conditions)
+            && volta.Steps.Count == 2 && volta.Steps[1].Preset == preset && !json.Contains("\"Key\""), json);
+        var antiga = JsonSerializer.Deserialize<AutoSetup>("{\"Template\":\"ban\",\"On\":true,\"Agreed\":true}");
+        check("Livres: uma do settings.json de antes é o modelo de sempre", antiga.Key == "ban" && antiga.Steps == null && AutoCatalog.Of(antiga).Steps.SequenceEqual(AutoCatalog.Find("ban").Steps), "");
+        var tame = System.Text.Json.Nodes.JsonNode.Parse("{\"Automations\":[{\"Id\":\"a1\",\"Trigger\":0,\"On\":true,\"Agreed\":true,\"Steps\":[{\"Action\":\"change-ip\"}]}]}").AsObject();
+        check("Livres: uma cópia de outro sítio traz as tuas desligadas e sem o sim", SettingsBackup.AutomationsOff(tame) == 1
+            && tame["Automations"][0]["On"].GetValue<bool>() == false && tame["Automations"][0]["Agreed"].GetValue<bool>() == false, "");
+
+        // A frase de cada linha, feita das peças, com as partes que se mudam em negrito
+        string Frase(AutoSetup s) => string.Concat(AutoCatalog.Describe(AutoCatalog.Of(s), s, _ => "Near me").Select(x => x.Text));
+        check("Livres: a frase de uma tua diz quando, só se e o que faz, por ordem", Frase(Noite()) == "When CS2 opens, only if from 20:00 to 02:00 and on Fri, Sat, Sun › warn me, then use the preset Near me.", Frase(Noite()));
+        check("Livres: a frase das de sempre sai das mesmas peças", Frase(Ban()) == "When a server bans or VPN-blocks you, only if the server is in your list › change IP and rejoin."
+            && Frase(Idle()) == "When CS2 closes with no error, only if games are picked for Idle › wait 2 min, then Idle 2 games."
+            && Frase(Laggy()) == "When the phone's ping stays over 80 ms for 1 min, only if CS2 is open › warn me, then after the match use the preset Near me.", Frase(Laggy()));
+        check("Livres: na frase, só o que se escolhe vai a negrito", AutoCatalog.Describe(AutoCatalog.Of(Noite()), Noite(), _ => "x").Where(x => x.Strong).Select(x => x.Text)
+            .SequenceEqual(new[] { "CS2 opens", "from 20:00 to 02:00", "on Fri, Sat, Sun", "warn me", "use the preset x" }), "");
+
+        // Conta: o SteamID, nunca o login; o texto diz qual
+        check("Livres: a condição da conta diz em que conta a Steam está", MainWindow.AccountCheckText(true, "atlas", "atlas") == (true, "Steam is on atlas")
+            && MainWindow.AccountCheckText(false, "nova", "atlas") == (false, "Steam is on nova, not atlas") && MainWindow.AccountCheckText(false, null, "atlas").Ok == false
+            && AutoCatalog.KnownCondition("account:76561197960287930") && !AutoCatalog.KnownCondition("account:"), "");
     }
 
     static void Catalogo(Action<string, bool, string> check)

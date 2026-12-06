@@ -100,6 +100,7 @@ public partial class MainWindow
             AutoCatalog.IdleReady => !w._s.PartSteamGames ? (false, Loc.T("Idle and Achievements are off in Settings > Modules"))
                 : s.Games.Count == 0 ? (false, Loc.T("No games picked: Choose games in Idle"))
                 : (true, AutoCatalog.GamesPicked(s.Games.Count)),
+            _ when condition?.StartsWith(AutoCatalog.AccountOf, StringComparison.Ordinal) == true => w.AutoAccountCheck(condition[AutoCatalog.AccountOf.Length..]),
             _ => (false, condition),
         };
 
@@ -110,50 +111,88 @@ public partial class MainWindow
             switch (step.Action)
             {
                 case AutoCatalog.Notify:
-                    return new(true, Loc.F("warn you: the phone's ping is {0} ms or more", s.PingMs));
+                    return new(true, e.Trigger == AutoTrigger.LinkSample ? Loc.F("warn you: the phone's ping is {0} ms or more", s.PingMs) : Loc.T("warn you"));
                 case AutoCatalog.Wait:
-                    return new(true, Loc.F("wait {0} min", s.WaitMinutes));
+                    return new(true, Loc.F("wait {0} min", step.Minutes ?? s.WaitMinutes));
                 case AutoCatalog.Preset:
                 {
-                    var p = RegionPresets.OnStart(w._cs2Regions?.Settings.RegionPresets ?? w._s.RegionPresets, s.Preset);
+                    var p = RegionPresets.OnStart(w._cs2Regions?.Settings.RegionPresets ?? w._s.RegionPresets, step.Preset ?? s.Preset);
                     if (p == null) return new(false, Loc.T("no preset picked"));
                     return new(true, Loc.F("apply the region preset {0}", p.Name), PresetLowers(p, w._cs2Regions?.Infos) ? AutoLevel.LowersProtection : null);
                 }
                 case AutoCatalog.Idle:
                     if (!w._s.PartSteamGames || w.Games == null) return new(false, Loc.T("Idle is off"));
                     if (!Steam.IsRunning) return new(false, Loc.T("Steam isn't running"));
-                    return new(true, AutoCatalog.IdleOn(s.Games.Count));
+                    if (StepGames(step, s).Count == 0) return new(false, Loc.T("No games picked: Choose games in Idle"));
+                    return new(true, AutoCatalog.IdleOn(StepGames(step, s).Count));
+                case AutoCatalog.IdleStop:
+                    if (!w._s.PartSteamGames || w.Games == null) return new(false, Loc.T("Idle is off"));
+                    return (w.Games.Sessions?.Count ?? 0) == 0 ? new(false, Loc.T("Idle isn't running a game")) : new(true, Loc.T("stop Idle"));
+                case AutoCatalog.ChangeIp:
+                {
+                    var line = ChangeLine(w._s.NoPhone, w.ChangeIpReady);
+                    if (line.Blocked) return new(false, line.Plain);
+                    if (w.IphoneByHand) return new(false, Loc.T("an iPhone changes its IP by hand in the app"));
+                    return new(true, Loc.T("new IP only"));
+                }
                 case AutoCatalog.ChangeIpRejoin:
                     return w.AutoRejoinPlan(e);
+                case AutoCatalog.NextAccount:
+                {
+                    if (w.IphoneByHand && w.QuickChoice.Ip) return new(false, Loc.T("an iPhone changes its IP by hand in the app"));
+                    var line = w._nextLine ?? NextLine(false, null, true, null, w._accounts.Count, false, false);
+                    return line.Blocked ? new(false, line.Plain) : new(true, line.Plain);
+                }
             }
             return new(false, step.Action);
         }
+
+        static List<uint> StepGames(AutoStep step, AutoSetup s) => step.Games?.ToList() ?? s.Games;
 
         public async Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e)
         {
             switch (step.Action)
             {
                 case AutoCatalog.Notify:
-                    var text = Loc.F("The phone's connection is laggy: {0} ms or more for {1}.", s.PingMs, Fmt.Left(TimeSpan.FromSeconds(s.ForSeconds)));
+                    var text = e.Trigger == AutoTrigger.LinkSample
+                        ? Loc.F("The phone's connection is laggy: {0} ms or more for {1}.", s.PingMs, Fmt.Left(TimeSpan.FromSeconds(s.ForSeconds)))
+                        : Loc.F("{0}: {1}.", Loc.T(AutoCatalog.Of(s)?.Name ?? s.Name ?? ""), AutoEngine.When(e, s));
                     w.Toast(text, Tone.Warn);
                     return new(true, Loc.T("Warned you"));
                 case AutoCatalog.Wait:
-                    await Task.Delay(TimeSpan.FromMinutes(s.WaitMinutes));
-                    return new(true, Loc.F("Waited {0} min", s.WaitMinutes));
+                {
+                    var min = step.Minutes ?? s.WaitMinutes;
+                    await Task.Delay(TimeSpan.FromMinutes(min));
+                    return new(true, Loc.F("Waited {0} min", min));
+                }
+                case AutoCatalog.IdleStop:
+                {
+                    if (w._games == null) return new(false, Loc.T("Idle is off"));
+                    try { await w._games.StopAll("Stopped by an automation."); }
+                    catch (Exception ex) { return new(false, Loc.T("Couldn't stop the game: ") + Loc.T(SteamGames.OneLine(ex.Message))); }
+                    finally { w.ShowIdle(); }
+                    return new(true, Loc.T("Stopped Idle"));
+                }
+                case AutoCatalog.ChangeIp:
+                    return await w.ChangeIp(confirm: false) ? new(true, Loc.T("Changed the IP")) : new(false, Loc.T("The IP didn't change (the Log says why)"));
+                case AutoCatalog.NextAccount:
+                    await w.QuickSwitch("Automation");
+                    return new(true, Loc.T("Ran Next account (the Log has each step)"));
                 case AutoCatalog.Preset:
                 {
                     var state = w._cs2Regions ?? w._regionGame;
-                    var p = RegionPresets.OnStart(state?.Settings.RegionPresets ?? w._s.RegionPresets, s.Preset);
+                    var p = RegionPresets.OnStart(state?.Settings.RegionPresets ?? w._s.RegionPresets, step.Preset ?? s.Preset);
                     if (state == null || p == null) return new(false, Loc.T("The preset isn't there any more"));
                     var ok = await w.ApplyRegionPresetNow(state, p);
                     return ok ? new(true, Loc.F("Applied the region preset {0}", p.Name)) : new(false, Loc.F("The region preset {0} wasn't applied (the Log says why)", p.Name));
                 }
                 case AutoCatalog.Idle:
                 {
+                    var games = StepGames(step, s);
                     var before = w.Games?.Sessions?.Count ?? 0;
-                    await w.IdleStart(s.Games.ToList(), refundOk: false);
+                    await w.IdleStart(games.ToList(), refundOk: false);
                     var now = w.Games?.Sessions?.Count ?? 0;
-                    return now > before || s.Games.All(g => w.Games?.Sessions?.Any(x => x.AppId == g) == true)
+                    return now > before || games.All(g => w.Games?.Sessions?.Any(x => x.AppId == g) == true)
                         ? new(true, AutoCatalog.IdleRunning(now)) : new(false, Loc.T("Idle didn't start a game (the Idle page says why)"));
                 }
                 case AutoCatalog.ChangeIpRejoin:
@@ -199,6 +238,18 @@ public partial class MainWindow
         var what = banned ? Loc.F("new IP, log in to {0}, rejoin {1}", next.Name, _s.LastServer) : Loc.F("new IP, rejoin {0}", _s.LastServer);
         return new(true, asks ? Loc.F("{0} (asks you to turn protection on first)", what) : what);
     }
+
+    /// <summary>"Logged in to an account": the account Steam is on now, by its SteamID (a login never goes in settings.json for this).</summary>
+    (bool Ok, string Text) AutoAccountCheck(string steamId)
+    {
+        var now = ActiveAccount();
+        var want = _accounts.FirstOrDefault(a => a.SteamId == steamId)?.Name ?? Loc.T("an account that isn't saved any more");
+        return AccountCheckText(now?.SteamId == steamId, now?.Name, want);
+    }
+
+    public static (bool Ok, string Text) AccountCheckText(bool same, string now, string want) =>
+        same ? (true, Loc.F("Steam is on {0}", want))
+        : now == null ? (false, Loc.F("Steam isn't on {0}", want)) : (false, Loc.F("Steam is on {0}, not {1}", now, want));
 
     // ------------------------------------------------------------ The app's own automations, as they were (only described here)
 
