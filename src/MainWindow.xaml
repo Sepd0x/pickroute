@@ -1335,7 +1335,10 @@
                                             <StackPanel ToolTip="Hidden so it does not show up in screenshots or streams.">
                                                 <TextBlock Text="This PC" Style="{StaticResource RouteHead}"/>
                                                 <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                                    <TextBlock x:Name="HomeIp" Text="—" FontFamily="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center"/>
+                                                    <!-- a click on the hidden IP shows or hides it, as the eye beside it (people clicked the dots);
+                                                         never with Hide usernames on: the hand is set in ShowHistory -->
+                                                    <TextBlock x:Name="HomeIp" Text="—" FontFamily="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center"
+                                                               MouseLeftButtonUp="HomeIp_Click"/>
                                                     <Button x:Name="RevealBtn" Style="{StaticResource IconBtn}" Content="&#xE7B3;" Click="Reveal_Click" Width="22" Height="18" FontSize="13" Margin="3,-2,0,-2"
                                                             ToolTip="Show or hide"/>
                                                 </StackPanel>
@@ -1343,8 +1346,10 @@
                                                 <!-- two lines at most (a long carrier name took four and pushed the buttons down) -->
                                                 <TextBlock x:Name="HomeLine" Text="—" Foreground="{StaticResource Faint}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="33.6" Margin="0,2,0,0"/>
                                             </StackPanel>
-                                            <!-- the phone: its name, carrier and battery, and its state (PhoneDot, PhoneState); the full line in the tooltip -->
-                                            <StackPanel Grid.Column="2" HorizontalAlignment="Center" ToolTip="{Binding Text, ElementName=PhoneDetail}">
+                                            <!-- the phone: its name, carrier and battery, and its state (PhoneDot, PhoneState); the full line in the tooltip.
+                                                 A click opens Phone setup, as the button on the right (people clicked the phone and its state) -->
+                                            <StackPanel x:Name="RoutePhoneNode" Grid.Column="2" HorizontalAlignment="Center" ToolTip="{Binding Text, ElementName=PhoneDetail}"
+                                                        Background="Transparent" Cursor="Hand" MouseLeftButtonUp="RoutePhone_Click">
                                                 <TextBlock x:Name="RoutePhoneName" Text="Phone" Style="{StaticResource RouteHead}" HorizontalAlignment="Center"/>
                                                 <TextBlock x:Name="PhoneDetail" Text="" Visibility="Collapsed"/>
                                                 <TextBlock x:Name="RoutePhoneDetail" Text="" TextWrapping="Wrap" TextAlignment="Center" Margin="0,2,0,0"/>
@@ -1585,10 +1590,12 @@
                                                 <Button x:Name="ClearHistoryBtn" Style="{StaticResource LinkBtn}" HorizontalAlignment="Right" Margin="0,-28,-8,0" Content="Clear history" Click="ClearHistory_Click"/>
                                                 <TextBlock x:Name="HistoryEmpty" Text="No IP changes yet." Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                                 <ScrollViewer MaxHeight="168" Margin="0,4,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                                <ItemsControl x:Name="History" TextElement.FontSize="12" TextBlock.LineHeight="16.8" TextBlock.LineStackingStrategy="BlockLineHeight">
+                                                <!-- a click on a line copies its IP, as the big IP (only while the IPs show: the hand is set in ShowHistory) -->
+                                                <ItemsControl x:Name="History" TextElement.FontSize="12" TextBlock.LineHeight="16.8" TextBlock.LineStackingStrategy="BlockLineHeight"
+                                                              MouseLeftButtonUp="HistoryRow_Click">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
-                                                            <Grid Margin="0,4">
+                                                            <Grid Margin="0,4" Background="Transparent">
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="44"/>
                                                                     <ColumnDefinition Width="8"/>
@@ -2128,8 +2135,8 @@
                                 </StackPanel>
                             </Expander>
                             <Border Width="1" Height="18" Background="{StaticResource LineStrong}" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                            <Button x:Name="RegionsClosestBtn" Style="{StaticResource Pill}" Margin="0,0,10,0" IsEnabled="False" Click="RegionsClosest_Click" Content="Closest 3" ToolTip="Keeps the 3 regions with the lowest ping and turns the rest off"/>
-                            <Button x:Name="RegionsContinentBtn" Style="{StaticResource Pill}" Margin="0,0,10,0" IsEnabled="False" Click="RegionsContinent_Click" Content="Europe only" Visibility="Collapsed" ToolTip="Keeps every region in your continent and turns the rest off"/>
+                            <Button x:Name="RegionsClosestBtn" Style="{StaticResource Pill}" Margin="0,0,10,0" IsEnabled="False" Click="RegionsClosest_Click" Content="Closest 3" ToolTipService.ShowOnDisabled="True" ToolTip="Keeps the 3 regions with the lowest ping and turns the rest off"/>
+                            <Button x:Name="RegionsContinentBtn" Style="{StaticResource Pill}" Margin="0,0,10,0" IsEnabled="False" Click="RegionsContinent_Click" Content="Europe only" Visibility="Collapsed" ToolTipService.ShowOnDisabled="True" ToolTip="Keeps every region in your continent and turns the rest off"/>
                             <Button x:Name="RegionsAllowAllBtn" Style="{StaticResource Pill}" Margin="0" IsEnabled="False" Click="RegionsAllowAll_Click" Content="Allow all" ToolTip="Turns every region back on and removes the Firewall rule. CS2 picks as usual."/>
                         </WrapPanel>
 
@@ -2147,7 +2154,7 @@
                                     <Slider x:Name="RegionsMaxPing" Grid.Column="1" Style="{StaticResource RegionSlider}" Minimum="20" Maximum="200" SmallChange="5" LargeChange="10"
                                             TickFrequency="5" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="RegionsMaxPing_Changed" MinWidth="60"/>
                                     <TextBlock x:Name="RegionsMaxPingText" Grid.Column="2" Text="60 ms" FontFamily="{StaticResource Mono}" FontWeight="SemiBold" Margin="10,0,10,0" VerticalAlignment="Center"/>
-                                    <Button x:Name="RegionsUnderBtn" Grid.Column="3" Style="{StaticResource PrimaryFill}" Margin="0" IsEnabled="False" Click="RegionsUnder_Click" Content="Block slower" ToolTip="Turns off every region above that ping (and the ones that didn't answer)"/>
+                                    <Button x:Name="RegionsUnderBtn" Grid.Column="3" Style="{StaticResource PrimaryFill}" Margin="0" IsEnabled="False" Click="RegionsUnder_Click" Content="Block slower" ToolTipService.ShowOnDisabled="True" ToolTip="Turns off every region above that ping (and the ones that didn't answer)"/>
                                 </Grid>
 
                                 <Grid x:Name="RegionHeader" Margin="0,14,0,0" Visibility="Hidden">

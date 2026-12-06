@@ -497,6 +497,9 @@ public partial class MainWindow
 
     async void PhoneHelp_Click(object sender, RoutedEventArgs e) => await RunPhoneSetup();
 
+    /// <summary>A click on the phone in Connection's route (its name and its state) opens Phone setup, as the button on the right.</summary>
+    async void RoutePhone_Click(object sender, MouseButtonEventArgs e) => await RunPhoneSetup();
+
     /// <summary>Demo only (development build): the panel with made-up steps.</summary>
     partial void DemoPhoneSetup();
 

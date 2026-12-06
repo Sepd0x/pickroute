@@ -97,7 +97,7 @@ static class PainelCliquesTests
             .Where(el => el.Attribute("MouseLeftButtonUp") != null || el.Attribute("MouseLeftButtonDown") != null)
             .Where(el => (string)el.Attribute("Cursor") != "Hand" && (string)el.Attribute("Style") != "{StaticResource XhRowBox}" && !HandInOwnStyle(el))
             .Select(el => (string)el.Attribute(xn + "Name") ?? el.Name.LocalName)
-            .Where(n => !shades.Contains(n + ",") && !shades.Contains(n + "]") && !overlays.Contains(n) && n != "EgressIp")
+            .Where(n => !shades.Contains(n + ",") && !shades.Contains(n + "]") && !overlays.Contains(n) && n != "EgressIp" && n != "History" && n != "HomeIp")
             .ToList();
         check("Mapa de calor: tudo o que tem um clique próprio na janela está marcado (mão, sombra ou painel por cima)", shades.Length > 0 && unmarked.Count == 0, string.Join(", ", unmarked));
 

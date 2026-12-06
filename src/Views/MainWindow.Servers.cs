@@ -220,7 +220,16 @@ public partial class MainWindow
         return Loc.F("{0} added. {1}", Fmt.Count(added, "server"), now) + (ignored > 0 ? Loc.F(" {0} ignored.", ignored) : "");
     }
 
-    async void AddServers_Click(object sender, RoutedEventArgs e) { var t = BulkInput.Text; BulkInput.Clear(); await AddFromText(t); }
+    async void AddServers_Click(object sender, RoutedEventArgs e)
+    {
+        // An empty box: say what goes in it and put the cursor there ("Nothing to add." left people clicking Add again)
+        if (AddEmptyText(BulkInput.Text) is string empty) { Toast(empty, Tone.Info); BulkInput.Focus(); return; }
+        var t = BulkInput.Text; BulkInput.Clear(); await AddFromText(t);
+    }
+
+    /// <summary>What Add says with nothing in the box (null when there is something to add).</summary>
+    public static string AddEmptyText(string box) => !string.IsNullOrWhiteSpace(box) ? null
+        : Loc.T("Type or paste a server's IP:port in the box first, like 1.2.3.4:27015. One or many at once, then Add.");
 
     async void PasteServers_Click(object sender, RoutedEventArgs e)
     {

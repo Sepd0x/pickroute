@@ -1474,6 +1474,28 @@ public partial class MainWindow
     {
         var hide = HideLogins && !_reveal;
         History.ItemsSource = hide ? _history.Select(h => h.Shown(true)).ToList() : _history;
+        History.Cursor = TextClickShowsIp(HideLogins) ? Cursors.Hand : null;
+        HomeIp.Cursor = TextClickShowsIp(HideLogins) ? Cursors.Hand : null;
+    }
+
+    /// <summary>
+    /// A click on the home IP's dots shows it (as the eye), and a click on a line of Previous IPs copies its IP (as a click on the big
+    /// IP): people clicked both and nothing happened. Never with Hide usernames on, even with the eye pressed: a stray click while
+    /// streaming must not put an IP on screen or in the clipboard; the eye stays the one deliberate way.
+    /// </summary>
+    public static bool TextClickShowsIp(bool streamer) => !streamer;
+
+    void HistoryRow_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (!TextClickShowsIp(HideLogins) || (e.OriginalSource as FrameworkElement)?.DataContext is not IpHistoryEntry h
+            || string.IsNullOrEmpty(h.Ip)) return;
+        Clipboard.SetText(h.Ip);
+        Toast(Loc.T("IP copied."), true);
+    }
+
+    void HomeIp_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (TextClickShowsIp(HideLogins)) Reveal_Click(sender, e);
     }
 
     void UpdateHistoryEmpty()

@@ -4053,5 +4053,10 @@
  "{0} is in use by another program. Close that program and install again, or copy SRT_Dados yourself": "{0} jest używany przez inny program. Zamknij ten program i zainstaluj ponownie albo skopiuj SRT_Dados samodzielnie",
  "uses the settings of the copy already installed in {0}, not the SRT_Dados next to this one,": "używa ustawień kopii już zainstalowanej w {0}, a nie SRT_Dados obok tej,",
  "Version {0} is on GitHub but isn't signed yet, so it can't be installed. You have {1}. Checked {2}.": "Wersja {0} jest na GitHubie, ale nie jest jeszcze podpisana, więc nie można jej zainstalować. Masz {1}. Sprawdzono {2}.",
- "Version {0} is on GitHub but isn't signed yet, so it can't be installed. Try again later.": "Wersja {0} jest na GitHubie, ale nie jest jeszcze podpisana, więc nie można jej zainstalować. Spróbuj później."
+ "Version {0} is on GitHub but isn't signed yet, so it can't be installed. Try again later.": "Wersja {0} jest na GitHubie, ale nie jest jeszcze podpisana, więc nie można jej zainstalować. Spróbuj później.",
+ "{0}: block its only region": "{0}: zablokuj jedyny region",
+ "{0}: allow its only region": "{0}: odblokuj jedyny region",
+ "{0}: block all {1}": "{0}: zablokuj wszystkie {1}",
+ "{0}: allow all {1}": "{0}: odblokuj wszystkie {1}",
+ "Type or paste a server's IP:port in the box first, like 1.2.3.4:27015. One or many at once, then Add.": "Najpierw wpisz albo wklej w polu IP:port serwera, np. 1.2.3.4:27015. Jeden albo kilka naraz, potem Dodaj."
 }
