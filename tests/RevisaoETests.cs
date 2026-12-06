@@ -110,6 +110,12 @@ static class RevisaoETests
             && Adb.IsSubject(Nome("CN=Valve Corporation, O=Valve Corporation, C=US"), "Valve Corporation", "US")
             && !Adb.IsSubject(Nome("CN=Valve Corp., O=Valve Corp. Fake, C=US"), "Valve Corp.", "US") && !Adb.IsSubject(Nome("O=Valve Corp., C=CA"), "Valve Corp.", "US")
             && Src("Core", "Phone", "Adb.cs").Contains("IsSubject(cert.SubjectName, \"Valve Corp.\", \"US\") || IsSubject(cert.SubjectName, \"Valve Corporation\", \"US\")"), "");
+        // Com o CS2 instalado neste PC: o cs2.exe verdadeiro passa no IsValveSigned (sem CS2, não há nada para ver e o teste não corre)
+        var steamDir = Steam.InstallDir();
+        string vdfLibs = null;
+        try { if (steamDir != null) vdfLibs = File.ReadAllText(Path.Combine(steamDir, "steamapps", "libraryfolders.vdf")); } catch { }
+        var cs2Real = steamDir == null ? null : OwnedGames.Libraries(steamDir, vdfLibs).Select(l => Path.Combine(l, Steam.Cs2InLibrary)).FirstOrDefault(File.Exists);
+        if (cs2Real != null) check("Assinatura da Valve: o cs2.exe instalado neste PC passa no IsValveSigned", Adb.IsValveSigned(cs2Real), "");
         var pai = Steam.ParentPid(Environment.ProcessId);
         check("Processo pai: lê-se o do próprio processo, e não foi a Steam a abri-lo", pai > 0 && pai != Environment.ProcessId
             && !Steam.StartedBySteam(Environment.ProcessId, Path.GetTempPath(), _ => true) && Steam.ParentPid(-5) == 0, pai.ToString());
