@@ -30,6 +30,7 @@ static class IdleConquistasTests
         Historico(check);
         Jogos(check);
         Biblioteca(check);
+        ContaEmUso(check);
         BibliotecaDestePc(env);
         Lancador(check);
         Assinatura(check, env);
@@ -591,6 +592,25 @@ static class IdleConquistasTests
             && SRT.MainWindow.IdleNoGamesText(false, true, "Steam isn't running.") == "Reading this Steam account's games…", "");
     }
 
+    /// <summary>
+    /// A conta em uso com a Steam de hoje, que deixa o ActiveUser a 0: o loginusers.vdf diz quem entrou por último, e com isso os jogos
+    /// param ao trocar de conta e as páginas dizem "Steam: nome". O Idle e as Achievements já não leem o ActiveSteamId sozinho.
+    /// </summary>
+    static void ContaEmUso(Action<string, bool, string> check)
+    {
+        const string a = "76561197960265729", b = "76561197960265730";
+        var contas = new[] { new LocalAccount(a, "acc-a", "A", false, 100), new LocalAccount(b, "acc-b", "B", true, 200) };
+        var emUso = Steam.InUse(null, steamRunning: true, contas);
+        var parar = SteamGames.ToStop(new[] { (440u, a) }, cs2Running: false, emUso, steamRunning: true);
+        check("Conta em uso: com o ActiveUser a 0, a conta que entrou por último na Steam para os jogos da outra",
+            emUso == b && parar is [(440, "Steam switched to another account.")] && SteamGames.ToStop(new[] { (440u, b) }, false, emUso, true).Count == 0
+            && SteamGames.ToStop(new[] { (440u, a) }, false, null, true).Count == 0, $"{emUso} {parar.Count}");
+        var ficheiros = new[] { Src("Views", "MainWindow.Idle.cs"), Src("Views", "MainWindow.Achievements.cs"), Src("Views", "MainWindow.SteamGames.cs") };
+        check("Conta em uso: o Idle e as Achievements (paragem ao trocar de conta, \"Steam: nome\", Apply, Undo) usam a conta em uso, não o ActiveSteamId",
+            ficheiros.All(f => !f.Contains("Steam.ActiveSteamId()")) && ficheiros[2].Contains("_games.Tick(Steam.Cs2Running, Steam.InUseSteamId(), Steam.IsRunning)")
+            && ficheiros[1].Contains("string AchAccountNow() => Steam.InUseSteamId() is string id"), "");
+    }
+
     /// <summary>Os ficheiros da Steam deste PC leem-se (sem a Steam: só a leitura do appcache).</summary>
     static void BibliotecaDestePc(Action<string, bool, string> env)
     {
@@ -1045,7 +1065,7 @@ static class IdleConquistasTests
                     for (var t = 0; t < secs; t += 5)
                     {
                         await Task.Delay(5000);
-                        await games.Tick(Steam.Cs2Running, Steam.ActiveSteamId(), Steam.IsRunning);
+                        await games.Tick(Steam.Cs2Running, Steam.InUseSteamId(), Steam.IsRunning);
                         Console.WriteLine($"  {t + 5}s: a correr {string.Join(",", games.Idling)}");
                         if (games.Idling.Count == 0) break;
                     }

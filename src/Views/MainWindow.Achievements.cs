@@ -137,7 +137,7 @@ public partial class MainWindow
         RefreshLibrary();
         if (_achApp == 0) AchFillRecent();
         // Steam went to another account while the page was away: the list is read again (marks made for the other one go)
-        else if (!_demo && _achItems != null && !_achLoading && !_achBusy && AchAccountProblem(_achSteamId, Steam.ActiveSteamId()) != null) { _ = LoadAchievements(); return; }
+        else if (!_demo && _achItems != null && !_achLoading && !_achBusy && AchAccountProblem(_achSteamId, Steam.InUseSteamId()) != null) { _ = LoadAchievements(); return; }
         ShowAchievements();
     }
 
@@ -161,7 +161,7 @@ public partial class MainWindow
     List<OwnedGame> AchReadGames() => LibraryNow();
 
     /// <summary>The Steam name of the account Steam is on now (null when Steam has none).</summary>
-    string AchAccountNow() => Steam.ActiveSteamId() is string id ? _accounts.FirstOrDefault(a => a.SteamId == id)?.Name : null;
+    string AchAccountNow() => Steam.InUseSteamId() is string id ? _accounts.FirstOrDefault(a => a.SteamId == id)?.Name : null;
 
     /// <summary>The name of the account the list was read on, as it shows now (Hide usernames hides a login at once).</summary>
     string AchAccountShown() => _achSteamId != null ? _accounts.FirstOrDefault(a => a.SteamId == _achSteamId)?.Name : _achAccount;
@@ -266,7 +266,7 @@ public partial class MainWindow
         ShowAchievements();
         List<AchievementState> items = null;
         string why = null;
-        var account = Steam.ActiveSteamId();
+        var account = Steam.InUseSteamId();
         try
         {
             if (!Steam.IsRunning) why = "Steam isn't open.";
@@ -371,7 +371,7 @@ public partial class MainWindow
     {
         if (_achBusy || _achApp == 0 || Games is not SteamGames g || ProjectSays(ProjectSwitch.Achievements)) return;
         // Only on the account the list (and the marks) came from: Steam may have switched since (Accounts, Next account, Steam itself)
-        if (AchAccountProblem(_achSteamId, Steam.ActiveSteamId()) is string other) { Toast(other, false); return; }
+        if (AchAccountProblem(_achSteamId, Steam.InUseSteamId()) is string other) { Toast(other, false); return; }
         var app = _achApp;
         var account = _achSteamId;
         _achBusy = true;
@@ -529,7 +529,7 @@ public partial class MainWindow
         if ((sender as FrameworkElement)?.DataContext is not AchHistoryRow row || _achBusy || Games is not SteamGames g || ProjectSays(ProjectSwitch.Achievements)) return;
         var h = row.Entry;
         // Only on the Steam account it was made on: said before a helper starts
-        if (SteamGames.UndoAccountProblem(h.SteamId, Steam.ActiveSteamId()) is string other) { Toast(Loc.T(other), false); return; }
+        if (SteamGames.UndoAccountProblem(h.SteamId, Steam.InUseSteamId()) is string other) { Toast(Loc.T(other), false); return; }
         _achBusy = true;
         try
         {
