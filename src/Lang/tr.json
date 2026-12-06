@@ -4053,5 +4053,10 @@
  "{0} is in use by another program. Close that program and install again, or copy SRT_Dados yourself": "{0} başka bir program tarafından kullanılıyor. O programı kapatıp yeniden kur ya da SRT_Dados'u kendin kopyala",
  "uses the settings of the copy already installed in {0}, not the SRT_Dados next to this one,": "SRT_Dados'u bunun yanındakinden değil, {0} içinde zaten kurulu olan kopyanın ayarlarından alır,",
  "Version {0} is on GitHub but isn't signed yet, so it can't be installed. You have {1}. Checked {2}.": "{0} sürümü GitHub'da ama henüz imzalanmadı, bu yüzden kurulamaz. Sende {1} var. Denetlendi: {2}.",
- "Version {0} is on GitHub but isn't signed yet, so it can't be installed. Try again later.": "{0} sürümü GitHub'da ama henüz imzalanmadı, bu yüzden kurulamaz. Daha sonra yeniden dene."
+ "Version {0} is on GitHub but isn't signed yet, so it can't be installed. Try again later.": "{0} sürümü GitHub'da ama henüz imzalanmadı, bu yüzden kurulamaz. Daha sonra yeniden dene.",
+ "{0}: block its only region": "{0}: tek bölgesini engelle",
+ "{0}: allow its only region": "{0}: tek bölgesine izin ver",
+ "{0}: block all {1}": "{0}: tüm bölgeleri engelle ({1})",
+ "{0}: allow all {1}": "{0}: tüm bölgelere izin ver ({1})",
+ "Type or paste a server's IP:port in the box first, like 1.2.3.4:27015. One or many at once, then Add.": "Önce kutuya bir sunucunun IP:port'unu yaz ya da yapıştır, örneğin 1.2.3.4:27015. Bir ya da birden fazla, sonra Ekle."
 }

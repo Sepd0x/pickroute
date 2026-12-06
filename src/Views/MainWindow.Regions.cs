@@ -366,6 +366,30 @@ public partial class MainWindow
         _ = SetBlocked(set, keepUnknown: true);
     }
 
+    /// <summary>
+    /// A click on a continent's name on the dial (it toggled the city beside the name): all its regions on, or all off when
+    /// they are all on. Turning off the last regions left is refused by SetBlocked, as with a spoke.
+    /// </summary>
+    void RegionDial_ContinentClicked(string continent)
+    {
+        if (_regionGame == null) return;
+        _ = SetBlocked(ContinentToggled(_regionGame.Settings.BlockedRegions, _regionGame.Rows, continent), keepUnknown: true);
+    }
+
+    /// <summary>The blocked set after a click on a continent's name: its regions all allowed, or all blocked when they all were allowed.</summary>
+    public static HashSet<string> ContinentToggled(IEnumerable<string> blocked, IEnumerable<RegionItem> rows, string continent)
+    {
+        var set = (blocked ?? Enumerable.Empty<string>()).ToHashSet();
+        var ids = (rows ?? Enumerable.Empty<RegionItem>()).Where(r => r.Continent == continent).Select(r => r.Id).ToList();
+        if (ids.Count == 0) return set;
+        if (ids.All(id => !set.Contains(id))) set.UnionWith(ids);
+        else set.ExceptWith(ids);
+        return set;
+    }
+
+    /// <summary>The dial's limit knob dragged: the "Ping under" slider follows (nothing is blocked until Block slower).</summary>
+    void RegionDial_LimitDragged(int ms) => RegionsMaxPing.Value = Math.Clamp(ms, RegionsMaxPing.Minimum, RegionsMaxPing.Maximum);
+
     // The row under the mouse lights its spoke in the dial, and the dial's spoke under the mouse does the same here.
     void RegionRow_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e) =>
         RegionDialView.HoverId = ((sender as FrameworkElement)?.DataContext as RegionItem)?.Id;
@@ -795,6 +819,9 @@ public partial class MainWindow
         + (fewLeft ? Loc.T(" Few regions left: expect longer queues.") : "")
         + " " + Loc.T(Texts.RegionsStaysOn);
 
+    /// <summary>The tip of Closest 3, the continent's pill and Block slower while they wait for Valve's list (null once it is here).</summary>
+    public static string RegionsWaitTip(bool listHere) => listHere ? null : Loc.T("No regions yet: press Refresh when you're online.");
+
     void ShowRegionsStatus()
     {
         UpdateRegionsCheck();
@@ -802,14 +829,18 @@ public partial class MainWindow
         if (RegionsStatus == null || state == null) return;
         RemeasureIfPathChanged();
         // Nothing to act on until Valve's list is here (the buttons would only answer "No regions yet"). The demo fills the page itself.
-        RegionsClosestBtn.IsEnabled = RegionsContinentBtn.IsEnabled = RegionsUnderBtn.IsEnabled = _regionInfos != null || (_demo && _sdr != null);
+        var listHere = _regionInfos != null || (_demo && _sdr != null);
+        RegionsClosestBtn.IsEnabled = RegionsContinentBtn.IsEnabled = RegionsUnderBtn.IsEnabled = listHere;
+        // Off, they say why (they were clicked off with no word): the same line as the toast of a pick with no list
+        RegionsUnderBtn.ToolTip = RegionsWaitTip(listHere) ?? Loc.T("Turns off every region above that ping (and the ones that didn't answer)");
+        RegionsClosestBtn.ToolTip = RegionsWaitTip(listHere) ?? Loc.T("Keeps the 3 regions with the lowest ping and turns the rest off");
         RegionsAllowAllBtn.IsEnabled = AllowAllEnabled(_regionInfos != null, _demo && _sdr != null, state.Settings.BlockedRegions.Count, state.RuleOn);
         UpdateRegionPresetButtons();
         // "<continent> only" for where you play from; hidden until the app knows it (a ping, or your home country).
         var mine = MyContinent;
         RegionsContinentBtn.Tag = mine;
         RegionsContinentBtn.Content = Loc.F("{0} only", mine == null ? null : Loc.T(mine));
-        RegionsContinentBtn.ToolTip = Loc.F("Keeps every region in {0} and turns the rest off", mine == null ? null : Loc.T(mine));
+        RegionsContinentBtn.ToolTip = RegionsWaitTip(listHere) ?? Loc.F("Keeps every region in {0} and turns the rest off", mine == null ? null : Loc.T(mine));
         RegionsContinentBtn.Visibility = mine == null ? Visibility.Collapsed : Visibility.Visible;
         var total = _regions.Count;
         var off = _regions.Count(r => !r.Allowed);

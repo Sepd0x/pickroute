@@ -455,8 +455,16 @@ public static class Telemetry
         var z = ZoomOf(root);
         double x = p.X / z, width = root.ActualWidth / z;
         if (width <= PageSideBar || x < PageSideBar || x >= width) return null;
+        // The top bar's empty part drags the window: a click there isn't a click on the page, nor one that did nothing
+        if (InDragBar(p.Y / z) && !Interactive(source, w)) return null;
         return AnchorCell(root, source, p, z) ?? PageCell(x, DocY(p.Y / z, ScrolledAbove(source, w)), width);
     }
+
+    /// <summary>The top bar (MainWindow.xaml, WindowChrome CaptionHeight 40, in layout units): outside its controls it moves the window.</summary>
+    public const double DragBarPx = 40;
+
+    /// <summary>A height in the window (layout units, the zoom taken off) inside the top bar.</summary>
+    public static bool InDragBar(double y) => y >= 0 && y < DragBarPx;
 
     /// <summary>
     /// 1.1.1 (the heat map marked the wrong place because the page grows with accounts and in Settings): a

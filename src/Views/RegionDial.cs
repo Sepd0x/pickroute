@@ -13,7 +13,8 @@ namespace SRT;
 /// one after the other with an empty slot before each one for its name. The spoke's length is the ping (0 to 200 ms), the ring is
 /// the "Ping under" limit, and a thin arc, blue to magenta, runs over the regions CS2 may play in, with a yellow point on the
 /// slowest. Drawn on a 576 px square (the design's), scaled to the room it has. Only draws what the list already holds; a click
-/// on a spoke toggles that region like its checkbox.</summary>
+/// on a spoke toggles that region like its checkbox, a click on a continent's name toggles the continent, and the limit's knob
+/// drags the "Ping under" slider.</summary>
 public sealed class RegionDial : FrameworkElement
 {
     public static readonly DependencyProperty ItemsSourceProperty = DependencyProperty.Register(nameof(ItemsSource),
@@ -44,6 +45,10 @@ public sealed class RegionDial : FrameworkElement
 
     /// <summary>A spoke was clicked: the page toggles that region the same way as its checkbox.</summary>
     public event Action<RegionItem> SpokeClicked;
+    /// <summary>A continent's name was clicked: the page allows all its regions, or blocks them all when all are allowed.</summary>
+    public event Action<string> ContinentClicked;
+    /// <summary>The limit's knob (or its pill) is being dragged: the page moves the "Ping under" slider to this many ms.</summary>
+    public event Action<int> LimitDragged;
 
     // The design's numbers: a 576 px square, the centre at 288, spokes from 50 px, 0.62 px a millisecond up to 200 ms,
     // the arc at 180 px, the labels from 190 px.
@@ -52,7 +57,10 @@ public sealed class RegionDial : FrameworkElement
     static readonly string[] Around = { "Europe", "Middle East", "Asia", "Oceania", "Africa", "South America", "North America" };
 
     readonly List<(RegionItem Item, double Deg)> _spokes = new();
-    double _scale = 1, _ox, _oy;
+    readonly List<(string Continent, double Deg)> _names = new();
+    double _scale = 1, _ox, _oy, _limitR = R0 + 60 * K;
+    Rect _pill = Rect.Empty;
+    bool _dragging;
 
     static void OnItemsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -189,6 +197,8 @@ public sealed class RegionDial : FrameworkElement
         var (spokes, names) = Layout(items);
         _spokes.Clear();
         _spokes.AddRange(spokes);
+        _names.Clear();
+        _names.AddRange(names);
         var allowed = spokes.Where(s => s.Item.Allowed).ToList();
         var lastAllowed = Slowest(allowed.Select(s => s.Item));
         var hover = HoverId;
@@ -263,7 +273,7 @@ public sealed class RegionDial : FrameworkElement
         {
             var flip = Flip(deg);
             var word = Loc.T(continent).ToUpper(CultureInfo.GetCultureInfo(Loc.Lang));   // the app's language, not Windows' region ("AFRİCA")
-            var glyphs = word.Select(ch => T(ch.ToString(), sansBold, 11, muted)).ToList();
+            var glyphs = word.Select(ch => T(ch.ToString(), sansBold, 11, hover == continent ? text : muted)).ToList();
             var width = glyphs.Sum(g => g.WidthIncludingTrailingWhitespace) + 0.66 * (glyphs.Count - 1);
             dc.PushTransform(new RotateTransform(flip ? deg + 180 : deg, C, C));
             var x = flip ? C - LabelR - width : C + LabelR;
@@ -283,6 +293,8 @@ public sealed class RegionDial : FrameworkElement
         dc.DrawEllipse(text, null, new Point(C + q, C - q), 5, 5);
         var lt = T(Loc.F("{0} ms", (int)Limit), monoBold, 11, text);
         var pill = new Rect(C + q + 9, C - q - 24, lt.Width + 14, lt.Height + 4);
+        _limitR = lr;
+        _pill = pill;
         dc.DrawRoundedRectangle(surface2, new Pen(lineStrong, 1), pill, 9, 9);
         dc.DrawText(lt, new Point(pill.X + 7, pill.Y + 2));
 
@@ -339,15 +351,54 @@ public sealed class RegionDial : FrameworkElement
         dc.DrawGeometry(null, pen, g);
     }
 
-    RegionItem Hit(Point p)
+    /// <summary>What a point of the dial is (in the dial's own pixels): the limit's knob, a continent's name, a spoke, or nothing.</summary>
+    public (RegionItem Spoke, string Continent, bool Knob) Pick(Point p)
     {
-        if (_spokes.Count == 0 || _scale <= 0) return null;
+        if (_spokes.Count == 0 || _scale <= 0) return default;
         var dx = (p.X - _ox) / _scale - C; var dy = (p.Y - _oy) / _scale - C;
+        if (OnKnob(dx, dy, _limitR, _pill)) return (null, null, true);
         var dist = Math.Sqrt(dx * dx + dy * dy);
-        if (dist < R0 || dist > LabelReach) return null;
+        if (dist < R0 || dist > LabelReach) return default;
         var deg = Math.Atan2(dy, dx) * 180 / Math.PI;
-        var near = _spokes.OrderBy(s => Math.Abs(Math.IEEERemainder(s.Deg - deg, 360))).First();
-        return InReach(dist, Math.Abs(Math.IEEERemainder(near.Deg - deg, 360))) ? near.Item : null;
+        static double Off(double a, double b) => Math.Abs(Math.IEEERemainder(a - b, 360));
+        var near = _spokes.OrderBy(s => Off(s.Deg, deg)).First();
+        var spokeOff = Off(near.Deg, deg);
+        if (_names.Count > 0)
+        {
+            var name = _names.OrderBy(n => Off(n.Deg, deg)).First();
+            if (OnContinentName(dist, Off(name.Deg, deg), spokeOff)) return (null, name.Continent, false);
+        }
+        return InReach(dist, spokeOff) ? (near.Item, null, false) : default;
+    }
+
+    /// <summary>
+    /// The limit's knob (up on the right of its ring, <paramref name="limitR"/> from the centre) or its pill with the value: 12 px round
+    /// the knob, the pill and 3 px round it. A click there toggled the region of the nearest spoke; now it drags the limit.
+    /// <paramref name="dx"/> and <paramref name="dy"/> are from the centre, <paramref name="pill"/> in the 576 px square.
+    /// </summary>
+    public static bool OnKnob(double dx, double dy, double limitR, Rect pill)
+    {
+        var q = limitR * 0.7071;
+        if ((dx - q) * (dx - q) + (dy + q) * (dy + q) <= 12 * 12) return true;
+        if (pill.IsEmpty) return false;
+        var r = pill; r.Inflate(3, 3);
+        return r.Contains(new Point(C + dx, C + dy));
+    }
+
+    /// <summary>
+    /// A continent's name on the dial, out from 184 px (its letters start at 190) and nearer its slot than any spoke. A click there
+    /// toggled the city next to it.
+    /// </summary>
+    public static bool OnContinentName(double dist, double degOffName, double degOffSpoke) =>
+        dist >= LabelR - 6 && dist <= LabelReach && degOffName < degOffSpoke;
+
+    /// <summary>The limit for a drag at <paramref name="dist"/> px from the centre: as the slider, 20 to 200 ms in steps of 5.</summary>
+    public static int LimitAt(double dist) => (int)(Math.Round(Math.Clamp((dist - R0) / K, 20, MaxPing) / 5) * 5);
+
+    double DistOf(Point p)
+    {
+        var dx = (p.X - _ox) / _scale - C; var dy = (p.Y - _oy) / _scale - C;
+        return Math.Sqrt(dx * dx + dy * dy);
     }
 
     /// <summary>How far out a city's name goes (from 220, about 90 px for the longest).</summary>
@@ -360,20 +411,60 @@ public sealed class RegionDial : FrameworkElement
     public static bool InReach(double dist, double degOff) =>
         dist >= R0 && (dist <= 284 || dist <= LabelReach && degOff <= 4);
 
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonDown(e);
+        if (_scale <= 0 || !Pick(e.GetPosition(this)).Knob) return;
+        // held where it was taken: the pill sits ~20 px out from the ring, and a click on it moved the limit by 30 ms
+        _grab = DistOf(e.GetPosition(this)) - _limitR;
+        _dragging = CaptureMouse();
+        e.Handled = true;
+    }
+    double _grab;
+
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        var r = Hit(e.GetPosition(this));
-        HoverId = r?.Id;
-        Cursor = r != null ? Cursors.Hand : null;
+        if (_dragging && _scale > 0) { LimitDragged?.Invoke(LimitAt(DistOf(e.GetPosition(this)) - _grab)); return; }
+        var (r, continent, knob) = Pick(e.GetPosition(this));
+        HoverId = r?.Id ?? continent;
+        Cursor = r != null || continent != null || knob ? Cursors.Hand : null;
+        // A continent's name says what its click does: it changes a whole continent at once
+        var rows = continent == null ? null : ItemsSource?.OfType<RegionItem>().Where(x => x.Continent == continent).ToList();
+        var tip = rows == null ? null : ContinentTip(continent, rows.Count, rows.All(x => x.Allowed));
+        if (!Equals(ToolTip, tip)) ToolTip = tip;
     }
 
-    protected override void OnMouseLeave(MouseEventArgs e) { base.OnMouseLeave(e); HoverId = null; }
+    /// <summary>
+    /// The tip on a continent's name: "Europe: block all 8 regions" when they are all on (a click turns them off), else "Europe:
+    /// allow all 8 regions"; with a single region, "Africa: block its only region". Null with no regions.
+    /// </summary>
+    public static string ContinentTip(string continent, int regions, bool allAllowed)
+    {
+        if (continent == null || regions <= 0) return null;
+        var name = Loc.T(continent);
+        if (regions == 1) return allAllowed ? Loc.F("{0}: block its only region", name) : Loc.F("{0}: allow its only region", name);
+        var count = SRT.Core.Fmt.Count(regions, "region");
+        return allAllowed ? Loc.F("{0}: block all {1}", name, count) : Loc.F("{0}: allow all {1}", name, count);
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e) { base.OnMouseLeave(e); if (!_dragging) HoverId = null; }
+
+    protected override void OnLostMouseCapture(MouseEventArgs e) { base.OnLostMouseCapture(e); _dragging = false; }
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonUp(e);
-        if (Hit(e.GetPosition(this)) is { } r) SpokeClicked?.Invoke(r);
+        if (_dragging)
+        {
+            LimitDragged?.Invoke(LimitAt(DistOf(e.GetPosition(this)) - _grab));
+            _dragging = false;
+            ReleaseMouseCapture();
+            return;
+        }
+        var (r, continent, _) = Pick(e.GetPosition(this));
+        if (r != null) SpokeClicked?.Invoke(r);
+        else if (continent != null) ContinentClicked?.Invoke(continent);
     }
 }
 

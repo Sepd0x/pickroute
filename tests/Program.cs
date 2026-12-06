@@ -1004,6 +1004,8 @@ await ConfigRemotaTests.Run(Check);
 await GameStateTests.Run(Check);
 // Is Pickroute safe? no primeiro arranque, uma vez e só em instalações novas; a frase da faixa manda para o Change IP (PrimeiroArranqueTests.cs)
 PrimeiroArranqueTests.Run(Check);
+// A roda das Regions: o botão do limite arrasta o Ping under e o nome do continente muda o continente, não a cidade ao lado (CliquesRodaTests.cs)
+CliquesRodaTests.Run(Check);
 // A instalação em passos (língua, o que entra, opções, onde), as portas sem repetir a escolha e o What's new (InstaladorTests.cs)
 InstaladorTests.Run(Check);
 // Instalar ou atualizar com o CS2 aberto pergunta primeiro, sem segundo UAC; Idle e Achievements dizem que não pedem password (InstalarComJogoAbertoTests.cs)

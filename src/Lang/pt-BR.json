@@ -4053,5 +4053,10 @@
  "{0} is in use by another program. Close that program and install again, or copy SRT_Dados yourself": "{0} está em uso por outro programa. Feche esse programa e instale de novo, ou copie a SRT_Dados você mesmo",
  "uses the settings of the copy already installed in {0}, not the SRT_Dados next to this one,": "usa as configurações da cópia já instalada em {0}, não a SRT_Dados ao lado desta,",
  "Version {0} is on GitHub but isn't signed yet, so it can't be installed. You have {1}. Checked {2}.": "A versão {0} está no GitHub, mas ainda não foi assinada, então não pode ser instalada. Você tem a {1}. Verificado {2}.",
- "Version {0} is on GitHub but isn't signed yet, so it can't be installed. Try again later.": "A versão {0} está no GitHub, mas ainda não foi assinada, então não pode ser instalada. Tente de novo mais tarde."
+ "Version {0} is on GitHub but isn't signed yet, so it can't be installed. Try again later.": "A versão {0} está no GitHub, mas ainda não foi assinada, então não pode ser instalada. Tente de novo mais tarde.",
+ "{0}: block its only region": "{0}: bloquear a única região",
+ "{0}: allow its only region": "{0}: liberar a única região",
+ "{0}: block all {1}": "{0}: bloquear todas as {1}",
+ "{0}: allow all {1}": "{0}: liberar todas as {1}",
+ "Type or paste a server's IP:port in the box first, like 1.2.3.4:27015. One or many at once, then Add.": "Digite ou cole primeiro o IP:porta de um servidor na caixa, como 1.2.3.4:27015. Um ou vários de uma vez, depois Adicionar."
 }

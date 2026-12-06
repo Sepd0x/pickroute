@@ -452,7 +452,10 @@ there.
   while CS2 runs without its console log, has Close and reopen CS2), then Leak protection with no outline, a 1 px `Line` over
   it like Phone: the shield, its name in 14 px Display, a `ModeHelp` "?" with what it is, its state on the right (On for CS2
   in `Good`, Off in `Muted`, Off: no phone in `Warn`), CS2 only through the phone and Advanced › to the panel's Protection;
-  then Phone (its buttons on the title's line), Previous IPs, How it works (it folds). A server Game only blocked puts an amber strip between the title and
+  then Phone (its buttons on the title's line), Previous IPs, How it works (it folds). Text that answers a click has the
+  hand and no other look: the big IP copies it, the home IP's dots show or hide it like the eye, the phone in the route opens
+  Phone setup, and a Previous IPs line copies its IP; with Hide usernames on the dots and the lines have no hand and do
+  nothing (only the eye shows an IP then). A server Game only blocked puts an amber strip between the title and
   the columns (`WarnSoft`, a 1 px `Warn` outline, rounded 8): "Game only blocked a server:" in `Warn` SemiBold, the address
   in mono, how long ago in `Muted`, the reason under it, and Add to my servers (`Primary`), Change mode and Not now on the
   right. The Game only card says how many were blocked; Checks has an Unlisted servers row only for the blocks the strip
@@ -472,7 +475,12 @@ there.
   (block off); Ping under with Block slower; the regions by continent (a continent folds to one line), each with a round
   tick, its ping and a short bar; Only this region on the row under the mouse; the warning and the tip as one line each
   that opens; the dial on the right (as tall as the room; in a wider window than 1240 x 800 it sits in the middle of what is
-  left, so maximised it is not by the list with the rest empty). The list is 420 px up to a 1100 px page and then takes 0.3 of every
+  left, so maximised it is not by the list with the rest empty). On the dial a click on a spoke or its city turns that region
+  on or off, a click on a continent's name the whole continent (the name goes `Text` and its spokes light under the pointer),
+  and the white knob on the limit ring and its pill drag Ping under (the slider follows; nothing is blocked until Block
+  slower). Each has the hand; the centre has none and does nothing. A continent's name has a tooltip with what its click
+  does ("Europe: block all 8 regions"). Closest 3, the continent's pill and Block slower are off until Valve's list comes,
+  and their tooltip then says so (`ToolTipService.ShowOnDisabled`). The list is 420 px up to a 1100 px page and then takes 0.3 of every
   pixel more, up to 600 (`RegionListWidth`), so on a big window the list grows too and not only the dial. Test the connection is a `LinkBtn` word before Refresh, and Stop the test
   while it runs; it adds no block of text: a tested row has, in its bar's place, the word (good, fair, weak in `Good`, `Warn`,
   `Bad`; no answer in `Faint`, never weak) at 12 px and then ` ±jitter · loss%` in 11 px mono `Faint`, the whole result in its
