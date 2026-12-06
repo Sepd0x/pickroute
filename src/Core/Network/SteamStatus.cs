@@ -154,11 +154,12 @@ public static class SteamStatus
     /// The answer. <paramref name="internet"/>: another site answered through the same connection (null = not asked).
     /// <paramref name="cs2"/>: null without a key. <paramref name="recentDrops"/>: <see cref="RecentDrops"/>.
     /// Valve not answering while the internet works is Steam; nothing answering is your connection; Valve fine while this PC's Steam
-    /// keeps dropping is your connection too.
+    /// keeps dropping is your connection too. <paramref name="localBlock"/>: Steam's names resolved to a local address (a filter on
+    /// this PC or network): then a Steam that doesn't answer, or answers with something else, is that filter, not Valve, so it can't tell.
     /// </summary>
-    public static SteamVerdict Verdict(SteamWebProbe web, bool? internet, Cs2ServersStatus cs2, int recentDrops)
+    public static SteamVerdict Verdict(SteamWebProbe web, bool? internet, Cs2ServersStatus cs2, int recentDrops, bool localBlock = false)
     {
-        if (web == null) return SteamVerdict.Unknown;
+        if (web == null || localBlock && !web.Ok) return SteamVerdict.Unknown;
         if (!web.Answered) return internet switch { false => SteamVerdict.YourInternet, true => SteamVerdict.SteamDown, _ => SteamVerdict.Unknown };
         // An answer that isn't the server time (a 5xx, a busy page) is Valve's side: the request reached it
         if (!web.Ok) return SteamVerdict.SteamDown;

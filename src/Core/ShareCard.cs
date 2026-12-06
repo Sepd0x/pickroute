@@ -84,6 +84,21 @@ public static class ShareCard
     /// <summary>Within this many ms the two pings are "about the same".</summary>
     public const int SameMs = 5;
 
+    /// <summary>A phone test and a home test this close together, to the same relay, are one Test under load (one click tests both).</summary>
+    public static readonly TimeSpan SameRun = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// The region and the date (UTC) of the Network test's card, from its last phone and home tests. Each test replaces only its own
+    /// side, so the two can come from different days or relays: the card has one place and one date, so a region only when both
+    /// were measured to it, and a date only when both come from the same Test under load. With one side, that side's.
+    /// </summary>
+    public static (string Region, DateTime? Utc) CompareOf(NetLoad phone, NetLoad home)
+    {
+        if (phone == null || home == null) { var one = phone ?? home; return (one?.Region, one?.Utc); }
+        var sameRun = phone.Region == home.Region && (phone.Utc - home.Utc).Duration() <= SameRun;
+        return (phone.Region == home.Region ? phone.Region : null, sameRun ? (phone.Utc > home.Utc ? phone.Utc : home.Utc) : null);
+    }
+
     public static ShareCardText Build(ShareFacts f)
     {
         var chips = new List<string>();

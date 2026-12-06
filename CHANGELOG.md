@@ -199,6 +199,14 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Crosshairs: importing a list when your list is full now says it is full, instead of "Every crosshair in that list is saved already". When only some fit, it says how many came in and that the list is full.
 - With Hide usernames (streamer mode) on, the phone's IPs are hidden like your home IP: in Previous IPs, the IP box and the sidebar, notifications, dialogs, the Log and what you copy from them. The eye shows them, and Copy IP comes back with it. Before, Previous IPs and the IP box showed them in full.
 - Regions: the Log no longer says it removed a leftover CS2 rule from another copy of the app when Windows refused. Without admin rights it now says once that the rule is still there and that the app needs to run as administrator to remove it.
+- The tip on Plan renews on day now says what happens: moving it to a later day starts the current period from zero, and an earlier day keeps the count. It used to say the count was always kept.
+- Network test > Share result no longer puts one city and one date on a card whose phone and home numbers come from different tests. The city shows only when both were measured to the same region, and the date only when both come from the same Test under load.
+- Test under load no longer says the download and upload didn't start when they moved some data, but too little (or too fast) to measure the ping. It now says how much it used and asks you to try again.
+- A monthly data plan warning held while CS2 was open no longer shows after you turned on No phone mode or turned the phone features off. It waits until the phone is back.
+- Network test: the note under Phone against home says a test uses up to 16 MB on each connection. One click tests the phone and home, so it can use up to 32 MB in all.
+- Network test: when a filter or ad blocker on your network answers for Steam's names, Steam's line no longer says Steam is down at Valve. Valve's state shows as unknown, and the DNS line says what to fix.
+- Network test through the phone in Game only: when Steam doesn't go through the phone in that mode, Steam's line now says it was checked through the home network.
+- The mobile data counter no longer loses what went through the phone when Windows fails to read the phone's counter once. It counts on the next reading.
 
 ### Security
 - Restoring a settings backup never turns protection down. If the backup has no phone, CS2 or Steam outside the protected connection, the phone part off or "use with protection off", those stay as they are on this PC and the restore question says so. A backup someone shared, or an old one of yours, can no longer put your home IP in the next match.

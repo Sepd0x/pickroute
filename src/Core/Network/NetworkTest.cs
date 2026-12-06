@@ -143,6 +143,16 @@ public static class NetworkTest
         (dns == null || dns.All(p => !p.Answered)) && (pings == null || pings.Values.All(v => v < 0)) && web?.Answered != true;
 
     /// <summary>
+    /// Whether the internet works, for Steam's answer: a name resolved to a real address or a Valve relay answered. A name that only
+    /// resolved to a local address is a filter answering, not the internet, so it proves nothing (false).
+    /// </summary>
+    public static bool Internet(IEnumerable<DnsProbe> dns, IEnumerable<int> pings) =>
+        dns?.Any(p => p.Answered && !p.LocalOnly) == true || pings?.Any(v => v >= 0) == true;
+
+    /// <summary>Steam's names resolved to a local address: a filter or ad blocker on this PC or network answers instead of Steam.</summary>
+    public static bool LocalBlock(IEnumerable<DnsProbe> dns) => dns?.Any(p => p.Answered && p.LocalOnly) == true;
+
+    /// <summary>
     /// Broken: nothing answers, Steam or CS2 matchmaking is down at Valve, or Steam's names don't resolve. Playable with issues: something
     /// to fix or to watch. Good: nothing.
     /// </summary>
@@ -423,7 +433,7 @@ public static class NetworkTest
         else if (phone != null) parts.Add(Loc.F("Phone tested {0}.", Tested(phone)));
         else if (home != null) parts.Add(Loc.F("Home tested {0}.", Tested(home)));
         else parts.Add(Loc.T("Not tested yet: the ping at rest and while the line downloads and uploads."));
-        parts.Add(Loc.F("A test uses up to {0} MB.", LoadMb));
+        parts.Add(Loc.F("A test uses up to {0} MB on each connection.", LoadMb));
         return string.Join(" ", parts);
     }
 

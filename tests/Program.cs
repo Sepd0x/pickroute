@@ -151,6 +151,8 @@ if (args is ["--regioes-atalhos"]) { RegioesAtalhosTests.Run(Check); return fail
 if (args is ["--plafond"]) { PlafondTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--rede-extra": só os do estado da Steam, do bufferbloat e do diagnóstico (RedeExtraTests.cs)
 if (args is ["--rede-extra"]) { RedeExtraTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--plano-dados-rede": só os do plano de dados, teste de rede, partilha e diagnóstico (PlanoDadosRedeTests.cs)
+if (args is ["--plano-dados-rede"]) { PlanoDadosRedeTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--escala": só os da escala (EscalaTests.cs): milhares de marcados, centenas de contas, tetos dos ficheiros, Log rápido
 if (args is ["--escala"]) { EscalaTests.Run(Check); return fails == 0 ? 0 : 1; }
 ContasDesempenhoTests.Run(Check);
@@ -951,6 +953,8 @@ PlafondTests.Run(Check);
 SettingsAtualizacoesTests.Run(Check);
 // Rede: estado da Steam, bufferbloat e o diagnóstico de um botão (RedeExtraTests.cs)
 RedeExtraTests.Run(Check);
+// Plano de dados, teste de rede, partilha e diagnóstico: o que a app diz bate com o que mediu (PlanoDadosRedeTests.cs)
+PlanoDadosRedeTests.Run(Check);
 // Idle e Achievements: regras, schema, protocolo, histórico e os helpers a sério sem a Steam (IdleConquistasTests.cs)
 await IdleConquistasTests.Run(Check, Env);
 // A app, os testes e os workflows no .NET 10 LTS, com o exe publicado como era (Dotnet10Tests.cs)
