@@ -100,6 +100,8 @@ public static class OwnedGames
     /// <summary>
     /// The games an account ran on this PC, from its localconfig.vdf (UserLocalConfigStore > Software > Valve > Steam > apps), with
     /// minutes when Steam keeps them there ("Playtime") and the last time played ("LastPlayed"). No names: the file has none.
+    /// Steam also writes LastPlayed when a game is installed, so it counts only with minutes played: a game installed and never
+    /// played says never.
     /// </summary>
     public static List<OwnedGame> ParseLocalConfig(string localConfigVdf)
     {
@@ -110,11 +112,12 @@ public static class OwnedGames
             foreach (var (k, v) in apps?.Items ?? new())
             {
                 if (v is not VdfNode n || !uint.TryParse(k, NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id == 0) continue;
+                int? minutes = int.TryParse(n.Get("Playtime"), NumberStyles.None, CultureInfo.InvariantCulture, out var m) ? m : null;
                 list.Add(new OwnedGame
                 {
                     AppId = id,
-                    Minutes = int.TryParse(n.Get("Playtime"), NumberStyles.None, CultureInfo.InvariantCulture, out var m) ? m : null,
-                    LastPlayed = long.TryParse(n.Get("LastPlayed"), NumberStyles.None, CultureInfo.InvariantCulture, out var t) ? t : 0,
+                    Minutes = minutes,
+                    LastPlayed = minutes > 0 && long.TryParse(n.Get("LastPlayed"), NumberStyles.None, CultureInfo.InvariantCulture, out var t) ? t : 0,
                     Source = "local",
                 });
             }

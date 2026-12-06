@@ -50,6 +50,24 @@ static class FuncionamentoPaginasTests
         // Da segunda vez a Steam aceita: agora sim, desfeita
         var tudo = h.MarkUndone(e, new List<AchievementState> { new() { Id = "A" }, new() { Id = "B" }, new() { Id = "C" } });
         check("Achievements: quando tudo voltou, a entrada fica desfeita", tudo == 1 && e.Undone && AchievementHistory.Inverse(e).Count == 0, "");
+        check("History: a entrada desfeita continua a dizer o que a mudança fez", MainWindow.AchHistoryTitle(e) == "Unlock all: 3 unlocked" && e.Back.Count == 3,
+            MainWindow.AchHistoryTitle(e));
+        var umaSo = h.Add(346900, "S1", "AdVenture Capitalist", "set", new List<AchievementState> { new() { Id = "S" } },
+            new List<AchievementState> { new() { Id = "S", Achieved = true } }, DateTime.UtcNow)!;
+        h.MarkUndone(umaSo, new List<AchievementState> { new() { Id = "S" } });
+        check("History: desfazer um Apply de uma conquista deixa \"Apply: 1 unlocked\", não só \"Apply:\"",
+            umaSo.Undone && MainWindow.AchHistoryTitle(umaSo) == "Apply: 1 unlocked", MainWindow.AchHistoryTitle(umaSo));
+        var pastaHistoria = Path.Combine(Path.GetTempPath(), "pickroute-historia-" + Guid.NewGuid().ToString("N"));
+        var gravado = Path.Combine(pastaHistoria, AchievementHistory.FileName);
+        try
+        {
+            Directory.CreateDirectory(pastaHistoria);
+            h.Save(gravado);
+            var lido = AchievementHistory.Load(gravado).Entries.Single(x => x.Id == umaSo.Id);
+            check("History: o que já voltou fica guardado no ficheiro e a linha diz o mesmo depois de abrir outra vez",
+                lido.Undone && lido.Changes.Count == 0 && lido.Back.Count == 1 && MainWindow.AchHistoryTitle(lido) == "Apply: 1 unlocked", MainWindow.AchHistoryTitle(lido));
+        }
+        finally { try { Directory.Delete(pastaHistoria, true); } catch { } }
         // Sem resposta da Steam (a lista não diz nada): nada conta como desfeito
         var e2 = h.Add(480, "S1", "Spacewar", "set", new List<AchievementState> { new() { Id = "X" } }, new List<AchievementState> { new() { Id = "X", Achieved = true } }, DateTime.UtcNow)!;
         check("Achievements: sem a lista de depois nada conta como desfeito", h.MarkUndone(e2, null) == 0 && !e2.Undone && e2.Changes.Count == 1, "");

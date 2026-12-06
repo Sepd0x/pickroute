@@ -263,6 +263,8 @@ static class IdleConquistasTests
         uint Ago(double days) => (uint)new DateTimeOffset(now.AddDays(-days)).ToUnixTimeSeconds();
         check("Idle: comprado há 3 dias está na janela de reembolso; há 20 não; sem data não avisa",
             SteamGames.InRefundWindow(Ago(3), now) && !SteamGames.InRefundWindow(Ago(20), now) && !SteamGames.InRefundWindow(0, now), "");
+        check("Idle: um jogo grátis adicionado hoje não pede o sim do reembolso; um pago comprado hoje pede",
+            !SteamGames.AsksForRefund(Ago(0.1), free: true, now) && SteamGames.AsksForRefund(Ago(0.1), free: false, now) && !SteamGames.AsksForRefund(Ago(20), free: false, now), "");
         check("Achievements: os do CS2 nunca mudam", SteamGames.AchievementsBlocked(730) && !SteamGames.AchievementsBlocked(440), "");
         var live = new List<(uint, string)> { (730, "S1"), (440, "S1"), (570, "S1") };
         var fechada = SteamGames.ToStop(live, cs2Running: false, activeSteamId: null, steamRunning: false);
@@ -388,6 +390,13 @@ static class IdleConquistasTests
         var lc = "\"UserLocalConfigStore\"\n{\n\"Software\"\n{\n\"Valve\"\n{\n\"Steam\"\n{\n\"apps\"\n{\n\"730\"\n{\n\"LastPlayed\"\t\"1700000500\"\n\"Playtime\"\t\"9000\"\n}\n\"440\"\n{\n\"Playtime\"\t\"30\"\n}\n\"abc\"\n{\n}\n}\n}\n}\n}\n}\n";
         var local = OwnedGames.ParseLocalConfig(lc);
         check("Jogos: o localconfig.vdf dá os jogos corridos neste PC com minutos", local.Count == 2 && local.Any(x => x is { AppId: 730, Minutes: 9000, LastPlayed: 1700000500 }), string.Join(",", local.Select(x => x.AppId)));
+        // A Steam escreve LastPlayed ao instalar um jogo: sem minutos jogados, nunca jogado
+        var instaladoHoje = OwnedGames.ParseLocalConfig(lc.Replace("\"440\"\n{\n\"Playtime\"\t\"30\"\n}", "\"440\"\n{\n\"Playtime\"\t\"30\"\n}\n\"346900\"\n{\n\"LastPlayed\"\t\"1796571000\"\n}\n\"363970\"\n{\n\"LastPlayed\"\t\"1796571000\"\n\"Playtime\"\t\"0\"\n}"));
+        var nuncaJogados = instaladoHoje.Where(x => x.AppId is 346900 or 363970).ToList();
+        check("Jogos: um jogo com LastPlayed mas sem minutos (só instalado) fica como nunca jogado",
+            nuncaJogados.Count == 2 && nuncaJogados.All(x => x.LastPlayed == 0 && SRT.MainWindow.IdleNeverPlayed(x))
+            && SRT.MainWindow.IdleLastPlayed(nuncaJogados[0].LastPlayed, DateTime.UtcNow) == "Never" && instaladoHoje.Single(x => x.AppId == 730).LastPlayed == 1700000500,
+            string.Join(",", nuncaJogados.Select(x => $"{x.AppId}={x.LastPlayed}")));
         var libs = OwnedGames.Libraries(@"C:\Steam", "\"libraryfolders\"\n{\n\"0\"\n{\n\"path\"\t\"C:\\\\Steam\"\n}\n\"1\"\n{\n\"path\"\t\"D:\\\\Jogos\"\n}\n}\n");
         check("Jogos: as bibliotecas da Steam, a da Steam primeiro e sem repetir", libs.SequenceEqual(new[] { @"C:\Steam", @"D:\Jogos" }), string.Join(" | ", libs));
         var merged = OwnedGames.Merge(g!, new[] { OwnedGames.ParseManifest(acf)! }, local);
@@ -405,17 +414,20 @@ static class IdleConquistasTests
     static void Str(BinaryWriter w, string s) { w.Write(Encoding.UTF8.GetBytes(s)); w.Write((byte)0); }
 
     /// <summary>Um packageinfo.vdf: versão 28 (com token) ou 27, cada pacote com as suas apps.</summary>
-    static byte[] PackageInfo(bool v28, params (uint Id, uint[] Apps)[] pkgs)
+    static byte[] PackageInfo(bool v28, params (uint Id, uint[] Apps)[] pkgs) => PackageInfoPago(v28, pkgs.Select(p => (p.Id, (int?)10, p.Apps)).ToArray());
+
+    /// <summary>Um packageinfo.vdf com o tipo de cobrança de cada pacote (null: o pacote não o diz).</summary>
+    static byte[] PackageInfoPago(bool v28, params (uint Id, int? Billing, uint[] Apps)[] pkgs)
     {
         using var m = new MemoryStream();
         using var w = new BinaryWriter(m);
         w.Write(v28 ? SteamLibrary.PackageMagic28 : SteamLibrary.PackageMagic27); w.Write(1u);
-        foreach (var (id, apps) in pkgs)
+        foreach (var (id, billing, apps) in pkgs)
         {
             w.Write(id); w.Write(new byte[20]); w.Write(7u); if (v28) w.Write(0UL);
             w.Write((byte)0); Str(w, id.ToString());
             w.Write((byte)2); Str(w, "packageid"); w.Write((int)id);
-            w.Write((byte)2); Str(w, "billingtype"); w.Write(10);
+            if (billing is int b) { w.Write((byte)2); Str(w, "billingtype"); w.Write(b); }
             w.Write((byte)0); Str(w, "appids");
             for (var i = 0; i < apps.Length; i++) { w.Write((byte)2); Str(w, i.ToString()); w.Write((int)apps[i]); }
             w.Write((byte)8);
@@ -488,6 +500,25 @@ static class IdleConquistasTests
         check("Biblioteca: um packageinfo.vdf cortado guarda o que leu antes; outro ficheiro não dá nada e nada rebenta",
             cortado.Licensed.Contains(70) && SteamLibrary.PackageApps(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }).Licensed.Count == 0
             && SteamLibrary.PackageApps(null!).Licensed.Count == 0 && SteamLibrary.PackageApps(Encoding.UTF8.GetBytes("\"lixo\"{}")).Everyone.Count == 0, "");
+
+        // Jogos grátis: só pacotes grátis (FreeOnDemand 12, NoCost 0, o pacote 0) os têm. Um jogo também num pacote pago, ou num que
+        // não diz o tipo, não conta como grátis (a conta pode tê-lo comprado aí)
+        var gratis = SteamLibrary.FreeApps(PackageInfoPago(true, (0, 10, new uint[] { 480 }), (65491, 12, new uint[] { 363970 }), (59607, 12, new uint[] { 346900 }),
+            (54029, 1, new uint[] { 730 }), (303386, 12, new uint[] { 730 }), (7, 0, new uint[] { 1840 }), (8, null, new uint[] { 70 }), (9, 12, new uint[] { 70 })));
+        check("Idle: um jogo que só pacotes grátis têm é grátis; um que também está num pacote pago ou sem tipo não é",
+            gratis.SetEquals(new uint[] { 480, 363970, 346900, 1840 }), string.Join(",", gratis.OrderBy(x => x)));
+        check("Idle: sem packageinfo.vdf (ou estragado) nenhum jogo conta como grátis",
+            SteamLibrary.FreeApps(null!).Count == 0 && SteamLibrary.FreeApps(new byte[16]).Count == 0 && !SteamLibrary.FreeGame(null!, 363970)
+            && !SteamLibrary.FreeGame(Path.Combine(Path.GetTempPath(), "pickroute-sem-steam-" + Guid.NewGuid().ToString("N")), 363970), "");
+        var steamGratis = Path.Combine(Path.GetTempPath(), "pickroute-gratis-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(steamGratis, "appcache"));
+            File.WriteAllBytes(Path.Combine(steamGratis, "appcache", "packageinfo.vdf"), PackageInfoPago(true, (65491, 12, new uint[] { 363970 }), (54029, 1, new uint[] { 730 })));
+            check("Idle: o helper lê o packageinfo.vdf da pasta da Steam: o jogo grátis é grátis, o pago não",
+                SteamLibrary.FreeGame(steamGratis, 363970) && !SteamLibrary.FreeGame(steamGratis, 730) && !SteamLibrary.FreeGame(steamGratis, 0), "");
+        }
+        finally { try { Directory.Delete(steamGratis, true); } catch { } }
 
         // appinfo.vdf: nome e tipo de cada app, versões 29 (tabela de chaves) e 28
         var apps = new (uint, string, string)[]
@@ -887,6 +918,14 @@ static class IdleConquistasTests
                 $"{comprado} {SRT.MainWindow.IdleBought(comprado, DateTime.UtcNow)}");
             var ok = await games.StartIdle(440, false, refundOk: true);
             check("Processos: com o sim o idle começa", ok.Result == StartResult.Started, $"{ok.Result} {ok.Why}");
+            await games.StopAll("fim");
+        }
+        using (var launcher = new HelperLauncher(exe, () => false))
+        {
+            using var games = new SteamGames(launcher, fake: "newfree");
+            var r = await games.StartIdle(440, false);
+            check("Processos: um jogo grátis adicionado há 2 dias começa sem pedir o sim do reembolso", r.Result == StartResult.Started && games.Get(440)!.State == GameRunState.Running,
+                $"{r.Result} {r.Why}");
             await games.StopAll("fim");
         }
         using (var launcher = new HelperLauncher(exe, () => false))

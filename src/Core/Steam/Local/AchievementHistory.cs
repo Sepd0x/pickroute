@@ -10,7 +10,10 @@ public sealed class HistoryEntry
     public string SteamId { get; set; }
     /// <summary>"set", "unlock-all", "lock-all" or "undo".</summary>
     public string Action { get; set; }
+    /// <summary>What the change did that isn't back yet: Undo turns these back.</summary>
     public List<AchievementChange> Changes { get; set; } = new();
+    /// <summary>What the change did that an undo already turned back (History still says what the change was).</summary>
+    public List<AchievementChange> Back { get; set; } = new();
     public bool Undone { get; set; }
 }
 
@@ -74,10 +77,11 @@ public sealed class AchievementHistory
         lock (Entries)
         {
             var left = e.Changes.Where(c => c?.Id == null || !now.TryGetValue(c.Id, out var on) || on == c.On).ToList();
-            var back = e.Changes.Count - left.Count;
+            var back = e.Changes.Where(c => !left.Contains(c)).ToList();
             e.Changes = left;
+            (e.Back ??= new()).AddRange(back);
             e.Undone = left.Count == 0;
-            return back;
+            return back.Count;
         }
     }
 

@@ -285,11 +285,17 @@ public sealed class RealGame : IHelperGame
         }, SteamHelper.SignInWait, Thread.Sleep);
     }
 
-    public HelperReply Hello() => new()
+    public HelperReply Hello()
     {
-        Ok = true, AppId = _c.AppId, SteamId = _steamId.ToString(CultureInfo.InvariantCulture), Language = _c.Language,
-        Owned = _c.Owns(_appId), Purchased = _c.PurchasedAt(_appId),
-    };
+        var bought = _c.PurchasedAt(_appId);
+        return new()
+        {
+            Ok = true, AppId = _c.AppId, SteamId = _steamId.ToString(CultureInfo.InvariantCulture), Language = _c.Language,
+            Owned = _c.Owns(_appId), Purchased = bought,
+            // a free game's license is dated the day it was added: read the package cache only when that date would ask first
+            Free = SteamGames.InRefundWindow(bought, DateTime.UtcNow) && SteamLibrary.FreeGame(_steamDir, _appId),
+        };
+    }
 
     /// <summary>Waits for one of Steam's stats callbacks for this game; its result, or null when it didn't come in time.</summary>
     int? WaitFor(int callbackId)
@@ -371,7 +377,7 @@ public sealed class RealGame : IHelperGame
 /// <summary>
 /// A game without Steam, for the tests: five achievements (one protected) kept in memory. The mode says how it behaves:
 /// "ok"; "nosteam" (Connect fails); "end" (Check says Steam closed after 3 s); "slow" (each answer takes 1 s); "new" (bought
-/// 2 days ago); "notowned" (the account doesn't own it); "noisy" (the hello fails with a long error over several lines);
+/// 2 days ago); "newfree" (a free game added 2 days ago); "notowned" (the account doesn't own it); "noisy" (the hello fails with a long error over several lines);
 /// "signing" (Steam is still signing in for the first two tries, then takes the game); "refused" (signed in, but Steam refuses a game
 /// the account doesn't own). As game 0 it is the library helper (<see cref="Library"/>), with "other" for a second account.
 /// </summary>
@@ -412,8 +418,9 @@ public sealed class FakeGame : IHelperGame
     {
         Slow();
         if (_mode == "noisy") return new() { Ok = false, Error = "Steam said no.\r\nOK   a line that isn't the app's\n\u2028" + new string('x', 20_000) };
-        var bought = _mode == "new" ? (uint)DateTimeOffset.UtcNow.AddDays(-2).ToUnixTimeSeconds() : 1_600_000_000u;
-        return new() { Ok = true, AppId = _appId, SteamId = _mode == "other" ? OtherSteamId : FakeSteamId, Language = "english", Owned = _mode != "notowned", Purchased = bought };
+        var bought = _mode is "new" or "newfree" ? (uint)DateTimeOffset.UtcNow.AddDays(-2).ToUnixTimeSeconds() : 1_600_000_000u;
+        return new() { Ok = true, AppId = _appId, SteamId = _mode == "other" ? OtherSteamId : FakeSteamId, Language = "english", Owned = _mode != "notowned", Purchased = bought,
+            Free = _mode == "newfree" };
     }
 
     /// <summary>The second account of the library's "other" mode: account id 2, no real person's.</summary>

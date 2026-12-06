@@ -120,16 +120,17 @@ public partial class MainWindow
     public static List<OwnedGame> AchRecent(IEnumerable<OwnedGame> games, int n = 3) =>
         AchPickable(games).Where(g => g.LastPlayed > 0).OrderByDescending(g => g.LastPlayed).Take(n).ToList();
 
-    /// <summary>A line of History: "Apply: 2 unlocked, 1 locked", "Lock all: 31 locked", "Undo: 1 unlocked".</summary>
+    /// <summary>A line of History: "Apply: 2 unlocked, 1 locked", "Lock all: 31 locked", "Undo: 1 unlocked". An entry undone (all or
+    /// part) still says what the change was; an entry with nothing to say is only its action.</summary>
     public static string AchHistoryTitle(HistoryEntry e)
     {
         var act = e.Action switch { "lock-all" => Loc.T("Lock all"), "unlock-all" => Loc.T("Unlock all"), "undo" => Loc.T("Undo"), _ => Loc.T("Apply") };
-        var changes = e.Changes ?? new();
+        var changes = (e.Changes ?? new()).Concat(e.Back ?? new()).ToList();
         int on = changes.Count(c => c?.On == true), off = changes.Count(c => c?.On == false);
         var what = new List<string>();
         if (on > 0) what.Add(on == 1 ? Loc.T("1 unlocked") : Loc.F("{0} unlocked", on));
         if (off > 0) what.Add(off == 1 ? Loc.T("1 locked") : Loc.F("{0} locked", off));
-        return act + ": " + string.Join(", ", what);
+        return what.Count == 0 ? act : act + ": " + string.Join(", ", what);
     }
 
     // ------------------------------------------------------------ The page

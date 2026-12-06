@@ -125,6 +125,9 @@ public sealed class HelperReply
     public string Language { get; set; }
     public bool Owned { get; set; }
     public uint Purchased { get; set; }
+    /// <summary>A free game (only free packages hold it, <see cref="SteamLibrary.FreeApps"/>): no refund, so no refund window. Said
+    /// only when <see cref="Purchased"/> is in that window.</summary>
+    public bool Free { get; set; }
 
     // achievements, set
     public List<AchievementState> Items { get; set; }
