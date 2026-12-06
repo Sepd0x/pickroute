@@ -147,34 +147,34 @@ public static class SettingsBackup
             }
             void AddJson(string entry, object value) => Add(entry, new UTF8Encoding(false).GetBytes(value is JsonNode n ? n.ToJsonString(Opt) : JsonSerializer.Serialize(value, value.GetType(), Opt)));
 
-            if (Store.Peek<JsonObject>(Rel(dataDir, SettingsFile)) is JsonObject s)
+            if (Store.PeekOrFail<JsonObject>(Rel(dataDir, SettingsFile)) is JsonObject s)
             {
                 foreach (var k in SettingsLeftOut) RemoveKey(s, k);
                 AddJson(SettingsFile, s);
                 parts.Add(new("settings", Loc.T("Settings"), 1));
             }
-            if (Store.Peek<List<ServerItem>>(Rel(dataDir, ServersFile)) is { Count: > 0 } servers)
+            if (Store.PeekOrFail<List<ServerItem>>(Rel(dataDir, ServersFile)) is { Count: > 0 } servers)
             {
                 AddJson(ServersFile, servers);
                 parts.Add(new("servers", Loc.T("Servers"), servers.Count));
             }
-            if (Store.Peek<List<PlayerFlag>>(Rel(dataDir, FlagsFile)) is { Count: > 0 } flags)
+            if (Store.PeekOrFail<List<PlayerFlag>>(Rel(dataDir, FlagsFile)) is { Count: > 0 } flags)
             {
                 AddJson(FlagsFile, flags);
                 parts.Add(new("flags", Loc.T("Player flags"), flags.Count));
             }
-            if (Store.Peek<Dictionary<string, AccountMeta>>(Rel(dataDir, AccountsFile)) is { Count: > 0 } accounts)
+            if (Store.PeekOrFail<Dictionary<string, AccountMeta>>(Rel(dataDir, AccountsFile)) is { Count: > 0 } accounts)
             {
                 foreach (var m in accounts.Values.Where(m => m != null)) ThisPcOnly(m);   // this PC's picture file and IPs; the public profile comes again
                 AddJson(AccountsFile, accounts);
                 parts.Add(new("accounts", Loc.T("Account notes and tags"), accounts.Count));
             }
-            if (Store.Peek<WeeklyDrops>(Rel(dataDir, DropsFile)) is { Accounts.Count: > 0 } drops)
+            if (Store.PeekOrFail<WeeklyDrops>(Rel(dataDir, DropsFile)) is { Accounts.Count: > 0 } drops)
             {
                 AddJson(DropsFile, drops);
                 parts.Add(new("drops", Loc.T("Weekly drops"), drops.Accounts.Count));
             }
-            if (Store.Peek<List<SavedCrosshair>>(Rel(dataDir, CrosshairsFile)) is { Count: > 0 } xh)
+            if (Store.PeekOrFail<List<SavedCrosshair>>(Rel(dataDir, CrosshairsFile)) is { Count: > 0 } xh)
             {
                 foreach (var x in xh.Where(x => x != null)) x.From = null;   // the account it was taken from stays on this PC
                 AddJson(CrosshairsFile, xh);
@@ -187,7 +187,7 @@ public static class SettingsBackup
                 foreach (var d in Directory.GetDirectories(snapRoot).OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
                 {
                     if (Paths.IsLink(d) || n >= MaxSnapshots) continue;
-                    var meta = Store.Peek<CfgSnapshot>(Path.Combine(d, "snapshot.json"));
+                    var meta = Store.PeekOrFail<CfgSnapshot>(Path.Combine(d, "snapshot.json"));
                     if (meta?.Name == null) continue;
                     var files = new Dictionary<string, byte[]>();
                     foreach (var p in Enum.GetValues<CfgPart>())
@@ -199,7 +199,7 @@ public static class SettingsBackup
                 }
                 if (n > 0) parts.Add(new("snapshots", Loc.T("Config snapshots"), n));
             }
-            if (Store.Peek<List<ProfileTemplate>>(Rel(dataDir, TemplatesFile)) is { Count: > 0 } templates)
+            if (Store.PeekOrFail<List<ProfileTemplate>>(Rel(dataDir, TemplatesFile)) is { Count: > 0 } templates)
             {
                 foreach (var t in templates.Where(t => t?.Avatar != null))
                 {
@@ -291,17 +291,26 @@ public static class SettingsBackup
         foreach (var k in o.Select(kv => kv.Key).Where(k => k.Equals(key, StringComparison.OrdinalIgnoreCase)).ToList()) o.Remove(k);
     }
 
-    /// <summary>A file of the data folder, not a link and not over <paramref name="max"/> bytes; null otherwise.</summary>
+    /// <summary>
+    /// A file of the data folder, not a link and not over <paramref name="max"/> bytes; null otherwise. One that is there and can't be
+    /// read (locked for more than about 2 s, no access) stops the backup: left out, the backup would still look whole.
+    /// </summary>
     static byte[] ReadSmall(string path, long max)
     {
-        try
+        for (var i = 0; ; i++)
         {
-            if (!File.Exists(path) || Paths.IsLink(path)) return null;
-            var fi = new FileInfo(path);
-            return fi.Length > max ? null : File.ReadAllBytes(path);
+            try
+            {
+                if (!File.Exists(path) || Paths.IsLink(path)) return null;
+                var fi = new FileInfo(path);
+                return fi.Length > max ? null : File.ReadAllBytes(path);
+            }
+            catch (IOException) when (i < 20) { Thread.Sleep(100); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                throw new IOException(Loc.F("Couldn't read {0}. Close any program that has it open and try again.", Path.GetFileName(path)), ex);
+            }
         }
-        catch (IOException) { return null; }
-        catch (UnauthorizedAccessException) { return null; }
     }
 
     static bool IsJpeg(byte[] b) => b.Length > 4 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF;
@@ -576,7 +585,7 @@ public static class SettingsBackup
         try
         {
             // 1. What each part replaces goes aside (and the settings this PC keeps are read before)
-            JsonObject current = plan.Settings != null ? Store.Peek<JsonObject>(Rel(dataDir, SettingsFile)) : null;
+            JsonObject current = plan.Settings != null ? Store.PeekOrFail<JsonObject>(Rel(dataDir, SettingsFile)) : null;
             if (plan.Settings != null) MoveAside(SettingsFile);
             foreach (var rel in plan.Json.Keys) MoveAside(rel);
             if (plan.Snapshots.Count > 0) MoveAside(SnapshotsDir);

@@ -664,6 +664,7 @@
  "Couldn't read your Windows user.": "Não deu para ler o seu usuário do Windows.",
  "Couldn't read {0}'s profile.": "Não deu para ler o perfil de {0}.",
  "Couldn't read {0}'s profile: {1}": "Não deu para ler o perfil de {0}: {1}",
+ "Couldn't read {0}. Close any program that has it open and try again.": "Não foi possível ler {0}. Feche qualquer programa que o tenha aberto e tente de novo.",
  "Couldn't remove the regions block. Run the app with --restore, or restart it and try again.": "Não deu para tirar o bloqueio das regiões. Abra o app com --restore, ou reinicie-o e tente de novo.",
  "Couldn't remove: ": "Não foi possível remover: ",
  "Couldn't remove: {0}.": "Não deu para remover: {0}.",

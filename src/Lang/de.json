@@ -665,6 +665,7 @@
  "Couldn't read your Windows user.": "Dein Windows-Benutzer ließ sich nicht lesen.",
  "Couldn't read {0}'s profile.": "Profil von {0} ließ sich nicht lesen.",
  "Couldn't read {0}'s profile: {1}": "Profil von {0} ließ sich nicht lesen: {1}",
+ "Couldn't read {0}. Close any program that has it open and try again.": "{0} ließ sich nicht lesen. Schließe jedes Programm, das die Datei geöffnet hat, und versuche es noch einmal.",
  "Couldn't remove the regions block. Run the app with --restore, or restart it and try again.": "Die Regionensperre ließ sich nicht entfernen. Starte die App mit --restore, oder starte sie neu und versuche es erneut.",
  "Couldn't remove: ": "Entfernen fehlgeschlagen: ",
  "Couldn't remove: {0}.": "Entfernen fehlgeschlagen: {0}.",

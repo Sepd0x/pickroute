@@ -665,6 +665,7 @@
  "Couldn't read your Windows user.": "Не удалось определить вашего пользователя Windows.",
  "Couldn't read {0}'s profile.": "Не удалось прочитать профиль {0}.",
  "Couldn't read {0}'s profile: {1}": "Не удалось прочитать профиль {0}: {1}",
+ "Couldn't read {0}. Close any program that has it open and try again.": "Не удалось прочитать {0}. Закройте программы, в которых он открыт, и попробуйте снова.",
  "Couldn't remove the regions block. Run the app with --restore, or restart it and try again.": "Не удалось снять блокировку регионов. Запустите приложение с --restore или перезапустите его и попробуйте снова.",
  "Couldn't remove: ": "Не удалось удалить: ",
  "Couldn't remove: {0}.": "Не удалось удалить: {0}.",

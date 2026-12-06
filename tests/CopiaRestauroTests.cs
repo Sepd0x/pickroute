@@ -37,6 +37,7 @@ static class CopiaRestauroTests
         try
         {
             ParaAMeio(check, Path.Combine(tmp, "meio"));
+            Bloqueado(check, Path.Combine(tmp, "bloqueado"));
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
     }
@@ -87,5 +88,50 @@ static class CopiaRestauroTests
         var bk = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Backup.cs"));
         check("Repor: a app mostra essa mensagem tal como é e não reinicia", bk.Contains("Toast(ex is RestoreNotUndoneException ? ex.Message : Loc.F(\"Nothing restored: {0}\", ex.Message), Tone.Error);")
             && bk.IndexOf("ex is RestoreNotUndoneException ? ex.Message", StringComparison.Ordinal) < bk.IndexOf("RestartAfterRestore();", StringComparison.Ordinal), "");
+    }
+
+    static Exception Catch(Action a)
+    {
+        try { a(); return null; } catch (Exception ex) { return ex; }
+    }
+
+    // Um ficheiro bloqueado por outro programa faz a cópia falhar (depois de tentar uns 2 s), e a cópia automática não apaga nenhuma antiga
+    static void Bloqueado(Action<string, bool, string> check, string data)
+    {
+        Write(data, "settings.json", "{\"Mode\":\"all\"}");
+        Write(data, "servers.json", "[{\"Ip\":\"198.51.100.20\",\"Port\":27015}]");
+        Write(data, "configs/snapshots/Aim/snapshot.json", "{\"Name\":\"Aim\",\"Parts\":[\"Keys\"]}");
+        Write(data, "configs/snapshots/Aim/keys.vcfg", KeysCfg);
+        var olds = Enumerable.Range(1, SettingsBackup.AutoKeep).Select(d => $"Pickroute-auto-2026-11-0{d}_1200.zip").ToArray();
+        foreach (var o in olds) Write(data, SettingsBackup.AutoFolder + "/" + o, "old");
+        string[] Autos() => Directory.GetFiles(P(data, SettingsBackup.AutoFolder)).Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal).ToArray()!;
+        var now = U(2026, 12, 6, 12);
+
+        Exception ex;
+        using (new FileStream(P(data, "servers.json"), FileMode.Open, FileAccess.Read, FileShare.None))
+            ex = Catch(() => SettingsBackup.AutoBackup(data, now));
+        check("Bloqueado: a cópia automática falha e diz que ficheiro não se leu", ex is IOException && ex.Message.Contains("servers.json"), ex?.Message ?? "não falhou");
+        check("Bloqueado: nenhuma cópia nova e as antigas ficam todas", Autos().SequenceEqual(olds), string.Join(", ", Autos()));
+
+        using (new FileStream(P(data, "configs/snapshots/Aim/keys.vcfg"), FileMode.Open, FileAccess.Read, FileShare.None))
+            ex = Catch(() => SettingsBackup.Build(data, now, out _));
+        check("Bloqueado: a config de um snapshot bloqueada também faz a cópia falhar", ex is IOException && ex.Message.Contains("keys.vcfg"), ex?.Message ?? "não falhou");
+
+        var file = P(data, "manual.zip");
+        using (new FileStream(P(data, "settings.json"), FileMode.Open, FileAccess.Read, FileShare.None))
+            ex = Catch(() => SettingsBackup.Export(data, file, now));
+        check("Bloqueado: a cópia à mão falha e não escreve o ficheiro", ex is IOException && ex.Message.Contains("settings.json") && !File.Exists(file), ex?.Message ?? "não falhou");
+
+        // Restaurar com as definições daqui bloqueadas: sem as ler, a chave e o IP de casa daqui perdiam-se; não muda nada
+        var plan = SettingsBackup.Inspect(new MemoryStream(SettingsBackup.Build(data, now, out _)));
+        var serversBefore = File.ReadAllText(P(data, "servers.json"));
+        using (new FileStream(P(data, "settings.json"), FileMode.Open, FileAccess.Read, FileShare.None))
+            ex = Catch(() => SettingsBackup.Restore(plan, data, now));
+        check("Bloqueado: um restauro que não lê as definições daqui não muda nada", plan.Ok && ex is IOException && File.ReadAllText(P(data, "servers.json")) == serversBefore
+            && Asides(data).Length == 0, ex?.Message ?? "não falhou");
+
+        var made = SettingsBackup.AutoBackup(data, now);
+        check("Bloqueado: sem bloqueio a cópia automática sai, passa nas verificações e só então sai a mais antiga",
+            SettingsBackup.Inspect(made).Ok && Autos().Length == SettingsBackup.AutoKeep && !Autos().Contains(olds[0]) && Autos().Contains(Path.GetFileName(made)), string.Join(", ", Autos()));
     }
 }

@@ -665,6 +665,7 @@
  "Couldn't read your Windows user.": "Windows kullanıcın okunamadı.",
  "Couldn't read {0}'s profile.": "{0} profili okunamadı.",
  "Couldn't read {0}'s profile: {1}": "{0} profili okunamadı: {1}",
+ "Couldn't read {0}. Close any program that has it open and try again.": "{0} okunamadı. Onu açık tutan programları kapatıp tekrar dene.",
  "Couldn't remove the regions block. Run the app with --restore, or restart it and try again.": "Bölge engeli kaldırılamadı. Uygulamayı --restore ile aç ya da yeniden başlatıp tekrar dene.",
  "Couldn't remove: ": "Kaldırılamadı: ",
  "Couldn't remove: {0}.": "Kaldırılamadı: {0}.",
