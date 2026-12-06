@@ -367,13 +367,13 @@ static class FuncoesNovasTests
         // Ataque: os programas "Abrir com o CS2" com outra grafia na chave. As definições leem-se sem maiúsculas, por isso "openWithCs2"
         // é a mesma lista; antes nada se desligava e voltavam ligados e como admin (um .exe de quem partilhou, até \\servidor\x.exe)
         var grafia = SettingsBackup.Inspect(new MemoryStream(Zip(("pickroute-backup.json", Manifest()), ("settings.json",
-            "{\"openWithCs2\":[{\"Path\":\"\\\\\\\\servidor\\\\x.exe\",\"enabled\":true,\"asAdmin\":true}]}"))));
+            "{\"openWithCs2\":[{\"Path\":\"D:\\\\Tools\\\\x.exe\",\"enabled\":true,\"asAdmin\":true},{\"Path\":\"\\\\\\\\servidor\\\\x.exe\",\"enabled\":true,\"asAdmin\":true}]}"))));
         var outro = Path.Combine(tmp, "f");
         Write(outro, "settings.json", "{\"Mode\":\"servers\"}");
         SettingsBackup.Restore(grafia, outro, U(2026, 12, 5, 23));
         Store.TryParse<Settings>(File.ReadAllText(Path.Combine(outro, "settings.json")), out var so);
         check("Restauro: \"openWithCs2\" noutra grafia também volta desligado e nunca como admin",
-            grafia.Ok && so.OpenWithCs2.Count == 1 && !so.OpenWithCs2[0].Enabled && !so.OpenWithCs2[0].AsAdmin && grafia.ComesBackOff.Count(c => c.Contains("CS2") || Loc.Lang != "en") >= 1,
+            grafia.Ok && so.OpenWithCs2.Count == 1 && so.OpenWithCs2[0].Path == @"D:\Tools\x.exe" && !so.OpenWithCs2[0].Enabled && !so.OpenWithCs2[0].AsAdmin && grafia.ComesBackOff.Count(c => c.Contains("CS2") || Loc.Lang != "en") >= 1,
             File.ReadAllText(Path.Combine(outro, "settings.json")));
         // Uma chave repetida (na mesma grafia ou noutra): a leitura tipada fica com a última, as verificações com a primeira.
         // Antes dava ArgumentException fora do TryJson (erro da app sem mensagem); agora é uma cópia estragada, sem exceção

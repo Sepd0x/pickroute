@@ -980,28 +980,29 @@ public partial class MainWindow
         var ct = _commandCts?.Token ?? CancellationToken.None;
         // Started on a connection that came back from a drop with nothing through it since (checked before trust goes below)
         var staleTether = TetherStale(_droppedSinceAnswer, _noAnswerSince != null, hotspot);
+        (string Ip, string Range, bool SameRange)? newIp = null;   // a new IP came: checked through the phone before it turns green
         _changingIp = true;
         ShowCancel();
         if (_command != null) Step(_commandStep ?? "");   // the pill says the command alone from here (PillText)
-        _ipChangeQuiet = true;   // until the new IP is checked and synced (finally): the drop is on purpose
-        // Protection off: the phone's IP changes all the same (servers see it once protection is on). The new IP isn't known yet: untrusted (servers and CS2 blocked) until it is measured again.
-        _verifiedKey = null;
-        await SyncNow(force: true);
-        ChangeIpBtn.IsEnabled = false;
-        RejoinBtn.IsEnabled = false;
-        ChangeIpBtn.Content = Loc.T("Changing…");
-        var method = _s.ChangeMethod == "airplane" ? Adb.Method.Airplane : Adb.Method.MobileData;
-        var first = _egressPublic;
-        string got = null;
-        var goodRetries = 0;
-        var tries = 0;
-        QualityLevel? measured = null;
-        var took = Stopwatch.StartNew();   // for the stats: how long, how many attempts, the quality (Telemetry.IpChange)
-        (string Ip, string Range, bool SameRange)? newIp = null;   // a new IP came: checked through the phone before it turns green
-        _ipChangedAt = DateTime.Now.AddTicks(-(DateTime.Now.Ticks % TimeSpan.TicksPerSecond));
-        Diag.Write("change-ip", new { from = first });
+        // Everything after the flag runs inside the try: an error in the sync below would leave "Still busy with Change IP" until the app restarts
         try
         {
+            _ipChangeQuiet = true;   // until the new IP is checked and synced (finally): the drop is on purpose
+            // Protection off: the phone's IP changes all the same (servers see it once protection is on). The new IP isn't known yet: untrusted (servers and CS2 blocked) until it is measured again.
+            _verifiedKey = null;
+            await SyncNow(force: true);
+            ChangeIpBtn.IsEnabled = false;
+            RejoinBtn.IsEnabled = false;
+            ChangeIpBtn.Content = Loc.T("Changing…");
+            var method = _s.ChangeMethod == "airplane" ? Adb.Method.Airplane : Adb.Method.MobileData;
+            var first = _egressPublic;
+            string got = null;
+            var goodRetries = 0;
+            var tries = 0;
+            QualityLevel? measured = null;
+            var took = Stopwatch.StartNew();   // for the stats: how long, how many attempts, the quality (Telemetry.IpChange)
+            _ipChangedAt = DateTime.Now.AddTicks(-(DateTime.Now.Ticks % TimeSpan.TicksPerSecond));
+            Diag.Write("change-ip", new { from = first });
             // On the hotspot the phone's Wi-Fi is left alone: on some phones turning it off also stops the hotspot.
             // Not PhoneLink.WifiOn on purpose: Wi-Fi on with no network also goes off, or the phone may join the home Wi-Fi while its data is off.
             if (_phone.WifiOn && !hotspot)

@@ -761,7 +761,8 @@ public static class DiscordApps
 
     static HttpClient MakeHttp()
     {
-        var h = new HttpClient { Timeout = TimeSpan.FromSeconds(6) };
+        // One address at discord.com, never another: an answer that sends the app elsewhere is not followed
+        var h = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromSeconds(6) };
         h.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
         return h;
     }

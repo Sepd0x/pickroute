@@ -60,10 +60,12 @@ public static class Uninstall
     public sealed record Files(bool ProgramDataRefused, bool DataRefused, bool AppRefused, Leftovers Left);
 
     /// <summary>
-    /// The app's files: %ProgramData%\Pickroute, SRT_Dados when <paramref name="everything"/>, the app's exe, and the install folder
-    /// when it is empty then (with Keep, SRT_Dados is still in it). What is in use goes to Left.
+    /// The app's files: %ProgramData%\Pickroute, SRT_Dados when <paramref name="everything"/>, the app's exe with what an update leaves
+    /// next to it (<see cref="UpdateLeftovers"/>), and the install folder when it is empty then (with Keep, SRT_Dados is still in it).
+    /// <paramref name="oldDir"/>: the older install folder (C:\Program Files\CS2 IP Changer) of an installed copy whose move hadn't
+    /// finished; its files go the same way (<see cref="RemoveOldInstall"/>). What is in use goes to Left.
     /// </summary>
-    public static Files RemoveFiles(bool everything, string exe, string dataDir, string root = null, string installDir = null)
+    public static Files RemoveFiles(bool everything, string exe, string dataDir, string root = null, string installDir = null, string oldDir = null)
     {
         var left = new Leftovers();
         var pdOk = RemoveTree(root ?? Root, left);
@@ -78,13 +80,55 @@ public static class Uninstall
             if (Paths.IsLink(exe) || Paths.IsLink(dir) || (Adb.Elevated && Adb.UsersCanWrite(dir))) appOk = false;
             else
             {
+                // An update's leftovers first: the .old before the exe, as Windows was asked to put it back at the exe's name at the
+                // next start of the PC when that name is free (Updater.Swap)
+                foreach (var f in UpdateLeftovers(exe)) DeleteFile(f, left);
                 Gone(() => File.Delete(exe), exe, left.Files);
                 // The install folder goes once it is empty: with Keep, SRT_Dados stays in it, so it stays too
                 if ((installDir != null ? Installer.SameDir(dir, installDir) : Installer.IsInstallDir(dir)) && !(Directory.Exists(dataDir) && Installer.SameDir(Path.GetDirectoryName(Path.GetFullPath(dataDir))!, dir)))
                     Gone(() => Directory.Delete(dir), dir, left.Dirs);
             }
+            if (oldDir != null && !Installer.SameDir(oldDir, dir) && !RemoveOldInstall(oldDir, everything, left)) appOk = false;
         }
         return new Files(!pdOk, !dataOk, !appOk, left);
+    }
+
+    /// <summary>What an update leaves next to <paramref name="exe"/> until the next start cleans it (Updater.CleanupOld): the exe it
+    /// replaced (.old), the download (cut short: .part) and a copy cut short (.tmp). The .old comes first.</summary>
+    public static string[] UpdateLeftovers(string exe)
+    {
+        var dir = Path.GetDirectoryName(Path.GetFullPath(exe))!;
+        var newExe = Path.Combine(dir, AppIds.NewExeName);
+        return [exe + AppIds.OldSuffix, newExe, newExe + ".part", exe + ".tmp"];
+    }
+
+    /// <summary>
+    /// The older install folder an installed copy moved from, when the move left it (the app closed within Relocate.Settle, admin
+    /// rights from another account, a shortcut that couldn't be changed): its exe would otherwise copy itself back into the install
+    /// folder the next time something opens it. Only the files an older copy leaves there (<see cref="Relocate.OldFiles"/>) and, with
+    /// <paramref name="everything"/>, its SRT_Dados; then the folder when it is empty. A link, or a folder programs without admin
+    /// rights can change, is left alone (false). A folder that isn't there is fine (true).
+    /// </summary>
+    public static bool RemoveOldInstall(string oldDir, bool everything, Leftovers left)
+    {
+        if (!Directory.Exists(oldDir)) return true;
+        if (Paths.IsLink(oldDir) || (Adb.Elevated && Adb.UsersCanWrite(oldDir))) return false;
+        foreach (var name in Relocate.OldFiles) DeleteFile(Path.Combine(oldDir, name), left);
+        var data = Path.Combine(oldDir, AppIds.DataFolder);
+        if (everything && !RemoveTree(data, left, programData: false)) return false;
+        // Only when nothing else is in it (or only what goes once the app closes): a file someone put there keeps the folder
+        string[] inside = [];
+        try { inside = Directory.GetFileSystemEntries(oldDir); } catch { }
+        if (inside.All(e => left.Files.Contains(e, StringComparer.OrdinalIgnoreCase)))
+            Gone(() => Directory.Delete(oldDir), oldDir, left.Dirs);
+        return true;
+    }
+
+    /// <summary>A file of the app's, never through a link (a link there is left as it is); in use goes to Left.</summary>
+    static void DeleteFile(string f, Leftovers left)
+    {
+        if (!File.Exists(f) || Paths.IsLink(f)) return;
+        Gone(() => { File.SetAttributes(f, FileAttributes.Normal); File.Delete(f); }, f, left.Files);
     }
 
     /// <summary>
@@ -105,7 +149,8 @@ public static class Uninstall
 
     /// <summary>
     /// Everything Remove does, in order: the rules and routes (<paramref name="restoreNetwork"/>, the caller's Guard), the Start with
-    /// Windows task, the phone tool, the Installed apps entry, the files, and the step that deletes what is in use once the app closes.
+    /// Windows task, the phone tool, the Installed apps entry, the files (the older install folder's too), and the step that deletes
+    /// what is in use once the app closes.
     /// </summary>
     public static async Task<Outcome> Run(bool everything, Func<Task<string>> restoreNetwork, string cs2Saved = null)
     {
@@ -129,7 +174,8 @@ public static class Uninstall
             // The Start menu and desktop links that open it, and the ones that opened the older installed exe
             if (installed) { Shortcuts.RemoveAll(exe); Shortcuts.RemoveAll(Relocate.LegacyExe(Relocate.Real)); }
             if (everything) Paths.ReadOnly = true;   // nothing writes to SRT_Dados again on the way out (log, settings, crash marker)
-            var files = RemoveFiles(everything, exe, Paths.Data);
+            // The installed copy also takes the older install folder a move left behind (its exe would install the app again)
+            var files = RemoveFiles(everything, exe, Paths.Data, oldDir: installed ? Relocate.Real.OldDir : null);
             return new Outcome(network, task, registry, files, AfterExit(files.Left), everything, gameState);
         });
     }

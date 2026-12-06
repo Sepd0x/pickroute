@@ -70,6 +70,15 @@ static class SecurityTests
         envio = envio[..envio.IndexOf("SendAsync", StringComparison.Ordinal)];
         check("Rede: ideias e relatórios não seguem redirecionamentos", ideias.Contains("AllowAutoRedirect = false") && envio.Contains("AllowAutoRedirect = false")
             && Ideas.MaxListBytes <= 4 * 1024 * 1024, "");
+        // Pedidos a um só endereço certo (o nome da app no Discord, a lista de relays da Steam, o teste de rede, que leva a chave da
+        // Web API da Steam): uma resposta que mande para outro sítio não é seguida
+        const string semRedirecionar = "new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }";
+        var seguem = new (string Nome, string Texto)[]
+        {
+            ("DiscordLook.cs (DiscordApps)", Src("Core", "DiscordLook.cs") is var dl ? dl[dl.IndexOf("public static class DiscordApps", StringComparison.Ordinal)..] : ""),
+            ("Regions.cs", Src("Core", "Network", "Regions.cs")), ("MainWindow.NetworkTest.cs", Src("Views", "MainWindow.NetworkTest.cs")),
+        }.Where(f => !f.Texto.Contains(semRedirecionar) || System.Text.RegularExpressions.Regex.IsMatch(f.Texto, @"new HttpClient\s*(\(\s*\))?\s*\{")).Select(f => f.Nome).ToList();
+        check("Rede: o nome da app no Discord, os relays e o teste de rede não seguem redirecionamentos", seguem.Count == 0, string.Join(", ", seguem));
         // O envio das estatísticas só lê o estado e os cabeçalhos da resposta: o corpo nunca é lido inteiro, e tem teto se for
         var postNow = tele[tele.IndexOf("static async Task<bool> PostNow", StringComparison.Ordinal)..];
         postNow = postNow[..postNow.IndexOf("return false;   // kept for the next try", StringComparison.Ordinal)];

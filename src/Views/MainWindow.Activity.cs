@@ -196,6 +196,9 @@ public partial class MainWindow
         var name = _command;
         var declined = !ok && _commandDeclined;
         _command = _commandStep = null;
+        // The command's Cancel ends with it: an automation's Change IP runs outside any command and took the last one's cancelled token
+        _commandCts = null;
+        _commandWaiting = 0;
         ShowCancel();
         ActivitySpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
         ActivityLine.Visibility = Visibility.Collapsed;
