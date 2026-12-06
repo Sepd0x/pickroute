@@ -6978,6 +6978,14 @@
                                                     ToolTip="Closes Steam if it is open (it asks first), adds the two options to every account, and opens Steam again."/>
                                             <TextBlock x:Name="LaunchOptsText" FontSize="12" Foreground="{StaticResource Muted}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                         </StackPanel>
+                                        <!-- A new account while Steam is open: Steam restarts once so it gets them (MainWindow.LaunchOptions.cs) -->
+                                        <CheckBox x:Name="LaunchOptsNewBox" Style="{StaticResource Switch}" Click="SettingChanged" ToolTipService.ShowOnDisabled="True"
+                                                  ToolTip="Only for an account saved with Remember me, before CS2 is opened, and when the app isn't already closing Steam. Off: a new account gets them the next time Steam closes.">
+                                            <StackPanel>
+                                                <TextBlock Text="Add them to a new account right away"/>
+                                                <TextBlock Text="When an account logs in on this PC for the first time, the app restarts Steam once, so its first CS2 already writes the console log." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
                                         <!-- CS2's Game State Integration (MainWindow.GameState.cs): on from the start, off takes its cfg out at once -->
                                         <CheckBox x:Name="GameStateBox" Style="{StaticResource Switch}" Click="GameStateBox_Click"
                                                   ToolTip="Puts gamestate_integration_pickroute.cfg in CS2's cfg folder. CS2 then sends the match to the app on 127.0.0.1 with the app's own token. For Discord's {map} and {score}, and to stop Idle when a match starts.">

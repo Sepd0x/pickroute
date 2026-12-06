@@ -4068,5 +4068,9 @@
  "{0}: allow its only region": "{0}: einzige Region freigeben",
  "{0}: block all {1}": "{0}: alle {1} blockieren",
  "{0}: allow all {1}": "{0}: alle {1} freigeben",
- "Type or paste a server's IP:port in the box first, like 1.2.3.4:27015. One or many at once, then Add.": "Gib zuerst die IP:Port eines Servers in das Feld ein oder füge sie ein, z. B. 1.2.3.4:27015. Einen oder mehrere auf einmal, dann Hinzufügen."
+ "Type or paste a server's IP:port in the box first, like 1.2.3.4:27015. One or many at once, then Add.": "Gib zuerst die IP:Port eines Servers in das Feld ein oder füge sie ein, z. B. 1.2.3.4:27015. Einen oder mehrere auf einmal, dann Hinzufügen.",
+ "Add them to a new account right away": "Einem neuen Konto sofort hinzufügen",
+ "When an account logs in on this PC for the first time, the app restarts Steam once, so its first CS2 already writes the console log.": "Wenn sich ein Konto zum ersten Mal auf diesem PC anmeldet, startet die App Steam einmal neu, damit schon sein erstes CS2 das Konsolenlog schreibt.",
+ "Only for an account saved with Remember me, before CS2 is opened, and when the app isn't already closing Steam. Off: a new account gets them the next time Steam closes.": "Nur für ein Konto, das mit „Angemeldet bleiben“ gespeichert wurde, bevor CS2 geöffnet wird, und wenn die App Steam nicht schon schließt. Aus: Ein neues Konto bekommt sie, wenn Steam das nächste Mal schließt.",
+ "Steam restarts once so the new account gets CS2's launch options.": "Steam startet einmal neu, damit das neue Konto die Startoptionen von CS2 bekommt."
 }

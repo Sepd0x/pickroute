@@ -745,7 +745,7 @@ its ends (`Look.WheelOut`), like Profiles.
 | Open with CS2 | |
 | Player flags | `FlagSearch`, `AutoJoinBox` |
 | Steam | `ApiKeyPwd`, `ApiKeyBox` |
-| CS2 | `LaunchOptsBox`, `GameStateBox` |
+| CS2 | `LaunchOptsBox`, `LaunchOptsNewBox`, `GameStateBox` |
 | Privacy | `OptStreamer`, `AutoStreamerBox`, `StatsBox`, `StatsPreviewText`, `ContactsText` |
 | Pages | `PartPhoneBox`, `PartAccountsBox`, `PartCleanupBox`, `PartConfigsBox`, `PartProfilesBox`, `PartSteamGamesBox`, `PartAchievementsBox` |
 | Appearance | `SideModeBox` |
