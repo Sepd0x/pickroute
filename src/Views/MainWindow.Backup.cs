@@ -324,8 +324,7 @@ public partial class MainWindow
     {
         try
         {
-            return Directory.EnumerateDirectories(dataDir, SettingsBackup.AsideFolder + "*").Select(Path.GetFileName)
-                .OrderByDescending(n => n, StringComparer.Ordinal).FirstOrDefault();
+            return Path.GetFileName(Paths.NewestFirst(Directory.EnumerateDirectories(dataDir, SettingsBackup.AsideFolder + "*")).FirstOrDefault());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }

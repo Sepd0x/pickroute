@@ -237,6 +237,8 @@ await PastaAntigaTests.Run(Check);
 // "--instalacao": só os da instalação, da mudança de pasta e da atualização (InstalacaoAtualizacaoTests.cs)
 if (args is ["--instalacao"]) { InstalacaoAtualizacaoTests.Run(Check); return fails == 0 ? 0 : 1; }
 InstalacaoAtualizacaoTests.Run(Check);
+// "--copias": só os das cópias datadas e dos cortes a meio (CopiasECortesTests.cs)
+if (args is ["--copias"]) { CopiasECortesTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--crash-report": só os do relatório de crash da 1.1.2 (CrashReportTests.cs)
 if (args is ["--crash-report"]) { CrashReportTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--revisao-e": o Guard, as rotas, o fecho e o cadeado de uma cópia (RevisaoETests.cs)
@@ -1064,6 +1066,8 @@ RejoinRecenteTests.Run(Check);
 PluraisTests.Run(Check);
 // Os ícones: a nossa fonte à frente da Segoe, igual ao desenho, com todos os caracteres que a app usa e a mesma tinta na barra (IconesTests.cs)
 IconesTests.Run(Check);
+// Cópias datadas pela ordem em que foram feitas, não pelo nome (formato regional, relógio); o telemóvel depois de um crash a meio do Change IP; a escrita segura no disco (CopiasECortesTests.cs)
+CopiasECortesTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

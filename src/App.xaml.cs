@@ -92,6 +92,8 @@ public partial class App : Application
             if (!AppIds.Args.IsDemo(args)) CrashReport.Fatal(a.ExceptionObject as Exception);
             // Whole PC's DNS and IPv6 rules would leave the PC without names once the phone is gone (2 s at most; kill switch and CS2 lock stay)
             if (Adb.Elevated && !AppIds.Args.IsDemo(args)) Guard.RemoveOnCrash(TimeSpan.FromSeconds(2));
+            // A crash in the seconds Change IP has the phone's data or airplane mode off: the phone gets it back, as on a normal exit (6 s at most)
+            Adb.SendPendingOn();
             Telemetry.Fatal(a.ExceptionObject as Exception);
         };
         if (!AppIds.Args.IsDemo(args)) Crash.Started();
