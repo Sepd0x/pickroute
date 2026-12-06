@@ -32,7 +32,12 @@ public partial class MainWindow
         if (!PanelStays(_panelPage, id)) ClosePagePanel();
         MarkNav();
         foreach (var p in PageRegistry.All)
-            if (PageOf(p.Id) is FrameworkElement el) el.Visibility = p.Id == id ? Visibility.Visible : Visibility.Collapsed;
+            if (PageOf(p.Id) is FrameworkElement el)
+            {
+                // The page that opens fades up from 0.4 (Motion.Page, none with fewer animations): there and clickable at once
+                if (p.Id == id && el.Visibility != Visibility.Visible && IsVisible) Motion.FadeIn(el, Motion.Page, Motion.PageFrom);
+                el.Visibility = p.Id == id ? Visibility.Visible : Visibility.Collapsed;
+            }
         PageTitle.Text = PageText(entry, entry.Name);
         if (IsVisible) NoticesSeen(id);   // the bell: what came from this page is read now
         // Opening a part's page turns that part on, without a restart

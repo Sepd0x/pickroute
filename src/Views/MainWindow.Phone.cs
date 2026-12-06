@@ -165,7 +165,7 @@ public partial class MainWindow
         var drop = IpChangeDrops ? " " + Loc.T("If you are on a server, you will drop.") : "";
         ChangeIpBtn.ToolTip = _s.NoPhone ? Loc.T("Off in the no phone mode: pick another option under What goes through the phone.")
             : iphone ? Loc.T("Tells you when to turn Airplane Mode on and off on the iPhone, then shows the new IP.") + drop
-            : Loc.T("Turns the phone's mobile data off and on until the carrier gives a new IP. Needs the phone set up over ADB.") + drop;
+            : Loc.T("Turns the phone's mobile data off and on until the carrier gives a new IP. Needs Phone setup done first.") + drop;
         UpdateRejoinBtn();
         UpdateDataCheck();
         UpdateNetAsk();

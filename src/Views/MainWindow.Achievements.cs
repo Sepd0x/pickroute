@@ -80,7 +80,7 @@ public partial class MainWindow
     /// <summary>Lock all, asked on the page: what it does, how Undo takes it back (with today's date, the old ones don't come back), its button.</summary>
     public static (string Lead, string Tail, string Button) AchLockAllText(int n, string game) =>
         (n == 1 ? Loc.F("Locks 1 achievement in {0} now.", game) : Loc.F("Locks {0} achievements in {1} now.", n, game),
-         Loc.T("Undo from History unlocks them again, with today's date."), Loc.F("Lock {0}", n));
+         Loc.T("⋯ > History unlocks them again, with today's date."), Loc.F("Lock {0}", n));
 
     /// <summary>The error block: the title says what went wrong, the line what it means. Nothing was changed when the list can't be read.</summary>
     public static (string Title, string Text) AchError(string why)
@@ -98,7 +98,7 @@ public partial class MainWindow
     public static string AchAppliedText(int changed, int refused) =>
         refused > 0 ? Loc.F("{0} changed, {1} refused by Steam. Details are in the Log.", changed, refused)
         : changed == 0 ? Loc.T("Nothing changed: Steam already had them that way.")
-        : Loc.F("{0} changed. Undo from History takes it back.", Fmt.Count(changed, "achievement"));
+        : Loc.F("{0} changed. ⋯ > History takes it back.", Fmt.Count(changed, "achievement"));
 
     /// <summary>"12 Mar 2025 21:04", in this PC's time; empty when Steam has no date.</summary>
     public static string AchDate(uint unix) => unix == 0 ? "" : DateTimeOffset.FromUnixTimeSeconds(unix).LocalDateTime.ToString("d MMM yyyy HH:mm", Loc.Culture);

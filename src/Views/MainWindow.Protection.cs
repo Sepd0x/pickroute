@@ -1378,7 +1378,7 @@ public partial class MainWindow
         var streamer = HideLogins;
         EgressIp.Text = _egressPublic == null ? "—" : isHome ? HomeIpShown(_egressPublic, streamer, _reveal) : PhoneIpShown(_egressPublic, streamer, _reveal);
         // Mid-change the IP shown is the old one (faint); a new one is green for two seconds, next to the toast that announces it.
-        EgressIp.Foreground = !inUse || _changingTitle != null || _egressFailSince != null ? Ui.Faint : DateTime.Now < _ipFlashUntil ? Ui.Good : Ui.Text;
+        EgressIp.Foreground = !inUse || _changingTitle != null || _egressFailSince != null ? Ui.Faint : DateTime.Now < _ipFlashUntil ? _ipFlashBrush ?? Ui.Good : Ui.Text;
         EgressIsp.Text = _egressPublic == null ? (_last?.Candidate != null ? Loc.T("Checking the IP through the phone…") : Loc.T("No phone connection"))
             : !inUse ? Loc.T("Not in use: servers are blocked")
             : _egressFailSince != null ? (_egressFails < 2 ? Loc.T("Checking again through the phone…") : Loc.F("Not confirmed since {0}: weak connection?", $"{_egressFailSince:HH:mm}"))
@@ -1421,13 +1421,24 @@ public partial class MainWindow
     DateTime _ipFlashUntil;
     DispatcherTimer _ipFlashTimer;
 
-    /// <summary>The new IP in Status turns green for two seconds after a change.</summary>
+    /// <summary>The green the new IP has now: it holds, then eases back to the text colour (Motion.Settle).</summary>
+    System.Windows.Media.SolidColorBrush _ipFlashBrush;
+
+    /// <summary>How long the new IP is green, and the end of it that eases back to white.</summary>
+    public const int IpFlashMs = 2000, IpSettleMs = 600;
+
+    /// <summary>
+    /// The new IP in Status comes up as it fades in and is green for two seconds after a change, then eases back to white over the
+    /// last 0.6 s instead of jumping (green for the two seconds and no motion with fewer animations in Windows).
+    /// </summary>
     void FlashNewIp()
     {
-        _ipFlashUntil = DateTime.Now.AddSeconds(2);
+        _ipFlashUntil = DateTime.Now.AddMilliseconds(IpFlashMs);
+        _ipFlashBrush = Motion.Settle(((System.Windows.Media.SolidColorBrush)Ui.Good).Color, ((System.Windows.Media.SolidColorBrush)Ui.Text).Color, IpFlashMs - IpSettleMs, IpSettleMs);
+        Motion.FadeIn(EgressIp, Motion.Enter, 0, Motion.Rise / 2);
         if (_ipFlashTimer == null)
         {
-            _ipFlashTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.1) };
+            _ipFlashTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(IpFlashMs + 100) };
             _ipFlashTimer.Tick += (_, _) => { _ipFlashTimer.Stop(); ShowIps(); };
         }
         _ipFlashTimer.Stop();

@@ -609,7 +609,7 @@ there.
   marks: its row says Unlocks on Apply (`Accent`) or Locks on Apply (`Warn`) and its picture follows. One the game's servers
   set has a lock in its box and "Set by the game's servers" with a lock, and no tick (its words take the tick's column too). Apply, Unlock all and
   Lock all change only the Steam account the list was read on; with Steam on another one they say so and change nothing. Unlock all only ticks; Lock all… asks on
-  the page under the bar (`AskDanger`: "Locks 31 achievements in Portal 2 now. Undo from History unlocks them again, with
+  the page under the bar (`AskDanger`: "Locks 31 achievements in Portal 2 now. ⋯ > History unlocks them again, with
   today's date." with Lock 31, `Bad` with dark text, and Cancel). History is a 440 px panel from the right, like Apply to
   accounts: each change with what it did, its date in mono and Undo (only on the Steam account it was made on). Empty: Pick a
   game to see its achievements., Pick a game and Recent with the games played last. An error: the ErrorBlock ("Steam didn't
@@ -858,6 +858,25 @@ lower ping.
 Never on it: an IP, the carrier, a network's name, an account, a server or a path. `tests/CartaoPartilharTests.cs` checks the
 words, the picture's text and that making it touches nothing on the network. `dotnet run --project tests -- --cartao <folder>`
 draws the cases as PNG to look at.
+
+## Motion
+
+Motion in the app lives in `src/Views/Motion.cs` and nowhere else (`tests/MovimentoSonsTests.cs` checks it). Things come in
+with a cubic ease-out and go with an ease-in; nothing waits for an animation, it is there and clickable at once:
+
+| What | Time | How |
+|---|---|---|
+| A toast | 180 ms in, 140 ms out | fades in rising 8 px; one already on screen only changes its text |
+| A dialog | 140 ms shade, 180 ms box | the shade fades in, the box fades in rising 8 px; a question that replaces another is just there |
+| A page | 140 ms | fades up from 0.4, no movement (it happens on every click of the sidebar) |
+| The new IP on Connection | 180 ms in, 2 s green | fades in rising 4 px, holds `Good` for 1.4 s, then eases back to `Text` over 0.6 s |
+| Find a setting | 1.2 s | two eased pulses, never under 0.4 |
+| The activity pill | 1.1 s a turn | the only thing that turns while it runs |
+
+With Windows' Animation effects off (in Windows' own Accessibility settings, under Visual effects, and in most remote sessions) nothing moves:
+every time is 0, the arrows of the activity pill stand still and Find a setting doesn't pulse. Hover colours change at once,
+like Windows' own controls. The bell has no animation.
+
 
 ## Captures
 

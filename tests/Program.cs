@@ -1006,6 +1006,8 @@ await GameStateTests.Run(Check);
 PrimeiroArranqueTests.Run(Check);
 // A roda das Regions: o botão do limite arrasta o Ping under e o nome do continente muda o continente, não a cidade ao lado (CliquesRodaTests.cs)
 CliquesRodaTests.Run(Check);
+// As animações pelo Motion (curtas, com curva, nenhuma com "reduzir animações") e textos mais claros (MovimentoSonsTests.cs)
+MovimentoSonsTests.Run(Check);
 // A instalação em passos (língua, o que entra, opções, onde), as portas sem repetir a escolha e o What's new (InstaladorTests.cs)
 InstaladorTests.Run(Check);
 // Instalar ou atualizar com o CS2 aberto pergunta primeiro, sem segundo UAC; Idle e Achievements dizem que não pedem password (InstalarComJogoAbertoTests.cs)

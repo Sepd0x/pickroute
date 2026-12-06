@@ -727,14 +727,14 @@ static class PaginasModulosTests
         check("Resumo: uma mudança, só para trancar", MainWindow.AchChangesText(0, 1) == "1 change: 1 to lock" && MainWindow.AchChangesText(0, 0) == null
             && MainWindow.AchApplyButton(3) == "Apply 3 changes" && MainWindow.AchApplyButton(1) == "Apply 1 change", "");
         check("Lock all: diz quantas, no jogo, e que o Undo volta a desbloquear com a data de hoje",
-            MainWindow.AchLockAllText(31, "Portal 2") == ("Locks 31 achievements in Portal 2 now.", "Undo from History unlocks them again, with today's date.", "Lock 31")
+            MainWindow.AchLockAllText(31, "Portal 2") == ("Locks 31 achievements in Portal 2 now.", "⋯ > History unlocks them again, with today's date.", "Lock 31")
             && MainWindow.AchLockAllText(1, "Hades").Lead == "Locks 1 achievement in Hades now.", "");
         check("Erro: a Steam não mandou a tempo, como na imagem aprovada", MainWindow.AchError("Steam didn't send this game's stats in time.")
             == ("Steam didn't send this game's stats in time", "The achievements can't be shown or changed until Steam answers. Nothing was changed."), "");
         check("Erro: Steam fechada e outro erro dizem que nada mudou", MainWindow.AchError("Steam isn't open.").Title == "Steam isn't open"
             && MainWindow.AchError("This Steam account doesn't own the game.") == ("This Steam account doesn't own the game", "The achievements can't be shown or changed now. Nothing was changed.")
             && MainWindow.AchError("a\nb").Title == "a b" && MainWindow.AchError(null).Title.Length > 0, "");
-        check("Aviso no fim: quantas mudaram, e as que a Steam recusou", MainWindow.AchAppliedText(3, 0) == "3 achievements changed. Undo from History takes it back."
+        check("Aviso no fim: quantas mudaram, e as que a Steam recusou", MainWindow.AchAppliedText(3, 0) == "3 achievements changed. ⋯ > History takes it back."
             && MainWindow.AchAppliedText(1, 0).StartsWith("1 achievement changed") && MainWindow.AchAppliedText(2, 1).Contains("1 refused by Steam") && MainWindow.AchAppliedText(0, 0).StartsWith("Nothing changed"), "");
         check("Data: dia, mês, ano e hora no fuso deste PC; sem data, nada", MainWindow.AchDate(0) == ""
             && MainWindow.AchDate(1741813440) == DateTimeOffset.FromUnixTimeSeconds(1741813440).LocalDateTime.ToString("d MMM yyyy HH:mm", Loc.Culture), MainWindow.AchDate(1741813440));
