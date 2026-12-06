@@ -284,6 +284,10 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Saving a config snapshot no longer deletes another snapshot whose save had failed twice in a row and was waiting to be put back, when both names make the same folder name (like "Retakes/A" and "Retakes_A"). The new one goes in a folder of its own.
 
 ### Security
+- Settings > Delete my stats is answered at once, as before, and the stats server now deletes your rows in small steps in the minutes after it (a long history, months of daily use, can take a few days). Before, one request deleted everything in one go, and a few large ones could use up the server's free daily limit and stop the stats, ideas and reports for everyone until the next day.
+- The stats server refuses a phone model that reads as a web address, so the public Phones that work list can't be used to show a link.
+- Report a problem: the three-a-day limit now counts a whole home internet line as one sender, also on IPv6.
+- The stats server answers a malformed request with a refusal instead of an error, and the daily update check still carries the project's safety switch when the stats database can't be reached.
 - Save bug report (and the .zip of Report a problem) leaves out what you write on the Discord page: your lines, button links, picture links, your own Application ID and saved presets. The folder of your last settings backup is left out too.
 - Save bug report: if your Windows account was renamed, the old name in your user folder's path (C:\Users\name) is now hidden in the log too.
 - A weak mobile connection no longer moves Whole PC to Game only while CS2 is on a server the app can't see (CS2 opened without -condebug, or a Valve server with Steam not on the phone). Whole PC stays on until CS2's match data says you're in the menu, so the server you play on never ends up on your home connection or blocked mid-match.

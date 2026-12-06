@@ -10,6 +10,7 @@ import * as api from '../src/api.js';
 import * as dash from '../src/dashboard.js';
 import * as ingest from '../src/index.js';
 import { rollMissing, rollDay, lastRolled, rawFromDay, GRACE_MS } from '../src/roll.js';
+import { drainForget } from '../src/forget.js';
 
 const NOW = Date.UTC(2026, 10, 12, 22, 0);
 const ID = (n) => n.toString(16).padStart(32, '0');
@@ -164,6 +165,7 @@ test('written days: Delete my stats and the 12-month cleanup remove the written 
   assert.ok(n(ID(3)) > 0);
   const post = (b) => new Request('https://stats.example.workers.dev/v1/forget', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
   assert.equal((await ingest.default.fetch(post({ v: 1, id: ID(3), app: '0.1.0-beta.13' }), { DB })).status, 204);
+  await drainForget(DB, NOW);
   assert.equal(n(ID(3)), 0, 'forget: the written days of that install go');
   assert.ok(n(ID(4)) > 0, 'the others stay');
   const old = DB.raw.prepare('SELECT MIN(day) d FROM iday').get().d;
