@@ -61,7 +61,7 @@ async function playwright() {
       return m.chromium || m.default.chromium;
     } catch { /* not there */ }
   }
-  console.error('No Playwright. In any folder: npm i playwright && npx playwright install chromium, then PLAYWRIGHT=<that folder> node tools/discord-images.mjs');
+  console.error('No Playwright. In any folder: npm i playwright@1.64.1 && npx playwright@1.64.1 install chromium, then PLAYWRIGHT=<that folder> node tools/discord-images.mjs');
   process.exit(1);
 }
 

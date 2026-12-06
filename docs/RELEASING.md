@@ -105,7 +105,7 @@ The whole way back, for a version that turns out critical once it is out (here 1
    - **Coming back to 1.2.x:** while `C:\Program Files\Pickroute\SRT_Dados` is still there, the new copy keeps it and leaves 1.1.1's in the older folder (which then stays). To keep what changed on 1.1.1, move Pickroute's `SRT_Dados` away before updating.
 
    Tried on 5 Dec. 2026 with Debug builds on one data folder (1.2.0, then 1.1.1, then 1.2.0 again): each opened and closed cleanly, nothing was called damaged, and the settings changed as above. The real Install and the move between the two folders need admin and weren't tried.
-4. **The Workers**, only when a Worker is what broke: `npx wrangler rollback <version id>` from `worker/stats`, and the same with `-c wrangler.dashboard.jsonc`, with the ids kept before the deploy ([Deploying the Workers](#deploying-the-workers)). A database migration is only undone with the bookmark kept before it: `npx wrangler d1 time-travel restore cs2ipc-stats --bookmark <bookmark>` (everything written since is lost). The Workers from before 1.2.0 keep the live signal under the install ID again: go forward again as soon as the fix is out.
+4. **The Workers**, only when a Worker is what broke: `npx wrangler@4.101.0 rollback <version id>` from `worker/stats`, and the same with `-c wrangler.dashboard.jsonc`, with the ids kept before the deploy ([Deploying the Workers](#deploying-the-workers)). A database migration is only undone with the bookmark kept before it: `npx wrangler@4.101.0 d1 time-travel restore cs2ipc-stats --bookmark <bookmark>` (everything written since is lost). The Workers from before 1.2.0 keep the live signal under the install ID again: go forward again as soon as the fix is out.
 5. **An issue**, pinned, with what happened and what to do, and the same in the release notes of the fix.
 
 ## If the dashboard says the Latest release isn't signed
@@ -127,7 +127,7 @@ When a part on the fixed list breaks (Idle, Achievements, Discord, Feature ideas
 
 1. Once: `node tools/config-key.mjs new` (its own key, not the release key; keep the `.pem` outside the repo and a copy offline), then commit `src/Core/ConfigKey.cs`. Only the releases that carry that public key take a config.
 2. `node tools/config-key.mjs example 1 > publish/config.json`, change it (each new one needs a higher `serial` than the last), then `node tools/config-key.mjs sign publish/config.json`. It checks the config with the app's rules and signs it on this PC (30 days, or `--days`, 60 at most).
-3. From `worker/stats`: `Get-Content ..\..\publish\config.block.txt | npx wrangler secret put PROJECT_CONFIG`. The Worker never signs anything; it hands the block over in a header of `/v1/latest`. An empty value takes it away, and a block stops counting by itself when it expires.
+3. From `worker/stats`: `Get-Content ..\..\publish\config.block.txt | npx wrangler@4.101.0 secret put PROJECT_CONFIG`. The Worker never signs anything; it hands the block over in a header of `/v1/latest`. An empty value takes it away, and a block stops counting by itself when it expires.
 4. `sign` also wrote the same block to `config/pickroute-config.sig`: commit it and push it to main, for the copies with Count my daily update check off, which read it from GitHub once a day. To take a config away there, delete the file in a commit.
 5. The copies take it at their next daily check and say it in their Log ("Project config 12: Idle turned off").
 
@@ -138,8 +138,8 @@ The live signal (`/v1/live`) is kept under a key made from the install ID with a
 1. In PowerShell, from `worker/stats`: a random value made on this PC and handed to both Workers without ever showing on the screen or going to a file or the repo:
    ```powershell
    $b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $s = [Convert]::ToBase64String($b)
-   $s | npx wrangler secret put LIVE_SALT
-   $s | npx wrangler secret put LIVE_SALT -c wrangler.dashboard.jsonc
+   $s | npx wrangler@4.101.0 secret put LIVE_SALT
+   $s | npx wrangler@4.101.0 secret put LIVE_SALT -c wrangler.dashboard.jsonc
    Remove-Variable s, b
    ```
    Nobody needs to know the value: if it is lost, make a new one the same way (the live rows just start again).
@@ -151,10 +151,10 @@ The live signal (`/v1/live`) is kept under a key made from the install ID with a
 Two Workers share the database `cs2ipc-stats`: `stats` (`wrangler.jsonc`: what the app and the site send, the update check) and `stats-dashboard` (`wrangler.dashboard.jsonc`: the dashboard and its crons). From `worker/stats`, on `main`:
 
 1. `node --test "test/*.test.mjs"` all OK.
-2. Keep the way back: `npx wrangler deployments list` and `npx wrangler deployments list -c wrangler.dashboard.jsonc` (the version id at the top of each is the one running now), and `npx wrangler d1 time-travel info cs2ipc-stats` (a bookmark of the database as it is now). Write the two ids and the bookmark down outside the repo.
-3. The secrets a version needs, before its deploy (1.2.0: `LIVE_SALT` on both, [above](#once-the-live-signals-secret-from-120)). `npx wrangler secret list` and the same with `-c wrangler.dashboard.jsonc` show their names, never their values.
-4. `npx wrangler deploy`, then `npx wrangler deploy -c wrangler.dashboard.jsonc`.
-5. The migrations of that version, in order, each once: `npx wrangler d1 execute cs2ipc-stats --remote --file migrations/<file>.sql`. Each file says at the top what it does and whether it can be undone. For 1.2.0: `0009-release-watch.sql`, `0009-hours-not-times.sql` (can't be undone: the bookmark is the way back) and `0010-phones.sql`.
+2. Keep the way back: `npx wrangler@4.101.0 deployments list` and `npx wrangler@4.101.0 deployments list -c wrangler.dashboard.jsonc` (the version id at the top of each is the one running now), and `npx wrangler@4.101.0 d1 time-travel info cs2ipc-stats` (a bookmark of the database as it is now). Write the two ids and the bookmark down outside the repo.
+3. The secrets a version needs, before its deploy (1.2.0: `LIVE_SALT` on both, [above](#once-the-live-signals-secret-from-120)). `npx wrangler@4.101.0 secret list` and the same with `-c wrangler.dashboard.jsonc` show their names, never their values.
+4. `npx wrangler@4.101.0 deploy`, then `npx wrangler@4.101.0 deploy -c wrangler.dashboard.jsonc`.
+5. The migrations of that version, in order, each once: `npx wrangler@4.101.0 d1 execute cs2ipc-stats --remote --file migrations/<file>.sql`. Each file says at the top what it does and whether it can be undone. For 1.2.0: `0009-release-watch.sql`, `0009-hours-not-times.sql` (can't be undone: the bookmark is the way back) and `0010-phones.sql`.
 6. Check: the dashboard opens with no red band, and its live count fills again within 5 minutes.
 
 ## The recording build

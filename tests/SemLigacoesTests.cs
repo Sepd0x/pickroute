@@ -154,6 +154,6 @@ static class SemLigacoesTests
             readme.Contains("keeps each report with its hour, never the exact time") && readme.Contains("don't count the Send idea, Vote and Delete my votes buttons"), "");
         check("V1: o README, o TELEMETRY e o RELEASING dizem que o sinal de 5 minutos fica sob uma chave com segredo, não sob a ID",
             readme.Contains("filed under a key made from the ID with a secret only the server has") && Read("docs", "TELEMETRY.md").Contains("with a secret only the server has (HMAC-SHA-256)")
-            && Read("docs", "RELEASING.md").Contains("npx wrangler secret put LIVE_SALT"), "");
+            && Read("docs", "RELEASING.md").Contains("npx wrangler@4.101.0 secret put LIVE_SALT"), "");
     }
 }

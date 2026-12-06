@@ -10,7 +10,7 @@
 //   node tools/config-key.mjs example                           a config to start from
 //
 // Then the Worker hands the block over (it never signs and holds no key), from the folder worker/stats:
-//   Get-Content <block file> | npx wrangler secret put PROJECT_CONFIG
+//   Get-Content <block file> | npx wrangler@4.101.0 secret put PROJECT_CONFIG
 // An empty value takes it away; a block also stops counting by itself when it expires.
 // sign also writes the same block to config/pickroute-config.sig: committed and pushed to main, it reaches the copies whose
 // update check doesn't ask our server (Count my daily update check off), which read it from GitHub once a day.
@@ -212,7 +212,7 @@ async function main(cmd, rest) {
     fs.writeFileSync(REPO_FILE, block + '\n');
     console.log(`Signed config ${cfg.serial}, valid until ${cfg.expires}: ${out} (${block.length} characters), and ${path.relative(ROOT, REPO_FILE)}.`);
     console.log('1. Put it on the Worker, from the folder worker/stats:');
-    console.log(`  Get-Content "${out}" | npx wrangler secret put PROJECT_CONFIG`);
+    console.log(`  Get-Content "${out}" | npx wrangler@4.101.0 secret put PROJECT_CONFIG`);
     console.log(`2. Commit ${path.relative(ROOT, REPO_FILE).replace(/\\/g, '/')} and push it to main: the copies with the count off read it from GitHub.`);
   } else if (cmd === 'show') {
     const file = arg();

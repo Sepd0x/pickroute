@@ -4,7 +4,7 @@
 -- oldest day first, one day every 10 minutes (and five at 03:07 UTC).
 --
 -- Then, from worker/stats:
---   npx wrangler d1 execute cs2ipc-stats --remote --file migrations/0002-iday.sql
+--   npx wrangler@4.101.0 d1 execute cs2ipc-stats --remote --file migrations/0002-iday.sql
 -- To undo: DROP TABLE IF EXISTS iday; DROP TABLE IF EXISTS iday_done;  (Delete my stats and the cleanup also work without them.)
 --
 -- iday has the install ID the other tables have: Delete my stats removes it too (src/index.js forget, by iday_id), and so does the

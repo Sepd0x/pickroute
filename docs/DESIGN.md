@@ -972,7 +972,7 @@ The 3D posters and stills of the site (`site/img/poster-*.webp`, `world-tower.we
 Connection capture on the monitor. `node tools/site-renders.mjs` renders them from the live scene: it serves `site/` as
 the Pages workflow builds it (on a free port, with a lab page that has only the scene for the stills), shoots them with
 Playwright's Chromium on the GPU, makes the WebP with ffmpeg and then runs `node tools/shots.mjs --renders`, which records
-which `connection.png` they show. It needs Playwright with its Chromium (`npm i playwright && npx playwright install
+which `connection.png` they show. It needs Playwright with its Chromium (`npm i playwright@1.64.1 && npx playwright@1.64.1 install
 chromium` in any folder, `PLAYWRIGHT=<that folder>` when it is not the repo or the global npm) and ffmpeg. `--all` also
 renders the stills without the monitor (mast, racks, iPhone, Android), `--out <folder>` is a trial and `--serve` only
 serves the site and the lab to look at.

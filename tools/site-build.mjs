@@ -2,7 +2,7 @@
 //   site/assets/js/scenes.min.js        the home's world        (site/assets/src/scenes.js, which imports world.js)
 //   site/assets/guides/world.min.js     the guides' and the 404's world: the same world.js plus site/assets/guides/src/guides.js
 // node tools/site-build.mjs [--vendor <folder with node_modules>] [--out <site folder>]
-// The vendor folder needs three@0.186.1 and esbuild (npm i three@0.186.1 esbuild in any folder; THREE_VENDOR=<folder> works too).
+// The vendor folder needs three@0.186.1 and esbuild (npm i three@0.186.1 esbuild@0.28.2 in any folder; THREE_VENDOR=<folder> works too).
 // The result matches the files in the repo apart from the end of lines, so a change to world.js can be built and tested here.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
