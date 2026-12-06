@@ -499,15 +499,23 @@ public partial class MainWindow
         int.TryParse((text ?? "").Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var d) && d is >= 1 and <= 31 ? d : 1;
 
     /// <summary>
-    /// The renew day moved: what was counted in the plan's month of now (and its warnings) moves to the new month's name, so the
-    /// count goes on instead of starting from zero and a warning already shown doesn't come again. Other months stay as they are.
+    /// The renew day moved. When the new plan's month started on or before the counted one, all that was counted falls in it: the
+    /// count (and its warnings) moves to the new month's name, so it goes on instead of starting from zero and a warning already shown
+    /// doesn't come again. When the new month started later (day 1 to day 18 on 20 December), part of the count is from before it and
+    /// which part isn't known: the new month starts from zero, with its warnings still to come, instead of taking the old month's data.
+    /// Other months stay as they are.
     /// </summary>
-    public static (string Month, string Warned, string Near) DataRenewMoved(string month, string warned, string near, int oldDay, int newDay, DateTime now)
+    public static (string Month, long Bytes, string Warned, string Near) DataRenewMoved(string month, long bytes, string warned, string near, int oldDay, int newDay, DateTime now)
     {
         var was = DataMeter.Month(now, oldDay);
         var next = DataMeter.Month(now, newDay);
+        if (DataMeter.Start(now, newDay) > DataMeter.Start(now, oldDay))
+        {
+            string Clear(string m) => m == was || m == next ? null : m;
+            return month == was ? (next, 0, Clear(warned), Clear(near)) : (month, bytes, Clear(warned), Clear(near));
+        }
         string Move(string m) => m == was ? next : m;
-        return (Move(month), Move(warned), Move(near));
+        return (Move(month), bytes, Move(warned), Move(near));
     }
 
     void DataReset_Changed(object sender, RoutedEventArgs e)
@@ -516,7 +524,8 @@ public partial class MainWindow
         var day = DataResetDayOf(DataResetBox.Text);
         DataResetBox.Text = day.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (day == _s.DataResetDay) return;
-        (_s.DataMonth, _s.DataWarnedMonth, _s.DataNearMonth) = DataRenewMoved(_s.DataMonth, _s.DataWarnedMonth, _s.DataNearMonth, _s.DataResetDay, day, AppClock.Now);
+        (_s.DataMonth, _s.DataMonthBytes, _s.DataWarnedMonth, _s.DataNearMonth) =
+            DataRenewMoved(_s.DataMonth, _s.DataMonthBytes, _s.DataWarnedMonth, _s.DataNearMonth, _s.DataResetDay, day, AppClock.Now);
         _s.DataResetDay = day;
         SaveSettings();
         ShowData();

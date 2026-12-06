@@ -54,10 +54,10 @@ static class PlafondTests
             && DataMeter.Due(8_000_000_000, 10, "2026-11", null, null, d(2026, 12, 16), false, 15) == DataWarning.None, "");
         check("Renovação: a caixa aceita 1 a 31, o resto é 1", MainWindow.DataResetDayOf("15") == 15 && MainWindow.DataResetDayOf(" 31 ") == 31
             && MainWindow.DataResetDayOf("0") == 1 && MainWindow.DataResetDayOf("32") == 1 && MainWindow.DataResetDayOf("abc") == 1 && MainWindow.DataResetDayOf(null) == 1, "");
-        var moved = MainWindow.DataRenewMoved("2026-12", "2026-12", "2026-12", 1, 15, d(2026, 12, 3));
+        var moved = MainWindow.DataRenewMoved("2026-12", 7, "2026-12", "2026-12", 1, 15, d(2026, 12, 3));
         check("Renovação: mudar o dia leva a contagem e os avisos para o mês novo (não recomeça do zero nem avisa outra vez)",
-            moved == ("2026-11", "2026-11", "2026-11"), moved.ToString());
-        check("Renovação: meses antigos ficam como estão", MainWindow.DataRenewMoved("2026-10", "2026-09", null, 1, 15, d(2026, 12, 3)) == ("2026-10", "2026-09", null), "");
+            moved == ("2026-11", 7L, "2026-11", "2026-11"), moved.ToString());
+        check("Renovação: meses antigos ficam como estão", MainWindow.DataRenewMoved("2026-10", 7, "2026-09", null, 1, 15, d(2026, 12, 3)) == ("2026-10", 7L, "2026-09", null), "");
         var since = MainWindow.DataText(85_400_000, 1_240_000_000, d(2026, 12, 3), 15);
         check("Renovação: a linha do Phone diz desde quando", since == "Mobile data: 85 MB since the app opened, 1.24 GB since November 15.", since);
         check("Renovação: dia com um algarismo sem zero à frente", MainWindow.DayName(new DateTime(2026, 11, 5)) == "November 5", MainWindow.DayName(new DateTime(2026, 11, 5)));

@@ -13,6 +13,28 @@ static class FuncionamentoPaginasTests
     {
         OfertaPartilha(check);
         TesteSobCarga(check);
+        DiaRenovacao(check);
+    }
+
+    static void DiaRenovacao(Action<string, bool, string> check)
+    {
+        var d = (int y, int mo, int day) => new DateTime(y, mo, day, 12, 0, 0);
+        // 20 de dezembro, plano do dia 1 (9 GB contados desde 1 de dezembro), muda para o dia 18: o período novo começou a 18 e os 9 GB
+        // são quase todos de antes. Com os dois meses chamados "2026-12" a contagem passava inteira para o período novo e avisava logo.
+        var tarde = MainWindow.DataRenewMoved("2026-12", 9_000_000_000, "2026-12", "2026-12", 1, 18, d(2026, 12, 20));
+        check("Plano de dados: um período novo que começou depois não leva o consumo do antigo", tarde == ("2026-12", 0L, null, null), tarde.ToString());
+        check("Plano de dados: e os avisos do período novo ainda podem vir",
+            DataMeter.Due(8_500_000_000, 10, tarde.Month, tarde.Near, tarde.Warned, d(2026, 12, 20), false, 18) == DataWarning.Near, "");
+        // Do dia 10 para o dia 3, a 5 de dezembro: período antigo "2026-11" (10 nov.), novo "2026-12" (3 dez.): também recomeça
+        var outro = MainWindow.DataRenewMoved("2026-11", 4_000_000_000, "2026-11", null, 10, 3, d(2026, 12, 5));
+        check("Plano de dados: com nomes diferentes também recomeça do zero", outro == ("2026-12", 0L, null, null), outro.ToString());
+        // O período novo começou antes (ou no mesmo dia): tudo o que se contou cabe nele e continua
+        var cedo = MainWindow.DataRenewMoved("2026-12", 9_000_000_000, "2026-12", "2026-12", 18, 1, d(2026, 12, 20));
+        check("Plano de dados: um período novo que começou antes continua a contagem e os avisos", cedo == ("2026-12", 9_000_000_000L, "2026-12", "2026-12"), cedo.ToString());
+        var igual = MainWindow.DataRenewMoved("2026-11", 5, null, null, 31, 30, d(2026, 11, 30));
+        check("Plano de dados: o mesmo dia de início fica igual", igual == ("2026-11", 5L, null, null), igual.ToString());
+        check("Plano de dados: a página guarda também os bytes que a regra devolve",
+            Src("Views", "MainWindow.Tray.cs").Contains("(_s.DataMonth, _s.DataMonthBytes, _s.DataWarnedMonth, _s.DataNearMonth) =\n            DataRenewMoved(_s.DataMonth, _s.DataMonthBytes,"), "");
     }
 
     static void TesteSobCarga(Action<string, bool, string> check)
