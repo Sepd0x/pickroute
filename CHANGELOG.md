@@ -98,6 +98,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - A minute of high ping with CS2 closed no longer keeps the high-ping automation from firing in the next game.
 - After a ban with no other account to rejoin with, the app asks its usual question again instead of leaving it to an automation that can't do it.
 - Test without doing no longer fills the automation history: it keeps one line per automation and never pushes real runs out.
+- Turning off CS2 match info while its file was being written could leave the file in CS2's folder.
 - Turkish: the app and the website read better. The Regions page is Bölgeler and regions are bölge everywhere, matchmaking and Max Acceptable Matchmaking Ping use the words of the Turkish CS2 client, Steam menus use the Turkish Steam names, every text speaks to you the same way, and page and button names inside sentences are the ones the app shows.
 - The window could stop answering for a few seconds right after the app opened, on a PC whose disk was busy: the daily update check, the check of your public IPs and the save after them now run in the background.
 - Screen readers and voice control: switches and buttons made of a title and a line under it now say their title, and Settings' sections open when picked with them, not only with a click. Settings' page links show their whole line on two lines instead of cutting it.

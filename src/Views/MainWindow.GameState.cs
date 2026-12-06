@@ -14,6 +14,8 @@ public partial class MainWindow
     /// <summary>The cs2.exe the cfg was written for (null: not yet, or to write again).</summary>
     string _gsiCfgFor;
     bool _gsiCfgBusy, _gsiCs2Was, _gsiOffDone;
+    /// <summary>The switch was turned off (the cfg taken away) while a write was still running: that write's file goes too.</summary>
+    bool _gsiCfgTakenAway;
     DateTime _gsiRetryAt;
 
     /// <summary>The switch on, not the demo, and a data folder the app can write to (the project's switch is asked in WatchGameState).</summary>
@@ -72,6 +74,7 @@ public partial class MainWindow
     void WriteGameStateCfg()
     {
         _gsiCfgBusy = true;
+        _gsiCfgTakenAway = false;
         var saved = _s.Cs2Path;
         var text = Cs2GameState.CfgText(_gsi.Port, _gsiSaved.Token);
         Task.Run(() =>
@@ -83,7 +86,13 @@ public partial class MainWindow
         }).ContinueWith(t => Dispatcher.BeginInvoke(() =>
         {
             _gsiCfgBusy = false;
-            if (_gsi == null) return;
+            if (_gsi == null)
+            {
+                // Turned off while this write ran: the removal may have gone first, so the file just written goes now
+                if (_gsiCfgTakenAway && t.IsCompletedSuccessfully && t.Result.wrote is Cs2GameState.Wrote.Written or Cs2GameState.Wrote.Same && t.Result.dir is string written)
+                    _ = Task.Run(() => Cs2GameState.RemoveCfg(written, out _));
+                return;
+            }
             // Tried once per CS2 start, whatever happened: CS2 not found yet or a write that failed waits for the next start, not the next tick
             _gsiCfgFor = t.IsCompletedSuccessfully ? t.Result.exe ?? "" : "";
             if (!t.IsCompletedSuccessfully) { Log.WarnOnce("gsi-cfg", "Game State Integration: couldn't write " + Cs2GameState.CfgName + " (" + t.Exception?.GetBaseException().Message + ")."); return; }
@@ -111,6 +120,7 @@ public partial class MainWindow
         _gsiCfgFor = null;
         foreach (var e in _match.Reset("Game State Integration turned off")) OnMatch(e);
         if (!removeCfg) return;
+        _gsiCfgTakenAway = true;
         var saved = _s?.Cs2Path;
         var file = Paths.File(Cs2GameState.FileName);
         if (!was && !File.Exists(file)) return;   // never ran here: nothing of it to take away

@@ -504,6 +504,12 @@ static class AutomacoesTests
             && !MainWindow.MatchConfirmed(AutoTrigger.MatchEnded, true, true) && MainWindow.MatchConfirmed(AutoTrigger.MatchStarted, true, true)
             && !MainWindow.MatchConfirmed(AutoTrigger.MatchStarted, true, false) && !MainWindow.MatchConfirmed(AutoTrigger.Kicked, true, true), "");
         check("GSI: os eventos da partida chegam marcados como não confirmados", Src("Views", "MainWindow.GameState.cs").Contains("AutoTrigger.MatchEnded, DateTime.Now) { Unverified = true }"), "");
+        // Desligar o GSI enquanto a escrita do .cfg corria: a remoção podia ir primeiro e o ficheiro ficava no CS2
+        var gsi = Src("Views", "MainWindow.GameState.cs");
+        var parar = gsi[gsi.IndexOf("void StopGameState(bool removeCfg)", StringComparison.Ordinal)..];
+        check("GSI: desligado a meio da escrita, o .cfg acabado de escrever também sai",
+            gsi.Contains("_gsiCfgTakenAway = false;") && parar.IndexOf("if (!removeCfg) return;", StringComparison.Ordinal) < parar.IndexOf("_gsiCfgTakenAway = true;", StringComparison.Ordinal)
+            && gsi.Contains("_ = Task.Run(() => Cs2GameState.RemoveCfg(written, out _));"), "");
     }
 
     static void Registo(Action<string, bool, string> check)
