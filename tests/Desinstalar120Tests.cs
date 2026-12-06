@@ -40,7 +40,8 @@ static class Desinstalar120Tests
             var old = Path.Combine(root, "Program Files", AppIds.LegacyDisplayName);
             var oldData = Path.Combine(old, AppIds.DataFolder);
             var pd = Path.Combine(root, "ProgramData", AppIds.Name);
-            foreach (var d in new[] { data, oldData, pd }) Directory.CreateDirectory(d);
+            // Como numa instalação a sério: como admin, pastas que só os admins mudam (o Remove recusa as outras)
+            foreach (var d in new[] { install, data, old, oldData, pd }) ComoAdmin.Pasta(d);
             var exe = Path.Combine(install, AppIds.ExeName);
             File.WriteAllText(exe, "1.2.0");
             foreach (var f in Uninstall.UpdateLeftovers(exe)) File.WriteAllText(f, "x");
@@ -75,7 +76,7 @@ static class Desinstalar120Tests
         try
         {
             var old = Path.Combine(root, AppIds.LegacyDisplayName);
-            Directory.CreateDirectory(old);
+            ComoAdmin.Pasta(old);
             File.WriteAllText(Path.Combine(old, AppIds.LegacyExeName), "x");
             File.WriteAllText(Path.Combine(old, "notas.txt"), "da pessoa");
             var left = new Uninstall.Leftovers();
@@ -137,6 +138,8 @@ static class Desinstalar120Tests
             // A instalação
             var install = Path.Combine(root, "Program Files", AppIds.InstallFolder);
             var data = Path.Combine(install, AppIds.DataFolder);
+            // Como numa instalação a sério: como admin, pastas que só os admins mudam (o Remove recusa as outras)
+            foreach (var d in new[] { install, data }) ComoAdmin.Pasta(d);
             foreach (var f in Directory.GetFiles(Atualizacao111Tests.Dados, "*", SearchOption.AllDirectories))
             {
                 var to = Path.Combine(data, Path.GetRelativePath(Atualizacao111Tests.Dados, f));
@@ -159,6 +162,7 @@ static class Desinstalar120Tests
             // A ProgramData, a de agora e a antiga
             var pd = Path.Combine(root, "ProgramData", AppIds.Name);
             var oldPd = Path.Combine(root, "ProgramData", AppIds.LegacyName);
+            foreach (var d in new[] { pd, oldPd }) ComoAdmin.Pasta(d);   // as duas a app fá-las só de admins (SafeDir)
             foreach (var d in new[] { Path.Combine(pd, "adb"), Path.Combine(pd, "net", "1.2.0"), Path.Combine(pd, "task"), Path.Combine(oldPd, "adb") }) Directory.CreateDirectory(d);
             File.WriteAllText(Path.Combine(pd, "adb", "adb.exe"), "x");
             File.WriteAllText(Path.Combine(pd, "net", "1.2.0", "w.dll"), "x");

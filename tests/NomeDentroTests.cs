@@ -403,6 +403,7 @@ static class NomeDentroTests
         const string Sid = "S-1-5-21-1000000000-2000000000-3000000000-1001";
         using var t = new Tree();
         File.WriteAllText(Path.Combine(t.P.OldDir, "CS2IPChanger.exe.old"), "o 1.1.1 que se atualizou");
+        ComoAdmin.Pasta(t.P.OldProgramData);   // a 1.1.1 fê-la só de admins (SafeDir)
         Directory.CreateDirectory(Path.Combine(t.P.OldProgramData, "adb"));
         Directory.CreateDirectory(Path.Combine(t.P.OldProgramData, "net", "CS2IPChanger", "x1"));
         File.WriteAllText(Path.Combine(t.P.OldProgramData, "adb", "adb.exe"), "x");
@@ -457,6 +458,7 @@ static class NomeDentroTests
         using var t = new Tree();
         var v1 = Path.Combine(t.P.OldProgramData, "net", "CS2IPChanger", "x1");
         var v2 = Path.Combine(t.P.OldProgramData, "net", "CS2IPChanger", "x2");
+        ComoAdmin.Pasta(t.P.OldProgramData);   // a 1.1.1 fê-la só de admins (SafeDir)
         Directory.CreateDirectory(v1);
         Directory.CreateDirectory(v2);
         foreach (var n in new[] { "D3DCompiler_47_cor3.dll", "PenImc_cor3.dll", "wpfgfx_cor3.dll" }) File.WriteAllText(Path.Combine(v1, n), "x");
