@@ -138,6 +138,8 @@ public partial class MainWindow : Window
         _serverView = CollectionViewSourceFor(_servers);
         ServerList.ItemsSource = _serverView;
         LogList.ItemsSource = _log;
+        // Hide usernames shows masked copies (ShowHistory), made again at each change of the list
+        _history.CollectionChanged += (_, _) => { if (History.ItemsSource != _history) ShowHistory(); };
         History.ItemsSource = _history;
         ApplyAccountView();   // rows (_accShown) or lines of cards; LoadSettings sets it again with the saved view
         HookAccountsVisit();
@@ -169,6 +171,7 @@ public partial class MainWindow : Window
 
         ApplySettingsToUi();
         UpdateHistoryEmpty();
+        ShowHistory();
 
         _tick.Tick += async (_, _) => await OnTick();
         _queryTimer.Tick += async (_, _) =>
