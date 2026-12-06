@@ -167,6 +167,13 @@ public static class Diagnosis
         return new DiagItem("steamstatus", Loc.T("Steam status"), level, detail, SteamStatus.Fix(v));
     }
 
+    /// <summary>
+    /// The Steam line of a run through the phone when Windows sends Steam's Web API through another connection (Game only without
+    /// Steam on the phone): what Steam answered came through home, and the line says so instead of passing it as the phone's.
+    /// </summary>
+    public static DiagItem CheckedAtHome(DiagItem steam) => steam == null ? null
+        : steam with { Detail = (steam.Detail + " " + Loc.T("Checked through the home network: Steam doesn't go through the phone in this mode.")).Trim() };
+
     /// <summary>To fix first, then to watch, then fine, then not checked; the order inside each kept.</summary>
     public static List<DiagItem> Order(IEnumerable<DiagItem> items) => items.Where(i => i != null).OrderBy(i => (int)i.Level).ToList();
 

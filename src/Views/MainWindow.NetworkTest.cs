@@ -199,6 +199,21 @@ public partial class MainWindow
         return HomeAdapter != null ? "home" : "none";
     }
 
+    /// <summary>
+    /// Windows sends Steam's Web API through another adapter than the phone's (<paramref name="phoneIndex"/>): the Steam check of a run
+    /// through the phone came from home. False when it goes through the phone or the name doesn't resolve (nothing to tell).
+    /// </summary>
+    static bool NtSteamOffPhone(int phoneIndex)
+    {
+        try
+        {
+            var ip = System.Net.Dns.GetHostAddresses(new Uri(SteamStatus.ServerInfoUrl).Host, System.Net.Sockets.AddressFamily.InterNetwork).FirstOrDefault();
+            var via = ip == null || Diagnosis.LocalOnly(new[] { ip }) ? -1 : Net.BestInterface(ip.ToString());
+            return via >= 0 && via != phoneIndex;
+        }
+        catch (Exception) { return false; }
+    }
+
     /// <summary>A Checks row's key: the telemetry's names (egress, routes…), vpn for the VPN app's row.</summary>
     string NtCheckKey(CheckItem c) => c == _cVpn ? "vpn" : Telemetry.CheckKeys.TryGetValue(Loc.En(c.Title) ?? "", out var k) ? k : "check";
 
@@ -275,9 +290,9 @@ public partial class MainWindow
             items.Add(NtMaxPingLine());
             var drops = SteamStatus.RecentDrops(_steamLog.Drops, DateTime.Now);
             var noInternet = NetworkTest.NoInternet(dns, pings.All, web);
-            bool? internet = dns.Any(p => p.Answered) || pings.All.Values.Any(v => v >= 0) ? true : false;
-            var steam = SteamStatus.Verdict(web, internet, cs2, drops);
-            items.Add(Diagnosis.Steam(steam, drops, hasKey));
+            var steam = SteamStatus.Verdict(web, NetworkTest.Internet(dns, pings.All.Values), cs2, drops, NetworkTest.LocalBlock(dns));
+            var steamLine = Diagnosis.Steam(steam, drops, hasKey);
+            items.Add(phoneOn && _last?.Egress is Adapter egress && await Task.Run(() => NtSteamOffPhone(egress.Index)) ? Diagnosis.CheckedAtHome(steamLine) : steamLine);
             var ordered = Diagnosis.Order(items);
             var answered = dns.Where(p => p.Answered).Select(p => p.Ms).ToList();
             var run = NetworkTest.RunOf(ordered, noInternet, steam, cs2?.Matchmaking ?? ServiceLevel.Unknown, hasKey, drops, NtVia(), _protOn, AppClock.UtcNow,

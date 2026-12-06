@@ -461,7 +461,7 @@ static class PaginasModulosTests
         var phone = new NetLoad { Utc = t0.AddMinutes(-12).ToUniversalTime(), Via = "phone", Grade = BloatGrade.B, IdleMs = 39, DownMs = 45, UpMs = 31, Mb = 14, Protected = true };
         var home = new NetLoad { Utc = t0.AddDays(-1).AddHours(4.5).ToUniversalTime(), Via = "home", Grade = BloatGrade.D, IdleMs = 18, DownMs = 250, UpMs = 120, Protected = false };
         check("Contra casa: quem segura melhor o ping, quando foi testado e quanto usa", NetworkTest.Better(phone, home) == "phone" && NetworkTest.Better(phone, null) == null
-            && NetworkTest.LoadNote(phone, home, t0) == "The phone holds the ping better under load. Phone tested 16:30 (14 MB); home yesterday 21:12, with protection off. A test uses up to 16 MB."
+            && NetworkTest.LoadNote(phone, home, t0) == "The phone holds the ping better under load. Phone tested 16:30 (14 MB); home yesterday 21:12, with protection off. A test uses up to 16 MB on each connection."
             && NetworkTest.Ms(45, true) == "+45 ms" && NetworkTest.Ms(null, false) == "—" && NetworkTest.Grade(phone) == "B" && NetworkTest.LoadMb == 16, NetworkTest.LoadNote(phone, home, t0));
         var slow = Run(false, SteamVerdict.Cs2Slow, "usb", null, I("steamstatus", DiagLevel.Ok));
         slow.Matchmaking = ServiceLevel.Slow;

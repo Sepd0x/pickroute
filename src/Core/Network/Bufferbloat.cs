@@ -45,7 +45,7 @@ public sealed record BloatPhase(IReadOnlyList<int> Replies, long Bytes, TimeSpan
 /// A test's result on one connection (<see cref="Via"/>: "phone" or "home"). The increases are the busy phase's average ping minus
 /// the idle one's (an echo lost under load counts as <see cref="Bufferbloat.EchoTimeoutMs"/>: it waited at least that long or was
 /// dropped). <see cref="Grade"/> is the worse of the two. <see cref="Error"/>: "no-answer" (the relay didn't answer at rest),
-/// "limited" (the server asked to wait), "no-load" (neither load moved data), or null.
+/// "limited" (the server asked to wait), "no-load" (neither load ran long enough to measure: under <see cref="Bufferbloat.MinBytes"/> or no echo while it ran), or null.
 /// </summary>
 public sealed record BloatResult(string Via, RegionQuality Idle, BloatPhase Down, BloatPhase Up, string Error)
 {
@@ -114,6 +114,9 @@ public static class Bufferbloat
     {
         "no-answer" => Loc.T("The Valve relay didn't answer the ping, so there's nothing to compare. Try again after the Regions page's Refresh."),
         "limited" => Loc.T("The speed test server asked to wait. Try again later."),
+        // "Didn't start" only when nothing moved: under a megabyte, or a load done before the first echo, still used data
+        "no-load" when r.BytesUsed > 0 => Loc.F("The download and upload moved too little to measure the ping under load ({0} MB used). Try again.",
+            Math.Max(0.01, r.BytesUsed / 1_000_000.0).ToString("0.##", Loc.Culture)),
         "no-load" => Loc.T("The download and upload didn't start. Check the connection and try again."),
         _ => Loc.F("Grade {0}: ping {1} ms at rest, +{2} ms while downloading, +{3} ms while uploading.", GradeText(r.Grade), r.Idle.AvgMs,
             r.DownIncreaseMs?.ToString() ?? "?", r.UpIncreaseMs?.ToString() ?? "?"),

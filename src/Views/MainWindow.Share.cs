@@ -91,9 +91,10 @@ public partial class MainWindow
     ShareFacts ShareFactsNow(ShareKind kind, bool? newRange)
     {
         var h = NtHistory;
-        var region = h.Phone?.Region ?? h.Home?.Region;
+        // One place and one date for both sides only when both were measured there and then (ShareCard.CompareOf)
+        var (region, measured) = ShareCard.CompareOf(h.Phone, h.Home);
         var info = region == null ? null : _cs2Regions?.Infos?.FirstOrDefault(r => r.Id == region);
-        var when = new[] { h.Phone?.Utc, h.Home?.Utc, kind == ShareKind.BanBeaten ? AppClock.UtcNow : null }.Where(d => d != null).DefaultIfEmpty(null).Max();
+        var when = kind == ShareKind.BanBeaten ? AppClock.UtcNow : measured;
         return new ShareFacts
         {
             Kind = kind, Phone = ShareSide.Of(h.Phone), Home = ShareSide.Of(h.Home), NewRange = newRange, Continent = info?.Continent, City = info?.City,

@@ -404,7 +404,7 @@ public partial class MainWindow
     void WarnData(DateTime now)
     {
         var due = DataMeter.Due(_s.DataMonthBytes, _s.DataWarnGb, _s.DataMonth, _s.DataNearMonth, _s.DataWarnedMonth, now, Steam.Cs2Running, _s.DataResetDay);
-        if (due == DataWarning.None) return;
+        if (due == DataWarning.None || DataWarnHeld(_s.NoPhone, _s.PartPhone)) return;
         if (due == DataWarning.Over) _s.DataWarnedMonth = _s.DataMonth;
         _s.DataNearMonth = _s.DataMonth;
         SaveSettings();
@@ -442,6 +442,12 @@ public partial class MainWindow
     /// (a phone on the cable was counted, and its monthly warning shown, with Connection and Servers off).
     /// </summary>
     public static Adapter DataAdapter(bool noPhone, bool phonePart, GuardReport last) => noPhone || !phonePart ? null : last?.Egress ?? last?.Candidate;
+
+    /// <summary>
+    /// A plan warning that is due waits in No phone mode and with the phone features off: nothing is counted then, and one held while
+    /// CS2 was open came up when CS2 closed even with the phone turned off in the meantime. It comes when the phone is back.
+    /// </summary>
+    public static bool DataWarnHeld(bool noPhone, bool phonePart) => noPhone || !phonePart;
 
     void ShowData()
     {

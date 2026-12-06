@@ -6077,7 +6077,7 @@
                                                     <ColumnDefinition Width="*"/>
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Text="Under load" Foreground="{StaticResource Text}" VerticalAlignment="Center"/>
-                                                <TextBlock Grid.Column="2" Text="Phone against home while the line is busy. Uses up to 16 MB, so it runs only when you ask." VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                <TextBlock Grid.Column="2" Text="Phone against home while the line is busy. Uses up to 16 MB on each connection, so it runs only when you ask." VerticalAlignment="Center" TextWrapping="Wrap"/>
                                             </Grid>
                                         </Border>
                                     </Border>
@@ -6598,7 +6598,7 @@
                                             <DockPanel>
                                                 <TextBox x:Name="DataResetBox" DockPanel.Dock="Right" Style="{StaticResource FieldBox}" Width="64" Margin="24,1,0,0" VerticalAlignment="Top"
                                                          FontFamily="{StaticResource Mono}" FontSize="12" LostFocus="DataReset_Changed"
-                                                         ToolTip="The usage counter resets on this day each month, or on the last day of shorter months. Changing this day does not reset current usage or previously triggered warnings."/>
+                                                         ToolTip="The usage counter resets on this day each month, or on the last day of shorter months. Moving it to a later day starts the current period from zero; an earlier day keeps the count."/>
                                                 <StackPanel>
                                                     <TextBlock Text="Plan renews on day"/>
                                                     <TextBlock Text="1 to 31 · the day your carrier's month starts" Style="{StaticResource OptSub}"/>

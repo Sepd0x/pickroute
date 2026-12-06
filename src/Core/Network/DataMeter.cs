@@ -18,11 +18,13 @@ public sealed class DataMeter
     /// <summary>
     /// Takes the adapter's total (bytes in + out) and returns what was added since the last reading. The first reading of an adapter
     /// only sets the start. A total lower than before means Windows started the counter again (the phone was plugged in again):
-    /// the new total is all new.
+    /// the new total is all new. A failed reading (-1) of the same adapter keeps the last good one, so what went through in the
+    /// meantime counts on the next reading instead of being lost; no adapter, or another one, starts again.
     /// </summary>
     public long Add(string adapterId, long total)
     {
-        if (adapterId == null || total < 0) { _id = null; _last = -1; return 0; }
+        if (adapterId == null) { _id = null; _last = -1; return 0; }
+        if (total < 0) { if (adapterId != _id) { _id = null; _last = -1; } return 0; }
         if (adapterId != _id || _last < 0) { _id = adapterId; _last = total; return 0; }
         var d = total >= _last ? total - _last : total;
         _last = total;
