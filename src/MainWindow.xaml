@@ -4320,17 +4320,20 @@
                                                     <TextBox x:Name="DcStateBox" Style="{StaticResource FieldBox}" MaxLength="200" Tag="{}{mode}"
                                                              TextChanged="DcText_Changed" GotKeyboardFocus="DcLine_Focus" AutomationProperties.Name="Second line"/>
                                                 </DockPanel>
-                                                <TextBlock Text="Insert at the cursor:" Style="{StaticResource DcSub}" Margin="0,10,0,6"/>
-                                                <WrapPanel x:Name="DcMarkers">
+                                                <TextBlock x:Name="DcMarkerTarget" Text="Insert into: First line" Style="{StaticResource DcSub}" Margin="0,10,0,6"/>
+                                                <!-- Two even rows (the place first, then the match): one marker alone on a row looked like a mistake -->
+                                                <WrapPanel x:Name="DcMarkers" MaxWidth="400" HorizontalAlignment="Left">
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{game}" Tag="{}{game}" Click="DcMarker_Click" ToolTip="Counter-Strike 2"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{mode}" Tag="{}{mode}" Click="DcMarker_Click" ToolTip="In the menu, Matchmaking or Community server"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{time}" Tag="{}{time}" Click="DcMarker_Click" ToolTip="How long CS2 has been open: 1 h 05 min"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{protected}" Tag="{}{protected}" Click="DcMarker_Click" ToolTip="Protected, and nothing when you aren't: no one learns when your home IP shows"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{map}" Tag="{}{map}" Click="DcMarker_Click" ToolTip="The map. Empty unless Share the map is on"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{server}" Tag="{}{server}" Click="DcMarker_Click" ToolTip="The server's name. Empty unless Share the server's name is on"/>
+                                                    <Button Style="{StaticResource DcMarker}" Content="{}{players}" Tag="{}{players}" Click="DcMarker_Click" ToolTip="How full a server from your list is: 8/10 players. Empty unless Share the server's name is on"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{score}" Tag="{}{score}" Click="DcMarker_Click" ToolTip="The score: CT 8 : 5 T. Empty unless Share the score is on"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{round}" Tag="{}{round}" Click="DcMarker_Click" ToolTip="The round: Round 14. Empty unless Share the score is on"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{gamemode}" Tag="{}{gamemode}" Click="DcMarker_Click" ToolTip="The game mode, as CS2 says it: Premier, Competitive, Wingman. Empty outside a match"/>
+                                                    <Button Style="{StaticResource DcMarker}" Content="{}{phase}" Tag="{}{phase}" Click="DcMarker_Click" ToolTip="The match's phase: Warmup, Live, Half time. Empty outside a match"/>
                                                 </WrapPanel>
                                             </StackPanel>
                                         </Border>
@@ -4375,7 +4378,7 @@
                                         </Border>
                                         <!-- While Hide usernames is on (by its switch, the streamer mode or recording): what stays empty on Discord -->
                                         <TextBlock x:Name="DcHiddenNote" Style="{StaticResource DcSub}" Foreground="{StaticResource Warn}" Margin="0,8,0,0" Visibility="Collapsed"
-                                                   Text="Hide usernames is on: {map}, {server}, {score}, {round} and the time stay empty on Discord until it's off."/>
+                                                   Text="Hide usernames is on: {map}, {server}, {score}, {round}, {players} and the time stay empty on Discord until it's off."/>
                                         <CheckBox x:Name="DcMapBox" Style="{StaticResource DcSwitch}" BorderThickness="0" Click="DcPick_Click">
                                             <StackPanel>
                                                 <TextBlock Text="Share the map"/>
@@ -4413,8 +4416,13 @@
                                                     <TextBlock Text="Large image" Style="{StaticResource DcLabel}"/>
                                                     <ComboBox x:Name="DcLargeBox" Style="{StaticResource FieldCombo}" SelectionChanged="DcPick_Changed" AutomationProperties.Name="Large image"/>
                                                     <!-- My own image (link): its https link, and what is wrong with it or about it -->
-                                                    <TextBox x:Name="DcLargeUrl" Style="{StaticResource FieldBox}" MaxLength="600" Tag="https://…/picture.png" Margin="0,6,0,0" Visibility="Collapsed"
-                                                             TextChanged="DcText_Changed" AutomationProperties.Name="Large image's link"/>
+                                                    <DockPanel>
+                                                        <!-- A picture from this PC: sent to a free image host only after Upload is pressed, its link then fills the box -->
+                                                        <Button x:Name="DcLargeFile" DockPanel.Dock="Right" Style="{StaticResource Pill}" Content="Upload image…" Margin="6,6,0,0" Visibility="Collapsed"
+                                                                Click="DcFile_Click" ToolTip="Upload a picture from this PC to a free image host and use its link"/>
+                                                        <TextBox x:Name="DcLargeUrl" Style="{StaticResource FieldBox}" MaxLength="600" Tag="https://…/picture.png" Margin="0,6,0,0" Visibility="Collapsed"
+                                                                 TextChanged="DcText_Changed" AutomationProperties.Name="Large image's link"/>
+                                                    </DockPanel>
                                                     <TextBlock x:Name="DcLargeUrlNote" Style="{StaticResource DcProblem}"/>
                                                     <TextBlock Text="Hover text" Style="{StaticResource DcLabel}" Margin="0,10,0,5"/>
                                                     <TextBox x:Name="DcLargeText" Style="{StaticResource FieldBox}" MaxLength="200" TextChanged="DcText_Changed" GotKeyboardFocus="DcLine_Focus"
@@ -4427,8 +4435,12 @@
                                                 <StackPanel Grid.Column="2">
                                                     <TextBlock Text="Small image" Style="{StaticResource DcLabel}"/>
                                                     <ComboBox x:Name="DcSmallBox" Style="{StaticResource FieldCombo}" SelectionChanged="DcPick_Changed" AutomationProperties.Name="Small image"/>
-                                                    <TextBox x:Name="DcSmallUrl" Style="{StaticResource FieldBox}" MaxLength="600" Tag="https://…/icon.png" Margin="0,6,0,0" Visibility="Collapsed"
-                                                             TextChanged="DcText_Changed" AutomationProperties.Name="Small image's link"/>
+                                                    <DockPanel>
+                                                        <Button x:Name="DcSmallFile" DockPanel.Dock="Right" Style="{StaticResource Pill}" Content="Upload image…" Margin="6,6,0,0" Visibility="Collapsed"
+                                                                Click="DcFile_Click" ToolTip="Upload a picture from this PC to a free image host and use its link"/>
+                                                        <TextBox x:Name="DcSmallUrl" Style="{StaticResource FieldBox}" MaxLength="600" Tag="https://…/icon.png" Margin="0,6,0,0" Visibility="Collapsed"
+                                                                 TextChanged="DcText_Changed" AutomationProperties.Name="Small image's link"/>
+                                                    </DockPanel>
                                                     <TextBlock x:Name="DcSmallUrlNote" Style="{StaticResource DcProblem}"/>
                                                     <TextBlock Text="Hover text" Style="{StaticResource DcLabel}" Margin="0,10,0,5"/>
                                                     <TextBox x:Name="DcSmallText" Style="{StaticResource FieldBox}" MaxLength="200" TextChanged="DcText_Changed" GotKeyboardFocus="DcLine_Focus"
@@ -4438,7 +4450,7 @@
                                         </Border>
                                         <!-- Said only while an own image is picked: it goes out to everyone, and Discord downloads it -->
                                         <TextBlock x:Name="DcOwnImageNote" Style="{StaticResource DcSub}" Margin="0,0,0,6" Visibility="Collapsed"
-                                                   Text="Paste a direct https link to a PNG, JPEG, GIF or WebP picture. Discord downloads it and shows it to everyone who sees your profile, so use one you may share. Never a link with an IP in it."/>
+                                                   Text="Paste a direct https link to a picture, or upload one from your PC (PNG, JPEG, GIF or WebP). Everyone who sees your Discord profile sees it. Never a link with an IP in it."/>
 
                                         <Border Style="{StaticResource Zone}">
                                             <TextBlock Text="Buttons" Style="{StaticResource ZoneTitle}"/>
@@ -6348,7 +6360,7 @@
                                 <Button Style="{StaticResource Primary}" Click="ExportReport_Click" Margin="0,0,8,0" Content="Save bug report"
                                         ToolTip="Saves a .zip on the Desktop to attach to a bug report: this log, the app's settings and rules, Steam's connection log and CS2's console. Your home IP and API key are left out."/>
                                 <Button Click="ReportProblem_Click" Margin="0,0,8,0" Content="Report a problem"
-                                        ToolTip="Opens a new issue on GitHub with the app and Windows versions filled in. Nothing is sent until you press Submit there."/>
+                                        ToolTip="Write what happened or an idea, attach the bug report's .zip with one click, check everything that goes, and send it to the developer from here."/>
                                 <Button Click="Ideas_Click" Margin="0,0,8,0" Content="Feature ideas"
                                         ToolTip="See what others asked for, vote, or suggest something. No account needed."/>
                             </WrapPanel>
@@ -7860,10 +7872,10 @@
                                                 <ComboBox x:Name="AutoEdTrigger" Style="{StaticResource FieldCombo}" Width="250" SelectedValuePath="Value" SelectionChanged="AutoEdWhen_Changed"
                                                           AutomationProperties.Name="When"/>
                                                 <StackPanel x:Name="AutoEdPing" Orientation="Horizontal">
-                                                    <TextBlock Text="over" Style="{StaticResource AutoEdWord}"/>
+                                                    <TextBlock Text="at" Style="{StaticResource AutoEdWord}"/>
                                                     <ComboBox x:Name="AutoEdPingMs" Style="{StaticResource FieldCombo}" Width="90" SelectedValuePath="Value" SelectionChanged="AutoEdWhen_Changed"
                                                               AutomationProperties.Name="Ping over"/>
-                                                    <TextBlock Text="for" Style="{StaticResource AutoEdWord}"/>
+                                                    <TextBlock Text="or more, for" Style="{StaticResource AutoEdWord}"/>
                                                     <ComboBox x:Name="AutoEdPingFor" Style="{StaticResource FieldCombo}" Width="90" SelectedValuePath="Value" SelectionChanged="AutoEdWhen_Changed"
                                                               AutomationProperties.Name="For how long"/>
                                                 </StackPanel>
@@ -7879,8 +7891,10 @@
                                             <Button x:Name="AutoEdAddStep" Style="{StaticResource LinkBtn}" Foreground="{StaticResource Accent}" HorizontalAlignment="Left" Margin="10,0,0,0"
                                                     Content="+ Add a step" Click="AutoEdAddStep_Click"/>
                                             <!-- another automation (or Regions' preset when CS2 opens) changes the preset at the same moment -->
-                                            <TextBlock x:Name="AutoEdClash" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left"
-                                                       Margin="0,6,0,0" Visibility="Collapsed"/>
+                                            <DockPanel x:Name="AutoEdClashBox" Margin="0,8,0,0" HorizontalAlignment="Left" Visibility="Collapsed">
+                                                <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Warn}" Margin="0,2,8,0"/>
+                                                <TextBlock x:Name="AutoEdClash" FontSize="12" Foreground="{StaticResource Warn}" TextWrapping="Wrap" MaxWidth="760"/>
+                                            </DockPanel>
                                             <DockPanel x:Name="AutoEdAsks" Margin="0,8,0,0" HorizontalAlignment="Left">
                                                 <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Warn}" Margin="0,2,8,0"/>
                                                 <TextBlock Text="A step cuts the connection: when you save or turn it on, the app says what it will do and asks you once."
@@ -8287,6 +8301,83 @@
                         </ScrollViewer>
                     </DockPanel>
                 </HeaderedContentControl>
+            </Grid>
+            <!-- Report a problem (MainWindow.FeedbackForm.cs, Core/Feedback.cs): a problem or an idea for the developer, with the .zip of
+                 Save bug report when ticked. Two steps: write, then check everything that goes (every field and every file) before Send.
+                 Nothing goes out before Send; Esc, Cancel or a click on the shade close it and keep what was written -->
+            <Grid x:Name="FeedbackPane" Grid.Row="1" Margin="0,40,0,0" Background="#B0000000" Visibility="Collapsed" local:Look.Round="True"
+                  MouseLeftButtonDown="FeedbackBackdrop_MouseDown" PreviewKeyDown="FeedbackPane_PreviewKeyDown" KeyboardNavigation.TabNavigation="Cycle">
+                <Grid Width="600" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,12">
+                <HeaderedContentControl Style="{StaticResource DialogGroup}" Padding="18,10,18,14">
+                    <HeaderedContentControl.Header>
+                        <TextBlock x:Name="FeedbackTitle" Text="Report a problem" Style="{StaticResource DialogTitle}"/>
+                    </HeaderedContentControl.Header>
+                    <StackPanel>
+                        <!-- Step 1: what kind, what happened, the .zip or not -->
+                        <StackPanel x:Name="FeedbackWrite">
+                            <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,10" Text="Send a private report straight to the developer. Nothing is sent until you review it and press Send report."/>
+                            <StackPanel Orientation="Horizontal" Margin="-9,0,0,8">
+                                <RadioButton x:Name="FbProblem" Style="{StaticResource Seg}" GroupName="fbkind" Content="Problem" IsChecked="True" Checked="FeedbackKind_Changed"/>
+                                <RadioButton x:Name="FbIdea" Style="{StaticResource Seg}" GroupName="fbkind" Content="Idea" Checked="FeedbackKind_Changed"/>
+                            </StackPanel>
+                            <TextBox x:Name="FeedbackInput" MaxLength="4000" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="120" MaxHeight="220" VerticalContentAlignment="Top"
+                                     VerticalScrollBarVisibility="Auto" Tag="What happened, and what did you expect?" TextChanged="FeedbackInput_TextChanged" AutomationProperties.Name="What happened"/>
+                            <DockPanel Margin="0,6,0,0" LastChildFill="True">
+                                <TextBlock x:Name="FeedbackCount" DockPanel.Dock="Right" Style="{StaticResource OptSub}" FontFamily="{StaticResource Mono}" VerticalAlignment="Center" Margin="10,0,0,0" Text="0/4000"/>
+                                <TextBlock Style="{StaticResource OptSub}" VerticalAlignment="Center" Text="Your home IP, logins and Steam names are taken out of the text too."/>
+                            </DockPanel>
+                            <CheckBox x:Name="FbAttach" Style="{StaticResource Switch}" Margin="0,20,0,0" IsChecked="True" Content="Attach diagnostic files (recommended)" AutomationProperties.Name="Attach diagnostic files"/>
+                            <TextBlock Style="{StaticResource OptSub}" Margin="22,3,0,0"
+                                       Text="Helps the developer find and fix the problem. The same files as Save bug report: this log, the app's settings and rules, Steam's connection log and CS2's console. Your home IP, API key, usernames and Steam names are taken out."/>
+                        </StackPanel>
+                        <!-- Step 2: a summary in plain words (the message, the files, the versions), and every byte that goes under Show technical details -->
+                        <StackPanel x:Name="FeedbackCheck" Visibility="Collapsed">
+                            <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,14" Text="Check what will be sent to the developer."/>
+                            <TextBlock Style="{StaticResource Key}" Text="Your message"/>
+                            <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                <TextBlock x:Name="FeedbackSumText" TextWrapping="Wrap" LineHeight="18"/>
+                            </ScrollViewer>
+                            <TextBlock Style="{StaticResource Key}" Margin="0,14,0,3" Text="Diagnostic files"/>
+                            <DockPanel LastChildFill="True">
+                                <Button x:Name="FeedbackOpenZip" DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Margin="0,-4,-8,0" VerticalAlignment="Top" Click="FeedbackOpenZip_Click"
+                                        Foreground="{StaticResource Accent}" Content="View diagnostic files" ToolTip="Saves this exact .zip in the app's data folder and shows it in File Explorer, so you can look inside before you send it."/>
+                                <TextBlock x:Name="FeedbackSumZip" TextWrapping="Wrap"/>
+                            </DockPanel>
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Key}" Text="App version"/>
+                                    <TextBlock x:Name="FeedbackSumApp"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Style="{StaticResource Key}" Text="Windows version"/>
+                                    <TextBlock x:Name="FeedbackSumWin"/>
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Style="{StaticResource OptSub}" Margin="0,14,0,0" Text="A random report ID helps stop spam. It isn't linked to your usage stats."/>
+                            <Button x:Name="FeedbackDetailsBtn" Style="{StaticResource LinkBtn}" HorizontalAlignment="Left" Margin="-8,6,0,0" Click="FeedbackDetails_Click" Content="Show technical details"/>
+                            <TextBox x:Name="FeedbackPreview" IsReadOnly="True" TextWrapping="Wrap" FontFamily="{StaticResource Mono}" FontSize="12" MinHeight="80" MaxHeight="220" Margin="0,4,0,0"
+                                     VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.Name="Everything that will be sent" Visibility="Collapsed"/>
+                        </StackPanel>
+                        <TextBlock x:Name="FeedbackStatus" Style="{StaticResource Sub}" Margin="0,10,0,0" Visibility="Collapsed"/>
+                        <DockPanel Margin="0,16,0,0" LastChildFill="False">
+                            <Button x:Name="FeedbackNextBtn" DockPanel.Dock="Right" Style="{StaticResource Primary}" Margin="8,0,0,0" Click="FeedbackNext_Click" Content="Review report" IsEnabled="False"/>
+                            <Button x:Name="FeedbackSendBtn" DockPanel.Dock="Right" Style="{StaticResource Primary}" Margin="8,0,0,0" Click="FeedbackSend_Click" Content="Send report" Visibility="Collapsed"/>
+                            <Button x:Name="FeedbackBackBtn" DockPanel.Dock="Right" Margin="0" Click="FeedbackBack_Click" Content="Back" Visibility="Collapsed"/>
+                            <Button x:Name="FeedbackCancelBtn" DockPanel.Dock="Right" Margin="0" Click="FeedbackClose_Click" Content="Cancel"/>
+                            <!-- the old way stays: a GitHub issue in the browser (a GitHub account is needed) -->
+                            <Button DockPanel.Dock="Left" Style="{StaticResource LinkBtn}" Margin="-8,0,0,0" VerticalAlignment="Center" Click="FeedbackGithub_Click"
+                                    Foreground="{StaticResource Accent}" AutomationProperties.Name="Use GitHub instead"
+                                    ToolTip="Opens a new issue on GitHub with the app and Windows versions filled in. Nothing is sent until you press Submit there.">
+                                <TextBlock><Run Text="Use GitHub instead"/><Run Text="  &#xE8A7;" FontFamily="{StaticResource Icons}" FontSize="10"/></TextBlock>
+                            </Button>
+                        </DockPanel>
+                    </StackPanel>
+                </HeaderedContentControl>
+                <!-- the same X as every question: closes and keeps what was written (Esc does the same) -->
+                <Button Style="{StaticResource Chrome}" Width="34" Height="30" FontSize="10" Content="&#xE8BB;" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Margin="0,10,8,0" Click="FeedbackClose_Click" ToolTip="Close (Esc). What you wrote stays for next time." AutomationProperties.Name="Close"/>
+                </Grid>
             </Grid>
             <!-- The first start's "How Pickroute works" (MainWindow.Safe.cs): once, before the doors, on a new install only. The About's
                  facts in plain words for someone who just said Yes to admin: what admin is for, how it all goes, Check this file.

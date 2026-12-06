@@ -632,7 +632,7 @@ static class GameStateTests
         var backup = Src("src/Core/SettingsBackup.cs");
         check("GSI Discord: restaurar uma cópia não liga o {score} de outra pessoa", backup.Contains("\"ShareMap\", \"ShareServer\", \"ShareScore\",") && backup.Contains("foreach (var k in DiscordNotRestored) RemoveKey(l, k)"), "");
         var extras = Src("src/Views/MainWindow.Extras.cs");
-        check("GSI Discord: o resultado e o mapa do GSI chegam ao Discord", extras.Contains("_cs2Map ?? srv?.Map, name, HideLogins, Cs2GameState.ScoreForDiscord(GameScore, HideLogins),") && Src("src/Views/MainWindow.GameState.cs").Contains("_cs2Map = DiscordText.MapAfterJoin(e.State.Map)"), "");
+        check("GSI Discord: o resultado e o mapa do GSI chegam ao Discord", extras.Contains("_cs2Map ?? gsiMap ?? srv?.Map, name, HideLogins, Cs2GameState.ScoreForDiscord(GameScore, HideLogins),") && Src("src/Views/MainWindow.GameState.cs").Contains("_cs2Map = DiscordText.MapAfterJoin(e.State.Map)"), "");
         check("GSI Discord: com Hide usernames (ou modo streamer) o resultado não vai", Cs2GameState.ScoreForDiscord("CT 8 : 5 T", true) == null && Cs2GameState.ScoreForDiscord("CT 8 : 5 T", false) == "CT 8 : 5 T", "");
         var xaml = Src("src/MainWindow.xaml");
         var page = Src("src/Views/MainWindow.Discord.cs");
@@ -653,7 +653,7 @@ static class GameStateTests
         check("GSI janela: desligado (por ti ou pelo projeto), a porta fecha e o cfg sai", win.Contains("if (ProjectSwitches.Off(ProjectSwitch.GameState) != null) { if (!_gsiOffDone) StopGameState(removeCfg: true); return; }") && win.Contains("StopGameState(removeCfg: !_demo && !Paths.ReadOnly)")
             && win.Contains("Cs2GameState.RemoveAll(file"), "");
         check("GSI janela: o demo e uma cópia que não escreve no SRT_Dados não abrem a porta", win.Contains("!_demo && !Paths.ReadOnly && _s?.GameStateOn == true;"), "");
-        check("GSI janela: o cfg escreve-se fora da thread da janela, uma vez por arranque do CS2", win.Contains("Task.Run(() =>") && win.Contains("if (cs2 && !_gsiCs2Was) _gsiCfgFor = null;"), "");
+        check("GSI janela: o cfg escreve-se fora da thread da janela, uma vez por arranque do CS2", win.Contains("Task.Run(() =>") && win.Contains("if (cs2 && !_gsiCs2Was) { _gsiCfgFor = null; _gsiNeedsRestart = false; }"), "");
         var main = Src("src/MainWindow.xaml.cs");
         check("GSI janela: o tick segue a partida depois da consola (a consola continua a dar o servidor e os kicks)", main.Contains("WatchCs2Console();\n        WatchGameState();"), "");
         check("GSI janela: fechar a app fecha a porta", Src("src/Views/MainWindow.Window.cs").Contains("StopGameState(removeCfg: false);"), "");

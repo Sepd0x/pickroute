@@ -6,8 +6,43 @@ using System.Text.RegularExpressions;
 
 namespace SRT.Core;
 
-/// <summary>Where CS2 is, as far as the app knows it from console.log: nothing more exact than this.</summary>
-public enum PlayWhere { Menu, Matchmaking, Community }
+/// <summary>
+/// Where CS2 is, as far as the app knows it (console.log, the server the app opened, CS2's Game State Integration): nothing more exact.
+/// InMatch: CS2 is on a map, but not where (no console.log and no join of the app's): "In a match", with the lines for everywhere.
+/// </summary>
+public enum PlayWhere { Menu, Matchmaking, Community, InMatch }
+
+/// <summary>
+/// The server the app itself opened (Join on Servers, steam://connect), for when console.log can't say where CS2 is (CS2 opened
+/// without -condebug). Believed while CS2's Game State Integration shows a map after it, or while that says nothing at all this run;
+/// forgotten when CS2 goes back to the menu after the map, when no map came within <see cref="Wait"/>, or when CS2 closes.
+/// </summary>
+public sealed class AppJoin
+{
+    /// <summary>How long a join may load before, with the Game State Integration talking and still no map, it counts as not made.</summary>
+    public static readonly TimeSpan Wait = TimeSpan.FromMinutes(3);
+    string _server;
+    DateTime _at;
+    bool _sawMap;
+
+    public void Joined(string server, DateTime nowUtc)
+    {
+        _server = string.IsNullOrWhiteSpace(server) ? null : server.Trim();
+        _at = nowUtc;
+        _sawMap = false;
+    }
+
+    public void Forget() => _server = null;
+
+    /// <summary>The server the app opened while it is still believed, else null. <paramref name="gsiHeard"/>: CS2 posted at least once this run.</summary>
+    public string Server(string gsiMap, bool gsiHeard, DateTime nowUtc)
+    {
+        if (_server == null) return null;
+        if (gsiMap != null) { _sawMap = true; return _server; }
+        if (_sawMap || gsiHeard && nowUtc - _at > Wait) { _server = null; return null; }   // left the server, or the join never happened
+        return gsiHeard ? null : _server;   // loading: not there yet; nothing from CS2 at all: the join is all the app knows
+    }
+}
 
 /// <summary>A button under the activity: its text and the https link it opens.</summary>
 public sealed class DiscordButton
@@ -175,7 +210,7 @@ public static class DiscordText
 
     public const string SiteImages = "https://sepd0x.github.io/pickroute/img/discord/";
 
-    public static readonly string[] Markers = ["{game}", "{mode}", "{time}", "{protected}", "{map}", "{server}", "{score}", "{round}", "{gamemode}"];
+    public static readonly string[] Markers = ["{game}", "{mode}", "{time}", "{protected}", "{map}", "{server}", "{score}", "{round}", "{gamemode}", "{players}", "{phase}"];
 
     public static string DefaultDetails => "{game}";
     public static string DefaultState => "{mode}";
@@ -191,8 +226,8 @@ public static class DiscordText
         new("protection", Loc.Key("Shield, only while protected"), "shield-on.png", true, Loc.Key("Protected")),
         new("logo", Loc.Key("Pickroute logo"), "logo.png", true, Loc.Key("Pickroute logo")),
         // Last in each list: a picture of the person's own, by its https link (LargeUrl, SmallUrl)
-        new("url", Loc.Key("Custom image (link)"), null, false),
-        new("url", Loc.Key("Custom image (link)"), null, true),
+        new("url", Loc.Key("Custom image"), null, false),
+        new("url", Loc.Key("Custom image"), null, true),
     ];
 
     /// <summary>Discord takes an image's link up to 300 characters and an image's click link up to 256: one limit for both, the smaller.</summary>
@@ -228,10 +263,30 @@ public static class DiscordText
             // The round goes with the score (its switch, hidden while streaming); the game mode says nothing about where you are
             "{round}" => !s.Hidden && look?.ShareScore == true && s.Round is int r and >= 1 and <= GameStateJson.MaxCount ? Loc.F("Round {0}", r) : "",
             "{gamemode}" => Cs2GameState.ModeName(s.GameMode) ?? "",
+            // How full the server is goes with its name (its switch, hidden while streaming): with it, the server is easier to find
+            "{players}" => !s.Hidden && look?.ShareServer == true && PlayersOf(s.Players) is string p ? Loc.F("{0} players", p) : "",
+            "{phase}" => PhaseName(s.Phase) ?? "",
             _ => m.Value,
         });
         return Clean(t);
     }
+
+    /// <summary>"8/10" as the server answers it (at most 3 digits each, the first not past the second); anything else is null.</summary>
+    public static string PlayersOf(string players)
+    {
+        var m = players == null ? null : Regex.Match(players.Trim(), @"^(\d{1,3})\s*/\s*(\d{1,3})$", RegexOptions.CultureInvariant);
+        return m is { Success: true } && int.Parse(m.Groups[1].Value) is var n && int.Parse(m.Groups[2].Value) is var max and > 0 && n <= max ? $"{n}/{max}" : null;
+    }
+
+    /// <summary>The match's phase in words, for {phase}: Warmup, Live, Half time, Match over; null outside a match.</summary>
+    public static string PhaseName(MatchPhase p) => p switch
+    {
+        MatchPhase.Warmup => Loc.T("Warmup"),
+        MatchPhase.Live => Loc.T("Live"),
+        MatchPhase.Intermission => Loc.T("Half time"),
+        MatchPhase.GameOver => Loc.T("Match over"),
+        _ => null,
+    };
 
     static readonly Regex MarkerRx = new(@"\{[A-Za-z]+\}", RegexOptions.CultureInvariant);
 
@@ -239,8 +294,21 @@ public static class DiscordText
     {
         PlayWhere.Matchmaking => Loc.T("Matchmaking"),
         PlayWhere.Community => Loc.T("Community server"),
+        PlayWhere.InMatch => Loc.T("In a match"),
         _ => Loc.T("In the menu"),
     };
+
+    /// <summary>
+    /// Where CS2 is and on which server (its address, for the list's name): console.log first (it knows Valve's servers from the
+    /// others), then the server the app opened (<see cref="AppJoin"/>), then a map from the Game State Integration with nothing else
+    /// known (<see cref="PlayWhere.InMatch"/>). CS2 opened without -condebug no longer leaves Discord on "In the menu" in a match.
+    /// </summary>
+    public static (PlayWhere Where, string Server) WhereNow(bool consoleOnValve, string consoleServer, string appJoined, string gsiMap) =>
+        consoleOnValve ? (PlayWhere.Matchmaking, null)
+        : consoleServer != null ? (PlayWhere.Community, consoleServer)
+        : appJoined != null ? (PlayWhere.Community, appJoined)
+        : gsiMap != null ? (PlayWhere.InMatch, null)
+        : (PlayWhere.Menu, null);
 
     /// <summary>"45 min", "1 h 05 min"; empty before a minute or with no start.</summary>
     public static string Played(DateTime? since, DateTime nowUtc)
@@ -435,15 +503,38 @@ public static class DiscordText
     }
 
     /// <summary>The link Discord gets for an image: the site's file, the person's own link, or null for none.</summary>
-    public static string ImageUrl(DiscordImage img, string ownUrl, bool prot) =>
-        img.Key == "url" ? (ImageUrlProblem(ownUrl) == null ? ownUrl.Trim() : null) : FileOf(img, prot) is string f ? SiteImages + f : null;
+    /// <param name="siteHas">Whether the site has the file now (<see cref="DiscordSiteImages.Has"/>); null takes it as there. A file the
+    /// site doesn't serve is never sent: Discord would show a broken "?" where the picture should be.</param>
+    public static string ImageUrl(DiscordImage img, string ownUrl, bool prot, Func<string, bool> siteHas = null) =>
+        img.Key == "url" ? (ImageUrlProblem(ownUrl) == null ? ownUrl.Trim() : null)
+        : FileOf(img, prot) is string f && (siteHas == null || siteHas(f)) ? SiteImages + f : null;
+
+    /// <summary>
+    /// The logo goes as no large image at all when it is the only picture and the application is Pickroute's: Discord then draws the
+    /// application's own icon, which is the logo, from Discord itself (nothing to download from the site, nothing to break).
+    /// </summary>
+    public static bool LogoAsAppIcon(DiscordLook look, DiscordImage large, string smallUrl) =>
+        large.Key == "logo" && smallUrl == null && AppIdFor(look) == DiscordPresence.ApplicationId;
+
+    /// <summary>
+    /// Pickroute's application icon on Discord's own servers (the logo): Discord's image proxy takes it as an outside picture. With
+    /// Pickroute's application the logo always goes by it, never by the site: the logo never depends on a website.
+    /// </summary>
+    public const string AppIconUrl = "https://cdn.discordapp.com/app-icons/" + DiscordPresence.ApplicationId + "/20b871578bb04b40a09e3aa50aaf4b87.png?size=512";
+
+    /// <summary>The logo comes from Discord itself (Pickroute's application icon), not from the site.</summary>
+    public static bool LogoFromDiscord(DiscordImage img, DiscordLook look) => img.Key == "logo" && AppIdFor(look) == DiscordPresence.ApplicationId;
+
+    /// <summary>The image's link, the logo by Pickroute's application icon (<see cref="LogoFromDiscord"/>).</summary>
+    static string LogoOr(string url, DiscordImage img, DiscordLook look) => LogoFromDiscord(img, look) ? AppIconUrl : url;
 
     /// <summary>An image's hover text: the person's own (filled and cleaned like a line), else the image's own words; null for none.</summary>
     public static string HoverText(string own, DiscordImage img, PresenceState s, DiscordLook look, DateTime nowUtc) =>
         !string.IsNullOrWhiteSpace(own) ? Fill(own, s, look, nowUtc) : img.Key == "url" ? null : Clean(Loc.T(img.Alt ?? img.Name));
 
     /// <summary>The activity for Discord, or null (CS2 closed). Only the fields below; every text cleaned.</summary>
-    public static JsonObject Activity(PresenceState s, DiscordLook look, DateTime nowUtc)
+    /// <param name="siteHas">Which of the site's pictures it serves now (<see cref="DiscordSiteImages.Has"/>); null: all of them.</param>
+    public static JsonObject Activity(PresenceState s, DiscordLook look, DateTime nowUtc, Func<string, bool> siteHas = null)
     {
         if (!s.Cs2Running) return null;
         look ??= new DiscordLook();
@@ -463,18 +554,20 @@ public static class DiscordText
             a["timestamps"] = new JsonObject { ["start"] = new DateTimeOffset(DropReset.Utc(since)).ToUnixTimeSeconds() };
         var assets = new JsonObject();
         var large = LargeShown(look);
-        if (ImageUrl(large, look.LargeUrl, s.Protected) is string lu)
+        var small = SmallShown(look);
+        // The small image only on a large one, as the preview draws it: with No image there is no picture at all
+        var su = large.Key != "none" ? LogoOr(ImageUrl(small, look.SmallUrl, s.Protected, siteHas), small, look) : null;
+        var lu = LogoAsAppIcon(look, large, su) ? null : LogoOr(ImageUrl(large, look.LargeUrl, s.Protected, siteHas), large, look);
+        if (lu != null)
         {
             assets["large_image"] = lu;
             if (large.Key != "none" && HoverText(look.LargeText, large, s, look, nowUtc) is string lt) assets["large_text"] = lt;
             if (large.Key != "none" && ImageLinkProblem(look.LargeLink) == null && !string.IsNullOrWhiteSpace(look.LargeLink)) assets["large_url"] = look.LargeLink.Trim();
-        }
-        // The small image only on a large one, as the preview draws it: with No image there is no picture at all
-        var small = SmallShown(look);
-        if (large.Key != "none" && ImageUrl(small, look.SmallUrl, s.Protected) is string su)
-        {
-            assets["small_image"] = su;
-            if (HoverText(look.SmallText, small, s, look, nowUtc) is string sht) assets["small_text"] = sht;
+            if (su != null)
+            {
+                assets["small_image"] = su;
+                if (HoverText(look.SmallText, small, s, look, nowUtc) is string sht) assets["small_text"] = sht;
+            }
         }
         if (assets.Count > 0) a["assets"] = assets;
         var buttons = GoodButtons(look.Buttons);
@@ -534,6 +627,91 @@ public static class DiscordOwnImages
             return null;
         }
     }
+}
+
+/// <summary>
+/// Whether the site serves each of Pickroute's own pictures (<see cref="DiscordText.SiteImages"/>), asked once per picture while the
+/// app runs (again <see cref="Retry"/> after a miss). Until a picture is confirmed it isn't sent: a link the site doesn't answer gives a
+/// broken "?" on Discord, and the preview, drawn from the app's own copy, would show something Discord doesn't. Only the file's
+/// address goes out, nothing about the person.
+/// </summary>
+public static class DiscordSiteImages
+{
+    public static readonly TimeSpan Retry = TimeSpan.FromMinutes(10);
+    const int MaxBytes = 512 * 1024;
+    static readonly HttpClient Http = MakeHttp();
+    static readonly Dictionary<string, (bool Ok, DateTime At)> _seen = new();
+    static readonly HashSet<string> _asking = new();
+
+    static HttpClient MakeHttp()
+    {
+        var h = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(8) };
+        h.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
+        return h;
+    }
+
+    /// <summary>The site answered with this picture (false: not asked yet, asking, or it didn't).</summary>
+    public static bool Has(string file) { lock (_seen) return file != null && _seen.TryGetValue(file, out var v) && v.Ok; }
+
+    /// <summary>Asked and the site didn't serve it (the page says so; false while not known yet).</summary>
+    public static bool Missing(string file) { lock (_seen) return file != null && _seen.TryGetValue(file, out var v) && !v.Ok; }
+
+    /// <summary>The site's pictures <paramref name="look"/> would send now (the shield even when not protected: it may come on).</summary>
+    public static IEnumerable<string> FilesOf(DiscordLook look)
+    {
+        var large = DiscordText.LargeShown(look);
+        var small = DiscordText.SmallShown(look);
+        // The logo with Pickroute's application comes from Discord itself (DiscordText.AppIconUrl): nothing to ask the site
+        if (large.File != null && !DiscordText.LogoFromDiscord(large, look)) yield return large.File;
+        if (large.Key != "none" && small.File is string f && !DiscordText.LogoFromDiscord(small, look)) yield return f;
+    }
+
+    /// <summary>Asks the site for the pictures not known yet (or missed more than <see cref="Retry"/> ago); <paramref name="done"/> after each answer.</summary>
+    public static void Check(IEnumerable<string> files, DateTime nowUtc, Action done = null)
+    {
+        foreach (var file in files.Distinct())
+        {
+            lock (_seen)
+            {
+                if (_seen.TryGetValue(file, out var v) && (v.Ok || nowUtc - v.At < Retry)) continue;
+                if (!_asking.Add(file)) continue;
+            }
+            _ = Ask(file, nowUtc, done);
+        }
+    }
+
+    static async Task Ask(string file, DateTime nowUtc, Action done)
+    {
+        var ok = false;
+        try
+        {
+            using var r = await Http.GetAsync(DiscordText.SiteImages + file, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+            if (r.IsSuccessStatusCode && r.Content.Headers.ContentLength is null or <= MaxBytes)
+            {
+                using var src = await r.Content.ReadAsStreamAsync().ConfigureAwait(false);
+                using var ms = new MemoryStream();
+                await Updater.CopyWithIdle(src, ms, TimeSpan.FromSeconds(8), MaxBytes, null, CancellationToken.None).ConfigureAwait(false);
+                ok = DiscordOwnImages.IsPicture(ms.ToArray());   // GitHub Pages answers a missing file with its own page, sometimes 200
+            }
+            if (!ok) Log.WarnOnce("discord-site-" + file, "Discord: the site doesn't serve " + file + " yet, so that picture isn't sent (Discord shows Pickroute's icon instead) until it does.");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or InvalidDataException or TimeoutException)
+        {
+            Log.WarnOnce("discord-site", "Discord: couldn't reach the site for Pickroute's pictures (" + ex.Message + "); they aren't sent until it answers.");
+        }
+        lock (_seen)
+        {
+            _seen[file] = (ok, nowUtc);
+            _asking.Remove(file);
+        }
+        try { done?.Invoke(); } catch { }
+    }
+
+    /// <summary>For the tests: what the site answered, as if asked.</summary>
+    public static void Note(string file, bool ok, DateTime nowUtc) { lock (_seen) _seen[file] = (ok, nowUtc); }
+
+    /// <summary>For the tests: nothing known.</summary>
+    public static void Forget() { lock (_seen) { _seen.Clear(); _asking.Clear(); } }
 }
 
 /// <summary>

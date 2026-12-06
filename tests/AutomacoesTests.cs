@@ -186,8 +186,8 @@ static class AutomacoesTests
         string Frase(AutoSetup s) => string.Concat(AutoCatalog.Describe(AutoCatalog.Of(s), s, _ => "Near me").Select(x => x.Text));
         check("Livres: a frase de uma tua diz quando, as condições e o que faz, por ordem, como se diz", Frase(Noite()) == "When CS2 opens between 20:00 and 02:00 on Fri, Sat, Sun: warn me, then use the preset Near me.", Frase(Noite()));
         check("Livres: a frase das de sempre sai das mesmas peças", Frase(Ban()) == "When you're banned or blocked as a VPN on a server in your list: change IP & rejoin."
-            && Frase(Idle()) == "When CS2 closes with no error: wait 2 min, then start Idle on 2 games."
-            && Frase(Laggy()) == "When the phone's ping stays over 80 ms for 1 min while CS2 is open: warn me, then after the match use the preset Near me.", Frase(Laggy()));
+            && Frase(Idle()) == "When CS2 closes with no error: wait 2 min, then start idling 2 games."
+            && Frase(Laggy()) == "When the phone's ping stays at 80 ms or more for 1 min while CS2 is open: warn me, then after the match use the preset Near me.", Frase(Laggy()));
         check("Livres: na frase, só o que se escolhe fica mais claro", AutoCatalog.Describe(AutoCatalog.Of(Noite()), Noite(), _ => "x").Where(x => x.Strong).Select(x => x.Text)
             .SequenceEqual(new[] { "CS2 opens", "between 20:00 and 02:00", "on Fri, Sat, Sun", "warn me", "use the preset x" }), "");
         check("Livres: o dia todo e todos os dias não dizem nada na frase", AutoCatalog.CondPhrase("time:1000-1000") == null && AutoCatalog.CondPhrase("days:0,1,2,3,4,5,6") == null, "");
@@ -206,10 +206,23 @@ static class AutomacoesTests
 
         // Duas que mudam o preset ao mesmo tempo: o editor diz qual fica
         var outra = new AutoSetup { Id = "p2", On = true, Trigger = AutoTrigger.Cs2Opened, Steps = [new() { Action = AutoCatalog.Preset, Preset = preset }] };
-        check("Livres: o editor avisa quando outra muda o preset no mesmo momento (e o preset da Regions ao abrir o CS2)",
-            MainWindow.PresetClash(Noite(), [("Other", AutoCatalog.Of(outra))], null)?.Contains("Other also changes the region preset") == true
-            && MainWindow.PresetClash(Noite(), [], "Region preset when CS2 opens")?.Contains("Region preset when CS2 opens") == true
-            && MainWindow.PresetClash(Noite(), [("Ban", AutoCatalog.Of(Ban()))], null) == null && MainWindow.PresetClash(Ban(), [("Other", AutoCatalog.Of(outra))], "x") == null, "");
+        var antes = MainWindow.PresetClash(Noite(), 5, "Evenings", [("Other", AutoCatalog.Of(outra), 2)], null);
+        var depois = MainWindow.PresetClash(Noite(), 1, "Evenings", [("Other", AutoCatalog.Of(outra), 2)], null);
+        check("Livres: o editor avisa quando outra muda o preset no mesmo momento e diz qual fica (a mais abaixo na lista)",
+            antes == "Other also changes the region preset at the same moment. Yours run in the order of this list, so the preset of Evenings stays."
+            && depois?.EndsWith("so the preset of Other stays.") == true, antes);
+        check("Livres: com o preset da Regions ao abrir o CS2, diz que a ordem pode variar e como evitar",
+            MainWindow.PresetClash(Noite(), 0, "Evenings", [], "Region preset when CS2 opens")?.Contains("which one comes last can vary: turn one off, or pick the same preset in both") == true
+            && MainWindow.PresetClash(Noite(), 0, "Evenings", [("Ban", AutoCatalog.Of(Ban()), 1)], null) == null
+            && MainWindow.PresetClash(Ban(), 0, "Ban", [("Other", AutoCatalog.Of(outra), 1)], "x") == null, "");
+
+        // O teste que não correria não diz "Would warn you": os passos vão para "Steps that would be skipped"
+        var naoCorre = new AutoEngine(new Mundo { Cs2 = false }, r.Now).Test(Laggy(), new AutoEvent(AutoTrigger.LinkSample, r.Agora) { PingMs = 80 });
+        var passos = MainWindow.TestSteps(naoCorre);
+        var corre = MainWindow.TestSteps(new AutoEngine(new Mundo(), r.Now).Test(Laggy(), new AutoEvent(AutoTrigger.LinkSample, r.Agora) { PingMs = 80 }));
+        check("Livres: no teste que não corre, os passos ficam em Steps that would be skipped, sem Would:",
+            naoCorre.End == RunEnd.NotRun && passos.Contains("Steps that would be skipped:") && passos.Contains("✗ CS2 isn't open") && !passos.Any(p => p.Contains("Would:"))
+            && !corre.Contains("Steps that would be skipped:") && corre.Any(p => p.StartsWith("› Would:")), string.Join(" | ", passos));
 
         // Conta: o SteamID, nunca o login; o texto diz qual
         check("Livres: a condição da conta diz em que conta a Steam está", MainWindow.AccountCheckText(true, "atlas", "atlas") == (true, "Steam is on atlas")

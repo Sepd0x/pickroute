@@ -171,9 +171,25 @@ public partial class MainWindow
         var run = Auto.Test(s.Agreed || t.Level < AutoLevel.CutsConnection ? s : CloneAuto(s, agreed: true), AutoPretend(t, s));
         // the verdict first, then why: what it checked and what it would do, as if it happened now
         var lines = new List<string> { PreviewResult(run), Loc.F("If {0} now:", AutoCatalog.TriggerText(t, s)) };
-        lines.AddRange(run.Lines.Select(l => (l.Ok switch { true => "✓ ", false => "✗ ", _ => "› " }) + l.Text));
+        lines.AddRange(TestSteps(run));
         lines.Add(Loc.T("Only a test: nothing changed."));
         return (lines, run.End == RunEnd.Done);
+    }
+
+    /// <summary>
+    /// What a test read and would do: each check with ✓ or ✗; the steps with › when it would run, and when it wouldn't, under "Steps
+    /// that would be skipped:" without their "Would:" (so a "Would warn you" never reads against "Wouldn't run now").
+    /// </summary>
+    public static List<string> TestSteps(AutoRun run)
+    {
+        var o = run.Lines.Where(l => l.Ok != null).Select(l => (l.Ok == true ? "✓ " : "✗ ") + l.Text).ToList();
+        var steps = run.Lines.Where(l => l.Ok == null).Select(l => l.Text).ToList();
+        if (steps.Count == 0) return o;
+        if (run.End == RunEnd.Done) { o.AddRange(steps.Select(x => "› " + x)); return o; }
+        o.Add(Loc.T("Steps that would be skipped:"));
+        var would = Loc.F("Would: {0}", "");
+        o.AddRange(steps.Select(x => "› " + (would.Length > 0 && x.StartsWith(would, StringComparison.Ordinal) ? Cap(x[would.Length..]) : x)));
+        return o;
     }
 
     /// <summary>A copy through settings.json's own form (what is saved is what is copied).</summary>
@@ -367,23 +383,35 @@ public partial class MainWindow
         FillAutoSteps();
         var t = AutoCatalog.Of(CloneAuto(d).Clamp());
         AutoEdAsks.Visibility = t?.Level >= AutoLevel.CutsConnection ? Visibility.Visible : Visibility.Collapsed;
-        var clash = PresetClash(d, AutoSetups.Where(s => s is { On: true } && s.Key != d.Key).Select(s => (AutoName(s), AutoCatalog.Of(s))),
+        // yours run in the order of the list: the draft's place is its own (a new one goes last)
+        var order = AutoSetups.Where(s => s != null).ToList();
+        var mine = order.FindIndex(s => s.Key == d.Key);
+        var clash = PresetClash(d, mine < 0 ? order.Count : mine, AutoName(d),
+            order.Select((s, i) => (s, i)).Where(x => x.s.On && x.s.Key != d.Key).Select(x => (AutoName(x.s), AutoCatalog.Of(x.s), x.i)),
             RegionPresets.OnStart(_s.RegionPresets, _s.RegionPresetOnStart) != null ? Loc.T(BuiltinName("startpreset")) : null);
         AutoEdClash.Text = clash ?? "";
-        AutoEdClash.Visibility = clash == null ? Visibility.Collapsed : Visibility.Visible;
+        AutoEdClashBox.Visibility = clash == null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>
-    /// The others that change the region preset at the same moment (the same trigger; when CS2 opens, also Regions' Apply when CS2
-    /// starts): which preset stays depends on which runs last, so the editor says so. Null: none.
+    /// Others that change the region preset at the same moment (the same trigger), and which preset stays: yours run in the order of
+    /// the list, so the lowest one's. When CS2 opens, Regions' preset is applied too, and which of the two comes last isn't fixed:
+    /// the editor says so and how to avoid it. Null: none.
     /// </summary>
-    public static string PresetClash(AutoSetup d, IEnumerable<(string Name, AutoTemplate T)> others, string startPreset)
+    public static string PresetClash(AutoSetup d, int draftOrder, string draftName, IEnumerable<(string Name, AutoTemplate T, int Order)> others, string startPreset)
     {
         if (d.Steps?.Any(x => x?.Action == AutoCatalog.Preset) != true) return null;
-        var names = others.Where(o => o.T != null && o.T.Trigger == d.Trigger && o.T.Steps.Any(x => x.Action == AutoCatalog.Preset)).Select(o => o.Name).ToList();
-        if (d.Trigger == AutoTrigger.Cs2Opened && startPreset != null) names.Add(startPreset);
-        return names.Count == 0 ? null
-            : Loc.F("{0} also changes the region preset at the same moment. They run one after the other and the last one's preset stays (yours run in the order of this list).", string.Join(", ", names));
+        var same = others.Where(o => o.T != null && o.T.Trigger == d.Trigger && o.T.Steps.Any(x => x.Action == AutoCatalog.Preset)).ToList();
+        var says = new List<string>();
+        if (same.Count > 0)
+        {
+            var last = same.Select(o => (Name: o.Name, Order: o.Order)).Append((Name: draftName, Order: draftOrder)).MaxBy(o => o.Order).Name;
+            says.Add(Loc.F("{0} also changes the region preset at the same moment. Yours run in the order of this list, so the preset of {1} stays.",
+                string.Join(", ", same.Select(o => o.Name)), last));
+        }
+        if (d.Trigger == AutoTrigger.Cs2Opened && startPreset != null)
+            says.Add(Loc.F("{0} (Regions) changes it when CS2 opens too, and which one comes last can vary: turn one off, or pick the same preset in both.", startPreset));
+        return says.Count == 0 ? null : string.Join(" ", says);
     }
 
     /// <summary>A pick in a box: its value and the words shown.</summary>

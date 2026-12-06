@@ -564,7 +564,7 @@ there.
   `FieldBox` lines with their counts in 11.5 px mono `Faint` only from 100 characters, the markers as 12 px pills on `Field`
   that go in at the cursor, each tip saying what it writes now, {map}, {server}, {score} and {round} at 45 % while their switch is off; then
   Shown as, Show time played and Count from as Settings rows, Count from only while the time is on), a place with lines of its own marked "· own lines" in Lines for, What it shares right under it (a 12 px `Warn` line first while Hide usernames is on, saying what stays empty; Share the map, Share the score, Share the server's name:
-  switch rows; the map and the server ask first, the score is empty while Hide usernames is on), Images (two `FieldCombo`s; Custom image (link), last in each, opens its link's `FieldBox` under it with a `Bad` line for a wrong
+  switch rows; the map and the server ask first, the score is empty while Hide usernames is on), Images (two `FieldCombo`s; Custom image, last in each, opens its link's `FieldBox` under it, with an Upload image… `Pill` beside it, with a `Bad` line for a wrong
   link and a `Warn` one for a Discord file link or a picture the preview couldn't load; Hover text under each, its hint the
   image's own words; Opens when clicked under the large one; a 12 px `Faint` line under both while an own image is picked says
   it is public and downloaded by Discord), Buttons (text 180 px and link, a `Bad` line under a wrong one),
@@ -652,12 +652,12 @@ there.
   values: the ping and for how long, Also when it only kicks me, how CS2 closes), ONLY IF (each condition a chip: `Lift`,
   1 px `LineStrong`, radius 14, its words or boxes and an X; + Add a condition in `Accent` opens the list menu), DO (each
   step numbered in 12 px `Faint` mono, 18 px wide, as Settings > Next account: the action's `FieldCombo` 250 wide, its
-  values, and up, down and X on the right; + Add a step; a `Muted` line when another changes the region preset at the same moment), a `Warn` line when a step cuts the connection (it asks once), and
+  values, and up, down and X on the right; + Add a step; a `Warn` line with the warning icon when another changes the region preset at the same moment, saying which preset stays), a `Warn` line when a step cuts the connection (it asks once), and
   under a `Line` Name, Runs at most … times an hour, Cancel and Save (`Primary`; Save and turn on for a new one). New automation
   opens the same editor at the end of Your automations, under "New automation". Test opens a box under the row (`AutoTestFrame`:
   `Surface2`, 1 px `Line`, radius 8, 12 px in; 12.5 px) and becomes Hide test: first the verdict in SemiBold, "Would run now." in `Good` or "Wouldn't run now: why." in `Muted` (the app's own:
   "Only a test, nothing changed." in `Info`), then "If … now:", a ✓ or ✗ per thing checked and a ›
-  per step it would take, and last "Only a test: nothing changed." in `Faint`; a test
+  per step it would take (under "Steps that would be skipped:" when it wouldn't run), and last "Only a test: nothing changed." in `Faint`; a test
   never goes in What happened. Turning on one that changes the IP asks first (`Ask`: its sentence, its limits, then "Can't
   be undone: the new IP, the account switch.", Turn on and Keep off). What happened (under Your automations, the last 5 and Show all (N) as a `LinkBtn`): a 7 px dot in the run's colour, "today
   14:02 · name · done" (12.5 px) and a Built-in tag, then what happened in sentences in 12 px `Muted`; Copy on the
@@ -669,7 +669,13 @@ there.
   big window the picture, Privacy and Status stay next to them instead of at the window's edge.
 - **Log:** the search and the filters on the title's line; rows of time (mono), mark and text (the entry SemiBold, the
   rest in `Info`); under a line, Copy all, What the app changed, Save bug report, Report a problem, and Clear screen as a
-  word at the right.
+  word at the right. Report a problem opens a form over the page (600 px, the Feature ideas panel's shade and frame) in two
+  steps, with the questions' X at the top right: Problem or Idea as `Seg` tabs, the box (4000 characters, count in `Mono`
+  under it) and Attach diagnostic files as a `Switch` with its line; then Review your report: Your message, Diagnostic files
+  (name, files and size, View diagnostic files as an `Accent` word on the right) and the two versions under `Key` labels,
+  the ID's line in `OptSub`, and Show technical details opening a read-only `Mono` box with every field and file as it goes.
+  Review report and Send report are the filled buttons, Cancel and Back the plain ones, Use GitHub instead a word in
+  `Accent` on the left.
 - **Settings:** see Four page shapes and the table below.
 
 ### Settings, or the page?

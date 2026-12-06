@@ -268,6 +268,35 @@ You see the text exactly as it would go.
 No install ID, no IP kept (the per-IP limit uses a hash of it, as for the other requests), no country. The server keeps at most
 100 reports a day, apart from the usage stats' budget, and deletes each one after 90 days.
 
+## Report a problem
+
+`POST /v1/feedback`, to the same server, from 1.2.0. Not part of the usage stats, and only when you say so: Log > Report a problem
+opens a form in the app. You pick **Problem** or **Idea**, write what happened, and tick or untick **Attach diagnostic files**
+(ticked for a problem). **Review report** builds the .zip and shows, on a second step, your message, the .zip's name, files and size, and
+the versions; **Show technical details** lists every field below and every file in the .zip with its size, and **View diagnostic files**
+saves those exact bytes in `SRT_Dados` and shows them in File Explorer. Only **Send report** on that step sends it,
+whether the usage stats are on or off. Cancel, <kbd>Esc</kbd> or a click beside the form sends nothing. **Use GitHub instead**
+opens a GitHub issue in your browser, as Report a problem did before.
+
+Your text is cleaned the same way as the .zip before you see it: your home IP becomes `home-ip`, and logins, Steam and player names,
+SteamIDs, e-mails, Wi-Fi names and your Windows user become `(hidden)`. The .zip is the one Save bug report makes (this log, the
+app's settings and rules without the API key and the home IP, Steam's connection log and CS2's console, the same things left out),
+with less of each log when needed so it stays under 1.5 MB.
+
+| Field | What it is | Example |
+|---|---|---|
+| `v` | The format's version | `1` |
+| `id` | A random ID made for this form the first time you send (`feedback.json`), never the usage stats or the ideas one. The server keeps only a hash of it with the day, for the limit of 3 a day, and deletes it the next day | `"5f0c…"` (32 hex) |
+| `app` | The app's version | `"1.2.0"` |
+| `kind` | `problem` or `idea` | `"problem"` |
+| `win` | Windows' version | `"10.0.26100"` |
+| `text` | What you wrote, cleaned, at most 4,000 characters | `"Change IP gets stuck after the cable drops."` |
+| `zip` | The .zip in base64, only when ticked, at most 1.5 MB | |
+
+No IP kept (the per-IP limit uses a hash of it, as for the other requests), no country, the hour and not the exact time. Only the
+developer reads them, on a page behind a sign-in; they are never listed for anyone else. The server takes at most 3 a day from one
+PC, 40 a day from everyone (20 of them with a .zip) and 100 MB of .zip files at a time, and deletes each one after 30 days.
+
 ## What the app contacts
 
 Every service the app itself talks to, the same list as Settings > Privacy > What the app contacts (which also says, with your
@@ -283,6 +312,7 @@ code, so the test checks them against what the code accepts. `*.` is any name un
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | While the app is open, a signal every 30 minutes, counted per half hour and channel with no ID and no IP kept, to know how many apps are open (Settings > Count my daily update check) |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Usage stats, only with Settings > Send usage stats on |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button |
+| Pickroute's server | `stats.cs2ipchanger.workers.dev` | Report a problem: what you write and, when ticked, the bug report's .zip, only when you press Send after checking it |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | The test under load on the Network test page, only when you press Test under load: up to 16 MB down and up through each connection, nothing kept |
 | GitHub | `api.github.com`, `github.com`, `*.githubusercontent.com` | The update check when the count is off, once a week, by hand or when our server doesn't answer, and the download of an update you accept |
 | GitHub | `raw.githubusercontent.com` | The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer) |
@@ -294,5 +324,7 @@ code, so the test checks them against what the code accepts. `*.` is any name un
 | ipwho.is | `ipwho.is` | The carrier and city of your home IP and of the phone's IP, each asked through its own connection, only with the phone features on |
 | Google | `dl.google.com` | The ADB phone tool, when Phone setup or Install downloads it |
 | Discord | `discord.com` | The public name of the Discord application whose ID you typed under Discord > Advanced, once, so the preview shows the name Discord will show; nothing about you goes with it |
+| catbox.moe | `catbox.moe` | A picture you pick with Upload image on the Discord page, only after you press Upload: it goes to this free image host so Discord can show it, and anyone with its link can see it. Only the picture goes, without its name, place or camera |
+| Pickroute's site | `sepd0x.github.io` | Whether it serves the Discord page's pictures you picked (Route, Servers, the shield, No image), once per picture, only with Show CS2 on Discord on, so Discord never gets a link that doesn't work; nothing about you goes with it |
 | Valve's relays | (from Valve's list) | Their IPs from Valve's list: the ping and Test the connection on the Regions page (ICMP) |
 | Your servers | (from your Servers page) | The game servers on your Servers page: their name, map and players (A2S) and their ping |

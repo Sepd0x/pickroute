@@ -107,13 +107,18 @@ public partial class MainWindow
     {
         var cs2 = Steam.Cs2Running;
         _cs2Since = cs2 ? _cs2Since ?? now : null;
+        // CS2 closed: the server the app opened and what CS2 said this run are the last run's (a join made before CS2 opens stays)
+        if (_dcCs2Was && !cs2) { _appJoin.Forget(); _gsiHeard = false; }
+        _dcCs2Was = cs2;
         if (ProjectSwitches.Off(ProjectSwitch.Discord) != null) { _dcPaused = true; StopDiscord(); return; }   // turned off by the project (Core/RemoteConfig.cs)
         _dcPaused = false;
         var look = _s.DiscordLook ??= new DiscordLook();
         var id = DiscordText.AppIdFor(look);
         if (!_s.DiscordPresence || !DiscordPresence.IsId(id)) { StopDiscord(); return; }
         if (_discord != null && _discord.ClientId != id) StopDiscord();   // another application: Discord needs a new handshake
-        _discord ??= new DiscordPresence(id);
+        _discord ??= new DiscordPresence(id) { SiteHas = DiscordSiteImages.Has };
+        // Pickroute's pictures go only once the site serves them (a dead link is a "?" on Discord); asked once, the next tick sends them
+        DiscordSiteImages.Check(DiscordSiteImages.FilesOf(look), now);
         _ = _discord.Update(true, PresenceNow(cs2), now, look);
     }
 
@@ -125,13 +130,20 @@ public partial class MainWindow
     PresenceState PresenceNow(bool cs2)
     {
         if (!cs2) return new PresenceState(false, null, _protOn);
-        var where = _kicks.OnValve ? PlayWhere.Matchmaking : _kicks.Server != null ? PlayWhere.Community : PlayWhere.Menu;
-        var srv = _kicks.Server is string addr ? _servers.FirstOrDefault(x => x.Key == addr) : null;
+        // console.log first; without it (CS2 opened without -condebug) the server the app opened, then CS2's own word that it is on a map
+        var gsiMap = _match.Last?.Map;
+        var (where, addr) = DiscordText.WhereNow(_kicks.OnValve, _kicks.Server, _appJoin.Server(gsiMap, _gsiHeard, DateTime.UtcNow), gsiMap);
+        var srv = addr != null ? _servers.FirstOrDefault(x => x.Key == addr) : null;
         var name = srv == null ? null : !string.IsNullOrWhiteSpace(srv.Label) ? srv.Label : srv.ServerName;
         // Hide usernames, the streamer mode and the recording build hide where you play and since when on Discord too
-        return new PresenceState(true, _cs2Since, _protOn, where, _cs2Map ?? srv?.Map, name, HideLogins, Cs2GameState.ScoreForDiscord(GameScore, HideLogins),
-            GameRound, GameModeNow, _match.InMatch ? _matchSince : null);
+        return new PresenceState(true, _cs2Since, _protOn, where, _cs2Map ?? gsiMap ?? srv?.Map, name, HideLogins, Cs2GameState.ScoreForDiscord(GameScore, HideLogins),
+            GameRound, GameModeNow, _match.InMatch ? _matchSince : null,
+            srv is { HasPlayers: true } && srv.Answered == true ? $"{srv.PlayerCount}/{srv.MaxPlayers}" : null, OnMap ? _match.Last?.Phase ?? MatchPhase.None : MatchPhase.None);
     }
+
+    /// <summary>The server the app opened last (Join on Servers): where CS2 is when console.log can't say.</summary>
+    readonly AppJoin _appJoin = new();
+    bool _dcCs2Was;
 
     /// <summary>The project turned Discord off for now (the Discord page says so).</summary>
     bool _dcPaused;

@@ -52,6 +52,13 @@ DNS: names like `ipwho.is` are looked up by Windows' normal DNS, which is your h
 - **Who keeps it, and for how long:** the author of this project, on Cloudflare (Workers and D1), only to find and fix the crash. Legal basis: your consent (GDPR art. 6(1)(a)), given by pressing Send. The server keeps at most 100 reports a day and deletes each one after 90 days. Because it has no ID, a report can't be found again as yours to delete it sooner.
 - **On your PC:** either answer removes the question. The app's errors, and each report, also stay in `crash.txt` in `SRT_Dados` (the last 64,000 characters), for Log > Save bug report, which never sends anything by itself.
 
+## Report a problem
+
+- **When:** only when you press **Send report** on the second step of Log > Report a problem, after the form showed you what goes (Show technical details: every field and every file in the .zip). Cancel, <kbd>Esc</kbd> or closing it sends nothing. It works whether the usage stats are on or off.
+- **What it holds:** Problem or Idea, what you wrote, the app's and Windows' versions, a random ID made for the form and, if you leave Attach diagnostic files ticked, the .zip of Save bug report (at most 1.5 MB). Field by field in [TELEMETRY.md](TELEMETRY.md#report-a-problem).
+- **What it never holds:** your home IP, the API key, logins, Steam and player names, SteamIDs, e-mails, Wi-Fi names and your Windows user, in the text or the .zip. The .zip still has other IPs a bug report needs (the phone's, servers'): look at it with Open the .zip before you send it.
+- **Who keeps it, and for how long:** the author of this project, on Cloudflare (Workers and D1, the same database as the usage stats; no other service), only to fix problems and weigh ideas. Legal basis: your consent (GDPR art. 6(1)(a)), given by pressing Send. Only the developer can read it. Kept 30 days, then deleted. No IP and no usage stats ID, only the form's ID as a hash with the day (deleted the next day), so a report can't be found again as yours to delete it sooner.
+
 ## The update check
 
 - **What:** The update check asks our server for the latest version once a day, at most. We count those requests per day and channel, keep no IP and no ID, and you can turn the count off (Settings > Count my daily update check) or the whole check off. It is not part of the usage stats, so Don't send doesn't stop it; field by field in [TELEMETRY.md](TELEMETRY.md#update-check).
@@ -75,7 +82,7 @@ Everything is in `SRT_Dados` next to the exe, a folder only admins can change. F
 
 `C:\ProgramData\Pickroute` holds the copy of ADB the app runs, the Windows files the exe unpacks, and nothing personal.
 
-Save bug report writes a `.zip` to your Desktop and sends nothing. It leaves out your current and last home IP, the API key, logins, names, SteamIDs, e-mails, Wi-Fi names and your Windows user. Older log lines can still hold an older home IP: look through the zip before you post it.
+Save bug report writes a `.zip` to your Desktop and sends nothing (to send the same .zip to the developer, use Report a problem). It leaves out your current and last home IP, the API key, logins, names, SteamIDs, e-mails, Wi-Fi names and your Windows user. Older log lines can still hold an older home IP: look through the zip before you post it.
 
 ## Why it needs admin, and what it does with it
 

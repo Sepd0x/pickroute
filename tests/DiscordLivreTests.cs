@@ -35,12 +35,12 @@ static class DiscordLivreTests
         var xaml = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml"));
         var cs = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Discord.cs"));
         check("Discord livre: com Hide usernames ligado a página diz que {map}, {server}, {score}, {round} e o tempo vão vazios",
-            xaml.Contains("x:Name=\"DcHiddenNote\"") && xaml.Contains("Hide usernames is on: {map}, {server}, {score}, {round} and the time stay empty on Discord")
+            xaml.Contains("x:Name=\"DcHiddenNote\"") && xaml.Contains("Hide usernames is on: {map}, {server}, {score}, {round}, {players} and the time stay empty on Discord")
             && cs.Contains("DcHiddenNote.Visibility = HideLogins ? Visibility.Visible : Visibility.Collapsed;"), "");
         check("Discord livre: Count from só aparece com Show time played ligado",
             xaml.Contains("x:Name=\"DcTimeFromRow\"") && cs.Contains("DcTimeFromRow.Visibility = l.ShowTime ? Visibility.Visible : Visibility.Collapsed;"), "");
-        check("Discord livre: chamam-se presets, e a imagem própria Custom image (link)",
-            xaml.Contains("Text=\"Saved presets\"") && !xaml.Contains("Saved looks") && DiscordText.Large("url").Name == "Custom image (link)", "");
+        check("Discord livre: chamam-se presets, e a imagem própria Custom image (por link ou enviada do PC)",
+            xaml.Contains("Text=\"Saved presets\"") && !xaml.Contains("Saved looks") && DiscordText.Large("url").Name == "Custom image", "");
         check("Discord livre: um preset mudado na página diz que tem mudanças por guardar",
             cs.Contains("\"{0} has changes that aren't saved. Press Save to keep them.\""), "");
         check("Discord livre: Lines for marca os sítios com linhas próprias, e a pré-visualização segue a página ao rolar",
@@ -100,8 +100,8 @@ static class DiscordLivreTests
         var errados = maus.Where(u => DiscordText.ImageUrlProblem(u) == null).ToList();
         check("Discord livre: um link de imagem só passa com https, um nome de site, sem IP, sem nome e password, até 256", errados.Count == 0, string.Join(" | ", errados));
         var mau = DiscordText.Activity(Menu, new DiscordLook { LargeImage = "url", LargeUrl = "http://i.example.com/a.png" }, t)!;
-        check("Discord livre: com um link mau a imagem grande é o logo (nunca uma imagem partida nem o link)",
-            (string)mau["assets"]?["large_image"] == DiscordText.SiteImages + "logo.png" && !mau.ToJsonString().Contains("i.example.com"), mau.ToJsonString());
+        check("Discord livre: com um link mau a imagem grande é o logo (o ícone da aplicação, sem large_image; nunca uma imagem partida nem o link)",
+            mau["assets"]?["large_image"] == null && !mau.ToJsonString().Contains("i.example.com"), mau.ToJsonString());
         var pequena = DiscordText.Activity(Menu, new DiscordLook { LargeImage = "route", SmallImage = "url", SmallUrl = "https://i.example.com/s.gif" }, t)!;
         var pequenaMa = DiscordText.Activity(Menu, new DiscordLook { LargeImage = "route", SmallImage = "url", SmallUrl = "ftp://x" }, t)!;
         var semGrande = DiscordText.Activity(Menu, new DiscordLook { LargeImage = "none", SmallImage = "url", SmallUrl = "https://i.example.com/s.gif" }, t)!;
