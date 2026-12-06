@@ -52,8 +52,8 @@ static class PolimentoUiTests
         check("Polimento: Clear screen (Log) acaba onde acabam os botões", xaml.Contains("Click=\"LogClear_Click\" Margin=\"0,14,-8,0\""), "");
         check("Polimento: Refresh (Steam cleanup) acaba na borda da zona", xaml.Contains("Height=\"24\" MinHeight=\"24\" Margin=\"4,0,-8,0\""), "");
         check("Polimento: as palavras da direita das Automations acabam dentro da linha, como os interruptores à esquerda",
-            Regex.Matches(xaml, "Margin=\"4,0,-8,0\" Click=\"AutoEdit_Click\"").Count == 5 && xaml.Contains("Tag=\"ban\" Content=\"Preview actions\" Foreground=\"{StaticResource Text}\" Margin=\"0,0,-8,0\"")
-            && xaml.Contains("Tag=\"laggy\" Content=\"Preview actions\" Foreground=\"{StaticResource Text}\" Margin=\"0,0,-8,0\""), "");
+            Regex.Matches(xaml, "Margin=\"4,0,-8,0\" Click=\"AutoEdit_Click\"").Count == 5
+            && Regex.IsMatch(xaml, "<StackPanel DockPanel.Dock=\"Right\" Orientation=\"Horizontal\" VerticalAlignment=\"Center\" Margin=\"0,0,-8,0\">\\s+<Button Style=\"\\{StaticResource LinkBtn\\}\" Content=\"\\{Binding TestLabel\\}\""), "");
         check("Polimento: Copy the look of an account... (Profiles) sem a margem de 6 do Btn", xaml.Contains("Content=\"Copy the look of an account…\" Margin=\"0\""), "");
 
         // 5. Configs: Backups and snapshots começa na margem da página, a cor por baixo do rato fica com os 8 px de fora
