@@ -219,7 +219,7 @@ static class Beta13AppTests
             Regex.IsMatch(guardSrc, @"Problems\.Next\(mode is ""home"" or ""off"", problem, distrust\) is string (\w+)\) Log\.Warn\(\1\)")
             && !guardSrc.Contains("Log.Warn(problem"), "");
         check("Zip: o Error do IP de casa avisa o Guard logo a seguir",
-            Regex.IsMatch(protSrc, @"Log\.Error\(SameIpText\(e, unprotected: false\)\);\s*if \(Steam\.Cs2Running\) System\.Media\.SystemSounds\.Hand\.Play\(\);\s*_guard\.Problems\.SameIpWritten\(\);"), "");
+            Regex.IsMatch(protSrc, @"Log\.Error\(SameIpText\(e, unprotected: false\)\);\s*if \(Steam\.Cs2Running\) NeedsYou\(Tones\.Kind\.Alert\);\s*_guard\.Problems\.SameIpWritten\(\);"), "");
 
         // registo.log 2800, 2804, 2806 (00:06:01-00:06:04): "Kill switch: ... blocked (the phone isn't trusted yet)." três vezes em 3 s
         {

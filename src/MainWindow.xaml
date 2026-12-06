@@ -1378,7 +1378,7 @@
                                                         ToolTip="The kill switch, the routes and the CS2 lock: servers only see the phone's IP, and if the phone drops they are blocked instead of seeing your home IP. It stays on until you turn it off."/>
                                                 <Button x:Name="ChangeIpBtn" Style="{StaticResource Primary}" Padding="13,0" Height="28" Margin="0,0,8,0" VerticalAlignment="Top" Click="ChangeIp_Click" Content="Change IP"
                                                         ToolTipService.ShowOnDisabled="True"
-                                                        ToolTip="Turns the phone's mobile data off and on until the carrier gives a new IP. Needs the phone set up over ADB. If you are on a server, you will drop."/>
+                                                        ToolTip="Turns the phone's mobile data off and on until the carrier gives a new IP. Needs Phone setup done first. If you are on a server, you will drop."/>
                                                 <StackPanel Margin="0,0,8,0" VerticalAlignment="Top">
                                                     <Button x:Name="RejoinBtn" Click="Rejoin_Click" Padding="13,0" Height="28" Margin="0" Content="Change IP &amp; rejoin"
                                                             ToolTip="Changes the IP, then joins the last server again. Only joins with protection confirmed. In game: the rejoin hotkey (Settings > Hotkeys and sounds)."/>
@@ -1477,7 +1477,7 @@
                                             </CheckBox>
                                             <!-- where the rest of what goes through the phone lives: a link that opens the panel at Mobile data -->
                                             <WrapPanel Margin="2,8,0,0">
-                                                <TextBlock Text="Save mobile data and the fall back on a weak connection:" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Mobile data saving and weak connections:" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
                                                 <Button x:Name="ModeMoreBtn" Style="{StaticResource LinkBtn}" Content="Page settings" Tag="Mobile data" Click="NetSettingsGroup_Click" FontSize="12" Margin="2,0,0,0"
                                                         ToolTip="Opens this page's settings at Mobile data"/>
                                             </WrapPanel>
@@ -1549,7 +1549,7 @@
                                             <WrapPanel Margin="0,4,0,0">
                                                 <Button x:Name="LeakAdvancedBtn" Style="{StaticResource LinkBtn}" Content="Advanced ›" Tag="Protection" Click="NetSettingsGroup_Click" Margin="-8,0,0,0"
                                                         ToolTip="This page's settings at Protection: on at start, off when closing, use the app with protection off"/>
-                                                <TextBlock Text="start and close, protection off" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="app start and close, protection off" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
                                             </WrapPanel>
                                         </StackPanel>
                                     </Border>
@@ -6820,7 +6820,7 @@
                                         <CheckBox x:Name="SoundsBox" Style="{StaticResource Switch}" Click="SettingChanged">
                                             <StackPanel>
                                                 <TextBlock Text="Sounds for commands"/>
-                                                <TextBlock Text="A short sound when a hotkey or button starts something, and another when it ends or fails. You hear them in game." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="A short sound when a hotkey or button starts something and when it ends or fails, and an alert when something needs you (protection dropped, a kick). You hear them in game." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                     </StackPanel>

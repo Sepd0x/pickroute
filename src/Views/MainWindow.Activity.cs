@@ -157,8 +157,9 @@ public partial class MainWindow
         ActivityText.Foreground = Ui.Text;
         ActivityIcon.Text = "";
         ActivityIcon.Foreground = (System.Windows.Media.Brush)FindResource("Accent");
-        if (ActivitySpin.HasAnimatedProperties == false)
-            ActivitySpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(1.1)) { RepeatBehavior = RepeatBehavior.Forever });
+        // With fewer animations in Windows the arrows stand still: the text already says it's busy
+        if (ActivitySpin.HasAnimatedProperties == false && Motion.On)
+            ActivitySpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(Motion.Spin)) { RepeatBehavior = RepeatBehavior.Forever });
         ActivityPill.Visibility = ActivityLine.Visibility = Visibility.Visible;
         Taskbar().ProgressState = TaskbarItemProgressState.Indeterminate;
     }
@@ -205,4 +206,15 @@ public partial class MainWindow
     TaskbarItemInfo Taskbar() => TaskbarItemInfo ??= new TaskbarItemInfo();
 
     void Sound(Tones.Kind kind) { if (_s.CommandSounds) Tones.Play(kind); }
+
+    /// <summary>
+    /// Something that needs you now, heard in game: protection dropped or a kick (Alert), the player you follow is on a server or a
+    /// slot opened (Notice). The app's own sound with the sounds on (the Windows scheme can be silent, and its sounds don't go with
+    /// the others); Windows' own sound with them off, as before.
+    /// </summary>
+    void NeedsYou(Tones.Kind kind)
+    {
+        if (_s.CommandSounds) Tones.Play(kind);
+        else (kind == Tones.Kind.Alert ? System.Media.SystemSounds.Hand : System.Media.SystemSounds.Asterisk).Play();
+    }
 }
