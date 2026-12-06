@@ -179,6 +179,9 @@ public sealed class AutoEngine
     {
         e = Stamp(e);
         var runs = new List<AutoRun>();
+        // A new game starts the ping triggers again: a minute of high ping with CS2 closed (skipped, CS2 isn't open) disarmed the
+        // trigger, and it stayed so for the next game until the ping went under the limit
+        if (e.Trigger == AutoTrigger.Cs2Opened) _gates.Clear();
         if (e.Trigger is AutoTrigger.MatchEnded or AutoTrigger.Cs2Closed) await ResumeAfterMatch(e, runs);
         foreach (var (s, t, run) in Decide(e, setups, commit: true, runs))
             runs.Add(await Execute(s, t, e, run, 0));

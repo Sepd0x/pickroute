@@ -179,6 +179,14 @@ static class AutomacoesTests
         runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Closed, r.Agora) { Exit = Cs2Exit.Normal }, [Idle()]);
         check("Idle: desligada durante a espera, não liga o Idle e o registo diz porquê", w.Feitos.SequenceEqual(new[] { AutoCatalog.Wait }) && runs[0].End == RunEnd.NotRun
             && runs[0].Lines.Any(l => l.Ok == false && l.Text.Contains("turned it off")), runs[0].Plain);
+        // Um minuto de ping alto com o CS2 fechado desarmava o gatilho até ao jogo seguinte (sem voltar abaixo do limite)
+        w = new Mundo { Cs2 = false }; r = new Relogio(); e = new AutoEngine(w, r.Now);
+        var sl = Laggy();
+        for (var i = 0; i < 3; i++) { await e.Raise(new AutoEvent(AutoTrigger.LinkSample, r.Agora) { PingMs = 150 }, [sl]); r.Agora = r.Agora.AddSeconds(30); }
+        w.Cs2 = true;
+        await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, r.Agora), [sl]);
+        for (var i = 0; i < 3; i++) { await e.Raise(new AutoEvent(AutoTrigger.LinkSample, r.Agora) { PingMs = 150 }, [sl]); r.Agora = r.Agora.AddSeconds(30); }
+        check("Laggy: ping alto com o CS2 fechado não desarma o gatilho para o jogo seguinte", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify, AutoCatalog.Preset }), string.Join(",", w.Feitos));
         w = new Mundo { Cs2 = false }; e = new AutoEngine(w, r.Now);
         runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Closed, r.Agora) { Exit = Cs2Exit.Normal }, [new AutoSetup { Template = "idle", On = true }]);
         check("Idle: sem jogos escolhidos não corre", w.Feitos.Count == 0 && runs[0].End == RunEnd.NotRun, "");
