@@ -3812,6 +3812,8 @@
  "needs your yes on screen": "precisa do seu sim na tela",
  "This step lowers protection: {0}. Do it now?": "Esta etapa baixa a proteção: {0}. Fazer agora?",
  "Not done: you said no on screen.": "Não feito: você disse não na tela.",
+ "Not done: you turned it off meanwhile.": "Não feito: você a desligou nesse meio-tempo.",
+ "you turned it off": "você a desligou",
  "Not done: only a file any program can write said so, it needs your yes on screen, and the app was hidden.": "Não feito: só um arquivo que qualquer programa pode escrever dizia isso. Precisa do seu sim na tela, e o app estava escondido.",
  "Only a file any program can write says this happened. Do this now: {0}?": "Só um arquivo que qualquer programa pode escrever diz que isso aconteceu. Fazer agora: {0}?",
  "you said no": "você disse não",

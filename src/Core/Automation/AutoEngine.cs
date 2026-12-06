@@ -326,6 +326,13 @@ public sealed class AutoEngine
             for (var i = from; i < t.Steps.Length && stopped == null && !failed; i++)
             {
                 var step = t.Steps[i];
+                // Turned off while an earlier step ran (the 2 min wait before Idle): the rest doesn't run
+                if (i > from && !s.On)
+                {
+                    run.Lines.Add(new(false, Loc.T("Not done: you turned it off meanwhile.")));
+                    stopped = Loc.T("you turned it off");
+                    break;
+                }
                 if (step.Recheck != null)
                 {
                     var (good, text) = _w.Check(step.Recheck, s, e);

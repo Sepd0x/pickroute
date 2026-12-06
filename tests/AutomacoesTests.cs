@@ -173,6 +173,12 @@ static class AutomacoesTests
         runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Closed, r.Agora) { Exit = Cs2Exit.Normal }, [Idle()]);
         check("Idle: o CS2 abriu durante a espera: o Idle não liga, e o registo diz porquê", w.Feitos.SequenceEqual(new[] { AutoCatalog.Wait }) && runs[0].End == RunEnd.NotRun
             && runs[0].Lines.Any(l => l.Ok == false && l.Text.Contains("open again")), runs[0].Plain);
+        // Desligar a automação durante os 2 min de espera: o Idle já não liga
+        w = new Mundo { Cs2 = false };
+        e = new AutoEngine(new DesligaNaEspera(w), r.Now);
+        runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Closed, r.Agora) { Exit = Cs2Exit.Normal }, [Idle()]);
+        check("Idle: desligada durante a espera, não liga o Idle e o registo diz porquê", w.Feitos.SequenceEqual(new[] { AutoCatalog.Wait }) && runs[0].End == RunEnd.NotRun
+            && runs[0].Lines.Any(l => l.Ok == false && l.Text.Contains("turned it off")), runs[0].Plain);
         w = new Mundo { Cs2 = false }; e = new AutoEngine(w, r.Now);
         runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Closed, r.Agora) { Exit = Cs2Exit.Normal }, [new AutoSetup { Template = "idle", On = true }]);
         check("Idle: sem jogos escolhidos não corre", w.Feitos.Count == 0 && runs[0].End == RunEnd.NotRun, "");
@@ -193,6 +199,25 @@ static class AutomacoesTests
         {
             var d = await m.Run(step, s, e);
             if (step.Action == AutoCatalog.Wait) m.Cs2 = true;
+            return d;
+        }
+    }
+
+    /// <summary>Desliga a automação durante a espera (o botão na página Automações enquanto os 2 min correm).</summary>
+    sealed class DesligaNaEspera(Mundo m) : IAutoWorld
+    {
+        public bool InMatch => m.InMatch;
+        public bool WindowShown => m.WindowShown;
+        public string Busy => m.Busy;
+        public Task Pause(TimeSpan t) => m.Pause(t);
+        public Task<bool> AskOnScreen(string title, string text) => m.AskOnScreen(title, text);
+        public bool Confirms(AutoEvent e) => m.Confirms(e);
+        public (bool Ok, string Text) Check(string c, AutoSetup s, AutoEvent e) => m.Check(c, s, e);
+        public AutoPlan Plan(AutoStep step, AutoSetup s, AutoEvent e) => m.Plan(step, s, e);
+        public async Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e)
+        {
+            var d = await m.Run(step, s, e);
+            if (step.Action == AutoCatalog.Wait) s.On = false;
             return d;
         }
     }
