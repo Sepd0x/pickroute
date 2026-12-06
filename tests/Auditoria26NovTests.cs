@@ -127,8 +127,8 @@ static class Auditoria26NovTests
         var hidden = Report.HideSsids(line);
         check("O relatório tapa o SSID de uma linha antiga do registo",
             !hidden.Contains("CasaExemplo") && !hidden.Contains("iPhone de Ana") && !hidden.Contains("Vizinho") && hidden.Contains("(hidden)") && Report.HideSsids("no ssid here") == "no ssid here", hidden);
-        // O Whole PC tirado por ligação fraca volta depois de um recomeço
-        check("O Whole PC volta com a primeira medida boa depois de um Change IP ou de reabrir",
+        // O Whole PC tirado por ligação fraca volta depois de um Change IP (ao reabrir a app esquece-se: ProtecaoModoTests)
+        check("O Whole PC volta com a primeira medida boa depois de um Change IP",
             MainWindow.WholePcBack(QualityLevel.Unknown, QualityLevel.Good, true) && MainWindow.WholePcBack(QualityLevel.Unknown, QualityLevel.Fair, true)
             && !MainWindow.WholePcBack(QualityLevel.Unknown, QualityLevel.Bad, true) && !MainWindow.WholePcBack(QualityLevel.Unknown, QualityLevel.Good, false)
             && !MainWindow.WholePcBack(QualityLevel.Good, QualityLevel.Good, true), "");
