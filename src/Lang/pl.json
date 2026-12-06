@@ -902,7 +902,7 @@
  "Followed": "Obserwowany",
  "Following {0}. You get a notice when they show up on another server in your list.": "Obserwujesz {0}. Dostaniesz powiadomienie, gdy pojawi się na innym serwerze z twojej listy.",
  "Follows recoil": "Podąża za odrzutem",
- "For another name than Pickroute: make an application with that name in Discord's Developer Portal and paste its Application ID here. It's public, not a password.": "Dla innej nazwy niż Pickroute: utwórz aplikację o tej nazwie w Developer Portal Discorda i wklej tu jej Application ID. Jest publiczne, to nie hasło.",
+ "Only needed for your own Discord application. You can change the name above without it. Make one in Discord's Developer Portal and paste its Application ID here. It's public, not a password.": "Potrzebne tylko dla własnej aplikacji Discorda. Nazwę powyżej zmienisz i bez niej. Utwórz ją w Developer Portal Discorda i wklej tu jej Application ID. Jest publiczne, to nie hasło.",
  "For less lag in game:": "Mniej lagów w grze:",
  "For streams: hides usernames, your home IP in the Log page and the Steam API key": "Na streamy: ukrywa nazwy użytkowników, twoje domowe IP na stronie Dziennik i klucz API Steam",
  "France": "Francja",
@@ -3052,7 +3052,7 @@
  "Your home IP": "Twoje domowe IP",
  "Your home IP and the phone's IP, only with the phone features on.": "Twoje domowe IP i IP telefonu, tylko przy włączonych funkcjach telefonu.",
  "Your idea, in a sentence or two": "Twój pomysł, w jednym lub dwóch zdaniach",
- "Your lines, images, buttons and Application ID go back to how the app comes. Show CS2 on Discord stays as it is.": "Twoje wiersze, obrazy, przyciski i Application ID wracają do ustawień domyślnych aplikacji. Pokazuj CS2 na Discordzie zostaje bez zmian.",
+ "Your name, lines, images, buttons and Application ID go back to how the app comes. Show CS2 on Discord stays as it is.": "Twoja nazwa, wiersze, obrazy, przyciski i Application ID wracają do ustawień domyślnych aplikacji. Pokazuj CS2 na Discordzie zostaje bez zmian.",
  "Your phone": "Twój telefon",
  "Your phone will ask \"Allow USB debugging?\". Tap Allow.": "Telefon zapyta \"Zezwolić na debugowanie USB?\". Dotknij Zezwól.",
  "Your saved looks": "Twoje zapisane wyglądy",
@@ -3973,5 +3973,9 @@
  "Monthly data plan": "Miesięczny plan danych",
  "Plan renews on day": "Plan odnawia się w dniu",
  "The usage counter resets on this day each month, or on the last day of shorter months. Changing this day does not reset current usage or previously triggered warnings.": "Licznik zużycia zeruje się tego dnia w każdym miesiącu albo w ostatnim dniu krótszych miesięcy. Zmiana tego dnia nie zeruje obecnego zużycia ani wcześniejszych ostrzeżeń.",
- "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "Cały PC zużywa dane mobilne także na aktualizacje Windows i pobieranie. Przełącz na Tylko gra, aby oszczędzać dane."
+ "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "Cały PC zużywa dane mobilne także na aktualizacje Windows i pobieranie. Przełącz na Tylko gra, aby oszczędzać dane.",
+ "Choose the name shown on Discord. Leave blank to use Pickroute.": "Wybierz nazwę pokazywaną na Discordzie. Zostaw puste, aby użyć Pickroute.",
+ "Playing {0} or Competing in {0}.": "Gra w {0} lub Rywalizuje w {0}.",
+ "Activity name": "Nazwa aktywności",
+ "Pick No image to hide the logo. The small image shows only with a large one.": "Wybierz Brak obrazu, aby ukryć logo. Mały obraz pokazuje się tylko z dużym."
 }

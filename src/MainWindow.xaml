@@ -4227,7 +4227,12 @@
                                         </Border>
                                         <Border Style="{StaticResource DcRow}" BorderThickness="0">
                                             <StackPanel>
-                                                <TextBlock Text="First line" Style="{StaticResource DcLabel}"/>
+                                                <!-- The name on top, the person's own: empty is the application's name (Pickroute) -->
+                                                <TextBlock Text="Activity name" Style="{StaticResource DcLabel}"/>
+                                                <TextBox x:Name="DcNameBox" Style="{StaticResource FieldBox}" MaxLength="200" Tag="Pickroute"
+                                                         TextChanged="DcText_Changed" GotKeyboardFocus="DcLine_Focus" AutomationProperties.Name="Activity name"/>
+                                                <TextBlock Text="Choose the name shown on Discord. Leave blank to use Pickroute." Style="{StaticResource DcSub}" Margin="0,5,0,0"/>
+                                                <TextBlock Text="First line" Style="{StaticResource DcLabel}" Margin="0,10,0,5"/>
                                                 <DockPanel>
                                                     <TextBlock x:Name="DcDetailsCount" DockPanel.Dock="Right" Style="{StaticResource DcCount}" Text="16/128"/>
                                                     <TextBox x:Name="DcDetailsBox" Style="{StaticResource FieldBox}" MaxLength="200" Tag="{}{game}"
@@ -4261,7 +4266,7 @@
                                                 </ComboBox>
                                                 <StackPanel>
                                                     <TextBlock Text="Shown as"/>
-                                                    <TextBlock Text="Playing Pickroute or Competing in Pickroute." Style="{StaticResource DcSub}"/>
+                                                    <TextBlock x:Name="DcTypeLine" Text="Playing Pickroute or Competing in Pickroute." Style="{StaticResource DcSub}"/>
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
@@ -4310,6 +4315,7 @@
                                                 <StackPanel>
                                                     <TextBlock Text="Large image" Style="{StaticResource DcLabel}"/>
                                                     <ComboBox x:Name="DcLargeBox" Style="{StaticResource FieldCombo}" SelectionChanged="DcPick_Changed" AutomationProperties.Name="Large image"/>
+                                                    <TextBlock Text="Pick No image to hide the logo. The small image shows only with a large one." Style="{StaticResource DcSub}" Margin="0,5,0,0"/>
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="2">
                                                     <TextBlock Text="Small image" Style="{StaticResource DcLabel}"/>
@@ -4360,7 +4366,7 @@
                                             <StackPanel>
                                                 <TextBlock Text="Use my own Application ID" Style="{StaticResource DcLabel}" Foreground="{StaticResource Text}" FontSize="13"/>
                                                 <TextBlock Style="{StaticResource DcSub}" Margin="0,0,0,8"
-                                                           Text="For another name than Pickroute: make an application with that name in Discord's Developer Portal and paste its Application ID here. It's public, not a password."/>
+                                                           Text="Only needed for your own Discord application. You can change the name above without it. Make one in Discord's Developer Portal and paste its Application ID here. It's public, not a password."/>
                                                 <DockPanel>
                                                     <Button DockPanel.Dock="Right" Style="{StaticResource Pill}" Content="Open the Developer Portal" Margin="12,0,0,0" Click="DcPortal_Click"
                                                             ToolTip="discord.com/developers/applications, in your browser"/>

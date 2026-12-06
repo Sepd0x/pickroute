@@ -22,6 +22,8 @@ public sealed class DiscordButton
 /// </summary>
 public sealed class DiscordLook
 {
+    /// <summary>The name on top, after "Playing" (markers work here too). Empty: the application's own (Pickroute, or the own Application ID's).</summary>
+    public string Name { get; set; }
     /// <summary>The first line under the name. Null: <see cref="DiscordText.DefaultDetails"/>.</summary>
     public string Details { get; set; }
     /// <summary>The second line. Null: <see cref="DiscordText.DefaultState"/>.</summary>
@@ -43,7 +45,7 @@ public sealed class DiscordLook
     public string OwnAppId { get; set; }
 
     /// <summary>As the app comes: Pickroute's lines, the logo, Playing, the time, no buttons, nothing shared.</summary>
-    public bool IsDefault => Details == null && State == null && LargeImage == "logo" && SmallImage == "none" && !Competing && ShowTime
+    public bool IsDefault => string.IsNullOrWhiteSpace(Name) && Details == null && State == null && LargeImage == "logo" && SmallImage == "none" && !Competing && ShowTime
         && (Buttons == null || Buttons.Count == 0) && !ShareMap && !ShareServer && !ShareScore && string.IsNullOrEmpty(OwnAppId);
 }
 
@@ -82,7 +84,8 @@ public static class DiscordText
         new("logo", Loc.Key("Pickroute logo"), "logo.png", false, Loc.Key("Pickroute logo")),
         new("route", Loc.Key("Route"), "route.png", false, Loc.Key("Pickroute: a route from a phone tower to game servers")),
         new("servers", Loc.Key("Servers"), "servers.png", false, Loc.Key("Pickroute: game servers at night")),
-        new("none", Loc.Key("No image"), null, false),
+        // Transparent, not nothing: with no large_image Discord draws the application's icon (Pickroute's logo) in its place
+        new("none", Loc.Key("No image"), "blank.png", false),
         new("none", Loc.Key("No small image"), null, true),
         new("protection", Loc.Key("Shield, only while protected"), "shield-on.png", true, Loc.Key("Protected")),
         new("logo", Loc.Key("Pickroute logo"), "logo.png", true, Loc.Key("Pickroute logo")),
@@ -271,12 +274,22 @@ public static class DiscordText
 
     // ------------------------------------------------------------ The activity
 
+    /// <summary>The person's own name for the top line, filled and cleaned like the lines; null for the application's own.</summary>
+    public static string NameOf(DiscordLook look, PresenceState s, DateTime nowUtc) =>
+        string.IsNullOrWhiteSpace(look?.Name) ? null : Fill(look.Name, s, look, nowUtc);
+
     /// <summary>The activity for Discord, or null (CS2 closed). Only the fields below; every text cleaned.</summary>
     public static JsonObject Activity(PresenceState s, DiscordLook look, DateTime nowUtc)
     {
         if (!s.Cs2Running) return null;
         look ??= new DiscordLook();
         var a = new JsonObject { ["type"] = look.Competing ? 5 : 0 };
+        // Discord writes "name" on top instead of the application's name, and in the member list ("Playing <name>", status_display_type 0)
+        if (NameOf(look, s, nowUtc) is string name)
+        {
+            a["name"] = name;
+            a["status_display_type"] = 0;
+        }
         var details = Fill(look.Details ?? DefaultDetails, s, look, nowUtc);
         var state = Fill(look.State ?? DefaultState, s, look, nowUtc);
         if (details != null) a["details"] = details;
@@ -288,10 +301,11 @@ public static class DiscordText
         if (FileOf(large, s.Protected) is string lf)
         {
             assets["large_image"] = SiteImages + lf;
-            assets["large_text"] = Clean(Loc.T(large.Alt ?? large.Name));
+            if (large.Key != "none") assets["large_text"] = Clean(Loc.T(large.Alt ?? large.Name));
         }
+        // The small image only on a large one, as the preview draws it: with No image there is no picture at all
         var small = SmallOf(look.SmallImage);
-        if (FileOf(small, s.Protected) is string sf)
+        if (large.Key != "none" && FileOf(small, s.Protected) is string sf)
         {
             assets["small_image"] = SiteImages + sf;
             assets["small_text"] = Clean(Loc.T(small.Alt ?? small.Name));

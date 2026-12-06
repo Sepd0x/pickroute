@@ -46,6 +46,9 @@ const images = {
   'route.png': crop('site/img/poster-1920.webp', 'image/webp', 1920, 1300, 100, 440),
   'servers.png': crop('site/img/world-racks.webp', 'image/webp', 1250, 0, 0, 1250),
   'shield-on.png': shield(),
+  // No image: fully transparent. With no large_image at all Discord draws the application's icon there (Pickroute's logo), so
+  // "No image" sends this one instead and nothing shows
+  'blank.png': `<div style="width:${SIZE}px;height:${SIZE}px"></div>`,
 };
 
 async function playwright() {

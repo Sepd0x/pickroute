@@ -902,7 +902,7 @@
  "Followed": "Отслеживается",
  "Following {0}. You get a notice when they show up on another server in your list.": "Вы следите за {0}. Придёт уведомление, когда игрок появится на другом сервере из вашего списка.",
  "Follows recoil": "Следует за отдачей",
- "For another name than Pickroute: make an application with that name in Discord's Developer Portal and paste its Application ID here. It's public, not a password.": "Для другого названия вместо Pickroute: создайте приложение с этим названием в Developer Portal Discord и вставьте сюда его Application ID. Он публичный, это не пароль.",
+ "Only needed for your own Discord application. You can change the name above without it. Make one in Discord's Developer Portal and paste its Application ID here. It's public, not a password.": "Нужно только для своего приложения Discord. Название выше можно поменять и без него. Создайте приложение в Developer Portal Discord и вставьте сюда его Application ID. Он публичный, это не пароль.",
  "For less lag in game:": "Чтобы в игре было меньше лагов:",
  "For streams: hides usernames, your home IP in the Log page and the Steam API key": "Для стримов: скрывает логины, ваш домашний IP на странице «Журнал» и ключ Steam API",
  "France": "Франция",
@@ -3052,7 +3052,7 @@
  "Your home IP": "Ваш домашний IP",
  "Your home IP and the phone's IP, only with the phone features on.": "Ваш домашний IP и IP телефона, только когда функции телефона включены.",
  "Your idea, in a sentence or two": "Ваша идея, в одном-двух предложениях",
- "Your lines, images, buttons and Application ID go back to how the app comes. Show CS2 on Discord stays as it is.": "Ваши строки, картинки, кнопки и Application ID вернутся к исходным. «Показывать CS2 в Discord» не изменится.",
+ "Your name, lines, images, buttons and Application ID go back to how the app comes. Show CS2 on Discord stays as it is.": "Ваше имя, строки, картинки, кнопки и Application ID вернутся к исходным. «Показывать CS2 в Discord» не изменится.",
  "Your phone": "Ваш телефон",
  "Your phone will ask \"Allow USB debugging?\". Tap Allow.": "Телефон спросит «Разрешить отладку по USB?». Нажмите «Разрешить».",
  "Your saved looks": "Сохранённые варианты оформления",
@@ -3970,5 +3970,9 @@
  "Monthly data plan": "Месячный пакет трафика",
  "Plan renews on day": "Пакет обновляется в день",
  "The usage counter resets on this day each month, or on the last day of shorter months. Changing this day does not reset current usage or previously triggered warnings.": "Счётчик трафика обнуляется в этот день каждого месяца, а в более коротких месяцах в последний день. Смена дня не обнуляет текущий трафик и уже показанные предупреждения.",
- "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "В режиме «Весь ПК» обновления Windows и загрузки тоже тратят мобильный трафик. Переключитесь на «Только игра», чтобы экономить трафик."
+ "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "В режиме «Весь ПК» обновления Windows и загрузки тоже тратят мобильный трафик. Переключитесь на «Только игра», чтобы экономить трафик.",
+ "Choose the name shown on Discord. Leave blank to use Pickroute.": "Выберите название, которое покажет Discord. Оставьте пустым, чтобы было Pickroute.",
+ "Playing {0} or Competing in {0}.": "«Играет в {0}» или «Соревнуется в {0}».",
+ "Activity name": "Название активности",
+ "Pick No image to hide the logo. The small image shows only with a large one.": "Выберите «Без картинки», чтобы скрыть логотип. Маленькая картинка видна только вместе с большой."
 }

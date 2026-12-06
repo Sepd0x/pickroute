@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.2.0",
- "ui": "7ca8b8e62877cc1798c5f57fb5c5f88f90c0d188c042f75b9a8583f14d41ba6d",
+ "ui": "7b654e43f231d30c89c78c576d32804c3d50120e9327df8964f4af2099bc8efa",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -9,7 +9,7 @@
   "src/Views/NoticeWindow.xaml",
   "src/Views/SteamLoginWindow.xaml"
  ],
- "made": "2026-12-05",
+ "made": "2026-12-06",
  "scale": 2,
  "base": [
   1240,
@@ -34,7 +34,7 @@
   },
   {
    "file": "docs/screenshots/regions.png",
-   "sha256": "2531c8115334d9e6b74393d77fb08c35762d0c91081f356a9f96f71d745ac409",
+   "sha256": "8c713d69e49baf0832986be0f32f750ced043420467e8f2e2bc2d6695aa6f23b",
    "size": [
     2480,
     1600
@@ -58,7 +58,7 @@
   },
   {
    "file": "docs/screenshots/profiles.png",
-   "sha256": "6417bc0bc161f0b5f4fa4428992b78ff2029d6dd8624e332baa001319abd25ae",
+   "sha256": "f922a00bef9a6bfe86a31b0f33ff02e324b2f08a9db270aa95b5a4374c97a65f",
    "size": [
     2480,
     1600
@@ -258,7 +258,7 @@
   },
   {
    "file": "docs/assets/shots/profiles.png",
-   "sha256": "e4e632ea31a66640aa23056e7acfc7d55f541261f902bfaf07beb278bcbcd953",
+   "sha256": "b427a5967876d759b6a99d844f665704747b1322dc76658d57fb757e749d2a3c",
    "size": [
     2572,
     1692
@@ -266,11 +266,11 @@
   },
   {
    "file": "docs/assets/shots/profiles.webp",
-   "sha256": "dac63a0f0511ebefa4dd46a8b00a2ca579fa3af838e1eec588a29e8c78b9740a"
+   "sha256": "6163b0c99a531d5aabe24be18571263cbcb219eb7a68d149ae3fd0b00a1c4804"
   },
   {
    "file": "docs/assets/shots/regions.png",
-   "sha256": "2918c79c2dff75b6f82c30b48d1e7ca700e77c1e14813a8380ab1ec8ac2c8033",
+   "sha256": "da86f3c58166ba627d32c3067c6f1cf288758c00399dfab8840cdf17be96f8f8",
    "size": [
     2572,
     1692
@@ -278,7 +278,7 @@
   },
   {
    "file": "docs/assets/shots/regions.webp",
-   "sha256": "439f5144dc33450ff7c15068605793d1611d837ba0cac342b69f90f17d27ec2e"
+   "sha256": "cc3be4c7af614e2a9f86ed79616e4b839aa573aff181cc9306b6366c312aff21"
   },
   {
    "file": "docs/assets/shots/servers.png",
@@ -310,7 +310,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/regions.png",
-   "sha256": "8dbc6910a31015bbc32318ce7e43df73bf8c87d759ca9c13aa3d4ba155b1ed7a",
+   "sha256": "f2772d8db5e00cd30da8b93e6e0bc3e163a14c00f9d66ecb4edfef4500605075",
    "size": [
     1240,
     800
@@ -350,15 +350,15 @@
   },
   {
    "file": "worker/stats/dashboard/ui/discord.png",
-   "sha256": "38fe32e494c908b6a2f14cf35423cdbb4badc3632d9b8dce0ee6d8f4db56a3ea",
+   "sha256": "ce7c319767ad355c50b7495d77d9d27f785abbc8f0c8d05cc74af511623f5795",
    "size": [
     1240,
-    1140
+    1260
    ]
   },
   {
    "file": "worker/stats/dashboard/ui/achievements.png",
-   "sha256": "c3934915857b5bdbf4b050aa5c0469f92cd7d6bfca530599c8065b4172cc44a5",
+   "sha256": "576c767d1ca0366b849e2a15b9a8f2e5b5fa856a1a3c8a708d51cdf3b5139801",
    "size": [
     1240,
     2923
@@ -382,7 +382,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/automations.png",
-   "sha256": "b70136d2389c095aa290963c01e3f9c5569e5a5b5378e480645dd9acde632374",
+   "sha256": "f476ffb8cb2c0da4fdd66725a683ada4b5d1aa010346f31264038929bd9a9a33",
    "size": [
     1240,
     1661
@@ -390,7 +390,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/profiles.png",
-   "sha256": "ee127016a87aa41895cf436a23c7c9dc59888d966e6266bf1735ccbe7a34ff58",
+   "sha256": "2fd6fe544ff7cf503e9502713e3d9fdd5de6cceef41dfbe8af5d24bc300dc5a9",
    "size": [
     1240,
     1269
@@ -398,7 +398,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/log.png",
-   "sha256": "808225e88b7ff585fd96d6469423454ed363ddd5ce542d88b8b09e823c4a2ce2",
+   "sha256": "c08ea323c0e547528b2a51203fa6678874de5f8067e2aa0cb67be9ab0d9b4e19",
    "size": [
     1240,
     800
@@ -406,7 +406,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/settings.png",
-   "sha256": "04c481840f442b1a447274967f21fa3ad015604b57d15765884c190b1630d97a",
+   "sha256": "f000f9184e118f0b1dcfa791c4f228f187157d9404dc9a4ca360cab40722fd3f",
    "size": [
     1240,
     800
