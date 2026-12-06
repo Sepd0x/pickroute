@@ -39,7 +39,7 @@ The firewall rules stay in place when you close the app, on purpose. Nothing wat
 
 Lag, or programs opened with CS2 losing their connection? Look at Connection quality in Checks. If it says Weak, the phone connection is the problem: see [Will my ping be worse?](FAQ.md#the-basics). In Whole PC mode, programs opened with CS2 go through the phone too, so a new IP cuts their connections: use Game only for them.
 
-Found a bug? [Open an issue](https://github.com/Sepd0x/pickroute/issues/new/choose) with the version (bottom left of the window) and the diagnostics (Log page > Save bug report).
+Found a bug? Log > Report a problem sends it from the app, with the diagnostics .zip if you want, after showing you everything that goes. Or [open an issue](https://github.com/Sepd0x/pickroute/issues/new/choose) with the version (bottom left of the window) and the diagnostics (Log page > Save bug report).
 
 ### What is in the bug report
 

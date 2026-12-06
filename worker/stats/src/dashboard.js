@@ -21,6 +21,7 @@ import { annotations } from './annotations.js';
 import { refreshTags, readChecks, readOpen, pruneOpen, windowOf, OPEN_WINDOW_MS } from './latest.js';
 import { ideasApi } from './ideas-admin.js';
 import { listCrashes, listCrashSeen, crashesPage, pruneCrashes } from './crash.js';
+import { listFeedback, feedbackZip, feedbackStore, feedbackPage, pruneFeedback } from './feedback.js';
 import { impact } from './impact.js';
 import { watchRelease, readReleaseWatch } from './release-watch.js';
 
@@ -71,6 +72,8 @@ export default {
       await pruneOpen(env.DB, now).catch(() => 0);
       // Crash reports, kept 90 days even when no new one comes to delete them
       await pruneCrashes(env.DB, now).catch(() => 0);
+      // What people sent from the app's form, kept 30 days even when no new one comes to delete them
+      await pruneFeedback(env.DB, now).catch(() => 0);
       // roll.js: the days that have ended, written once for the summary to read (a few a run while the first ones are made)
       await rollMissing(env.DB, now, 2);
       await snapshotGithub(env.DB, env, fetch, now).catch(() => false);
@@ -166,6 +169,32 @@ export default {
             ...SAFE,
           },
         });
+      } catch (e) { return json({ error: String(e?.message || e) }, 500); }
+    }
+    // 1.2.0 (feedback.js): the problems and ideas sent from the app's form, newest first, the same as JSON (without the .zip files),
+    // and each .zip to download
+    if (url.pathname === '/feedback' || url.pathname === '/api/feedback') {
+      try {
+        const rows = await listFeedback(env.DB, { limit: 100 });
+        const store = await feedbackStore(env.DB);
+        if (url.pathname === '/api/feedback') return json({ reports: rows, store });
+        return new Response(request.method === 'HEAD' ? null : feedbackPage(rows, now0, store), {
+          headers: {
+            'content-type': 'text/html; charset=utf-8',
+            'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            ...SAFE,
+          },
+        });
+      } catch (e) { return json({ error: String(e?.message || e) }, 500); }
+    }
+    if (url.pathname === '/feedback/zip') {
+      try {
+        const id = url.searchParams.get('id');
+        const zip = await feedbackZip(env.DB, id);
+        if (!zip) return json({ error: 'not found' }, 404);
+        // Always a download, never shown: the bytes came from outside
+        return new Response(request.method === 'HEAD' ? null : zip, { headers: { 'content-type': 'application/zip',
+          'content-disposition': `attachment; filename="pickroute-feedback-${Number(id)}.zip"`, 'content-security-policy': "default-src 'none'; sandbox", ...SAFE } });
       } catch (e) { return json({ error: String(e?.message || e) }, 500); }
     }
     // Only the packed files: a name like __proto__ or toString is not one of them (Object.hasOwn)

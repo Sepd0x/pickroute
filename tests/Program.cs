@@ -197,6 +197,9 @@ AdbPartidaTests.Run(Check);
 // "--ideias": só os das ideias de funções (IdeasTests.cs)
 if (args is ["--ideias"]) { IdeasTests.Run(Check); return fails == 0 ? 0 : 1; }
 IdeasTests.Run(Check);
+// "--formulario": só os do formulário Report a problem (FormularioTests.cs); com SRT_FEEDBACK_LOCAL=<url> também contra um Worker local
+if (args is ["--formulario"]) { FormularioTests.Run(Check); return fails == 0 ? 0 : 1; }
+FormularioTests.Run(Check);
 // "--nome-dentro": só os do nome Pickroute por dentro e da mudança de uma cópia da pasta antiga (NomeDentroTests.cs)
 if (args is ["--nome-dentro"]) { await NomeDentroTests.Run(Check); return fails == 0 ? 0 : 1; }
 await NomeDentroTests.Run(Check);

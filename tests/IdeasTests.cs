@@ -184,7 +184,7 @@ static class IdeasTests
             && xaml.Contains("Click=\"IdeaSend_Click\"") && xaml.Contains("Click=\"IdeasForget_Click\"") && xaml.Contains("Click=\"IdeasClose_Click\""), "");
         var code = Read("src", "Views", "MainWindow.Ideas.cs");
         check("Ideias: na demo e na versão de gravação nada sai (lista de exemplo)", code.Contains("bool IdeasOffline => _demo || Rec.On;") && code.Contains("_ideas = Ideas.Sample()"), "");
-        check("Ideias: os cliques no painel não contam no mapa de calor da página por baixo", Read("src", "Views", "MainWindow.Telemetry.cs").Contains("IdeasPane.Visibility == Visibility.Visible);"), "");
+        check("Ideias: os cliques no painel não contam no mapa de calor da página por baixo", Read("src", "Views", "MainWindow.Telemetry.cs").Contains("IdeasPane.Visibility == Visibility.Visible"), "");
         check("Ideias: What the app contacts tem a linha das ideias", Contacts.All.Any(c => c.Hosts.Contains("stats.cs2ipchanger.workers.dev") && c.What.StartsWith("Feature ideas")), "");
         var readme = Read("README.md");
         check("Ideias: o README diz o que vai nas ideias", readme.Contains("### Feature ideas") && readme.Contains("/v1/ideas"), "");
