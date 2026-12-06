@@ -995,6 +995,8 @@ await GameStateTests.Run(Check);
 PrimeiroArranqueTests.Run(Check);
 // A instalação em passos (língua, o que entra, opções, onde), as portas sem repetir a escolha e o What's new (InstaladorTests.cs)
 InstaladorTests.Run(Check);
+// Instalar ou atualizar com o CS2 aberto pergunta primeiro, sem segundo UAC; Idle e Achievements dizem que não pedem password (InstalarComJogoAbertoTests.cs)
+InstalarComJogoAbertoTests.Run(Check);
 // Uma semana de estatísticas: Refresh all com a lista vazia, cliques que contavam como sem efeito, o IP que copia, o aviso de atualização (PainelCliquesTests.cs)
 PainelCliquesTests.Run(Check);
 

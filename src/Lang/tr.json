@@ -3991,5 +3991,8 @@
  "Steam's list of games on this PC couldn't be read. Open Steam's Library once, then Refresh.": "Steam'in bu bilgisayardaki oyun listesi okunamadı. Steam Kütüphanesi'ni bir kez açın, sonra Yenile.",
  "Steam didn't give the account's games.": "Steam hesabın oyunlarını vermedi.",
  "Steam didn't say which account is signed in.": "Steam hangi hesabın giriş yaptığını söylemedi.",
- "Steam switched to another account.": "Steam başka bir hesaba geçti."
+ "Steam switched to another account.": "Steam başka bir hesaba geçti.",
+ "CS2 is open. In full screen it can hide the Install window and Windows' own messages. Close the game, then click Continue. Continue also works with CS2 open.": "CS2 açık. Tam ekranda kurulum penceresini ve Windows'un kendi mesajlarını gizleyebilir. Oyunu kapat, sonra Devam'a tıkla. Devam, CS2 açıkken de çalışır.",
+ "CS2 is open. Close the game before you update: in full screen it can hide the app while it restarts. Update also works with CS2 open.": "CS2 açık. Güncellemeden önce oyunu kapat: tam ekranda yeniden başlarken uygulamayı gizleyebilir. Güncelle, CS2 açıkken de çalışır.",
+ "It uses the Steam already open on this PC: no password or token asked.": "Bu bilgisayarda zaten açık olan Steam'i kullanır: şifre ya da token istemez."
 }

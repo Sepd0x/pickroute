@@ -3991,5 +3991,8 @@
  "Steam's list of games on this PC couldn't be read. Open Steam's Library once, then Refresh.": "Die Spieleliste von Steam auf diesem PC konnte nicht gelesen werden. Öffne einmal die Steam-Bibliothek, dann Aktualisieren.",
  "Steam didn't give the account's games.": "Steam hat die Spiele des Kontos nicht geliefert.",
  "Steam didn't say which account is signed in.": "Steam hat nicht gesagt, welches Konto angemeldet ist.",
- "Steam switched to another account.": "Steam hat zu einem anderen Konto gewechselt."
+ "Steam switched to another account.": "Steam hat zu einem anderen Konto gewechselt.",
+ "CS2 is open. In full screen it can hide the Install window and Windows' own messages. Close the game, then click Continue. Continue also works with CS2 open.": "CS2 ist offen. Im Vollbild kann es das Installationsfenster und die Meldungen von Windows verdecken. Schließe das Spiel und klicke dann auf Weiter. Weiter geht auch mit offenem CS2.",
+ "CS2 is open. Close the game before you update: in full screen it can hide the app while it restarts. Update also works with CS2 open.": "CS2 ist offen. Schließe das Spiel vor dem Update: Im Vollbild kann es die App beim Neustart verdecken. Update geht auch mit offenem CS2.",
+ "It uses the Steam already open on this PC: no password or token asked.": "Es nutzt das Steam, das auf diesem PC schon offen ist: kein Passwort und kein Token nötig."
 }
