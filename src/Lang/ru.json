@@ -4312,7 +4312,7 @@
  "Testing phone…": "Проверка телефона…",
  "Testing home…": "Проверка дома…",
  "Steps that would still run first:": "Шаги, которые всё равно выполнились бы до этого:",
- "They stay in SRT_Dados\\{0}.": "Они остаются в SRT_Dados\\{0}.",
+ "They stay in {0}, in the settings folder.": "Они остаются в {0}, в папке настроек.",
  "Nothing restored: an automatic backup is still being saved. Try again in a minute.": "Ничего не восстановлено: автоматическая резервная копия ещё сохраняется. Попробуйте через минуту.",
  "Turning off…": "Выключение…",
  "Closing… protection stays on.": "Закрытие… защита остаётся включённой.",

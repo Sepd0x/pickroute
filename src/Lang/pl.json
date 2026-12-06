@@ -4315,7 +4315,7 @@
  "Testing phone…": "Test telefonu…",
  "Testing home…": "Test domu…",
  "Steps that would still run first:": "Kroki, które i tak zostałyby wykonane wcześniej:",
- "They stay in SRT_Dados\\{0}.": "Zostają w SRT_Dados\\{0}.",
+ "They stay in {0}, in the settings folder.": "Zostają w {0}, w folderze ustawień.",
  "Nothing restored: an automatic backup is still being saved. Try again in a minute.": "Nic nie przywrócono: automatyczna kopia zapasowa wciąż się zapisuje. Spróbuj ponownie za minutę.",
  "Turning off…": "Wyłączanie…",
  "Closing… protection stays on.": "Zamykanie… ochrona pozostaje włączona.",

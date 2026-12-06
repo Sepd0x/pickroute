@@ -271,7 +271,7 @@ public partial class MainWindow
         if (plan.SnapshotsLeftOut.Count > 0)
         {
             lines.Add("");
-            lines.Add(SettingsBackup.SnapshotsLeftOutText(plan.SnapshotsLeftOut.Count) + " " + Loc.F("They stay in SRT_Dados\\{0}.", plan.SnapshotsLeftIn));
+            lines.Add(SettingsBackup.SnapshotsLeftOutText(plan.SnapshotsLeftOut.Count) + " " + Loc.F("They stay in {0}, in the settings folder.", plan.SnapshotsLeftIn));
         }
         lines.Add("");
         lines.Add(Loc.T("Your current settings are replaced. A recovery copy is saved in the settings folder first, then Pickroute restarts. Your Steam Web API key and this PC's own settings stay as they are."));

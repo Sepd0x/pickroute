@@ -230,7 +230,7 @@ static class SnapshotsRestauroTests
         var pergunta = MainWindow.RestoreQuestion(undo, null);
         check("Snapshots a mais: desfazer o restauro diz quais ficam de fora e em que pasta ficam",
             undo.Ok && undo.SnapshotsLeftOut.SequenceEqual(new[] { $"S{limit + 1:000}" }) && undo.SnapshotsLeftIn == pasta
-            && pergunta.Contains($"Config snapshots left out, as a backup holds {limit} at most: 1. They stay in SRT_Dados\\{pasta}."), pergunta);
+            && pergunta.Contains($"Config snapshots left out, as a backup holds {limit} at most: 1. They stay in {pasta}, in the settings folder."), pergunta);
         check("Snapshots a mais: sem nada de fora, a pergunta não fala nisso",
             !MainWindow.RestoreQuestion(plan, null).Contains("left out"), "");
         check("Snapshots a mais: desfazer usa a construção que devolve o que ficou de fora e o Log diz os nomes",
