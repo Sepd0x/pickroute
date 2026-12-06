@@ -1,4 +1,4 @@
-// 1.2.0: the live table (POST /v1/live, every 5 minutes while the app is open) never holds the install ID. "Who has the app open
+// 1.2.0: the live table (POST /v1/live, every 15 minutes while the app is open, every 5 from a 1.1 app) never holds the install ID. "Who has the app open
 // now" needs each signal's time to the minute, and Cloudflare sees each request's IP and time: with the install ID next to that time,
 // the IP would be put on the ID. So a live row is keyed by an HMAC-SHA-256 of the ID with a secret only the two Workers have
 // (LIVE_SALT, set with `wrangler secret put LIVE_SALT` on both, never in the repo or the database). The same install gets the same
@@ -37,7 +37,7 @@ export const oldLive = (e) => /no such column: real|has no column named real/i.t
 const ready = new WeakSet();
 /**
  * Once per database in this isolate: the live table as above. One from before 1.2.0 is dropped and made again: it held install IDs
- * next to the exact time, and it only says who is open now, so it fills again within 5 minutes (migrations/0009 does the same).
+ * next to the exact time, and it only says who is open now, so it fills again within 15 minutes (migrations/0009 does the same).
  */
 export async function liveReady(db, again = false) {
   if (ready.has(db) && !again) return;

@@ -109,9 +109,9 @@ an exact number: the server refuses a name in a family below that isn't one of i
 The server keeps a few counters of its own made from the fields above, which the app can't send: `age_*`, `act_*`, `set_*`,
 `reg_*`, `data_*`, `scr_*`, `path_*`, `id_install`, `net_dc` and `rep_exit`.
 
-## The 5-minute signal
+## The 15-minute signal
 
-`POST /v1/live`. Every 5 minutes while the app is open (and once 30 seconds after the start), so the dashboard knows how many
+`POST /v1/live`. Every 15 minutes while the app is open (and once 30 seconds after the start; every 5 minutes before 1.2.0), so the dashboard knows how many
 use the app right now. The server keeps only the last one of each install, deletes it a day or two after it came, at the next daily cleanup (from 1.2.0; before, 90 days), and from 1.2.0 not with the ID: under a key made from it
 with a secret only the server has (HMAC-SHA-256), so nothing in the database ties the time it keeps to the install's reports.
 

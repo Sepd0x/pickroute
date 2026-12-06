@@ -119,9 +119,9 @@ public static class Telemetry
     /// </summary>
     public static string NoticeShort =>
         // 1.2: "If you choose to..." in place of "Pickroute sends usage stats...", which read as if they were sent already. The words
-        // only: what is sent is the same, so NoticeVersion stays 5 and nobody who answered is asked again. 1.2.0: the 5-minute signal
-        // (SendLive) is named here too, not only in the full list
-        Loc.T("If you choose to send usage stats, Pickroute sends them when it opens and closes and every 30 minutes while it's open, with a short signal of what is on every 5 minutes, so bugs get found and fixed. You can turn them off here or any time in Settings.") + "\n\n"
+        // only: what is sent is the same, so NoticeVersion stays 5 and nobody who answered is asked again. 1.2.0: the live signal
+        // (SendLive) is named here too, not only in the full list. 1.2.0: every 15 minutes, not 5; less goes out, so no new version
+        Loc.T("If you choose to send usage stats, Pickroute sends them when it opens and closes and every 30 minutes while it's open, with a short signal of what is on every 15 minutes, so bugs get found and fixed. You can turn them off here or any time in Settings.") + "\n\n"
         + NoticeSent + "\n"
         + Loc.T("Never sent: IPs, servers, accounts, Steam names or IDs, your carrier, anything you type.") + "\n"
         + Loc.T("Kept by the author (Sepd0x on GitHub) on Cloudflare, only to fix bugs and improve the app, for 90 days. "
@@ -149,7 +149,7 @@ public static class Telemetry
     public static string NoticeList =>
         Loc.T("•  a random ID made for this install, with no name, never from your PC or from you (Settings > Privacy > Delete my stats deletes everything kept under it), and how long ago the app was set up, only in rough bands (this week, 2 to 4 weeks…)") + "\n"
         + Loc.T("•  the app and Windows versions, and your country as two letters") + "\n"
-        + Loc.T("•  the mode, how the phone is connected, minutes the app was open and on each screen, and every 5 minutes while it's open what is on (screen, CS2 open, protection on)") + "\n"
+        + Loc.T("•  the mode, how the phone is connected, minutes the app was open and on each screen, and every 15 minutes while it's open what is on (screen, CS2 open, protection on)") + "\n"
         + Loc.T("•  how often each button and hotkey is used, where on each screen you click (a coarse grid, added up with everyone's, anonymous), a few counters (IP changes, kicks seen, leak tests passed or failed, which Checks rows are red) and how long your lists are, in rough bands") + "\n"
         + Loc.T("•  in rough bands: each CS2 match's ping, jitter and lag (Valve or community, never the server), how long sessions last and the start takes, how long until your first region rule (once), how far you scroll, and which on/off settings you changed") + "\n"
         + Loc.T("•  errors and crashes, as their type and place in the app's code") + "\n"
@@ -212,7 +212,7 @@ public static class Telemetry
 
     /// <summary>
     /// 1.0.0: Settings > Send usage stats, and "Don't send" (before 1.1.0 "Turn off") in the first notice. Off: what is counted is saved, the timers stop and
-    /// nothing is counted, kept or sent any more (no report, no 5-minute signal, no environment report, no errors), not even at close.
+    /// nothing is counted, kept or sent any more (no report, no live signal, no environment report, no errors), not even at close.
     /// The install ID stays in telemetry.json, so turning it on again carries on with the same one.
     /// </summary>
     public static void SetOff(bool off)
@@ -317,9 +317,11 @@ public static class Telemetry
             EventManager.RegisterClassHandler(typeof(MenuItem), MenuItem.ClickEvent, new RoutedEventHandler(OnClick));
             EventManager.RegisterClassHandler(typeof(Window), UIElement.PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(MouseDown), true);
             EventManager.RegisterClassHandler(typeof(Window), ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnScroll), true);
-            // The live signal: every 5 minutes while the app is open, and once half a minute after the start
-            _live = new DispatcherTimer { Interval = TimeSpan.FromMinutes(5) };
-            _live.Tick += (_, _) => { if (_live.Interval != TimeSpan.FromMinutes(5)) _live.Interval = TimeSpan.FromMinutes(5); _ = SendLive(); };
+            // The live look: every 5 minutes while the app is open, and once half a minute after the start. It counts every
+            // time; the live signal goes out on the first look and then every third (every 15 minutes, LiveSample)
+            var every = TimeSpan.FromMinutes(LiveSampleMinutes);
+            _live = new DispatcherTimer { Interval = every };
+            _live.Tick += (_, _) => { if (_live.Interval != every) _live.Interval = every; _ = LiveSample(); };
             Log.Added += e => { if (e.Level == LogLevel.Error) Count("log_error"); };
             if (Application.Current != null) Application.Current.Exit += (_, _) => SendAtExit();
             // Before, a report went out only at the start, on a new UTC day and at close (and at close only
@@ -343,6 +345,7 @@ public static class Telemetry
         }
         _tick.Start();
         _live.Interval = TimeSpan.FromSeconds(30);
+        _liveSample = 0;   // the look 30 s after a start (or after turning the stats on again) sends
         _live.Start();
         _first.Start();
     }
@@ -674,25 +677,62 @@ public static class Telemetry
 
     static bool _cs2Was, _protWas;
 
-    /// <summary>The minutes one live signal adds to min_cs2 or min_prot: 5 when it was on at the signal before too, else none.</summary>
-    public static int LiveMinutes(bool before, bool now) => before && now ? 5 : 0;
+    /// <summary>
+    /// How often the app looks at what is on while it's open (LiveSample): the minutes with CS2 open and with protection on, and
+    /// CS2 starts, are counted from these looks, every 5 minutes.
+    /// </summary>
+    public const int LiveSampleMinutes = 5;
 
+    /// <summary>
+    /// 1.2.0: the live signal (POST /v1/live) goes out on the first look (30 s after the start) and then on every third, so every
+    /// 15 minutes; before, every 5. What is counted stays every 5 minutes. The stats server still takes one every 4 minutes
+    /// (contract.json liveGapMinutes) for the 1.1 apps, which send every 5.
+    /// </summary>
+    public const int LiveSendEvery = 3;
+
+    /// <summary>Minutes between two live signals: <see cref="LiveSampleMinutes"/> times <see cref="LiveSendEvery"/>.</summary>
+    public const int LiveSignalMinutes = LiveSampleMinutes * LiveSendEvery;
+
+    /// <summary>Whether look number <paramref name="sample"/> (0 is the one 30 s after the start) sends the live signal.</summary>
+    public static bool LiveSendsNow(int sample) => sample % LiveSendEvery == 0;
+
+    static int _liveSample;
+
+    /// <summary>The minutes one look adds to min_cs2 or min_prot: 5 when it was on at the look before too, else none.</summary>
+    public static int LiveMinutes(bool before, bool now) => before && now ? LiveSampleMinutes : 0;
+
+    /// <summary>
+    /// Every 5 minutes while the app is open (and 30 s after the start): counts the minutes with CS2 open and with protection on
+    /// and CS2 starts, and on every third look sends the live signal (<see cref="LiveSendsNow"/>). The Task is the send, or done.
+    /// </summary>
+    static Task LiveSample()
+    {
+        if (!_on || _liveNow == null) return Task.CompletedTask;
+        try
+        {
+            (_, bool cs2, bool prot, _) = _liveNow();
+            // the daily report's minutes with CS2 open and with protection on, and CS2 starts, from this 5-minute look
+            if (cs2 && !_cs2Was) Count("cs2_start");
+            // 5 minutes only when the look before (5 minutes ago) saw it too; the first one, 30 s after the start,
+            // added 5 minutes to a session of 1
+            if (LiveMinutes(_cs2Was, cs2) is int mc and > 0) Count("min_cs2", mc);
+            if (LiveMinutes(_protWas, prot) is int mp and > 0) Count("min_prot", mp);
+            _cs2Was = cs2;
+            _protWas = prot;
+            SeenLink(_now != null ? _now().Link : null);
+        }
+        catch (Exception ex) { NotSent(Url + "/live", Kind(ex)); return Task.CompletedTask; }
+        return LiveSendsNow(_liveSample++) ? SendLive() : Task.CompletedTask;
+    }
+
+    /// <summary>The live signal: what is on now, sent by LiveSample every 15 minutes. Counts nothing.</summary>
     static async Task SendLive()
     {
         if (!_on || _liveNow == null) return;
         try
         {
             (string screen, bool cs2, bool prot, bool tray) = _liveNow();
-            // the daily report's minutes with CS2 open and with protection on, and CS2 starts, from this 5-minute signal
-            if (cs2 && !_cs2Was) Count("cs2_start");
-            // 5 minutes only when the signal before (5 minutes ago) saw it too; the first one, 30 s after the start,
-            // added 5 minutes to a session of 1
-            if (LiveMinutes(_cs2Was, cs2) is int mc and > 0) Count("min_cs2", mc);
-            if (LiveMinutes(_protWas, prot) is int mp and > 0) Count("min_prot", mp);
-            _cs2Was = cs2;
-            _protWas = prot;
             (string mode, string link, _) = _now != null ? _now() : (null, null, null);
-            SeenLink(link);
             string id;
             lock (Gate) { if (_st == null) return; id = _st.Id; }
             await Post(LiveBody(id, mode, link, screen, cs2, prot, tray, Dev || _st.Mine), TimeSpan.FromSeconds(8), Url + "/live");
@@ -700,7 +740,7 @@ public static class Telemetry
         catch (Exception ex) { NotSent(Url + "/live", Kind(ex)); }
     }
 
-    /// <summary>The 5-minute signal's body (SendLive, and See what is sent): the ID, the version, the mode, the link and what is on now.</summary>
+    /// <summary>The 15-minute signal's body (SendLive, and See what is sent): the ID, the version, the mode, the link and what is on now.</summary>
     public static string LiveBody(string id, string mode, string link, string screen, bool cs2, bool prot, bool tray, bool dev) => JsonSerializer.Serialize(new
     {
         v = 1, id, app = Updater.Clean(AppInfo.Version.Split('+')[0]), mode, link,
@@ -1535,7 +1575,7 @@ public static class Telemetry
     /// <summary>What Settings > Privacy > See what is sent shows: each body as it would go now, and when the last report went.</summary>
     /// <param name="On">The stats are on (off: nothing goes, these are what would).</param>
     /// <param name="Report">The report (20 s after the start, every 30 minutes when something is new, before sleep and at close).</param>
-    /// <param name="Live">The 5-minute signal.</param>
+    /// <param name="Live">The 15-minute signal.</param>
     /// <param name="Env">The setup report (once a UTC day, no ID and no country).</param>
     /// <param name="LastSent">When the server last took a report, UTC; null before the first.</param>
     public sealed record Preview(bool On, string Report, string Live, string Env, DateTime? LastSent);
@@ -1622,7 +1662,7 @@ public static class Telemetry
         finally { Interlocked.Decrement(ref _inFlight); }
     }
 
-    // B7: reports, 5-minute signals and environment reports on their way (they carry the stats ID), and Delete my stats running
+    // B7: reports, live signals and environment reports on their way (they carry the stats ID), and Delete my stats running
     static int _inFlight, _forgetting;
     /// <summary>How long Delete my stats waits for those on their way, in steps of 100 ms (the tests shorten it).</summary>
     static int ForgetWaitSteps = 100;
@@ -1648,8 +1688,8 @@ public static class Telemetry
     public const int MaxAnswerBytes = 64 * 1024;
 
     /// <summary>
-    /// 429 is the stats server's own "not yet": a report within 10 minutes of the last one, or the 5-minute signal sooner than
-    /// that, as when the app is opened twice in a row. Nothing is wrong and the data waits for the next send, so the Log stays quiet.
+    /// 429 is the stats server's own "not yet": a report within 10 minutes of the last one, or the live signal within 4 minutes
+    /// of the last one, as when the app is opened twice in a row. Nothing is wrong and the data waits for the next send, so the Log stays quiet.
     /// </summary>
     public static bool NotYet(int status) => status == 429;
 
@@ -1659,7 +1699,7 @@ public static class Telemetry
     public static void SentOk(string url) => Log.Again(NotSentKey + url + "|");
 
     /// <summary>What each address is, for the Log.</summary>
-    static string What(string url) => url == Url ? "report" : url.EndsWith("/live", StringComparison.Ordinal) ? "5-minute signal" : url.EndsWith("/env", StringComparison.Ordinal) ? "environment report"
+    static string What(string url) => url == Url ? "report" : url.EndsWith("/live", StringComparison.Ordinal) ? "15-minute signal" : url.EndsWith("/env", StringComparison.Ordinal) ? "environment report"
         : url.EndsWith("/phone", StringComparison.Ordinal) ? "answer to Did it work with your phone?" : "request";
 
     /// <summary>

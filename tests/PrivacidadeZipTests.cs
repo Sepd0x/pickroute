@@ -80,15 +80,15 @@ static class PrivacidadeZipTests
         var pc = Environment.MachineName;
         if (pc.Length >= 3) check("Zip: o nome deste PC sai", !C("PC " + pc + " here").Contains(pc), "");
 
-        // ---- O aviso das estatísticas: o sinal de 5 minutos, nas 7 línguas
+        // ---- O aviso das estatísticas: o sinal ao vivo, nas 7 línguas. Desde a 1.2.0 sai de 15 em 15 minutos (era de 5 em 5)
         var tel = Read("src", "Core", "Telemetry.cs");
-        const string shortKey = "If you choose to send usage stats, Pickroute sends them when it opens and closes and every 30 minutes while it's open, with a short signal of what is on every 5 minutes, so bugs get found and fixed. You can turn them off here or any time in Settings.";
-        const string listKey = "•  the mode, how the phone is connected, minutes the app was open and on each screen, and every 5 minutes while it's open what is on (screen, CS2 open, protection on)";
-        check("Aviso: o texto curto e a lista dizem o sinal de 5 minutos", tel.Contains(shortKey) && tel.Contains(listKey) && !tel.Contains("every few minutes"), "");
+        const string shortKey = "If you choose to send usage stats, Pickroute sends them when it opens and closes and every 30 minutes while it's open, with a short signal of what is on every 15 minutes, so bugs get found and fixed. You can turn them off here or any time in Settings.";
+        const string listKey = "•  the mode, how the phone is connected, minutes the app was open and on each screen, and every 15 minutes while it's open what is on (screen, CS2 open, protection on)";
+        check("Aviso: o texto curto e a lista dizem o sinal de 15 minutos", tel.Contains(shortKey) && tel.Contains(listKey) && !tel.Contains("every few minutes"), "");
         foreach (var l in new[] { "de", "es", "pl", "pt-BR", "ru", "tr" })
         {
             var t = JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", l + ".json"))!;
-            check($"Aviso {l}: o texto curto e a lista têm o 5", t.TryGetValue(shortKey, out var s) && s.Contains('5') && t.TryGetValue(listKey, out var li) && li.Contains('5'), l);
+            check($"Aviso {l}: o texto curto e a lista têm o 15", t.TryGetValue(shortKey, out var s) && s.Contains("15") && t.TryGetValue(listKey, out var li) && li.Contains("15"), l);
         }
 
         // ---- O formulário diz o que fica no .zip

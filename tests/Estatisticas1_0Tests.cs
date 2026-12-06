@@ -258,7 +258,7 @@ static class Estatisticas1_0Tests
         AllPaths();
         Telemetry.Count("probe_kept");
         var on = sent.ToArray();
-        check("Estatísticas 1.0: ligadas, saem o relatório, o sinal de 5 min e o de ambiente", on.Contains("/v1") && on.Contains("/live") && on.Contains("/env"), string.Join(",", on));
+        check("Estatísticas 1.0: ligadas, saem o relatório, o sinal ao vivo e o de ambiente", on.Contains("/v1") && on.Contains("/live") && on.Contains("/env"), string.Join(",", on));
         var id = IdIn(tf);
         check("Estatísticas 1.0: o ID da instalação existe", id != "", File.Exists(tf) ? "" : "sem ficheiro");
 
