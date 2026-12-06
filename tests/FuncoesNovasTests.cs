@@ -179,9 +179,11 @@ static class FuncoesNovasTests
             && NoticeCenter.LevelOf("Info") == NoticeLevel.Info && NoticeCenter.LevelOf("Warn") == NoticeLevel.Warn, "");
         check("Avisos: a página aberta dá a área", NoticeCenter.AreaOf("Connection") == NoticeArea.Connection && NoticeCenter.AreaOf("Profiles") == NoticeArea.Profiles
             && NoticeCenter.AreaOf("Log") == NoticeArea.App && NoticeCenter.AreaOf("Drops") == NoticeArea.App && NoticeCenter.AreaOf(null) == NoticeArea.App, "");
-        // Cada página da janela tem a sua área (a mesma lista que PageNow usa)
-        var pages = Regex.Matches(Read("src", "Views", "MainWindow.Extras.cs"), @"\(Page\w+, ""(\w+)""\)").Select(m => m.Groups[1].Value).ToList();
-        check("Avisos: cada página que a janela diz tem uma área", pages.Count == 7 && pages.All(p => NoticeCenter.AreaOf(p) != NoticeArea.App), string.Join(",", pages));
+        // Cada página do registo (o que PageNow lê) tem a sua área, menos o Log
+        var pages = PageRegistry.All.Select(p => p.Id).Where(id => id != "Log").ToList();
+        check("Avisos: cada página que a janela diz tem uma área", pages.Count >= 14 && pages.All(p => NoticeCenter.AreaOf(p) != NoticeArea.App)
+            && Read("src", "Views", "MainWindow.Extras.cs").Contains("return PageRegistry.All.FirstOrDefault(p => PageOf(p.Id) is FrameworkElement el && el.Visibility == Visibility.Visible)?.Id ?? \"App\";"),
+            string.Join(",", pages.Where(p => NoticeCenter.AreaOf(p) == NoticeArea.App)));
     }
 
     static void AvisosNoDisco(Action<string, bool, string> check, string tmp)

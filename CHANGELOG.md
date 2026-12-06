@@ -168,6 +168,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Network test: Run again waits while Test under load runs. Before, it could start a second test that measured your ping with the app's own download on the line and saved that as a normal run.
 - Changing the day your data plan renews to a later day no longer puts the data used before that day into the new period, which could warn you about a plan you had barely used. The new period starts from zero. Moving it to an earlier day still keeps the count.
 - Pressing the up or down arrow in the notifications list when it only holds the request to star the project no longer causes an error.
+- Notifications from Network test, Crosshairs, Automations, Idle, Achievements, Steam cleanup and Discord open their page again when you click them, and say which page they came from. Before, they showed as from Pickroute and opened nothing.
 
 ### Security
 - Restoring a settings backup never turns protection down. If the backup has no phone, CS2 or Steam outside the protected connection, the phone part off or "use with protection off", those stay as they are on this PC and the restore question says so. A backup someone shared, or an old one of yours, can no longer put your home IP in the next match.

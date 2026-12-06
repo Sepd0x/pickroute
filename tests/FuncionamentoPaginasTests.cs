@@ -15,6 +15,27 @@ static class FuncionamentoPaginasTests
         TesteSobCarga(check);
         DiaRenovacao(check);
         SetasSino(check);
+        AvisosReabrem(check);
+    }
+
+    static void AvisosReabrem(Action<string, bool, string> check)
+    {
+        // Um aviso dado em Crosshairs, Network test, Automations (ou outra página do registo) volta a abrir essa página a partir do sino
+        var sem = PageRegistry.All.Where(p => p.Id != "Log" && NoticeCenter.PageOf(NoticeCenter.AreaOf(p.Id)) != p.Id).Select(p => p.Id).ToList();
+        check("Avisos: cada página do registo (menos o Log) tem uma área que a reabre", sem.Count == 0, string.Join(", ", sem));
+        check("Avisos: Crosshairs, Network test e Automations reabrem a sua página",
+            new[] { "Crosshairs", "NetworkTest", "Automations" }.All(p => NoticeCenter.PageOf(NoticeCenter.AreaOf(p)) == p), "");
+        // As áreas guardam-se como número no notices.json: as antigas mantêm o número
+        check("Avisos: as áreas que já existiam mantêm o número", (int)NoticeArea.App == 0 && (int)NoticeArea.Settings == 7 && (int)NoticeArea.Update == 8
+            && (int)NoticeArea.Drops == 9, "");
+        check("Avisos: o Log e um número não dão área", NoticeCenter.AreaOf("Log") == NoticeArea.App && NoticeCenter.AreaOf("3") == NoticeArea.App, "");
+        // A linha debaixo do aviso diz o nome da página como a barra lateral o mostra; uma área de uma versão mais nova diz a app
+        var t = new DateTime(2026, 12, 4, 14, 2, 0);
+        check("Avisos: o sítio é o nome da página", NoticeCenter.WhereText(new Notice { Area = NoticeArea.NetworkTest, At = t }, t) == "Network test · 14:02"
+            && NoticeCenter.WhereText(new Notice { Area = NoticeArea.Cleanup, At = t }, t) == "Steam cleanup · 14:02"
+            && NoticeCenter.WhereText(new Notice { Area = NoticeArea.Connection, At = t }, t) == "Connection · 14:02"
+            && NoticeCenter.WhereText(new Notice { Area = (NoticeArea)99, At = t }, t) == "Pickroute · 14:02",
+            NoticeCenter.WhereText(new Notice { Area = NoticeArea.NetworkTest, At = t }, t));
     }
 
     static void SetasSino(Action<string, bool, string> check)
