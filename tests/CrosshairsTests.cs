@@ -80,6 +80,7 @@ static class CrosshairsTests
         Codes(check);
         Comandos(check);
         Contas(check);
+        Marcadas(check);
         Biblioteca(check);
     }
 
@@ -233,6 +234,31 @@ static class CrosshairsTests
             check("Miras: ficheiro só de leitura fica como está", ro.Outcome == CfgOutcome.Skipped && ro.Detail.Contains("read-only"), ro.Detail);
         }
         finally { try { Directory.Delete(root, true); } catch { } }
+    }
+
+    /// <summary>Apply to accounts abre só com a conta em uso marcada (ou as da última vez), nunca com todas.</summary>
+    static void Marcadas(Action<string, bool, string> check)
+    {
+        const string C = "76561198000000014", D = "76561198000000015";
+        var can = new[] { A, B, C, D };
+        static string S(HashSet<string> s) => string.Join(",", s.OrderBy(x => x));
+        check("Apply to accounts: com quatro contas, só a que está na Steam vem marcada",
+            S(MainWindow.XhDefaultTicks(can, null, B, A, 4)) == B, S(MainWindow.XhDefaultTicks(can, null, B, A, 4)));
+        check("Apply to accounts: sem nenhuma na Steam, a usada por último",
+            S(MainWindow.XhDefaultTicks(can, null, null, C, 4)) == C, "");
+        check("Apply to accounts: a conta em uso já tem a mira, nenhuma vem marcada (nem a usada por último)",
+            MainWindow.XhDefaultTicks(new[] { A, C }, null, B, A, 4).Count == 0, "");
+        check("Apply to accounts: sem conta em uso nem usada, nenhuma marcada; só com uma conta, essa",
+            MainWindow.XhDefaultTicks(can, null, null, null, 4).Count == 0 && S(MainWindow.XhDefaultTicks(new[] { A }, null, null, null, 1)) == A
+            && MainWindow.XhDefaultTicks(new[] { A }, null, null, null, 3).Count == 0, "");
+        check("Apply to accounts: as marcadas no último Apply voltam marcadas (só as que podem mudar agora), à frente da conta em uso",
+            S(MainWindow.XhDefaultTicks(new[] { A, B, C }, new[] { C, D }, B, null, 4)) == C, "");
+        check("Apply to accounts: as da última vez que já não podem mudar não contam, vale a conta em uso",
+            S(MainWindow.XhDefaultTicks(new[] { A, B }, new List<string> { D }, B, null, 4)) == B && MainWindow.XhDefaultTicks(null, null, B, null, 1).Count == 0, "");
+        var code = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Crosshairs.cs"));
+        check("Apply to accounts: as contas já não nascem marcadas, a escolha vem do XhDefaultTicks e o Apply lembra-a",
+            !code.Contains("Tick = true,") && code.Contains("foreach (var a in _xhCan) a.Tick = ticks.Contains(a.SteamId);")
+            && code.Contains("_s.XhApplyTo = targets.ToList();"), "");
     }
 
     static void Biblioteca(Action<string, bool, string> check)

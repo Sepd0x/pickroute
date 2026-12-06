@@ -87,6 +87,23 @@ static class SinoCopiaDropsTests
             && nt.Contains("if (e.Key == Key.Escape) { NoticePop.IsOpen = false;") && nt.Contains("e.Key is not (Key.Down or Key.Up)"), "");
         var win = Read("src", "Views", "MainWindow.Window.cs");
         check("Sino: abrir uma página marca os avisos dela como lidos", win.Contains("if (IsVisible) NoticesSeen(id);"), "");
+
+        // Esc fecha a lista mesmo com o teclado no sino (o clique deixa-o lá, fora da lista); e fecha ao mudar de página por qualquer via
+        check("Sino: Esc fecha a lista aberta, e só a aberta; outra tecla não",
+            MainWindow.NoticePopEsc(true, System.Windows.Input.Key.Escape) && !MainWindow.NoticePopEsc(false, System.Windows.Input.Key.Escape)
+            && !MainWindow.NoticePopEsc(true, System.Windows.Input.Key.Enter), "");
+        var fb = Read("src", "Views", "MainWindow.Feedback.cs");
+        var keys = fb[fb.IndexOf("protected override void OnPreviewKeyDown", StringComparison.Ordinal)..];
+        check("Sino: a janela pergunta pelo Esc da lista antes de tudo (Ctrl+K, painéis, perguntas) e devolve o teclado ao sino",
+            keys.IndexOf("if (NoticePopEsc(NoticePop.IsOpen, e.Key))", StringComparison.Ordinal) is var esc and > 0
+            && esc < keys.IndexOf("e.Key == Key.K", StringComparison.Ordinal) && esc < keys.IndexOf("PagePanelEsc(", StringComparison.Ordinal)
+            && keys[esc..keys.IndexOf("e.Key == Key.K", StringComparison.Ordinal)].Contains("NoticeBell.Focus();"), "");
+        var show = win[win.IndexOf("void ShowPage(string id)", StringComparison.Ordinal)..];
+        var search = Read("src", "Views", "MainWindow.Search.cs");
+        check("Sino: mudar de página (barra, Ctrl+K, atalhos, um aviso) e abrir a procura fecham a lista",
+            show[..show.IndexOf("MarkNav();", StringComparison.Ordinal)].Contains("CloseNoticePop();")
+            && search[search.IndexOf("void OpenSearch()", StringComparison.Ordinal)..search.IndexOf("SearchPop.IsOpen = true;", StringComparison.Ordinal)].Contains("CloseNoticePop();")
+            && nt.Contains("if (NoticePop != null) NoticePop.IsOpen = false;"), "");
         var ext = Read("src", "Views", "MainWindow.Extras.cs");
         check("Sino: cada toast entra no centro, lido quando foi visto (SeenAsItCame), e o sino redesenha-se a cada mudança",
             ext.Contains("read: NoticeCenter.SeenAsItCame(level, IsVisible, _noticeArea != null)") && ext.Contains("n.Changed += () => Dispatcher.BeginInvoke(ShowNoticeBell);"), "");

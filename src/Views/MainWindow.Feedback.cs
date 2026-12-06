@@ -259,6 +259,15 @@ public partial class MainWindow
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         if (MovesFocus(e.Key)) FocusRingShown(true);
+        // the bell's list is on top of everything: Esc closes it first, wherever the keyboard is
+        if (NoticePopEsc(NoticePop.IsOpen, e.Key))
+        {
+            NoticePop.IsOpen = false;
+            NoticeBell.Focus();
+            e.Handled = true;
+            base.OnPreviewKeyDown(e);
+            return;
+        }
         if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control && PageSettings.Visibility == Visibility.Visible && Dialog.Visibility != Visibility.Visible)
         {
             SetFind.Focus();
