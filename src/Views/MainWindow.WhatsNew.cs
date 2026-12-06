@@ -43,34 +43,28 @@ public partial class MainWindow
         Dialog.Visibility == Visibility.Visible || SetupPane.Visibility == Visibility.Visible || StartPane.Visibility == Visibility.Visible
         || SafePane.Visibility == Visibility.Visible || TourPane.Visibility == Visibility.Visible || _command != null;
 
+    /// <summary>
+    /// The screen with the version's new pages and every page's switch, set to what is on now. Save turns on and off only the
+    /// switches that moved (as Settings > Modules would, one by one, each in the Log); Not now changes nothing.
+    /// </summary>
     void ShowWhatsNew(bool auto)
     {
         var version = _demo ? "1.2.0" : AppInfo.Version;
-        var items = WhatsNew.For(version);
-        if (items.Length == 0) { Toast(Loc.T("This version has no list of what's new."), false); return; }
-        var w = new WhatsNewWindow(version, items) { Owner = this };
+        if (WhatsNew.For(version).Length == 0) { Toast(Loc.T("This version has no list of what's new."), false); return; }
+        var w = new WhatsNewWindow(version, _s.Parts, _protOn, PageSettings.Resources) { Owner = this };
         w.ShowDialog();
-        if (w.Picked is not string target) return;
+        var changes = WhatsNewChanges(_s.Parts, w.Saved);
+        Log.Info(changes.Count == 0
+            ? $"What's new: closed with no page changed{(auto ? "" : " (opened from Settings)")}."
+            : $"What's new: {string.Join(", ", changes.Select(c => c.Part + (c.On ? " on" : " off")))}{(auto ? "" : " (opened from Settings)")}.");
+        if (changes.Count == 0) return;
         if (!_demo) Telemetry.Count("tour_whatsnew_open");
-        Log.Info($"What's new: opened {target}{(auto ? "" : " (from Settings > About)")}.");
-        GoToWhatsNew(target);
+        foreach (var (part, on) in changes) SetPart(part, on, "What's new");
+        Toast(Loc.T("Saved. Change this anytime in Settings > Modules."), true);
     }
 
-    /// <summary>A line's place: a group of Settings ("Settings:Backup") or a page by its id. A page that is turned off asks first
-    /// whether to turn it on, instead of turning it on by itself.</summary>
-    async void GoToWhatsNew(string target)
-    {
-        if (target.StartsWith("Settings:", StringComparison.Ordinal)) { OpenSettingsAt(target["Settings:".Length..]); return; }
-        if (WhatsNewAsks(_s.Parts, target) && PageRegistry.Find(target) is PageEntry page)
-        {
-            var name = PageText(page, page.Name);
-            if (!await Ask(Loc.F("Turn on {0}?", name), Loc.T("This page is turned off. Turn it on now? Settings > Modules turns it off again."), Loc.T("Turn on"))) return;
-        }
-        ShowPage(target);
-    }
-
-    /// <summary>The page belongs to a part that is off: What's new asks before opening it (opening a page turns its part on).</summary>
-    public static bool WhatsNewAsks(Parts parts, string page) => PartOfPage(page) is AppPart part && !parts.Has(part);
+    /// <summary>What Save turns on and off: nothing after Not now (<paramref name="saved"/> null) or when no switch moved.</summary>
+    public static List<(AppPart Part, bool On)> WhatsNewChanges(Parts now, Parts? saved) => saved is Parts p ? WhatsNew.Changes(now, p) : [];
 
     /// <summary>The counter for the install's mix: tour_setup_network, _player, _everything, or _own for ticks changed by hand.</summary>
     public static string SetupCount(Parts parts) => Setup.ProfileOf(parts) switch

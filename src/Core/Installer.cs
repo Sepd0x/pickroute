@@ -466,17 +466,30 @@ public static class Installer
             if (!GetFileInformationByHandle(h, out var info) || (info.Attributes & 0x410) != 0 || info.Links != 1) return false;   // reparse point or folder
             if (!string.Equals(FinalPath(h, 0), expected, StringComparison.OrdinalIgnoreCase)) return false;
             using var input = new FileStream(h, FileAccess.Read);
-            using var output = new FileStream(dest, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            try { input.CopyTo(output); }
-            catch (IOException ex) when (InUse(ex.HResult & 0xFFFF))
-            {
-                output.Dispose();
-                File.Delete(dest);
-                return null;
-            }
-            return true;
+            return CopyTo(input, dest);
         }
         catch { return false; }
+    }
+
+    /// <summary>True = <paramref name="input"/> copied whole to a new file at <paramref name="dest"/>; null = another program holds the
+    /// source (a sharing or lock violation); false = it couldn't be read or written. Written under a temporary name and given its own only
+    /// once whole, so a copy cut short (a read or disk error halfway) never ends up installed as the data file.</summary>
+    public static bool? CopyTo(Stream input, string dest)
+    {
+        var part = dest + ".copying";
+        var output = new FileStream(part, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        try
+        {
+            using (output) input.CopyTo(output);
+            File.Move(part, dest);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            output.Dispose();
+            try { File.Delete(part); } catch { }
+            return ex is IOException && InUse(ex.HResult & 0xFFFF) ? null : false;
+        }
     }
 
     /// <summary>ERROR_SHARING_VIOLATION or ERROR_LOCK_VIOLATION: another program has the file open.</summary>

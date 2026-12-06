@@ -77,7 +77,7 @@ blue, green, red and top line come from `Theme.xaml`).
 | Dashboards | Segoe UI Variable Text, system-ui (`--font`) | Segoe UI Variable Display (`--font-d`) | tabular numbers |
 | README pictures | Segoe UI Variable Text | Segoe UI Variable Display | Cascadia Mono |
 
-Icons: Segoe Fluent Icons in the app; the site and the dashboard draw their own SVGs. `Theme.xaml` also has `Numbers`
+Icons: our own font in the app (see [Icons](#icons)); the site and the dashboard draw their own SVGs. `Theme.xaml` also has `Numbers`
 (Bahnschrift) for big figures; no page uses it yet. WPF has no letter spacing, so the app's small capitals ("IP SERVERS
 SEE", "START AND CLOSE") have none.
 
@@ -163,6 +163,38 @@ README badges: one row under the title, at most 6, all from shields.io in the fl
 GitHub live; the VirusTotal badge sits in a `<!--rel:vtbadge-->` mark that `node tools/site-pages.mjs` fills from
 `site/release.json`. `tests/DesignSyncTests.cs` checks all of this.
 
+## Icons
+
+The app's icons are a font of our own, Pickroute Icons (`src/Assets/Fonts/PickrouteIcons.ttf`, inside the exe), first in
+the `Icons` key of `Theme.xaml`, then Segoe Fluent Icons and Segoe MDL2 Assets for what we don't draw. WPF looks each
+character up in that order, so every icon in the app (the sidebar, the top bar, menus, toasts, notices, buttons) is ours,
+and only the window's own buttons (minimise, maximise, restore, close: E921, E922, E923, E8BB) stay Windows'. Segoe Fluent
+alone read as Windows' Settings: thin, generic, and with the wrong picture in places (Crosshairs was Add's "+",
+Achievements a flag, Configs a bookshelf, Regions and the Network group two globes side by side).
+
+The drawing, one file: `tools/icon-font/icons.mjs` (SVG path data). `node tools/icon-font/icons.mjs` makes the font: each
+icon's lines are widened by WPF's own pen and joined with its solid parts into one outline (`Outline.cs`, the .NET SDK),
+then written as TrueType with fontTools (`build.py`, Python). The same drawing makes the same file.
+
+| Rule | |
+|---|---|
+| Grid | 24 units, 2 clear on each side; the font's em is the 20 units between (3 to 21 is the live area), as Segoe fills its em, so a 22 px icon is still 22 px and no size in the app changed |
+| Line | one weight for every icon, 1.7 units (1.9 px at 22, 1.4 px at 16, 1.0 px at 12); round ends and round joins |
+| Corners | 2.5 on boxes (a card, a server, a file), 3 on the tick box, 1 to 2 on small solid parts |
+| The point | taken from the logo (the carrier's IP, a point in a ring): a page's or group's icon has at most one solid part, and only where it is a point with a meaning: the point in Connection's shield, the head in Accounts and Profiles, the centre of the crosshair and of the CS2 scope, the end of an automation, the centre of Log's clock and of Settings' gear, the mast's top. A clear gap round it, as round the logo's point. Action icons (copy, delete, chevrons) are lines only |
+| Pictures | what the page does, not a generic sign: Connection a shield with the point; Servers two racks with their lights; Regions a globe; Network test a gauge; Accounts two people; Profiles a card with a face; Idle an hourglass; Achievements a trophy; Steam cleanup a broom; Configs a file with two sliders; Crosshairs CS2's crosshair (four lines, a gap and the dot) in its preview tile, so it has the others' ink; Automations "when, then" (a node, an arrow, a node); Log a clock going back; Settings a gear. Groups: Network a mast with waves (mobile data), CS2 a scope, Integrations a plug, Steam Steam's symbol |
+| Sizes | as before: 22 px in the tiles (21 for groups), 16 in the list, 15 in search and menus, 12 to 14 on buttons, 10 to 11 small chevrons and closes. Another company's symbol stays smaller for the same ink (Discord 16/12/11, Steam 17; see [The window](#the-window)) |
+| Colour | the text's: `Muted`, `Text` under the pointer, `Accent` when picked, the state's colour in toasts and notices. Never two colours in one icon |
+
+Characters: an icon keeps the character the app already asked for (E8C8 copy, E74D delete, EA18 the shield...), so a new
+drawing changes it everywhere at once. Two of Segoe's characters mean something else here, as the pages had them: E710
+(Add in Segoe) is Crosshairs' crosshair and E7C1 (a flag in Segoe) Achievements' trophy; Add is F8B1 and the player's flag
+F8B0, ours. A dialog's close (not the window's) is E711, our X. To add an icon: draw it in `icons.mjs` on the grid with the
+rules above, run the script, and use its character; a module from outside still brings a Segoe character.
+`tests/IconesTests.cs` fails when the font and `icons.mjs` differ, when a character the app uses isn't in the font (but the
+window's buttons), when the `Icons` key or the exe lose the font, or when a sidebar icon (Discord's and Steam's symbols too)
+has under 0.6x or over 1.6x the ink of the middle one at 22 px.
+
 ## App layout
 
 Where each thing goes in the app, so every page reads the same way. The look of the window and its eight pages was drawn as HTML mock-ups first and ported to WPF page by page; the mock-ups and the steps are kept outside git. `tests/OrganizacaoTests.cs` reads the two tables
@@ -181,7 +213,7 @@ there.
   pages you use (Connection to Profiles); at the foot Log and Settings, then Update and the version (11 px `Faint`, the app's
   font, not mono), centred, 20 px over the bottom (`SideEnds`, 66, is the logo with its margins and those 20). Everything fits
   at the 660 px minimum height. A page: a 66 px row with a 58 px tile 8 px in from each side (`NavTile`), rounded 10, holding the icon
-  (`Tag`, Segoe Fluent 22 px) over the name (12 px, 6 px under), `Muted`; under the pointer the tile in `Surface` and the name
+  (`Tag`, a character of the `Icons` font, 22 px) over the name (12 px, 6 px under), `Muted`; under the pointer the tile in `Surface` and the name
   in `Text`; the page picked has the tile in `Surface2`, the icon in `Accent`, the name white SemiBold and a 3 x 32 px
   `NavMark` on the sidebar's left edge. With the keyboard the tile gets a 1 px `Accent` ring rounded 10 (`NavFocusRing`).
   The tile is the row less 4 px over and under. A window under 660 px (1366x768 at 125 % leaves 576, 1080p at 200 %
@@ -194,7 +226,10 @@ there.
   for the next ones, like Stream Deck; its icon a plug, U+E95F, as a chain read as a web link); from the app's core out,
   the outside last, next to the foot; Log and Settings at the foot (Modules joins them
   when it exists, with Suggestions as its tab). Pinned on top: Connection, Regions and Accounts to start with; each one pins
-  its own. A pinned page shows in Pinned and in its group, lit in both. A page's icon is a Segoe Fluent character, except
+  its own. A pinned page shows in Pinned and in its group, lit in both. Pinned is edited in three places that do the same:
+  a pencil (U+E70F, `NavStar`, `Faint`) beside the PINNED title in the list (in the tiles the PINNED label itself, with a
+  9 px pencil, is the button: `NavPinnedLabel`), a page's right-click menu (Pin to the top or Unpin, Move up, Move down,
+  Edit pinned pages…; the tiles have no star, so this is theirs), and Settings > Appearance > Pinned pages. A page's icon is a character of the `Icons` font ([Icons](#icons)), except
   another company's symbol: Discord's page draws Discord's own symbol (the path of the Symbol SVG on discord.com/branding,
   `PageRegistry.DiscordSymbol`, `Look.Mark`), its shape untouched (`Stretch="Uniform"`) but drawn like every other icon: in
   the icon's colour (`Muted`, `Text` under the pointer, `Accent` when picked; the Path's Fill follows the icon character's
@@ -334,9 +369,19 @@ there.
   you, as in the notice. Under it Check for updates and Count my daily update check, both `Switch` and on, the second
   disabled while the first is off (as in Settings > Updates); Get test versions stays in Settings only. Install location
   has only the places offered as radios, never a field to type a folder, then Ready to install: one `Text` line per choice.
-- **What's new** (`WhatsNewWindow`, once after each update and from Settings > About): the same frame, the version in
-  `Muted` under the title, then per new thing its name in SemiBold over one `Muted` line, its grey `Btn` on the right, all
-  buttons 170 wide, a 1 px `Line` between, and Got it as the one `Primary` (Esc too).
+- **What's new** (`WhatsNewWindow`, 600 wide, once after each update and from Settings > About and Settings > Modules): the
+  one screen an update shows. The same frame, the version and one `Muted` line under the title (showing a page starts nothing,
+  nothing changes until Save), then NEW IN THIS VERSION (11 px SemiBold capitals, `Faint`) and per new page the Settings `Switch` row
+  (its name SemiBold over one `OptSub` line, the switch on the right, set to what is on now); a page with no switch says
+  Always on (12 px `Faint`) in the switch's place. Under them a `LinkBtn` "Your other pages (4)" with a chevron opens the
+  pages that aren't new, folded at first; then one `Faint` line of the smaller new things. The foot: "Change this anytime in
+  Settings > Modules." in `Faint`, Not now (grey `Btn`, Esc too) and Save, the one `Primary`. With protection on the phone's
+  switch is greyed and its line says why. The rows scroll on a small screen; the title and the foot stay.
+- **Edit pinned pages** (`PinnedWindow`, 440 wide; from Pinned's pencil, a page's right-click menu and Settings > Appearance):
+  the same frame, one `Muted` line, PINNED and OTHER PAGES as above, a row per page with a 1 px `Line` over it: the `Check`
+  tick, the page's icon (14 px, `Accent` when pinned, else `Muted`) and its name; a pinned row has Move up and Move down
+  (28 px `Ghost` squares with the arrow characters) on the right, greyed at the ends. The title says Edit pinned pages. The foot: Restore defaults (`LinkBtn`, back to the
+  three the app starts with), Cancel and Save (`Primary`).
 - **See what is sent** (Settings > Privacy): a grey `Btn`, first in the row with Delete my stats, that
   turns into Hide what is sent. Under the row it opens one line in `Text` (on or off, and when the last report went), one
   `OptSub` line (the server adds the country; docs/TELEMETRY.md), and a read-only box (`StatsPreviewText`: `Field`, 1 px
@@ -361,7 +406,9 @@ there.
   its 7 things), with its row in the list. Seven `Switch` rows in the sidebar's order, Connection and Servers, Accounts,
   Steam cleanup, Configs, Profiles, Show Idle and Show Achievements (both off from the start), each with one `OptSub` line, then a `SetRow` with one `OptSub` line: Regions is always on, and a page
   that is off leaves the sidebar and runs nothing in the background. Connection and Servers stays on while protection is on
-  (a toast says to turn protection off first). No colour of its own.
+  (a toast says to turn protection off first). No colour of its own. Under it a second group, More pages (so Pages keeps its
+  7 things): Crosshairs and Discord as the same `Switch` rows (on unless turned off, as they always showed; Discord off also
+  sends nothing to Discord), then a `SetRow` What's new with a grey `Btn` that opens the screen an update shows.
 - The route's colours (`Top1` to `Top3`) only on the window's top line and the toast's strip, the brand's mark. Gradients elsewhere looked cheap, so the sidebar's mark, the route on Connection (`RouteOn`, `RouteMid`) and the
   dial's lit arc are the flat accent, and no other fill is a gradient. Everything else uses the one accent.
 - A state shows with `StatusMark` (a filled square when all is well, other shapes for the rest, so it reads without its
@@ -742,7 +789,7 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Automations | `PageAutomations` | list | `24,16,24,18` | `AutoHistory` | | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |
 | Log | `PageLog` | list | `24,16,24,18` | `LogList` | | |
-| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, CS2, Privacy, Pages, Appearance, General, Notifications, Updates, Maintenance, Backup and restore, Remove Pickroute, About, What's new, View, Weekly drops | |
+| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, CS2, Privacy, Pages, More pages, Appearance, General, Notifications, Updates, Maintenance, Backup and restore, Remove Pickroute, About, What's new, View, Weekly drops | |
 
 ### Settings, option by option
 
@@ -765,7 +812,8 @@ its ends (`Look.WheelOut`), like Profiles.
 | CS2 | `LaunchOptsBox`, `LaunchOptsNewBox`, `GameStateBox` |
 | Privacy | `OptStreamer`, `AutoStreamerBox`, `StatsBox`, `StatsPreviewText`, `ContactsText` |
 | Pages | `PartPhoneBox`, `PartAccountsBox`, `PartCleanupBox`, `PartConfigsBox`, `PartProfilesBox`, `PartSteamGamesBox`, `PartAchievementsBox` |
-| Appearance | `SideModeBox` |
+| More pages | `PartCrosshairsBox`, `PartDiscordBox`, `ModulesWhatsNewBtn` |
+| Appearance | `SideModeBox`, `PinnedEditBtn` |
 | General | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox` |
 | Notifications | `WindowsNoticesBox`, `NoticeKeepBox` |
 | Updates | `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox`, `CheckNowBtn`, `ProjectNewsBox` |
@@ -782,7 +830,7 @@ To move or add an option: change it here and in `MainWindow.xaml` in the same st
 **Three levels.** Settings shows the app's own settings, one section at a time (`SettingsSections`): General (with Notifications: Windows notifications, on, and Keep notifications for, 7, 14 or 30 days; problems and protection always come as a Windows notification), Appearance,
 Quick actions and keys (Next account and Hotkeys and sounds), Steam and CS2 (Steam, CS2 and Open with CS2), Privacy, Updates,
 Maintenance (with Backup and restore: Settings backup with Back up settings… and Restore from backup…, the last backup
-under them with Show in folder, Back up automatically (off; once a week into SRT_Dados\backups, the last 5 kept, its line says the last one), and Undo last restore while a recovery copy is there; then Remove Pickroute, red, last) and About (with What's new under it); it opens at the section last open, also after a restart
+under them with Show in folder, Back up automatically (on for a new install, off after an update; once a week into SRT_Dados\backups, the last 5 kept, its line says the last one), and Undo last restore while a recovery copy is there; then Remove Pickroute, red, last) and About (with What's new under it); it opens at the section last open, also after a restart
 (`Settings.SettingsSection`). Under them, PAGE AND MODULE SETTINGS lists Connection, Servers, Accounts and Modules (the Pages
 group); the three that open on their page carry an 11 px `Faint` open-elsewhere mark (E8A7) on the right, and their line of what
 is there wraps onto a second line when it doesn't fit (it was cut with an ellipsis, and in English already lost "Change IP"; Polish and Russian are longer). A page's own groups (`PageSettingsGroups`: Connection has Protection, Mobile data and Change IP;

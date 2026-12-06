@@ -669,7 +669,8 @@ static class PaginasModulosTests
         var parts = Repo("src", "Views", "MainWindow.Parts.cs");
         check("Parte: os interruptores de Settings seguem as partes, as portas não as mudam, ligar não arranca nada e desligar para os jogos",
             parts.Contains("PartSteamGamesBox.IsChecked = p.SteamGames;") && parts.Contains("PartAchievementsBox.IsChecked = p.Achievements;") && !parts.Contains("FindName(\"PartSteamGamesBox\")")
-            && parts.Contains("_s.PartSteamGames, DoorPartAccounts.IsChecked == true, _s.Parts.Achievements);") && parts.Contains("part is AppPart.SteamGames or AppPart.Achievements) return;")
+            && parts.Contains("_s.PartSteamGames, DoorPartAccounts.IsChecked == true, _s.Parts.Achievements, _s.Parts.Crosshairs, _s.Parts.Discord);")
+            && parts.Contains("part is AppPart.SteamGames or AppPart.Achievements or AppPart.Crosshairs or AppPart.Discord) return;")
             && parts.Contains("else if (part == AppPart.SteamGames || part == AppPart.Achievements && !_s.Parts.GamesEngine) SteamGamesOff();") && Repo("src", "Views", "MainWindow.SteamGames.cs").Contains("_games?.StopAll("), "");
         // Settings > Pages > Show Idle and Achievements: a seguir ao de Profiles, como os outros, desligado de origem (a definição nova é false)
         // desde os três níveis o grupo a seguir ao Pages (o Modules) é o Appearance

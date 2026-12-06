@@ -298,7 +298,7 @@ public partial class App : Application
     static void ApplySetup(Setup.Choices c, string setupFile, string settingsFile)
     {
         if (c == null) return;
-        var s = new Settings();
+        var s = Settings.NewInstall();
         if (!Setup.ApplyNew(s, c, File.Exists(settingsFile) || File.Exists(settingsFile + ".prev"), Updater.Clean(AppInfo.Version.Split('+')[0]))) return;
         try
         {

@@ -159,6 +159,8 @@ static class Atualizacao111Tests
         ("PartsChosen", false, "as partes não foram escolhidas no instalador: as portas perguntam como antes"),
         ("PartCleanup", null, "null: a Steam cleanup segue Accounts, a parte onde estava"),
         ("PartAchievements", null, "null: Achievements segue o Idle (PartSteamGames), a parte onde estava"),
+        ("PartCrosshairs", null, "null: Crosshairs ligado, como sempre esteve à vista"),
+        ("PartDiscord", null, "null: Discord ligado, como sempre esteve à vista (o Rich Presence continua desligado)"),
         ("Automations", new List<AutoSetup>(), "nenhuma automação ligada: as três vêm desligadas"),
         ("WindowsNotices", true, "avisos do Windows com a app na área de notificação, como antes"),
         ("NoticeKeepDays", 14, "o sino guarda 14 dias, como numa instalação nova"),

@@ -296,6 +296,9 @@ function budgetKeys(day, kind) {
 const overBudget = (e) => /over budget/i.test(String(e && e.message));
 // A report past its install's hourly limit inside the batch (see the reports' INSERT INTO pings)
 const perHourRefused = (e) => /NOT NULL constraint failed: pings\.day/i.test(String(e && e.message));
+// A live signal inside LIVE_GAP of the row's time, seen inside the batch (see the INSERT INTO live in live())
+const liveGapRefused = (e) => /NOT NULL constraint failed: live\.ts/i.test(String(e && e.message));
+const refused = (e) => overBudget(e) || perHourRefused(e) || liveGapRefused(e);
 
 /** Writes the batch inside the day's row budget (see DAILY_ROWS). cost = rows the statements write, index updates included. */
 async function withinBudget(env, day, stmts, cost, kind = 'report') {
@@ -318,7 +321,7 @@ async function withinBudget(env, day, stmts, cost, kind = 'report') {
   for (const [k] of keys)
     stmts.unshift(env.DB.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(k, cost));
   try { await env.DB.batch(stmts); } catch (e) {
-    if (overBudget(e) || perHourRefused(e)) return new Response('later', { status: 429 });
+    if (refused(e)) return new Response('later', { status: 429 });
     // wrangler deploy doesn't run schema.sql: the beta.9 tables are made the first time they're needed
     if (!/no such table/i.test(String(e && e.message))) throw e;
     await env.DB.prepare(HEAT_TABLE).run();
@@ -327,7 +330,7 @@ async function withinBudget(env, day, stmts, cost, kind = 'report') {
     await env.DB.prepare(SITE_TABLE).run();
     await env.DB.prepare(PHONES_TABLE).run();
     for (const s of IDAY_DDL) await env.DB.prepare(s).run();
-    try { await env.DB.batch(stmts); } catch (e2) { if (overBudget(e2) || perHourRefused(e2)) return new Response('later', { status: 429 }); throw e2; }
+    try { await env.DB.batch(stmts); } catch (e2) { if (refused(e2)) return new Response('later', { status: 429 }); throw e2; }
   }
   return new Response(null, { status: 204 });
 }
@@ -360,10 +363,13 @@ async function live(request, env) {
     || !!await env.DB.prepare('SELECT 1 AS y FROM pings WHERE id = ? AND minutes >= 1 AND day >= ? LIMIT 1').bind(b.id, keptFrom(now)).first();
   const yes = (x) => (x === true ? 1 : x === false ? 0 : null);
   const screen = typeof b.screen === 'string' && SCREEN.test(b.screen) ? b.screen : null;
-  const stmts = [env.DB.prepare('INSERT INTO live (id, ts, app, mode, link, screen, cs2, prot, tray, dev, real) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
+  // The gap again inside the batch (one transaction), so two signals of one install at the same moment can't both pass on the
+  // reading above: past it ts is NULL, the NOT NULL of live.ts refuses the row and the whole batch, budget included, writes nothing
+  const stmts = [env.DB.prepare('INSERT INTO live (id, ts, app, mode, link, screen, cs2, prot, tray, dev, real) VALUES (?, '
+    + 'CASE WHEN NOT EXISTS (SELECT 1 FROM live WHERE id = ? AND ts > ?) THEN ? END, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
     + 'ON CONFLICT (id) DO UPDATE SET ts = excluded.ts, app = excluded.app, mode = excluded.mode, link = excluded.link, screen = excluded.screen, '
     + 'cs2 = excluded.cs2, prot = excluded.prot, tray = excluded.tray, dev = excluded.dev, real = MAX(real, excluded.real)')
-    .bind(k, now, b.app, word(b.mode), word(b.link), screen, yes(b.cs2), yes(b.prot), yes(b.tray), b.dev === true ? 1 : 0, real ? 1 : 0)];
+    .bind(k, k, now - LIVE_GAP, now, b.app, word(b.mode), word(b.link), screen, yes(b.cs2), yes(b.prot), yes(b.tray), b.dev === true ? 1 : 0, real ? 1 : 0)];
   // An install with a report before today spends LIVE_ROWS; any other (made today, or never reported) the new share (LIVE_NEW_ROWS)
   const before = await env.DB.prepare('SELECT 1 AS y FROM pings WHERE id = ? AND day < ? LIMIT 1').bind(b.id, day).first();
   return withinBudget(env, day, stmts, 3, before ? 'live' : 'live-new');

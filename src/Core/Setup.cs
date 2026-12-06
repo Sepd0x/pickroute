@@ -14,10 +14,10 @@ public enum SetupProfile { Network, Player, Everything }
 /// </summary>
 public static class Setup
 {
-    /// <summary>The pages of each mix. Regions, Network test, Crosshairs, Discord, Log and Settings are always there.</summary>
+    /// <summary>The pages of each mix. Regions, Network test, Automations, Log and Settings are always there.</summary>
     public static Parts PartsOf(SetupProfile p) => p switch
     {
-        SetupProfile.Network => new(true, false, false, false, false, Cleanup: false, Achievements: false),
+        SetupProfile.Network => new(true, false, false, false, false, Cleanup: false, Achievements: false, Crosshairs: false, Discord: false),
         SetupProfile.Player => new(true, true, true, false, false, Cleanup: true, Achievements: false),
         _ => new(true, true, true, true, true, Cleanup: true, Achievements: true),
     };
@@ -89,7 +89,7 @@ public static class Setup
                     lang = Loc.Codes.FirstOrDefault(x => string.Equals(x, kv[1], StringComparison.OrdinalIgnoreCase)) ?? "auto";
                     break;
                 case "parts":
-                    var p = new Parts(false, false, false, false, false, Cleanup: false, Achievements: false);
+                    var p = new Parts(false, false, false, false, false, Cleanup: false, Achievements: false, Crosshairs: false, Discord: false);
                     foreach (var name in kv[1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                         if (Enum.TryParse<AppPart>(name, true, out var part) && Enum.IsDefined(part)) p = p.With(part, true);
                     parts = p;

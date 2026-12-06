@@ -26,7 +26,13 @@ public sealed partial class Settings
     /// <summary>Achievements (1.2). Null in a settings file from before: it follows Idle (PartSteamGames), the part it was in.</summary>
     public bool? PartAchievements { get; set; }
 
-    [JsonIgnore] public Parts Parts => new(PartPhone, PartAccounts, PartConfigs, PartProfiles, PartSteamGames, PartCleanup ?? PartAccounts, PartAchievements ?? PartSteamGames);
+    /// <summary>Crosshairs (1.2). Null = on: it always showed, so an update keeps it until it is turned off.</summary>
+    public bool? PartCrosshairs { get; set; }
+    /// <summary>Discord (1.2). Null = on, as Crosshairs. Off, the page leaves the sidebar and nothing goes to Discord.</summary>
+    public bool? PartDiscord { get; set; }
+
+    [JsonIgnore] public Parts Parts => new(PartPhone, PartAccounts, PartConfigs, PartProfiles, PartSteamGames, PartCleanup ?? PartAccounts, PartAchievements ?? PartSteamGames,
+        PartCrosshairs ?? true, PartDiscord ?? true);
 
     public void SetPart(AppPart part, bool on)
     {
@@ -42,6 +48,8 @@ public sealed partial class Settings
             case AppPart.Configs: PartConfigs = on; break;
             case AppPart.Profiles: PartProfiles = on; break;
             case AppPart.SteamGames: PartSteamGames = on; break;
+            case AppPart.Crosshairs: PartCrosshairs = on; break;
+            case AppPart.Discord: PartDiscord = on; break;
         }
     }
 }

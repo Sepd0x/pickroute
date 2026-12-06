@@ -319,7 +319,7 @@ public partial class MainWindow
     ];
 
     /// <summary>The pages on and off: the lower list's Modules shows them in Settings, as a section of their own.</summary>
-    public static readonly string[] ModuleGroups = ["Pages"];
+    public static readonly string[] ModuleGroups = ["Pages", "More pages"];
 
     /// <summary>The section of Settings a group shows in (Modules for the pages on and off), or null for a page's own group.</summary>
     public static string SectionOf(string group) =>
