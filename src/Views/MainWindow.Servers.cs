@@ -799,8 +799,13 @@ public partial class MainWindow
         StopSlotWait();
     }
 
+    /// <summary>What Restart Steam opens Steam with: CS2 too, but not once the app is closing (nothing would protect CS2 then).</summary>
+    public static string RestartArgs(bool closing, bool silent) => closing ? (silent ? "-silent" : "") : Cs2Launch.SteamRestartArgs(silent);
+
     async Task<bool> RestartSteamAndConnect(ServerItem s, bool openWith = true)
     {
+        // Steam is closed from here until it opens again: closing the app waits for that (FinishSwitchThenClose)
+        if (SteamStepBegins("Restart Steam") is not { } held) return false;
         ShowProgress(Loc.T("Restarting Steam through the phone…"));
         try
         {
@@ -810,7 +815,10 @@ public partial class MainWindow
             var menu = new ConsoleTail();
             menu.StartAt(log);
             ConfigsBeforeCs2();
-            await Steam.Restart(Cs2Launch.SteamRestartArgs(_s.SteamSilent), WhileSteamClosed);
+            try { await Steam.Restart(() => RestartArgs(AppClosing, _s.SteamSilent), WhileSteamClosed); }
+            finally { SteamStepEnds(held); }
+            // Steam opened while the app closes: no CS2 and no join
+            if (AppClosing) { Log.Info("Restart Steam: Steam opened again; CS2 wasn't opened, the app is closing."); return false; }
             if (openWith) OpenWithCs2();
             Diag.Write("steam-restarted", new { server = s.Key });
             Log.Ok($"Steam restarted through the phone; CS2 opens and joins {s.Key}.");
@@ -820,7 +828,7 @@ public partial class MainWindow
             return await ConnectWhenMenuReady(s, log, menu);
         }
         catch (Exception ex) { Log.Error("Restart Steam: " + ex.Message); Toast(ex.Message, Tone.Error); return false; }
-        finally { HideProgress(); }
+        finally { SteamStepEnds(held); HideProgress(); }
     }
 
     /// <summary>Saves the server as the last one (in the app and in the logged-in account) and highlights it in the list.</summary>
