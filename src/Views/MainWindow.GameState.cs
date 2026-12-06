@@ -139,7 +139,14 @@ public partial class MainWindow
     });
 
     /// <summary>A request refused (no token, too big, not POST…): the Log says it once per reason, never what was in it.</summary>
-    static void OnGameStateRefused(string why) => Log.WarnOnce("gsi-refused-" + why, "Game State Integration refused a request on 127.0.0.1: " + why + ".");
+    static void OnGameStateRefused(string why)
+    {
+        if (why == "wrong token") _gsiWrongToken = true;
+        if (GsiServer.RefusedLine(why, _gsiWrongToken) is string line) Log.WarnOnce("gsi-refused-" + why, line);
+    }
+
+    /// <summary>CS2 sent an older cfg's token this run: the retries that follow aren't said again.</summary>
+    static volatile bool _gsiWrongToken;
 
     void OnMatch(MatchEvent e)
     {

@@ -54,8 +54,19 @@ static class GameStateTests
             await Ataque(check, tmp);
             Discord(check);
             Ligacoes(check, tmp);
+            Recusas(check);
         }
         finally { try { SRT.Program.DeleteTree(tmp); } catch { } }
+    }
+
+    // O CS2 aberto com o cfg de antes: o Log diz para reiniciar o CS2, e as repetições que se seguem não enchem o Log
+    static void Recusas(Action<string, bool, string> check)
+    {
+        var linha = GsiServer.RefusedLine("wrong token", true);
+        check("GSI recusas: token errado diz para reiniciar o CS2", linha.Contains("Restart CS2") && !linha.Contains("127.0.0.1"), linha);
+        check("GSI recusas: 'too many requests' depois de um token errado não se diz", GsiServer.RefusedLine("too many requests", true) == null, "");
+        check("GSI recusas: sem token errado antes, diz-se como dantes", GsiServer.RefusedLine("too many requests", false) == "Game State Integration refused a request on 127.0.0.1: too many requests."
+            && GsiServer.RefusedLine("no token", false).EndsWith("no token."), "");
     }
 
     // ---------------------------------------------------------------- O cfg

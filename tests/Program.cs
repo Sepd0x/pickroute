@@ -203,6 +203,8 @@ await PastaAntigaTests.Run(Check);
 if (args is ["--crash-report"]) { CrashReportTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--revisao-e": o Guard, as rotas, o fecho e o cadeado de uma cópia (RevisaoETests.cs)
 if (args is ["--revisao-e"]) { await RevisaoETests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--gsi": o Game State Integration do CS2 (GameStateTests.cs)
+if (args is ["--gsi"]) { await GameStateTests.Run(Check); return fails == 0 ? 0 : 1; }
 CrashReportTests.Run(Check);
 // "--critico-112": só as correções da revisão crítica que entram na 1.1.2 (Critico112Tests.cs)
 if (args is ["--critico-112"]) { Critico112Tests.Run(Check); return fails == 0 ? 0 : 1; }

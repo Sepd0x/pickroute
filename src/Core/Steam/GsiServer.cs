@@ -136,6 +136,17 @@ public sealed class GsiServer : IDisposable
         }
     }
 
+    /// <summary>
+    /// The Log line for a refused request, or null for none. A wrong token is CS2 still using an older cfg (it reads a new one only when
+    /// it starts): the line says to restart CS2. The "too many requests" right after it is CS2 sending those updates again, not news.
+    /// </summary>
+    public static string RefusedLine(string why, bool afterWrongToken) => why switch
+    {
+        "wrong token" => "Game State Integration: CS2 is still using an older cfg. Restart CS2 once so it reads the new one; until then the app doesn't get the match info.",
+        "too many requests" when afterWrongToken => null,
+        _ => "Game State Integration refused a request on 127.0.0.1: " + why + ".",
+    };
+
     void Refuse(string why)
     {
         Interlocked.Increment(ref _refusedCount);
