@@ -287,21 +287,75 @@ public static partial class Steam
     /// <para>The libraries come from HKCU and libraryfolders.vdf, both written without admin rights, so a CS2 in one also needs
     /// Valve's signature (<paramref name="valveSigned"/>; null = Adb.IsValveSigned, remembered per file). And the saved one, when it
     /// is among the running ones, always wins: while the real CS2 runs from its saved place nothing else can take the lock.</para>
-    public static string PickCs2(string saved, bool savedExists, IEnumerable<string> running, IEnumerable<string> libraries = null, Func<string, bool> valveSigned = null)
+    /// <para>A signature doesn't prove the place: the real, signed cs2.exe copied into a "library" in %TEMP% and started there would
+    /// pass. So a running one other than the saved one also needs Steam to have started it (<paramref name="bySteam"/>: its parent is
+    /// Steam's own steam.exe, signed by Valve; null = yes, only the tests). Order: the saved one running; a library CS2 Steam started
+    /// (the game moved to another library); the saved one while it is still there; else none. Only signed ones, the saved one too.</para>
+    public static string PickCs2(string saved, bool savedExists, IEnumerable<string> running, IEnumerable<string> libraries = null, Func<string, bool> valveSigned = null,
+        Func<string, bool> bySteam = null)
     {
         var libs = libraries?.Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
         var list = running.Where(p => p != null).ToList();
-        if (saved != null && list.FirstOrDefault(p => SamePath(p, saved)) is string same) return same;
         valveSigned ??= ValveSignedCached;
-        bool Trusted(string p) => libs == null || InLibrary(p, libs) && valveSigned(p);
-        return list.FirstOrDefault(Trusted) ?? (savedExists ? saved : null);
+        bySteam ??= _ => true;
+        bool SavedGood() => saved != null && (libs == null || valveSigned(saved));
+        if (saved != null && list.FirstOrDefault(p => SamePath(p, saved)) is string same && SavedGood()) return same;
+        bool Trusted(string p) => libs == null || InLibrary(p, libs) && valveSigned(p) && bySteam(p);
+        return list.FirstOrDefault(Trusted) ?? (savedExists && SavedGood() ? saved : null);
     }
 
+    /// <summary>
+    /// <paramref name="pid"/> was started by Steam: its parent is steam.exe in Steam's folder (<paramref name="steamDir"/>), signed by
+    /// Valve, and started before it (a parent id used again by another process doesn't count).
+    /// </summary>
+    public static bool StartedBySteam(int pid, string steamDir, Func<string, bool> valveSigned = null)
+    {
+        valveSigned ??= ValveSignedCached;
+        var ppid = ParentPid(pid);
+        if (ppid <= 0 || steamDir == null) return false;
+        try
+        {
+            using var child = System.Diagnostics.Process.GetProcessById(pid);
+            using var parent = System.Diagnostics.Process.GetProcessById(ppid);
+            if (parent.StartTime > child.StartTime) return false;
+        }
+        catch { return false; }
+        var exe = ImagePath(ppid);
+        return exe != null && SamePath(exe, Path.Combine(steamDir, "steam.exe")) && valveSigned(exe);
+    }
+
+    /// <summary>The id of the process that started <paramref name="pid"/>, or 0.</summary>
+    public static int ParentPid(int pid)
+    {
+        var h = OpenProcess(QueryLimitedInformation, false, pid);
+        if (h == IntPtr.Zero) return 0;
+        try
+        {
+            var info = new ProcessBasicInformation();
+            return NtQueryInformationProcess(h, 0, ref info, Marshal.SizeOf<ProcessBasicInformation>(), out _) == 0 ? (int)info.InheritedFromUniqueProcessId : 0;
+        }
+        catch { return 0; }
+        finally { CloseHandle(h); }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct ProcessBasicInformation
+    {
+        public IntPtr ExitStatus, PebBaseAddress, AffinityMask, BasePriority, UniqueProcessId, InheritedFromUniqueProcessId;
+    }
+
+    [DllImport("ntdll.dll")]
+    static extern int NtQueryInformationProcess(IntPtr h, int infoClass, ref ProcessBasicInformation info, int length, out int returned);
+
     static readonly Dictionary<string, (long Length, DateTime Written, bool Signed)> _signed = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The tests only: which files count as signed by Valve (a made-up cs2.exe has no signature). Null in the app.</summary>
+    public static Func<string, bool> TestSigned { get; set; }
 
     /// <summary>Valve's Authenticode signature on a file, checked once per path, size and time written (the Guard asks on every sync).</summary>
     static bool ValveSignedCached(string path)
     {
+        if (TestSigned != null) return TestSigned(path);
         try
         {
             var fi = new FileInfo(path);
@@ -339,14 +393,17 @@ public static partial class Steam
     public static string FindCs2(string saved)
     {
         var running = new List<string>();
+        var pids = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         try
         {
             foreach (var p in Cs2Launch.Processes())
-                using (p) running.Add(ImagePath(p.Id));
+                using (p)
+                    if (ImagePath(p.Id) is string exe) { running.Add(exe); pids.TryAdd(exe, p.Id); }
         }
         catch { }
         var libs = new List<string>();
-        if (InstallDir() is string dir)
+        var dir = InstallDir();
+        if (dir != null)
         {
             libs.Add(dir);
             var lf = Path.Combine(dir, "steamapps", "libraryfolders.vdf");
@@ -358,12 +415,11 @@ public static partial class Steam
             }
             catch { }
         }
-        var found = PickCs2(saved, saved != null && File.Exists(saved), running, libs);
+        var found = PickCs2(saved, saved != null && File.Exists(saved), running, libs, bySteam: p => pids.TryGetValue(p, out var id) && StartedBySteam(id, dir));
         if (found == null)
         {
-            // A library added to libraryfolders.vdf by another program could come first: one signed by Valve wins
-            var there = libs.Select(l => Path.Combine(l, Cs2InLibrary)).Where(File.Exists).ToList();
-            found = there.FirstOrDefault(ValveSignedCached) ?? there.FirstOrDefault();
+            // A library added to libraryfolders.vdf by another program could come first: only one signed by Valve, never one without
+            found = libs.Select(l => Path.Combine(l, Cs2InLibrary)).Where(File.Exists).FirstOrDefault(ValveSignedCached);
         }
         return found;
     }
