@@ -508,9 +508,10 @@ public partial class MainWindow
 
     /// <summary>
     /// The one switch, with the steps picked in Settings (by default: new IP, next account, back to the last server). It runs under its
-    /// one name, so the top bar and the Log say "Next account" whatever the steps.
+    /// one name, so the top bar and the Log say "Next account" whatever the steps. True when every step it ran got there (an
+    /// automation counts the false ones as failures).
     /// </summary>
-    Task QuickSwitch(string from)
+    Task<bool> QuickSwitch(string from)
     {
         UpdateQuickInfo();
         var steps = QuickChoice;

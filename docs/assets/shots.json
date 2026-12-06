@@ -382,7 +382,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/automations.png",
-   "sha256": "d3d78c0d651dd029ffebe63df3ce3893d2f8cfd8daf1e1ea917787e757843b0a",
+   "sha256": "aeea6c5e30ebb0f689288e34bdc1235b0cd9ed6462c647fb7b262087fbddb41b",
    "size": [
     1240,
     1681
@@ -434,27 +434,27 @@
   "files": [
    {
     "file": "site/img/poster-1280.webp",
-    "sha256": "d2265fda64df0dcea43b94b2ff97335d7b8067cc92e3b048e644ab7f8d7f4507"
+    "sha256": "f3645c616c54fbb4f9869de8020f8666dc5a510b962b2964cc54cc10627fcf75"
    },
    {
     "file": "site/img/poster-1366.webp",
-    "sha256": "9f004430f2c6d19604bfaf08da87ffd465e18e0d407d43f9419c992c2f5756fc"
+    "sha256": "f0d748700816b4fa2bcca3a01aaf111b61bac7e4e2727a0d30b39e943c277fc9"
    },
    {
     "file": "site/img/poster-1440.webp",
-    "sha256": "f76bfe4834828f39a14c0a10a3df5b959942ff8435ad98e5d4b36685f3c34d5b"
+    "sha256": "950912b339432ce08488498e100d2f3f8425369b43759e489193f93070af4738"
    },
    {
     "file": "site/img/poster-1536.webp",
-    "sha256": "240319b36c166c683ed44aaad5c88cb7e6b5d816d90b17aafddc0510295293a0"
+    "sha256": "fc62a111affc9972ad3107f6b0c126fbe8de519f44c833087d5c9c2d9f436e8f"
    },
    {
     "file": "site/img/poster-1920.webp",
-    "sha256": "b3b95991872ba788b63d23581acc692a968887177373d199c83b80b45bb777a9"
+    "sha256": "e462685197e8feb7a69c980b8063bf97fe5562db5c90d7150d827ed226e70168"
    },
    {
     "file": "site/img/poster-390.webp",
-    "sha256": "539fcba74ee7190b8e3d03ea05e919cddb22d32114b7eecaa17378ce47460906"
+    "sha256": "cbd97c02f28ec000a06a6bd23a98d5175eeb5195efb8cca9d97f749710c23b31"
    },
    {
     "file": "site/img/world-tower.webp",

@@ -4359,5 +4359,10 @@
  "Show on your Discord profile that you play CS2 through Pickroute.": "Pokazuje w profilu Discord, że grasz w CS2 przez Pickroute.",
  "Recommended. Network tools, Steam account switching, cleanup, CS2 configs, crosshairs and Discord.": "Zalecane. Narzędzia sieciowe, przełączanie kont Steam, czyszczenie, configi CS2, celowniki i Discord.",
  "Drag a page here to pin it": "Przeciągnij tu stronę, aby ją przypiąć",
- "Restore defaults": "Przywróć domyślne"
+ "Restore defaults": "Przywróć domyślne",
+ "Not done: you changed or deleted it meanwhile.": "Nie zrobiono: w międzyczasie ją zmieniłeś lub usunąłeś.",
+ "you changed or deleted it": "zmieniłeś ją lub usunąłeś",
+ "Next account didn't get there (the Log says why)": "Następne konto się nie udało (Log mówi dlaczego)",
+ "Weak mobile connection: {0}. The app can't see which server CS2 is on, so Whole PC stays on.": "Słabe połączenie mobilne: {0}. Aplikacja nie widzi, na którym serwerze jest CS2, więc Cały PC pozostaje włączony.",
+ "Whole PC stayed on: the app can't see which server CS2 is on": "Cały PC został włączony: aplikacja nie widzi, na którym serwerze jest CS2"
 }
