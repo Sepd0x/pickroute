@@ -32,15 +32,7 @@ public partial class MainWindow
         ShowProgress(Loc.T("Collecting info for the bug report…"));
         try
         {
-            var now = await BuildReportText();
-            var copy = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(_s));
-            copy.ForgetApiKey();
-            copy.LastHomeIp = null;
-            var json = JsonSerializer.Serialize(copy, new JsonSerializerOptions { WriteIndented = true });
-            var steamDir = Steam.InstallDir();
-            var console = Cs2ConsoleLog();
-            var hide = HomeIpsToHide();   // also a home IP from before a change this session (the Log's lines have it)
-            var personal = PersonalWords().Where(w => w != _homeInfo?.Country && w != _egressInfo?.Country).ToList();   // the country helps a bug report
+            var (now, json, steamDir, console, hide, personal) = await ReportParts();
             var path = await Task.Run(() => Report.Export(now, json, steamDir, console, hide, personal: personal));
             Log.Ok("Bug report saved: " + path);
             Toast(Loc.F("Bug report saved: {0}. Your home IP, API key, usernames, Steam names and IDs are left out; check the zip before you post it.", path), true);
@@ -63,7 +55,24 @@ public partial class MainWindow
         return $"https://github.com/{Updater.Repo}/issues/new?title={Uri.EscapeDataString("Problem: ")}&body={Uri.EscapeDataString(body)}";
     }
 
-    async void ReportProblem_Click(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// What goes in the bug report's .zip, the same for Save bug report and the form: the moment's text, the settings without the API
+    /// key and the home IP, Steam's folder, CS2's console, the home IPs to hide and the personal words (without the country).
+    /// </summary>
+    async Task<(string Now, string Json, string SteamDir, string Console, List<string> Hide, List<string> Personal)> ReportParts()
+    {
+        var now = await BuildReportText();
+        var copy = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(_s));
+        copy.ForgetApiKey();
+        copy.LastHomeIp = null;
+        var json = JsonSerializer.Serialize(copy, new JsonSerializerOptions { WriteIndented = true });
+        var hide = HomeIpsToHide().ToList();   // also a home IP from before a change this session (the Log's lines have it)
+        var personal = PersonalWords().Where(w => w != _homeInfo?.Country && w != _egressInfo?.Country).ToList();   // the country helps a bug report
+        return (now, json, Steam.InstallDir(), Cs2ConsoleLog(), hide, personal);
+    }
+
+    /// <summary>The form's Use GitHub instead: a new GitHub issue in the browser, as Report a problem did before the form.</summary>
+    async void FeedbackGithub_Click(object sender, RoutedEventArgs e)
     {
         if (!await Ask(Loc.T("Report a problem"), Loc.T("Opens a new issue on GitHub in your browser, with the app and Windows versions filled in. Nothing is sent until you "
                 + "press Submit there (a GitHub account is needed).") + "\n\n" + Loc.T("To attach the log, use Save bug report first and check the .zip."), Loc.T("Open GitHub"))) return;

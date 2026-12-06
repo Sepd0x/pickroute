@@ -77,7 +77,7 @@ blue, green, red and top line come from `Theme.xaml`).
 | Dashboards | Segoe UI Variable Text, system-ui (`--font`) | Segoe UI Variable Display (`--font-d`) | tabular numbers |
 | README pictures | Segoe UI Variable Text | Segoe UI Variable Display | Cascadia Mono |
 
-Icons: Segoe Fluent Icons in the app; the site and the dashboard draw their own SVGs. `Theme.xaml` also has `Numbers`
+Icons: our own font in the app (see [Icons](#icons)); the site and the dashboard draw their own SVGs. `Theme.xaml` also has `Numbers`
 (Bahnschrift) for big figures; no page uses it yet. WPF has no letter spacing, so the app's small capitals ("IP SERVERS
 SEE", "START AND CLOSE") have none.
 
@@ -163,6 +163,38 @@ README badges: one row under the title, at most 6, all from shields.io in the fl
 GitHub live; the VirusTotal badge sits in a `<!--rel:vtbadge-->` mark that `node tools/site-pages.mjs` fills from
 `site/release.json`. `tests/DesignSyncTests.cs` checks all of this.
 
+## Icons
+
+The app's icons are a font of our own, Pickroute Icons (`src/Assets/Fonts/PickrouteIcons.ttf`, inside the exe), first in
+the `Icons` key of `Theme.xaml`, then Segoe Fluent Icons and Segoe MDL2 Assets for what we don't draw. WPF looks each
+character up in that order, so every icon in the app (the sidebar, the top bar, menus, toasts, notices, buttons) is ours,
+and only the window's own buttons (minimise, maximise, restore, close: E921, E922, E923, E8BB) stay Windows'. Segoe Fluent
+alone read as Windows' Settings: thin, generic, and with the wrong picture in places (Crosshairs was Add's "+",
+Achievements a flag, Configs a bookshelf, Regions and the Network group two globes side by side).
+
+The drawing, one file: `tools/icon-font/icons.mjs` (SVG path data). `node tools/icon-font/icons.mjs` makes the font: each
+icon's lines are widened by WPF's own pen and joined with its solid parts into one outline (`Outline.cs`, the .NET SDK),
+then written as TrueType with fontTools (`build.py`, Python). The same drawing makes the same file.
+
+| Rule | |
+|---|---|
+| Grid | 24 units, 2 clear on each side; the font's em is the 20 units between (3 to 21 is the live area), as Segoe fills its em, so a 22 px icon is still 22 px and no size in the app changed |
+| Line | one weight for every icon, 1.7 units (1.9 px at 22, 1.4 px at 16, 1.0 px at 12); round ends and round joins |
+| Corners | 2.5 on boxes (a card, a server, a file), 3 on the tick box, 1 to 2 on small solid parts |
+| The point | taken from the logo (the carrier's IP, a point in a ring): a page's or group's icon has at most one solid part, and only where it is a point with a meaning: the point in Connection's shield, the head in Accounts and Profiles, the centre of the crosshair and of the CS2 scope, the end of an automation, the centre of Log's clock and of Settings' gear, the mast's top. A clear gap round it, as round the logo's point. Action icons (copy, delete, chevrons) are lines only |
+| Pictures | what the page does, not a generic sign: Connection a shield with the point; Servers two racks with their lights; Regions a globe; Network test a gauge; Accounts two people; Profiles a card with a face; Idle an hourglass; Achievements a trophy; Steam cleanup a broom; Configs a file with two sliders; Crosshairs CS2's crosshair (four lines, a gap and the dot) in its preview tile, so it has the others' ink; Automations "when, then" (a node, an arrow, a node); Log a clock going back; Settings a gear. Groups: Network a mast with waves (mobile data), CS2 a scope, Integrations a plug, Steam Steam's symbol |
+| Sizes | as before: 22 px in the tiles (21 for groups), 16 in the list, 15 in search and menus, 12 to 14 on buttons, 10 to 11 small chevrons and closes. Another company's symbol stays smaller for the same ink (Discord 16/12/11, Steam 17; see [The window](#the-window)) |
+| Colour | the text's: `Muted`, `Text` under the pointer, `Accent` when picked, the state's colour in toasts and notices. Never two colours in one icon |
+
+Characters: an icon keeps the character the app already asked for (E8C8 copy, E74D delete, EA18 the shield...), so a new
+drawing changes it everywhere at once. Two of Segoe's characters mean something else here, as the pages had them: E710
+(Add in Segoe) is Crosshairs' crosshair and E7C1 (a flag in Segoe) Achievements' trophy; Add is F8B1 and the player's flag
+F8B0, ours. A dialog's close (not the window's) is E711, our X. To add an icon: draw it in `icons.mjs` on the grid with the
+rules above, run the script, and use its character; a module from outside still brings a Segoe character.
+`tests/IconesTests.cs` fails when the font and `icons.mjs` differ, when a character the app uses isn't in the font (but the
+window's buttons), when the `Icons` key or the exe lose the font, or when a sidebar icon (Discord's and Steam's symbols too)
+has under 0.6x or over 1.6x the ink of the middle one at 22 px.
+
 ## App layout
 
 Where each thing goes in the app, so every page reads the same way. The look of the window and its eight pages was drawn as HTML mock-ups first and ported to WPF page by page; the mock-ups and the steps are kept outside git. `tests/OrganizacaoTests.cs` reads the two tables
@@ -181,7 +213,7 @@ there.
   pages you use (Connection to Profiles); at the foot Log and Settings, then Update and the version (11 px `Faint`, the app's
   font, not mono), centred, 20 px over the bottom (`SideEnds`, 66, is the logo with its margins and those 20). Everything fits
   at the 660 px minimum height. A page: a 66 px row with a 58 px tile 8 px in from each side (`NavTile`), rounded 10, holding the icon
-  (`Tag`, Segoe Fluent 22 px) over the name (12 px, 6 px under), `Muted`; under the pointer the tile in `Surface` and the name
+  (`Tag`, a character of the `Icons` font, 22 px) over the name (12 px, 6 px under), `Muted`; under the pointer the tile in `Surface` and the name
   in `Text`; the page picked has the tile in `Surface2`, the icon in `Accent`, the name white SemiBold and a 3 x 32 px
   `NavMark` on the sidebar's left edge. With the keyboard the tile gets a 1 px `Accent` ring rounded 10 (`NavFocusRing`).
   The tile is the row less 4 px over and under. A window under 660 px (1366x768 at 125 % leaves 576, 1080p at 200 %
@@ -194,7 +226,7 @@ there.
   for the next ones, like Stream Deck; its icon a plug, U+E95F, as a chain read as a web link); from the app's core out,
   the outside last, next to the foot; Log and Settings at the foot (Modules joins them
   when it exists, with Suggestions as its tab). Pinned on top: Connection, Regions and Accounts to start with; each one pins
-  its own. A pinned page shows in Pinned and in its group, lit in both. A page's icon is a Segoe Fluent character, except
+  its own. A pinned page shows in Pinned and in its group, lit in both. A page's icon is a character of the `Icons` font ([Icons](#icons)), except
   another company's symbol: Discord's page draws Discord's own symbol (the path of the Symbol SVG on discord.com/branding,
   `PageRegistry.DiscordSymbol`, `Look.Mark`), its shape untouched (`Stretch="Uniform"`) but drawn like every other icon: in
   the icon's colour (`Muted`, `Text` under the pointer, `Accent` when picked; the Path's Fill follows the icon character's
@@ -567,7 +599,7 @@ there.
   `FieldBox` lines with their counts in 11.5 px mono `Faint` only from 100 characters, the markers as 12 px pills on `Field`
   that go in at the cursor, each tip saying what it writes now, {map}, {server}, {score} and {round} at 45 % while their switch is off; then
   Shown as, Show time played and Count from as Settings rows, Count from only while the time is on), a place with lines of its own marked "· own lines" in Lines for, What it shares right under it (a 12 px `Warn` line first while Hide usernames is on, saying what stays empty; Share the map, Share the score, Share the server's name:
-  switch rows; the map and the server ask first, the score is empty while Hide usernames is on), Images (two `FieldCombo`s; Custom image (link), last in each, opens its link's `FieldBox` under it with a `Bad` line for a wrong
+  switch rows; the map and the server ask first, the score is empty while Hide usernames is on), Images (two `FieldCombo`s; Custom image, last in each, opens its link's `FieldBox` under it, with an Upload image… `Pill` beside it, with a `Bad` line for a wrong
   link and a `Warn` one for a Discord file link or a picture the preview couldn't load; Hover text under each, its hint the
   image's own words; Opens when clicked under the large one; a 12 px `Faint` line under both while an own image is picked says
   it is public and downloaded by Discord), Buttons (text 180 px and link, a `Bad` line under a wrong one),
@@ -633,27 +665,38 @@ there.
   place and its line in `Bad` (a link or junction on its path or inside, no Recycle Bin on its disk); the full path in the
   row's tooltip. Empty: Steam wasn't found on this PC. with Pick the Steam folder… (the filled button; only a real folder
   with steam.exe, for this run of the app) and Refresh, or Nothing to clean. with Refresh.
-- **Automations:** the only page of the Automation group, always shown (no part). The title, then "2 of your automations
-  enabled · 5 total runs today" (12.5 px `Muted`) and the grey line with an info icon (Preview, automations never turn off
-  protection or change the IP during a match). No filled button: nothing on the page starts a command, Preview actions
-  changes nothing. Four zones, in this order, each a 16 px title (`AutoZoneTitle`, over the rows' 13) 28 px under the zone
-  before, with a 12 px `Muted` note on the right: Your automations ("Disabled by default": three templates, a `Switch`
-  before the name), Built-in automations ("Managed in other settings": the app's own, which run as before; only Weak
-  connection has a switch, the same setting as
-  Connection > Page settings > Mobile data; each says where it is changed: Change in Regions, Settings, Connection, Configs),
-  Quick actions (the top bar menu's three commands with the same icon, name, key chip and line of steps as `QaNext`,
-  `QaRejoin`, `QaChange`; "Also in the top bar") and Run history. A row: the 13 px SemiBold name, its state next to it
-  (11.5 px SemiBold: On `Good`, Off `Muted`, Stopped `Warn`, Always on `Good`), its sentence 22 px in (12.5 px `Muted`, at
-  most 760 wide, one line where it can), when it last ran (12 px: `Good` completed, `Bad` failed, `Warn` waiting or stopped,
-  `Muted` skipped or never run), and on the right Preview actions (`LinkBtn`, `Text`) and the place it is changed
-  (`LinkBtn`, `Muted`; Start Idle when CS2 closes has Choose games in Idle: Idle opens, and back on the page the games
-  ticked there are taken). Preview actions opens a box under the row (`AutoTestFrame`: `Surface2`, 1 px `Line`, radius 8,
-  12 px in; 12.5 px, normal font) and becomes Hide preview: "Simulated · no changes made" in `Info` SemiBold first, then the
-  simulated trigger, a ✓ or ✗ per thing checked and a · per step it would take, and last, SemiBold, "Result: Would run
-  now." in `Good` or "Result: Would not run (why)." in `Muted`; a preview never goes in the Run history. Turning on one
-  that changes the IP asks first (`Ask`: what it does, then "Can't be undone: the new IP, the account switch.", Turn on
-  and Keep off). Run history: a 7 px dot in the run's colour, "name · 14:02 · Completed." (12.5 px) and a Built-in tag,
-  then why on one line in 12 px `Muted`; Copy on the zone's right. Empty: "No runs yet.".
+- **Automations:** the only page of the Automation group, always shown (no part). The title with New automation on its right
+  (`Primary`, a + icon), then "Things the app does by itself when something happens in CS2. 3 of yours are on · 5 ran today"
+  (12.5 px `Muted`) and the grey line with an info icon (never the IP in a match, never protection off, Test changes nothing).
+  Four zones, in this order, each a 16 px title (`AutoZoneTitle`, over the rows' 13) 28 px under the zone before, with a
+  12 px `Muted` note on the right: Your automations ("Edit any of them, or start a new one": the three ready-made ones as saved or as
+  they come, then the ones you made, from `AutoMineRowTpl`), What happened, Built-in automations ("Each is changed on its own page": they run as
+  before; only Weak connection has a switch, the same setting as Connection > Page settings > Mobile data; each says where it
+  is changed: Change in Regions, Settings, Connection, Configs), Quick actions (the top bar menu's three commands with the
+  same icon, name, key chip and line of steps as `QaNext`, `QaRejoin`, `QaChange`; "Also in the top bar"), last.
+  A row: a `Switch` before the 13 px SemiBold name (built-in ones: 22 px in, no switch), its state next to it (11.5 px
+  SemiBold: On `Good`, Off `Muted`, Stopped `Warn`, Always on `Good`), one you made adds "Custom" (11 px `Faint` in a
+  `LineStrong` outline, radius 9); its sentence 22 px in (12.5 px `Muted`, at most 760 wide): "When what starts it, its
+  conditions: a step, then a step." as said aloud, the parts you can change in `Info` (never bold); when it last ran
+  (12 px, "Last time: today 14:02, done": `Good` done, `Bad` failed, `Warn` waiting or stopped, `Muted` didn't run or never
+  ran). On the right, `LinkBtn`s in `Text`: Test, then for yours Edit and a … (Duplicate; Back to how it came for a
+  ready-made one, Delete for yours, both asked first), for the built-in ones the place it is changed in `Muted`.
+  Edit opens the editor under its row (the row loses its line; Edit becomes Close): `AutoEditFrame` (`Surface`, 1 px `Line`,
+  radius 8, 16,14 in, 30 px from the left, at most 900 wide). Its blocks under 12 px SemiBold `Muted` capitals, 20 px apart: CHOOSE A TEMPLATE
+  (New automation only: `Pill`s, Start from scratch, the three and the ideas), WHEN (a `FieldCombo` 250 wide and the trigger's own
+  values: the ping and for how long, Also when it only kicks me, how CS2 closes), ONLY IF (each condition a chip: `Lift`,
+  1 px `LineStrong`, radius 14, its words or boxes and an X; + Add a condition in `Accent` opens the list menu), DO (each
+  step numbered in 12 px `Faint` mono, 18 px wide, as Settings > Next account: the action's `FieldCombo` 250 wide, its
+  values, and up, down and X on the right; + Add a step; a `Warn` line with the warning icon when another changes the region preset at the same moment, saying which preset stays), a `Warn` line when a step cuts the connection (it asks once), and
+  under a `Line` Name, Runs at most … times an hour, Cancel and Save (`Primary`; Save and turn on for a new one). New automation
+  opens the same editor at the end of Your automations, under "New automation". Test opens a box under the row (`AutoTestFrame`:
+  `Surface2`, 1 px `Line`, radius 8, 12 px in; 12.5 px) and becomes Hide test: first the verdict in SemiBold, "Would run now." in `Good` or "Wouldn't run now: why." in `Muted` (the app's own:
+  "Only a test, nothing changed." in `Info`), then "If … now:", a ✓ or ✗ per thing checked and a ›
+  per step it would take (under "Steps that would be skipped:" when it wouldn't run), and last "Only a test: nothing changed." in `Faint`; a test
+  never goes in What happened. Turning on one that changes the IP asks first (`Ask`: its sentence, its limits, then "Can't
+  be undone: the new IP, the account switch.", Turn on and Keep off). What happened (under Your automations, the last 5 and Show all (N) as a `LinkBtn`): a 7 px dot in the run's colour, "today
+  14:02 · name · done" (12.5 px) and a Built-in tag, then what happened in sentences in 12 px `Muted`; Copy on the
+  zone's right. Empty: "Nothing has run yet.".
 - **Profiles:** 1 The look (the template and its fields, the picture, Privacy; Copy the look of an account…), 2 Accounts
   (Pick All, Signed in, None and the count on the step's line; two columns of accounts with Sign in), 3 Review and apply
   (Fields to change, Now, After and Status for the accounts picked, Use this template on new accounts, Apply; Restore
@@ -661,7 +704,13 @@ there.
   big window the picture, Privacy and Status stay next to them instead of at the window's edge.
 - **Log:** the search and the filters on the title's line; rows of time (mono), mark and text (the entry SemiBold, the
   rest in `Info`); under a line, Copy all, What the app changed, Save bug report, Report a problem, and Clear screen as a
-  word at the right.
+  word at the right. Report a problem opens a form over the page (600 px, the Feature ideas panel's shade and frame) in two
+  steps, with the questions' X at the top right: Problem or Idea as `Seg` tabs, the box (4000 characters, count in `Mono`
+  under it) and Attach diagnostic files as a `Switch` with its line; then Review your report: Your message, Diagnostic files
+  (name, files and size, View diagnostic files as an `Accent` word on the right) and the two versions under `Key` labels,
+  the ID's line in `OptSub`, and Show technical details opening a read-only `Mono` box with every field and file as it goes.
+  Review report and Send report are the filled buttons, Cancel and Back the plain ones, Use GitHub instead a word in
+  `Accent` on the left.
 - **Settings:** see Four page shapes and the table below.
 
 ### Settings, or the page?

@@ -204,7 +204,7 @@ static class DiscordPersonalizadoTests
         var origem = DiscordText.Activity(Comunidade, new DiscordLook(), U(21))!;
         check("Discord à medida: de origem, Playing, o jogo, o sítio, o tempo e o logo", (int)origem["type"]! == 0 && (string)origem["details"]! == "Counter-Strike 2"
             && (string)origem["state"]! == "Community server" && origem["timestamps"] != null
-            && (string)origem["assets"]!["large_image"]! == DiscordText.SiteImages + "logo.png" && origem["assets"]!["small_image"] == null && origem["buttons"] == null, origem.ToJsonString());
+            && origem["assets"] == null && origem["buttons"] == null, origem.ToJsonString());   // o logo sozinho é o ícone da aplicação: sem assets
         check("Discord à medida: de origem nada de mapa, servidor nem proteção", !origem.ToJsonString().Contains("Dust") && !origem.ToJsonString().Contains("Retakes")
             && !origem.ToJsonString().Contains("rotected"), "");
         check("Discord à medida: uma DiscordLook nova é a de origem", new DiscordLook().IsDefault && !new DiscordLook { ShareMap = true }.IsDefault && new Settings().DiscordLook.IsDefault, "");
@@ -220,11 +220,11 @@ static class DiscordPersonalizadoTests
             && (string)protegida["assets"]!["small_image"]! == DiscordText.SiteImages + "shield-on.png" && (string)protegida["assets"]!["small_text"]! == "Protected", minha.ToJsonString());
         check("Discord à medida: os botões vão como label e url", minha["buttons"] is JsonArray b && b.Count == 1 && (string)b[0]!["label"]! == "Watch" && (string)b[0]!["url"]! == "https://example.com/live", "");
         check("Discord à medida: uma imagem desconhecida é o logo, sem imagem é a transparente (sem ela o Discord mostrava o ícone da aplicação)",
-            (string)DiscordText.Activity(Comunidade, new DiscordLook { LargeImage = "../../x" }, U(21))!["assets"]!["large_image"]! == DiscordText.SiteImages + "logo.png"
+            DiscordText.Activity(Comunidade, new DiscordLook { LargeImage = "../../x" }, U(21))!["assets"] == null
             && (string)DiscordText.Activity(Comunidade, new DiscordLook { LargeImage = "none" }, U(21))!["assets"]!["large_image"]! == DiscordText.SiteImages + "blank.png", "");
         check("Discord à medida: cada imagem leva o seu texto alternativo (o texto ao passar o rato no Discord); a transparente não tem nada para dizer",
             DiscordText.Images.Where(i => i.File != null && i.Key != "none").All(i => !string.IsNullOrWhiteSpace(i.Alt))
-            && (string)origem["assets"]!["large_text"]! == "Pickroute logo" && (string)protegida["assets"]!["small_text"]! == "Protected"
+            && (string)protegida["assets"]!["large_text"]! == "Pickroute logo" && (string)protegida["assets"]!["small_text"]! == "Protected"
             && (string)DiscordText.Activity(Comunidade, new DiscordLook { LargeImage = "route" }, U(21))!["assets"]!["large_text"]! == "Pickroute: a route from a phone tower to game servers", "");
         check("Discord à medida: todas as imagens são https do site e existem no repositório", DiscordText.Images.Where(i => i.File != null)
             .Select(i => i.File).All(f => (DiscordText.SiteImages + f).StartsWith("https://", StringComparison.Ordinal)

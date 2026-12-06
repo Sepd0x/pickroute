@@ -10,7 +10,7 @@ namespace SRT.Core;
 /// </summary>
 public static class Report
 {
-    const long TailBytes = 5 * 1024 * 1024;
+    public const long TailBytes = 5 * 1024 * 1024;
     static readonly Regex ExternalAddr = new(@"external address = '[^']*'", RegexOptions.Compiled);
 
     // The app's own Log lines that name a Wi-Fi network: "(connected to X)", hotspot "X", connected to "X" (a
@@ -44,15 +44,47 @@ public static class Report
         var desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
         var dir = outDir ?? (!string.IsNullOrEmpty(desk) && Directory.Exists(desk) ? desk : Paths.Data);
         var path = Path.Combine(dir, $"{AppIds.Name}-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
+        var bytes = Build(now, settingsJson, steamDir, cs2Console, hide, personal);
+        // As the other exports (SafeFile.WriteExport): a folder that goes through a link or junction is refused, never written through.
+        // Refused on the Desktop, the zip goes to the app's own data folder, as when there is no Desktop.
+        var other = fallbackDir ?? Paths.Data;
+        try { SafeFile.WriteExport(path, bytes); }
+        catch (IOException ex) when (ex.Message == SafeFile.ExportLinked && !SafeFile.Same(Path.GetFullPath(dir), other))
+        {
+            path = Path.Combine(other, Path.GetFileName(path));
+            SafeFile.WriteExport(path, bytes);
+        }
+        return path;
+    }
+
+    /// <summary>
+    /// A text as the zip has it: every IP in <paramref name="hide"/> as home-ip, the Wi-Fi names and the home IP lines hidden, and
+    /// logins, Steam names, players, SSIDs, SteamIDs, e-mails and the Windows user as (hidden). The form (Core/Feedback.cs) cleans
+    /// what you type the same way.
+    /// </summary>
+    public static string Clean(string text, IEnumerable<string> hide, IEnumerable<string> personal) =>
+        Cleaner(hide, personal)(text ?? "");
+
+    static Func<string, string> Cleaner(IEnumerable<string> hide, IEnumerable<string> personal)
+    {
         var secrets = (hide ?? Enumerable.Empty<string>()).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToList();
         // Logins, Steam names, players, SSIDs, SteamIDs, e-mails and the Windows user become "(hidden)": the zip says what broke, not who you are.
         var words = Rec.WordRegex(personal ?? Enumerable.Empty<string>());
-
-        string Clean(string text)
+        return text =>
         {
             foreach (var ip in secrets) text = Regex.Replace(text, @"(?<![\d.])" + Regex.Escape(ip) + @"(?![\d])", "home-ip");
             return Rec.ScrubIds(HideSsids(HideHomeLines(text)), words);
-        }
+        };
+    }
+
+    /// <summary>
+    /// The zip's bytes, built in memory: what Save bug report writes and what the form sends. <paramref name="tailBytes"/>: the most of
+    /// each log taken, from its end (the form takes less, so the zip fits what the server keeps).
+    /// </summary>
+    public static byte[] Build(string now, string settingsJson, string steamDir, string cs2Console, IEnumerable<string> hide,
+        IEnumerable<string> personal = null, long tailBytes = TailBytes)
+    {
+        var clean = Cleaner(hide, personal);
 
         // Built in memory and written by handle (SafeFile): the Desktop is a folder other programs can change.
         using var ms = new MemoryStream();
@@ -60,7 +92,7 @@ public static class Report
         void AddText(string name, string text)
         {
             using var w = new StreamWriter(zip.CreateEntry(name, CompressionLevel.Optimal).Open(), new UTF8Encoding(false));
-            w.Write(Clean(text));
+            w.Write(clean(text));
         }
         // Steam's and CS2's logs are in folders other programs can change: read only as themselves, never through a link
         // (a file only admins can read must not end up in a zip on your Desktop).
@@ -70,7 +102,7 @@ public static class Report
             {
                 if (file == null || !File.Exists(file)) return;
                 using var fs = outside ? SafeFile.OpenRead(file) : new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                if (fs.Length > TailBytes) fs.Seek(-TailBytes, SeekOrigin.End);
+                if (fs.Length > tailBytes) fs.Seek(-tailBytes, SeekOrigin.End);
                 var text = new StreamReader(fs, Encoding.UTF8).ReadToEnd();
                 AddText(name, hideExternal ? ExternalAddr.Replace(text, "external address = '(hidden)'") : text);
             }
@@ -92,16 +124,6 @@ public static class Report
         }
         AddTail("cs2/console.log", cs2Console, outside: true);
         zip.Dispose();
-        // As the other exports (SafeFile.WriteExport): a folder that goes through a link or junction is refused, never written through.
-        // Refused on the Desktop, the zip goes to the app's own data folder, as when there is no Desktop.
-        var bytes = ms.ToArray();
-        var other = fallbackDir ?? Paths.Data;
-        try { SafeFile.WriteExport(path, bytes); }
-        catch (IOException ex) when (ex.Message == SafeFile.ExportLinked && !SafeFile.Same(Path.GetFullPath(dir), other))
-        {
-            path = Path.Combine(other, Path.GetFileName(path));
-            SafeFile.WriteExport(path, bytes);
-        }
-        return path;
+        return ms.ToArray();
     }
 }

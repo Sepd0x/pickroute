@@ -182,9 +182,13 @@ Sino3Tests.Run(Check);
 // A cópia e o restauro quando algo corre mal (CopiaRestauroTests.cs; "--copia-restauro" corre só estes)
 CopiaRestauroTests.Run(Check);
 // "--discord": só os do Discord à medida de cada um: marcadores, limites, links, imagens e o ID próprio (DiscordPersonalizadoTests.cs)
-if (args is ["--discord"]) { DiscordPersonalizadoTests.Run(Check); DiscordLivreTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--discord"]) { DiscordPersonalizadoTests.Run(Check); DiscordLivreTests.Run(Check); DiscordEmJogoTests.Run(Check); DiscordFicheiroTests.Run(Check); return fails == 0 ? 0 : 1; }
 DiscordPersonalizadoTests.Run(Check);
 DiscordLivreTests.Run(Check);
+// O logo sem depender do site, nenhuma imagem do site em falta, e o sítio sem console.log (DiscordEmJogoTests.cs)
+DiscordEmJogoTests.Run(Check);
+// A imagem do PC para o Discord: tipos, tamanho, limpeza do EXIF e o envio a um catbox falso (DiscordFicheiroTests.cs)
+DiscordFicheiroTests.Run(Check);
 // "--limpeza": só os da limpeza da Steam numa pasta Steam falsa (LimpezaSteamTests.cs)
 if (args is ["--limpeza"]) { LimpezaSteamTests.Run(Check); return fails == 0 ? 0 : 1; }
 LimpezaSteamTests.Run(Check);
@@ -197,6 +201,9 @@ AdbPartidaTests.Run(Check);
 // "--ideias": só os das ideias de funções (IdeasTests.cs)
 if (args is ["--ideias"]) { IdeasTests.Run(Check); return fails == 0 ? 0 : 1; }
 IdeasTests.Run(Check);
+// "--formulario": só os do formulário Report a problem (FormularioTests.cs); com SRT_FEEDBACK_LOCAL=<url> também contra um Worker local
+if (args is ["--formulario"]) { FormularioTests.Run(Check); return fails == 0 ? 0 : 1; }
+FormularioTests.Run(Check);
 // "--nome-dentro": só os do nome Pickroute por dentro e da mudança de uma cópia da pasta antiga (NomeDentroTests.cs)
 if (args is ["--nome-dentro"]) { await NomeDentroTests.Run(Check); return fails == 0 ? 0 : 1; }
 await NomeDentroTests.Run(Check);
@@ -1027,6 +1034,8 @@ await FecharDuranteTrocaTests.Run(Check);
 RejoinRecenteTests.Run(Check);
 // Contagens com singular e plural certos no Log e nos textos (PluraisTests.cs)
 PluraisTests.Run(Check);
+// Os ícones: a nossa fonte à frente da Segoe, igual ao desenho, com todos os caracteres que a app usa e a mesma tinta na barra (IconesTests.cs)
+IconesTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

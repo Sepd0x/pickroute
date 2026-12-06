@@ -39,8 +39,9 @@ static class SemLigacoesTests
     static void Ideias(Action<string, bool, string> check, string tmp)
     {
         var contract = TelemetryTests.Contract().GetProperty("notCounted").GetProperty("clicks").EnumerateArray().Select(x => x.GetString()).ToList();
-        check("V4: os botões das ideias que a app não conta são os do contrato (o Worker deita-os fora nas versões antigas)",
-            Telemetry.NotCounted.OrderBy(x => x).SequenceEqual(contract.OrderBy(x => x)) && contract.Count == 3, string.Join(", ", contract));
+        // 1.2.0: mais o Review e o Send do formulário Report a problem
+        check("V4: os botões das ideias (e do formulário) que a app não conta são os do contrato (o Worker deita-os fora nas versões antigas)",
+            Telemetry.NotCounted.OrderBy(x => x).SequenceEqual(contract.OrderBy(x => x)) && contract.Count == 5, string.Join(", ", contract));
 
         var sent = new List<string>();
         Telemetry.TestSend = (url, body) => { if (url.EndsWith("/v1", StringComparison.Ordinal)) lock (sent) sent.Add(body); return Task.FromResult(true); };
@@ -130,7 +131,7 @@ static class SemLigacoesTests
         check("V9: com Hide usernames o resultado também não chega ao Discord, mesmo com Share the score ligado", !scoreHidden.Contains("8"), scoreHidden);
         var extras = Read("src", "Views", "MainWindow.Extras.cs");
         check("V9: o que vai para o Discord leva o Hide usernames da janela (o modo streamer e a gravação contam)",
-            extras.Contains("return new PresenceState(true, _cs2Since, _protOn, where, _cs2Map ?? srv?.Map, name, HideLogins, Cs2GameState.ScoreForDiscord(GameScore, HideLogins),"), "");
+            extras.Contains("return new PresenceState(true, _cs2Since, _protOn, where, _cs2Map ?? gsiMap ?? srv?.Map, name, HideLogins, Cs2GameState.ScoreForDiscord(GameScore, HideLogins),"), "");
         var privacy = Read("docs", "PRIVACY-AND-SECURITY.md");
         check("V9: a PRIVACY tem uma linha para o Discord: quem vê e o que o Hide usernames tira",
             privacy.Contains("| Discord, the app on your PC") && privacy.Contains("also people in Discord servers you share") && privacy.Contains("With Hide usernames on"), "");

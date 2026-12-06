@@ -217,7 +217,7 @@ function renderQuality() {
   const c = q.crashFree;
   el.innerHTML = `<h2>A app a funcionar</h2><p class="lead">Últimos 7 dias completos</p>
     <div class="pr"><div class="ps"><span class="ps-n">${c.sessions >= 10 ? `${Math.floor(1000 * c.value) / 10}%`.replace('.', ',') : `${num(c.sessions - c.crashes)} de ${num(c.sessions)}`}</span><span class="ps-l">Sessões sem crash</span><span class="ps-s">${esc(q.text)}</span></div></div>
-    <p class="note">Uma sessão é cada vez que a app abre. Os erros e onde a app fechou estão em <a href="/data#qualidade">Dados</a>; os relatórios que as pessoas enviaram (1.1.2 em diante), em <a href="/crashes">Relatórios de crash</a>.</p>`;
+    <p class="note">Uma sessão é cada vez que a app abre. Os erros e onde a app fechou estão em <a href="/data#qualidade">Dados</a>; os relatórios que as pessoas enviaram (1.1.2 em diante), em <a href="/crashes">Relatórios de crash</a>; os problemas e as ideias enviados pelo formulário da app, com o .zip, em <a href="/feedback">Enviados pela app</a>.</p>`;
 }
 // 1.1.0: what is counted and what is estimated, side by side and never mixed. The estimate shows its sum.
 function renderCounting() {

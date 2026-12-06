@@ -208,7 +208,9 @@ static class PrivacidadeTests
         var hide = Call("HomeIpsToHide") as string[];
         check("O relatório de erro esconde também o IP de casa de antes", hide != null && hide.Contains("192.0.2.7") && hide.Contains("192.0.2.8"),
             hide == null ? "sem HomeIpsToHide" : string.Join(",", hide));
-        check("Save bug report usa essa lista", Body(Src("Views/MainWindow.Report.cs"), "async void ExportReport_Click").Contains("var hide = HomeIpsToHide();"), "");
+        // 1.2.0: o que vai no .zip vem de ReportParts, o mesmo para Save bug report e o formulário Report a problem
+        check("Save bug report usa essa lista", Body(Src("Views/MainWindow.Report.cs"), "async Task<(string Now").Contains("var hide = HomeIpsToHide().ToList();")
+            && Body(Src("Views/MainWindow.Report.cs"), "async void ExportReport_Click").Contains("= await ReportParts();"), "");
         settings.StreamerMode = false;
         Call("RemaskLog");
         check("Com Hide usernames desligado o Log mostra tudo", entry.Shown == entry.Text, entry.Shown ?? "");
