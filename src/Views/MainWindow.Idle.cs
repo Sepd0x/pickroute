@@ -37,7 +37,13 @@ public partial class MainWindow
     /// <summary>What the page draws from: Steam open, CS2 open, the Steam name, the engine's games.</summary>
     public sealed record IdleNow(bool SteamOpen, bool Cs2Open, string Account, IReadOnlyList<GameSession> Sessions);
 
-    IdleNow ReadIdleNow() => _idleDemo ?? new IdleNow(Steam.IsRunning, Steam.Cs2Running, AchAccountNow(), _games?.Sessions ?? Array.Empty<GameSession>());
+    IdleNow ReadIdleNow()
+    {
+        if (_idleDemo != null) return _idleDemo;
+        // Steam open, CS2 open and the account in use each look at the processes: one look for the three (each letter typed in the
+        // search, each tick and each filter draws the page)
+        using (SessionProcesses.Reuse()) return new IdleNow(Steam.IsRunning, Steam.Cs2Running, AchAccountNow(), _games?.Sessions ?? Array.Empty<GameSession>());
+    }
 
     // ------------------------------------------------------------ Texts and rules (static, so the tests read them without a window)
 

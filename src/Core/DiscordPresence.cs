@@ -17,7 +17,10 @@ namespace SRT.Core;
 /// </summary>
 /// <para><see cref="Hidden"/>: Hide usernames, the streamer mode or the recording build is on. Discord then gets no map, no server's name,
 /// no score, no time and not "Community server" (DiscordText.Fill), whatever the Discord page says: a stream's viewers could follow you there.</para>
-public readonly record struct PresenceState(bool Cs2Running, DateTime? Cs2Since, bool Protected, PlayWhere Where = PlayWhere.Menu, string Map = null, string Server = null, bool Hidden = false, string Score = null);
+/// <para><see cref="Round"/>, <see cref="GameMode"/> (CS2's own word, "premier") and <see cref="MatchSince"/> come from the Game State
+/// Integration while a match is on; null otherwise.</para>
+public readonly record struct PresenceState(bool Cs2Running, DateTime? Cs2Since, bool Protected, PlayWhere Where = PlayWhere.Menu, string Map = null, string Server = null, bool Hidden = false, string Score = null,
+    int? Round = null, string GameMode = null, DateTime? MatchSince = null);
 
 /// <summary>
 /// Discord Rich Presence through the Discord app's own local pipe (\\.\pipe\discord-ipc-0 to 9), written here instead of a library:
@@ -51,6 +54,9 @@ public sealed class DiscordPresence : IDisposable
     readonly Func<int, bool> _serverOk;
     readonly SemaphoreSlim _gate = new(1, 1);
     NamedPipeClientStream _pipe;
+    /// <summary>The pipe being connected (before READY), so Dispose can close it too.</summary>
+    volatile NamedPipeClientStream _connecting;
+    volatile bool _disposed;
     string _sentKey;
     bool _sentHidden;
     DateTime _sentAt = DateTime.MinValue, _failedAt = DateTime.MinValue;
@@ -135,6 +141,7 @@ public sealed class DiscordPresence : IDisposable
     public async Task Update(bool on, PresenceState state, DateTime? now = null, DiscordLook look = null)
     {
         var t = now ?? DateTime.UtcNow;
+        if (_disposed) return;   // turned off: a late tick never opens the pipe again
         if (!await _gate.WaitAsync(0)) return;   // the last update is still going: the next tick has the newest state
         try
         {
@@ -179,6 +186,9 @@ public sealed class DiscordPresence : IDisposable
             var p = new NamedPipeClientStream(".", _pipePrefix + i, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Anonymous);
             try
             {
+                // Turned off while connecting: Dispose closes this one too (it isn't _pipe until READY)
+                _connecting = p;
+                if (_disposed) { p.Dispose(); return false; }
                 await p.ConnectAsync(200);
                 if (!GetNamedPipeServerProcessId(p.SafePipeHandle.DangerousGetHandle(), out var pid) || !_serverOk((int)pid))
                 {
@@ -192,13 +202,17 @@ public sealed class DiscordPresence : IDisposable
                 var (op, json) = await ReadFrame(p, cts.Token);
                 if (op != Op.Frame || EventOf(json) != "READY") { p.Dispose(); Log.WarnOnce("discord-ready", "Discord didn't accept Rich Presence (no READY)."); return false; }
                 _pipe = p;
+                // Turned off while Discord was saying READY: nothing is shown, and the pipe closes (no one else would close it)
+                if (_disposed) { Drop(); return false; }
                 Log.Again("discord");
                 return true;
             }
-            catch (Exception ex) when (ex is TimeoutException or IOException or InvalidDataException or OperationCanceledException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is TimeoutException or IOException or InvalidDataException or OperationCanceledException or UnauthorizedAccessException or ObjectDisposedException)
             {
                 p.Dispose();
+                if (_disposed) return false;
             }
+            finally { if (_connecting == p) _connecting = null; }
         }
         return false;
     }
@@ -206,12 +220,15 @@ public sealed class DiscordPresence : IDisposable
     async Task Send(string json)
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        await _pipe.WriteAsync(Frame(Op.Frame, json), cts.Token);
+        // Dispose may have taken the pipe away meanwhile: that is a closed pipe, not a crash
+        var pipe = _disposed ? null : _pipe;
+        if (pipe == null) throw new ObjectDisposedException("discord-ipc");
+        await pipe.WriteAsync(Frame(Op.Frame, json), cts.Token);
         // Discord answers each command; a PING gets its PONG. The answer is read only to keep the pipe from filling up.
         for (var i = 0; i < 4; i++)
         {
-            var (op, body) = await ReadFrame(_pipe, cts.Token);
-            if (op == Op.Ping) { await _pipe.WriteAsync(Frame(Op.Pong, body), cts.Token); continue; }
+            var (op, body) = await ReadFrame(pipe, cts.Token);
+            if (op == Op.Ping) { await pipe.WriteAsync(Frame(Op.Pong, body), cts.Token); continue; }
             if (op == Op.Close) throw new IOException("Discord closed the connection");
             if (EventOf(body) == "ERROR") throw new InvalidDataException("Discord refused the activity");
             return;
@@ -242,6 +259,9 @@ public sealed class DiscordPresence : IDisposable
     public void Dispose()
     {
         // Closing the pipe is enough: Discord takes the activity away when its pipe closes. The gate stays (an update may still hold it).
+        // Marked first, so an update still connecting never shows anything after this (Connect and Update look at it)
+        _disposed = true;
+        try { _connecting?.Dispose(); } catch { }
         Drop();
     }
 }

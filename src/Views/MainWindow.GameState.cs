@@ -24,6 +24,13 @@ public partial class MainWindow
     /// <summary>The score for Discord's {score}, while a match is on.</summary>
     string GameScore => _match.InMatch ? Cs2GameState.ScoreText(_match.Last) : null;
 
+    /// <summary>When the match on now started (Discord's time can count from it); null outside a match.</summary>
+    DateTime? _matchSince;
+
+    /// <summary>The round and CS2's word for the mode, for Discord's {round} and {gamemode}, while a match is on.</summary>
+    int? GameRound => _match.InMatch ? _match.Last?.Round : null;
+    string GameModeNow => _match.InMatch ? _match.Last?.Mode : null;
+
     /// <summary>Every tick: the server up, the cfg written once per CS2 start, and a match that ends when CS2 closes or goes quiet.</summary>
     void WatchGameState()
     {
@@ -153,6 +160,7 @@ public partial class MainWindow
         switch (e.Kind)
         {
             case MatchEventKind.Started:
+                _matchSince = DateTime.UtcNow;
                 if (e.State.Map != null) _cs2Map = DiscordText.MapAfterJoin(e.State.Map);
                 Log.Info(Cs2GameState.LogLine(e));
                 StopIdleForMatch();
@@ -161,6 +169,7 @@ public partial class MainWindow
                 if (e.State.Map != null) _cs2Map = DiscordText.MapAfterJoin(e.State.Map);
                 break;
             case MatchEventKind.Ended:
+                _matchSince = null;
                 Log.Info(Cs2GameState.LogLine(e));
                 if (e.Why is "back in the menu" or "CS2 closed") _cs2Map = null;
                 break;

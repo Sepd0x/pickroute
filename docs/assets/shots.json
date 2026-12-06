@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.2.0",
- "ui": "96db4a66f7d9ab2d418e3e98defeea4dea7d5ff7694c256866ee224254faa02f",
+ "ui": "454cb00d7b26002d6b8df45b9fcb35596187f38e9164626af3b3d9e7b4f30304",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -74,7 +74,7 @@
   },
   {
    "file": "docs/screenshots/network-test.png",
-   "sha256": "c5021a2f4f45061cac4617fbfe24a2c52eb5020fb6cf105cfd720fc032d60288",
+   "sha256": "fd7b552735dc0517aff5db7de1efb357f48ab9dcedc352893ce51dc145bfdf2e",
    "size": [
     2480,
     1600
@@ -246,7 +246,7 @@
   },
   {
    "file": "docs/assets/shots/network-test.png",
-   "sha256": "93105fcbc8c0d69d8722415d18cdaedab911bd0c53f56747c4ebe43bfcdf1316",
+   "sha256": "c92f7611b96b0f23aca37d934d66afb829e0780eda7f57a05ec1bfc3f8b41024",
    "size": [
     2572,
     1692
@@ -254,7 +254,7 @@
   },
   {
    "file": "docs/assets/shots/network-test.webp",
-   "sha256": "f293caf0513c4afec5d61938bfe7605f52121a2fee272d7dc5320055a392eb64"
+   "sha256": "4edd573dcf56d29ae770933620a51ac094575c6c93650038f000142c29f1a3d8"
   },
   {
    "file": "docs/assets/shots/profiles.png",
@@ -318,7 +318,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/network-test.png",
-   "sha256": "81f0e90af80e3fc4ea45cb9fa1e87341743c563293e32a5e2d382cdb156f1ad8",
+   "sha256": "d4227f3ffb941d1b121b6a50f02b96adf02962ccf0856fd91296eee4b19066fc",
    "size": [
     1240,
     800
@@ -350,10 +350,10 @@
   },
   {
    "file": "worker/stats/dashboard/ui/discord.png",
-   "sha256": "75b96ca062eed4363547c4b707d776c56d68a977e2281cf2bd0e3222c0b7a7bf",
+   "sha256": "a41ecdb7a18d1e7a57cd3bb3f8b4cf02fbeacc44b4c47452b547f8208c451bee",
    "size": [
     1240,
-    1253
+    1614
    ]
   },
   {
@@ -382,7 +382,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/automations.png",
-   "sha256": "e5a99646c073604b44e16dbc190efe653d7d37c77f14abdaa10ca72693281f21",
+   "sha256": "16568ad21101506b48538e7ffd8df603dd293f7f517a5c12c7c3da0f17d70a0f",
    "size": [
     1240,
     1661
