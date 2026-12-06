@@ -160,7 +160,7 @@ test('W10 per-IP limit: 20 ideas from one IP don\'t stop a report from the same 
   const wr = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
   assert.match(wr, /"name": "RL_SIDE", "namespace_id": "1112", "simple": \{ "limit": 20, "period": 60 \}/);
   const src = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
-  assert.equal((src.match(/appAllowed\(request, env, sideLimiter\(env\)\)/g) || []).length, 3, 'ideas, crash reports and Delete my stats');
+  assert.equal((src.match(/appAllowed\(request, env, sideLimiter\(env\)\)/g) || []).length, 4, 'ideas, crash reports, Report a problem and Delete my stats');
 });
 
 // ------------------------------------------------------------ Delete my votes past one batch; the hourly limit at the same moment

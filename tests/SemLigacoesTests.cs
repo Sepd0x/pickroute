@@ -39,8 +39,9 @@ static class SemLigacoesTests
     static void Ideias(Action<string, bool, string> check, string tmp)
     {
         var contract = TelemetryTests.Contract().GetProperty("notCounted").GetProperty("clicks").EnumerateArray().Select(x => x.GetString()).ToList();
-        check("V4: os botões das ideias que a app não conta são os do contrato (o Worker deita-os fora nas versões antigas)",
-            Telemetry.NotCounted.OrderBy(x => x).SequenceEqual(contract.OrderBy(x => x)) && contract.Count == 3, string.Join(", ", contract));
+        // 1.2.0: mais o Review e o Send do formulário Report a problem
+        check("V4: os botões das ideias (e do formulário) que a app não conta são os do contrato (o Worker deita-os fora nas versões antigas)",
+            Telemetry.NotCounted.OrderBy(x => x).SequenceEqual(contract.OrderBy(x => x)) && contract.Count == 5, string.Join(", ", contract));
 
         var sent = new List<string>();
         Telemetry.TestSend = (url, body) => { if (url.EndsWith("/v1", StringComparison.Ordinal)) lock (sent) sent.Add(body); return Task.FromResult(true); };

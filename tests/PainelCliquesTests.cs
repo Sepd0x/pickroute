@@ -92,7 +92,7 @@ static class PainelCliquesTests
         var tel = Src("Views", "MainWindow.Telemetry.cs");
         var shadesAt = tel.IndexOf("ClickShades() =>", StringComparison.Ordinal);
         var shades = shadesAt < 0 ? "" : tel[shadesAt..tel.IndexOf(';', shadesAt)];
-        var overlays = new[] { "Dialog", "IdeasPane" };
+        var overlays = new[] { "Dialog", "IdeasPane", "FeedbackPane" };
         var unmarked = x.Descendants()
             .Where(el => el.Attribute("MouseLeftButtonUp") != null || el.Attribute("MouseLeftButtonDown") != null)
             .Where(el => (string)el.Attribute("Cursor") != "Hand" && (string)el.Attribute("Style") != "{StaticResource XhRowBox}" && !HandInOwnStyle(el))

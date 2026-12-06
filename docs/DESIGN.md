@@ -658,7 +658,13 @@ there.
   big window the picture, Privacy and Status stay next to them instead of at the window's edge.
 - **Log:** the search and the filters on the title's line; rows of time (mono), mark and text (the entry SemiBold, the
   rest in `Info`); under a line, Copy all, What the app changed, Save bug report, Report a problem, and Clear screen as a
-  word at the right.
+  word at the right. Report a problem opens a form over the page (600 px, the Feature ideas panel's shade and frame) in two
+  steps, with the questions' X at the top right: Problem or Idea as `Seg` tabs, the box (4000 characters, count in `Mono`
+  under it) and Attach diagnostic files as a `Switch` with its line; then Review your report: Your message, Diagnostic files
+  (name, files and size, View diagnostic files as an `Accent` word on the right) and the two versions under `Key` labels,
+  the ID's line in `OptSub`, and Show technical details opening a read-only `Mono` box with every field and file as it goes.
+  Review report and Send report are the filled buttons, Cancel and Back the plain ones, Use GitHub instead a word in
+  `Accent` on the left.
 - **Settings:** see Four page shapes and the table below.
 
 ### Settings, or the page?

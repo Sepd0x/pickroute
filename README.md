@@ -292,7 +292,7 @@ The firewall rules stay in place when you close the app, on purpose. Nothing wat
 - **The window won't open:** run `Pickroute.exe --restore`. It removes everything, the region block too.
 - **You already deleted the app:** run [tools/restore.cmd](tools/restore.cmd) as administrator, then restart the PC. It removes the app's rules and its Start with Windows task.
 
-Found a bug? [Open an issue](https://github.com/Sepd0x/pickroute/issues/new/choose) with the version (bottom left of the window) and the diagnostics (Log page > Save bug report). Lag, the bug report and the rest: [docs/SETUP.md](docs/SETUP.md#if-something-goes-wrong).
+Found a bug? Log > Report a problem sends it to the developer from the app, with the diagnostics .zip if you want (you see everything before it goes). Or [open an issue](https://github.com/Sepd0x/pickroute/issues/new/choose) with the version (bottom left of the window) and the diagnostics (Log page > Save bug report). Lag, the bug report and the rest: [docs/SETUP.md](docs/SETUP.md#if-something-goes-wrong).
 
 ## Privacy
 
@@ -462,7 +462,7 @@ The app is in English, Português (Brasil), Español, Русский, Türkçe, 
 
 ## Support
 
-- **A bug:** [open a bug report](https://github.com/Sepd0x/pickroute/issues/new/choose) with the version and Log > Save bug report. Look through the .zip before you post it.
+- **A bug:** Log > Report a problem in the app, or [open a bug report](https://github.com/Sepd0x/pickroute/issues/new/choose) with the version and Log > Save bug report. Look through the .zip before you post it.
 - **An idea:** [suggest a feature](https://github.com/Sepd0x/pickroute/issues/new?template=feature_request.yml), and say what you want to do in the game.
 - **A way your home IP could leak:** [report it privately](https://github.com/Sepd0x/pickroute/security/advisories/new), not in a public issue ([SECURITY.md](.github/SECURITY.md)).
 - **A question:** most answers are in the [FAQ](docs/FAQ.md) and the [guides on the website](https://sepd0x.github.io/pickroute/#guides).
