@@ -106,6 +106,12 @@ public partial class MainWindow
     /// <summary>Something goes to Discord: Rich Presence is on and so is the Discord page (Settings > Modules).</summary>
     public static bool DiscordSends(bool presenceOn, Parts parts) => presenceOn && parts.Discord;
 
+    /// <summary>
+    /// The Discord page may ask Pickroute's site whether it serves a picture: only while something goes to Discord
+    /// (<see cref="DiscordSends"/>), never in the demo. With Show CS2 on Discord off, opening the page contacts nobody.
+    /// </summary>
+    public static bool DiscordAsksSite(bool demo, bool presenceOn, Parts parts) => !demo && DiscordSends(presenceOn, parts);
+
     void WatchDiscord(DateTime now)
     {
         var cs2 = Steam.Cs2Running;

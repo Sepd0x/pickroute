@@ -187,9 +187,11 @@ public partial class MainWindow
         var now = DateTime.UtcNow;
         var l = Look;
         var sample = DcSample(now);
-        // The preview shows what Discord gets: Pickroute's pictures only once the site serves them (never asked in the demo)
-        if (!_demo) DiscordSiteImages.Check(DiscordSiteImages.FilesOf(l), now, () => Dispatcher.BeginInvoke(() => { if (IsLoaded) DcRefresh(); }));
-        var a = DiscordText.Activity(sample, l, now, _demo ? null : DiscordSiteImages.Has);
+        // The preview shows what Discord gets: Pickroute's pictures only once the site serves them. The site is asked only with Show
+        // CS2 on Discord on (never in the demo); with it off nothing goes to Discord, and the preview draws the pictures as picked.
+        var asks = DiscordAsksSite(_demo, _s.DiscordPresence, _s.Parts);
+        if (asks) DiscordSiteImages.Check(DiscordSiteImages.FilesOf(l), now, () => Dispatcher.BeginInvoke(() => { if (IsLoaded) DcRefresh(); }));
+        var a = DiscordText.Activity(sample, l, now, asks ? DiscordSiteImages.Has : null);
         DcDraw(a, l);
 
         DcCount(DcDetailsCount, DiscordText.Fill(string.IsNullOrEmpty(DcDetailsBox.Text) ? DcDetailsBox.Tag as string : DcDetailsBox.Text, sample, l, now));

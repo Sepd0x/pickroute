@@ -164,7 +164,7 @@ static class DiscordEmJogoTests
             extras.Contains("new DiscordPresence(id) { SiteHas = DiscordSiteImages.Has }") && extras.Contains("DiscordSiteImages.Check(DiscordSiteImages.FilesOf(look), now);")
             && presence.Contains("var activity = Activity(state, look, t, SiteHas);"), "");
         check("Discord em jogo: a pré-visualização mostra o mesmo (o logo onde o Discord desenha o ícone da aplicação)",
-            page.Contains("DiscordText.Activity(sample, l, now, _demo ? null : DiscordSiteImages.Has)")
+            page.Contains("DiscordText.Activity(sample, l, now, asks ? DiscordSiteImages.Has : null)")
             && page.Contains("if (large == null && a != null && DiscordText.AppIdFor(l) == DiscordPresence.ApplicationId) large = DiscordText.SiteImages + \"logo.png\";")
             && page.Contains("if (url == DiscordText.AppIconUrl) url = DiscordText.SiteImages + \"logo.png\";"), "");
         check("Discord em jogo: o sítio vem do console, do join da app e do mapa do CS2",

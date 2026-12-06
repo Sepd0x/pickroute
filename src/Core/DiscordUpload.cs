@@ -81,8 +81,10 @@ public static class DiscordUpload
 
     /// <summary>
     /// The picture without what it carries besides it: JPEG's APP1 to APP15 and comments (EXIF, XMP, the camera, the place), PNG's text,
-    /// time and EXIF chunks, WebP's EXIF and XMP chunks (and their flags), GIF's comments. The picture itself is not touched. A file
-    /// that doesn't read as expected comes back null: it isn't sent.
+    /// time and EXIF chunks, WebP's EXIF and XMP chunks (and their flags), GIF's comments and application blocks (XMP; the loop count
+    /// stays). The picture ends at its own end (JPEG's end of image, PNG's IEND, WebP's RIFF size, GIF's trailer): what a file carries
+    /// after it (a motion photo's video, a second picture with its own EXIF) is not sent. The picture itself is not touched. A file that
+    /// doesn't read as expected comes back null: it isn't sent.
     /// </summary>
     public static byte[] Stripped(byte[] b)
     {
@@ -105,23 +107,35 @@ public static class DiscordUpload
         using var o = new MemoryStream(b.Length);
         o.Write(b, 0, 2);   // SOI
         var i = 2;
-        while (i + 4 <= b.Length)
+        var scans = 0;
+        while (i + 2 <= b.Length)
         {
             if (b[i] != 0xFF) throw new InvalidDataException("not a marker");
             var m = b[i + 1];
             if (m == 0xFF) { i++; continue; }   // fill byte
-            if (m == 0xDA)   // start of scan: the picture itself, to the end
+            if (m == 0xD9)   // end of image: the picture ends here, and so does what is sent
             {
-                o.Write(b, i, b.Length - i);
+                if (scans == 0) throw new InvalidDataException("no picture data");
+                o.Write(b, i, 2);
                 return o.ToArray();
             }
+            if (m is 0x01 or >= 0xD0 and <= 0xD7) { o.Write(b, i, 2); i += 2; continue; }   // markers with no length
+            if (i + 4 > b.Length) throw new InvalidDataException("cut segment");
             var len = BinaryPrimitives.ReadUInt16BigEndian(b.AsSpan(i + 2));
             if (len < 2 || i + 2 + len > b.Length) throw new InvalidDataException("cut segment");
             var drop = m is >= 0xE1 and <= 0xEF || m == 0xFE;   // APP1 to APP15 (EXIF, XMP, the colour profile, makers' notes) and comments
             if (!drop) o.Write(b, i, 2 + len);
             i += 2 + len;
+            if (m != 0xDA) continue;
+            // Start of scan: the picture's data runs to the next marker (FF 00 is a data byte, FF D0 to D7 are restarts inside it).
+            // A progressive JPEG has several scans with tables between them, so the segments go on until the end of image.
+            scans++;
+            var from = i;
+            while (i + 1 < b.Length && !(b[i] == 0xFF && b[i + 1] != 0x00 && b[i + 1] is not (>= 0xD0 and <= 0xD7))) i++;
+            if (i + 1 >= b.Length) throw new InvalidDataException("no end of image");
+            o.Write(b, from, i - from);
         }
-        throw new InvalidDataException("no picture data");
+        throw new InvalidDataException("no end of image");
     }
 
     static readonly string[] PngDrop = ["tEXt", "zTXt", "iTXt", "eXIf", "tIME"];
@@ -149,13 +163,15 @@ public static class DiscordUpload
         o.Write(b, 0, 12);
         var i = 12;
         var vp8x = -1;
-        while (i + 8 <= b.Length)
+        // The picture ends where its RIFF header says: whatever a file carries after that is not sent
+        var end = (int)Math.Min(b.Length, 8L + BinaryPrimitives.ReadUInt32LittleEndian(b.AsSpan(4)));
+        while (i + 8 <= end)
         {
             var type = System.Text.Encoding.ASCII.GetString(b, i, 4);
             var len = (int)BinaryPrimitives.ReadUInt32LittleEndian(b.AsSpan(i + 4));
             var whole = 8 + len + (len & 1);   // chunks are padded to an even size
-            if (len < 0 || i + 8 + len > b.Length) throw new InvalidDataException("cut chunk");
-            whole = Math.Min(whole, b.Length - i);
+            if (len < 0 || i + 8 + len > end) throw new InvalidDataException("cut chunk");
+            whole = Math.Min(whole, end - i);
             if (type is not ("EXIF" or "XMP "))
             {
                 if (type == "VP8X") vp8x = (int)o.Position;
@@ -164,6 +180,7 @@ public static class DiscordUpload
             i += whole;
         }
         var r = o.ToArray();
+        if (r.Length == 12) throw new InvalidDataException("no picture data");
         if (vp8x >= 0 && vp8x + 8 < r.Length) r[vp8x + 8] &= unchecked((byte)~0x0C);   // no EXIF (0x08) nor XMP (0x04) any more
         BinaryPrimitives.WriteUInt32LittleEndian(r.AsSpan(4), (uint)(r.Length - 8));
         return r;
@@ -188,7 +205,10 @@ public static class DiscordUpload
                 {
                     var label = b[i + 1];
                     i = SkipBlocks(b, i + 2);
-                    if (label != 0xFE) o.Write(b, start, i - start);   // 0xFE: comment
+                    // Kept: the frame's timing and transparency (0xF9), drawn text (0x01) and the animation's loop count (the NETSCAPE or
+                    // ANIMEXTS application block). Comments (0xFE) and every other application block (XMP, ICC, makers' own) are left out.
+                    var keep = label is 0xF9 or 0x01 || label == 0xFF && IsLoopBlock(b, start);
+                    if (keep) o.Write(b, start, i - start);
                     break;
                 }
                 case 0x2C:   // image: descriptor (10), local table, LZW size, sub-blocks
@@ -205,6 +225,11 @@ public static class DiscordUpload
         }
         throw new InvalidDataException("no trailer");
     }
+
+    /// <summary>The application block at <paramref name="at"/> (0x21 0xFF, 11, the name) is the one that says how many times a GIF loops.</summary>
+    static bool IsLoopBlock(byte[] b, int at) =>
+        at + 14 <= b.Length && b[at + 2] == 11
+        && (b.AsSpan(at + 3, 11).SequenceEqual("NETSCAPE2.0"u8) || b.AsSpan(at + 3, 11).SequenceEqual("ANIMEXTS1.0"u8));
 
     static int SkipBlocks(byte[] b, int i)
     {

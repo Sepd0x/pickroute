@@ -64,6 +64,7 @@ public partial class MainWindow
             if (Cs2Console.IsNoSteamLogon(line)) { OnNoSteamLogon(line); continue; }
             var valveBefore = _kicks.OnValve;
             _kicks.Feed(line, DateTime.Now);
+            _appJoin.ConsoleSaid(line);   // the menu or another server: the server the app opened is no longer where CS2 is (Discord)
             if (Cs2Console.IsConnectLine(line))
             {
                 _consoleServer = _kicks.Server;
