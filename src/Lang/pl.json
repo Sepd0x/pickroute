@@ -2128,6 +2128,8 @@
  "The line under the title and a gift on each account to mark this week's drop.": "Linia pod tytułem i prezent na każdym koncie do oznaczania dropu z tego tygodnia.",
  "The restore stopped and some of what you had before couldn't be put back: it is in SRT_Dados\\{0}.": "Przywracanie się zatrzymało i części tego, co było wcześniej, nie udało się odłożyć na miejsce: jest w SRT_Dados\\{0}.",
  "The ticked folders go to the Recycle Bin, where you can put them back": "Zaznaczone foldery trafiają do Kosza, skąd możesz je przywrócić",
+ "This backup would be too big to restore. Remove some config snapshots or profile templates and try again.": "Ta kopia zapasowa byłaby za duża, żeby ją przywrócić. Usuń część snapshotów configów lub szablonów profili i spróbuj ponownie.",
+ "This backup would be too big to restore: {0} is over the limit.": "Ta kopia zapasowa byłaby za duża, żeby ją przywrócić: {0} przekracza limit.",
  "This week": "Ten tydzień",
  "To put a folder back: Restore in the Recycle Bin": "Aby przywrócić folder: Przywróć w Koszu",
  "Try new features before they come to everyone. Off: only stable versions.": "Wypróbuj nowe funkcje, zanim trafią do wszystkich. Wył.: tylko wersje stabilne.",

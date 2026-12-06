@@ -2128,6 +2128,8 @@
  "The line under the title and a gift on each account to mark this week's drop.": "Строка под заголовком и подарок у каждого аккаунта, чтобы отметить дроп этой недели.",
  "The restore stopped and some of what you had before couldn't be put back: it is in SRT_Dados\\{0}.": "Восстановление остановилось, и часть того, что было раньше, не удалось вернуть на место: она в SRT_Dados\\{0}.",
  "The ticked folders go to the Recycle Bin, where you can put them back": "Отмеченные папки уходят в корзину, откуда их можно вернуть",
+ "This backup would be too big to restore. Remove some config snapshots or profile templates and try again.": "Эта копия была бы слишком большой для восстановления. Удалите часть снимков конфигов или шаблонов профиля и попробуйте снова.",
+ "This backup would be too big to restore: {0} is over the limit.": "Эта копия была бы слишком большой для восстановления: {0} больше допустимого.",
  "This week": "Эта неделя",
  "To put a folder back: Restore in the Recycle Bin": "Чтобы вернуть папку: «Восстановить» в корзине",
  "Try new features before they come to everyone. Off: only stable versions.": "Пробуйте новые функции раньше всех. Выкл.: только стабильные версии.",

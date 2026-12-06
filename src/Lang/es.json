@@ -2125,6 +2125,8 @@
  "The line under the title and a gift on each account to mark this week's drop.": "La línea bajo el título y un icono de regalo en cada cuenta para marcar el drop de esta semana.",
  "The restore stopped and some of what you had before couldn't be put back: it is in SRT_Dados\\{0}.": "La restauración se detuvo y parte de lo que tenías antes no pudo volver a su sitio: está en SRT_Dados\\{0}.",
  "The ticked folders go to the Recycle Bin, where you can put them back": "Las carpetas marcadas van a la Papelera de reciclaje, desde donde puedes restaurarlas",
+ "This backup would be too big to restore. Remove some config snapshots or profile templates and try again.": "Esta copia de seguridad sería demasiado grande para restaurarla. Quita algunas copias de configs o plantillas de perfil y vuelve a intentarlo.",
+ "This backup would be too big to restore: {0} is over the limit.": "Esta copia de seguridad sería demasiado grande para restaurarla: {0} supera el límite.",
  "This week": "Esta semana",
  "To put a folder back: Restore in the Recycle Bin": "Para recuperar una carpeta: Restaurar, en la Papelera de reciclaje",
  "Turn off weekly drop reminder": "Desactivar el recordatorio del drop semanal",

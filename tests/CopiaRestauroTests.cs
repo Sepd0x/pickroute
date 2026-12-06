@@ -38,6 +38,7 @@ static class CopiaRestauroTests
         {
             ParaAMeio(check, Path.Combine(tmp, "meio"));
             Bloqueado(check, Path.Combine(tmp, "bloqueado"));
+            GrandeDemais(check, Path.Combine(tmp, "grande"));
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
     }
@@ -133,5 +134,42 @@ static class CopiaRestauroTests
         var made = SettingsBackup.AutoBackup(data, now);
         check("Bloqueado: sem bloqueio a cópia automática sai, passa nas verificações e só então sai a mais antiga",
             SettingsBackup.Inspect(made).Ok && Autos().Length == SettingsBackup.AutoKeep && !Autos().Contains(olds[0]) && Autos().Contains(Path.GetFileName(made)), string.Join(", ", Autos()));
+    }
+
+    // Uma cópia que o restauro recusaria por ser grande demais (mais de 48 MiB no total, um ficheiro com mais de 16 MiB) não se faz
+    static void GrandeDemais(Action<string, bool, string> check, string data)
+    {
+        Write(data, "settings.json", "{\"Mode\":\"all\"}");
+        // 13 snapshots com as 4 partes de quase 1 MiB cada: uns 54 MB por comprimir, que no .zip ficam pequenos (texto repetido)
+        var big = "\"config\"\n{\n" + string.Concat(Enumerable.Repeat("\t\"w\"\t\t\"+forward\"\n", (1_048_000 - 13) / 17)) + "}\n";
+        foreach (var n in Enumerable.Range(1, 13))
+        {
+            Write(data, $"configs/snapshots/S{n}/snapshot.json", $"{{\"Name\":\"S{n}\",\"Parts\":[\"Keys\",\"Convars\",\"Video\",\"Machine\"]}}");
+            foreach (var part in Enum.GetValues<CfgPart>()) Write(data, $"configs/snapshots/S{n}/{Cs2Config.SnapshotFile(part)}", big);
+        }
+        var olds = Enumerable.Range(1, SettingsBackup.AutoKeep).Select(d => $"Pickroute-auto-2026-11-0{d}_1200.zip").ToArray();
+        foreach (var o in olds) Write(data, SettingsBackup.AutoFolder + "/" + o, "old");
+        string[] Autos() => Directory.GetFiles(P(data, SettingsBackup.AutoFolder)).Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal).ToArray()!;
+        var now = U(2026, 12, 6, 12);
+
+        var ex = Catch(() => SettingsBackup.Build(data, now, out _));
+        check("Grande demais: a cópia não se faz e diz porquê", ex is IOException && ex.Message.Contains("too big to restore"), ex?.Message ?? "fez-se");
+        ex = Catch(() => SettingsBackup.AutoBackup(data, now));
+        check("Grande demais: a cópia automática falha sem apagar nenhuma antiga", ex is IOException && Autos().SequenceEqual(olds), string.Join(", ", Autos()));
+        var file = P(data, "manual.zip");
+        check("Grande demais: a cópia à mão não escreve o ficheiro", Catch(() => SettingsBackup.Export(data, file, now)) is IOException && !File.Exists(file), "");
+
+        // Com 12 snapshots (uns 50 MB, abaixo dos 48 MiB) faz-se, e o restauro aceita-a
+        Directory.Delete(P(data, "configs/snapshots/S13"), true);
+        byte[] zip = null;
+        ex = Catch(() => zip = SettingsBackup.Build(data, now, out _));
+        var plan = zip == null ? null : SettingsBackup.Inspect(new MemoryStream(zip));
+        check("Grande demais: abaixo do teto a cópia faz-se e passa nas verificações do restauro", ex == null && plan != null && plan.Ok, ex?.Message ?? string.Join(" | ", plan?.Problems ?? new()));
+
+        // Um só ficheiro com mais de 16 MiB
+        Directory.Delete(P(data, "configs"), true);
+        Write(data, "settings.json", "{\"Mode\":\"all\",\"Note\":\"" + new string('a', 17 * 1024 * 1024) + "\"}");
+        ex = Catch(() => SettingsBackup.Build(data, now, out _));
+        check("Grande demais: um ficheiro acima do teto de um ficheiro diz qual", ex is IOException && ex.Message.Contains("settings.json"), ex?.Message ?? "fez-se");
     }
 }

@@ -2128,6 +2128,8 @@
  "The line under the title and a gift on each account to mark this week's drop.": "Başlığın altındaki satır ve bu haftanın dropunu işaretlemek için her hesapta bir hediye.",
  "The restore stopped and some of what you had before couldn't be put back: it is in SRT_Dados\\{0}.": "Geri yükleme durdu ve önceki verilerinin bir kısmı yerine geri konamadı: SRT_Dados\\{0} içinde.",
  "The ticked folders go to the Recycle Bin, where you can put them back": "İşaretli klasörler Geri Dönüşüm Kutusu'na gider, oradan geri alabilirsin",
+ "This backup would be too big to restore. Remove some config snapshots or profile templates and try again.": "Bu yedek geri yüklenemeyecek kadar büyük olurdu. Bazı config anlık görüntülerini veya profil şablonlarını kaldırıp tekrar dene.",
+ "This backup would be too big to restore: {0} is over the limit.": "Bu yedek geri yüklenemeyecek kadar büyük olurdu: {0} sınırı aşıyor.",
  "This week": "Bu hafta",
  "To put a folder back: Restore in the Recycle Bin": "Bir klasörü geri almak için: Geri Dönüşüm Kutusu'nda Geri yükle",
  "Try new features before they come to everyone. Off: only stable versions.": "Yeni özellikleri herkesten önce dene. Kapalı: sadece kararlı sürümler.",

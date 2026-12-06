@@ -130,17 +130,27 @@ public static class SettingsBackup
         return parts;
     }
 
-    /// <summary>The .zip in memory. Parts with nothing in them are left out.</summary>
+    /// <summary>
+    /// The .zip in memory. Parts with nothing in them are left out. A backup the restore would refuse as too big (a file over 16 MiB,
+    /// over 48 MiB in all, over 1000 files) isn't made: an IOException says so.
+    /// </summary>
     public static byte[] Build(string dataDir, DateTime now, out List<BackupPart> parts)
     {
         parts = new();
         using var ms = new MemoryStream();
         // 1.2.0: each file's SHA-256 goes in the manifest (Sums), so the restore can tell a file that changed after the backup was made
         var sums = new JsonObject();
+        long total = 0;
+        var count = 0;
+        static IOException TooBig() => new(Loc.T("This backup would be too big to restore. Remove some config snapshots or profile templates and try again."));
         using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
         {
             void Add(string entry, byte[] data)
             {
+                // The restore's own limits (ReadEntries, Inspect), so a backup made is one that restores
+                if (data.Length > MaxEntry) throw new IOException(Loc.F("This backup would be too big to restore: {0} is over the limit.", entry));
+                total += data.Length;
+                if (total > MaxTotal || ++count > MaxEntries) throw TooBig();
                 using var s = zip.CreateEntry(entry, CompressionLevel.Optimal).Open();
                 s.Write(data);
                 sums[entry] = Sha256(data);
@@ -217,6 +227,7 @@ public static class SettingsBackup
                 ["Sums"] = sums,
             });
         }
+        if (ms.Length > MaxTotal) throw TooBig();
         return ms.ToArray();
     }
 
