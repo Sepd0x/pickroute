@@ -290,6 +290,8 @@ public static class Program
     static int RunInstall(string from)
     {
         Styles();
+        // CS2 in full screen stays on top of the Install window and of Windows' own messages: asked first to close it
+        if (!Cs2OpenGoOn(Cs2Launch.Running, (title, text, ok, other) => NoticeWindow.Ask(title, text, ok, other))) return 1;
         // An install that lives on another disk is updated where it is (its Installed apps entry says where)
         var existing = Setup.Existing();
         var target = existing ?? Installer.Target;
@@ -303,6 +305,17 @@ public static class Program
         }
         return InstallWindow(from, target).ShowAndWait() ? 0 : 1;
     }
+
+    /// <summary>The question before the Install window while CS2 is open: close the game, or go on with it open.</summary>
+    public static string Cs2OpenInstallText() =>
+        Loc.T("CS2 is open. In full screen it can hide the Install window and Windows' own messages. Close the game, then click Continue. Continue also works with CS2 open.");
+
+    /// <summary>
+    /// The install goes on: CS2 isn't open, or <paramref name="ask"/> (title, text, OK, other) got Continue. Cancel ends the install
+    /// with nothing copied.
+    /// </summary>
+    public static bool Cs2OpenGoOn(bool cs2Open, Func<string, string, string, string, bool> ask) =>
+        !cs2Open || ask(Loc.T("Close CS2 first"), Cs2OpenInstallText(), Loc.T("Continue"), Loc.T("Cancel"));
 
     /// <summary>The install's steps (Views/SetupWindow.cs), with what Install does once the Where step is done.</summary>
     internal static SetupWindow SetupSteps(string from, IReadOnlyList<string> places) => new(from, places, SetupInstall);

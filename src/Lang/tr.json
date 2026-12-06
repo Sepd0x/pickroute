@@ -3981,5 +3981,8 @@
  "Steam isn't signed in to an account yet.": "Steam henüz bir hesaba giriş yapmadı.",
  "This Steam account doesn't own the game (it may be installed by another account).": "Bu Steam hesabında oyun yok (başka bir hesap kurmuş olabilir).",
  "Steam won't run the game now, though this account has it (Family Sharing may have locked it).": "Bu hesapta oyun olsa da Steam şu an oyunu açmıyor (Aile Paylaşımı kilitlemiş olabilir).",
- "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam oyunu bu hesap için açmıyor (hesapta oyun olmayabilir ya da Aile Paylaşımı kilitlemiş olabilir)."
+ "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam oyunu bu hesap için açmıyor (hesapta oyun olmayabilir ya da Aile Paylaşımı kilitlemiş olabilir).",
+ "CS2 is open. In full screen it can hide the Install window and Windows' own messages. Close the game, then click Continue. Continue also works with CS2 open.": "CS2 açık. Tam ekranda kurulum penceresini ve Windows'un kendi mesajlarını gizleyebilir. Oyunu kapat, sonra Devam'a tıkla. Devam, CS2 açıkken de çalışır.",
+ "CS2 is open. Close the game before you update: in full screen it can hide the app while it restarts. Update also works with CS2 open.": "CS2 açık. Güncellemeden önce oyunu kapat: tam ekranda yeniden başlarken uygulamayı gizleyebilir. Güncelle, CS2 açıkken de çalışır.",
+ "It uses the Steam already open on this PC: no password or token asked.": "Bu bilgisayarda zaten açık olan Steam'i kullanır: şifre ya da token istemez."
 }

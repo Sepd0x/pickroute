@@ -3978,5 +3978,8 @@
  "Steam isn't signed in to an account yet.": "Steam ещё не вошёл в аккаунт.",
  "This Steam account doesn't own the game (it may be installed by another account).": "У этого аккаунта Steam нет этой игры (возможно, её установил другой аккаунт).",
  "Steam won't run the game now, though this account has it (Family Sharing may have locked it).": "Steam сейчас не запускает игру, хотя она есть у этого аккаунта (возможно, её заблокировал семейный доступ).",
- "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam не запускает игру для этого аккаунта (возможно, её нет у аккаунта или её заблокировал семейный доступ)."
+ "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam не запускает игру для этого аккаунта (возможно, её нет у аккаунта или её заблокировал семейный доступ).",
+ "CS2 is open. In full screen it can hide the Install window and Windows' own messages. Close the game, then click Continue. Continue also works with CS2 open.": "CS2 открыт. В полноэкранном режиме он может закрыть окно установки и сообщения самой Windows. Закройте игру, затем нажмите «Продолжить». «Продолжить» работает и с открытым CS2.",
+ "CS2 is open. Close the game before you update: in full screen it can hide the app while it restarts. Update also works with CS2 open.": "CS2 открыт. Закройте игру перед обновлением: в полноэкранном режиме он может скрыть приложение во время перезапуска. «Обновить» работает и с открытым CS2.",
+ "It uses the Steam already open on this PC: no password or token asked.": "Использует Steam, уже открытый на этом ПК: пароль и токен не нужны."
 }

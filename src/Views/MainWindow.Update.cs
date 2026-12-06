@@ -246,7 +246,7 @@ public partial class MainWindow
             }
             HideProgress();
             var size = r.Size > 0 ? Loc.F(" (about {0} MB)", Math.Max(1, (r.Size + 500_000) / 1_000_000)) : "";
-            if (!await Ask(Loc.T("Update Pickroute"), UpdateQuestion(r.Version, r.Test, size, MobileDataNote(), _protOn), Loc.T("Update"))) { Telemetry.Count("upd_declined"); return; }
+            if (!await Ask(Loc.T("Update Pickroute"), UpdateQuestion(r.Version, r.Test, size, MobileDataNote(), _protOn) + UpdateCs2Note(Steam.Cs2Running), Loc.T("Update"))) { Telemetry.Count("upd_declined"); return; }
             Telemetry.Count("upd_accepted");
             ShowProgress(Loc.T("Downloading the update…"));
             var sha = await Updater.Download(r, new Progress<string>(t => ProgressText.Text = t));
@@ -266,6 +266,14 @@ public partial class MainWindow
         }
         finally { HideProgress(); _updating = false; UpdateBtn.IsEnabled = true; }
     }
+
+    /// <summary>
+    /// Under the Update question while CS2 is open: close the game first, because in full screen it hides the app while it restarts.
+    /// Update still goes on with CS2 open.
+    /// </summary>
+    public static string UpdateCs2Note(bool cs2Open) => cs2Open
+        ? "\n\n" + Loc.T("CS2 is open. Close the game before you update: in full screen it can hide the app while it restarts. Update also works with CS2 open.")
+        : "";
 
     /// <summary>Why Update opens the release page instead of installing (null: it installs). Each case its own reason.</summary>
     public static string NoInstallReason(Updater.Release r, bool canSelfUpdate) =>

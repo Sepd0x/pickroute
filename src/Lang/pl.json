@@ -3981,5 +3981,8 @@
  "Steam isn't signed in to an account yet.": "Steam nie jest jeszcze zalogowany na żadne konto.",
  "This Steam account doesn't own the game (it may be installed by another account).": "To konto Steam nie ma tej gry (mogło ją zainstalować inne konto).",
  "Steam won't run the game now, though this account has it (Family Sharing may have locked it).": "Steam nie uruchomi teraz gry, choć to konto ją ma (mogło ją zablokować Udostępnianie rodzinne).",
- "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam nie uruchomi gry na tym koncie (może jej nie mieć albo zablokowało ją Udostępnianie rodzinne)."
+ "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam nie uruchomi gry na tym koncie (może jej nie mieć albo zablokowało ją Udostępnianie rodzinne).",
+ "CS2 is open. In full screen it can hide the Install window and Windows' own messages. Close the game, then click Continue. Continue also works with CS2 open.": "CS2 jest otwarte. Na pełnym ekranie może zasłonić okno instalacji i komunikaty Windows. Zamknij grę, a potem kliknij Dalej. Dalej działa też przy otwartym CS2.",
+ "CS2 is open. Close the game before you update: in full screen it can hide the app while it restarts. Update also works with CS2 open.": "CS2 jest otwarte. Zamknij grę przed aktualizacją: na pełnym ekranie może zasłonić aplikację podczas restartu. Zaktualizuj działa też przy otwartym CS2.",
+ "It uses the Steam already open on this PC: no password or token asked.": "Korzysta ze Steama, który jest już otwarty na tym komputerze: nie pyta o hasło ani token."
 }
