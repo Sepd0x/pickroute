@@ -14,6 +14,19 @@ static class FuncionamentoPaginasTests
         OfertaPartilha(check);
         TesteSobCarga(check);
         DiaRenovacao(check);
+        SetasSino(check);
+    }
+
+    static void SetasSino(Action<string, bool, string> check)
+    {
+        // Só a linha do pedido de estrela (não é um botão): as setas não têm para onde ir e não lançam
+        check("Sino: com só o pedido de estrela as setas não fazem nada", MainWindow.NoticeNextRow(0, -1, true) == -1 && MainWindow.NoticeNextRow(0, -1, false) == -1, "");
+        check("Sino: sem linha com o teclado, a seta para baixo vai à primeira e para cima à última",
+            MainWindow.NoticeNextRow(3, -1, true) == 0 && MainWindow.NoticeNextRow(3, -1, false) == 2, "");
+        check("Sino: as setas param nas pontas", MainWindow.NoticeNextRow(3, 2, true) == 2 && MainWindow.NoticeNextRow(3, 0, false) == 0
+            && MainWindow.NoticeNextRow(3, 1, true) == 2 && MainWindow.NoticeNextRow(3, 1, false) == 0, "");
+        var notices = Src("Views", "MainWindow.Notices.cs");
+        check("Sino: a tecla usa a regra e pára sem linha", notices.Contains("var next = NoticeNextRow(rows.Count, rows.FindIndex(r => r.IsKeyboardFocusWithin), e.Key == Key.Down);\n        if (next < 0) return;"), "");
     }
 
     static void DiaRenovacao(Action<string, bool, string> check)
