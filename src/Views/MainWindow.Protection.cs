@@ -439,6 +439,8 @@ public partial class MainWindow
         _cCs2.Detail = !_s.LockCs2 ? Loc.T("Turned off in Settings")
             : notLockedYet ? Loc.T(Cs2NotLockedYet)
             : rep.Cs2LockOk == null ? Loc.T("Couldn't find cs2.exe (open CS2 once)")
+            // The lock went on a CS2 without Valve's signature (none was signed): it holds, and Checks says which one
+            : rep.Cs2LockOk == true && Steam.Cs2Unsigned != null ? Loc.T("CS2 isn't signed by Valve: the lock uses the CS2 in your Steam library")
             : rep.Cs2LockOk == true ? (rep.Egress != null ? Loc.T("CS2 only goes out through the phone") : Loc.T("CS2 blocked until you connect the phone")) : Loc.T("Rule not confirmed");
         _cRoutes.Ok = n == 0 || waiting ? null : rep.Egress != null && routesOk == n;
         _cRoutes.Waiting = n > 0 && waiting;

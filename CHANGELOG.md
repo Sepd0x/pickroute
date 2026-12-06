@@ -178,7 +178,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Saving a settings backup, a config snapshot, the crosshair list or the share card refuses a folder that goes through a link or junction, and says to pick another folder.
 - Automations in a restored backup, or in the settings of an older folder you install from, come back off and need your yes again. A yes saved in a settings file that other programs can change (a copy run from Downloads) only counts once you give it again in that run.
 - A restore never takes the coverage down: Whole PC stays Whole PC (a backup in "servers only" or "home" doesn't change it), and "whole PC while CS2 is open" stays on.
-- The CS2 lock prefers the CS2 it already knows, signed by Valve. A new CS2 counts only when Steam itself started it, and an unsigned one never does.
+- The CS2 lock prefers the CS2 it already knows, signed by Valve. A new CS2 counts only when Steam itself started it. If no CS2 signed by Valve can be found (or Windows can't check the signature), the lock still goes on the CS2 in your Steam library, and Checks and the Log say so: it never stays off because of the signature.
 - A kick or ban read from CS2's log file, or a match end only CS2's match info reported, asks on screen before an automation changes the IP or the regions.
 - Steam's sign-in list is never written when it has a second name (a hard link) somewhere else.
 - A regions preset that blocks nothing once today's regions are known asks first, like one that turns every region on; libraries on a network share are skipped for Dota 2 and Deadlock too; restored crosshair names lose hidden marks.

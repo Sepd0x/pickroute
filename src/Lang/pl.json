@@ -1961,6 +1961,7 @@
  "Routes (gone after a restart):": "Trasy (znikają po restarcie):",
  "Routes: none from the app.": "Trasy: żadnych z aplikacji.",
  "Rule not confirmed": "Reguła niepotwierdzona",
+ "CS2 isn't signed by Valve: the lock uses the CS2 in your Steam library": "CS2 nie jest podpisany przez Valve: blokada używa CS2 z twojej biblioteki Steam",
  "Run again": "Powtórz",
  "Run diagnosis": "Uruchom diagnozę",
  "Run it again": "Powtórz test",
