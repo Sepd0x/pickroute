@@ -143,6 +143,8 @@ if (args is ["--consola-bans"]) { ConsolaBansTests.Run(Check); return fails == 0
 if (args is ["--chat-nao-e-ban"]) { ChatNaoEBanTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--guard-firewall": só os da Firewall do Guard por comportamento (GuardFirewallTests.cs)
 if (args is ["--guard-firewall"]) { await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--fugas": só o oráculo de fugas e as sequências ao acaso (LeakInvariantTests.cs)
+if (args is ["--fugas"]) { await LeakInvariantTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--protecao-modo": só os do TurnProtectionOff e do SetMode (ProtecaoModoTests.cs)
 if (args is ["--protecao-modo"]) { ProtecaoModoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
@@ -1020,6 +1022,8 @@ ConsolaBansTests.Run(Check);
 ChatNaoEBanTests.Run(Check);
 // A Firewall do Guard por comportamento: broker que grava, Firewall em memória, placas de mentira (GuardFirewallTests.cs)
 await GuardFirewallTests.Run(Check);
+// Nada sai por casa com a proteção ligada: um oráculo que lê as regras e sequências ao acaso de semente fixa (LeakInvariantTests.cs)
+await LeakInvariantTests.Run(Check);
 // Desligar a proteção e mudar o modo sem um clique: TurnProtectionOff e SetMode (ProtecaoModoTests.cs)
 ProtecaoModoTests.Run(Check);
 // A configuração do projeto: só desliga a lista fechada e mostra avisos, assinada com chave própria (ConfigRemotaTests.cs)

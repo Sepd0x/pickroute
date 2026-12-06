@@ -116,6 +116,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - With protection on, CS2 open and a phone the app can't watch over USB debugging (an iPhone, or an Android without it), the phone's IP is checked every 5 seconds instead of every 15, so a phone that joins your home Wi-Fi by itself is caught sooner.
 
 ### Fixed
+- Settings > Undo system changes: with a phone plugged in, the app put its IP check rule, the route for it and Save mobile data back a few seconds after saying everything was gone. Now nothing comes back until you turn protection on. Until then the phone's IP isn't measured.
+- If you deleted the app and the PC has no internet, the Setup guide now says how to remove the app's firewall rules by hand in Windows. `tools/restore.cmd` also removes the rules of the oldest test versions.
 - Discord: after you leave a server you joined from the app and go back to the menu, Discord no longer stays on "Community server" with that server's name until CS2 closes (when Read live match data from CS2 is off, or CS2 hasn't read it yet). The app forgets its own join when CS2's console says the menu or another server.
 - Discord: the "Restart CS2" note no longer stays on the Discord page after you turn Read live match data from CS2 off.
 - Deleting, changing or putting back an automation while it waits (a Wait step) now stops it: the steps after the wait no longer run.
