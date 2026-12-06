@@ -80,8 +80,9 @@ public static class DiscordUpload
     // ------------------------------------------------------------ What a picture carries besides the picture
 
     /// <summary>
-    /// The picture without what it carries besides it: JPEG's APP1 to APP15 and comments (EXIF, XMP, the camera, the place), PNG's text,
-    /// time and EXIF chunks, WebP's EXIF and XMP chunks (and their flags), GIF's comments and application blocks (XMP; the loop count
+    /// The picture without what it carries besides it: JPEG's APP1 to APP15 and comments (EXIF, XMP, the camera, the place), every PNG
+    /// chunk and every WebP chunk that doesn't draw the picture (text, time, EXIF, XMP, colour profiles, chunks a program made up; WebP's
+    /// flags follow), GIF's comments and application blocks (XMP; the loop count
     /// stays). The picture ends at its own end (JPEG's end of image, PNG's IEND, WebP's RIFF size, GIF's trailer): what a file carries
     /// after it (a motion photo's video, a second picture with its own EXIF) is not sent. The picture itself is not touched. A file that
     /// doesn't read as expected comes back null: it isn't sent.
@@ -138,7 +139,9 @@ public static class DiscordUpload
         throw new InvalidDataException("no end of image");
     }
 
-    static readonly string[] PngDrop = ["tEXt", "zTXt", "iTXt", "eXIf", "tIME"];
+    // Only what draws the picture: the header, the palette, the pixels, transparency, how its colours read, and an animation's frames.
+    // Every other chunk is left out: text (tEXt, zTXt, iTXt), eXIf, tIME, the colour profile, and chunks a program made up for itself.
+    static readonly string[] PngKeep = ["IHDR", "PLTE", "IDAT", "IEND", "tRNS", "gAMA", "cHRM", "sRGB", "acTL", "fcTL", "fdAT"];
 
     static byte[] Png(byte[] b)
     {
@@ -150,7 +153,7 @@ public static class DiscordUpload
             var len = (int)BinaryPrimitives.ReadUInt32BigEndian(b.AsSpan(i));
             if (len < 0 || i + 12 + len > b.Length) throw new InvalidDataException("cut chunk");
             var type = System.Text.Encoding.ASCII.GetString(b, i + 4, 4);
-            if (!PngDrop.Contains(type)) o.Write(b, i, 12 + len);
+            if (PngKeep.Contains(type)) o.Write(b, i, 12 + len);
             i += 12 + len;
             if (type == "IEND") return o.ToArray();
         }
@@ -159,31 +162,60 @@ public static class DiscordUpload
 
     static byte[] Webp(byte[] b)
     {
-        using var o = new MemoryStream(b.Length);
+        using var o = new MemoryStream(b.Length + 1);
         o.Write(b, 0, 12);
-        var i = 12;
-        var vp8x = -1;
         // The picture ends where its RIFF header says: whatever a file carries after that is not sent
         var end = (int)Math.Min(b.Length, 8L + BinaryPrimitives.ReadUInt32LittleEndian(b.AsSpan(4)));
+        var vp8x = WebpChunks(b, 12, end, o, WebpKeep);
+        var r = o.ToArray();
+        if (r.Length == 12) throw new InvalidDataException("no picture data");
+        if (vp8x >= 0 && vp8x + 8 < r.Length) r[vp8x + 8] &= unchecked((byte)~0x2C);   // no colour profile (0x20), EXIF (0x08) nor XMP (0x04) any more
+        BinaryPrimitives.WriteUInt32LittleEndian(r.AsSpan(4), (uint)(r.Length - 8));
+        return r;
+    }
+
+    // Only what draws the picture: the pixels (VP8, VP8L), the header, transparency and an animation's frames. EXIF, XMP, the colour
+    // profile and any chunk WebP doesn't define are left out, inside an animation's frames too.
+    static readonly string[] WebpKeep = ["VP8 ", "VP8L", "VP8X", "ALPH", "ANIM", "ANMF"];
+    static readonly string[] WebpFrameKeep = ["VP8 ", "VP8L", "ALPH"];
+    const int WebpFrameHeader = 16;
+
+    /// <summary>Writes the chunks of <paramref name="b"/> from <paramref name="i"/> to <paramref name="end"/> that are in <paramref name="keep"/>; gives where VP8X went (or -1).</summary>
+    static int WebpChunks(byte[] b, int i, int end, Stream o, string[] keep)
+    {
+        var vp8x = -1;
         while (i + 8 <= end)
         {
             var type = System.Text.Encoding.ASCII.GetString(b, i, 4);
             var len = (int)BinaryPrimitives.ReadUInt32LittleEndian(b.AsSpan(i + 4));
-            var whole = 8 + len + (len & 1);   // chunks are padded to an even size
-            if (len < 0 || i + 8 + len > end) throw new InvalidDataException("cut chunk");
-            whole = Math.Min(whole, end - i);
-            if (type is not ("EXIF" or "XMP "))
+            if (len < 0 || len > end - i - 8) throw new InvalidDataException("cut chunk");
+            if (keep.Contains(type))
             {
                 if (type == "VP8X") vp8x = (int)o.Position;
-                o.Write(b, i, whole);
+                if (type == "ANMF")
+                {
+                    // A frame: its place, size and timing, then chunks of its own
+                    if (len < WebpFrameHeader) throw new InvalidDataException("cut frame");
+                    using var frame = new MemoryStream(len);
+                    frame.Write(b, i + 8, WebpFrameHeader);
+                    WebpChunks(b, i + 8 + WebpFrameHeader, i + 8 + len, frame, WebpFrameKeep);
+                    WebpChunk(o, b.AsSpan(i, 4), frame.ToArray());
+                }
+                else WebpChunk(o, b.AsSpan(i, 4), b.AsSpan(i + 8, len));
             }
-            i += whole;
+            i += 8 + len + (len & 1);   // chunks are padded to an even size
         }
-        var r = o.ToArray();
-        if (r.Length == 12) throw new InvalidDataException("no picture data");
-        if (vp8x >= 0 && vp8x + 8 < r.Length) r[vp8x + 8] &= unchecked((byte)~0x0C);   // no EXIF (0x08) nor XMP (0x04) any more
-        BinaryPrimitives.WriteUInt32LittleEndian(r.AsSpan(4), (uint)(r.Length - 8));
-        return r;
+        return vp8x;
+    }
+
+    static void WebpChunk(Stream o, ReadOnlySpan<byte> type, ReadOnlySpan<byte> data)
+    {
+        Span<byte> size = stackalloc byte[4];
+        BinaryPrimitives.WriteUInt32LittleEndian(size, (uint)data.Length);
+        o.Write(type);
+        o.Write(size);
+        o.Write(data);
+        if ((data.Length & 1) != 0) o.WriteByte(0);
     }
 
     static byte[] Gif(byte[] b)

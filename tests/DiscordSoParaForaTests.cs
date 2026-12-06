@@ -85,6 +85,42 @@ static class DiscordSoParaForaTests
         var w = DiscordUpload.Stripped(B(webp, B("EXTR", Le32(12), "GPS 38.7-9.1")))!;
         check("Discord só para fora: o WebP acaba onde o RIFF diz, o que vem depois não vai",
             w != null && w.SequenceEqual(webp) && !Has(w, "GPS"), "");
+        SoOQueDesenha(check);
+    }
+
+    static byte[] Be32(int n) => [(byte)(n >> 24), (byte)(n >> 16), (byte)(n >> 8), (byte)n];
+    static byte[] PngChunk(string type, string data) => B(Be32(data.Length), type, data, Be32(0));
+    static byte[] Riff(params object[] chunks) { var body = B("WEBP", B(chunks)); return B("RIFF", Le32(body.Length), body); }
+    static byte[] WebpChunk(string type, params object[] data) { var d = B(data); return B(type, Le32(d.Length), d, (d.Length & 1) != 0 ? new byte[1] : []); }
+
+    /// <summary>O PNG e o WebP ficam só com o que desenha a imagem: o resto sai, conhecido ou não.</summary>
+    static void SoOQueDesenha(Action<string, bool, string> check)
+    {
+        byte[] sig = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        var fica = new[] { "IHDR", "PLTE", "tRNS", "gAMA", "cHRM", "sRGB", "acTL", "fcTL", "IDAT", "fdAT", "IEND" };
+        var limpo = B(sig, PngChunk("IHDR", "0123456789abc"), PngChunk("PLTE", "pal"), PngChunk("tRNS", "tr"), PngChunk("gAMA", "gama"), PngChunk("cHRM", "chrm"),
+            PngChunk("sRGB", "s"), PngChunk("acTL", "anim-ctl"), PngChunk("fcTL", "frame-ctl"), PngChunk("IDAT", "pixels"), PngChunk("fdAT", "frame"), PngChunk("IEND", ""));
+        var sujo = B(sig, PngChunk("IHDR", "0123456789abc"), PngChunk("eXIf", "MM*GPS 38.7"), PngChunk("iTXt", "XML:com.adobe.xmp\0GPS 38.7"), PngChunk("PLTE", "pal"),
+            PngChunk("tRNS", "tr"), PngChunk("gAMA", "gama"), PngChunk("cHRM", "chrm"), PngChunk("sRGB", "s"), PngChunk("iCCP", "profile-of-a-camera"),
+            PngChunk("tEXt", "Author\0someone"), PngChunk("zTXt", "zipped-words"), PngChunk("tIME", "2026"), PngChunk("acTL", "anim-ctl"), PngChunk("fcTL", "frame-ctl"),
+            PngChunk("IDAT", "pixels"), PngChunk("fdAT", "frame"), PngChunk("prVt", "a-program's-own GPS"), PngChunk("caBX", "made-with"), PngChunk("IEND", ""), "after-the-end");
+        var p = DiscordUpload.Stripped(sujo)!;
+        check("Discord só para fora: o PNG fica só com o que desenha a imagem (eXIf, iTXt, tEXt, zTXt, tIME, o perfil de cor e chunks próprios saem)",
+            p != null && p.SequenceEqual(limpo) && fica.All(c => Has(p, c)) && !Has(p, "GPS") && !Has(p, "someone") && !Has(p, "prVt") && !Has(p, "after-the-end"),
+            p == null ? "null" : p.Length + " / " + limpo.Length);
+
+        var vp8x = WebpChunk("VP8X", 0x3E, 0, 0, 0, 1, 0, 0, 1, 0, 0);   // ICC, alpha, EXIF, XMP and animation
+        var w = DiscordUpload.Stripped(Riff(vp8x, WebpChunk("ICCP", "camera-profile"), WebpChunk("ANIM", "abcdef"),
+            WebpChunk("ANMF", "0123456789abcdef", WebpChunk("ALPH", "alpha"), WebpChunk("JUNK", "GPS in a frame"), WebpChunk("VP8 ", "frame-one")),
+            WebpChunk("EXIF", "GPS 38.7"), WebpChunk("XMP ", "<x>GPS</x>"), WebpChunk("MKRN", "maker note GPS"), WebpChunk("ALPH", "top-alpha"), WebpChunk("VP8L", "pixels")))!;
+        var esperado = Riff(WebpChunk("VP8X", 0x12, 0, 0, 0, 1, 0, 0, 1, 0, 0), WebpChunk("ANIM", "abcdef"),
+            WebpChunk("ANMF", "0123456789abcdef", WebpChunk("ALPH", "alpha"), WebpChunk("VP8 ", "frame-one")), WebpChunk("ALPH", "top-alpha"), WebpChunk("VP8L", "pixels"));
+        check("Discord só para fora: o WebP fica só com VP8, VP8L, VP8X, ALPH, ANIM e ANMF (o perfil de cor e chunks desconhecidos saem, também dentro de um frame; as marcas e os tamanhos acertam)",
+            w != null && w.SequenceEqual(esperado) && !Has(w, "GPS") && !Has(w, "ICCP") && !Has(w, "MKRN") && !Has(w, "JUNK") && (w[20] & 0x2C) == 0 && (w[20] & 0x12) == 0x12
+            && BitConverter.ToInt32(w, 4) == w.Length - 8, w == null ? "null" : w.Length + " / " + esperado.Length);
+        check("Discord só para fora: um WebP só com chunks que não desenham nada, ou com um frame cortado, não vai",
+            DiscordUpload.Stripped(Riff(WebpChunk("EXIF", "GPS 38.7"), WebpChunk("MKRN", "x"))) == null
+            && DiscordUpload.Stripped(Riff(WebpChunk("ANMF", "short"))) == null, "");
     }
 
     static void Enderecos(Action<string, bool, string> check)
