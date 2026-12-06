@@ -144,6 +144,7 @@ public partial class MainWindow
         var was = _gsi != null;
         _gsi = null;
         _gsiCfgFor = null;
+        _gsiNeedsRestart = false;   // nothing is read from CS2 any more: "Restart CS2" would ask for a restart that changes nothing
         foreach (var e in _match.Reset("Game State Integration turned off")) OnMatch(e);
         if (!removeCfg) return;
         _gsiCfgTakenAway = true;

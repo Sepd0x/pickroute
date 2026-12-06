@@ -58,7 +58,7 @@ static class DiscordLivreTests
         var src = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "DiscordLook.cs"));
         var own = src[src.IndexOf("public static class DiscordOwnImages", StringComparison.Ordinal)..src.IndexOf("public static class DiscordSiteImages", StringComparison.Ordinal)];
         check("Discord livre: o cliente da imagem própria não segue redirecionamentos sozinho (cada destino é visto antes do pedido)",
-            own.Contains("new HttpClientHandler { AllowAutoRedirect = false }") && !own.Contains("AllowAutoRedirect = true"), "");
+            own.Contains("new HttpClient(PublicHosts.Handler())") && !PublicHosts.Handler().AllowAutoRedirect && !own.Contains("AllowAutoRedirect = true"), "");
 
         byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
         foreach (var to in new[] { "https://192.0.2.7/x.png", "https://localhost/x.png", "http://i.example.com/x.png", "https://printer.local/x.png" })

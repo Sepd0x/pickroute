@@ -15,7 +15,8 @@ public enum PlayWhere { Menu, Matchmaking, Community, InMatch }
 /// <summary>
 /// The server the app itself opened (Join on Servers, steam://connect), for when console.log can't say where CS2 is (CS2 opened
 /// without -condebug). Believed while CS2's Game State Integration shows a map after it, or while that says nothing at all this run;
-/// forgotten when CS2 goes back to the menu after the map, when no map came within <see cref="Wait"/>, or when CS2 closes.
+/// forgotten when CS2 goes back to the menu after the map, when no map came within <see cref="Wait"/>, when the console says CS2 went
+/// somewhere else (<see cref="ConsoleSaid"/>), or when CS2 closes.
 /// </summary>
 public sealed class AppJoin
 {
@@ -33,6 +34,17 @@ public sealed class AppJoin
     }
 
     public void Forget() => _server = null;
+
+    /// <summary>
+    /// A line of CS2's console. A connect line (<see cref="Cs2Console.IsConnectLine"/>) says where CS2 went: the menu, a Valve server
+    /// or another server than the one the app opened and the join is forgotten, so with no Game State Integration Discord doesn't stay
+    /// on "Community server" with the old server's name until CS2 closes. The app's own server keeps it; other lines change nothing.
+    /// </summary>
+    public void ConsoleSaid(string line)
+    {
+        if (_server == null || !Cs2Console.IsConnectLine(line)) return;
+        if (!string.Equals(Cs2Console.ConnectedServer(line), _server, StringComparison.OrdinalIgnoreCase)) _server = null;
+    }
 
     /// <summary>The server the app opened while it is still believed, else null. <paramref name="gsiHeard"/>: CS2 posted at least once this run.</summary>
     public string Server(string gsiMap, bool gsiHeard, DateTime nowUtc)
@@ -588,10 +600,11 @@ public static class DiscordOwnImages
     public const int MaxRedirects = 3;
     static readonly HttpClient Http = MakeHttp();
 
-    // Redirects are followed by hand (Get): each next address is checked before it is asked, never after
+    // Redirects are followed by hand (Get): each next address is checked before it is asked, never after. A name that passes can
+    // still lead to this PC or the home network ("127.0.0.1.nip.io"), so the handler connects only to addresses on the internet.
     static HttpClient MakeHttp()
     {
-        var h = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(8) };
+        var h = new HttpClient(PublicHosts.Handler()) { Timeout = TimeSpan.FromSeconds(8) };
         h.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
         return h;
     }
@@ -603,7 +616,10 @@ public static class DiscordOwnImages
             || b[..4].SequenceEqual("GIF8"u8)
             || b[..4].SequenceEqual("RIFF"u8) && b[8..12].SequenceEqual("WEBP"u8));
 
-    /// <summary>Where a redirect landed is still an https site by name (not an IP, not this PC), as a link that may go would be.</summary>
+    /// <summary>
+    /// Where a redirect landed is still an https site by name (not an IP, not this PC), as a link that may go would be. Only the
+    /// name is seen here; where the name leads is checked when the app connects (<see cref="PublicHosts.Handler"/>).
+    /// </summary>
     public static bool GoodEnd(Uri u) =>
         u != null && u.Scheme == Uri.UriSchemeHttps && u.HostNameType == UriHostNameType.Dns && u.Host.Contains('.') && !u.Host.EndsWith('.')
         && !u.Host.EndsWith(".local", StringComparison.OrdinalIgnoreCase) && !u.Host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase);

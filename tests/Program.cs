@@ -190,7 +190,9 @@ CopiaRestauroTests.Run(Check);
 // Snapshots e restauro sem perder nada: substituir a meio, reinício falhado, listas vazias, snapshots a mais, servidores que saem (SnapshotsRestauroTests.cs; "--snapshots-restauro")
 SnapshotsRestauroTests.Run(Check);
 // "--discord": só os do Discord à medida de cada um: marcadores, limites, links, imagens e o ID próprio (DiscordPersonalizadoTests.cs)
-if (args is ["--discord"]) { DiscordPersonalizadoTests.Run(Check); DiscordLivreTests.Run(Check); DiscordEmJogoTests.Run(Check); DiscordFicheiroTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--discord"]) { DiscordPersonalizadoTests.Run(Check); DiscordLivreTests.Run(Check); DiscordEmJogoTests.Run(Check); DiscordFicheiroTests.Run(Check); DiscordSoParaForaTests.Run(Check); return fails == 0 ? 0 : 1; }
+// O Discord sem fugas: a imagem acaba onde acaba, a imagem própria só da internet, o join da app e o console (DiscordSoParaForaTests.cs)
+DiscordSoParaForaTests.Run(Check);
 DiscordPersonalizadoTests.Run(Check);
 DiscordLivreTests.Run(Check);
 // O logo sem depender do site, nenhuma imagem do site em falta, e o sítio sem console.log (DiscordEmJogoTests.cs)
