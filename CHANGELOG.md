@@ -116,6 +116,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - With protection on, CS2 open and a phone the app can't watch over USB debugging (an iPhone, or an Android without it), the phone's IP is checked every 5 seconds instead of every 15, so a phone that joins your home Wi-Fi by itself is caught sooner.
 
 ### Fixed
+- Uploading a picture for Discord, reading a Discord application's name, Valve's relay list and the network test now only talk to the address they ask: an answer that points somewhere else is treated as an error instead of followed, so a picture or your Steam Web API key can't be passed on to another site. The upload's answer is read up to 4 KB.
 - A settings file with a value the app doesn't know (from a backup someone else made, or edited by hand) no longer stops the app from opening or leaves the Regions page stuck: a sidebar choice that isn't one of the three goes back to Automatic, and an empty list of blocked regions for Dota 2 or Deadlock is read as none.
 - Uninstall and Settings > Remove Pickroute now also delete the old `C:\Program Files\CS2 IP Changer` folder when the move to `C:\Program Files\Pickroute` hadn't finished (only the app's own files, and its settings folder with Delete everything). Before, the old copy stayed, and opening it installed the app again.
 - Delete everything no longer leaves `C:\Program Files\Pickroute` behind after an update that was cut short or failed: the update's leftover files (`.old`, `.new.exe`, `.part`, `.tmp`) go with the app.
