@@ -497,6 +497,10 @@ public partial class MainWindow
     /// On the home connection on purpose (No phone, Use the app with protection off) there is nothing to lose.</summary>
     public static bool ProtectionChanged(bool onHome, bool protOn, bool distrust) => !onHome && (!protOn || distrust);
 
+    /// <summary>The Log line when a join stops at "Protection is off" without a yes: not joined, and CS2 not opened for it.</summary>
+    public static string ProtectionOffNoJoin(string server, bool cs2Running) =>
+        $"Not joining {server}: protection is off and wasn't turned on" + (cs2Running ? "." : ", so CS2 wasn't opened.");
+
     /// <summary>Joins through the phone after all the checks. True when CS2 was sent to the server (or a slot wait started).</summary>
     async Task<bool> Connect(ServerItem s, bool fromSlotWait = false, bool openWith = true)
     {
@@ -508,7 +512,12 @@ public partial class MainWindow
             // With "Use the app with protection off" on, you chose that: the join goes ahead on the home connection.
             if (!_protOn && !OnHome)
             {
-                if (!await Ask(Loc.T("Protection is off"), Loc.F("{0} would see your home IP. Turn protection on and join through the phone?", s.Title), Loc.T("Turn on and join"))) return false;
+                if (!await Ask(Loc.T("Protection is off"), Loc.F("{0} would see your home IP. Turn protection on and join through the phone?", s.Title), Loc.T("Turn on and join")))
+                {
+                    // Said in the Log too: after a Next account the question was the only word of why CS2 never opened
+                    Log.Info(ProtectionOffNoJoin(s.Key, Steam.Cs2Running));
+                    return false;
+                }
                 if (!await TurnProtectionOn(ask: false)) return false;
             }
             await SyncNow(force: true);

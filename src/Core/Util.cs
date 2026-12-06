@@ -918,10 +918,10 @@ public static class Fmt
     // The month in the app's language (it was "6 Nov" in every language)
     public static string When(DateTime? t) => t?.ToString("d MMM HH:mm", Loc.Culture) ?? "";
 
-    /// <summary>"1 account", "3 accounts": the right word for the number, never "account(s)".</summary>
     /// <summary>Older than <paramref name="age"/>, or in the future (the clock was ahead when it was saved): due again.</summary>
     public static bool Stale(DateTime at, TimeSpan age) { var d = AppClock.Now - at; return d >= age || d < TimeSpan.Zero; }
 
+    /// <summary>"1 account", "3 accounts": the right word for the number, never "account(s)".</summary>
     public static string Count(int n, string one, string many = null) => Loc.Lang != "en" && Loc.Plural(n, one) is string p ? p : n == 1 ? "1 " + one : $"{n} {many ?? one + "s"}";
     /// <summary>
     /// <see cref="Count"/> always in English, for the Log (which stays in English). In pt-BR and ru the Log said

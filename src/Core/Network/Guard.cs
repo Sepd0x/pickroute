@@ -600,7 +600,7 @@ public sealed class Guard
             if (!s.LegacyCleaned || !s.RulesRenamed)
             {
                 var (n, left) = _net.RemoveLegacyRules();
-                if (n > 0) Log.Ok($"Removed {n} rules of older versions of the app.");
+                if (n > 0) Log.Ok($"Removed {Fmt.CountEn(n, "rule")} of older versions of the app.");
                 legacyCleaned = left >= 0;
                 rulesRenamed = left == 0;
             }

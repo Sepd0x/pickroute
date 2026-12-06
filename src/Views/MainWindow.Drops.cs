@@ -125,8 +125,9 @@ public partial class MainWindow
     }
 
     /// <summary>What marking the shown accounts says: "Weekly drop marked as claimed on 3 accounts."</summary>
-    public static string MarkedShownText(int count, bool claimed) =>
-        claimed ? Loc.F("Weekly drop marked as claimed on {0} accounts.", count) : Loc.F("Weekly drop unmarked on {0} accounts.", count);
+    public static string MarkedShownText(int count, bool claimed) => count == 1
+        ? (claimed ? Loc.T("Weekly drop marked as claimed on 1 account.") : Loc.T("Weekly drop unmarked on 1 account."))
+        : claimed ? Loc.F("Weekly drop marked as claimed on {0} accounts.", count) : Loc.F("Weekly drop unmarked on {0} accounts.", count);
 
     /// <summary>The drop history: the last 8 weeks, how many accounts were marked each week and which. Only what you marked here.</summary>
     void ShowDropHistory()

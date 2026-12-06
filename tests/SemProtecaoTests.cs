@@ -45,7 +45,7 @@ static class SemProtecaoTests
         check("Lógica: a conta escolhe-se antes de ligar a proteção", kick.IndexOf("(next = PickQuick(s)) == null) return false;") < kick.IndexOf("is var step && step != IpWhenOff.Change"), "");
         check("Lógica: Cancel durante o ligar da proteção não muda o IP", kick.Contains("if (!await TurnProtectionOn(ask: false) || CommandCancelled) return false;"), "");
         check("Lógica: no switch, fora de um passo e sem espera, o Cancel não promete parar depois", MainWindow.CancelFor(true, false, false, true, false) == MainWindow.CancelKind.None, "");
-        check("Lógica: o nome do botão usa a mesma conta que o clique (último servidor)", Src("Views", "MainWindow.Accounts.cs").Contains("NextQuick(c.Rejoin ? _servers.FirstOrDefault(x => x.Key == _s.LastServer) : null)"), "");
+        check("Lógica: o nome do botão usa a mesma conta que o clique (último servidor)", Src("Views", "MainWindow.Accounts.cs").Contains("NextQuick(recent ? _servers.FirstOrDefault(x => x.Key == _s.LastServer) : null)"), "");
         check("Lógica: X ou Esc no aviso do crash não entra no servidor", Src("Views", "MainWindow.SteamWatch.cs").Contains("if (!wait && !_dialogCancelClicked) return false;"), "");
         check("Lógica: X ou Esc no Steam noutra rede não entra no servidor", servers.Contains("if (!_dialogCancelClicked) return false;   // X or Escape: neither, so no join"), "");
         check("Lógica: a espera por vaga funciona pela ligação de casa", servers.Contains("(OnHome ? HomeAdapter : _last?.Egress) is not Adapter eg"), "");

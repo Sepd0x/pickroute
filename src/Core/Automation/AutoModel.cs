@@ -139,7 +139,17 @@ public static class AutoCatalog
         "laggy" => Loc.F("Ping {0} ms or more for {1} with CS2 open: a warning, then the preset {2} after the match.",
             s.PingMs, Fmt.Left(TimeSpan.FromSeconds(s.ForSeconds)), presetName ?? Loc.T("(none picked)")),
         "idle" => games == 0 ? Loc.F("CS2 closes on its own: after {0} min, if it's still closed, Idle starts. Choose games in Idle first.", s.WaitMinutes)
+            : games == 1 ? Loc.F("CS2 closes on its own: after {0} min, if it's still closed, Idle starts your game.", s.WaitMinutes)
             : Loc.F("CS2 closes on its own: after {0} min, if it's still closed, Idle starts your {1} games.", s.WaitMinutes, games),
         _ => "",
     };
+
+    /// <summary>The Idle condition's line: "1 game picked", "3 games picked".</summary>
+    public static string GamesPicked(int n) => n == 1 ? Loc.T("1 game picked") : Loc.F("{0} games picked", n);
+
+    /// <summary>The Idle step's line before it runs: "start Idle on 1 game".</summary>
+    public static string IdleOn(int n) => n == 1 ? Loc.T("start Idle on 1 game") : Loc.F("start Idle on {0} games", n);
+
+    /// <summary>The Idle step's line after it ran: how many games Idle runs now.</summary>
+    public static string IdleRunning(int n) => n == 1 ? Loc.T("Started Idle (1 game running)") : Loc.F("Started Idle ({0} games running)", n);
 }

@@ -76,7 +76,7 @@ public partial class MainWindow
             // read again every 30 s with a page open: the same games keep the same list, so a big library isn't sorted and drawn again
             var old = _library;
             var list = await Task.Run(() => OwnedGames.ForAccount(apps, dir, id) is var l && OwnedGames.Same(old, l) ? old : l);
-            if (id != _libraryFor) Log.Info($"Idle and Achievements: {list.Count} games of the Steam account signed in.");
+            if (id != _libraryFor) Log.Info($"Idle and Achievements: {Fmt.CountEn(list.Count, "game")} of the Steam account signed in.");
             (_library, _libraryFor, _libraryWhy) = (list, id, null);
         }
         catch (Exception ex)

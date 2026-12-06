@@ -99,7 +99,7 @@ public partial class MainWindow
                 ? (true, Loc.T("The server is in your list")) : (false, Loc.T("The server isn't in your list")),
             AutoCatalog.IdleReady => !w._s.PartSteamGames ? (false, Loc.T("Idle and Achievements are off in Settings > Modules"))
                 : s.Games.Count == 0 ? (false, Loc.T("No games picked: Choose games in Idle"))
-                : (true, Loc.F("{0} games picked", s.Games.Count)),
+                : (true, AutoCatalog.GamesPicked(s.Games.Count)),
             _ => (false, condition),
         };
 
@@ -122,7 +122,7 @@ public partial class MainWindow
                 case AutoCatalog.Idle:
                     if (!w._s.PartSteamGames || w.Games == null) return new(false, Loc.T("Idle is off"));
                     if (!Steam.IsRunning) return new(false, Loc.T("Steam isn't running"));
-                    return new(true, Loc.F("start Idle on {0} games", s.Games.Count));
+                    return new(true, AutoCatalog.IdleOn(s.Games.Count));
                 case AutoCatalog.ChangeIpRejoin:
                     return w.AutoRejoinPlan(e);
             }
@@ -154,7 +154,7 @@ public partial class MainWindow
                     await w.IdleStart(s.Games.ToList(), refundOk: false);
                     var now = w.Games?.Sessions?.Count ?? 0;
                     return now > before || s.Games.All(g => w.Games?.Sessions?.Any(x => x.AppId == g) == true)
-                        ? new(true, Loc.F("Started Idle ({0} games running)", now)) : new(false, Loc.T("Idle didn't start a game (the Idle page says why)"));
+                        ? new(true, AutoCatalog.IdleRunning(now)) : new(false, Loc.T("Idle didn't start a game (the Idle page says why)"));
                 }
                 case AutoCatalog.ChangeIpRejoin:
                     // Its result counts: a rejoin that didn't get there is a failure, and 3 in a row stop the automation
