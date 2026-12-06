@@ -254,12 +254,14 @@ public partial class MainWindow
                 Loc.T("CS2 closes and opens again with -condebug, so kicks and bans are seen. Steam stays open.") + "\n\n" + ReopenWarning(_consoleServer, _kicks.OnValve),
                 Loc.T("Close and reopen CS2"), Loc.T("Not now")))
             return;
+        if (Steam.Cs2Running) Toast(Loc.T("Closing CS2…"), Tone.Info);   // it can take a few seconds, then CS2 takes its own time to open
         await _cs2.Close("reopening it with its console log");
         if (Steam.Cs2Running) { Toast(Loc.T("CS2 didn't close. Close it yourself, then open it again."), Tone.Error); return; }
         try
         {
             Steam.Launch(Cs2Launch.SteamArgs);
             Log.Ok("CS2 reopened with -condebug -conclearlog: kicks and bans are seen in this session.");
+            Toast(Loc.T("CS2 is opening again with its console log."), true);
         }
         catch (Exception ex) { Log.Warn("Reopen CS2: " + Loc.En(ex.Message)); Toast(ex.Message, Tone.Error); }
     }
@@ -983,6 +985,7 @@ public partial class MainWindow
             var why = NoRejoinWhy(_s.LastServer);
             Log.Info($"{from}: not rejoining. {Loc.En(why)}");
             Toast(why, false);
+            if (RefusalHeard(from)) Sound(Tones.Kind.Failed);   // pressed in game: the toast isn't seen there
             return Task.FromResult(false);
         }
         Telemetry.Rejoin("try");
@@ -1021,8 +1024,12 @@ public partial class MainWindow
         if (!SwitchHotkeyRefused(IphoneByHand, QuickChoice, _protOn, _s.UseWithProtectionOff)) return QuickSwitch(from);
         Log.Info($"{from}: not switching. {Loc.En(IphoneHotkeyText)}");
         Toast(IphoneHotkeyText, false);
+        Sound(Tones.Kind.Failed);   // a hotkey is pressed in game, where the toast isn't seen
         return Task.CompletedTask;
     }
+
+    /// <summary>A refusal from a hotkey or the tray is heard (Failed): the window, and its toast, may be behind the game.</summary>
+    public static bool RefusalHeard(string from) => from != null && (from.StartsWith("Hotkey", StringComparison.Ordinal) || from == "Tray");
 
     public static string IphoneHotkeyText => Loc.T("On an iPhone, Change IP is done in the app: its Airplane Mode steps can't be seen in game.");
 
@@ -1032,6 +1039,7 @@ public partial class MainWindow
         if (!RejoinHotkeyRefused(IphoneByHand, _s.NoPhone, _protOn, _s.UseWithProtectionOff, BannedOnLast())) return ChangeIpAndRejoin(from);
         Log.Info($"{from}: not rejoining. {Loc.En(IphoneHotkeyText)}");
         Toast(IphoneHotkeyText, false);
+        Sound(Tones.Kind.Failed);
         return Task.CompletedTask;
     }
 }

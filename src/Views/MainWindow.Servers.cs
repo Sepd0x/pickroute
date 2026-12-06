@@ -442,8 +442,7 @@ public partial class MainWindow
     {
         var list = SelectedOrAll();
         if (list.Count == 0) return;
-        Clipboard.SetText(string.Join("\r\n", list.Select(s => s.Key)));
-        Toast(Loc.F("{0} copied.", Fmt.Count(list.Count, "server")), true);
+        Copy(sender, string.Join("\r\n", list.Select(s => s.Key)), Loc.F("{0} copied.", Fmt.Count(list.Count, "server")));
     }
 
     async void RemoveServers_Click(object sender, RoutedEventArgs e)

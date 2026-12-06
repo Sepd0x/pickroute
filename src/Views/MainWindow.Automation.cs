@@ -551,8 +551,7 @@ public partial class MainWindow
     {
         var text = string.Join("\n\n", _autoTrace.Runs.Where(r => !r.Test).Take(40).Select(r => r.Plain));
         if (Rec.On) text = Rec.Scrub(text, PersonalWords().ToList());
-        try { Clipboard.SetText(text); Toast(Loc.T("History copied."), true); }
-        catch { Toast(Loc.T("Couldn't copy: another program is using the clipboard."), false); }
+        Copy(sender, text, Loc.T("History copied."));
     }
 }
 

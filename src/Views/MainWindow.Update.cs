@@ -229,6 +229,8 @@ public partial class MainWindow
         if (_updating) return;
         if (_demo) { Toast(Loc.T("Demo: update."), true); return; }
         _updating = true;
+        // the sidebar's button or the band's: the one pressed says so (the steps are on Connection's progress line)
+        using var busy = Busy(sender, "Updating…");
         UpdateBtn.IsEnabled = false;
         try
         {
@@ -329,7 +331,7 @@ public partial class MainWindow
     /// </summary>
     static string OpenUrl(string url)
     {
-        if (ShellLaunch.OpenAsUser(url, "", null) is not string why) return null;
+        if (ShellLaunch.OpenAsUser(url, "", null) is not string why) { Starting(); return null; }   // the browser takes a few seconds to show
         // No fallback that starts the browser from here: it would run as admin. The link goes to the clipboard instead.
         bool copied;
         try { Clipboard.SetText(url); copied = true; } catch { copied = false; }

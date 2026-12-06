@@ -1032,6 +1032,8 @@ PrimeiroArranqueTests.Run(Check);
 CliquesRodaTests.Run(Check);
 // As animações pelo Motion (curtas, com curva, nenhuma com "reduzir animações") e os sons da app com alerta e aviso (MovimentoSonsTests.cs)
 MovimentoSonsTests.Run(Check);
+// Cada clique responde: o botão a trabalhar diz o que faz, "✓ Saved" e "✓ Copied" no sítio, recusas em jogo ouvem-se (RespostaCliquesTests.cs)
+RespostaCliquesTests.Run(Check);
 // A instalação em passos (língua, o que entra, opções, onde), as portas sem repetir a escolha e o What's new (InstaladorTests.cs)
 InstaladorTests.Run(Check);
 // Depois de atualizar, o ecrã do que é novo com um interruptor por página; Crosshairs e Discord com interruptor; o Pinned editável (EntradaPinnedTests.cs)

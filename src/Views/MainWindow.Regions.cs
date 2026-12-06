@@ -165,7 +165,8 @@ public partial class MainWindow
     {
         if (!_regionRulesReady) return;
         var state = _regionGame;
-        await LoadRegions(atStart: false, asked: true, state: state);
+        // Valve's list can take up to 10 s: the button says so (then "Measuring…" while the pings run, as before)
+        using (Busy(sender, "Loading…")) await LoadRegions(atStart: false, asked: true, state: state);
         // Keep the Valve warning visible even when the ping finishes before it expires.
         if (state == _regionGame) await PingRegions(quiet: state.Config?.FromCache == true);
     }
@@ -490,7 +491,8 @@ public partial class MainWindow
             keep: new[] { Regions.ContinentKey(continent) }, state: state);
     }
 
-    void RegionsAllowAll_Click(object sender, RoutedEventArgs e) => _ = AllowAll(_regionGame);
+    // "✓ All allowed" on the button, also when nothing was blocked and nothing on the page changed
+    async void RegionsAllowAll_Click(object sender, RoutedEventArgs e) { if (await AllowAll(_regionGame)) Mark(sender as FrameworkElement, "All allowed"); }
 
     /// <summary>Allow all for <paramref name="state"/>, with or without Valve's list.</summary>
     async Task<bool> AllowAll(RegionGameState state)

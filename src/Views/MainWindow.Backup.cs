@@ -240,6 +240,7 @@ public partial class MainWindow
     {
         if (ShellLaunch.OpenAsUser(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"/select,\"{file}\"", null) is string why)
             Toast(Loc.F("Couldn't open the folder: {0}", why), Tone.Error);
+        else Starting();   // Explorer takes a moment to show
     }
 
     /// <summary>

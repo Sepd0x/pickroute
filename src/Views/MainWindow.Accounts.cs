@@ -670,7 +670,8 @@ public partial class MainWindow
         if (!await Ask(Loc.T("Add account"), Loc.T("Steam will close and open on the login screen. Log in with the new account and check \"Remember me\". Then come back here and it shows up in the list."), Loc.T("Open login"))) return;
         // Steam is closed from here until it opens on the login screen: closing the app waits for that (FinishSwitchThenClose)
         if (SteamStepBegins("Add account") is not { } held) return;
-        try { await Steam.AddNew(WhileSteamClosed); WaitForNewAccount(); }
+        // Steam takes 5 to 15 s to close and open on its login screen: the button says so meanwhile
+        try { using (Busy(sender, "Opening Steam…")) await Steam.AddNew(WhileSteamClosed); WaitForNewAccount(); }
         catch (Exception ex) { Toast(ex.Message, false); }
         finally { SteamStepEnds(held); }
     }
@@ -756,14 +757,14 @@ public partial class MainWindow
         OpenUrl(string.Format(fmt, a.SteamId));
     }
 
-    void AccCopyId_Click(object sender, RoutedEventArgs e) { if (Acc(sender) is AccountItem a) { Clipboard.SetText(a.SteamId); Toast(Loc.T("SteamID64 copied."), true); } }
+    // A clipboard another program holds throws: said, like the other copies, instead of only in the Log
+    void AccCopyId_Click(object sender, RoutedEventArgs e) { if (Acc(sender) is AccountItem a) Copy(a.SteamId, Loc.T("SteamID64 copied.")); }
     void AccCopyFriendCode_Click(object sender, RoutedEventArgs e)
     {
         if (Acc(sender) is not AccountItem a || Steam.Cs2FriendCode(a.SteamId) is not string code) return;
-        Clipboard.SetText(code);
-        Toast(Loc.F("CS2 friend code copied ({0}). In CS2: Friends > Add a friend.", code), true);
+        Copy(code, Loc.F("CS2 friend code copied ({0}). In CS2: Friends > Add a friend.", code));
     }
-    void AccCopyLogin_Click(object sender, RoutedEventArgs e) { if (Acc(sender) is AccountItem a) { Clipboard.SetText(a.Login ?? ""); Toast(Loc.T("Username copied."), true); } }
+    void AccCopyLogin_Click(object sender, RoutedEventArgs e) { if (Acc(sender) is AccountItem a) Copy(a.Login ?? "", Loc.T("Username copied.")); }
 
     async void AccCooldown_Click(object sender, RoutedEventArgs e)
     {

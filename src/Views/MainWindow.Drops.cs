@@ -185,6 +185,8 @@ public partial class MainWindow
             SaveSettings();
             Toast(Loc.F("Reminder on for {0}. Weekly drop reminders are on (Accounts > Page settings).", a.Name), true);
         }
+        // the menu closed: only a small bell changed on the card, so the change is said every time
+        else Toast(on ? Loc.F("Weekly reminder on for {0}.", a.Name) : Loc.F("Weekly reminder off for {0}.", a.Name), true);
         DropsChanged(AppClock.UtcNow);
     }
 

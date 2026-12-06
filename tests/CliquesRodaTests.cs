@@ -119,7 +119,7 @@ static class CliquesRodaTests
         check("Connection: uma linha dos IPs anteriores copia o seu IP; com Hide usernames nada, nem com o olho (sem mão)",
             MainWindow.TextClickShowsIp(false) && !MainWindow.TextClickShowsIp(true)
             && x.Contains("MouseLeftButtonUp=\"HistoryRow_Click\"") && prot.Contains("History.Cursor = TextClickShowsIp(HideLogins) ? Cursors.Hand : null;")
-            && prot.Contains("if (!TextClickShowsIp(HideLogins)") && prot.Contains("Clipboard.SetText(h.Ip);"), "");
+            && prot.Contains("if (!TextClickShowsIp(HideLogins)") && prot.Contains("Copy(h.Ip, Loc.T(\"IP copied.\"));"), "");
     }
 
     static void Puros(Action<string, bool, string> check)

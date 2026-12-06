@@ -131,7 +131,9 @@ public partial class MainWindow
             var item = new MenuItem { Header = Loc.F("{0}: lets any server in", Loc.T(name)) };
             item.Click += async (_, _) =>
             {
-                if (!await SetMode(mode, game, ask: true)) { ApplySettingsToUi(); return; }
+                bool set;
+                using (Busy(BlockedModeBtn, "Changing…")) set = await SetMode(mode, game, ask: true);   // the rules take a few seconds
+                if (!set) { ApplySettingsToUi(); return; }
                 ApplySettingsToUi();
                 _blocked.Clear();
                 BlockedStrip.Visibility = Visibility.Collapsed;

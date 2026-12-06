@@ -151,7 +151,7 @@ public partial class MainWindow
         m.Items.Add(Item("Dismiss", "", () => Notices.Remove(n.Id)));
         m.Items.Add(Item("Copy message", "", () =>
         {
-            try { Clipboard.SetText(Screen(Loc.T(n.Text))); } catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
+            try { Clipboard.SetText(Screen(Loc.T(n.Text))); Toast(Loc.T("Message copied."), true); } catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
         }));
         return m;
     }

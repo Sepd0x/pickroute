@@ -203,7 +203,8 @@ public partial class MainWindow
             case "regions": ShowFromTray(); NavRegions.IsChecked = true; break;
             case "off": ShowFromTray(); Restore_Click(this, new RoutedEventArgs()); break;
             case "setup": ShowFromTray(); NavNet.IsChecked = true; _ = RunPhoneSetup(); break;
-            case "on": _ = TurnProtectionOn(ask: true); break;   // a question (CS2 open) opens the window
+            // a command, as Connection's button: its sounds and the top bar say it started and how it ended (the window may be hidden)
+            case "on": _ = RunCommand(Loc.T("Turn on protection"), Loc.T("turning on…"), () => TurnProtectionOn(ask: true)); break;   // a question (CS2 open) opens the window
             case "quit": _quitting = true; Close(); break;   // a question on the way (Keep and close) opens the window
         }
     }
@@ -552,6 +553,8 @@ public partial class MainWindow
         _removing = _closingDone = _restored = _closeBusy = true;   // a second X waits for the removal (CloseWaits)
         _tick.Stop();
         ShowProgress(Loc.T("Removing the rules, routes, task and the app's files…"));
+        Busy(sender, "Removing…");   // the progress line is on Connection, the button on Settings; the app closes at the end
+        WaitCursor();
         var got = await _regionGate.WaitAsync(TimeSpan.FromSeconds(10));
         Uninstall.Outcome o;
         StopCommands();

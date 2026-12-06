@@ -77,6 +77,8 @@ public partial class MainWindow
     /// <summary>Log > What the app changed: read now from the Firewall and the app's own list of routes. Copy gives the undo command.</summary>
     async void AppChanges_Click(object sender, RoutedEventArgs e)
     {
+        if (_working.Contains(sender as System.Windows.Controls.Primitives.ButtonBase)) return;
+        using var busy = Busy(sender, "Reading…");   // the Firewall and the startup task take up to 3 s before the list opens
         List<Firewall.RuleInfo> rules;
         (List<string> Routes, int MetricIf) owned;
         if (_demo)
@@ -98,6 +100,7 @@ public partial class MainWindow
             other.Add(Loc.F("Start with Windows: the scheduled task \"{0}\".", Autostart.TaskName));
         var text = AppChanges.Text(rules, owned.Routes, owned.MetricIf, i => adapters.FirstOrDefault(a => a.Index == i)?.Name ?? (_demo && i == 21 ? Loc.T("Phone (USB)") : null),
             Environment.ProcessPath ?? AppIds.ExeName, other);
+        busy.Dispose();   // the list is open: the button is itself again behind it
         if (!await Ask(Loc.T("What the app changed"), text, Loc.T("Copy undo command"), Loc.T("Close"))) return;
         try { Clipboard.SetText(AppChanges.RestoreCommand(Environment.ProcessPath ?? AppIds.ExeName)); Toast(Loc.T("Undo command copied."), true); }
         catch { Toast(Loc.T("Couldn't copy. Try again."), false); }

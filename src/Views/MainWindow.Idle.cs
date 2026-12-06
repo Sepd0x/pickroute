@@ -632,7 +632,13 @@ public partial class MainWindow
         m.IsOpen = true;
     }
 
-    void IdleRefresh_Click(object sender, RoutedEventArgs e) => ShowIdlePage(force: true);
+    // A library the same as before changed nothing on the page: the empty page's button says it is reading, and the end is said
+    async void IdleRefresh_Click(object sender, RoutedEventArgs e)
+    {
+        ShowIdlePage(force: true);
+        if (_libraryRead is Task read) await Working(sender, "Reading…", () => read);
+        if (_libraryWhy == null && !_demo) Toast(Loc.T("Steam library read again."), true);
+    }
 
     void IdleUntick_Click(object sender, RoutedEventArgs e)
     {
@@ -650,7 +656,8 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ The error's and the empty page's buttons
 
-    void IdleOpenSteam_Click(object sender, RoutedEventArgs e) => AchOpenSteam_Click(sender, e);
+    // Steam opens, then the page reads the library by itself (no Refresh needed)
+    async void IdleOpenSteam_Click(object sender, RoutedEventArgs e) { if (await OpenSteamAndWait(sender)) ShowIdlePage(force: true); }
 
     /// <summary>Windows' own UAC settings: the slider goes up from Never notify, and Windows wants a restart for it.</summary>
     void IdleUac_Click(object sender, RoutedEventArgs e)
@@ -669,8 +676,7 @@ public partial class MainWindow
         var text = $"Pickroute {AppInfo.Version}\nIdle\nSteam open: {(Steam.IsRunning ? "yes" : "no")}\n" + string.Join("\n", lines);
         // an error from Windows can hold a path with the user's folder in it: cleaned as Copy result is
         text = DiagClean(text, PersonalWords().ToList());
-        try { Clipboard.SetText(text); Toast(Loc.T("Details copied."), true); }
-        catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
+        Copy(sender, text, Loc.T("Details copied."));
     }
 }
 

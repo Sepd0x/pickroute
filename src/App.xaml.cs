@@ -393,5 +393,7 @@ public partial class App : Application
         Crash.Write(e.Exception, "ui");
         Telemetry.Error(e.Exception);
         e.Handled = true;
+        (Current?.MainWindow as MainWindow)?.SayError(e.Exception.GetBaseException().Message);   // a click that failed says so
+
     }
 }

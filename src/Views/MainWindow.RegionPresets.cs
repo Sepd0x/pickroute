@@ -93,6 +93,9 @@ public partial class MainWindow
         settings.RegionPresets = updated;
         SaveSettings();
         if (state == _regionGame) RefreshRegionPresets(id);
+        // the popup closed before the question: only the pill's label changed, so it is said
+        var name = updated.FirstOrDefault(p => p.Id == id)?.Name ?? DialogInput.Text;
+        Toast(preset == null ? Loc.F("Preset “{0}” saved.", name) : Loc.F("Preset renamed to “{0}”.", name), true);
     }
 
     async void RegionPresetRemove_Click(object sender, RoutedEventArgs e)
@@ -110,6 +113,7 @@ public partial class MainWindow
         }
         SaveSettings();
         if (state == _regionGame) RefreshRegionPresets();
+        Toast(Loc.F("Preset “{0}” removed.", preset.Name), true);
     }
 
     // ------------------------------------------------------------ Share a preset by link, import one (Core/ShareCode.cs)
@@ -168,7 +172,8 @@ public partial class MainWindow
 
     async void RegionPresetApply_Click(object sender, RoutedEventArgs e)
     {
-        if (RegionPresetPicker.SelectedItem is RegionPreset preset) await ApplyRegionPresetNow(_regionGame, preset);
+        // "✓ Applied" on the button: a preset the same as now changed nothing you could see
+        if (RegionPresetPicker.SelectedItem is RegionPreset preset && await ApplyRegionPresetNow(_regionGame, preset)) Mark(sender as FrameworkElement, "Applied");
     }
 
     /// <summary>A preset picked by hand: on the page (Apply) or in the notification area's menu. Same path, same checks.</summary>

@@ -273,6 +273,7 @@ public partial class MainWindow
         DialogInput2.Tag = Loc.T("E.g. Staff, Cheater, Friend");
         if (!await Ask(Loc.T("Add a flag by profile"), Loc.T("The name comes from the Steam profile and follows name changes. Stays on this PC only."), Loc.T("Add"), Loc.T("Cancel"),
                 inputs: 2, label1: Loc.T("Steam profile"), label2: Loc.T("Flag"), color: PlayerFlag.StaffColor)) return;
+        using var busy = Busy(sender, "Adding…");   // one or two calls to Steam: the button says so until the toast
         var id = await ResolveProfile(DialogInput.Text);
         if (id == null) { Toast(Loc.T("Couldn't read that profile. Use a steamcommunity.com link or a SteamID64."), false); return; }
         var label = string.IsNullOrWhiteSpace(DialogInput2.Text) ? "Staff" : DialogInput2.Text.Trim();
