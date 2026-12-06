@@ -84,7 +84,7 @@ public partial class MainWindow
     /// <summary>The window behind the engine: reads the app's state, and runs a step with the method its button uses.</summary>
     sealed class AutoWorld(MainWindow w) : IAutoWorld
     {
-        public bool InMatch => w._match.InMatch || (Steam.Cs2Running && w._consoleServer != null);
+        public bool InMatch => InMatchNow(w._match.InMatch, Steam.Cs2Running, w._consoleServer != null, w._kicks.OnValve);
         public bool WindowShown => w.IsVisible && w.WindowState != WindowState.Minimized;
         public string Busy => w._command ?? (w._changingIp ? Loc.T("Change IP") : w._switching || w._rejoining ? Loc.T("the account switch") : null);
         public Task Pause(TimeSpan t) => Task.Delay(t);
@@ -219,6 +219,13 @@ public partial class MainWindow
         AutoTrigger.MatchStarted => cs2Running && consoleOnServer,
         _ => false,
     };
+
+    /// <summary>
+    /// In a match, for the automations: CS2's match info says so, or CS2 is open and its console is on a server, a community one or
+    /// one of Valve's (matchmaking). Valve's count too, so with the match info off a step that changes the IP still waits.
+    /// </summary>
+    public static bool InMatchNow(bool matchInfo, bool cs2Running, bool consoleOnServer, bool consoleOnValve) =>
+        matchInfo || cs2Running && (consoleOnServer || consoleOnValve);
 
     /// <summary>When CS2 last joined a server (its console) or started a match (its match info): a kick before it is over.</summary>
     DateTime _joinedAt;
@@ -446,8 +453,11 @@ public partial class MainWindow
     /// <summary>What one that changes the IP or the account will do, said before it is on: its sentence, its limits, what can't be undone.</summary>
     public static string AutoWhatItDoes(AutoTemplate t, AutoSetup s, Func<Guid?, string> preset = null) =>
         string.Concat(AutoCatalog.Describe(t, s, preset ?? (_ => null)).Select(x => x.Text)) + "\n\n"
-        + Loc.F("It can change your IP and log in to another account without asking you each time. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.",
-            t.MaxPerHour, Fmt.Left(t.MinGap))
+        + (s?.AskEachTime == true
+            ? Loc.F("It asks you on screen each time before it changes your IP or logs in to another account. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.",
+                t.MaxPerHour, Fmt.Left(t.MinGap))
+            : Loc.F("It can change your IP and log in to another account without asking you each time. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.",
+                t.MaxPerHour, Fmt.Left(t.MinGap)))
         + "\n\n" + Loc.T("Can't be undone: the new IP, the account switch.");
 
     void TakeIdleGames(AutoSetup s)

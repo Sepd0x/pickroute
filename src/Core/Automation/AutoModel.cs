@@ -56,6 +56,11 @@ public sealed class AutoSetup
     public bool Agreed { get; set; }
     /// <summary>Stopped after <see cref="AutoEngine.BreakAfter"/> failures in a row: it waits for you to turn it on again.</summary>
     public bool Paused { get; set; }
+    /// <summary>
+    /// Ask me each time: a step that changes the IP or the account asks on screen at every run, and runs only after your click (off: the
+    /// yes given when you turned it on is enough). With the app hidden it doesn't run, and What happened says why.
+    /// </summary>
+    public bool AskEachTime { get; set; }
     public int PingMs { get; set; } = 80;
     public int ForSeconds { get; set; } = 60;
     public Guid? Preset { get; set; }
