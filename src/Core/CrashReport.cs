@@ -242,9 +242,16 @@ public static class CrashReport
     public static bool Queue(string body, DateTime now, string file = null)
     {
         if (file == null && Paths.ReadOnly) return false;
-        try { WriteOutgoing(new Outgoing { Body = body, Time = now }, file ?? OutboxFile); return true; }
+        try { lock (OutboxGate) WriteOutgoing(new Outgoing { Body = body, Time = now }, file ?? OutboxFile); return true; }
         catch { return false; }
     }
+
+    // The kept report is read, counted and removed under this lock: a Send (Queue) while an earlier report is on its way can't be
+    // overwritten by that one's try count, nor removed when that one gets there
+    static readonly object OutboxGate = new();
+
+    /// <summary>The same kept report: its text and the time of its Send (a newer Send has another).</summary>
+    static bool Same(Outgoing a, Outgoing b) => a != null && b != null && a.Body == b.Body && a.Time == b.Time;
 
     static void WriteOutgoing(Outgoing o, string file) =>
         System.IO.File.WriteAllText(Paths.NoLink(file), JsonSerializer.Serialize(o, Json), new UTF8Encoding(false));
@@ -262,18 +269,25 @@ public static class CrashReport
     /// <summary>
     /// Sends the kept report (right after Send, and once at each start): gone from SRT_Dados when the server has it, or when it ran out
     /// of tries or time. True: sent now. False: not sent (kept for the next start while it is still due). Null: nothing was kept.
+    /// Only the report it sent leaves the disk: one Sent while it was on its way stays for its own send.
     /// </summary>
     public static async Task<bool?> SendQueued(Func<string, Task<bool>> send, DateTime now, string file = null)
     {
         file ??= OutboxFile;
-        var o = LoadOutgoing(file);
-        if (o == null) { if (System.IO.File.Exists(file)) ForgetOutgoing(file); return null; }
-        if (!RetryDue(o, now)) { ForgetOutgoing(file); return false; }
-        o.Tries++;
-        try { WriteOutgoing(o, file); } catch { }   // counted before it goes: a crash while sending still uses up a try
+        Outgoing o;
+        lock (OutboxGate)
+        {
+            o = LoadOutgoing(file);
+            if (o == null) { if (System.IO.File.Exists(file)) ForgetOutgoing(file); return null; }
+            if (!RetryDue(o, now)) { ForgetOutgoing(file); return false; }
+            o.Tries++;
+            try { WriteOutgoing(o, file); } catch { }   // counted before it goes: a crash while sending still uses up a try
+        }
         bool ok;
         try { ok = await send(o.Body).ConfigureAwait(false); } catch { ok = false; }
-        if (ok || !RetryDue(o, now)) ForgetOutgoing(file);
+        if (ok || !RetryDue(o, now))
+            lock (OutboxGate)
+                if (Same(o, LoadOutgoing(file))) ForgetOutgoing(file);
         return ok;
     }
 

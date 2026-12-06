@@ -333,6 +333,23 @@ static class Sino3Tests
         var hist = h.History(new[] { A, B, C }, t, 3);
         check("Histórico: as últimas semanas, esta primeiro, com quem foi marcado",
             hist.Count == 3 && hist[0].Week == week && hist[0].Marked.SequenceEqual(new[] { A, B }) && hist[1].Marked.Count == 0 && hist[2].Marked.SequenceEqual(new[] { A }), "");
+        // Uma marca na hora antes do reinício provável (quarta 00:30 UTC): o resumo e o histórico dizem o mesmo, antes e depois da 01:00
+        var m = new WeeklyDrops();
+        var margem = U(2026, 12, 9, 0).AddMinutes(30);
+        var novaSemana = U(2026, 12, 9, 1);
+        m.MarkClaimed(A, margem);
+        bool concordam(DateTime at) => m.History(new[] { A }, at, 2)[0].Marked.Contains(A) == m.Claimed(A, at);
+        check("Histórico: na hora de margem o resumo e esta semana do histórico concordam",
+            concordam(margem.AddMinutes(10)) && concordam(novaSemana.AddMinutes(5)) && m.Claimed(A, novaSemana.AddMinutes(5)), "");
+        var depois = m.History(new[] { A }, novaSemana.AddMinutes(5), 2);
+        check("Histórico: a marca da hora de margem fica na semana nova, não na anterior",
+            depois[0].Week == novaSemana && depois[0].Marked.Contains(A) && depois[1].Marked.Count == 0 && m.WeeksMarked(A).SequenceEqual(new[] { novaSemana }),
+            string.Join(",", m.WeeksMarked(A)));
+        m.MarkClaimed(A, novaSemana.AddMinutes(5), false);
+        check("Histórico: desmarcar depois do reinício tira a marca da hora de margem", !m.Claimed(A, novaSemana.AddMinutes(5)) && m.WeeksMarked(A).Count == 0, "");
+        m.SetClaimedAt(A, margem, novaSemana.AddMinutes(6));
+        check("Histórico: o Undo põe-na de volta na semana nova", m.Claimed(A, novaSemana.AddMinutes(6)) && m.WeeksMarked(A).SequenceEqual(new[] { novaSemana }), "");
+
         check("Histórico: a linha diz a semana, quantas de quantas e os nomes",
             WeeklyDrops.HistoryLine(week, new[] { "Ana", "Rui" }, 3, true) == "This week: 2 of 3 marked (Ana, Rui)"
             && WeeklyDrops.HistoryLine(week.AddDays(-7), Array.Empty<string>(), 3, false).EndsWith(": 0 of 3 marked", StringComparison.Ordinal)
@@ -370,5 +387,37 @@ static class Sino3Tests
         check("Drops: o filtro entra na lista das Accounts e não filtra com os drops escondidos",
             Read("src", "Views", "MainWindow.Accounts.cs").Contains("list = DropFiltered(list);") && dr.Contains("if (_dropFilter == DropFilter.All || _s?.DropsShown == false"), "");
         check("Drops: o histórico diz que uma marca não prova o drop", dr.Contains("so a mark is not proof the drop was received."), "");
+
+        // Marcar uma conta só, o seu Undo e o lembrete voltam a aplicar o filtro, como marcar as mostradas
+        string corpo(string src, string sig)
+        {
+            var i = src.IndexOf(sig, StringComparison.Ordinal);
+            if (i < 0) return "";
+            var next = src.IndexOf("\n    void ", i + sig.Length, StringComparison.Ordinal);
+            return next < 0 ? src[i..] : src[i..next];
+        }
+        var refresh = corpo(dr, "void DropsChanged(DateTime utc)");
+        check("Drops: uma mudança volta a aplicar o filtro quando ele não mostra todas",
+            refresh.Contains("ShowDrops(utc);") && refresh.Contains("if (_dropFilter != DropFilter.All) ApplyAccountFilter();"), refresh);
+        var um = corpo(dr, "void AccDrop_Click(");
+        var lembrete = corpo(dr, "void AccDropRemind_Click(");
+        var lote = corpo(dr, "void MarkShownDrops(");
+        check("Drops: marcar uma conta só e o seu Undo refazem a lista filtrada",
+            System.Text.RegularExpressions.Regex.Matches(um, @"DropsChanged\(").Count == 2 && !um.Contains("ShowDrops("), um);
+        check("Drops: mudar o lembrete refaz a lista filtrada (Reminder on)", lembrete.Contains("DropsChanged(AppClock.UtcNow);") && !lembrete.Contains("ShowDrops("), lembrete);
+        check("Drops: marcar as mostradas e o seu Undo usam a mesma mudança", System.Text.RegularExpressions.Regex.Matches(lote, @"DropsChanged\(").Count == 2, lote);
+
+        // As horas desta semana: uma conta pública sem marca nem lembrete começa a contar na primeira leitura
+        var h0 = new WeeklyDrops();
+        var sab = U(2026, 12, 5, 12);
+        check("Drops: a primeira leitura de uma conta nunca marcada guarda o início da semana (há que gravar)",
+            h0.NoteAllHours(new (string, double?)[] { (A, 100.0), (B, null) }, sab) && h0.Accounts.ContainsKey(A) && !h0.Accounts.ContainsKey(B), "");
+        check("Drops: a mesma leitura outra vez não pede para gravar", !h0.NoteAllHours(new (string, double?)[] { (A, 101.5) }, sab.AddHours(2)), "");
+        check("Drops: as horas desde o reinício aparecem na leitura seguinte", h0.HoursSince(A, 101.5, sab.AddHours(2)) == 1.5, "");
+        check("Drops: a semana nova recomeça e pede para gravar", h0.NoteAllHours(new (string, double?)[] { (A, 110.0) }, sab.AddDays(7)), "");
+        var extras = Read("src", "Views", "MainWindow.Extras.cs");
+        var watch = corpo(extras, "void WatchDrops(DateTime now)");
+        check("Drops: o relógio lê as horas de todas as contas, não só das que já estão nos drops",
+            watch.Contains("d.NoteAllHours(_accounts.Select(a => (a.SteamId, a.Meta.Profile?.Cs2Hours)), now)") && !watch.Contains("d.Accounts.ContainsKey"), watch);
     }
 }
