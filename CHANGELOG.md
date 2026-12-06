@@ -94,6 +94,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - With protection on, CS2 open and a phone the app can't watch over USB debugging (an iPhone, or an Android without it), the phone's IP is checked every 5 seconds instead of every 15, so a phone that joins your home Wi-Fi by itself is caught sooner.
 
 ### Fixed
+- Idle and Achievements know again which Steam account is signed in with today's Steam client: games idling stop when Steam switches to another account, the pages show "Steam: name" again, and Apply, Lock all, Unlock all and Undo check the account before changing anything.
 - Your mode no longer changes by itself when CS2 closes. A switch from Whole PC to Game only for a weak connection, left over from an earlier time the app ran or from before you picked a mode, could turn Whole PC back on with no phone connected and protection off. Now Whole PC comes back only after a switch made while the app is open, once the phone connection has been measured fine with protection on.
 - Idle and Achievements no longer say "Steam isn't signed in" for a game the Steam account in use doesn't own: it now says the account doesn't own the game. When Steam has just restarted (after an account switch) and is still signing in, the app waits up to 10 seconds before saying the game didn't start.
 - In Idle, a game that didn't start keeps saying "Didn't start" after you untick it, instead of "Stopped".

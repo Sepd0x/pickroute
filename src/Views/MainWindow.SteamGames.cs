@@ -39,7 +39,8 @@ public partial class MainWindow
     void WatchSteamGames()
     {
         if (_games == null || _games.Idling.Count == 0 && _games.Sessions.All(g => g.State is GameRunState.Stopped or GameRunState.Failed)) return;
-        _ = _games.Tick(Steam.Cs2Running, Steam.ActiveSteamId(), Steam.IsRunning);
+        // InUseSteamId, not ActiveSteamId: today's Steam leaves ActiveUser at 0, and then only loginusers.vdf says who is signed in
+        _ = _games.Tick(Steam.Cs2Running, Steam.InUseSteamId(), Steam.IsRunning);
     }
 
     // ------------------------------------------------------------ The library (Idle and Achievements list the same games)
