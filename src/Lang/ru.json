@@ -3166,6 +3166,7 @@
  "none allowed · {0} ms": "ни одного разрешённого · {0} мс",
  "none allowed · {0} to {1} ms": "ни одного разрешённого · {0}-{1} мс",
  "not a full path": "это не полный путь",
+ "a network path": "сетевой путь",
  "not an .exe file": "это не файл .exe",
  "not back yet: open Personal Hotspot on the iPhone, or plug the cable in again…": "ещё не вернулся: откройте «Режим модема» на iPhone или снова подключите кабель…",
  "not confirmed yet": "ещё не подтверждено",
