@@ -41,6 +41,7 @@ static class PrivacidadeTests
             check("Privacidade: os testes da janela correram até ao fim", error == null, error?.ToString() ?? "");
             S10(check);
             BarraLateral(check);
+            IpsDoTelemovel(check);
             NomesDeRede(check);
             CartaoDaConta(check);
             ConfiancaCaduca(check);
@@ -234,9 +235,65 @@ static class PrivacidadeTests
         var oculto = Side("198.51.100.23", isHome: true, show: true, streamer: true, reveal: false);
         check("Barra lateral: com Hide usernames o IP de casa fica todo escondido", side != null && !oculto.Contains("198") && !oculto.Contains("23"), oculto);
         check("Barra lateral: o olho mostra-o, como na caixa de casa", Side("198.51.100.23", true, true, false, true) == "198.51.100.23", "");
-        check("Barra lateral: o IP do telemóvel aparece como sempre", Side("203.0.113.5", false, true, true, false) == "203.0.113.5", "");
+        check("Barra lateral: o IP do telemóvel aparece sem Hide usernames", Side("203.0.113.5", false, true, false, false) == "203.0.113.5", "");
+        var telemovel = Side("203.0.113.5", false, true, true, false);
+        check("Barra lateral: com Hide usernames o IP do telemóvel também fica todo escondido; o olho mostra-o",
+            !telemovel.Contains("203") && !telemovel.Contains("113") && telemovel.Length > 0 && Side("203.0.113.5", false, true, true, true) == "203.0.113.5", telemovel);
         check("Barra lateral: nada a meio de uma troca ou sem telemóvel", Side("203.0.113.5", false, false, false, false) == "" && Side(null, false, true, false, false) == "", "");
         check("Barra lateral: a janela usa SideIpShown", Body(Src("Views/MainWindow.Protection.cs"), "void ShowIps()").Contains("SideIp.Text = SideIpShown("), "");
+    }
+
+    /// <summary>
+    /// Com Hide usernames (modo streamer), o IP de casa ficava escondido mas os IPs da operadora em Previous IPs, a caixa do IP, os toasts,
+    /// o Log e as cópias mostravam-nos inteiros. Agora saem todos como •••.•••.•••.•••, com o olho a mostrá-los, e Copy IP só com ele.
+    /// </summary>
+    static void IpsDoTelemovel(Action<string, bool, string> check)
+    {
+        const string ip = "203.0.113.45";
+        var entry = new IpHistoryEntry { Time = new DateTime(2026, 1, 2, 10, 30, 0), Ip = ip, Isp = "Exemplo Movel · Lisboa · Portugal", Reason = "trocado" };
+        var shown = typeof(IpHistoryEntry).GetMethod("Shown", Any);
+        var oculto = shown?.Invoke(entry, new object[] { true }) as IpHistoryEntry;
+        check("Previous IPs: com Hide usernames a linha mostra o IP todo escondido e só a operadora",
+            oculto != null && oculto.Ip == "•••.•••.•••.•••" && oculto.Isp == "Exemplo Movel" && !oculto.IspShort!.Contains("Lisboa")
+            && oculto.ReasonText == entry.ReasonText && oculto.TimeText == entry.TimeText && entry.Ip == ip && entry.Isp!.Contains("Lisboa"),
+            oculto == null ? "<sem IpHistoryEntry.Shown>" : $"{oculto.Ip} | {oculto.Isp}");
+        check("Previous IPs: sem Hide usernames a linha fica como está", shown?.Invoke(entry, new object[] { false }) == entry, "");
+
+        var mask = typeof(Fmt).GetMethod("MaskIps", Any);
+        string Mask(string t) => mask?.Invoke(null, new object?[] { t }) as string ?? "<sem Fmt.MaskIps>";
+        var linha = Mask("IP changed: 198.51.100.7 → 203.0.113.45. Same range (203.0.x.x) as 203.0.113.9. Server 192.0.2.10:27015 (v1.2.0)");
+        check("Toasts e Log: todos os IPs e as faixas saem, o resto fica",
+            !linha.Contains("198.51") && !linha.Contains("203.0") && !linha.Contains("192.0") && linha.Contains("•••.•••.x.x")
+            && linha.Contains("IP changed: •••.•••.•••.••• → •••.•••.•••.•••.") && linha.Contains(":27015") && linha.Contains("v1.2.0"), linha);
+
+        var phone = typeof(MainWindow).GetMethod("PhoneIpShown", Any);
+        string Phone(bool streamer, bool reveal) => phone?.Invoke(null, new object?[] { ip, streamer, reveal }) as string ?? "<sem PhoneIpShown>";
+        check("Caixa do IP: o IP do telemóvel todo escondido com Hide usernames, inteiro sem ele ou com o olho",
+            Phone(true, false) == "•••.•••.•••.•••" && Phone(false, false) == ip && Phone(true, true) == ip, Phone(true, false));
+        var isp = typeof(MainWindow).GetMethod("PhoneIspShown", Any);
+        var info = new Net.IpInfo("Exemplo Movel", "Lisboa", "Portugal", true, false);
+        var ispOculto = isp?.Invoke(null, new object?[] { info, true, false }) as string ?? "<sem PhoneIspShown>";
+        check("Caixa do IP: com Hide usernames a linha de baixo não diz a cidade nem o país",
+            ispOculto == "Exemplo Movel" && isp?.Invoke(null, new object?[] { info, false, false }) as string == info.Short, ispOculto);
+        var copy = typeof(MainWindow).GetMethod("CopyIpShown", Any);
+        bool Copy(bool streamer, bool reveal) => copy?.Invoke(null, new object[] { true, true, streamer, reveal }) is true;
+        check("Copy IP: some com o IP escondido (a área de transferência levava-o), volta com o olho", copy != null && !Copy(true, false) && Copy(true, true) && Copy(false, false), "");
+
+        var prot = Src("Views/MainWindow.Protection.cs");
+        var ips = Body(prot, "void ShowIps()");
+        check("Caixa do IP: a janela usa PhoneIpShown, PhoneIspShown e CopyIpShown",
+            ips.Contains("isHome ? HomeIpShown(_egressPublic, streamer, _reveal) : PhoneIpShown(_egressPublic, streamer, _reveal)")
+            && ips.Contains("onPhone ? PhoneIpShown(_egressPublic, streamer, _reveal)") && ips.Contains("PhoneIspShown(_egressInfo, streamer, _reveal)")
+            && ips.Contains("CopyIpShown(_egressPublic != null, inUse, streamer, _reveal)") && Body(prot, "void CopyEgressIp_Click(").Contains("CopyIpShown("), "");
+        check("Previous IPs: a lista passa por ShowHistory, ao abrir, a cada mudança, com Hide usernames e com o olho",
+            Body(prot, "void ShowHistory()").Contains("h.Shown(true)") && Src("MainWindow.xaml.cs").Contains("_history.CollectionChanged += (_, _) => { if (History.ItemsSource != _history) ShowHistory(); };")
+            && Body(Src("Views/MainWindow.Recording.cs"), "void ApplyHideLogins()").Contains("ShowHistory();") && Body(prot, "void Reveal_Click(").Contains("ShowHistory();"), "");
+        var feedback = Src("Views/MainWindow.Feedback.cs");
+        check("Toasts, diálogos, avisos e a caixa Status escondem os IPs no ecrã e na cópia",
+            Body(feedback, "void Toast(string text, Tone tone)").Contains("text = Screen(text);") && feedback.Contains("DialogText.Text = Screen(Loc.T(text));")
+            && Src("Views/MainWindow.Notices.cs").Contains("Text = Screen(Loc.T(n.Text))") && Src("Views/MainWindow.Notices.cs").Contains("Clipboard.SetText(Screen(Loc.T(n.Text)))")
+            && Body(prot, "void SetHero(").Contains("HeroSub.Text = Screen(sub);") && Body(Src("Views/MainWindow.Recording.cs"), "void ApplyHideLogins()").Contains("RemaskHero();"), "");
+        check("Log no ecrã (e Copy all): MaskLog esconde todos os IPs, não só o de casa", Body(Src("Views/MainWindow.Window.cs"), "void MaskLog(LogEntry e)").Contains("text = Fmt.MaskIps(text);"), "");
     }
 
     /// <summary>

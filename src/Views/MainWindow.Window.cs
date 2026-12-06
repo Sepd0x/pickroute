@@ -126,7 +126,7 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ Hide logins also covers the Log on screen (the file keeps everything)
 
-    /// <summary>With Hide logins on, the home IP and the account logins show as ••• in the Log page.</summary>
+    /// <summary>With Hide logins on, the home IP, every other IP and the account logins show as ••• in the Log page.</summary>
     void MaskLog(LogEntry e)
     {
         NoteHomeIps();
@@ -134,6 +134,8 @@ public partial class MainWindow
         var text = e.Text ?? "";
         foreach (var ip in _homeIpsSeen)
             text = Regex.Replace(text, @"(?<![\d.])" + Regex.Escape(ip) + @"(?![\d])", "•••");
+        // and every other IP: the phone's ("IP changed: a → b", its range), servers', as the Checks and the IP box show them then
+        text = Fmt.MaskIps(text);
         if (LoginMask() is Regex logins) text = logins.Replace(text, "•••");
         text = HideNetworkNames(text, NetworkNames());
         e.Shown = text == e.Text ? null : text;

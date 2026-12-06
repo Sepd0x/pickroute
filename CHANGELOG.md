@@ -193,6 +193,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - The notifications list now closes with Esc, and when you go to another page from the search (Ctrl+K), a shortcut or the sidebar. Before, only a click outside it closed it.
 - Crosshairs > Apply to accounts no longer comes with every account ticked. Only the account Steam is on (or the one you used last) is ticked, and after an Apply it remembers the accounts you picked for next time.
 - Crosshairs: importing a list when your list is full now says it is full, instead of "Every crosshair in that list is saved already". When only some fit, it says how many came in and that the list is full.
+- With Hide usernames (streamer mode) on, the phone's IPs are hidden like your home IP: in Previous IPs, the IP box and the sidebar, notifications, dialogs, the Log and what you copy from them. The eye shows them, and Copy IP comes back with it. Before, Previous IPs and the IP box showed them in full.
+- Regions: the Log no longer says it removed a leftover CS2 rule from another copy of the app when Windows refused. Without admin rights it now says once that the rule is still there and that the app needs to run as administrator to remove it.
 
 ### Security
 - Restoring a settings backup never turns protection down. If the backup has no phone, CS2 or Steam outside the protected connection, the phone part off or "use with protection off", those stay as they are on this PC and the restore question says so. A backup someone shared, or an old one of yours, can no longer put your home IP in the next match.

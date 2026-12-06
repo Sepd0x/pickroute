@@ -902,6 +902,21 @@ public static class Fmt
         return p.Length != 4 ? "•••" : all ? "•••.•••.•••.•••" : $"{p[0]}.{p[1]}.•••.•••";
     }
 
+    // An IPv4 address in a text, not part of a longer dotted number; and a range as the app writes it ("203.0.x.x")
+    static readonly System.Text.RegularExpressions.Regex Ipv4InText = new(@"(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?!\w|\.\d)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    static readonly System.Text.RegularExpressions.Regex RangeInText = new(@"(?<![\w.])\d{1,3}\.\d{1,3}(?=\.x\.x(?!\w))", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Every IPv4 address in <paramref name="text"/> as •••.•••.•••.••• and every range ("203.0.x.x") as •••.•••.x.x: what Hide usernames
+    /// leaves of a toast, a notice or a Log line. The phone's IP is where you are on a stream as much as the home one.
+    /// </summary>
+    public static string MaskIps(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return text;
+        text = Ipv4InText.Replace(text, m => MaskIp(m.Value, all: true));
+        return RangeInText.Replace(text, "•••.•••");
+    }
+
     /// <summary>"3d 4h", "21h", "90m" or just hours ("36").</summary>
     public static TimeSpan? ParseDuration(string text)
     {
