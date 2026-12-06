@@ -221,6 +221,9 @@ Critico112Tests.Run(Check);
 // "--usb-apos-chamada": o telemóvel sai do USB com o cabo ligado (uma chamada): nada sem serial, o adb recomeça uma vez, o Phone setup diz o que fazer (UsbAposChamadaTests.cs)
 if (args is ["--usb-apos-chamada"]) { UsbAposChamadaTests.Run(Check); return fails == 0 ? 0 : 1; }
 UsbAposChamadaTests.Run(Check);
+// "--troca-ip-cabo": o Change IP com o cabo a cair e a voltar a meio de cada passo, e o Cancel em cada passo (TrocaIpCaboTests.cs)
+if (args is ["--troca-ip-cabo"]) { await TrocaIpCaboTests.Run(Check); return fails == 0 ? 0 : 1; }
+await TrocaIpCaboTests.Run(Check);
 UiSmokeTests.Run(Check);
 MarcadoresConflitoTests.Run(Check);
 CartaoPartilharTests.Run(Check);

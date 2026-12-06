@@ -69,14 +69,16 @@ public static class Quality
     public static Adb.Method MethodFor(Adb.Method chosen, bool afterBadLink, bool hotspot) =>
         afterBadLink && !hotspot ? Adb.Method.Airplane : chosen;
 
-    /// <summary>Pings <paramref name="ip"/> <paramref name="count"/> times, 200 ms apart. Average and jitter come from the answers only.</summary>
-    public static async Task<LinkQuality> Measure(string ip, string netType, int count = 8, int timeoutMs = 1000)
+    /// <summary>Pings <paramref name="ip"/> <paramref name="count"/> times, 200 ms apart. Average and jitter come from the answers only.
+    /// Cancel (<paramref name="ct"/>) stops after the ping that is on its way: what was sent so far is returned.</summary>
+    public static async Task<LinkQuality> Measure(string ip, string netType, int count = 8, int timeoutMs = 1000, CancellationToken ct = default)
     {
         var times = new List<long>();
         var lost = 0;
         using var ping = new Ping();
         for (var i = 0; i < count; i++)
         {
+            if (ct.IsCancellationRequested) { count = i; break; }
             try
             {
                 var r = await ping.SendPingAsync(ip, timeoutMs);
