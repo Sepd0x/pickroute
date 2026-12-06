@@ -33,7 +33,7 @@ static class PluraisTests
         check("Plurais: com vários jogos fica como era", AutoCatalog.Sentence(idle, new AutoSetup(), null, 5).Contains("Idle starts your 5 games."), "");
         var auto = Src("Views", "MainWindow.Automation.cs");
         check("Plurais: a página das automações usa os ajudantes",
-            auto.Contains("AutoCatalog.GamesPicked(s.Games.Count)") && auto.Contains("AutoCatalog.IdleOn(s.Games.Count)") && auto.Contains("AutoCatalog.IdleRunning(now)"), "");
+            auto.Contains("AutoCatalog.GamesPicked(s.Games.Count)") && auto.Contains("AutoCatalog.IdleOn(StepGames(step, s).Count)") && auto.Contains("AutoCatalog.IdleRunning(now)"), "");
         check("Plurais: drop semanal marcado numa conta",
             MainWindow.MarkedShownText(1, true) == "Weekly drop marked as claimed on 1 account." && MainWindow.MarkedShownText(1, false) == "Weekly drop unmarked on 1 account."
             && MainWindow.MarkedShownText(3, true) == "Weekly drop marked as claimed on 3 accounts.", MainWindow.MarkedShownText(1, true));

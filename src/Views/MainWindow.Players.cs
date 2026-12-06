@@ -358,7 +358,7 @@ public partial class MainWindow
         var how = byProfile ? "" : f.SteamId == null ? Loc.T(" (matched by name)") : Loc.T(" (by name)");
         FollowText.Text = Loc.F("{0} ({1}) is on {2}{3}.", f.Shown, f.Label, at.Title, how);
         FollowBar.Visibility = Visibility.Visible;
-        System.Media.SystemSounds.Asterisk.Play();
+        NeedsYou(Tones.Kind.Notice);
         Log.Info($"Followed player {f.Shown} is on {at.Key} ({at.Title})" + (byProfile ? ", from the Steam profile." : ", by name."));
         if (FollowAutoJoins(_s.AutoJoinFollowed, moved, _demo || Steam.Cs2Running)) _ = AutoJoinFollowed(f, at);
         else if (!PageServers.IsVisible) Toast(Loc.F("{0} is on {1}. Join from Servers.", f.Shown, at.Title), Tone.Info);   // on Servers the bar says it

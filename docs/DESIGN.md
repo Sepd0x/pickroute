@@ -624,7 +624,7 @@ there.
   marks: its row says Unlocks on Apply (`Accent`) or Locks on Apply (`Warn`) and its picture follows. One the game's servers
   set has a lock in its box and "Set by the game's servers" with a lock, and no tick (its words take the tick's column too). Apply, Unlock all and
   Lock all change only the Steam account the list was read on; with Steam on another one they say so and change nothing. Unlock all only ticks; Lock all… asks on
-  the page under the bar (`AskDanger`: "Locks 31 achievements in Portal 2 now. Undo from History unlocks them again, with
+  the page under the bar (`AskDanger`: "Locks 31 achievements in Portal 2 now. ⋯ > History unlocks them again, with
   today's date." with Lock 31, `Bad` with dark text, and Cancel). History is a 440 px panel from the right, like Apply to
   accounts: each change with what it did, its date in mono and Undo (only on the Steam account it was made on). Empty: Pick a
   game to see its achievements., Pick a game and Recent with the games played last. An error: the ErrorBlock ("Steam didn't
@@ -645,27 +645,38 @@ there.
   place and its line in `Bad` (a link or junction on its path or inside, no Recycle Bin on its disk); the full path in the
   row's tooltip. Empty: Steam wasn't found on this PC. with Pick the Steam folder… (the filled button; only a real folder
   with steam.exe, for this run of the app) and Refresh, or Nothing to clean. with Refresh.
-- **Automations:** the only page of the Automation group, always shown (no part). The title, then "2 of your automations
-  enabled · 5 total runs today" (12.5 px `Muted`) and the grey line with an info icon (Preview, automations never turn off
-  protection or change the IP during a match). No filled button: nothing on the page starts a command, Preview actions
-  changes nothing. Four zones, in this order, each a 16 px title (`AutoZoneTitle`, over the rows' 13) 28 px under the zone
-  before, with a 12 px `Muted` note on the right: Your automations ("Disabled by default": three templates, a `Switch`
-  before the name), Built-in automations ("Managed in other settings": the app's own, which run as before; only Weak
-  connection has a switch, the same setting as
-  Connection > Page settings > Mobile data; each says where it is changed: Change in Regions, Settings, Connection, Configs),
-  Quick actions (the top bar menu's three commands with the same icon, name, key chip and line of steps as `QaNext`,
-  `QaRejoin`, `QaChange`; "Also in the top bar") and Run history. A row: the 13 px SemiBold name, its state next to it
-  (11.5 px SemiBold: On `Good`, Off `Muted`, Stopped `Warn`, Always on `Good`), its sentence 22 px in (12.5 px `Muted`, at
-  most 760 wide, one line where it can), when it last ran (12 px: `Good` completed, `Bad` failed, `Warn` waiting or stopped,
-  `Muted` skipped or never run), and on the right Preview actions (`LinkBtn`, `Text`) and the place it is changed
-  (`LinkBtn`, `Muted`; Start Idle when CS2 closes has Choose games in Idle: Idle opens, and back on the page the games
-  ticked there are taken). Preview actions opens a box under the row (`AutoTestFrame`: `Surface2`, 1 px `Line`, radius 8,
-  12 px in; 12.5 px, normal font) and becomes Hide preview: "Simulated · no changes made" in `Info` SemiBold first, then the
-  simulated trigger, a ✓ or ✗ per thing checked and a · per step it would take, and last, SemiBold, "Result: Would run
-  now." in `Good` or "Result: Would not run (why)." in `Muted`; a preview never goes in the Run history. Turning on one
-  that changes the IP asks first (`Ask`: what it does, then "Can't be undone: the new IP, the account switch.", Turn on
-  and Keep off). Run history: a 7 px dot in the run's colour, "name · 14:02 · Completed." (12.5 px) and a Built-in tag,
-  then why on one line in 12 px `Muted`; Copy on the zone's right. Empty: "No runs yet.".
+- **Automations:** the only page of the Automation group, always shown (no part). The title with New automation on its right
+  (`Primary`, a + icon), then "Things the app does by itself when something happens in CS2. 3 of yours are on · 5 ran today"
+  (12.5 px `Muted`) and the grey line with an info icon (never the IP in a match, never protection off, Test changes nothing).
+  Four zones, in this order, each a 16 px title (`AutoZoneTitle`, over the rows' 13) 28 px under the zone before, with a
+  12 px `Muted` note on the right: Your automations ("Edit any of them, or start a new one": the three ready-made ones as saved or as
+  they come, then the ones you made, from `AutoMineRowTpl`), What happened, Built-in automations ("Each is changed on its own page": they run as
+  before; only Weak connection has a switch, the same setting as Connection > Page settings > Mobile data; each says where it
+  is changed: Change in Regions, Settings, Connection, Configs), Quick actions (the top bar menu's three commands with the
+  same icon, name, key chip and line of steps as `QaNext`, `QaRejoin`, `QaChange`; "Also in the top bar"), last.
+  A row: a `Switch` before the 13 px SemiBold name (built-in ones: 22 px in, no switch), its state next to it (11.5 px
+  SemiBold: On `Good`, Off `Muted`, Stopped `Warn`, Always on `Good`), one you made adds "Custom" (11 px `Faint` in a
+  `LineStrong` outline, radius 9); its sentence 22 px in (12.5 px `Muted`, at most 760 wide): "When what starts it, its
+  conditions: a step, then a step." as said aloud, the parts you can change in `Info` (never bold); when it last ran
+  (12 px, "Last time: today 14:02, done": `Good` done, `Bad` failed, `Warn` waiting or stopped, `Muted` didn't run or never
+  ran). On the right, `LinkBtn`s in `Text`: Test, then for yours Edit and a … (Duplicate; Back to how it came for a
+  ready-made one, Delete for yours, both asked first), for the built-in ones the place it is changed in `Muted`.
+  Edit opens the editor under its row (the row loses its line; Edit becomes Close): `AutoEditFrame` (`Surface`, 1 px `Line`,
+  radius 8, 16,14 in, 30 px from the left, at most 900 wide). Its blocks under 12 px SemiBold `Muted` capitals, 20 px apart: CHOOSE A TEMPLATE
+  (New automation only: `Pill`s, Start from scratch, the three and the ideas), WHEN (a `FieldCombo` 250 wide and the trigger's own
+  values: the ping and for how long, Also when it only kicks me, how CS2 closes), ONLY IF (each condition a chip: `Lift`,
+  1 px `LineStrong`, radius 14, its words or boxes and an X; + Add a condition in `Accent` opens the list menu), DO (each
+  step numbered in 12 px `Faint` mono, 18 px wide, as Settings > Next account: the action's `FieldCombo` 250 wide, its
+  values, and up, down and X on the right; + Add a step; a `Muted` line when another changes the region preset at the same moment), a `Warn` line when a step cuts the connection (it asks once), and
+  under a `Line` Name, Runs at most … times an hour, Cancel and Save (`Primary`; Save and turn on for a new one). New automation
+  opens the same editor at the end of Your automations, under "New automation". Test opens a box under the row (`AutoTestFrame`:
+  `Surface2`, 1 px `Line`, radius 8, 12 px in; 12.5 px) and becomes Hide test: first the verdict in SemiBold, "Would run now." in `Good` or "Wouldn't run now: why." in `Muted` (the app's own:
+  "Only a test, nothing changed." in `Info`), then "If … now:", a ✓ or ✗ per thing checked and a ›
+  per step it would take, and last "Only a test: nothing changed." in `Faint`; a test
+  never goes in What happened. Turning on one that changes the IP asks first (`Ask`: its sentence, its limits, then "Can't
+  be undone: the new IP, the account switch.", Turn on and Keep off). What happened (under Your automations, the last 5 and Show all (N) as a `LinkBtn`): a 7 px dot in the run's colour, "today
+  14:02 · name · done" (12.5 px) and a Built-in tag, then what happened in sentences in 12 px `Muted`; Copy on the
+  zone's right. Empty: "Nothing has run yet.".
 - **Profiles:** 1 The look (the template and its fields, the picture, Privacy; Copy the look of an account…), 2 Accounts
   (Pick All, Signed in, None and the count on the step's line; two columns of accounts with Sign in), 3 Review and apply
   (Fields to change, Now, After and Status for the accounts picked, Use this template on new accounts, Apply; Restore
@@ -874,6 +885,31 @@ lower ping.
 Never on it: an IP, the carrier, a network's name, an account, a server or a path. `tests/CartaoPartilharTests.cs` checks the
 words, the picture's text and that making it touches nothing on the network. `dotnet run --project tests -- --cartao <folder>`
 draws the cases as PNG to look at.
+
+## Motion and sounds
+
+Motion in the app lives in `src/Views/Motion.cs` and nowhere else (`tests/MovimentoSonsTests.cs` checks it). Things come in
+with a cubic ease-out and go with an ease-in; nothing waits for an animation, it is there and clickable at once:
+
+| What | Time | How |
+|---|---|---|
+| A toast | 180 ms in, 140 ms out | fades in rising 8 px; one already on screen only changes its text |
+| A dialog | 120 ms shade, 160 ms box | the shade fades in, the box fades in rising 6 px; a question that replaces another is just there |
+| A page | 100 ms | fades up from 0.75 (never looks disabled), no movement (it happens on every click of the sidebar) |
+| The new IP on Connection | 180 ms in, 2 s green | fades in rising 4 px, holds `Good` for 1.4 s, then eases back to `Text` over 0.6 s |
+| Find a setting | 1.2 s | two eased pulses, never under 0.4 |
+| The activity pill | 0.9 s a turn | the only thing that turns while it runs |
+
+With Windows' Animation effects off (in Windows' own Accessibility settings, under Visual effects, and in most remote sessions) nothing moves:
+every time is 0, the arrows of the activity pill stand still and Find a setting doesn't pulse. Hover colours change at once,
+like Windows' own controls. The bell has no animation.
+
+The sounds are made by `tools/tones.mjs` (no recordings from anyone else; `tools/tones.test.mjs` checks the files are its
+output): a soft mallet, every note in A major, mono 16-bit 44.1 kHz, at most 0.7 s. Up means done (Done, a fifth up), down
+means it didn't (Failed, a fifth down, duller), Start is one short tick, Busy one low knock, Ask the same note twice, Notice
+three notes up (the player you follow is on a server, a slot opened) and Alert down twice, the loudest (protection dropped
+while CS2 is open, a kick, the phone's IP the same as home). Settings > Hotkeys and sounds turns them off; Notice and Alert
+then use Windows' own sounds, as before.
 
 ## Captures
 

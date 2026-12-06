@@ -234,13 +234,20 @@ public partial class MainWindow
             SetScroll.ScrollToVerticalOffset(Math.Max(0, y - SetScroll.ViewportHeight / 3));
         }
         if (s.Target.Focusable && s.Target.IsEnabled) s.Target.Focus();
-        var blink = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(1200) };
-        foreach (var (t, o) in new[] { (0, 1.0), (300, 0.3), (600, 1.0), (900, 0.3), (1200, 1.0) })
-            blink.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(o, System.Windows.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(t))));
-        blink.Completed += (_, _) => s.Target.BeginAnimation(OpacityProperty, null);
-        s.Target.BeginAnimation(OpacityProperty, blink);
+        // Two soft pulses show where it is (none with fewer animations in Windows: focus and scroll say it)
+        if (Motion.On)
+        {
+            var blink = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(1200) };
+            foreach (var (t, o) in FindPulse)
+                blink.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(o, System.Windows.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(t)), Motion.InOut));
+            blink.Completed += (_, _) => s.Target.BeginAnimation(OpacityProperty, null);
+            s.Target.BeginAnimation(OpacityProperty, blink);
+        }
         Log.Info($"Find a setting: {Loc.En(s.Title)} ({Loc.En(s.Group)}).");
     }
+
+    /// <summary>A found setting's two pulses (ms, opacity): eased, never under 0.4, so the text stays readable while it pulses.</summary>
+    public static readonly (int Ms, double Opacity)[] FindPulse = [(0, 1.0), (300, 0.4), (600, 1.0), (900, 0.4), (1200, 1.0)];
 
     /// <summary>Opens Settings at a group or a setting named in English (a notification's "Settings > ...").</summary>
     void OpenSettingsAt(string english)
