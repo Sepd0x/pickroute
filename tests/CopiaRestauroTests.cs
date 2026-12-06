@@ -1,4 +1,5 @@
 using System.IO;
+using System.IO.Compression;
 using System.Text;
 using SRT;
 using SRT.Core;
@@ -40,6 +41,7 @@ static class CopiaRestauroTests
             Bloqueado(check, Path.Combine(tmp, "bloqueado"));
             GrandeDemais(check, Path.Combine(tmp, "grande"));
             DesfazerSemFicheiro(check, Path.Combine(tmp, "desfazer"));
+            DesfazerFotos(check, Path.Combine(tmp, "fotos"));
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
     }
@@ -213,5 +215,35 @@ static class CopiaRestauroTests
         SettingsBackup.Restore(p2, other, U(2026, 12, 6, 14));
         check("Desfazer: os outros ficheiros ficam", File.Exists(P(other, "registo.log")) && File.Exists(Path.Combine(tmp, "fora.txt")) && !File.Exists(P(other, "servers.json"))
             && File.Exists(P(other, "settings.json")), "");
+    }
+
+    // Desfazer um restauro devolve os modelos de perfil com as fotos que tinham (as fotos nunca saem da pasta dos dados)
+    static void DesfazerFotos(Action<string, bool, string> check, string tmp)
+    {
+        byte[] jpgHere = { 0xFF, 0xD8, 0xFF, 0xE0, 9, 8, 7, 6, 0xFF, 0xD9 };
+        var src = Path.Combine(tmp, "origem");
+        Write(src, "settings.json", "{\"Mode\":\"all\"}");
+        Write(src, "profiles/templates.json", "[{\"Id\":\"t1\",\"Title\":\"Team\",\"Name\":\"{name} | T\",\"Avatar\":\"t1-20261201120000.jpg\"}]");
+        WriteBytes(src, "profiles/avatars/t1-20261201120000.jpg", Jpg);
+        var plan = SettingsBackup.Inspect(new MemoryStream(SettingsBackup.Build(src, U(2026, 12, 6, 9), out _)));
+
+        var dst = Path.Combine(tmp, "aqui");
+        Write(dst, "settings.json", "{\"Mode\":\"all\"}");
+        Write(dst, "profiles/templates.json", "[{\"Id\":\"t2\",\"Title\":\"Mine\",\"Name\":\"{name} | M\",\"Avatar\":\"t2-20261130100000.jpg\"}]");
+        WriteBytes(dst, "profiles/avatars/t2-20261130100000.jpg", jpgHere);
+        var aside = SettingsBackup.Restore(plan, dst, U(2026, 12, 6, 10));
+        check("Fotos: o restauro troca os modelos e deixa as fotos na pasta dos dados", File.ReadAllText(P(dst, "profiles/templates.json")).Contains("t1")
+            && File.Exists(P(dst, "profiles/avatars/t2-20261130100000.jpg")) && !File.Exists(Path.Combine(aside!, "profiles", "avatars", "t2-20261130100000.jpg")), "");
+
+        var undo = SettingsBackup.UndoPlan(dst, Path.GetFileName(aside), U(2026, 12, 6, 11));
+        check("Fotos: o desfazer passa nas verificações com o modelo de antes", undo.Ok && undo.Parts.Any(p => p.Id == "templates"), string.Join(" | ", undo.Problems));
+        SettingsBackup.Restore(undo, dst, U(2026, 12, 6, 12));
+        var back = Store.Load(P(dst, "profiles/templates.json"), () => new List<ProfileTemplate>());
+        check("Fotos: o modelo de antes volta com a sua foto", back.Count == 1 && back[0].Id == "t2" && back[0].Avatar == "t2-20261130100000.jpg", File.ReadAllText(P(dst, "profiles/templates.json")));
+        check("Fotos: a foto é a mesma", File.ReadAllBytes(P(dst, "profiles/avatars/t2-20261130100000.jpg")).SequenceEqual(jpgHere), "");
+        // Uma cópia de uma pasta (sem a pasta das fotos à parte) só lê as fotos dessa pasta
+        using var zip = new ZipArchive(new MemoryStream(SettingsBackup.Build(aside, U(2026, 12, 6, 13), out _)));
+        check("Fotos: uma cópia normal lê as fotos só da sua pasta", !zip.Entries.Any(e => e.FullName.StartsWith("profiles/avatars/", StringComparison.Ordinal)),
+            string.Join(", ", zip.Entries.Select(e => e.FullName)));
     }
 }

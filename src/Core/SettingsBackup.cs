@@ -136,9 +136,10 @@ public static class SettingsBackup
 
     /// <summary>
     /// The .zip in memory. Parts with nothing in them are left out. A backup the restore would refuse as too big (a file over 16 MiB,
-    /// over 48 MiB in all, over 1000 files) isn't made: an IOException says so.
+    /// over 48 MiB in all, over 1000 files) isn't made: an IOException says so. <paramref name="avatarsFrom"/>: another folder with the
+    /// templates' pictures, for a recovery folder (a restore never moves the pictures aside, so they are only in the data folder).
     /// </summary>
-    public static byte[] Build(string dataDir, DateTime now, out List<BackupPart> parts)
+    public static byte[] Build(string dataDir, DateTime now, out List<BackupPart> parts, string avatarsFrom = null)
     {
         parts = new();
         using var ms = new MemoryStream();
@@ -217,8 +218,10 @@ public static class SettingsBackup
             {
                 foreach (var t in templates.Where(t => t?.Avatar != null))
                 {
-                    var file = Rel(dataDir, AvatarsDir + "/" + t.Avatar);
-                    if (AvatarEntry.IsMatch(AvatarsDir + "/" + t.Avatar) && ReadSmall(file, MaxAvatar) is byte[] jpg && IsJpeg(jpg)) Add(AvatarsDir + "/" + t.Avatar, jpg);
+                    var good = AvatarEntry.IsMatch(AvatarsDir + "/" + t.Avatar);
+                    var jpg = good ? ReadSmall(Rel(dataDir, AvatarsDir + "/" + t.Avatar), MaxAvatar) : null;
+                    if (good && jpg == null && avatarsFrom != null) jpg = ReadSmall(Path.Combine(avatarsFrom, t.Avatar), MaxAvatar);
+                    if (jpg != null && IsJpeg(jpg)) Add(AvatarsDir + "/" + t.Avatar, jpg);
                     else t.Avatar = null;
                 }
                 AddJson(TemplatesFile, templates);
@@ -709,12 +712,14 @@ public static class SettingsBackup
 
     /// <summary>
     /// Undo last restore: the recovery folder <paramref name="asideName"/> of <paramref name="dataDir"/> read and checked as a backup,
-    /// plus what that restore added where there was nothing (<see cref="AddedFile"/>), which moves aside again so it is as before.
+    /// plus what that restore added where there was nothing (<see cref="AddedFile"/>), which moves aside again so it is as before. The
+    /// profile templates keep their pictures.
     /// </summary>
     public static BackupPlan UndoPlan(string dataDir, string asideName, DateTime now)
     {
         var aside = Path.Combine(dataDir, asideName);
-        var bytes = Build(aside, now, out var parts);
+        // The templates' pictures stay in the data folder through a restore: read from there, the templates come back with them
+        var bytes = Build(aside, now, out var parts, avatarsFrom: Rel(dataDir, AvatarsDir));
         var plan = parts.Count > 0 ? Inspect(new MemoryStream(bytes)) : new BackupPlan();
         foreach (var rel in (Store.PeekOrFail<List<string>>(Path.Combine(aside, AddedFile)) ?? new()).Distinct())
         {
