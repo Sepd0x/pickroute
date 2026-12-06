@@ -42,6 +42,14 @@ static class RegionGamesTests
         check("Jogos: manifesto com outro appid ou com installdir fora da biblioteca é recusado", Find(RegionGames.Dota2) == null, "");
         executables.Remove(pathDeadlock);
         check("Jogos: jogo sem o executável indicado não fornece um alvo", Find(RegionGames.Deadlock) == null, "");
+        // Ataque: uma biblioteca em \\servidor\pasta no libraryfolders.vdf (mudável sem admin) fazia a app ir à rede como admin
+        const string rede = @"\\192.0.2.7\jogos";
+        const string pastasRede = """ "libraryfolders" { "0" { "path" "\\\\192.0.2.7\\jogos" } } """;
+        var lidos = new List<string>();
+        var pathRede = Path.Combine(rede, @"steamapps\common\Dota Test\game\bin\win64\dota2.exe");
+        var achado = RegionGames.FindExe(RegionGames.Dota2, primary, pastasRede, p => { lidos.Add(p); return p.StartsWith(rede, StringComparison.OrdinalIgnoreCase) ? dota : null; },
+            p => p == pathRede);
+        check("Jogos: uma biblioteca numa partilha de rede nunca é lida", achado == null && !lidos.Any(p => p.StartsWith(@"\\", StringComparison.Ordinal)), string.Join(" | ", lidos));
 
         using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(SecurityTests.Repo(), "tests", "fixtures", "sdr-games.json")));
         var dotaRows = Regions.Group(Regions.Parse(json.RootElement.GetProperty("570").GetRawText(), DateTime.UnixEpoch));

@@ -139,12 +139,27 @@ public sealed class AutoEngine
 
     sealed record Pending(AutoSetup Setup, AutoTemplate T, AutoEvent E, int Step, DateTime Until, AutoRun Run);
 
-    public AutoEngine(IAutoWorld world, Func<DateTime> now = null, AutoTrace trace = null)
+    /// <summary>
+    /// <paramref name="fileTrusted"/>: settings.json is in a folder only admins can change (<see cref="DataLock.Trusted"/>), so a saved
+    /// <see cref="AutoSetup.Agreed"/> is your own yes. Otherwise a step that changes the IP needs the yes given in this run
+    /// (<see cref="AgreedHere"/>). Null: trusted (the tests).
+    /// </summary>
+    public AutoEngine(IAutoWorld world, Func<DateTime> now = null, AutoTrace trace = null, Func<bool> fileTrusted = null)
     {
         _w = world;
         _now = now ?? (() => DateTime.Now);
         Trace = trace ?? new AutoTrace();
+        _fileTrusted = fileTrusted ?? (() => true);
     }
+
+    readonly Func<bool> _fileTrusted;
+    readonly HashSet<string> _agreedHere = new();
+
+    /// <summary>You said yes on screen to <paramref name="template"/> in this run.</summary>
+    public void AgreedHere(string template) { if (template != null) _agreedHere.Add(template); }
+
+    /// <summary>The saved yes counts: given in this run, or saved where only admins can write.</summary>
+    bool YesCounts(AutoSetup s) => s.Agreed && (s.Template != null && _agreedHere.Contains(s.Template) || _fileTrusted());
 
     /// <summary>Runs waiting for the match to end.</summary>
     public int Waiting => _afterMatch.Count;
@@ -269,7 +284,8 @@ public sealed class AutoEngine
     {
         var now = e.At;
         if (s.Paused) return Loc.F("it stopped after {0} failures in a row. Turn it on again.", BreakAfter);
-        if (t.Level >= AutoLevel.CutsConnection && !s.Agreed) return Loc.T("it changes your IP and needs your yes on screen first. Turn it on again.");
+        // A yes that came in a file someone else could write (a settings.json any program can change) isn't yours
+        if (t.Level >= AutoLevel.CutsConnection && !(test ? s.Agreed : YesCounts(s))) return Loc.T("it changes your IP and needs your yes on screen first. Turn it on again.");
         if (t.Level >= AutoLevel.LowersProtection) return Loc.T("a template never lowers protection by itself.");
         if (!test && e.CausedBy == t.Id) return Loc.T("its own run made this happen.");
         if (!test && e.Depth >= MaxDepth) return Loc.F("{0} automations in a row already led here.", MaxDepth);
@@ -304,6 +320,7 @@ public sealed class AutoEngine
         _cause = (t.Id, e.Depth, DateTime.MaxValue);
         var failed = false;
         var stopped = (string)null;
+        var askedYes = false;
         try
         {
             for (var i = from; i < t.Steps.Length && stopped == null && !failed; i++)
@@ -341,6 +358,25 @@ public sealed class AutoEngine
                     run.Result = Loc.T("Waiting for the match to end.");
                     Trace.Add(run);
                     return run;
+                }
+                // A kick read from console.log, or a match end only CS2's match info said: any program could have written it
+                if (e.NeedsYes && !e.Pretend && !askedYes && (AutoCatalog.TouchesNetwork(step.Action) || level >= AutoLevel.CutsConnection))
+                {
+                    if (!_w.WindowShown)
+                    {
+                        run.Lines.Add(new(false, Loc.T("Not done: only a file any program can write said so, it needs your yes on screen, and the app was hidden.")));
+                        stopped = Loc.T("needs your yes on screen");
+                        if (i == 0) Unstamp(t, e.At);
+                        break;
+                    }
+                    if (!await _w.AskOnScreen(Loc.T(t.Name), Loc.F("Only a file any program can write says this happened. Do this now: {0}?", plan.Text)))
+                    {
+                        run.Lines.Add(new(false, Loc.T("Not done: you said no on screen.")));
+                        stopped = Loc.T("you said no");
+                        if (i == 0) Unstamp(t, e.At);
+                        break;
+                    }
+                    askedYes = true;
                 }
                 if (level == AutoLevel.LowersProtection)
                 {
@@ -397,7 +433,8 @@ public sealed class AutoEngine
         {
             if (_now() > p.Until || !p.Setup.On) continue;
             var run = new AutoRun { Id = p.T.Id, Name = p.T.Name, At = _now(), When = Loc.F("The match ended ({0})", p.Run.When) };
-            runs.Add(await Execute(p.Setup, p.T, p.E with { Pretend = false }, run, p.Step));
+            // An end only CS2's match info said (the console may just not be on a server) frees the steps only with your yes on screen
+            runs.Add(await Execute(p.Setup, p.T, p.E with { Pretend = false, NeedsYes = p.E.NeedsYes || end.Unverified }, run, p.Step));
         }
     }
 

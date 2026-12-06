@@ -124,6 +124,23 @@ static class AutomacoesTests
         r.Agora = r.Agora.AddSeconds(40);
         check("Pergunta depois do ban: presa pelo intervalo, a automação não fica com ele (a pergunta volta)", !e.WouldTake(Banido(r.Agora), [Ban()]), "");
 
+        // Um "sim" guardado num settings.json que qualquer programa muda (pasta sem o DataLock) não é o teu: só o dado nesta corrida
+        w = new Mundo(); r = new Relogio(); e = new AutoEngine(w, r.Now, fileTrusted: () => false);
+        runs = await e.Raise(Banido(r.Agora), [Ban()]);
+        check("Sim do ficheiro: com a pasta de dados aberta, um Agreed guardado não chega para mudar o IP", w.Feitos.Count == 0 && runs.Count == 1 && runs[0].End == RunEnd.NotRun
+            && runs[0].Result.Contains("yes on screen"), runs.FirstOrDefault()?.Result);
+        e.AgreedHere("ban");
+        runs = await e.Raise(Banido(r.Agora), [Ban()]);
+        check("Sim do ficheiro: depois do sim no ecrã nesta corrida, corre", w.Feitos.SequenceEqual(new[] { AutoCatalog.ChangeIpRejoin }) && runs[0].End == RunEnd.Done, runs.FirstOrDefault()?.Plain);
+
+        // Uma cópia ou o settings.json da pasta antiga: as automações chegam desligadas e sem o sim
+        var cop = System.Text.Json.Nodes.JsonNode.Parse("{\"Automations\":[{\"Template\":\"ban\",\"On\":true,\"Agreed\":true},{\"Template\":\"laggy\",\"on\":false,\"agreed\":true}]}").AsObject();
+        var tame = SettingsBackup.Tame(cop);
+        var lista = cop["Automations"].AsArray().Select(n => n.AsObject()).ToList();
+        check("Cópia: as automações chegam desligadas e sem o sim (qualquer grafia), e o restauro diz quantas", tame.Automations == 1
+            && lista.All(o => o.Count(kv => kv.Key.Equals("On", StringComparison.OrdinalIgnoreCase)) == 1 && o["On"]!.GetValue<bool>() == false
+                && o.Count(kv => kv.Key.Equals("Agreed", StringComparison.OrdinalIgnoreCase)) == 1 && o["Agreed"]!.GetValue<bool>() == false), cop.ToJsonString());
+
         // Laggy: 80 ms durante 1 min com amostras de 30 s; não repete sem voltar abaixo
         w = new Mundo(); r = new Relogio(); e = new AutoEngine(w, r.Now);
         var s = Laggy();
@@ -282,6 +299,10 @@ static class AutomacoesTests
 
         check("Proteção: um preset que deixa todas as regiões ligadas conta como baixar a proteção", MainWindow.PresetLowers(new RegionPreset(Guid.NewGuid(), "All", [], null))
             && !MainWindow.PresetLowers(new RegionPreset(Guid.NewGuid(), "EU", ["sgp"], null)) && !MainWindow.PresetLowers(new RegionPreset(Guid.NewGuid(), "Madrid", [], ["mad"])), "");
+        // Ataque/acaso: um preset que bloqueava só regiões que saíram da lista da Valve, resolvido hoje, não bloqueia nada
+        var hoje = new List<RegionInfo> { new("fra", "Frankfurt", "EU", "DE", "Europe", [], []), new("mad", "Madrid", "EU", "ES", "Europe", [], []) };
+        check("Proteção: um preset que fica vazio depois de resolvido também conta como baixar a proteção",
+            MainWindow.PresetLowers(new RegionPreset(Guid.NewGuid(), "Velho", ["xyz"], null), hoje) && !MainWindow.PresetLowers(new RegionPreset(Guid.NewGuid(), "EU", ["mad"], null), hoje), "");
 
         // A mudança de IP pede o sim ao ligar: um settings.json editado à mão com On sem Agreed não corre
         var w = new Mundo(); var en = new AutoEngine(w, r.Now);
@@ -383,7 +404,26 @@ static class AutomacoesTests
         check("GSI: um fim de partida só do GSI (falsificável) não aplica o preset; continua à espera", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify }) && e.Waiting == 1, string.Join(",", w.Feitos));
         w.Consola = true;
         await e.Raise(new AutoEvent(AutoTrigger.MatchEnded, r.Agora.AddMinutes(6)) { Unverified = true }, [s]);
-        check("GSI: com a consola do CS2 a confirmar, o preset entra", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify, AutoCatalog.Preset }) && e.Waiting == 0, string.Join(",", w.Feitos));
+        check("GSI: com a consola do CS2 a confirmar, o preset entra (com o teu sim no ecrã)", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify, AutoCatalog.Preset }) && e.Waiting == 0
+            && w.Perguntas == 1, string.Join(",", w.Feitos) + " " + w.Perguntas);
+        // Ataque: a consola sem servidor (ainda não lida, ou a seguir mal) e um fim de partida falso pelo GSI soltavam o preset a meio da partida
+        w = new Mundo { Partida = true, Consola = true, Sim = false }; e = new AutoEngine(w, r.Now);
+        for (var i = 0; i < 3; i++) await e.Raise(new AutoEvent(AutoTrigger.LinkSample, r.Agora.AddSeconds(30 * i)) { PingMs = 200 }, [s]);
+        w.Partida = false;
+        await e.Raise(new AutoEvent(AutoTrigger.MatchEnded, r.Agora.AddMinutes(5)) { Unverified = true }, [s]);
+        check("GSI: um fim só do GSI pede o sim no ecrã antes de soltar o preset; com não, nada", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify }) && w.Perguntas == 1, string.Join(",", w.Feitos));
+
+        // Ataque: um kick escrito no console.log por outro programa fazia a app cortar a ligação e mudar de conta sem perguntar
+        w = new Mundo { Sim = false }; r = new Relogio(); e = new AutoEngine(w, r.Now);
+        await e.Raise(Banido(r.Agora) with { NeedsYes = true }, [Ban()]);
+        check("console.log: um ban lido do ficheiro pede o sim no ecrã; com não, não muda o IP", w.Feitos.Count == 0 && w.Perguntas == 1, string.Join(",", w.Feitos));
+        w = new Mundo { Janela = false }; e = new AutoEngine(w, r.Now);
+        await e.Raise(Banido(r.Agora) with { NeedsYes = true }, [Ban()]);
+        check("console.log: com a app escondida não corre (precisa do sim no ecrã)", w.Feitos.Count == 0 && w.Perguntas == 0, string.Join(",", w.Feitos));
+        w = new Mundo(); e = new AutoEngine(w, r.Now);
+        await e.Raise(Banido(r.Agora) with { NeedsYes = true }, [Ban()]);
+        check("console.log: com o sim no ecrã, muda o IP uma vez (uma pergunta só)", w.Feitos.SequenceEqual(new[] { AutoCatalog.ChangeIpRejoin }) && w.Perguntas == 1, string.Join(",", w.Feitos));
+        check("console.log: o kick que a app lê do ficheiro vai marcado", Src("Views", "MainWindow.Kick.cs").Contains("{ Kick = kind, Server = server, NeedsYes = true }"), "");
         w = new Mundo { Partida = true }; e = new AutoEngine(w, r.Now);
         for (var i = 0; i < 3; i++) await e.Raise(new AutoEvent(AutoTrigger.LinkSample, r.Agora.AddSeconds(30 * i)) { PingMs = 200 }, [s]);
         w.Partida = false;

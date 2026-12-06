@@ -19,7 +19,7 @@ public partial class MainWindow
         get
         {
             if (_auto != null) return _auto;
-            _auto = new AutoEngine(new AutoWorld(this), () => DateTime.Now, _autoTrace);
+            _auto = new AutoEngine(new AutoWorld(this), () => DateTime.Now, _autoTrace, () => DataLock.Trusted);
             _auto.Changed += SaveSettings;
             _autoTrace.Added += OnAutoRun;
             return _auto;
@@ -117,7 +117,7 @@ public partial class MainWindow
                 {
                     var p = RegionPresets.OnStart(w._cs2Regions?.Settings.RegionPresets ?? w._s.RegionPresets, s.Preset);
                     if (p == null) return new(false, Loc.T("no preset picked"));
-                    return new(true, Loc.F("apply the region preset {0}", p.Name), PresetLowers(p) ? AutoLevel.LowersProtection : null);
+                    return new(true, Loc.F("apply the region preset {0}", p.Name), PresetLowers(p, w._cs2Regions?.Infos) ? AutoLevel.LowersProtection : null);
                 }
                 case AutoCatalog.Idle:
                     if (!w._s.PartSteamGames || w.Games == null) return new(false, Loc.T("Idle is off"));
@@ -177,7 +177,9 @@ public partial class MainWindow
     };
 
     /// <summary>A preset that leaves every region on lowers what Regions keeps out: it asks on screen every time.</summary>
-    public static bool PresetLowers(RegionPreset p) => p != null && (p.Blocked?.Count ?? 0) == 0 && p.Keep == null;
+    /// <para>Also one whose blocked regions all left Valve's list (<paramref name="regions"/>, today's): resolved, it blocks nothing.</para>
+    public static bool PresetLowers(RegionPreset p, IReadOnlyList<RegionInfo> regions = null) => p != null && ((p.Blocked?.Count ?? 0) == 0 && p.Keep == null
+        || regions != null && RegionPresets.Resolve(p, regions) is { } r && r.Blocked.Count == 0 && r.Keep == null);
 
     /// <summary>
     /// Change IP &amp; rejoin from an automation: the same rules as F10, and two more for a run nobody watches. An iPhone changes its
@@ -402,6 +404,7 @@ public partial class MainWindow
             }
             s.On = true;
             s.Agreed = t.Level >= AutoLevel.CutsConnection || s.Agreed;
+            if (t.Level >= AutoLevel.CutsConnection) Auto.AgreedHere(id);
             s.Paused = false;
             Auto.Reset(id);
             Log.Info($"Automation \"{t.Name}\" turned on.");

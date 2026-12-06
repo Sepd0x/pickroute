@@ -71,7 +71,18 @@ public static class DataLock
     }
 
     /// <summary>Once at each start (off the window): the data folder next to the exe.</summary>
-    public static string AtStart() => Lock(Paths.Data, Paths.AppDir, Adb.Elevated, Me);
+    public static string AtStart()
+    {
+        var why = Lock(Paths.Data, Paths.AppDir, Adb.Elevated, Me);
+        Trusted = why == null;
+        return why;
+    }
+
+    /// <summary>
+    /// The data folder is locked (only admins can change settings.json): what it says was written by the app. False until
+    /// <see cref="AtStart"/> has run, and for a copy run from a folder others can write to.
+    /// </summary>
+    public static bool Trusted { get; private set; }
 
     /// <summary>The folder, or anything in it, is a junction or a link: stops at the first one, before looking inside it.</summary>
     static bool HasLink(string dir)

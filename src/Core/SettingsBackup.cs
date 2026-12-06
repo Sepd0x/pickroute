@@ -90,8 +90,28 @@ public static class SettingsBackup
         _ => false,
     };
 
-    /// <summary>The settings <see cref="Weaker"/> looks at.</summary>
-    public static readonly string[] ProtectionSettings = { "Mode", "LockCs2", "SteamOnEgress", "PartPhone", "UseWithProtectionOff", "ProtectOnStart" };
+    /// <summary>The settings <see cref="Weaker"/> and <see cref="CoversLess"/> look at.</summary>
+    public static readonly string[] ProtectionSettings = { "Mode", "GameMode", "LockCs2", "SteamOnEgress", "PartPhone", "UseWithProtectionOff", "ProtectOnStart" };
+
+    /// <summary>How much of the PC a mode sends through the phone: no phone, the servers in your list, the whole PC.</summary>
+    public static int ModeCover(string mode) => mode switch { "home" => 0, "all" => 2, _ => 1 };
+
+    /// <summary>
+    /// The backup's value covers less than this PC's: a mode lower on <see cref="ModeCover"/> (Whole PC to servers only or to home),
+    /// "Whole PC with CS2 open" (GameMode) off where it is on here, or any value <see cref="Weaker"/> calls weaker. Then this PC's stays.
+    /// </summary>
+    public static bool CoversLess(string key, JsonNode backup, JsonNode here)
+    {
+        if (Weaker(key, backup)) return true;
+        static string Str(JsonNode n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+        static bool True(JsonNode n) => n is JsonValue v && v.GetValueKind() == JsonValueKind.True;
+        return key switch
+        {
+            "Mode" => here != null && ModeCover(Str(backup)) < ModeCover(Str(here)),
+            "GameMode" => !True(backup) && True(here),
+            _ => false,
+        };
+    }
 
     public const string SettingsFile = "settings.json", ServersFile = "servers.json", FlagsFile = "flags.json", AccountsFile = "accounts.json",
         CrosshairsFile = "configs/crosshairs.json", TemplatesFile = "profiles/templates.json", SnapshotsDir = "configs/snapshots", AvatarsDir = "profiles/avatars";
@@ -215,7 +235,7 @@ public static class SettingsBackup
     /// off and never as admin, and the automatic profile template is off. Every key in any case: the settings are read without case.
     /// Returns which protection settings were left out, how many programs were turned off, and whether the template was.
     /// </summary>
-    public static (List<string> Kept, int OpenWith, bool Template) Tame(JsonObject s)
+    public static (List<string> Kept, int OpenWith, bool Template, int Automations) Tame(JsonObject s)
     {
         var kept = new List<string>();
         foreach (var kv in s.ToList())
@@ -238,7 +258,26 @@ public static class SettingsBackup
         }
         var template = s.Any(kv => kv.Key.Equals("ProfileAutoTemplateId", StringComparison.OrdinalIgnoreCase) && kv.Value != null);
         RemoveKey(s, "ProfileAutoTemplateId");
-        return (kept, openWith, template);
+        return (kept, openWith, template, AutomationsOff(s));
+    }
+
+    /// <summary>
+    /// Automations come off and without your yes: a file someone else wrote could otherwise bring "Change IP &amp; rejoin" on and
+    /// agreed, and the next kick would cut the connection and switch accounts with no question on this PC. The count that were on.
+    /// </summary>
+    public static int AutomationsOff(JsonObject s)
+    {
+        if (s.FirstOrDefault(kv => kv.Key.Equals("Automations", StringComparison.OrdinalIgnoreCase)).Value is not JsonArray list) return 0;
+        var on = 0;
+        foreach (var item in list.OfType<JsonObject>())
+        {
+            if (item.Any(kv => kv.Key.Equals("On", StringComparison.OrdinalIgnoreCase) && kv.Value is JsonValue v && v.GetValueKind() == JsonValueKind.True)) on++;
+            RemoveKey(item, "On");
+            RemoveKey(item, "Agreed");
+            item["On"] = false;
+            item["Agreed"] = false;
+        }
+        return on;
     }
 
     /// <summary>
@@ -349,12 +388,13 @@ public static class SettingsBackup
             if (TryJson(sb, out s)) foreach (var k in SettingsLeftOut) RemoveKey(s, k);   // before anything reads it: a key in it is never opened
             if (s != null && Store.TryParse<Settings>(s.ToJsonString(), out _))
             {
-                var (kept, openWith, template) = Tame(s);
+                var (kept, openWith, template, automations) = Tame(s);
                 plan.KeptHere.AddRange(kept);
                 // ProtectOnStart off is in almost every backup (it starts off): kept without a line of its own
                 if (plan.KeptHere.Any(k => k != "ProtectOnStart")) plan.ComesBackOff.Add(Loc.T("Protection settings: they stay as they are on this PC"));
                 if (openWith > 0) plan.ComesBackOff.Add(Loc.F("Programs to open with CS2 ({0}): off, and none as admin", openWith));
                 if (template) plan.ComesBackOff.Add(Loc.T("Apply a template to new accounts: off"));
+                if (automations > 0) plan.ComesBackOff.Add(Loc.F("Automations ({0}): off, turn them on again here", automations));
                 // Discord would show someone else's lines on your profile: it comes back off. Their links, their application and what they
                 // shared don't come at all (a link or a name on your profile is yours to put there)
                 if (s.Any(kv => kv.Key.Equals("DiscordPresence", StringComparison.OrdinalIgnoreCase) && kv.Value is JsonValue v && v.GetValueKind() == JsonValueKind.True))
@@ -382,9 +422,11 @@ public static class SettingsBackup
             return d.Count;
         });
         Typed<WeeklyDrops>(DropsFile, "drops", Loc.T("Weekly drops"), w => w.Accounts != null && w.Accounts.Count <= WeeklyDrops.MaxAccounts && w.Accounts.All(kv => SteamIds.IsId64(kv.Key) && kv.Value != null), w => w.Accounts.Count);
-        Typed<List<SavedCrosshair>>(CrosshairsFile, "crosshairs", Loc.T("Saved crosshairs"), l => l.Count <= CrosshairLibrary.MaxItems && l.All(x => x != null && Text(x.Name, CrosshairLibrary.MaxName, false) && CrosshairCode.TryDecode(x.Code, out _)), l =>
+        // A name from someone else's backup loses the marks that turn text around or hide it (one name shown, another kept), and a
+        // name with nothing left once they are gone is damaged
+        Typed<List<SavedCrosshair>>(CrosshairsFile, "crosshairs", Loc.T("Saved crosshairs"), l => l.Count <= CrosshairLibrary.MaxItems && l.All(x => x != null && Text(PlainText.Strip(x.Name)?.Trim(), CrosshairLibrary.MaxName, false) && CrosshairCode.TryDecode(x.Code, out _)), l =>
         {
-            foreach (var x in l) x.From = null;
+            foreach (var x in l) { x.From = null; x.Name = PlainText.Strip(x.Name).Trim(); }
             return l.Count;
         });
         Typed<List<ProfileTemplate>>(TemplatesFile, "templates", Loc.T("Profile templates"), l => l.Count <= MaxTemplates && l.All(t => t != null && ProfileTemplate.GoodId(t.Id) && Text(t.Title, 200) && Text(t.Name, 200) && Text(t.Summary, 8000)
@@ -567,7 +609,10 @@ public static class SettingsBackup
                 // A protection setting the backup doesn't have stays as it is here too: missing, it would come back as the default
                 // (ProtectOnStart off), which can be weaker than this PC's
                 var missing = ProtectionSettings.Where(p => !s.Any(kv => kv.Key.Equals(p, StringComparison.OrdinalIgnoreCase)));
-                foreach (var k in SettingsLeftOut.Concat(plan.KeptHere).Concat(missing).Distinct(StringComparer.OrdinalIgnoreCase).ToList())
+                // One that covers less than here (Whole PC in the backup as servers only, CS2's whole PC off) stays as it is here
+                JsonNode Of(JsonObject o, string k) => o?.FirstOrDefault(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)).Value;
+                var less = ProtectionSettings.Where(p => current != null && CoversLess(p, Of(s, p), Of(current, p)));
+                foreach (var k in SettingsLeftOut.Concat(plan.KeptHere).Concat(missing).Concat(less).Distinct(StringComparer.OrdinalIgnoreCase).ToList())
                     if (current?.FirstOrDefault(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)) is { Key: not null } kv)
                         s[kv.Key] = kv.Value?.DeepClone();
                 var path = Paths.NoLink(Rel(dataDir, SettingsFile), dataDir);

@@ -232,6 +232,8 @@ static class GuardFirewallTests
         Directory.CreateDirectory(dir);
         var cs2 = Path.Combine(dir, "cs2.exe");
         File.WriteAllBytes(cs2, new byte[] { 0x4D, 0x5A });
+        // O cs2.exe a fingir não tem a assinatura da Valve, que o CS2 guardado precisa: aqui conta como assinado
+        Steam.TestSigned = p => string.Equals(p, cs2, StringComparison.OrdinalIgnoreCase);
         try
         {
             var (g, fw) = Make();
@@ -247,7 +249,7 @@ static class GuardFirewallTests
             await g.Sync(s, Trusted());
             check("Guard Firewall: desligar a trava tira a regra", !fw.Has(Firewall.Cs2RuleName));
         }
-        finally { try { Directory.Delete(dir, true); } catch { } }
+        finally { Steam.TestSigned = null; try { Directory.Delete(dir, true); } catch { } }
     }
 
     // M1 (1.1.2) por comportamento: o Windows a encerrar a meio de uma sync do PC inteiro (a sync segura a leitura das regras) e o

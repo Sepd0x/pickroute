@@ -172,6 +172,12 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Save PNG on the share card and Export the list on Crosshairs now write the file the same careful way as the other exports, so a file another program left under that name can't make the app write somewhere else.
 - Saving a settings backup, a config snapshot, the crosshair list or the share card refuses a folder that goes through a link or junction, and says to pick another folder.
 - Save bug report writes its .zip the same careful way: a Desktop that goes through a link or junction is never written through, and the .zip goes to the app's data folder instead (the message says where).
+- Automations in a restored backup, or in the settings of an older folder you install from, come back off and need your yes again. A yes saved in a settings file that other programs can change (a copy run from Downloads) only counts once you give it again in that run.
+- A restore never takes the coverage down: Whole PC stays Whole PC (a backup in "servers only" or "home" doesn't change it), and "whole PC while CS2 is open" stays on.
+- The CS2 lock prefers the CS2 it already knows, signed by Valve. A new CS2 counts only when Steam itself started it, and an unsigned one never does.
+- A kick or ban read from CS2's log file, or a match end only CS2's match info reported, asks on screen before an automation changes the IP or the regions.
+- Steam's sign-in list is never written when it has a second name (a hard link) somewhere else.
+- A regions preset that blocks nothing once today's regions are known asks first, like one that turns every region on; libraries on a network share are skipped for Dota 2 and Deadlock too; restored crosshair names lose hidden marks.
 - Steam cleanup holds the folders above each one while it goes to the Recycle Bin, so none of them can be swapped for a link half way.
 - A program sending wrong commands over and over fills at most 5 lines a minute in the Log, and an account name in the PowerShell command line is always sent as text.
 - Names and texts that come from outside the app (a backup's snapshots, the project's notices) lose the invisible marks that can turn text around on screen.

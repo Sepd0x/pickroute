@@ -415,6 +415,24 @@ static class FuncoesNovasTests
         check("Cópia: nunca o nome do hotspot nem o estado do telemóvel deste PC",
             new[] { "PhoneSeen", "CloseAsked", "CleanupOnExit", "EgressSsid" }.All(SettingsBackup.SettingsLeftOut.Contains), "");
 
+        // Ataque: uma cópia em "só servidores" (ou sem o PC inteiro com o CS2 aberto) tirava as rotas gerais e o DNS de quem tem o PC inteiro
+        var menos = SettingsBackup.Inspect(new MemoryStream(Zip(("pickroute-backup.json", Manifest()), ("settings.json", "{\"Mode\":\"servers\",\"GameMode\":false,\"Language\":\"tr\"}"))));
+        var todoPc = Path.Combine(tmp, "k");
+        Write(todoPc, "settings.json", "{\"Mode\":\"all\",\"GameMode\":true}");
+        SettingsBackup.Restore(menos, todoPc, U(2026, 12, 6, 4));
+        Store.TryParse<Settings>(File.ReadAllText(Path.Combine(todoPc, "settings.json")), out var st3);
+        check("Restauro: o modo nunca desce de PC inteiro para só servidores, e o PC inteiro com o CS2 aberto fica ligado",
+            menos.Ok && st3.Mode == "all" && st3.GameMode && st3.Language == "tr", File.ReadAllText(Path.Combine(todoPc, "settings.json")));
+        var mais = SettingsBackup.Inspect(new MemoryStream(Zip(("pickroute-backup.json", Manifest()), ("settings.json", "{\"Mode\":\"all\",\"GameMode\":true}"))));
+        var soServ = Path.Combine(tmp, "l");
+        Write(soServ, "settings.json", "{\"Mode\":\"servers\",\"GameMode\":false}");
+        SettingsBackup.Restore(mais, soServ, U(2026, 12, 6, 5));
+        Store.TryParse<Settings>(File.ReadAllText(Path.Combine(soServ, "settings.json")), out var st4);
+        check("Restauro: subir a cobertura (só servidores para PC inteiro) vem da cópia", st4.Mode == "all" && st4.GameMode, File.ReadAllText(Path.Combine(soServ, "settings.json")));
+        check("Modo: ordem da cobertura (casa, servidores, PC inteiro) e o GameMode nas proteções",
+            SettingsBackup.ModeCover("home") < SettingsBackup.ModeCover("servers") && SettingsBackup.ModeCover("servers") < SettingsBackup.ModeCover("all")
+            && SettingsBackup.ModeCover(null) == SettingsBackup.ModeCover("servers") && SettingsBackup.ProtectionSettings.Contains("GameMode"), "");
+
         // Ataque: o id de um modelo de perfil dá nome à foto que a app (admin) grava; com "..\" ia para outra pasta
         check("Restauro recusa: um modelo com um id que a app não faz (..\\)", Estragada(Zip(("pickroute-backup.json", Manifest()), ("profiles/templates.json",
             "[{\"Id\":\"..\\\\..\\\\..\\\\Windows\\\\x\",\"Title\":\"T\"}]")), out var w5), w5);
@@ -477,6 +495,21 @@ static class FuncoesNovasTests
         check("Restauro recusa: um JSON estragado", No(Zip(("pickroute-backup.json", Manifest()), ("servers.json", "[{\"Ip\":")), "damaged", out why) || Loc.Lang != "en", why);
         check("Restauro recusa: um servidor sem IP", No(Zip(("pickroute-backup.json", Manifest()), ("servers.json", "[{\"Port\":1}]")), "damaged", out why) || Loc.Lang != "en", why);
         check("Restauro recusa: uma mira que não se lê", No(Zip(("pickroute-backup.json", Manifest()), ("configs/crosshairs.json", "[{\"Name\":\"x\",\"Code\":\"nope\"}]")), null, out why), why);
+        // Ataque: o nome de uma mira de outra pessoa com a marca que inverte o texto (mostra um nome e guarda outro)
+        var miras = SettingsBackup.Inspect(new MemoryStream(Zip(("pickroute-backup.json", Manifest()), ("configs/crosshairs.json",
+            "[{\"Name\":\"awp\\u202Eexe.gpj\",\"Code\":\"" + Xh + "\"},{\"Name\":\"ak\\uDB40\\uDC41 \",\"Code\":\"" + Xh + "\"}]"))));
+        var pastaMiras = Path.Combine(Path.GetTempPath(), "srt-miras-" + Guid.NewGuid().ToString("N")[..8]);
+        Write(pastaMiras, "settings.json", "{}");
+        var nomes = new List<string>();
+        if (miras.Ok)
+        {
+            SettingsBackup.Restore(miras, pastaMiras, U(2026, 12, 6, 6));
+            Store.TryParse<List<SavedCrosshair>>(File.ReadAllText(Path.Combine(pastaMiras, "configs", "crosshairs.json")), out var lidas);
+            nomes = lidas?.Select(m => m.Name).ToList() ?? new();
+        }
+        check("Restauro: os nomes das miras chegam sem marcas bidi nem escondidas", nomes.SequenceEqual(new[] { "awpexe.gpj", "ak" }), string.Join(" | ", nomes));
+        check("Restauro recusa: uma mira cujo nome é só marcas escondidas", No(Zip(("pickroute-backup.json", Manifest()), ("configs/crosshairs.json",
+            "[{\"Name\":\"\\u202E\\u200B\",\"Code\":\"" + Xh + "\"}]")), null, out why), why);
         check("Restauro recusa: uma conta que não é um SteamID", No(Zip(("pickroute-backup.json", Manifest()), ("accounts.json", "{\"123\":{\"Note\":\"x\"}}")), null, out why), why);
         check("Restauro recusa: uma config que não é config", No(Zip(("pickroute-backup.json", Manifest()), ("configs/snapshots/1/snapshot.json", "{\"Name\":\"A\"}"),
             ("configs/snapshots/1/keys.vcfg", string.Concat(Enumerable.Repeat("\"a\" {", 40)) + string.Concat(Enumerable.Repeat("}", 40)))), null, out why), why);
