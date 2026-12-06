@@ -3974,5 +3974,9 @@
  "Choose the name shown on Discord. Leave blank to use Pickroute.": "Выберите название, которое покажет Discord. Оставьте пустым, чтобы было Pickroute.",
  "Playing {0} or Competing in {0}.": "«Играет в {0}» или «Соревнуется в {0}».",
  "Activity name": "Название активности",
- "Pick No image to hide the logo. The small image shows only with a large one.": "Выберите «Без картинки», чтобы скрыть логотип. Маленькая картинка видна только вместе с большой."
+ "Pick No image to hide the logo. The small image shows only with a large one.": "Выберите «Без картинки», чтобы скрыть логотип. Маленькая картинка видна только вместе с большой.",
+ "Steam isn't signed in to an account yet.": "Steam ещё не вошёл в аккаунт.",
+ "This Steam account doesn't own the game (it may be installed by another account).": "У этого аккаунта Steam нет этой игры (возможно, её установил другой аккаунт).",
+ "Steam won't run the game now, though this account has it (Family Sharing may have locked it).": "Steam сейчас не запускает игру, хотя она есть у этого аккаунта (возможно, её заблокировал семейный доступ).",
+ "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam не запускает игру для этого аккаунта (возможно, её нет у аккаунта или её заблокировал семейный доступ)."
 }

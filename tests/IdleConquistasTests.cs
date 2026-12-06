@@ -271,6 +271,44 @@ static class IdleConquistasTests
             && SteamGames.UndoAccountProblem(null, "S1") != null && SteamGames.UndoAccountProblem("", "S1") != null && SteamGames.UndoAccountProblem("S1", null) != null, "");
         check("Idle: texto vazio do auxiliar não conta como razão", SteamGames.OneLine(null) == null && SteamGames.OneLine(" \r\n ") == null
             && SteamGames.OneLine("Steam was closed.") == "Steam was closed.", "");
+
+        // A Steam que recusa o jogo diz porquê: com uma conta ligada nunca diz "não ligada"; só a Steam ainda a entrar merece esperar
+        var naoTem = SteamClientNative.Refused(signedIn: true, owns: false);
+        var temMas = SteamClientNative.Refused(signedIn: true, owns: true);
+        var semSaber = SteamClientNative.Refused(signedIn: true, owns: null);
+        var aEntrar = SteamClientNative.Refused(signedIn: false, owns: null);
+        check("Idle: com a Steam ligada, um jogo que a conta não tem diz isso, e não que a Steam não está ligada",
+            naoTem.Why.Contains("doesn't own the game") && !naoTem.NotReady && new[] { naoTem, temMas, semSaber }.All(r => !r.Why.Contains("signed in") && !r.NotReady), naoTem.Why);
+        check("Idle: um jogo que a conta tem mas a Steam recusa fala da Família Steam; sem saber, diz as duas hipóteses",
+            temMas.Why.Contains("this account has it") && temMas.Why.Contains("Family Sharing") && semSaber.Why.Contains("may not own it") && semSaber.Why.Contains("Family Sharing"), $"{temMas.Why} | {semSaber.Why}");
+        check("Idle: a Steam sem conta ligada diz isso e é a única recusa que espera", aEntrar.Why == "Steam isn't signed in to an account yet." && aEntrar.NotReady, aEntrar.Why);
+
+        // Esperar pela Steam a entrar: de segundo a segundo até ao limite; o resto responde logo
+        var relogio = new DateTime(2026, 12, 6, 12, 0, 0, DateTimeKind.Utc);
+        int tentativas = 0, sonos = 0;
+        string Tenta(Func<int, (string, bool)> resposta, TimeSpan max)
+        {
+            tentativas = sonos = 0;
+            var t = relogio;
+            return SteamHelper.ConnectWaiting(() => resposta(++tentativas), max, d => { sonos++; t += d; }, () => t);
+        }
+        var depoisDeTres = Tenta(n => n <= 3 ? aEntrar : (null!, false), SteamHelper.SignInWait);
+        check("Idle: a Steam que acaba de entrar é esperada e o jogo começa", depoisDeTres == null && tentativas == 4 && sonos == 3, $"{tentativas} tentativas, {sonos} esperas");
+        var nunca = Tenta(_ => aEntrar, SteamHelper.SignInWait);
+        check("Idle: a Steam que nunca entra falha ao fim de 10 s, com a razão", nunca == aEntrar.Why && sonos == 10 && tentativas == 11, $"{tentativas} tentativas, {sonos} esperas");
+        var logo = Tenta(_ => naoTem, SteamHelper.SignInWait);
+        check("Idle: um jogo que a conta não tem falha logo, sem esperar", logo == naoTem.Why && tentativas == 1 && sonos == 0, $"{tentativas} tentativas");
+        var ok = Tenta(_ => (null!, false), SteamHelper.SignInWait);
+        check("Idle: ligado à primeira não espera nada", ok == null && tentativas == 1 && sonos == 0, "");
+        check("Idle: a espera pela Steam a entrar é curta (10 s, dentro dos 30 s que a app dá ao helper)",
+            SteamHelper.SignInWait == TimeSpan.FromSeconds(10) && SteamHelper.SignInWait < HelperConnection.AskWait, "");
+
+        // Biblioteca: um jogo que nunca arrancou diz que não começou, mesmo depois de lhe tirar o visto
+        check("Biblioteca: uma tentativa falhada diz Didn't start, com ou sem visto; um jogo que correu e parou diz Stopped",
+            SRT.MainWindow.IdleRowStatus(failedNow: true, null) == SRT.IdleStatus.Failed
+            && SRT.MainWindow.IdleRowStatus(failedNow: false, GameRunState.Failed) == SRT.IdleStatus.Failed
+            && SRT.MainWindow.IdleRowStatus(failedNow: false, GameRunState.Stopped) == SRT.IdleStatus.Stopped
+            && SRT.MainWindow.IdleRowStatus(failedNow: false, null) == SRT.IdleStatus.None, "");
     }
 
     static void Historico(Action<string, bool, string> check)
@@ -422,7 +460,16 @@ static class IdleConquistasTests
         // 1.2: o motor corre com o Idle ou as Achievements (partes separadas, InstaladorTests.cs)
         check("Idle: desligado por defeito, também para quem já tem definições (a parte Idle, e as Achievements)", !new SRT.Settings().PartSteamGames && !SRT.Core.Parts.All.SteamGames
             && !SRT.Core.Parts.All.Achievements && Src("Views", "MainWindow.SteamGames.cs").Contains("_s?.Parts.GamesEngine != true"), "");
-        check("Idle: nada no helper nem no gestor volta a tentar sozinho", !Src("Core", "Steam", "Local", "SteamGames.cs").Contains("retry", StringComparison.OrdinalIgnoreCase)
+        var nativo = Src("Core", "Steam", "Local", "SteamClientNative.cs");
+        var semJogo = nativo.IndexOf("bool SignedInWithoutGame(", StringComparison.Ordinal);
+        var corpo = semJogo < 0 ? "" : nativo[semJogo..nativo.IndexOf("public bool LoggedOn", semJogo, StringComparison.Ordinal)];
+        check("Idle: a Steam que recusa o jogo é vista outra vez sem jogo (SteamAppId apagado), e tudo o que se abre é largado",
+            !nativo.Contains("Steam isn't signed in, or the game is locked by Family Sharing") && nativo.Contains("Refused(SignedInWithoutGame(appId, out var owns), owns)")
+            && corpo.Contains("SetEnvironmentVariable(\"SteamAppId\", null)") && corpo.Contains("ClientReleaseUser") && corpo.Split("ClientReleaseSteamPipe").Length == 3
+            && corpo.Contains("UserLoggedOn") && corpo.Contains("AppsIsSubscribedApp"), "");
+        check("Idle: o helper a sério espera pela Steam a entrar e liga de novo do zero em cada tentativa",
+            Src("Core", "Steam", "Local", "SteamHelper.cs") is var sh && sh.Contains("SteamHelper.ConnectWaiting(() =>") && sh.Contains("if (why != null) _c.Dispose();"), "");
+        check("Idle: nada no helper nem no gestor volta a tentar sozinho",!Src("Core", "Steam", "Local", "SteamGames.cs").Contains("retry", StringComparison.OrdinalIgnoreCase)
             && !Src("Core", "Steam", "Local", "HelperConnection.cs").Contains("retry", StringComparison.OrdinalIgnoreCase), "");
     }
 
@@ -600,6 +647,28 @@ static class IdleConquistasTests
             using var games = new SteamGames(launcher, fake: "notowned");
             var r = await games.StartIdle(440, false);
             check("Processos: um jogo que a conta não tem não faz idle", r.Result == StartResult.Failed && r.Why!.Contains("doesn't own"), $"{r.Result} {r.Why}");
+        }
+        // A Steam ligada recusa um jogo que a conta não tem: falha logo, uma vez, a dizer isso (e não que a Steam não está ligada)
+        using (var launcher = new HelperLauncher(exe, () => false))
+        {
+            var starter = new Contador(launcher);
+            using var games = new SteamGames(starter, fake: "refused");
+            var t = Stopwatch.StartNew();
+            var r = await games.StartIdle(70, false);
+            var g = games.Get(70);
+            check("Processos: a Steam ligada recusa um jogo que a conta não tem: falha logo com essa razão, e a linha diz Didn't start",
+                r.Result == StartResult.Failed && r.Why == SteamClientNative.Refused(true, false).Why && starter.Starts == 1 && t.Elapsed < TimeSpan.FromSeconds(8)
+                && g?.State == GameRunState.Failed && SRT.MainWindow.IdleRowStatus(false, g.State) == SRT.IdleStatus.Failed, $"{r.Result} {r.Why} {t.Elapsed.TotalSeconds:0.0} s");
+        }
+        // A Steam ainda a entrar (acabou de reiniciar na troca de conta): o helper espera e o jogo começa
+        using (var launcher = new HelperLauncher(exe, () => false))
+        {
+            var starter = new Contador(launcher);
+            using var games = new SteamGames(starter, fake: "signing");
+            var r = await games.StartIdle(440, false);
+            check("Processos: com a Steam ainda a entrar o helper espera e o jogo começa, sem outro arranque",
+                r.Result == StartResult.Started && starter.Starts == 1 && games.Get(440)?.State == GameRunState.Running, $"{r.Result} {r.Why}");
+            await games.StopAll("fim");
         }
         // O erro do auxiliar vai para o Log e para o ecrã: numa linha só e curto, venha como vier
         using (var launcher = new HelperLauncher(exe, () => false))

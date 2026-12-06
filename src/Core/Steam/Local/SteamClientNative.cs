@@ -27,7 +27,8 @@
 //   pointer (SAM's ISteamApps getter didn't, which only works by chance on 32-bit);
 // - the callback message and UserStatsReceived are read with Steam's 8-byte packing (SAM reads them packed to 1 byte);
 // - the DLL comes from Steam's own folder, signed by Valve, with the DLL search kept to System32 and Steam's folders;
-// - every failure is a reason string instead of an exception or a dialog.
+// - every failure is a reason string instead of an exception or a dialog;
+// - when Steam refuses the game, a second connection without it tells "not signed in" from "doesn't own it".
 
 using System.Runtime.InteropServices;
 using System.Text;
@@ -179,21 +180,42 @@ public sealed class SteamClientNative : IDisposable
 
     public uint AppId { get; private set; }
 
+    /// <summary>The last <see cref="Connect"/> failed only because Steam wasn't ready yet (still starting or signing in): worth a
+    /// moment's wait. False for every other failure (not owned, locked, no Steam installed).</summary>
+    public bool NotReady { get; private set; }
+
+    /// <summary>
+    /// Why Steam refused to take the game (ConnectToGlobalUser gave no user), from a second look without the game: whether Steam has a
+    /// signed-in account, and whether that account owns the game (null = Steam didn't say). With the second piece, whether waiting a
+    /// moment can help (only while Steam isn't signed in yet).
+    /// </summary>
+    public static (string Why, bool NotReady) Refused(bool signedIn, bool? owns) =>
+        !signedIn ? ("Steam isn't signed in to an account yet.", true)
+        : owns == false ? ("This Steam account doesn't own the game (it may be installed by another account).", false)
+        : owns == true ? ("Steam won't run the game now, though this account has it (Family Sharing may have locked it).", false)
+        : ("Steam won't run the game for this account (it may not own it, or Family Sharing locked it).", false);
+
     /// <summary>
     /// Connects this process to the signed-in Steam user as game <paramref name="appId"/> (SAM's Client.Initialize). Null when connected,
     /// otherwise why not. Sets SteamAppId for this process first: Steam reads it when the pipe opens.
     /// </summary>
     public string Connect(string steamDir, uint appId, bool checkSigned = true)
     {
+        NotReady = false;
         if (appId == 0) return "No game was given.";
         Environment.SetEnvironmentVariable("SteamAppId", appId.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (Load(steamDir, checkSigned) is string why) return why;
         _client = Native.Of(_createInterface("SteamClient018", IntPtr.Zero));
         if (_client == null) return "This Steam doesn't offer the client interface this version knows (SteamClient018).";
         _pipe = _client.Fn<IntOfSelf>(ClientCreateSteamPipe)(_client.Self);
-        if (_pipe == 0) return "Steam isn't running.";
+        if (_pipe == 0) { NotReady = true; return "Steam isn't running."; }
         _hUser = _client.Fn<IntOfInt>(ClientConnectToGlobalUser)(_client.Self, _pipe);
-        if (_hUser == 0) return "Steam isn't signed in, or the game is locked by Family Sharing.";
+        if (_hUser == 0)
+        {
+            var (refused, wait) = Refused(SignedInWithoutGame(appId, out var owns), owns);
+            NotReady = wait;
+            return refused;
+        }
         _utils = WithUtf8("SteamUtils005", v => Native.Of(_client.Fn<PtrOfIntStr>(ClientGetISteamUtils)(_client.Self, _pipe, v)));
         if (_utils == null) return "This Steam doesn't offer SteamUtils005.";
         AppId = _utils.Fn<UIntOfSelf>(UtilsGetAppID)(_utils.Self);
@@ -203,6 +225,36 @@ public sealed class SteamClientNative : IDisposable
         _apps = WithUtf8("STEAMAPPS_INTERFACE_VERSION008", v => Native.Of(_client.Fn<PtrOfIntIntStr>(ClientGetISteamApps)(_client.Self, _hUser, _pipe, v)));
         if (_user == null || _stats == null || _apps == null) return "This Steam doesn't offer the user, stats or apps interfaces this version knows.";
         return null;
+    }
+
+    /// <summary>
+    /// After Steam refused the game: the pipe that asked for it goes, and a second one opens without SteamAppId, as Steam's plain
+    /// client (SAM's game picker connects this way; Steam shows no game for it). True when Steam has an account signed in;
+    /// <paramref name="owns"/> then says whether that account owns <paramref name="appId"/>. Everything it opens is released.
+    /// </summary>
+    bool SignedInWithoutGame(uint appId, out bool? owns)
+    {
+        owns = null;
+        _client.Fn<BoolOfInt>(ClientReleaseSteamPipe)(_client.Self, _pipe);
+        _pipe = 0;
+        Environment.SetEnvironmentVariable("SteamAppId", null);
+        var pipe = _client.Fn<IntOfSelf>(ClientCreateSteamPipe)(_client.Self);
+        if (pipe == 0) return false;
+        try
+        {
+            var user = _client.Fn<IntOfInt>(ClientConnectToGlobalUser)(_client.Self, pipe);
+            if (user == 0) return false;
+            try
+            {
+                var u = WithUtf8("SteamUser012", v => Native.Of(_client.Fn<PtrOfIntIntStr>(ClientGetISteamUser)(_client.Self, user, pipe, v)));
+                if (u == null || !u.Fn<BoolOfSelf>(UserLoggedOn)(u.Self)) return false;
+                var apps = WithUtf8("STEAMAPPS_INTERFACE_VERSION008", v => Native.Of(_client.Fn<PtrOfIntIntStr>(ClientGetISteamApps)(_client.Self, user, pipe, v)));
+                if (apps != null) owns = apps.Fn<BoolOfUInt>(AppsIsSubscribedApp)(apps.Self, appId);
+                return true;
+            }
+            finally { _client.Fn<VoidOfIntInt>(ClientReleaseUser)(_client.Self, pipe, user); }
+        }
+        finally { _client.Fn<BoolOfInt>(ClientReleaseSteamPipe)(_client.Self, pipe); }
     }
 
     public bool LoggedOn => _user != null && _user.Fn<BoolOfSelf>(UserLoggedOn)(_user.Self);

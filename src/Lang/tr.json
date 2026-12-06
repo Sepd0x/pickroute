@@ -3977,5 +3977,9 @@
  "Choose the name shown on Discord. Leave blank to use Pickroute.": "Discord'da görünecek adı seç. Pickroute için boş bırak.",
  "Playing {0} or Competing in {0}.": "{0} oynuyor ya da {0}'ta yarışıyor.",
  "Activity name": "Etkinlik adı",
- "Pick No image to hide the logo. The small image shows only with a large one.": "Logoyu gizlemek için Görsel yok'u seç. Küçük görsel yalnızca büyük bir görselle görünür."
+ "Pick No image to hide the logo. The small image shows only with a large one.": "Logoyu gizlemek için Görsel yok'u seç. Küçük görsel yalnızca büyük bir görselle görünür.",
+ "Steam isn't signed in to an account yet.": "Steam henüz bir hesaba giriş yapmadı.",
+ "This Steam account doesn't own the game (it may be installed by another account).": "Bu Steam hesabında oyun yok (başka bir hesap kurmuş olabilir).",
+ "Steam won't run the game now, though this account has it (Family Sharing may have locked it).": "Bu hesapta oyun olsa da Steam şu an oyunu açmıyor (Aile Paylaşımı kilitlemiş olabilir).",
+ "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam oyunu bu hesap için açmıyor (hesapta oyun olmayabilir ya da Aile Paylaşımı kilitlemiş olabilir)."
 }

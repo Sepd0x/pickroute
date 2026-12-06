@@ -128,6 +128,11 @@ public partial class MainWindow
         idle && state is GameRunState.Stopped or GameRunState.Failed && why != null && why != "Stopped."
         && !why.StartsWith("Bought less than 14 days ago", StringComparison.Ordinal) ? why : null;
 
+    /// <summary>A Library row's last column: a start that failed (just now, or the game's last one, which never ran) says it didn't
+    /// start, even with the tick taken off; a game that ran and stopped by itself says stopped.</summary>
+    public static IdleStatus IdleRowStatus(bool failedNow, GameRunState? lastNoted) =>
+        failedNow || lastNoted == GameRunState.Failed ? IdleStatus.Failed : lastNoted == GameRunState.Stopped ? IdleStatus.Stopped : IdleStatus.None;
+
     /// <summary>Why a tick can't start (Steam's limit with the ones running and ticked, CS2 open); null when it can.</summary>
     public static string IdleTickProblem(uint app, bool cs2Open, int live, int picked) => SteamGames.StartProblem(app, cs2Open, live + picked, false);
 
@@ -279,17 +284,18 @@ public partial class MainWindow
         IdleCountNever.Text = lib.Count(IdleNeverPlayed).ToString(CultureInfo.InvariantCulture);
         IdleSortName.Text = IdleSortText(_idleSort);
         System.Windows.Automation.AutomationProperties.SetName(IdleSortBtn, Loc.F("Order: {0}", IdleSortName.Text));
-        var stops = now.Sessions.Select(s => (s.AppId, Why: IdleStopNote(s.Idle, s.State, s.Why))).Where(x => x.Why != null).GroupBy(x => x.AppId).ToDictionary(x => x.Key, x => x.Last().Why);
+        var stops = now.Sessions.Select(s => (s.AppId, s.State, Why: IdleStopNote(s.Idle, s.State, s.Why))).Where(x => x.Why != null).GroupBy(x => x.AppId).ToDictionary(x => x.Key, x => x.Last());
         var nowUtc = DateTime.UtcNow;
         var shown = IdleSorted(lib.Where(g => IdleMatches(g, IdleFilter, IdleSearch.Text)), _idleSort).Select(g =>
         {
             var failed = _idleFailed.TryGetValue(g.AppId, out var why);
-            var stopped = !failed && stops.TryGetValue(g.AppId, out why);
+            GameRunState? noted = null;
+            if (!failed && stops.TryGetValue(g.AppId, out var stop)) (noted, why) = (stop.State, stop.Why);
             return new IdleGameRow
             {
                 AppId = g.AppId, Name = OwnedGames.Shown(g), Initials = IdleInitials(OwnedGames.Shown(g)), Hours = IdleHoursCell(g.Minutes),
                 Last = IdleLastPlayed(g.LastPlayed, nowUtc), Picked = _idlePicked.Contains(g.AppId),
-                Status = failed ? IdleStatus.Failed : stopped ? IdleStatus.Stopped : IdleStatus.None,
+                Status = IdleRowStatus(failed, noted),
                 Why = why == null ? null : Loc.T(SteamGames.OneLine(why)),
                 Ticked = IdleTicked,
             };
