@@ -8434,7 +8434,7 @@
                             </DockPanel>
                             <CheckBox x:Name="FbAttach" Style="{StaticResource Switch}" Margin="0,20,0,0" IsChecked="True" Content="Attach diagnostic files (recommended)" AutomationProperties.Name="Attach diagnostic files"/>
                             <TextBlock Style="{StaticResource OptSub}" Margin="22,3,0,0"
-                                       Text="Helps the developer find and fix the problem. The same files as Save bug report: this log, the app's settings and rules, Steam's connection log and CS2's console. Your home IP, API key, usernames and Steam names are taken out."/>
+                                       Text="Helps the developer find and fix the problem. The same files as Save bug report: this log, the app's settings and rules, Steam's connection log and CS2's network lines. Your home IP, API key, usernames and Steam names are taken out. Other IPs a bug report needs (the phone's, servers') stay."/>
                         </StackPanel>
                         <!-- Step 2: a summary in plain words (the message, the files, the versions), and every byte that goes under Show technical details -->
                         <StackPanel x:Name="FeedbackCheck" Visibility="Collapsed">

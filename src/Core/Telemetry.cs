@@ -119,8 +119,9 @@ public static class Telemetry
     /// </summary>
     public static string NoticeShort =>
         // 1.2: "If you choose to..." in place of "Pickroute sends usage stats...", which read as if they were sent already. The words
-        // only: what is sent is the same, so NoticeVersion stays 5 and nobody who answered is asked again
-        Loc.T("If you choose to send usage stats, Pickroute sends them when it opens and closes and every 30 minutes while it's open, so bugs get found and fixed. You can turn them off here or any time in Settings.") + "\n\n"
+        // only: what is sent is the same, so NoticeVersion stays 5 and nobody who answered is asked again. 1.2.0: the 5-minute signal
+        // (SendLive) is named here too, not only in the full list
+        Loc.T("If you choose to send usage stats, Pickroute sends them when it opens and closes and every 30 minutes while it's open, with a short signal of what is on every 5 minutes, so bugs get found and fixed. You can turn them off here or any time in Settings.") + "\n\n"
         + NoticeSent + "\n"
         + Loc.T("Never sent: IPs, servers, accounts, Steam names or IDs, your carrier, anything you type.") + "\n"
         + Loc.T("Kept by the author (Sepd0x on GitHub) on Cloudflare, only to fix bugs and improve the app, for 90 days. "
@@ -148,7 +149,7 @@ public static class Telemetry
     public static string NoticeList =>
         Loc.T("•  a random ID made for this install, with no name, never from your PC or from you (Settings > Privacy > Delete my stats deletes everything kept under it), and how long ago the app was set up, only in rough bands (this week, 2 to 4 weeks…)") + "\n"
         + Loc.T("•  the app and Windows versions, and your country as two letters") + "\n"
-        + Loc.T("•  the mode, how the phone is connected, minutes the app was open and on each screen, and every few minutes while it's open what is on (screen, CS2 open, protection on)") + "\n"
+        + Loc.T("•  the mode, how the phone is connected, minutes the app was open and on each screen, and every 5 minutes while it's open what is on (screen, CS2 open, protection on)") + "\n"
         + Loc.T("•  how often each button and hotkey is used, where on each screen you click (a coarse grid, added up with everyone's, anonymous), a few counters (IP changes, kicks seen, leak tests passed or failed, which Checks rows are red) and how long your lists are, in rough bands") + "\n"
         + Loc.T("•  in rough bands: each CS2 match's ping, jitter and lag (Valve or community, never the server), how long sessions last and the start takes, how long until your first region rule (once), how far you scroll, and which on/off settings you changed") + "\n"
         + Loc.T("•  errors and crashes, as their type and place in the app's code") + "\n"
