@@ -211,8 +211,16 @@ public static class AutoCatalog
     /// The conditions read from the clock alone (time of day, days), true or false with what was read; null for the others (the
     /// app reads them). From 20:00 to 02:00 goes past midnight; from and to the same is the whole day.
     /// </summary>
-    public static (bool Ok, string Text)? CheckClock(string c, DateTime at)
+    public static (bool Ok, string Text)? CheckClock(string c, DateTime at, IEnumerable<string> all = null)
     {
+        // Days with hours past midnight: the night belongs to the day it started (Friday 20:00 to 02:00 takes Saturday 01:00 too)
+        if (Days(c) is { } nightDays && (all ?? []).Select(TimeRange).FirstOrDefault(x => x is { } t && t.From > t.To) is { } night
+            && at.Hour * 60 + at.Minute < night.To)
+        {
+            var started = at.AddDays(-1).DayOfWeek;
+            var name = Loc.Culture.DateTimeFormat.GetDayName(started);
+            return nightDays.Contains(started) ? (true, Loc.F("It's {0} night", name)) : (false, Loc.F("It's {0} night, not one of its days", name));
+        }
         if (TimeRange(c) is { } r)
         {
             var m = at.Hour * 60 + at.Minute;
@@ -261,12 +269,22 @@ public static class AutoCatalog
     /// </summary>
     public static readonly AutoTemplate[] Templates =
     [
-        new("ban", Loc.Key("Banned: Change IP & rejoin"), AutoTrigger.Kicked, [ServerInList],
+        new("ban", Loc.Key("If I'm banned: new IP and rejoin"), AutoTrigger.Kicked, [ServerInList],
             [new(ChangeIpRejoin, AutoLevel.CutsConnection)], TimeSpan.FromMinutes(2), 6),
-        new("laggy", Loc.Key("High phone ping: warn and apply preset"), AutoTrigger.LinkSample, [Cs2Open],
+        new("laggy", Loc.Key("High ping: warn me and use closer regions"), AutoTrigger.LinkSample, [Cs2Open],
             [new(Notify, AutoLevel.Notify), new(Preset, AutoLevel.Undoable, AfterMatch: true)], TimeSpan.FromMinutes(1), 3),
-        new("idle", Loc.Key("Start Idle when CS2 closes"), AutoTrigger.Cs2Closed, [IdleReady],
+        new("idle", Loc.Key("Idle when I close CS2"), AutoTrigger.Cs2Closed, [IdleReady],
             [new(Wait, AutoLevel.Notify), new(Idle, AutoLevel.Undoable, Recheck: Cs2Closed)], TimeSpan.FromMinutes(1), 10) { Closes = CloseKind.Normal },
+    ];
+
+    /// <summary>
+    /// More to start from in New automation (not in the list until you save one): pieces of the catalog put together as you would.
+    /// None changes the IP; the preset one asks which preset.
+    /// </summary>
+    public static readonly AutoSetup[] Ideas =
+    [
+        new() { Name = Loc.Key("Evenings: regions near me"), Trigger = AutoTrigger.Cs2Opened, Conditions = [TimeCondition(20 * 60, 2 * 60)], Steps = [new() { Action = Preset }] },
+        new() { Name = Loc.Key("Warn me when CS2 crashes"), Trigger = AutoTrigger.Cs2Closed, Closes = CloseKind.Crash, Conditions = [], Steps = [new() { Action = Notify }] },
     ];
 
     public static AutoTemplate Find(string id) => Templates.FirstOrDefault(t => t.Id == id);
@@ -300,8 +318,9 @@ public static class AutoCatalog
     };
 
     /// <summary>
-    /// The row's sentence, made of its pieces: "When <b>CS2 opens</b>, only <b>from 20:00 to 02:00</b> › <b>use the preset Near me</b>."
-    /// Strong: the parts you can change (bold on the page). <paramref name="preset"/> and <paramref name="account"/> give the names.
+    /// The row's sentence, made of its pieces, as a person would say it: "When CS2 opens between 20:00 and 02:00 on Fri, Sat, Sun: use
+    /// the preset Near me." Strong: the parts you can change (a little brighter on the page, never bold). <paramref name="preset"/>
+    /// and <paramref name="account"/> give the names.
     /// </summary>
     public static List<(string Text, bool Strong)> Describe(AutoTemplate t, AutoSetup s, Func<Guid?, string> preset, Func<string, string> account = null)
     {
@@ -309,13 +328,13 @@ public static class AutoCatalog
         if (t == null) { o.Add((Loc.T("Pick what starts it and what it does."), false)); return o; }
         o.Add((Loc.T("When") + " ", false));
         o.Add((TriggerText(t, s), true));
-        var conds = t.Conditions.Select(c => CondText(c, account)).Where(x => x != null).ToList();
-        for (var i = 0; i < conds.Count; i++)
+        // "games are picked for Idle" is said by the Start Idle step itself ("start Idle on 3 games", "no games picked")
+        foreach (var c in t.Conditions.Where(c => c != IdleReady).Select(c => CondPhrase(c, account)).Where(x => x != null))
         {
-            o.Add((i == 0 ? ", " + Loc.T("only if") + " " : " " + Loc.T("and") + " ", false));
-            o.Add((conds[i], true));
+            o.Add((" ", false));
+            o.Add((c, true));
         }
-        o.Add((" › ", false));
+        o.Add((": ", false));
         for (var i = 0; i < t.Steps.Length; i++)
         {
             var step = t.Steps[i];
@@ -334,7 +353,7 @@ public static class AutoCatalog
         AutoTrigger.Cs2Closed => t.Closes switch { CloseKind.Normal => Loc.T("CS2 closes with no error"), CloseKind.Crash => Loc.T("CS2 crashes"), _ => Loc.T("CS2 closes") },
         AutoTrigger.MatchStarted => Loc.T("a match starts"),
         AutoTrigger.MatchEnded => Loc.T("a match ends"),
-        AutoTrigger.Kicked => t.AnyKick ? Loc.T("a server kicks, bans or VPN-blocks you") : Loc.T("a server bans or VPN-blocks you"),
+        AutoTrigger.Kicked => t.AnyKick ? Loc.T("you're kicked, banned or blocked as a VPN") : Loc.T("you're banned or blocked as a VPN"),
         AutoTrigger.LinkSample => Loc.F("the phone's ping stays over {0} ms for {1}", s?.PingMs ?? 80, Fmt.Left(TimeSpan.FromSeconds(s?.ForSeconds ?? 60))),
         _ => t.Trigger.ToString(),
     };
@@ -355,6 +374,24 @@ public static class AutoCatalog
         };
     }
 
+    /// <summary>
+    /// A condition as part of the sentence ("while CS2 is open", "between 20:00 and 02:00", "on Fri, Sat, Sun", "on a server in your
+    /// list"); null: one that says nothing (the whole day, every day) or that this version doesn't know.
+    /// </summary>
+    public static string CondPhrase(string c, Func<string, string> account = null)
+    {
+        if (TimeRange(c) is { } r) return r.From == r.To ? null : Loc.F("between {0} and {1}", Hm(r.From), Hm(r.To));
+        if (Days(c) is { } d) return d.Count == 7 ? null : Loc.F("on {0}", string.Join(", ", d.OrderBy(x => ((int)x + 6) % 7).Select(x => Loc.Culture.DateTimeFormat.GetAbbreviatedDayName(x))));
+        if (c?.StartsWith(AccountOf, StringComparison.Ordinal) == true) return Loc.F("while Steam is on {0}", account?.Invoke(c[AccountOf.Length..]) ?? Loc.T("an account that isn't saved any more"));
+        return c switch
+        {
+            Cs2Open => Loc.T("while CS2 is open"),
+            Cs2Closed => Loc.T("while CS2 is closed"),
+            ServerInList => Loc.T("on a server in your list"),
+            _ => null,
+        };
+    }
+
     static string Hm(int min) => $"{min / 60:00}:{min % 60:00}";
 
     /// <summary>A step in words ("warn me", "wait 2 min", "use the preset Europe West", "Idle 3 games").</summary>
@@ -363,10 +400,10 @@ public static class AutoCatalog
         Notify => Loc.T("warn me"),
         Wait => Loc.F("wait {0} min", step.Minutes ?? s?.WaitMinutes ?? 2),
         Preset => Loc.F("use the preset {0}", preset?.Invoke(step.Preset ?? s?.Preset) ?? Loc.T("(none picked)")),
-        Idle => (step.Games?.Count ?? s?.Games.Count ?? 0) is var n && n == 0 ? Loc.T("start Idle (no games picked)") : n == 1 ? Loc.T("Idle 1 game") : Loc.F("Idle {0} games", n),
+        Idle => (step.Games?.Count ?? s?.Games.Count ?? 0) is var n && n == 0 ? Loc.T("start Idle (no games picked)") : IdleOn(n),
         IdleStop => Loc.T("stop Idle"),
         ChangeIp => Loc.T("change IP"),
-        ChangeIpRejoin => Loc.T("change IP and rejoin"),
+        ChangeIpRejoin => Loc.T("change IP & rejoin"),
         NextAccount => Loc.T("switch to the next account"),
         _ => step.Action,
     };

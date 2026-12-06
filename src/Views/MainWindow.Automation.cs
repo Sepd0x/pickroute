@@ -292,7 +292,7 @@ public partial class MainWindow
 
     /// <summary>The question after a kick (Rejoin?) or a ban (Next account?): always on; a ban goes to your automation when it is on and can run.</summary>
     public static string BuiltinAsk(bool banAutomationOn) => banAutomationOn
-        ? Loc.T("After a kick: asks to rejoin. Bans go to Banned: Change IP & rejoin, or to this question when it can't run.")
+        ? Loc.T("After a kick: asks to rejoin. Bans go to your \"If I'm banned\" automation, or to this question when it can't run.")
         : Loc.T("After a kick: asks to rejoin. After a ban or a VPN block: asks to switch to the next account.");
 
     /// <summary>Whether each of the app's own is on now (the chip next to its name); the question after a kick is always on.</summary>
@@ -334,14 +334,39 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ The page
 
-    /// <summary>"2 of your automations enabled · 5 total runs today" (the runs that did something, yours and the app's own).</summary>
+    /// <summary>"3 of yours are on · 5 ran today" (the runs that did something, yours and the app's own).</summary>
     public static string AutoSummary(int on, int ranToday) =>
-        (on == 0 ? Loc.T("None of your automations enabled") : on == 1 ? Loc.T("1 of your automations enabled") : Loc.F("{0} of your automations enabled", on))
-        + " · " + (ranToday == 0 ? Loc.T("no runs today") : ranToday == 1 ? Loc.T("1 total run today") : Loc.F("{0} total runs today", ranToday));
+        (on == 0 ? Loc.T("None of yours is on") : on == 1 ? Loc.T("1 of yours is on") : Loc.F("{0} of yours are on", on))
+        + " · " + (ranToday == 0 ? Loc.T("nothing ran today") : ranToday == 1 ? Loc.T("1 ran today") : Loc.F("{0} ran today", ranToday));
 
-    /// <summary>Under a row: when it last ran and how it ended ("14:02 · Completed.", "Skipped: CS2 isn't open"), or never.</summary>
-    public static string AutoLastText(AutoRun r, DateTime now) => r == null ? Loc.T("Never run")
-        : (r.At.Date == now.Date ? r.At.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) : r.At.ToString("d MMM HH:mm", Loc.Culture)) + " · " + r.Result;
+    /// <summary>When a run was: "today 14:02", "yesterday 21:04", "3 Dec 09:10".</summary>
+    public static string AutoWhen(DateTime at, DateTime now) =>
+        at.Date == now.Date ? Loc.F("today {0}", at.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture))
+        : at.Date == now.Date.AddDays(-1) ? Loc.F("yesterday {0}", at.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture))
+        : at.ToString("d MMM HH:mm", Loc.Culture);
+
+    /// <summary>How a run ended, in a word or two: done, didn't run, failed, waiting for the match to end.</summary>
+    public static string AutoEnd(RunEnd end) => end switch
+    {
+        RunEnd.Done => Loc.T("done"),
+        RunEnd.Failed => Loc.T("failed"),
+        RunEnd.Waiting => Loc.T("waiting for the match to end"),
+        _ => Loc.T("didn't run"),
+    };
+
+    /// <summary>Under a row: when it last ran and how ("Last time: today 14:02, done", "…, didn't run: CS2 isn't open"), or never.</summary>
+    public static string AutoLastText(AutoRun r, DateTime now) => r == null ? Loc.T("Never ran")
+        : r.End == RunEnd.Done ? Loc.F("Last time: {0}, done", AutoWhen(r.At, now))
+        : Loc.F("Last time: {0}, {1}: {2}", AutoWhen(r.At, now), AutoEnd(r.End), AutoWhy(r));
+
+    /// <summary>Why a run didn't do everything: the line that stopped it ("CS2 isn't open"), without the record's "Skipped:" / "Stopped:".</summary>
+    public static string AutoWhy(AutoRun r)
+    {
+        var why = r.Lines.LastOrDefault(l => l.Ok == false)?.Text ?? r.Result ?? "";
+        foreach (var head in new[] { Loc.F("Not done: {0}", ""), Loc.F("Skipped: {0}", ""), Loc.F("Stopped: {0}", "") })
+            if (head.Length > 0 && why.StartsWith(head, StringComparison.Ordinal)) why = why[head.Length..];
+        return why.TrimEnd('.');
+    }
 
     static Brush AutoBrush(RunEnd? end) => end switch
     {
@@ -356,18 +381,12 @@ public partial class MainWindow
     void ShowAutomationsPage()
     {
         if (PageAutomations == null) return;
-        // back from Choose games in Idle: the games ticked there become the automation's
-        if (_autoChoosingIdle && _idlePicked.Count > 0)
-        {
-            var idle = AutoSetupOf("idle");
-            TakeIdleGames(idle);
-            SaveSettings();
-            Toast(Loc.F("Idle's games taken: {0}.", idle.Games.Count), true);
-        }
-        _autoChoosingIdle = false;
+        // back from a Start Idle step's "Pick the games in Idle": the games ticked there become the step's
+        if (_autoChoosingStep >= 0) TakeStepGames();
         var now = DateTime.Now;
-        var on = AutoSetups.Count(s => s is { On: true });
-        AutoSummaryText.Text = AutoSummary(on, _autoTrace.Runs.Count(r => !r.Test && r.End != RunEnd.NotRun && r.At.Date == now.Date));
+        var on = AutoSetups.Count(s => s is { On: true, Paused: false });
+        AutoSummaryText.Text = Loc.T("Things the app does by itself when something happens in CS2.") + " "
+            + AutoSummary(on, _autoTrace.Runs.Count(r => !r.Test && r.End != RunEnd.NotRun && r.At.Date == now.Date));
 
         // Quick actions: the same lines as the top bar's menu
         AutoKeyNext.Text = _s.HotkeySwitch;
@@ -376,23 +395,8 @@ public partial class MainWindow
         AutoLine_QaRejoin.Text = RejoinLineNow().Plain;
         AutoLine_QaChange.Text = ChangeLine(_s.NoPhone, ChangeIpReady).Plain;
 
-        // Yours
-        var presets = (_cs2Regions?.Settings.RegionPresets ?? _s.RegionPresets).Where(p => p != null).ToList();
-        foreach (var t in AutoCatalog.Templates)
-        {
-            var s = AutoSetups.FirstOrDefault(x => x?.Template == t.Id);
-            var tag = AutoTag(t.Id);
-            if (FindName("AutoOn_" + tag) is CheckBox box) box.IsChecked = s?.On == true && !s.Paused;
-            if (FindName("AutoLine_" + tag) is TextBlock line)
-                line.Text = AutoCatalog.Sentence(t, s ?? new AutoSetup(), RegionPresets.OnStart(presets, s?.Preset)?.Name, s?.Games.Count ?? 0);
-            ShowLast(tag, t.Id, now, s?.Paused == true);
-            ShowChip(tag, s?.On == true, s?.Paused == true);
-        }
-        _autoFilling = true;
-        AutoLaggyPreset.ItemsSource = presets;
-        AutoLaggyPreset.SelectedItem = presets.FirstOrDefault(p => p.Id == AutoSetups.FirstOrDefault(x => x?.Template == "laggy")?.Preset);
-        AutoLaggyPing.SelectedValue = (AutoSetups.FirstOrDefault(x => x?.Template == "laggy")?.PingMs ?? 80).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        _autoFilling = false;
+        // Yours: the rows, and the editor under the one being edited
+        ShowMineRows(now);
 
         // The app's own
         foreach (var id in Builtins)
@@ -408,7 +412,9 @@ public partial class MainWindow
         _autoRows.Clear();
         foreach (var r in _autoTrace.Runs.Where(r => !r.Test).Take(40)) _autoRows.Add(new AutoRunRow(r, now));
         AutoHistory.ItemsSource = null;
-        AutoHistory.ItemsSource = _autoRows;
+        AutoHistory.ItemsSource = _autoHistoryAll ? _autoRows : _autoRows.Take(HistoryShown).ToList();
+        AutoHistoryAllBtn.Visibility = _autoRows.Count > HistoryShown ? Visibility.Visible : Visibility.Collapsed;
+        AutoHistoryAllBtn.Content = _autoHistoryAll ? Loc.T("Show fewer") : Loc.F("Show all ({0})", _autoRows.Count);
         AutoHistoryEmpty.Visibility = _autoRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         AutoCopyBtn.Visibility = _autoRows.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -430,72 +436,17 @@ public partial class MainWindow
 
     bool _autoFilling;
 
-    /// <summary>A template's switch. A step that changes the IP asks first, with what it will do; turning it on again forgets the failures.</summary>
-    async void AutoOn_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not CheckBox box || box.Tag is not string id || AutoCatalog.Find(id) is not { } t) return;
-        var s = AutoSetupOf(id);
-        if (box.IsChecked != true)
-        {
-            s.On = false;
-            Log.Info($"Automation \"{t.Name}\" turned off.");
-        }
-        else
-        {
-            if (id == "idle" && s.Games.Count == 0) TakeIdleGames(s);
-            if (id == "idle" && s.Games.Count == 0)
-            {
-                box.IsChecked = false;
-                Toast(Loc.T("Tick the games on Idle first, then turn this on."), Tone.Warn, Loc.T("Open Idle"), () => { ShowPage("Idle"); return Task.CompletedTask; });
-                return;
-            }
-            if (t.Level >= AutoLevel.CutsConnection && !await Ask(Loc.F("Turn on {0}?", Loc.T(t.Name)), AutoWhatItDoes(t, s), Loc.T("Turn on"), Loc.T("Keep off")))
-            {
-                box.IsChecked = false;
-                return;
-            }
-            s.On = true;
-            s.Agreed = t.Level >= AutoLevel.CutsConnection || s.Agreed;
-            if (t.Level >= AutoLevel.CutsConnection) Auto.AgreedHere(id);
-            s.Paused = false;
-            Auto.Reset(id);
-            Log.Info($"Automation \"{t.Name}\" turned on.");
-        }
-        SaveSettings();
-        ShowAutomationsPage();
-    }
-
-    /// <summary>What a template that changes the IP will do, said before it is on.</summary>
-    public static string AutoWhatItDoes(AutoTemplate t, AutoSetup s) =>
-        AutoCatalog.Sentence(t, s, null, s.Games.Count) + "\n\n"
-        + Loc.T("It can change your IP and log in to another account without asking you each time. It never does it in the middle of a match, never turns protection off, and runs at most 6 times an hour, 2 min apart.")
+    /// <summary>What one that changes the IP or the account will do, said before it is on: its sentence, its limits, what can't be undone.</summary>
+    public static string AutoWhatItDoes(AutoTemplate t, AutoSetup s, Func<Guid?, string> preset = null) =>
+        string.Concat(AutoCatalog.Describe(t, s, preset ?? (_ => null)).Select(x => x.Text)) + "\n\n"
+        + Loc.F("It can change your IP and log in to another account without asking you each time. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.",
+            t.MaxPerHour, Fmt.Left(t.MinGap))
         + "\n\n" + Loc.T("Can't be undone: the new IP, the account switch.");
 
     void TakeIdleGames(AutoSetup s)
     {
         var running = Games?.Sessions?.Where(x => x.AppId != SteamGames.Cs2AppId).Select(x => x.AppId) ?? [];
         s.Games = running.Concat(_idlePicked).Distinct().Take(32).ToList();
-    }
-
-    /// <summary>Set by Choose games in Idle: the next time this page opens, Idle's ticked games are taken.</summary>
-    bool _autoChoosingIdle;
-
-    /// <summary>Choose games in Idle: Idle opens to tick them; back here, they are the automation's.</summary>
-    void AutoIdleGames_Click(object sender, RoutedEventArgs e)
-    {
-        _autoChoosingIdle = true;
-        ShowPage("Idle");
-    }
-
-    void AutoLaggy_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        if (_autoFilling || PageAutomations == null) return;
-        var s = AutoSetupOf("laggy");
-        if (AutoLaggyPreset.SelectedItem is RegionPreset p) s.Preset = p.Id;
-        if (AutoLaggyPing.SelectedValue is string ms && int.TryParse(ms, out var v)) s.PingMs = v;
-        s.Clamp();
-        SaveSettings();
-        ShowAutomationsPage();
     }
 
     /// <summary>Weak connection's switch: the same setting as Connection > Page settings > Mobile data.</summary>
@@ -520,7 +471,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Preview actions: what it would do now, under its row, and Hide preview to close it. Nothing is changed and nothing is counted.</summary>
+    /// <summary>Test (the app's own and the Quick actions): what it would do now, under its row, and Hide test to close it. Nothing is changed and nothing is counted.</summary>
     void AutoTest_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is not string id || FindName("AutoTest_" + AutoTag(id)) is not TextBlock box
@@ -529,29 +480,20 @@ public partial class MainWindow
         if (frame.Visibility == Visibility.Visible)
         {
             frame.Visibility = Visibility.Collapsed;
-            if (btn != null) btn.Content = Loc.T("Preview actions");
+            if (btn != null) btn.Content = Loc.T("Test");
             return;
         }
-        // a box of its own that says first it was only simulated, so it never reads as a run that happened
+        // a box of its own that says first it was only a test, so it never reads as a run that happened
         var (lines, would) = AutoTestLines(id);
-        box.Inlines.Clear();
-        box.Inlines.Add(new System.Windows.Documents.Run(Loc.T("Simulated · no changes made")) { FontWeight = FontWeights.SemiBold, Foreground = Ui.Info });
-        for (var i = 0; i < lines.Count; i++)
-        {
-            box.Inlines.Add(new System.Windows.Documents.LineBreak());
-            var run = new System.Windows.Documents.Run(lines[i]);
-            // the result last, in SemiBold: green when it would run, grey when not
-            if (would != null && i == lines.Count - 1) { run.FontWeight = FontWeights.SemiBold; run.Foreground = would == true ? Ui.Good : Ui.Muted; }
-            box.Inlines.Add(run);
-        }
+        FillTestBox(box, new[] { Loc.T("Only a test, nothing changed.") }.Concat(lines).ToList(), would);
         frame.Visibility = Visibility.Visible;
-        if (btn != null) btn.Content = Loc.T("Hide preview");
-        Log.Info($"Automations: Preview actions ({id}), nothing changed.");
+        if (btn != null) btn.Content = Loc.T("Hide test");
+        Log.Info($"Automations: Test ({id}), nothing changed.");
     }
 
-    /// <summary>The row's Preview actions button (the place it is changed carries the same Tag, so it is told by its click).</summary>
+    /// <summary>The row's Test button (the place it is changed carries the same Tag, so it is told by its words).</summary>
     Button AutoPreviewButton(string id) => FindName("PageAutomations") is DependencyObject page
-        ? Descend(page).OfType<Button>().FirstOrDefault(b => Equals(b.Tag, id) && b.Content is string c && (c == Loc.T("Preview actions") || c == Loc.T("Hide preview")))
+        ? Descend(page).OfType<Button>().FirstOrDefault(b => Equals(b.Tag, id) && b.Content is string c && (c == Loc.T("Test") || c == Loc.T("Hide test")))
         : null;
 
     static IEnumerable<DependencyObject> Descend(DependencyObject d)
@@ -563,28 +505,18 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The preview's lines; would: for your automations, whether the last line (the result) says it would run now.</summary>
-    (List<string> Lines, bool? Would) AutoTestLines(string id)
+    /// <summary>The test's lines of the app's own and of the Quick actions (yours: <see cref="AutoTestOf"/>).</summary>
+    (List<string> Lines, bool? Would) AutoTestLines(string id) => id switch
     {
-        static string Mark(bool? ok) => ok switch { true => "✓ ", false => "✗ ", _ => "· " };
-        switch (id)
-        {
-            case "qanext": return ([QuickTest(_nextLine ?? NextLine(false, null, true, null, _accounts.Count, false, false))], null);
-            case "qarejoin": return ([QuickTest(RejoinLineNow())], null);
-            case "qachange": return ([QuickTest(ChangeLine(_s.NoPhone, ChangeIpReady))], null);
-        }
-        if (AutoCatalog.Find(id) is { } t)
-        {
-            var s = AutoSetups.FirstOrDefault(x => x?.Template == id)?.Clamp() ?? new AutoSetup { Template = id, Agreed = true };
-            var run = Auto.Test(s, AutoPretend(t, s));
-            return (new[] { run.When }.Concat(run.Lines.Select(l => Mark(l.Ok) + l.Text)).Append(PreviewResult(run)).ToList(), run.End == RunEnd.Done);
-        }
-        return ([BuiltinNow(id)], null);
-    }
+        "qanext" => ([QuickTest(_nextLine ?? NextLine(false, null, true, null, _accounts.Count, false, false))], null),
+        "qarejoin" => ([QuickTest(RejoinLineNow())], null),
+        "qachange" => ([QuickTest(ChangeLine(_s.NoPhone, ChangeIpReady))], null),
+        _ => ([BuiltinNow(id)], null),
+    };
 
-    /// <summary>The preview's last line: whether it would run now, and if not the first thing that stops it.</summary>
-    public static string PreviewResult(AutoRun run) => run.End == RunEnd.Done ? Loc.T("Result: Would run now.")
-        : Loc.F("Result: Would not run ({0}).", run.Lines.FirstOrDefault(l => l.Ok == false)?.Text ?? run.Result);
+    /// <summary>The test's last line: whether it would run now, and if not the first thing that stops it.</summary>
+    public static string PreviewResult(AutoRun run) => run.End == RunEnd.Done ? Loc.T("Would run now.")
+        : Loc.F("Wouldn't run now: {0}.", (run.Lines.FirstOrDefault(l => l.Ok == false)?.Text ?? run.Result).TrimEnd('.'));
 
     /// <summary>"Would: new IP › log in to atlas › rejoin last server", or what it needs now.</summary>
     public static string QuickTest(QuickLine line) => line.Blocked ? Loc.F("Can't run now: {0}", line.Plain) : Loc.F("Would: {0}", line.Plain);
@@ -594,9 +526,19 @@ public partial class MainWindow
     {
         AutoTrigger.Kicked => new(t.Trigger, DateTime.Now) { Kick = KickKind.Ban, Server = _s.LastServer },
         AutoTrigger.LinkSample => new(t.Trigger, DateTime.Now) { PingMs = s.PingMs },
-        AutoTrigger.Cs2Closed => new(t.Trigger, DateTime.Now) { Exit = Cs2Exit.Normal },
+        AutoTrigger.Cs2Closed => new(t.Trigger, DateTime.Now) { Exit = t.Closes == CloseKind.Crash ? Cs2Exit.Crash : Cs2Exit.Normal },
         _ => new(t.Trigger, DateTime.Now),
     };
+
+    /// <summary>What happened shows the last 5 under yours (so the app's own stay in sight); Show all shows the 40 it keeps.</summary>
+    public const int HistoryShown = 5;
+    bool _autoHistoryAll;
+
+    void AutoHistoryAll_Click(object sender, RoutedEventArgs e)
+    {
+        _autoHistoryAll = !_autoHistoryAll;
+        ShowAutomationsPage();
+    }
 
     void AutoCopy_Click(object sender, RoutedEventArgs e)
     {
@@ -607,19 +549,41 @@ public partial class MainWindow
     }
 }
 
-/// <summary>A run in the page's History: the head line (time, name, how it ended) and why (the trigger, then each condition and step).</summary>
+/// <summary>
+/// A run in What happened: the head line (when, its name, how it ended) and what happened in sentences (what started it, then each
+/// condition and step as the record says it, and why it stopped).
+/// </summary>
 public sealed class AutoRunRow
 {
     public AutoRunRow(AutoRun r, DateTime now)
     {
-        Head = MainWindow.AutoLastText(r, now) is var last ? $"{Loc.T(r.Name)} · {last}" : "";
-        Why = string.Join("  ·  ", new[] { r.When }.Concat(r.Lines.Where(l => l.Text != r.When).Select(l => (l.Ok switch { true => "✓ ", false => "✗ ", _ => "" }) + l.Text)));
-        Brush = r.End switch { RunEnd.Done => Ui.Good, RunEnd.Failed => Ui.Bad, RunEnd.Waiting => Ui.Warn, _ => Ui.Faint };
+        Head = $"{MainWindow.AutoWhen(r.At, now)} · {Loc.T(r.Name)} · {MainWindow.AutoEnd(r.End)}";
+        Why = Prose(r);
+        _end = r.End;
         Tag = r.Builtin ? Loc.T("Built-in") : null;
+    }
+
+    readonly RunEnd _end;
+
+    /// <summary>The record as sentences: "Banned on 192.0.2.44:27015. The server is in your list. Ran Change IP &amp; rejoin."</summary>
+    public static string Prose(AutoRun r)
+    {
+        var parts = new[] { r.When }.Concat(r.Lines.Where(l => l.Text != r.When).Select(l => l.Text)).ToList();
+        // a run that didn't get to its steps says why in its result only ("Skipped: it ran 1 min ago…")
+        if (r.End == RunEnd.NotRun && !r.Lines.Any(l => l.Ok == false)) parts.Add(MainWindow.AutoWhy(r));
+        return string.Join(" ", parts.Where(p => !string.IsNullOrWhiteSpace(p)).Select(Sentence));
+    }
+
+    static string Sentence(string s)
+    {
+        s = s.Trim();
+        s = s[..1].ToUpper(Loc.Culture) + s[1..];   // text for the screen, in the app's language
+        return s.EndsWith('.') || s.EndsWith('!') || s.EndsWith('?') ? s : s + ".";
     }
     public string Head { get; }
     public string Why { get; }
-    public Brush Brush { get; }
+    /// <summary>The dot: green done, red failed, amber waiting, grey didn't run (read when drawn, so the row is made without a window).</summary>
+    public Brush Brush => _end switch { RunEnd.Done => Ui.Good, RunEnd.Failed => Ui.Bad, RunEnd.Waiting => Ui.Warn, _ => Ui.Faint };
     public string Tag { get; }
     public bool HasTag => Tag != null;
 }

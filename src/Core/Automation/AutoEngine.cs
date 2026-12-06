@@ -164,7 +164,7 @@ public sealed class AutoEngine
     bool YesCounts(AutoSetup s) => s.Agreed && (s.Key != null && _agreedHere.Contains(s.Key) || _fileTrusted());
 
     /// <summary>A condition read now: the clock's ones here (time of day, days), the rest by the app.</summary>
-    (bool Ok, string Text) Cond(string c, AutoSetup s, AutoEvent e) => AutoCatalog.CheckClock(c, e.At) ?? _w.Check(c, s, e);
+    (bool Ok, string Text) Cond(string c, AutoSetup s, AutoEvent e, AutoTemplate t) => AutoCatalog.CheckClock(c, e.At, t.Conditions) ?? _w.Check(c, s, e);
 
     /// <summary>Runs waiting for the match to end.</summary>
     public int Waiting => _afterMatch.Count;
@@ -219,7 +219,7 @@ public sealed class AutoEngine
         var ok = held == null;
         foreach (var c in t.Conditions)
         {
-            var (good, text) = Cond(c, s, e);
+            var (good, text) = Cond(c, s, e, t);
             run.Lines.Add(new(good, text));
             ok &= good;
         }
@@ -227,7 +227,7 @@ public sealed class AutoEngine
         {
             if (step.Recheck != null)
             {
-                var (good, text) = Cond(step.Recheck, s, e);
+                var (good, text) = Cond(step.Recheck, s, e, t);
                 run.Lines.Add(new(good, Loc.F("Read again before the next step: {0}", text)));
                 ok &= good;
             }
@@ -279,7 +279,7 @@ public sealed class AutoEngine
             var ok = true;
             foreach (var c in t.Conditions)
             {
-                var (good, text) = Cond(c, s, e);
+                var (good, text) = Cond(c, s, e, t);
                 run.Lines.Add(new(good, text));
                 if (!good) { ok = false; run.Result = Loc.F("Skipped: {0}", text); break; }
             }
@@ -358,7 +358,7 @@ public sealed class AutoEngine
                 }
                 if (step.Recheck != null)
                 {
-                    var (good, text) = Cond(step.Recheck, s, e);
+                    var (good, text) = Cond(step.Recheck, s, e, t);
                     run.Lines.Add(new(good, Loc.F("Read again before the next step: {0}", text)));
                     if (!good) { stopped = text; break; }
                 }

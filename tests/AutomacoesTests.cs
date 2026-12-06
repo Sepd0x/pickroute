@@ -184,12 +184,32 @@ static class AutomacoesTests
 
         // A frase de cada linha, feita das peças, com as partes que se mudam em negrito
         string Frase(AutoSetup s) => string.Concat(AutoCatalog.Describe(AutoCatalog.Of(s), s, _ => "Near me").Select(x => x.Text));
-        check("Livres: a frase de uma tua diz quando, só se e o que faz, por ordem", Frase(Noite()) == "When CS2 opens, only if from 20:00 to 02:00 and on Fri, Sat, Sun › warn me, then use the preset Near me.", Frase(Noite()));
-        check("Livres: a frase das de sempre sai das mesmas peças", Frase(Ban()) == "When a server bans or VPN-blocks you, only if the server is in your list › change IP and rejoin."
-            && Frase(Idle()) == "When CS2 closes with no error, only if games are picked for Idle › wait 2 min, then Idle 2 games."
-            && Frase(Laggy()) == "When the phone's ping stays over 80 ms for 1 min, only if CS2 is open › warn me, then after the match use the preset Near me.", Frase(Laggy()));
-        check("Livres: na frase, só o que se escolhe vai a negrito", AutoCatalog.Describe(AutoCatalog.Of(Noite()), Noite(), _ => "x").Where(x => x.Strong).Select(x => x.Text)
-            .SequenceEqual(new[] { "CS2 opens", "from 20:00 to 02:00", "on Fri, Sat, Sun", "warn me", "use the preset x" }), "");
+        check("Livres: a frase de uma tua diz quando, as condições e o que faz, por ordem, como se diz", Frase(Noite()) == "When CS2 opens between 20:00 and 02:00 on Fri, Sat, Sun: warn me, then use the preset Near me.", Frase(Noite()));
+        check("Livres: a frase das de sempre sai das mesmas peças", Frase(Ban()) == "When you're banned or blocked as a VPN on a server in your list: change IP & rejoin."
+            && Frase(Idle()) == "When CS2 closes with no error: wait 2 min, then start Idle on 2 games."
+            && Frase(Laggy()) == "When the phone's ping stays over 80 ms for 1 min while CS2 is open: warn me, then after the match use the preset Near me.", Frase(Laggy()));
+        check("Livres: na frase, só o que se escolhe fica mais claro", AutoCatalog.Describe(AutoCatalog.Of(Noite()), Noite(), _ => "x").Where(x => x.Strong).Select(x => x.Text)
+            .SequenceEqual(new[] { "CS2 opens", "between 20:00 and 02:00", "on Fri, Sat, Sun", "warn me", "use the preset x" }), "");
+        check("Livres: o dia todo e todos os dias não dizem nada na frase", AutoCatalog.CondPhrase("time:1000-1000") == null && AutoCatalog.CondPhrase("days:0,1,2,3,4,5,6") == null, "");
+
+        // A noite é do dia em que começou: sexta das 20:00 às 02:00 apanha sábado à 01:00, e sábado à 01:00 não é "sábado"
+        var sexta = new AutoSetup { Id = "n1", On = true, Trigger = AutoTrigger.Cs2Opened,
+            Conditions = [AutoCatalog.TimeCondition(20 * 60, 2 * 60), AutoCatalog.DaysCondition([DayOfWeek.Friday])], Steps = [new() { Action = AutoCatalog.Notify }] };
+        var sabado = new AutoSetup { Id = "n2", On = true, Trigger = AutoTrigger.Cs2Opened,
+            Conditions = [AutoCatalog.TimeCondition(20 * 60, 2 * 60), AutoCatalog.DaysCondition([DayOfWeek.Saturday])], Steps = [new() { Action = AutoCatalog.Notify }] };
+        var sabado1h = new DateTime(2026, 12, 5, 1, 0, 0);   // sábado 01:00
+        runs = await new AutoEngine(new Mundo(), r.Now).Raise(new AutoEvent(AutoTrigger.Cs2Opened, sabado1h), [sexta, sabado]);
+        check("Livres: depois da meia-noite conta o dia em que a noite começou", runs.Single(x => x.Id == "n1").End == RunEnd.Done && runs.Single(x => x.Id == "n2").End == RunEnd.NotRun
+            && runs.Single(x => x.Id == "n2").Result.Contains("Friday night"), runs.Single(x => x.Id == "n2").Result);
+        runs = await new AutoEngine(new Mundo(), r.Now).Raise(new AutoEvent(AutoTrigger.Cs2Opened, new DateTime(2026, 12, 5, 21, 0, 0)), [sexta, sabado]);
+        check("Livres: às 21:00 de sábado é sábado", runs.Single(x => x.Id == "n2").End == RunEnd.Done && runs.Single(x => x.Id == "n1").End == RunEnd.NotRun, "");
+
+        // Duas que mudam o preset ao mesmo tempo: o editor diz qual fica
+        var outra = new AutoSetup { Id = "p2", On = true, Trigger = AutoTrigger.Cs2Opened, Steps = [new() { Action = AutoCatalog.Preset, Preset = preset }] };
+        check("Livres: o editor avisa quando outra muda o preset no mesmo momento (e o preset da Regions ao abrir o CS2)",
+            MainWindow.PresetClash(Noite(), [("Other", AutoCatalog.Of(outra))], null)?.Contains("Other also changes the region preset") == true
+            && MainWindow.PresetClash(Noite(), [], "Region preset when CS2 opens")?.Contains("Region preset when CS2 opens") == true
+            && MainWindow.PresetClash(Noite(), [("Ban", AutoCatalog.Of(Ban()))], null) == null && MainWindow.PresetClash(Ban(), [("Other", AutoCatalog.Of(outra))], "x") == null, "");
 
         // Conta: o SteamID, nunca o login; o texto diz qual
         check("Livres: a condição da conta diz em que conta a Steam está", MainWindow.AccountCheckText(true, "atlas", "atlas") == (true, "Steam is on atlas")
@@ -475,8 +495,9 @@ static class AutomacoesTests
         var runs = await en.Raise(Banido(r.Agora), [new AutoSetup { Template = "ban", On = true }]);
         check("Proteção: o ban sem o sim do ecrã (Agreed) não corre, mesmo ligado no ficheiro", w.Feitos.Count == 0 && runs[0].Result.Contains("needs your yes"), runs[0].Result);
         var src = Src("Views", "MainWindow.Automation.cs");
-        check("Proteção: ligar uma automação que muda o IP passa por Ask com o que vai fazer", src.Contains("t.Level >= AutoLevel.CutsConnection && !await Ask(Loc.F(\"Turn on {0}?\"")
-            && src.Contains("s.Agreed = t.Level >= AutoLevel.CutsConnection || s.Agreed"), "");
+        var liga = Src("Views", "MainWindow.AutomationEdit.cs");
+        check("Proteção: ligar uma automação que muda o IP passa por Ask com o que vai fazer", liga.Contains("t.Level >= AutoLevel.CutsConnection && !await Ask(Loc.F(\"Turn on {0}?\", AutoName(s)), AutoWhatItDoes(t, s)")
+            && liga.Contains("s.Agreed = t.Level >= AutoLevel.CutsConnection || s.Agreed"), "");
         check("Proteção: com a proteção desligada e a janela escondida o Change IP & rejoin da automação não corre (pediria para ligar)",
             src.Contains("asks && !(IsVisible && WindowState != WindowState.Minimized) && !e.Pretend"), "");
         check("Proteção: o iPhone (IP à mão) fica de fora, como no atalho", src.Contains("RejoinHotkeyRefused(IphoneByHand"), "");
@@ -510,28 +531,37 @@ static class AutomacoesTests
         check("Testar sem fazer: o ✓ é só para o que foi lido; os passos (o que faria) ficam sempre com um ponto",
             rc.Lines.Any(l => l.Text.StartsWith("Would:")) && rc.Lines.Concat(bom.Lines).Where(l => l.Text.StartsWith("Would:")).All(l => l.Ok == null)
             && bom.Lines.Any(l => l.Ok == true && l.Text.Contains("in your list")), rc.Plain);
-        check("Testar sem fazer: a última linha diz se correria agora e, se não, porquê", MainWindow.PreviewResult(rc) == "Result: Would not run (The server isn't in your list)."
-            && MainWindow.PreviewResult(bom) == "Result: Would run now.", MainWindow.PreviewResult(rc));
+        check("Testar sem fazer: a última linha diz se correria agora e, se não, porquê", MainWindow.PreviewResult(rc) == "Wouldn't run now: The server isn't in your list."
+            && MainWindow.PreviewResult(bom) == "Would run now.", MainWindow.PreviewResult(rc));
         var pag = Src("Views", "MainWindow.Automation.cs");
-        check("Testar sem fazer: nunca entra no Run history nem no Copy, e a caixa começa por dizer que foi simulado",
+        var ed = Src("Views", "MainWindow.AutomationEdit.cs");
+        check("Testar sem fazer: nunca entra em What happened nem no Copy, e a caixa começa por dizer que é só um teste",
             pag.Contains("_autoTrace.Runs.Where(r => !r.Test).Take(40)) _autoRows.Add") && pag.Contains("_autoTrace.Runs.Where(r => !r.Test).Take(40).Select(r => r.Plain)")
-            && pag.Contains("Loc.T(\"Simulated · no changes made\")"), "");
+            && pag.Contains("Loc.T(\"Only a test, nothing changed.\")") && ed.Contains("var lines = new List<string> { PreviewResult(run), Loc.F(\"If {0} now:\"")
+            && ed.Contains("lines.Add(Loc.T(\"Only a test: nothing changed.\"));"), "");
+        check("What happened: logo a seguir às tuas, as últimas 5 e Show all",
+            Regex.IsMatch(Src("MainWindow.xaml"), "x:Name=\"AutoMineBelow\"[\\s\\S]{0,400}What happened[\\s\\S]*Built-in automations") && MainWindow.HistoryShown == 5
+            && pag.Contains("_autoHistoryAll ? _autoRows : _autoRows.Take(HistoryShown).ToList()"), "");
         var xp = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml"));
         check("Testar sem fazer: a caixa tem cantos de 8 px e um fundo mais escuro; o resultado a SemiBold, verde se correria",
-            Regex.Matches(xp, "<Border Style=\"\\{StaticResource AutoTestFrame\\}\"><TextBlock x:Name=\"AutoTest_").Count == 11
+            Regex.Matches(xp, "<Border Style=\"\\{StaticResource AutoTestFrame\\}\"><TextBlock x:Name=\"AutoTest_").Count == 8
+            && xp.Contains("<Border Style=\"{StaticResource AutoTestFrame}\" Visibility=\"{Binding TestShown, Converter={StaticResource Vis}}\">")
             && Regex.IsMatch(xp, "x:Key=\"AutoTestFrame\"[\\s\\S]{0,300}Surface2[\\s\\S]{0,300}CornerRadius\" Value=\"8\"")
-            && pag.Contains("run.FontWeight = FontWeights.SemiBold; run.Foreground = would == true ? Ui.Good : Ui.Muted;"), "");
-        check("Testar sem fazer: aberta, o botão diz Hide preview e fecha-a",
-            pag.Contains("btn.Content = Loc.T(\"Hide preview\")") && pag.Contains("frame.Visibility = Visibility.Collapsed;"), "");
-        check("Testar sem fazer: Choose games in Idle abre o Idle, e ao voltar os jogos marcados lá passam para a automação",
-            pag.Contains("_autoChoosingIdle = true;\n        ShowPage(\"Idle\");") && pag.Contains("if (_autoChoosingIdle && _idlePicked.Count > 0)"), "");
+            && ed.Contains("if (i == 0) { run.FontWeight = FontWeights.SemiBold; run.Foreground = would switch { true => Ui.Good, false => Ui.Muted, _ => Ui.Info }; }"), "");
+        check("Testar sem fazer: aberta, o botão diz Hide test e fecha-a",
+            pag.Contains("btn.Content = Loc.T(\"Hide test\")") && pag.Contains("frame.Visibility = Visibility.Collapsed;") && ed.Contains("Loc.T(\"Hide test\") : Loc.T(\"Test\")"), "");
+        check("Testar sem fazer: o teste das tuas faz-se no clique e guarda-se (redesenhar a página nunca grava outro teste)",
+            ed.Contains("_autoTests[key] = AutoTestOf(s);") && !pag.Contains("AutoTestOf(") && ed.Contains("Test = _autoTests.TryGetValue(s.Key, out var test) ? test : null"), "");
+        check("Testar sem fazer: o passo Start Idle escolhe os jogos no Idle, e ao voltar os marcados lá passam para o passo",
+            ed.Contains("_autoChoosingStep = i; ShowPage(\"Idle\");") && pag.Contains("if (_autoChoosingStep >= 0) TakeStepGames();") && ed.Contains("steps[_autoChoosingStep].Games = games;"), "");
         check("Testar sem fazer: as Quick actions dizem o que fariam com a mesma linha do menu",
             MainWindow.QuickTest(MainWindow.ChangeLine(false, true)) == "Would: new IP only" && MainWindow.QuickTest(MainWindow.ChangeLine(true, true)).StartsWith("Can't run now"), "");
         var src = Src("Views", "MainWindow.Automation.cs");
         check("Testar sem fazer: as linhas das Quick actions vêm de NextLine, RejoinLineNow e ChangeLine (não duplicadas)",
             src.Contains("RejoinLineNow()") && src.Contains("ChangeLine(_s.NoPhone, ChangeIpReady)") && src.Contains("_nextLine ??"), "");
-        check("Testar sem fazer: há botão em todas as linhas da página (3 Quick actions, 3 tuas, 5 da app)",
-            new[] { "qanext", "qarejoin", "qachange", "ban", "laggy", "idle" }.Concat(MainWindow.Builtins).All(id => Src("MainWindow.xaml").Contains($"Tag=\"{id}\" Content=\"Preview actions\"")), "");
+        check("Testar sem fazer: há Test em todas as linhas da página (3 Quick actions, 5 da app, e cada uma das tuas pelo modelo)",
+            new[] { "qanext", "qarejoin", "qachange" }.Concat(MainWindow.Builtins).All(id => Src("MainWindow.xaml").Contains($"Tag=\"{id}\" Content=\"Test\""))
+            && Src("MainWindow.xaml").Contains("Content=\"{Binding TestLabel}\" Foreground=\"{StaticResource Text}\" Click=\"AutoRowTest_Click\""), "");
     }
 
     static async Task Partida(Action<string, bool, string> check)
@@ -650,8 +680,19 @@ static class AutomacoesTests
         check("Registo: a última corrida não conta os testes", t.Last("late").Test == false, "");
         var b = t.Builtin("weak", "Weak connection: switch to Game only", at.AddDays(20), "The phone's connection turned weak: 180 ms", "Switched Whole PC to Game only until it's fine again");
         check("Registo: as da app escrevem o que as fez correr e o que fizeram", b.Builtin && b.Lines.Count == 2 && b.End == RunEnd.Done && t.Last("weak") == b && b.Plain.Contains("180 ms"), b.Plain);
-        check("Registo: hora e resultado na linha da página", MainWindow.AutoLastText(b, at.AddDays(20)).StartsWith("10:00 · ") && MainWindow.AutoLastText(null, at) == "Never run", MainWindow.AutoLastText(b, at.AddDays(20)));
-        check("Registo: o resumo da página", MainWindow.AutoSummary(0, 0) == "None of your automations enabled · no runs today" && MainWindow.AutoSummary(2, 3) == "2 of your automations enabled · 3 total runs today", MainWindow.AutoSummary(2, 3));
+        check("Registo: a última vez numa frase (hoje, ontem, a data)", MainWindow.AutoLastText(b, at.AddDays(20)) == "Last time: today 10:00, done" && MainWindow.AutoLastText(null, at) == "Never ran"
+            && MainWindow.AutoWhen(at.AddDays(19), at.AddDays(20)) == "yesterday 10:00", MainWindow.AutoLastText(b, at.AddDays(20)));
+        var preso = new AutoRun { Id = "ban", Name = "x", At = at.AddDays(20), End = RunEnd.NotRun, Result = "Skipped: it ran 1 min ago and waits at least 2 min between runs." };
+        check("Registo: a que não correu diz porquê sem o \"Skipped:\" do registo", MainWindow.AutoLastText(preso, at.AddDays(20)) == "Last time: today 10:00, didn't run: it ran 1 min ago and waits at least 2 min between runs", MainWindow.AutoLastText(preso, at.AddDays(20)));
+        check("Registo: o resumo da página", MainWindow.AutoSummary(0, 0) == "None of yours is on · nothing ran today" && MainWindow.AutoSummary(2, 3) == "2 of yours are on · 3 ran today"
+            && MainWindow.AutoSummary(1, 1) == "1 of yours is on · 1 ran today", MainWindow.AutoSummary(2, 3));
+        var feita = new AutoRun { Id = "ban", Name = "If I'm banned: new IP and rejoin", At = at.AddDays(20), When = "Banned from 192.0.2.44:27015", End = RunEnd.Done, Result = "Completed." };
+        feita.Lines.Add(new(true, "The server is in your list"));
+        feita.Lines.Add(new(true, "Ran Change IP & rejoin (the Log has each step)"));
+        var linha = new AutoRunRow(feita, at.AddDays(20));
+        check("Registo: What happened conta cada vez em frases, sem símbolos", linha.Head == "today 10:00 · If I'm banned: new IP and rejoin · done"
+            && linha.Why == "Banned from 192.0.2.44:27015. The server is in your list. Ran Change IP & rejoin (the Log has each step)." && !linha.Why.Contains('✓'), linha.Why);
+        check("Registo: e a que não correu diz porquê na frase", AutoRunRow.Prose(preso).EndsWith("It ran 1 min ago and waits at least 2 min between runs."), AutoRunRow.Prose(preso));
     }
 
     static void Definicoes(Action<string, bool, string> check)
@@ -702,7 +743,7 @@ static class AutomacoesTests
             && MainWindow.BuiltinOpenWith([]).StartsWith("No programs") && MainWindow.BuiltinOpenWith(["Discord"]).Contains("Discord")
             && MainWindow.BuiltinWeak(false, true, false).StartsWith("Whole PC stays on") && MainWindow.BuiltinWeak(true, false, false).Contains("nothing to switch") && MainWindow.BuiltinWeak(true, true, true).StartsWith("Game only now")
             && MainWindow.BuiltinConfigs(false, false, true, true).Contains("Modules") && MainWindow.BuiltinConfigs(true, true, true, true).Contains("nothing by itself")
-            && MainWindow.BuiltinAsk(true).Contains("Banned: Change IP & rejoin") && !MainWindow.BuiltinAsk(false).Contains("Banned:"), "");
+            && MainWindow.BuiltinAsk(true).Contains("\"If I'm banned\" automation") && !MainWindow.BuiltinAsk(false).Contains("If I'm banned"), "");
         check("Escondidas: ao lado do nome, ligada ou desligada como o campo de onde vem; a pergunta sempre ligada",
             MainWindow.BuiltinOn("startpreset", null, 0, false, false) == false && MainWindow.BuiltinOn("startpreset", "EU", 0, false, false)
             && !MainWindow.BuiltinOn("openwith", null, 0, true, true) && MainWindow.BuiltinOn("openwith", null, 2, false, false)
@@ -718,9 +759,26 @@ static class AutomacoesTests
         check("Página: Automations no grupo Automation, sempre à vista (sem parte)", p != null && p.Group == NavGroup.Automation && MainWindow.PartOfPage("Automations") == null
             && p.AutomationId == "NavAutomations", "");
         var x = Src("MainWindow.xaml");
-        check("Página: as linhas das tuas e das da app com o seu nome (último resultado e teste)",
-            new[] { "Ban", "Laggy", "Idle", "StartPreset", "OpenWith", "Weak", "Configs", "AskAfter" }.All(t => x.Contains($"x:Name=\"AutoLast_{t}\"") && x.Contains($"x:Name=\"AutoTest_{t}\"") && x.Contains($"x:Name=\"AutoLine_{t}\""))
-            && new[] { "Ban", "Laggy", "Idle" }.All(t => x.Contains($"x:Name=\"AutoOn_{t}\"")), "");
+        check("Página: as linhas da app com o seu nome (último resultado e teste); as tuas de uma lista com o editor entre as de cima e as de baixo",
+            new[] { "StartPreset", "OpenWith", "Weak", "Configs", "AskAfter" }.All(t => x.Contains($"x:Name=\"AutoLast_{t}\"") && x.Contains($"x:Name=\"AutoTest_{t}\"") && x.Contains($"x:Name=\"AutoLine_{t}\""))
+            && Regex.IsMatch(x, "x:Name=\"AutoMineAbove\"[\\s\\S]*x:Name=\"AutoEditor\"[\\s\\S]*x:Name=\"AutoMineBelow\"") && x.Contains("x:Key=\"AutoMineRowTpl\""), "");
+        check("Página: as tuas por ordem, as três prontas primeiro (como guardadas ou como vêm) e depois as feitas por ti",
+            MainWindow.MineInOrder([new AutoSetup { Id = "a1", Trigger = AutoTrigger.Cs2Opened }, new AutoSetup { Template = "laggy", PingMs = 150 }]) is var m
+            && m.Select(s => s.Key).SequenceEqual(new[] { "ban", "laggy", "idle", "a1" }) && m[1].PingMs == 150, "");
+        var lag = Laggy();
+        var esp = MainWindow.Spelled(lag);
+        check("Página: Edit mostra a pronta com todas as peças por escrito e corre igual depois de guardada",
+            esp.Trigger == AutoTrigger.LinkSample && esp.Conditions.SequenceEqual(new[] { AutoCatalog.Cs2Open }) && esp.Steps.Select(s => s.Action).SequenceEqual(new[] { AutoCatalog.Notify, AutoCatalog.Preset })
+            && esp.Steps[1].Preset == lag.Preset && esp.Steps[1].AfterMatch && esp.PerHour == 3 && AutoCatalog.Of(esp).Level == AutoLevel.Undoable, "");
+        var espIdle = MainWindow.Spelled(Idle());
+        check("Página: no Idle, os jogos e a espera passam para os passos; a condição dos jogos fica no próprio passo",
+            espIdle.Closes == CloseKind.Normal && espIdle.Steps[0].Minutes == 2 && espIdle.Steps[1].Games.SequenceEqual(new uint[] { 440, 570 }) && !espIdle.Conditions.Contains(AutoCatalog.IdleReady)
+            && AutoCatalog.Of(espIdle).Steps[1].Recheck == AutoCatalog.Cs2Closed, "");
+        check("Página: mais ideias para começar, nenhuma muda o IP", AutoCatalog.Ideas.Length >= 2 && AutoCatalog.Ideas.All(i => AutoCatalog.Of(i) is { } t && !t.ChangesIp && t.Level < AutoLevel.CutsConnection), "");
+        var edSrc = Src("Views", "MainWindow.AutomationEdit.cs");
+        check("Página: guardar uma que passa a cortar a ligação volta a pedir o sim; Delete e Back to how it came perguntam antes",
+            edSrc.Contains("d.Agreed = t.Level >= AutoLevel.CutsConnection && sameCuts;") && edSrc.Contains("offNote = !await TurnOnAuto(d, t);")
+            && edSrc.Contains("if (!await Ask(Loc.F(\"Delete {0}?\"") && edSrc.Contains("if (!await Ask(Loc.F(\"Put {0} back as it came?\""), "");
         check("Página: os nomes das linhas batem com AutoTag", MainWindow.AutoTag("startpreset") == "StartPreset" && MainWindow.AutoTag("askafter") == "AskAfter" && MainWindow.AutoTag("qanext") == "QaNext", "");
         check("Página: a mesma pergunta antes de ligar diz o que não volta atrás", MainWindow.AutoWhatItDoes(AutoCatalog.Find("ban"), new AutoSetup()).Contains("Can't be undone")
             && MainWindow.AutoWhatItDoes(AutoCatalog.Find("ban"), new AutoSetup()).Contains("never turns protection off"), "");
