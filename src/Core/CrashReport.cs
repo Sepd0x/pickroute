@@ -119,12 +119,12 @@ public static class CrashReport
         @"|(?<![\w.-])[\w-]+(?:\.[\w-]+)*\.(?:local|lan|home|internal|localdomain|corp)(?![\w.-])",
         RegexOptions.CultureInvariant);
 
-    static string ProfileFolderName()
+    internal static string ProfileFolderName()
     {
         try { return Path.GetFileName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd('\\', '/')); } catch { return null; }
     }
 
-    static string DnsDomain()
+    internal static string DnsDomain()
     {
         try { return System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().DomainName; } catch { return null; }
     }

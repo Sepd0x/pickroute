@@ -61,6 +61,9 @@ public static class SafeFile
         {
             if (!Same(FinalPath(h), tmp)) throw new IOException(Moved);
             RandomAccess.Write(h, data, 0);
+            // On the disk before the rename: Windows keeps the rename, not the data, through a power loss, and the file it replaces
+            // (a CS2 config, Steam's localconfig.vdf) would be left as zeros
+            RandomAccess.FlushToDisk(h);
             KeepSecurity(path, h);
             Rename(h, path);
             if (!Same(FinalPath(h), path)) throw new IOException(Moved);

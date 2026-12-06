@@ -25,6 +25,7 @@ import { feedbackRoute } from './feedback.js';
 import { appVersion } from './versions.js';
 import { liveKey, liveReady, oldLive, LIVE_DDL } from './livekey.js';
 import { keptFrom, PHONE_DAYS } from './retain.js';
+import { FORGET_QUEUE_TABLE } from './forget.js';
 
 const MAX_BODY = contract.limits.bodyBytes;
 // Rows written a day, index updates included (D1 counts them). Well under D1's free 100,000: the per-install limit below is keyed
@@ -37,14 +38,12 @@ export const LIVE_ROWS = 12000;
 // a flood of made-up IDs (each new, a signal every 5 minutes) stops there, and LIVE_ROWS stays for the installs that were already here.
 // 6,000 is a new install's app open all day (288 signals) a few times over.
 export const LIVE_NEW_ROWS = 6000;
+// Delete my stats writes the ID down in forget_queue and deletes its live row: the rows under the ID go with the dashboard
+// Worker's cron (src/forget.js), so FORGET_ROWS limits the requests of a day, not the rows deleted
 export const FORGET_ROWS = 2000;
 // Of FORGET_ROWS, what IDs with nothing before today may use (budget row <day>:forget-new): a flood of made-up IDs created and
 // deleted the same day stops there, and the installs that were already here keep the rest for Delete my stats
 export const FORGET_NEW_ROWS = 500;
-// The most one Delete my stats takes from those budgets, whatever it deletes. A report writes new rows each time (about 280 for
-// the app's real one), so the real cost of a few hours of use was over the whole FORGET_ROWS and Delete my stats was refused every day.
-// What it deletes was paid for when it came in, and each row is deleted once.
-export const FORGET_CHARGE = 60;
 // Reports from installs with nothing before today may use at most this much of the day. A flood of
 // made-up reports always comes with fresh IDs, so the installs that were already here keep the rest (10,000 rows) whatever happens.
 export const NEW_ROWS = 30000;
@@ -115,6 +114,15 @@ export function netKey(ip) {
   if (k.endsWith('::/64')) return k.split(':').slice(0, 3).join(':') + '::/48';
   const p = k.split('.');
   return p.length === 4 ? `${p[0]}.${p[1]}.${p[2]}.0/24` : k;
+}
+
+/**
+ * One sender for a count kept a whole day (the form's reports, feedback.js): an IPv4 address as it is, an IPv6 one by its /48. A home
+ * line often has a /56 (256 of the /64s ipKey tells apart), so a day's count per /64 was 256 counts for one sender.
+ */
+export function senderKey(ip) {
+  const k = ipKey(ip);
+  return k.endsWith('::/64') ? netKey(ip) : k;
 }
 
 /**
@@ -274,7 +282,8 @@ async function body(request) {
     if (text === null) return new Response('too big', { status: 413 });
     b = JSON.parse(text);
   } catch { return new Response('bad json', { status: 400 }); }
-  if (!plain(b) || b.v !== 1 || !ID.test(b.id) || !VERSION.test(b.app)) return new Response('bad', { status: 400 });
+  // id and app as text only: a pattern reads a list as its text, and an object as nothing it can read (an error, not a no)
+  if (!plain(b) || b.v !== 1 || typeof b.id !== 'string' || typeof b.app !== 'string' || !ID.test(b.id) || !VERSION.test(b.app)) return new Response('bad', { status: 400 });
   return b;
 }
 
@@ -329,6 +338,7 @@ async function withinBudget(env, day, stmts, cost, kind = 'report') {
     await env.DB.prepare(ENV_TABLE).run();
     await env.DB.prepare(SITE_TABLE).run();
     await env.DB.prepare(PHONES_TABLE).run();
+    await env.DB.prepare(FORGET_QUEUE_TABLE).run();
     for (const s of IDAY_DDL) await env.DB.prepare(s).run();
     try { await env.DB.batch(stmts); } catch (e2) { if (refused(e2)) return new Response('later', { status: 429 }); throw e2; }
   }
@@ -387,7 +397,7 @@ async function envReport(request, env) {
     if (text === null) return new Response('too big', { status: 413 });
     b = JSON.parse(text);
   } catch { return new Response('bad json', { status: 400 }); }
-  if (!plain(b) || b.v !== 1 || !VERSION.test(b.app)) return new Response('bad', { status: 400 });
+  if (!plain(b) || b.v !== 1 || typeof b.app !== 'string' || !VERSION.test(b.app)) return new Response('bad', { status: 400 });
   const day = new Date().toISOString().slice(0, 10);
   const dev = b.dev === true ? 1 : 0;
   const stmts = [];
@@ -408,6 +418,9 @@ const PHONE_BRAND = /^[a-z0-9][a-z0-9 ._-]{0,19}$/;
 const PHONE_MODEL = /^[A-Za-z0-9][A-Za-z0-9 ._+()-]{0,39}$/;
 export const PHONES_TABLE = 'CREATE TABLE IF NOT EXISTS phones (day TEXT NOT NULL, brand TEXT NOT NULL, model TEXT NOT NULL, os TEXT NOT NULL, osv TEXT NOT NULL, link TEXT NOT NULL, '
   + 'ok INTEGER NOT NULL, step TEXT NOT NULL, dev INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL, PRIMARY KEY (day, brand, model, os, osv, link, ok, step, dev))';
+// A model's name never reads as an address: a dot followed by letters (evil.gg, bit.ly/x), www or http. The answers have no ID,
+// so anyone can send any name three times and have it on the public list (GET /v1/phones)
+const PHONE_NOT_A_NAME = /\.[A-Za-z]{2,}|\bwww\b|\bhttps?\b/i;
 const none = (x) => x === null || x === undefined;
 
 /**
@@ -417,13 +430,13 @@ const none = (x) => x === null || x === undefined;
 export function phoneRow(b) {
   if (!plain(b)) return null;
   const brand = typeof b.brand === 'string' ? b.brand.toLowerCase() : null;
-  if (!brand || !PHONE_BRAND.test(brand)) return null;
+  if (!brand || !PHONE_BRAND.test(brand) || PHONE_NOT_A_NAME.test(brand)) return null;
   if (!PHONE.os.includes(b.os) || !PHONE.links.includes(b.link)) return null;
   const ios = b.os === 'ios';
   // An iPhone connects by its own USB driver or its hotspot, an Android phone by USB tethering or its hotspot
   if ((b.link === 'iphone_usb' && !ios) || (b.link === 'usb' && ios)) return null;
   // An iPhone's model is never sent (only "iPhone"), so the list can't name one
-  if (!none(b.model) && (typeof b.model !== 'string' || (ios ? b.model !== 'iPhone' : !PHONE_MODEL.test(b.model)))) return null;
+  if (!none(b.model) && (typeof b.model !== 'string' || (ios ? b.model !== 'iPhone' : !PHONE_MODEL.test(b.model) || PHONE_NOT_A_NAME.test(b.model)))) return null;
   const [lo, hi] = ios ? [12, 40] : [4, 40];
   if (!none(b.osv) && (typeof b.osv !== 'string' || !/^\d{1,2}$/.test(b.osv) || +b.osv < lo || +b.osv > hi)) return null;
   if (typeof b.ok !== 'boolean') return null;
@@ -442,7 +455,7 @@ async function phoneReport(request, env) {
     if (text === null) return new Response('too big', { status: 413 });
     b = JSON.parse(text);
   } catch { return new Response('bad json', { status: 400 }); }
-  if (!plain(b) || b.v !== 1 || !VERSION.test(b.app)) return new Response('bad', { status: 400 });
+  if (!plain(b) || b.v !== 1 || typeof b.app !== 'string' || !VERSION.test(b.app)) return new Response('bad', { status: 400 });
   const r = phoneRow(b);
   if (!r) return new Response('bad', { status: 400 });
   const day = new Date().toISOString().slice(0, 10);
@@ -495,60 +508,35 @@ async function phonesRoute(request, env) {
 /**
  * POST /v1/forget (Settings > Delete my stats): everything kept under this install's ID goes. The heat map and the environment
  * report have no ID, so nothing there is tied to it. The ID is random and only on that PC, so only that PC can ask.
- * An ID with nothing kept is answered at once, with one read on an index and nothing written; for one with rows, the
- * deletes only look at the days it reported (indexed), never the whole tables. Its own budget (FORGET_ROWS), outside the day's.
+ * The request itself deletes only the live row; the ID is written down in forget_queue and the dashboard Worker's cron deletes its
+ * rows within minutes, inside its own number of writes a day (src/forget.js says why). So a request costs the same few reads on
+ * indexes and at most two writes whatever the ID holds, and one that is refused has read nothing more. An ID with nothing kept,
+ * or already waiting, is answered at once with nothing written. Its own budget (FORGET_ROWS), outside the day's.
  */
 async function forget(request, env) {
   const b = await body(request);
   if (b instanceof Response) return b;
   const day = new Date().toISOString().slice(0, 10);
-  const kept = await env.DB.prepare('SELECT 1 AS y FROM pings WHERE id = ? LIMIT 1').bind(b.id).first();
+  const soft = async (q) => { try { return await q(); } catch (e) { if (/no such table/i.test(String(e && e.message))) return null; throw e; } };
+  // The oldest report (one row on pings_id_ts), which also says whether the ID was here before today
+  const oldest = await env.DB.prepare('SELECT day FROM pings WHERE id = ? ORDER BY ts LIMIT 1').bind(b.id).first();
   // The live row is under the ID's key (src/livekey.js); with no secret there is none
   const lk = await liveKey(env.LIVE_SALT, b.id);
-  let liveRow = null;
-  if (lk)
-    try { liveRow = await env.DB.prepare('SELECT 1 AS y FROM live WHERE id = ?').bind(lk).first(); } catch (e) {
-      if (!/no such table/i.test(String(e && e.message))) throw e;
-    }
+  const liveRow = lk ? await soft(() => env.DB.prepare('SELECT 1 AS y FROM live WHERE id = ?').bind(lk).first()) : null;
   // A summary row left with no reports behind it (one written by a roll-up while an older
   // delete ran) still counts as kept, so asking again removes it instead of answering at once
-  let idayRow = null;
-  if (!kept && !liveRow) {
-    try { idayRow = await env.DB.prepare('SELECT 1 AS y FROM iday WHERE id = ? LIMIT 1').bind(b.id).first(); } catch (e) {
-      if (!/no such table/i.test(String(e && e.message))) throw e;
-    }
-  }
-  if (!kept && !liveRow && !idayRow) return new Response(null, { status: 204 });
-  const days = 'SELECT DISTINCT day FROM pings WHERE id = ?';
-  const stmts = ['clicks', 'counts', 'errors'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE day IN (${days}) AND id = ?`).bind(b.id, b.id));
-  stmts.push(env.DB.prepare('DELETE FROM pings WHERE id = ?').bind(b.id));
+  const idayDay = oldest ? null : (await soft(() => env.DB.prepare('SELECT MIN(day) AS d FROM iday WHERE id = ?').bind(b.id).first()))?.d || null;
+  if (!oldest && !liveRow && !idayDay) return new Response(null, { status: 204 });
+  const kept = !!oldest || !!idayDay;
+  const waiting = kept ? await soft(() => env.DB.prepare('SELECT 1 AS y FROM forget_queue WHERE id = ?').bind(b.id).first()) : null;
+  if (!liveRow && (waiting || !kept)) return new Response(null, { status: 204 });
+  const first = oldest ? oldest.day : idayDay || day;
+  const stmts = [];
+  if (kept && !waiting) stmts.push(env.DB.prepare('INSERT INTO forget_queue (id, first, at) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING').bind(b.id, first, day));
   if (liveRow) stmts.push(env.DB.prepare('DELETE FROM live WHERE id = ?').bind(lk));
-  // The copy of the install's days the dashboard keeps (roll.js), by its own index on the ID
-  stmts.push(env.DB.prepare('DELETE FROM iday WHERE id = ?').bind(b.id));
-  // The real cost (the rows it deletes, index updates included), so an ID with one live row of today costs a few rows, but never more
-  // than FORGET_CHARGE on the budget: an install with weeks of reports deletes them all in one go (its rows already paid the day's
-  // budget when they came in), and a few fat IDs can't use up the day's Delete my stats for everyone. An ID with nothing before
-  // today also spends the share of new IDs (FORGET_NEW_ROWS)
-  const cost = Math.min(await forgetCost(env.DB, b.id, !!liveRow), FORGET_CHARGE);
-  const before = await env.DB.prepare('SELECT 1 AS y FROM pings WHERE id = ? AND day < ? LIMIT 1').bind(b.id, day).first();
-  let idayBefore = null;
-  if (!before) try { idayBefore = await env.DB.prepare('SELECT 1 AS y FROM iday WHERE id = ? AND day < ? LIMIT 1').bind(b.id, day).first(); } catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; }
-  return withinBudget(env, day, stmts, cost, before || idayBefore ? 'forget' : 'forget-new');
-}
-
-/** What a Delete my stats writes: each row it deletes and its index entries (pings 3, counts 4, the others 2), at least 2. */
-async function forgetCost(db, id, live) {
-  const n = async (sql, ...args) => {
-    try { return (await db.prepare(sql).bind(...args).first())?.c || 0; } catch (e) { if (/no such table/i.test(String(e && e.message))) return 0; throw e; }
-  };
-  const days = 'SELECT DISTINCT day FROM pings WHERE id = ?';
-  const rows = 3 * await n('SELECT COUNT(*) AS c FROM pings WHERE id = ?', id)
-    + 2 * await n(`SELECT COUNT(*) AS c FROM clicks WHERE day IN (${days}) AND id = ?`, id, id)
-    + 4 * await n(`SELECT COUNT(*) AS c FROM counts WHERE day IN (${days}) AND id = ?`, id, id)
-    + 2 * await n(`SELECT COUNT(*) AS c FROM errors WHERE day IN (${days}) AND id = ?`, id, id)
-    + 2 * await n('SELECT COUNT(*) AS c FROM iday WHERE id = ?', id)
-    + (live ? 1 : 0);
-  return Math.max(2, rows);
+  // An ID with nothing before today spends the share of new IDs (FORGET_NEW_ROWS), so made-up IDs created and deleted the same
+  // day can't use up the Delete my stats of the installs that were already here
+  return withinBudget(env, day, stmts, stmts.length, first < day ? 'forget' : 'forget-new');
 }
 
 /** The CORS headers for the website: only its origin, and answers vary with the Origin header. No credentials. */
@@ -608,7 +596,12 @@ export default {
     if (url.pathname === '/v1/latest') {
       if (request.method !== 'GET') return new Response('GET only', { status: 405, headers: { allow: 'GET' } });
       // the project config rides on the same answer, in a header (src/config.js): nothing new is asked of the app
-      return withConfig(await latest(url, env, { counted: await ipAllowed(request, env.RL_LATEST) }), env);
+      // With the database out (its day's reads or writes used up, a fault), the answer is the same 503 as with no tags, so the app asks
+      // GitHub, and the config still rides on it: the project's switch has to reach the apps on exactly such a day
+      let res;
+      try { res = await latest(url, env, { counted: await ipAllowed(request, env.RL_LATEST) }); }
+      catch { res = new Response('later', { status: 503, headers: { 'retry-after': '3600', 'cache-control': 'no-store' } }); }
+      return withConfig(res, env);
     }
     // 1.2.0 (src/latest.js): an open app, every 30 minutes. Counted per 30-minute UTC window and channel, nothing else. Only the
     // app's signal counts (its header, nothing a browser adds), under its own per-IP limit (RL_OPEN, shared with no other route);
@@ -638,7 +631,7 @@ export default {
     // The sender's address goes in only to count its reports of the day, as a short hash (feedback.js ipMark); it is never kept
     if (url.pathname === '/v1/feedback') {
       const from = request.headers.get('cf-connecting-ip');
-      return feedbackRoute(request, env, { allowed: await appAllowed(request, env, sideLimiter(env)), ip: from ? ipKey(from) : null });
+      return feedbackRoute(request, env, { allowed: await appAllowed(request, env, sideLimiter(env)), ip: from ? senderKey(from) : null });
     }
     if (url.pathname === '/v1/forget' && !await appAllowed(request, env, sideLimiter(env))) return slowDown();
     if (['/v1', '/v1/live', '/v1/env', '/v1/phone'].includes(url.pathname) && !await appAllowed(request, env)) return slowDown();
@@ -687,7 +680,7 @@ export default {
     }
     if (Array.isArray(b.errors))
       for (const e of b.errors.slice(0, contract.limits.errors))
-        if (e && NAME.test(e.type || '') && LOCATION.test(e.at || '') && int(e.n, 100000) !== null)
+        if (e && typeof e.type === 'string' && typeof e.at === 'string' && NAME.test(e.type) && LOCATION.test(e.at) && int(e.n, 100000) !== null)
           stmts.push(env.DB.prepare(`INSERT INTO errors (rowid, day, id, app, type, at, n, dev) VALUES (${ANY_ROWID}, ?, ?, ?, ?, ?, ?, ?)`).bind(day, b.id, b.app, e.type, e.at, Math.min(e.n, MAX_COUNT), dev));
     // beta.9 extras, kept as counters of this install-day: minutes per screen, moves between screens, the install's age band,
     // and whether it came from a hosting network (an online scanner, most likely)
@@ -735,7 +728,7 @@ export default {
       for (const h of b.heat.slice(0, contract.limits.heat)) {
         if (!Array.isArray(h) || h.length !== 4) continue;
         const [s, kind, cell, n] = h;
-        if (!SCREEN.test(s || '') || !['c', 'd', 'r'].includes(kind) || !cellOk(cell) || !int(n, 10000)) continue;
+        if (typeof s !== 'string' || !SCREEN.test(s) || !['c', 'd', 'r'].includes(kind) || !cellOk(cell) || !int(n, 10000)) continue;
         stmts.push(env.DB.prepare('INSERT INTO heat (day, app, screen, kind, cell, n, dev) VALUES (?, ?, ?, ?, ?, ?, ?) '
           + 'ON CONFLICT (day, app, screen, kind, cell, dev) DO UPDATE SET n = n + excluded.n').bind(day, b.app, s, kind, cell, Math.min(n, MAX_HEAT), dev));
         cost += 2;

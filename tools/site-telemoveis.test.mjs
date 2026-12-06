@@ -81,6 +81,13 @@ test('Phones: HTML in a name is escaped on the page', () => {
   assert.ok(html.includes('&lt;b&gt;x&lt;/b&gt; &quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;'));
 });
 
+test('Phones: a name that reads as an address never reaches the page (the answers have no ID, anyone can send a name)', () => {
+  const bad = ['Free skins at evil.gg', 'evil.gg', 'visit www skins', 'http skins', 'a.co'].map((model) => phone({ model, yes: 9, no: 0 }));
+  const d = clean(snap([...bad, phone({ brand: 'x.com', yes: 9 }), phone({ yes: 3, no: 0 }), phone({ model: 'moto g(60)', brand: 'motorola', yes: 3, no: 0 }), phone({ model: 'Mi 9T Pro', brand: 'xiaomi', yes: 3, no: 0 })]));
+  assert.deepEqual(d.phones.map((p) => p.model).sort(), ['Mi 9T Pro', 'SM-S918B', 'moto g(60)']);
+  assert.ok(!/evil|www|http/i.test(phonesHtml(d)));
+});
+
 test('Phones: the check of /v1/phones drops anything that is not the expected shape', () => {
   assert.throws(() => clean({ ...snap([]), v: 2 }), /v1/);
   assert.throws(() => clean(null), /v1/);

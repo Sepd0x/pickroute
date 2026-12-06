@@ -151,7 +151,9 @@ if (args is ["--protecao-modo"]) { ProtecaoModoTests.Run(Check); return fails ==
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
 if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--privacidade": só os da privacidade (PrivacidadeTests.cs)
-if (args is ["--privacidade"]) { PrivacidadeTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--privacidade"]) { PrivacidadeTests.Run(Check); PrivacidadeZipTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--janela-lugar": só os do sítio da janela, dos caminhos do Settings e do tour (JanelaLugarTests.cs)
+if (args is ["--janela-lugar"]) { JanelaLugarTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--regioes-atalhos": só os dos presets, da leitura de hora a hora, da bandeja e do aviso de dados na Regions (RegioesAtalhosTests.cs)
 if (args is ["--regioes-atalhos"]) { RegioesAtalhosTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--plafond": só os do plafond de dados móveis (PlafondTests.cs)
@@ -170,6 +172,7 @@ ContasDesempenhoTests.Run(Check);
 EscalaTests.Run(Check);
 LimitesTests.Run(Check);
 PrivacidadeTests.Run(Check);
+PrivacidadeZipTests.Run(Check);
 // "--contas-configs": só os de Accounts, Configs e Settings > Steam (ContasConfigsTests.cs)
 if (args is ["--contas-configs"]) { ContasConfigsTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--idle-conquistas": só os do Idle e Achievements (IdleConquistasTests.cs)
@@ -237,6 +240,8 @@ await PastaAntigaTests.Run(Check);
 // "--instalacao": só os da instalação, da mudança de pasta e da atualização (InstalacaoAtualizacaoTests.cs)
 if (args is ["--instalacao"]) { InstalacaoAtualizacaoTests.Run(Check); return fails == 0 ? 0 : 1; }
 InstalacaoAtualizacaoTests.Run(Check);
+// "--copias": só os das cópias datadas e dos cortes a meio (CopiasECortesTests.cs)
+if (args is ["--copias"]) { CopiasECortesTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--crash-report": só os do relatório de crash da 1.1.2 (CrashReportTests.cs)
 if (args is ["--crash-report"]) { CrashReportTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--revisao-e": o Guard, as rotas, o fecho e o cadeado de uma cópia (RevisaoETests.cs)
@@ -1064,7 +1069,11 @@ RejoinRecenteTests.Run(Check);
 PluraisTests.Run(Check);
 // Os ícones: a nossa fonte à frente da Segoe, igual ao desenho, com todos os caracteres que a app usa e a mesma tinta na barra (IconesTests.cs)
 IconesTests.Run(Check);
-// A pílula do comando lê-se inteira na barra de cima a 1240 px e a 1366x768 a 125 %, e o toast que desce não fica duplicado (PilulaToastTests.cs)
+// Cópias datadas pela ordem em que foram feitas, não pelo nome (formato regional, relógio); o telemóvel depois de um crash a meio do Change IP; a escrita segura no disco (CopiasECortesTests.cs)
+CopiasECortesTests.Run(Check);
+// A janela abre onde ficou e volta ao centro sem o ecrã; os caminhos "Settings > X" dizem a secção; o tour diz o que o Next account faz (JanelaLugarTests.cs)
+JanelaLugarTests.Run(Check);
+// A pílula do comando lê-se inteira na barra de cima da janela mínima a 1440 px, uma só barra de progresso na Connection, e o toast que desce não fica duplicado (PilulaToastTests.cs)
 PilulaToastTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);

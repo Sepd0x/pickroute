@@ -1023,8 +1023,9 @@ public sealed class Cs2ConfigStore
     void Backup(string steamId, string dir, IEnumerable<string> rels, string reason, string from, string syncId, string real)
     {
         var b = new CfgBackup { SteamId = steamId, At = AppClock.Now, Reason = reason, From = from, SyncId = syncId };
-        var bdir = Path.Combine(BackupRoot, Cs2Config.Id32(steamId), $"{b.At:yyyyMMdd-HHmmss-fff}");
-        for (var i = 2; Directory.Exists(bdir); i++) bdir = Path.Combine(BackupRoot, Cs2Config.Id32(steamId), $"{b.At:yyyyMMdd-HHmmss-fff}-{i}");
+        var stamp = Paths.Stamp(b.At, "yyyyMMdd-HHmmss-fff");
+        var bdir = Path.Combine(BackupRoot, Cs2Config.Id32(steamId), stamp);
+        for (var i = 2; Directory.Exists(bdir); i++) bdir = Path.Combine(BackupRoot, Cs2Config.Id32(steamId), $"{stamp}-{i}");
         Directory.CreateDirectory(bdir);
         foreach (var rel in rels.Distinct())
         {
@@ -1047,7 +1048,7 @@ public sealed class Cs2ConfigStore
         try
         {
             // The newest ones, plus the oldest: the account's config from before the app ever changed it
-            var dirs = Directory.GetDirectories(Path.GetDirectoryName(bdir)!).OrderByDescending(x => x, StringComparer.Ordinal).ToList();
+            var dirs = Paths.NewestFirst(Directory.GetDirectories(Path.GetDirectoryName(bdir)!));
             foreach (var old in dirs.Skip(Math.Max(1, KeepBackups)).Take(Math.Max(0, dirs.Count - Math.Max(1, KeepBackups) - 1)))
                 Directory.Delete(old, true);
         }

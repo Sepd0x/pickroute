@@ -199,7 +199,7 @@ public static class SteamStatus
     };
 
     /// <summary>The line under the answer when there is no key: what the key would add.</summary>
-    public static string NoKeyHint => Loc.T("Add a Steam Web API key in Settings > Steam to also see CS2 matchmaking.");
+    public static string NoKeyHint => Loc.T("Add a Steam Web API key in Settings > Steam and CS2 to also see CS2 matchmaking.");
 
     /// <summary>The datacenters Valve lists as down, by name (empty when none or no key).</summary>
     public static List<string> DatacentersDown(Cs2ServersStatus cs2) =>

@@ -279,7 +279,7 @@ public partial class MainWindow
 
     /// <summary>Open with CS2: the programs that are on.</summary>
     public static string BuiltinOpenWith(IReadOnlyList<string> programs) => programs.Count == 0
-        ? Loc.T("No programs in Settings > Open with CS2.")
+        ? Loc.T("No programs in Settings > Steam and CS2 > Open with CS2.")
         : Loc.F("When CS2 opens, the app also opens your selected apps: {0}.", string.Join(", ", programs));
 
     /// <summary>The weak connection drop (Connection > Page settings > Mobile data).</summary>

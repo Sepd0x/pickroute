@@ -4,12 +4,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fakeD1 } from './d1.mjs';
-import worker, { FORGET_ROWS, FORGET_CHARGE, ALL_ROWS, DAILY_ROWS, SITE_ROWS, SITE_ORIGIN, netKey, LIVE_NEW_ROWS } from '../src/index.js';
+import worker, { FORGET_ROWS, ALL_ROWS, DAILY_ROWS, SITE_ROWS, SITE_ORIGIN, netKey, LIVE_NEW_ROWS } from '../src/index.js';
 import { crashReport, CRASH_REQUESTS, CRASH_SEEN_ROWS, CRASH_CAP, CRASH_WRITES } from '../src/crash.js';
 import { LATEST_CAP, OPEN_CAP } from '../src/latest.js';
 import { IDEAS_ROWS, IDEAS_FORGET_ROWS, IDEAS_PER_ID, VOTES_PER_IDEA_DAY, forgetIdeasMemo } from '../src/ideas.js';
 import { loadMiniflare } from '../tools/rows-read.mjs';
 import { SALT } from './live-key.mjs';
+import { drainForget, DRAIN_WRITES, CLEANUP_WRITES } from '../src/forget.js';
 
 const ID = (n) => n.toString(16).padStart(32, '0');
 const today = () => new Date().toISOString().slice(0, 10);
@@ -36,21 +37,33 @@ function seed(DB, id, d, n) {
 }
 const forget = (E, id) => worker.fetch(req('/v1/forget', { v: 1, id, app: '1.1.2' }), E);
 
-test('forget: an install with 30 days of the app\'s real reports is deleted, all of it, with an empty day budget', async () => {
+test('forget: an install with 30 days of the app\'s real reports is deleted, all of it, a slice a day inside the cleanup\'s writes', async () => {
   const DB = fakeD1();
   const id = ID(7);
   for (let d = 1; d <= 30; d++) seed(DB, id, dayAgo(d), 4);   // 2 hours a day, a report every 30 minutes
   DB.raw.prepare("INSERT INTO iday (day, id, j) VALUES (?, ?, '{}')").run(dayAgo(2), id);
   const r = await forget({ DB }, id);
   assert.equal(r.status, 204);
-  for (const t of ['pings', 'counts', 'clicks', 'errors', 'iday']) assert.equal(count(DB, t, id), 0, t);
-  assert.ok(budgetOf(DB, `${today()}:forget`) <= FORGET_CHARGE + 2, `charged ${budgetOf(DB, `${today()}:forget`)}`);
+  // the request costs one row in the queue and the budget row, whatever the install holds
+  assert.equal(budgetOf(DB, `${today()}:forget`), 1 + 2);
+  assert.equal(count(DB, 'forget_queue', id), 1);
+  // the cron: as many runs a day as it takes, never more than DRAIN_WRITES a UTC day, until nothing is left
+  let days = 0;
+  for (; count(DB, 'forget_queue', id) && days < 30; days++) {
+    const now = Date.now() + days * 864e5;
+    for (let run = 0; run < 6; run++) await drainForget(DB, now);
+    const used = budgetOf(DB, `${new Date(now).toISOString().slice(0, 10)}:drain`);
+    assert.ok(used > 0 && used <= DRAIN_WRITES, `day ${days}: ${used}`);
+  }
+  assert.ok(days >= 2 && days <= 8, `${days} days`);
+  for (const t of ['pings', 'counts', 'clicks', 'errors', 'iday', 'forget_queue']) assert.equal(count(DB, t, id), 0, t);
 });
 
 test('forget: a new install on its first day with a few hours of reports is deleted too', async () => {
   const DB = fakeD1();
   seed(DB, ID(8), today(), 8);
   assert.equal((await forget({ DB }, ID(8))).status, 204);
+  await drainForget(DB);
   assert.equal(count(DB, 'pings', ID(8)), 0);
   assert.equal(count(DB, 'counts', ID(8)), 0);
 });
@@ -65,11 +78,16 @@ test('forget: three IDs with fat reports from yesterday don\'t stop a real insta
   DB.raw.prepare('DELETE FROM budget').run();
   seed(DB, ID(77), dayAgo(2), 2);
   for (const i of [1, 2, 3]) assert.equal((await forget(E, ID(i))).status, 204);
-  assert.ok(budgetOf(DB, `${today()}:forget`) <= 3 * (FORGET_CHARGE + 2));
+  assert.equal(budgetOf(DB, `${today()}:forget`), 3 * (1 + 2));
   assert.equal((await forget(E, ID(77))).status, 204);
-  assert.equal(count(DB, 'pings', ID(77)), 0);
-  // closing it takes FORGET_ROWS / (FORGET_CHARGE + 2) IDs seeded the day before, each a report and a delete, not 3
-  assert.ok(FORGET_ROWS / (FORGET_CHARGE + 2) >= 30);
+  // the real install was here longer, so its rows go first: a run with just the writes it needs deletes it whole, the fat IDs untouched behind it
+  const need = 4 * count(DB, 'counts', ID(77)) + 2 * count(DB, 'clicks', ID(77)) + 2 * count(DB, 'errors', ID(77)) + 3 * count(DB, 'pings', ID(77)) + 3 + 1;   // and room to look for one written day
+  const fatRows = count(DB, 'counts', ID(1));
+  await drainForget(DB, Date.now(), { maxWrites: need });
+  for (const t of ['pings', 'counts', 'clicks', 'errors', 'forget_queue']) assert.equal(count(DB, t, ID(77)), 0, t);
+  assert.equal(count(DB, 'counts', ID(1)), fatRows);
+  // closing it takes FORGET_ROWS / 3 IDs seeded the day before, each a report and a delete, not 3
+  assert.ok(FORGET_ROWS / (1 + 2) >= 600);
 });
 
 // ------------------------------------------------------------ /v1/crash: reads and writes inside a budget
@@ -158,7 +176,9 @@ async function metered() {
 test('budget: every day cap at its real writes, the crons and the routes outside the sum stay under 95,000 of D1\'s free 100,000', () => {
   const site = (SITE_ROWS / 4) * 3;            // a visit costs 4 and writes at most 3
   const checks = 2 * LATEST_CAP, opens = OPEN_CAP * 48 * 2;
-  const crons = 15_000 + 5_000;                // the 90-day cleanup stops at 15,000 writes a day; live_hourly, gh_daily, memo, iday
+  // the 90-day cleanup and Delete my stats' queue (src/forget.js) stop at 15,000 writes a day together; live_hourly, gh_daily, memo, iday
+  assert.ok(CLEANUP_WRITES === 15_000 && DRAIN_WRITES <= CLEANUP_WRITES);
+  const crons = CLEANUP_WRITES + 5_000;
   const total = ALL_ROWS + site + checks + opens + FORGET_ROWS + IDEAS_FORGET_ROWS + crons;
   assert.ok(total <= 95_000, `${total}`);
   // the routes inside the sum: each cap fits in it, so one route alone never closes the others

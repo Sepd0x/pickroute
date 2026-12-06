@@ -170,6 +170,7 @@ static class Atualizacao111Tests
         ("DataResetDay", 1, "o plano de dados renova no dia 1, o mês do calendário, como a contagem da 1.1.1"),
         ("XhApplyTo", null, "nenhuma escolha guardada no Apply to accounts das miras: abre só com a conta em uso marcada"),
         ("Cs2LaunchOptionsNewAccount", true, "uma conta nova recebe as launch options logo (a Steam reinicia uma vez), como numa instalação nova"),
+        ("LastWindow", null, "nenhum sítio guardado: a janela abre ao centro como na 1.1.1 até ser mexida"),
     ];
 
     /// <summary>
