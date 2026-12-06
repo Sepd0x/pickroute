@@ -83,6 +83,17 @@ public sealed class SteamGames : IDisposable
 
     int Live { get { lock (_lock) return _games.Values.Count(g => g.State is GameRunState.Running or GameRunState.Starting); } }
 
+    /// <summary>The games that run: a game Steam refused, or one that stopped, stays in <see cref="Sessions"/> with its reason but isn't counted.</summary>
+    public static int Running(IEnumerable<GameSession> sessions) => sessions?.Count(x => x.State == GameRunState.Running) ?? 0;
+
+    /// <summary>An automation's Idle step went: more games run than the <paramref name="runningBefore"/> before it, or every game it asked
+    /// for runs. A game Steam refused never counts as running.</summary>
+    public static bool IdleStepRan(IEnumerable<uint> asked, int runningBefore, IEnumerable<GameSession> sessions)
+    {
+        var now = sessions?.ToList() ?? [];
+        return Running(now) > runningBefore || asked.All(a => now.Any(x => x.AppId == a && x.State == GameRunState.Running));
+    }
+
     /// <summary>Why a game can't start now (null = it can).</summary>
     public static string StartProblem(uint appId, bool cs2Running, int live, bool alreadyLive)
     {
@@ -340,8 +351,8 @@ public sealed class SteamGames : IDisposable
 
     /// <summary>
     /// Sends the changes <see cref="HelperProtocol.MaxChanges"/> at a time (a game with more achievements than one "set" takes), saying
-    /// how many went after each part. Stops at the first part Steam refuses: the list after the last part that answered, what was
-    /// refused, and why it stopped (null when every part went).
+    /// how many went after each part. Stops at the first part Steam refuses, or that the helper doesn't answer once a part went: the list
+    /// after the last part that answered, what was refused, and why it stopped (null when every part went).
     /// </summary>
     public static async Task<(List<AchievementState> After, List<string> Failed, string Why)> SetInParts(IReadOnlyList<AchievementChange> changes,
         Func<List<AchievementChange>, Task<HelperReply>> set, List<AchievementState> before, IProgress<(int Done, int Total)> progress = null)
@@ -351,7 +362,11 @@ public sealed class SteamGames : IDisposable
         for (var done = 0; done < changes.Count;)
         {
             var part = changes.Skip(done).Take(HelperProtocol.MaxChanges).ToList();
-            var r = await set(part).ConfigureAwait(false);
+            HelperReply r;
+            // A helper that stops or doesn't answer after the first part: what the parts before changed is already in Steam, so it comes
+            // back as a stop (the history gets the entry that undoes it) and not as an error that would lose it
+            try { r = await set(part).ConfigureAwait(false); }
+            catch (Exception ex) when (done > 0) { return (after, failed, OneLine(ex.Message) ?? "The Steam helper stopped."); }
             after = r.Items ?? after;
             failed.AddRange(r.Failed ?? []);
             if (!r.Ok) return (after, failed, OneLine(r.Error) ?? "Steam refused the change.");
