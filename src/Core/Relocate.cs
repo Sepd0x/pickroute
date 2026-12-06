@@ -13,8 +13,10 @@ namespace SRT.Core;
 ///    fails, <see cref="Undo"/> puts back what was done and the copy runs from the older folder as before.
 /// 2. <see cref="Adopt"/>, in Program.Main of the copy in the new folder: an SRT_Dados still in the older folder (the new exe
 ///    started first, or Install from Downloads) moves in before anything reads it.
-/// 3. <see cref="Finish"/>, at each start of the copy in the new folder: the Installed apps entry, the sign-in task and the links
-///    go to the new exe, the older ProgramData folder goes, and once this copy has run for a while, the older install folder.
+/// 3. <see cref="Finish"/>, at each start of the copy in the new folder: an older exe that has no step 1 (a version before this
+///    one, after an Install from Downloads) is swapped for this one right away (<see cref="SwapOldExe"/>), the Installed apps entry,
+///    the sign-in task and the links go to the new exe, the older ProgramData folder goes, and once this copy has run for a while,
+///    the older install folder.
 /// Until then the older exe stays and does step 1 again, which only starts the new copy, so a link or a task that still points to
 /// it keeps working. Each step writes a line in the Log (never a path under the Windows user's folder).
 /// </summary>
@@ -36,11 +38,15 @@ public static class Relocate
     /// The files an older copy leaves in its install folder: its exe and an update's leftovers, also those of an update made while this
     /// version still ran from there (Pickroute.new.exe). Nothing else there is deleted. The .old goes before the exe: an update asked
     /// Windows to rename .old to the exe's name at the next start of the PC when that name is free, so with the exe gone and the .old
-    /// still held, a restart would bring the older version back.
+    /// still held, a restart would bring the older version back. The older version <see cref="SwapOldExe"/> set aside goes before the
+    /// exe too: while it still runs, the exe that only opens the new copy stays.
     /// </summary>
     public static readonly string[] OldFiles =
-        [AppIds.LegacyExeName + AppIds.OldSuffix, AppIds.LegacyExeName, AppIds.LegacyName + ".new.exe", AppIds.LegacyName + ".new.exe.part",
-         AppIds.NewExeName, AppIds.NewExeName + ".part", AppIds.LegacyExeName + ".tmp"];
+        [AppIds.LegacyExeName + AppIds.OldSuffix, AppIds.LegacyExeName + AsideSuffix, AppIds.LegacyExeName, AppIds.LegacyName + ".new.exe",
+         AppIds.LegacyName + ".new.exe.part", AppIds.NewExeName, AppIds.NewExeName + ".part", AppIds.LegacyExeName + ".tmp"];
+
+    /// <summary>The older exe <see cref="SwapOldExe"/> replaced keeps this name next to it until the older folder goes.</summary>
+    public const string AsideSuffix = ".older";
 
     /// <summary>How long the new copy runs before the older install folder goes: a copy that doesn't start well leaves it.</summary>
     public static readonly TimeSpan Settle = TimeSpan.FromSeconds(30);
@@ -263,6 +269,53 @@ public static class Relocate
         public Action<string> Log { get; init; }
         /// <summary>The Windows user signed in to this session is the one this process runs as (<see cref="SignedInUserIsMe"/>).</summary>
         public Func<bool> SameUser { get; init; }
+        /// <summary>An exe's version (<see cref="ExeVersion"/>).</summary>
+        public Func<string, string> VersionOf { get; init; }
+        /// <summary>This copy's exe, held, to copy over an older exe (<see cref="Installer.OpenSelf"/>).</summary>
+        public Func<FileStream> Self { get; init; }
+    }
+
+    /// <summary>The version an exe says it is, without "+..." (null when it can't be read).</summary>
+    public static string ExeVersion(string exe)
+    {
+        try { return File.Exists(exe) ? Updater.Clean(System.Diagnostics.FileVersionInfo.GetVersionInfo(exe).ProductVersion) : null; }
+        catch { return null; }
+    }
+
+    /// <summary>
+    /// The older exe is a version before this one (<paramref name="exe"/>): 1.1.1 and earlier have no step 1, so opened by anything
+    /// that still points to it they ran as themselves, with a new empty SRT_Dados in the older folder and their Installed apps
+    /// entry back. Once the settings are in the new folder (and the older one has none), this copy goes in its place right away
+    /// (copied through a .tmp and checked; the older exe is renamed, which works even while it runs, and put back when the swap
+    /// fails), so it only opens the new copy. Only exe files are touched, never SRT_Dados. True = swapped.
+    /// </summary>
+    public static bool SwapOldExe(Places p, string exe, Func<string, string> versionOf, Func<FileStream> self, Func<string, bool> unsafeDir, Action<string> log)
+    {
+        var old = LegacyExe(p);
+        if (!File.Exists(old) || Paths.IsLink(old) || !HasData(p.NewDir) || HasData(p.OldDir)) return false;
+        string have = versionOf(old), mine = versionOf(exe);
+        if (!Updater.IsValid(have) || !Updater.IsValid(mine) || Updater.Compare(have, mine) >= 0) return false;
+        if (unsafeDir(p.OldDir)) { log($"{p.OldDir} can be changed by programs without admin rights, so its app (version {have}) wasn't replaced."); return false; }
+        string tmp = old + ".tmp", aside = old + AsideSuffix;
+        try
+        {
+            using (var s = self()) Installer.CopyChecked(s, tmp);
+            File.Move(old, aside, true);
+            try { File.Move(tmp, old); }
+            catch
+            {
+                if (!File.Exists(old)) File.Move(aside, old);
+                throw;
+            }
+            log($"{old} was version {have}; it is this version now, which only opens {exe}.");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            TryDelete(tmp);
+            log($"{old} (version {have}) couldn't be replaced: {ex.Message}");
+            return false;
+        }
     }
 
     /// <summary>
@@ -315,6 +368,9 @@ public static class Relocate
         if (exe == null || !Installer.SameDir(Path.GetDirectoryName(Path.GetFullPath(exe))!, p.NewDir)) return new(false, true, true, true, true, true);
         var legacyKey = HasLegacyKey(h.Root);
         if (!legacyKey && !Directory.Exists(p.OldDir) && !Directory.Exists(p.OldProgramData)) return new(false, true, true, true, true, true);
+        // First, not after Settle: an older exe without step 1 opened meanwhile would start without the settings
+        if (Directory.Exists(p.OldDir))
+            SwapOldExe(p, exe, h.VersionOf ?? ExeVersion, h.Self ?? Installer.OpenSelf, h.Unsafe ?? Unsafe, log);
         // The older entry goes only once this copy's own is written: never none at all
         var key = !legacyKey || (entryWritten && DropLegacyKey(p, h.Root, log));
         var task = await MoveTask(p, h, log);

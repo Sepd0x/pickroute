@@ -314,6 +314,14 @@ public static class Installer
     public static void CopyExe(FileStream self, string dest)
     {
         var tmp = dest + ".tmp";
+        CopyChecked(self, tmp);
+        try { File.Move(tmp, dest, true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { File.Delete(tmp); throw new IOException(Loc.F("{0} is in use. If Pickroute is open from there, close it and try again.", dest)); }
+    }
+
+    /// <summary>Copies the held exe to <paramref name="tmp"/> and reads the copy back: same SHA-256, or the copy goes and this throws.</summary>
+    public static void CopyChecked(FileStream self, string tmp)
+    {
         if (File.Exists(tmp)) File.Delete(tmp);
         byte[] want;
         self.Position = 0;
@@ -328,8 +336,6 @@ public static class Installer
         }
         using (var check = File.OpenRead(tmp))
             if (!SHA256.HashData(check).AsSpan().SequenceEqual(want)) { File.Delete(tmp); throw new IOException(Loc.T("the copy doesn't match the app")); }
-        try { File.Move(tmp, dest, true); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { File.Delete(tmp); throw new IOException(Loc.F("{0} is in use. If Pickroute is open from there, close it and try again.", dest)); }
     }
 
     /// <summary>Files never copied: owned.json (the routes the app added, read only from an admin-only folder: one planted in the old
