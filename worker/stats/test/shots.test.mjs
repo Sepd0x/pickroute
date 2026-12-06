@@ -32,5 +32,5 @@ test('shots: a dashboard capture that is not the whole page stops the run', () =
 test('shots: a moved button on Network test is reported, though its screen id and its capture have different names', () => {
   const dir = mkdtempSync(join(tmpdir(), 'shots-'));
   writeFileSync(join(dir, 'network-test.json'), JSON.stringify([{ click: 'NtCopy_Click', text: 'Copy result', r: [900, 59, 76, 28] }]));
-  assert.deepEqual(mapDrift(dir), ['networktest NtCopy: [1050,59,76,28] -> [900,59,76,28]']);
+  assert.deepEqual(mapDrift(dir), ['networktest NtCopy: [1050,56,76,28] -> [900,59,76,28]']);
 });

@@ -236,7 +236,9 @@ there.
 - The top bar, 40 px: "Pickroute / Page" in 13 px (`Muted`, the "/" in `Faint`, the page in `Text`; only the page while the
   sidebar is the list, which has the name beside it), 24 px after it the
   search (a 250 x 26 field in `Field` with a 1 px `Line`, rounded 6: a 12 px magnifier, "Search pages and actions" in
-  12.5 px `Faint` and Ctrl+K in a 10.5 px mono key box; a click or Ctrl+K opens it under the field, 420 wide like the
+  12.5 px `Faint` and Ctrl+K in a 10.5 px mono key box; in a narrow window (the 1020 px minimum, a laptop at 125 to 200 %)
+  it gives up width so the bell keeps its place by it, down to the magnifier's 28 px, and drops the key box under 170
+  (`SearchWidth` in `MainWindow.TopBar.cs`: at a fixed 250 it ran under the state chip with the bell hidden); a click or Ctrl+K opens it under the field, 420 wide like the
   Quick actions menu: a box to type in, then up to eight results, each its icon, its name and, on the right in `Faint`,
   where and what it is ("Network · Page", "Protection · Setting"); the arrows pick, Enter opens, Esc closes. Empty, it
   lists the pages and the Quick actions; the settings come with a word), 8 px after it the notice center's bell (a 26 px
@@ -299,8 +301,10 @@ there.
   edge has 0 at the bottom (Regions, Accounts: the list keeps its own end clear). Profiles scrolls whole and ends 24 under
   Apply. Settings: its group list has 24,16,12,16, the groups sit 20 px to its right with 32 at the right and the bottom.
 - The page's name first, 22 px Display SemiBold, and under it one line in 12.5 px `Muted` that says where things stand
-  (12 servers on 2 IPs · all protected; 8 of 8 · 2 banned · nightfall in use; 3 entries · no warnings or errors). The top
-  bar names the page too, so nothing else repeats it as a title.
+  (12 servers on 2 IPs · all protected; 8 of 8 · 2 banned · nightfall in use; 3 entries · no warnings or errors), 3 px under
+  it. The title sits in the same place on every page: its line is the title's 26.4 px, and a button or switch on its right
+  (Add crosshair, Run again, Start N games) never makes it taller (-2 px over and under; a 32 px row put the module pages'
+  title 3 px lower than the others, so it jumped between pages). The top bar names the page too, so nothing else repeats it as a title.
 - A section is a title and a thin line, never a box: the title 14 px Display SemiBold on Connection and Configs, 16 px in
   Settings and on the steps of Profiles; a 1 px `Line` above a section that follows another (22 px apart on Connection,
   28 in Settings); the rows in it divided by `Line`, a table's rows by `LineSoft`. A list has no box round it: its head
@@ -323,7 +327,9 @@ there.
   `NoticeWindow`): the same frame as `NoticeWindow` (3 px `TopLine`, one `Group`, 560 wide), a `Faint` "Step 2 of 4" line
   over the step, Back (`Ghost`) on the left, Cancel (`Btn`) and one `Primary` on the right (Next, Install on Where, Open
   Pickroute at the end). Choices are `Choice` radios made round here (box radius 6.5, dot 2.5: one of many), ticks per page
-  are the square `Check` (any of many), options are `Switch`. Ticks that match no mix pick a Custom radio that can't be
+  are the square `Check` (any of many), options are `Switch`. Every box sits on its name's line, not in the middle of the
+  name and its grey line, and the names are 12 px on every step. Off, a radio or a box is ringed in `RouteOff`, as the
+  app's ticks (`LineStrong` hardly showed on `Surface`). Ticks that match no mix pick a Custom radio that can't be
   clicked. The usage stats answer is two round radios with none picked and Next off until one is: no answer is picked for
   you, as in the notice. Under it Check for updates and Count my daily update check, both `Switch` and on, the second
   disabled while the first is off (as in Settings > Updates); Get test versions stays in Settings only. Install location
