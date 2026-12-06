@@ -87,6 +87,24 @@ public static class Paths
         fs.Write(bytes, 0, bytes.Length);
     }
 
+    /// <summary>
+    /// Dated copies (files or folders) newest first, by when each was made, then by name. Not by name alone: a name's date follows
+    /// Windows' regional format (2569 in Thai, 1448 in Arabic) and its clock, so after a change the clean-ups kept the old copies and
+    /// deleted the new ones.
+    /// </summary>
+    public static List<string> NewestFirst(IEnumerable<string> paths) =>
+        paths.Select(p => (Path: p, At: Made(p))).OrderByDescending(x => x.At).ThenByDescending(x => Path.GetFileName(x.Path), StringComparer.Ordinal)
+            .Select(x => x.Path).ToList();
+
+    static DateTime Made(string path)
+    {
+        try { return Directory.Exists(path) ? Directory.GetCreationTimeUtc(path) : System.IO.File.GetCreationTimeUtc(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return DateTime.MinValue; }
+    }
+
+    /// <summary>A date for a file name, the same in every regional format (yyyy is the year of the Gregorian calendar).</summary>
+    public static string Stamp(DateTime at, string format) => at.ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>A junction or symbolic link (also one whose target is gone); a path that doesn't exist isn't one.</summary>
     public static bool IsLink(string path)
     {
@@ -203,20 +221,46 @@ public static class Store
     /// every list being there and its start failed. Each list, set or map of <paramref name="value"/> that is null becomes the one a new
     /// <typeparamref name="T"/> has (only those a new one has), and null items in a list go. The same object, for chaining.
     /// </summary>
+    /// <remarks>
+    /// The same for what a file from elsewhere (a backup restored, a file edited by hand) can also carry: a choice written as a number
+    /// that isn't one of its values ("SideMode": -5) becomes the one a new <typeparamref name="T"/> has, and a group of settings inside
+    /// (the regions of another game) gets its own lists back too, or the whole group when it is null.
+    /// </remarks>
     public static T FillLists<T>(T value) where T : class, new()
     {
         if (value == null) return null;
-        var factory = new T();
-        foreach (var p in typeof(T).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
-        {
-            if (!p.CanRead || !p.CanWrite || p.GetIndexParameters().Length > 0 || p.PropertyType == typeof(string)
-                || !typeof(System.Collections.IEnumerable).IsAssignableFrom(p.PropertyType)) continue;
-            var now = p.GetValue(value);
-            if (now == null) { if (p.GetValue(factory) is { } fresh) p.SetValue(value, fresh); continue; }
-            if (now is System.Collections.IList list && !list.IsReadOnly && !list.IsFixedSize)
-                for (var i = list.Count - 1; i >= 0; i--) if (list[i] == null) list.RemoveAt(i);
-        }
+        Fill(value, new T(), 0);
         return value;
+    }
+
+    /// <summary>How deep <see cref="FillLists"/> goes into the groups of settings inside one another.</summary>
+    const int FillDepth = 3;
+
+    static void Fill(object value, object factory, int depth)
+    {
+        foreach (var p in value.GetType().GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+        {
+            if (!p.CanRead || !p.CanWrite || p.GetIndexParameters().Length > 0 || p.PropertyType == typeof(string)) continue;
+            var type = p.PropertyType;
+            if (type.IsEnum)
+            {
+                // A number that is none of the choices (flags are sums, so they are left alone)
+                if (!type.IsDefined(typeof(FlagsAttribute), false) && !Enum.IsDefined(type, p.GetValue(value)!)) p.SetValue(value, p.GetValue(factory));
+                continue;
+            }
+            if (typeof(System.Collections.IEnumerable).IsAssignableFrom(type))
+            {
+                var now = p.GetValue(value);
+                if (now == null) { if (p.GetValue(factory) is { } fresh) p.SetValue(value, fresh); continue; }
+                if (now is System.Collections.IList list && !list.IsReadOnly && !list.IsFixedSize)
+                    for (var i = list.Count - 1; i >= 0; i--) if (list[i] == null) list.RemoveAt(i);
+                continue;
+            }
+            // A group of the app's own settings inside this one: only those a new one has
+            if (depth >= FillDepth || !type.IsClass || type.Assembly != typeof(Store).Assembly || p.GetValue(factory) is not { } inner) continue;
+            if (p.GetValue(value) is { } group) Fill(group, inner, depth + 1);
+            else p.SetValue(value, inner);
+        }
     }
 
     public static T Load<T>(string path, Func<T> fallback)
@@ -249,7 +293,7 @@ public static class Store
             try
             {
                 var dir = Path.GetDirectoryName(Path.GetFullPath(path))!;
-                System.IO.File.Copy(path, Paths.NoLink($"{path}{AppIds.Files.BrokenMark}{DateTime.UtcNow:yyyyMMdd-HHmmss}", dir), true);
+                System.IO.File.Copy(path, Paths.NoLink($"{path}{AppIds.Files.BrokenMark}{Paths.Stamp(DateTime.UtcNow, "yyyyMMdd-HHmmss")}", dir), true);
             }
             catch { }
             PruneBroken(path);
@@ -277,8 +321,7 @@ public static class Store
         try
         {
             var dir = Path.GetDirectoryName(Path.GetFullPath(path));
-            var old = Directory.GetFiles(dir, Path.GetFileName(path) + AppIds.Files.BrokenMark + "*")
-                .OrderByDescending(f => f, StringComparer.Ordinal).Skip(MaxBroken);
+            var old = Paths.NewestFirst(Directory.GetFiles(dir, Path.GetFileName(path) + AppIds.Files.BrokenMark + "*")).Skip(MaxBroken);
             foreach (var f in old)
                 try { System.IO.File.Delete(Paths.NoLink(f, dir)); } catch { }
         }

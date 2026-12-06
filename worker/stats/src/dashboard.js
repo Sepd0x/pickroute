@@ -24,6 +24,7 @@ import { listCrashes, listCrashSeen, crashesPage, pruneCrashes } from './crash.j
 import { listFeedback, feedbackZip, feedbackStore, feedbackPage, pruneFeedback } from './feedback.js';
 import { impact } from './impact.js';
 import { watchRelease, readReleaseWatch } from './release-watch.js';
+import { drainForget, cleanupUsed, addCleanup, pruneKey, CLEANUP_WRITES } from './forget.js';
 
 export { compareVersions };
 
@@ -66,7 +67,12 @@ export default {
     if (controller?.cron === DAILY_CRON) {
       // Each on its own: a cleanup that fails never leaves the day without its GitHub picture (the run still ends as failed)
       let failed = null;
-      try { await prune(env.DB, now); } catch (e) { failed = e; }
+      // The 90-day cleanup takes what Delete my stats' queue (src/forget.js) left of the day's cleanup writes, and says what it used
+      try {
+        const used = await cleanupUsed(env.DB, ymd(now));
+        const out = await prune(env.DB, now, { maxWrites: Math.max(0, CLEANUP_WRITES - used.drain - used.prune) });
+        await addCleanup(env.DB, pruneKey(ymd(now)), pruneWrites(out));
+      } catch (e) { failed = e; }
       await pruneMemo(env.DB, now).catch(() => 0);
       // 1.2.0 (latest.js): the open-app windows, no ID in them, kept 90 days
       await pruneOpen(env.DB, now).catch(() => 0);
@@ -86,6 +92,9 @@ export default {
     }
     // The live table has no install IDs: the developer's PCs are found there by their live keys (src/livekey.js)
     await sampleLive(env.DB, { now, exclude: await liveKeys(env.LIVE_SALT, exclude) });
+    // 1.2.0 (src/forget.js): the rows of the IDs whose Delete my stats was asked, a slice a run inside the day's cleanup writes.
+    // On its own: a failure here never stops the rest of the run
+    await drainForget(env.DB, now).catch(() => null);
     // 1.1.0 (latest.js): the newest release tags for the stats Worker's /v1/latest, so a request there never asks GitHub
     await refreshTags(env.DB, env, fetch, now, repoOf(env)).catch(() => false);
     // 1.2.0 (release-watch.js): the release marked Latest has to carry the project's signature; if not, a red band on the dashboard
@@ -188,6 +197,9 @@ export default {
       } catch (e) { return json({ error: String(e?.message || e) }, 500); }
     }
     if (url.pathname === '/feedback/zip') {
+      // Only from this dashboard's own page or the address bar: a link or a redirect on another site never starts the download of a
+      // stranger's file on the maintainer's PC. A browser says where a request comes from (Sec-Fetch-Site); a tool that doesn't is let in
+      if (!['same-origin', 'none', null].includes(request.headers.get('sec-fetch-site'))) return text('Forbidden', 403);
       try {
         const id = url.searchParams.get('id');
         const zip = await feedbackZip(env.DB, id);
@@ -468,6 +480,8 @@ export async function sampleLive(db, { now, exclude = [] }) {
  * reports goes over two or three runs, and a backlog over the next days.
  */
 export const PRUNE_WRITES = { clicks: 2, counts: 3, errors: 2, pings: 3 };
+/** The writes of one cleanup run, from what prune() gives back. */
+export const pruneWrites = (out) => Object.entries(PRUNE_WRITES).reduce((s, [t, w]) => s + (out?.[t] || 0) * w, 0);
 export async function prune(db, now, { slice = 5000, maxWrites = 15000 } = {}) {
   const cut = ymd(now - RETAIN_DAYS * 864e5);
   const out = {};

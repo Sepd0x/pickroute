@@ -104,7 +104,8 @@ public static class Regions
     static async Task<string> Download(string url)
     {
         // Steam's relay list is a few hundred KB: at most 4 MB is read
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 4 * 1024 * 1024 };
+        // Steam's own address, never another: an answer that sends the app elsewhere is not followed
+        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }, true) { Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 4 * 1024 * 1024 };
         return await http.GetStringAsync(url);
     }
 

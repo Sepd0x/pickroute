@@ -312,6 +312,11 @@ public static class SettingsBackup
         var openWith = 0;
         if (s.FirstOrDefault(kv => kv.Key.Equals("OpenWithCs2", StringComparison.OrdinalIgnoreCase)).Value is JsonArray ow && ow.Count > 0)
         {
+            openWith = ow.Count;
+            // A program on another computer (\\server\share\x.exe) doesn't come at all: off, it would still be one click from running
+            foreach (var item in ow.OfType<JsonObject>().ToList())
+                if (item.FirstOrDefault(kv => kv.Key.Equals("Path", StringComparison.OrdinalIgnoreCase)).Value is JsonValue pv
+                    && pv.TryGetValue<string>(out var exe) && ShellLaunch.IsNetworkPath(exe)) ow.Remove(item);
             foreach (var item in ow.OfType<JsonObject>())
             {
                 RemoveKey(item, "Enabled");
@@ -319,7 +324,6 @@ public static class SettingsBackup
                 item["Enabled"] = false;
                 item["AsAdmin"] = false;
             }
-            openWith = ow.Count;
         }
         var template = s.Any(kv => kv.Key.Equals("ProfileAutoTemplateId", StringComparison.OrdinalIgnoreCase) && kv.Value != null);
         RemoveKey(s, "ProfileAutoTemplateId");
@@ -667,8 +671,8 @@ public static class SettingsBackup
     public static string Restore(BackupPlan plan, string dataDir, DateTime now)
     {
         if (plan == null || !plan.Ok) throw new InvalidOperationException("the backup didn't pass its checks");
-        var aside = Path.Combine(dataDir, AsideFolder + now.ToString("yyyyMMdd-HHmmss"));
-        for (var i = 2; Directory.Exists(aside); i++) aside = Path.Combine(dataDir, $"{AsideFolder}{now:yyyyMMdd-HHmmss}-{i}");
+        var aside = Path.Combine(dataDir, AsideFolder + Paths.Stamp(now, "yyyyMMdd-HHmmss"));
+        for (var i = 2; Directory.Exists(aside); i++) aside = Path.Combine(dataDir, $"{AsideFolder}{Paths.Stamp(now, "yyyyMMdd-HHmmss")}-{i}");
         var moved = new List<(string From, string To)>();
         var written = new List<string>();
 
@@ -696,6 +700,7 @@ public static class SettingsBackup
             moved.Add((from, to));
         }
 
+        var held = Store.HeldSaves;
         try
         {
             // 1. What each part replaces goes aside (and the settings this PC keeps are read before)
@@ -757,6 +762,9 @@ public static class SettingsBackup
                 written.Add(list);
                 Store.Save(list, added);
             }
+            // A file that couldn't be opened when the app started is never written over (Store.Save skips it without a word):
+            // the restore would say done with that file gone, so it is undone instead
+            if (Store.HeldSaves != held) throw new IOException("a settings file couldn't be opened when the app started, so it can't be written now. Restart the app and restore again.");
             return Directory.Exists(aside) ? aside : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -897,7 +905,7 @@ public static class SettingsBackup
     public static bool AutoDue(bool on, DateTime? last, DateTime now) => on && (last is not DateTime l || now - l >= AutoEvery || l > now.AddDays(1));
 
     /// <summary>An automatic backup's file name: Pickroute-auto-2026-12-05_1432.zip (sorts by time).</summary>
-    public static string AutoName(DateTime now) => $"{AppIds.Name}-auto-{now:yyyy-MM-dd_HHmm}.zip";
+    public static string AutoName(DateTime now) => $"{AppIds.Name}-auto-{Paths.Stamp(now, "yyyy-MM-dd_HHmm")}.zip";
 
     /// <summary>
     /// Makes an automatic backup in <paramref name="dataDir"/>\backups, then keeps only the newest <see cref="AutoKeep"/>. Returns its
@@ -923,12 +931,11 @@ public static class SettingsBackup
     {
         var gone = new List<string>();
         if (!Directory.Exists(dir) || Paths.IsLink(dir)) return gone;
-        var autos = Directory.GetFiles(dir).Where(f => AutoFile.IsMatch(Path.GetFileName(f)) && !Paths.IsLink(f))
-            .OrderByDescending(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase).ToList();
+        var autos = Paths.NewestFirst(Directory.GetFiles(dir).Where(f => AutoFile.IsMatch(Path.GetFileName(f)) && !Paths.IsLink(f)));
         foreach (var f in autos.Skip(Math.Max(0, keep)))
             try { File.Delete(f); gone.Add(Path.GetFileName(f)); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         return gone;
     }
 
-    public static string SuggestedName(DateTime now) => $"{AppIds.Name}-backup-{now:yyyy-MM-dd_HHmm}.zip";
+    public static string SuggestedName(DateTime now) => $"{AppIds.Name}-backup-{Paths.Stamp(now, "yyyy-MM-dd_HHmm")}.zip";
 }

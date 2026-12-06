@@ -66,7 +66,7 @@ The short version is in the [README](../README.md#features). This page has the d
   <img src="assets/shots/accounts.png" alt="The Accounts page: saved Steam accounts with ban status and cooldowns" width="100%">
 </picture>
 
-**Account switcher.** Switches between the Steam accounts saved on your PC without typing passwords. **Next account** (the New IP + &lt;account&gt; button in the top bar or on Accounts, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F9</kbd>, even mid-game) gets a new IP, logs into the next account and joins the last server again; in Settings > Next account you pick which of those steps it does. CS2 only opens once Steam is really on the new account; if Steam logs in to another one, the app tells you. A failed switch puts Steam's previous account back.
+**Account switcher.** Switches between the Steam accounts saved on your PC without typing passwords. **Next account** (the New IP + &lt;account&gt; button in the top bar or on Accounts, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F9</kbd>, even mid-game) gets a new IP, logs into the next account and joins the last server again; in Settings > Quick actions and keys > Next account you pick which of those steps it does. CS2 only opens once Steam is really on the new account; if Steam logs in to another one, the app tells you. A failed switch puts Steam's previous account back.
 
 **Bans and cooldowns.** Each account shows VAC, game and trade bans and its cooldown, and Next account skips accounts on cooldown or with a ban mark on that server.
 

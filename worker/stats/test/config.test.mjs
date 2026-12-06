@@ -59,7 +59,8 @@ test('config: the Worker never signs and holds no key (src/config.js), and lates
   const src = readFileSync(new URL('../src/config.js', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '');
   assert.ok(!/crypto|sign\(|subtle|PRIVATE|importKey/i.test(src), 'no signing in the Worker');
   const index = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
-  assert.match(index, /return withConfig\(await latest\(url, env, \{ counted: await ipAllowed\(request, env\.RL_LATEST\) \}\), env\);/);
+  assert.match(index, /res = await latest\(url, env, \{ counted: await ipAllowed\(request, env\.RL_LATEST\) \}\);/);
+  assert.match(index, /return withConfig\(res, env\);/);
   // the header's name is the app's (case aside)
   const cs = readFileSync(new URL('../../../src/Core/RemoteConfig.cs', import.meta.url), 'utf8');
   assert.match(cs, /public const string Header = "X-Pickroute-Config";/);

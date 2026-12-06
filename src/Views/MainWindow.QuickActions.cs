@@ -55,7 +55,7 @@ public partial class MainWindow
         if (rejoinWanted && rejoinOk) steps.Add(new(Loc.T("rejoin last server"), false));
         if (rejoinWanted && !rejoinOk) warn.Add(Loc.T("no server to rejoin"));
         if (account && who == null) warn.Add(Loc.T("no account free now"));
-        if (steps.Count == 0) return new([], Loc.T("No steps on"), Loc.T("pick them in Settings > Next account"), true);
+        if (steps.Count == 0) return new([], Loc.T("No steps on"), Loc.T("pick them in Settings > Quick actions and keys"), true);
         return new(steps, warn.Count == 0 ? null : string.Join(" · ", warn), null, false);
     }
 

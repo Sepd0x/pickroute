@@ -24,6 +24,15 @@ public static class Report
     /// <summary>The same, with <paramref name="mask"/> in their place (the Log on screen uses •••).</summary>
     public static string HideSsids(string text, string mask) => SsidInLine.Replace(text ?? "", mask);
 
+    /// <summary>The Wi-Fi part of an adapter's line in now.txt: whether it is on a network, never the network's name.</summary>
+    public static string WifiOf(string ssid) => " · Wi-Fi " + (string.IsNullOrEmpty(ssid) ? "-" : "(hidden)");
+
+    /// <summary>
+    /// Global IPv6 addresses (2000::/3) as global-ipv6: one can be your home connection's (the home IPs hidden above are IPv4 only).
+    /// Link-local, loopback and the like stay, a bug report may need them.
+    /// </summary>
+    public static string HideGlobalV6(string text) => Rec.GlobalV6(text ?? "", "global-ipv6");
+
     // Before 1.0.0 the Log wrote "The phone connection IP (x) is the same as your home IP" and
     // "The phone's IP (x) is the same as your home IP" with x whole. That x was the home IP then; after the provider changes it, it is
     // no longer among the IPs hidden at export, so every IPv4 address on a line that says it is the home IP is hidden too.
@@ -100,12 +109,37 @@ public static class Report
     {
         var secrets = (hide ?? Enumerable.Empty<string>()).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToList();
         // Logins, Steam names, players, SSIDs, SteamIDs, e-mails and the Windows user become "(hidden)": the zip says what broke, not who you are.
-        var words = Rec.WordRegex(personal ?? Enumerable.Empty<string>());
+        // and, as the crash report does (CrashReport.Clean), this PC's and its network's names and the profile folder's own name
+        var words = Rec.WordRegex((personal ?? Enumerable.Empty<string>()).Concat(PlaceWords()));
         return text =>
         {
             foreach (var ip in secrets) text = Regex.Replace(text, @"(?<![\d.])" + Regex.Escape(ip) + @"(?![\d])", "home-ip");
-            return Rec.ScrubIds(HideSsids(HideHomeLines(text)), words);
+            return Rec.ScrubIds(Places.Replace(HideGlobalV6(HideSsids(HideHomeLines(text))), "(hidden)"), words);
         };
+    }
+
+    /// <summary>
+    /// What points to the person or the place, as the crash report hides it (CrashReport.Extra): a company's OneDrive folder name, the
+    /// Windows user in a file:/// path, a network share's server, a Windows account SID, a user name and password in a URL, and a
+    /// PC's or server's name on a home or company network. One change for the zip: a share's two backslashes (four, escaped in
+    /// settings.json) come at the start of a line or after a space, a quote or "=", so the folders of settings.json's escaped paths,
+    /// which have two backslashes between them, stay.
+    /// </summary>
+    static readonly Regex Places = new(
+        @"(?<=OneDrive - )[^\\/\r\n""']+" +
+        @"|(?<=[/]Users/)[^/""'\r\n]+" +
+        @"|(?<=(?:^|[\s""'=])(?:\\\\){1,2})(?![?.]\\)[^\\/\s""']+" +
+        @"|S-1-5-21(?:-\d+){3,4}" +
+        @"|(?<=://)[^/\s:@]+:[^/\s@]+(?=@)" +
+        @"|(?<![\w.-])[\w-]+(?:\.[\w-]+)*\.(?:local|lan|home|internal|localdomain|corp)(?![\w.-])",
+        RegexOptions.CultureInvariant | RegexOptions.Multiline);
+
+    /// <summary>This PC's name, its Windows and network domains and the profile folder's own name (3 letters or more).</summary>
+    static IEnumerable<string> PlaceWords()
+    {
+        string Try(Func<string> f) { try { return f(); } catch { return null; } }
+        return new[] { Try(() => Environment.UserName), Try(() => Environment.MachineName), Try(() => Environment.UserDomainName),
+            CrashReport.ProfileFolderName(), CrashReport.DnsDomain() }.Where(w => w is { Length: >= 3 });
     }
 
     /// <summary>
@@ -127,7 +161,7 @@ public static class Report
         }
         // Steam's and CS2's logs are in folders other programs can change: read only as themselves, never through a link
         // (a file only admins can read must not end up in a zip on your Desktop).
-        void AddTail(string name, string file, bool hideExternal = false, bool outside = false)
+        void AddTail(string name, string file, bool hideExternal = false, bool outside = false, Func<string, string> only = null)
         {
             try
             {
@@ -135,6 +169,7 @@ public static class Report
                 using var fs = outside ? SafeFile.OpenRead(file) : new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
                 if (fs.Length > tailBytes) fs.Seek(-tailBytes, SeekOrigin.End);
                 var text = new StreamReader(fs, Encoding.UTF8).ReadToEnd();
+                if (only != null) text = only(text);
                 AddText(name, hideExternal ? ExternalAddr.Replace(text, "external address = '(hidden)'") : text);
             }
             catch (Exception ex) { AddText(name + ".error.txt", ex.Message); }
@@ -153,8 +188,27 @@ public static class Report
             if (Directory.Exists(logs))
                 foreach (var f in Directory.GetFiles(logs, "connection_log*.txt")) AddTail("steam/" + Path.GetFileName(f), f, true, outside: true);
         }
-        AddTail("cs2/console.log", cs2Console, outside: true);
+        AddTail("cs2/console.log", cs2Console, outside: true, only: ConsoleNetworkOnly);
         zip.Dispose();
         return ms.ToArray();
+    }
+
+    // CS2's own network lines: the time, then one of the engine's network channels. Chat ("[ALL] Bob: ..."), plugins, players joining
+    // a server and the local server's lines about its players never start like this.
+    static readonly Regex ConsoleNetworkLine = new(@"^\s*(?:\d{2}/\d{2}\s+\d{2}:\d{2}:\d{2}\s+)?\[(?:Client|Networking|NetSteamConn|SteamNetSockets)\]\s",
+        RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// CS2's console.log as the zip has it: only the engine's network lines (connecting, leaving, why, the network summary), which a
+    /// bug report needs. Chat and the names of other players, which can be anywhere else in it, stay out; the first line says how many
+    /// lines were left out.
+    /// </summary>
+    public static string ConsoleNetworkOnly(string text)
+    {
+        var lines = (text ?? "").Replace("\r\n", "\n").Split('\n');
+        var kept = lines.Where(l => ConsoleNetworkLine.IsMatch(l)).ToList();
+        var left = lines.Count(l => l.Trim().Length > 0) - kept.Count;
+        return $"(Only CS2's network lines are kept here: {left} other lines left out, chat and players' names among them.)\n"
+            + string.Join("\n", kept) + (kept.Count > 0 ? "\n" : "");
     }
 }

@@ -389,6 +389,8 @@ public partial class MainWindow
         FillAutoSteps();
         var t = AutoCatalog.Of(CloneAuto(d).Clamp());
         AutoEdAsks.Visibility = t?.Level >= AutoLevel.CutsConnection ? Visibility.Visible : Visibility.Collapsed;
+        AutoEdAskEach.Visibility = AutoEdAsks.Visibility;
+        AutoEdAskEach.IsChecked = d.AskEachTime;
         // yours run in the order of the list: the draft's place is its own (a new one goes last)
         var order = AutoSetups.Where(s => s != null).ToList();
         var mine = order.FindIndex(s => s.Key == d.Key);
@@ -462,6 +464,12 @@ public partial class MainWindow
     void AutoEdAnyKick_Click(object sender, RoutedEventArgs e)
     {
         if (_autoDraft is { } d) d.AnyKick = AutoEdAnyKick.IsChecked == true;
+    }
+
+    /// <summary>Ask me each time: every run that changes the IP or the account asks on screen first (saved with the rest on Save).</summary>
+    void AutoEdAskEach_Click(object sender, RoutedEventArgs e)
+    {
+        if (_autoDraft is { } d) d.AskEachTime = AutoEdAskEach.IsChecked == true;
     }
 
     // ---- Only if

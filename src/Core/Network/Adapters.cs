@@ -83,6 +83,11 @@ public static partial class Net
 
     // ------------------------------------------------------------ Adapters (fast, no PowerShell)
 
+    static string ScanKey(NetworkInterface ni) { try { return ni.Name; } catch { return "?"; } }
+
+    /// <summary>The Log line for an adapter <see cref="Scan"/> couldn't read (and so leaves out).</summary>
+    public static string ScanSkipped(string name, Exception ex) => $"Network adapter \"{name}\" couldn't be read and is left out: {ex.GetType().Name}: {ex.Message}";
+
     public static List<Adapter> Scan()
     {
         var list = new List<Adapter>();
@@ -123,7 +128,8 @@ public static partial class Net
                     IsWifi = wifi,
                 });
             }
-            catch { }
+            // An adapter that can't be read is left out; the Log says which once, or a phone that never shows up has no explanation
+            catch (Exception ex) { Log.WarnOnce("scan|" + ScanKey(ni), ScanSkipped(ScanKey(ni), ex)); }
         }
         if (list.Any(a => a.IsWifi && a.Up)) FillSsids(list);
         return list.OrderBy(a => a.Index).ToList();

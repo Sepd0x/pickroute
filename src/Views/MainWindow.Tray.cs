@@ -296,8 +296,12 @@ public partial class MainWindow
             var hidden = !IsVisible;
             WindowState = TrayStartState(hidden);
             ShowInTaskbar = true;
-            if (hidden) _centerOnShow = true;
-            else (Left, Top) = CenterIn(SystemParameters.WorkArea, ActualWidth, ActualHeight);
+            // A place saved from last time stays (MainWindow.Place.cs); else the middle of the main screen
+            if (_placeAtStart == null)
+            {
+                if (hidden) _centerOnShow = true;
+                else (Left, Top) = CenterIn(SystemParameters.WorkArea, ActualWidth, ActualHeight);
+            }
             await Startup();
         };
     }

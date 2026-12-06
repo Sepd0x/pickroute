@@ -917,7 +917,7 @@ public partial class MainWindow
     /// <paramref name="serverOld"/>: the last server is in your list but from an earlier game (<see cref="RejoinRecent"/>).
     /// </summary>
     public static string NothingText(bool ipSkipped, bool serverMissing, string ipWhy = null, bool serverOld = false) => !ipSkipped && !serverMissing
-        ? Loc.T("Next account has nothing to do: turn on at least one step in Settings > Next account.")
+        ? Loc.T("Next account has nothing to do: turn on at least one step in Settings > Quick actions and keys > Next account.")
         : Loc.F("Nothing to do now: {0}.", string.Join(Loc.T(" and "), new[] { ipSkipped ? Loc.T("the IP stays the same") + (ipWhy != null ? Loc.F(" ({0})", Loc.T(ipWhy)) : "") : null,
             serverMissing ? (serverOld ? Loc.T("there is no recent server to rejoin") : Loc.T("the last server isn't in your list")) : null }.Where(x => x != null)));
 

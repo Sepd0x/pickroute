@@ -79,6 +79,9 @@ if (args.Length > 0 && args[0] == "--bufferbloat-real")
 
 // Testes só de leitura: não mexem em rotas, Firewall nem no Steam deste PC.
 var fails = 0;
+// O que é saltado conta-se e diz-se no fim, antes do veredicto (a última linha fica "TUDO OK", que os scripts leem)
+var saltos = new Saltos(Console.Out);
+Console.SetOut(saltos);
 void Check(string name, bool ok, string detail = "")
 {
     Console.WriteLine($"{(ok ? "OK  " : "FALHA")} {name} {detail}");
@@ -150,7 +153,9 @@ if (args is ["--protecao-modo"]) { ProtecaoModoTests.Run(Check); return fails ==
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
 if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--privacidade": só os da privacidade (PrivacidadeTests.cs)
-if (args is ["--privacidade"]) { PrivacidadeTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--privacidade"]) { PrivacidadeTests.Run(Check); PrivacidadeZipTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--janela-lugar": só os do sítio da janela, dos caminhos do Settings e do tour (JanelaLugarTests.cs)
+if (args is ["--janela-lugar"]) { JanelaLugarTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--regioes-atalhos": só os dos presets, da leitura de hora a hora, da bandeja e do aviso de dados na Regions (RegioesAtalhosTests.cs)
 if (args is ["--regioes-atalhos"]) { RegioesAtalhosTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--plafond": só os do plafond de dados móveis (PlafondTests.cs)
@@ -169,6 +174,7 @@ ContasDesempenhoTests.Run(Check);
 EscalaTests.Run(Check);
 LimitesTests.Run(Check);
 PrivacidadeTests.Run(Check);
+PrivacidadeZipTests.Run(Check);
 // "--contas-configs": só os de Accounts, Configs e Settings > Steam (ContasConfigsTests.cs)
 if (args is ["--contas-configs"]) { ContasConfigsTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--idle-conquistas": só os do Idle e Achievements (IdleConquistasTests.cs)
@@ -189,6 +195,13 @@ SinoCopiaDropsTests.Run(Check);
 Sino3Tests.Run(Check);
 // A cópia e o restauro quando algo corre mal (CopiaRestauroTests.cs; "--copia-restauro" corre só estes)
 CopiaRestauroTests.Run(Check);
+// Falhas que não se viam: o Cancel antigo num Change IP de automação, o "ocupado" para sempre, o restauro que não escreveu, programas de rede (FalhasCaladasTests.cs; "--falhas-caladas")
+if (args is ["--falhas-caladas"]) { FalhasCaladasTests.Run(Check); return fails == 0 ? 0 : 1; }
+FalhasCaladasTests.Run(Check);
+// Os ramos do Change IP com um telemóvel de mentira (mesmo IP, mesma gama, jitter, modo avião recusado, hotspot), o "ligar" que sai sempre,
+// e a conta do que a suite salta (TrocaIpRamosTests.cs; "--troca-ip-ramos")
+if (args is ["--troca-ip-ramos"]) { await TrocaIpRamosTests.Run(Check); await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
+await TrocaIpRamosTests.Run(Check);
 // Snapshots e restauro sem perder nada: substituir a meio, reinício falhado, listas vazias, snapshots a mais, servidores que saem (SnapshotsRestauroTests.cs; "--snapshots-restauro")
 SnapshotsRestauroTests.Run(Check);
 // "--discord": só os do Discord à medida de cada um: marcadores, limites, links, imagens e o ID próprio (DiscordPersonalizadoTests.cs)
@@ -205,8 +218,10 @@ DiscordFicheiroTests.Run(Check);
 if (args is ["--limpeza"]) { LimpezaSteamTests.Run(Check); return fails == 0 ? 0 : 1; }
 LimpezaSteamTests.Run(Check);
 // "--automacoes": só os das automações (motor com um mundo falso, limites, proteção, Testar sem fazer, as da app) (AutomacoesTests.cs)
-if (args is ["--automacoes"]) { AutomacoesTests.Run(Check); QuebraEProtecaoTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--automacoes"]) { AutomacoesTests.Run(Check); AutomacoesCombinadasTests.Run(Check); QuebraEProtecaoTests.Run(Check); return fails == 0 ? 0 : 1; }
 AutomacoesTests.Run(Check);
+// Várias automações ao mesmo tempo, eventos repetidos e fora de ordem, meia-noite, hora mudada, suspensão, ciclos (AutomacoesCombinadasTests.cs)
+AutomacoesCombinadasTests.Run(Check);
 // A ligação fraca não tira o PC inteiro com o CS2 onde a app não vê; o sino espera pela regra do CS2 (QuebraEProtecaoTests.cs)
 QuebraEProtecaoTests.Run(Check);
 // "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)
@@ -229,6 +244,8 @@ await PastaAntigaTests.Run(Check);
 // "--instalacao": só os da instalação, da mudança de pasta e da atualização (InstalacaoAtualizacaoTests.cs)
 if (args is ["--instalacao"]) { InstalacaoAtualizacaoTests.Run(Check); return fails == 0 ? 0 : 1; }
 InstalacaoAtualizacaoTests.Run(Check);
+// "--copias": só os das cópias datadas e dos cortes a meio (CopiasECortesTests.cs)
+if (args is ["--copias"]) { CopiasECortesTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--crash-report": só os do relatório de crash da 1.1.2 (CrashReportTests.cs)
 if (args is ["--crash-report"]) { CrashReportTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--revisao-e": o Guard, as rotas, o fecho e o cadeado de uma cópia (RevisaoETests.cs)
@@ -1058,6 +1075,11 @@ RejoinRecenteTests.Run(Check);
 PluraisTests.Run(Check);
 // Os ícones: a nossa fonte à frente da Segoe, igual ao desenho, com todos os caracteres que a app usa e a mesma tinta na barra (IconesTests.cs)
 IconesTests.Run(Check);
+// Cópias datadas pela ordem em que foram feitas, não pelo nome (formato regional, relógio); o telemóvel depois de um crash a meio do Change IP; a escrita segura no disco (CopiasECortesTests.cs)
+CopiasECortesTests.Run(Check);
+// A janela abre onde ficou e volta ao centro sem o ecrã; os caminhos "Settings > X" dizem a secção; o tour diz o que o Next account faz (JanelaLugarTests.cs)
+JanelaLugarTests.Run(Check);
 
+if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

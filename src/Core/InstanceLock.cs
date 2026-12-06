@@ -15,4 +15,22 @@ public static class InstanceLock
         try { return (m, m.WaitOne(0)); }
         catch (AbandonedMutexException) { return (m, true); }   // the copy that held it ended without letting go: it's free
     }
+
+    /// <summary>
+    /// A copy of the app owns the lock now (any version: older ones use the same name). Tried the way <see cref="Take"/> does and let
+    /// go at once, so a lock nobody owns counts as free. False when it can't be told.
+    /// </summary>
+    public static bool Held(string name)
+    {
+        try
+        {
+            using var m = new Mutex(false, name);
+            bool mine;
+            try { mine = m.WaitOne(0); }
+            catch (AbandonedMutexException) { mine = true; }
+            if (mine) m.ReleaseMutex();
+            return !mine;
+        }
+        catch { return false; }
+    }
 }

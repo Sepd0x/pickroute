@@ -7238,7 +7238,7 @@
                                             </DockPanel>
                                         </Border>
                                         <CheckBox x:Name="StartWithWindowsBox" Style="{StaticResource Switch}" Click="StartWithWindows_Click" ToolTipService.ShowOnDisabled="True"
-                                                  ToolTip="A scheduled task opens the app in the notification area when you sign in, with its admin rights and without the UAC prompt each time. Protection starts off, unless Connection > Page settings > Protection > Turn on protection when the app starts is on. Only for the copy the app installed in Program Files. Turning this off or Settings > Remove Pickroute deletes the task.">
+                                                  ToolTip="A scheduled task opens the app in the notification area when you sign in, with its admin rights and without the UAC prompt each time. Protection starts off, unless Connection > Page settings > Protection > Turn on protection when the app starts is on. Only for the copy the app installed in Program Files. Turning this off or Settings > Maintenance > Remove Pickroute deletes the task.">
                                             <StackPanel>
                                                 <TextBlock Text="Start with Windows"/>
                                                 <TextBlock Text="Opens in the notification area when you sign in. Protection starts as set in Connection > Page settings > Protection." Style="{StaticResource OptSub}"/>
@@ -7981,6 +7981,9 @@
                                                 <TextBlock Text="A step cuts the connection: when you save or turn it on, the app says what it will do and asks you once."
                                                            FontSize="12" Foreground="{StaticResource Warn}" TextWrapping="Wrap" MaxWidth="760"/>
                                             </DockPanel>
+                                            <!-- off: the yes when it is turned on is enough; on: every run asks first -->
+                                            <CheckBox x:Name="AutoEdAskEach" Style="{StaticResource Check}" Content="Ask me each time" Margin="20,6,0,0" HorizontalAlignment="Left"
+                                                      Click="AutoEdAskEach_Click" ToolTip="Each run asks you on screen before it changes your IP or the account. With the app hidden it doesn't run, and What happened says why."/>
                                             <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,12,0,0">
                                                 <DockPanel>
                                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -8063,7 +8066,7 @@
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Button Style="{StaticResource LinkBtn}" Tag="openwith" Content="Test" Foreground="{StaticResource Text}" Click="AutoTest_Click"/>
                                                 <Button Style="{StaticResource LinkBtn}" Tag="openwith" Content="Change in Settings" Foreground="{StaticResource Muted}" Margin="4,0,-8,0" Click="AutoEdit_Click"
-                                                        ToolTip="Settings > Open with CS2"/>
+                                                        ToolTip="Settings > Steam and CS2 > Open with CS2"/>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="22,0,0,0">
                                                 <TextBlock Style="{StaticResource AutoName}" Text="Open with CS2"/>
@@ -8144,7 +8147,7 @@
                                                 <Button Style="{StaticResource LinkBtn}" Tag="qanext" Content="Test" Foreground="{StaticResource Text}" Click="AutoTest_Click"
                                                         ToolTip="What a click would do now. Nothing changes."/>
                                                 <Button Style="{StaticResource LinkBtn}" Tag="qanext" Content="Edit steps" Foreground="{StaticResource Muted}" Margin="4,0,-8,0" Click="AutoEdit_Click"
-                                                        ToolTip="Settings > Next account: which steps it runs"/>
+                                                        ToolTip="Settings > Quick actions and keys > Next account: which steps it runs"/>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Style="{StaticResource AutoIcon}" Text="&#xE716;"/>
@@ -8434,7 +8437,7 @@
                             </DockPanel>
                             <CheckBox x:Name="FbAttach" Style="{StaticResource Switch}" Margin="0,20,0,0" IsChecked="True" Content="Attach diagnostic files (recommended)" AutomationProperties.Name="Attach diagnostic files"/>
                             <TextBlock Style="{StaticResource OptSub}" Margin="22,3,0,0"
-                                       Text="Helps the developer find and fix the problem. The same files as Save bug report: this log, the app's settings and rules, Steam's connection log and CS2's console. Your home IP, API key, usernames and Steam names are taken out."/>
+                                       Text="Helps the developer find and fix the problem. The same files as Save bug report: this log, the app's settings and rules, Steam's connection log and CS2's network lines. Your home IP, API key, usernames and Steam names are taken out. Other IPs a bug report needs (the phone's, servers') stay."/>
                         </StackPanel>
                         <!-- Step 2: a summary in plain words (the message, the files, the versions), and every byte that goes under Show technical details -->
                         <StackPanel x:Name="FeedbackCheck" Visibility="Collapsed">

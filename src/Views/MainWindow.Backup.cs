@@ -316,7 +316,7 @@ public partial class MainWindow
     {
         var aside = LatestAside(Paths.Data);
         Log.Ok("Started again after restoring a backup.");
-        Toast(aside == null ? Loc.T("Backup restored.") : Loc.F("Backup restored. What you had before is in {0}, in the settings folder. To put it back: Settings > Backup and restore > Undo last restore.", aside), true);
+        Toast(aside == null ? Loc.T("Backup restored.") : Loc.F("Backup restored. What you had before is in {0}, in the settings folder. To put it back: Settings > Maintenance > Backup and restore > Undo last restore.", aside), true);
     }
 
     /// <summary>The newest before-restore folder in the data folder (its name), or null.</summary>
@@ -324,8 +324,7 @@ public partial class MainWindow
     {
         try
         {
-            return Directory.EnumerateDirectories(dataDir, SettingsBackup.AsideFolder + "*").Select(Path.GetFileName)
-                .OrderByDescending(n => n, StringComparer.Ordinal).FirstOrDefault();
+            return Path.GetFileName(Paths.NewestFirst(Directory.EnumerateDirectories(dataDir, SettingsBackup.AsideFolder + "*")).FirstOrDefault());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
