@@ -116,6 +116,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - With protection on, CS2 open and a phone the app can't watch over USB debugging (an iPhone, or an Android without it), the phone's IP is checked every 5 seconds instead of every 15, so a phone that joins your home Wi-Fi by itself is caught sooner.
 
 ### Fixed
+- The top bar's activity pill can be read again during Change IP, Leak test and Turn on protection. In the default 1240 px window it was cut to "Ch… Cancel" (only "Cancel" while the phone reconnected), and in a smaller window it didn't show at all. It now says just the command ("Change IP") while Connection or the state chip next to it says the step, and the search field gets narrower while the pill shows, or steps aside in a small window together with "Pickroute /" (Ctrl+K still opens the search).
+- Connection no longer shows two moving progress lines at once during Change IP, Leak test or Turn on protection: the thin line under the top bar now stays off while the page shows its own, and comes back if you open another page while the command runs.
+- With two notifications on screen, closing the lower one no longer shows the upper one twice for a moment while it moves down.
 - Discord: after you leave a server you joined from the app and go back to the menu, Discord no longer stays on "Community server" with that server's name until CS2 closes (when Read live match data from CS2 is off, or CS2 hasn't read it yet). The app forgets its own join when CS2's console says the menu or another server.
 - Discord: the "Restart CS2" note no longer stays on the Discord page after you turn Read live match data from CS2 off.
 - Deleting, changing or putting back an automation while it waits (a Wait step) now stops it: the steps after the wait no longer run.

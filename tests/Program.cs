@@ -1054,6 +1054,8 @@ RejoinRecenteTests.Run(Check);
 PluraisTests.Run(Check);
 // Os ícones: a nossa fonte à frente da Segoe, igual ao desenho, com todos os caracteres que a app usa e a mesma tinta na barra (IconesTests.cs)
 IconesTests.Run(Check);
+// A pílula do comando lê-se inteira na barra de cima a 1240 px e a 1366x768 a 125 %, e o toast que desce não fica duplicado (PilulaToastTests.cs)
+PilulaToastTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

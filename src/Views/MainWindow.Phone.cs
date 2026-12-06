@@ -982,6 +982,7 @@ public partial class MainWindow
         var staleTether = TetherStale(_droppedSinceAnswer, _noAnswerSince != null, hotspot);
         _changingIp = true;
         ShowCancel();
+        if (_command != null) Step(_commandStep ?? "");   // the pill says the command alone from here (PillText)
         _ipChangeQuiet = true;   // until the new IP is checked and synced (finally): the drop is on purpose
         // Protection off: the phone's IP changes all the same (servers see it once protection is on). The new IP isn't known yet: untrusted (servers and CS2 blocked) until it is measured again.
         _verifiedKey = null;
