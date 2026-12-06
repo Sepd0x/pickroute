@@ -35,7 +35,65 @@ static class CrashReportTests
         Envio(check);
         Vigia(check);
         Fontes(check);
+        ReinicioProprio(check);
         PesquisaDeDlls(check);
+    }
+
+    /// <summary>O corpo de um método no ficheiro (da assinatura até à chaveta que fecha ao mesmo nível).</summary>
+    static string Body(string src, string signature)
+    {
+        var i = src.IndexOf(signature, StringComparison.Ordinal);
+        if (i < 0) return "";
+        var open = src.IndexOf('{', i);
+        var depth = 0;
+        for (var j = open; j < src.Length; j++)
+        {
+            if (src[j] == '{') depth++;
+            else if (src[j] == '}' && --depth == 0) return src[i..(j + 1)];
+        }
+        return src[i..];
+    }
+
+    // A app que se fecha a si própria para arrancar outra vez apaga o marcador antes, enquanto ainda pode: a cópia nova não pode dizer
+    // que a última sessão não fechou bem. O restauro de um backup punha Paths.ReadOnly antes de apagar o marcador, o apagar falhava
+    // calado e a cópia seguinte avisava de um fecho anormal e de uma app terminada de fora.
+    static void ReinicioProprio(CheckFn check)
+    {
+        var f = Tmp("running.flag");
+        try
+        {
+            File.WriteAllText(f, Crash.MarkerText(DateTime.Now, Environment.ProcessId, "1.2.0", null));
+            Paths.ReadOnly = true;
+            try { Crash.Ended(f, Environment.ProcessId); }
+            finally { Paths.ReadOnly = false; }
+            check("Reinício: com Paths.ReadOnly o marcador não se apaga (por isso tem de sair antes)", File.Exists(f));
+            Crash.Ended(f, Environment.ProcessId);
+            check("Reinício: sem Paths.ReadOnly o marcador sai", !File.Exists(f));
+        }
+        finally { Paths.ReadOnly = false; try { File.Delete(f); } catch { } }
+
+        // Restaurar um backup e Undo last restore passam os dois por RestartAfterRestore
+        var restart = Body(Src("Views/MainWindow.Backup.cs"), "void RestartAfterRestore()");
+        int At(string body, string s) => body.IndexOf(s, StringComparison.Ordinal);
+        check("Reinício do restauro: o marcador sai antes de Paths.ReadOnly e antes de arrancar a cópia nova",
+            At(restart, "Crash.Ended();") is var e && e > 0 && e < At(restart, "Paths.ReadOnly = true;") && e < At(restart, "Process.Start("), restart);
+        var backup = Src("Views/MainWindow.Backup.cs");
+        check("Reinício do restauro: Restore e Undo last restore reiniciam pelo mesmo caminho",
+            Body(backup, "void RestoreAndRestart(").Contains("RestartAfterRestore();") && backup.Contains("RestoreAndRestart(plan, \"Backup restored\");")
+            && backup.Contains("RestoreAndRestart(plan, \"Last restore undone\");"), "");
+
+        // A atualização: o marcador sai em PrepareExitForUpdate, chamado antes do Process.Start e sem Paths.ReadOnly pelo meio
+        var upd = Src("Views/MainWindow.Update.cs");
+        var updater = Body(Src("Core/Updater.cs"), "public static void Install(");
+        check("Reinício da atualização: PrepareExitForUpdate corre antes de arrancar a cópia nova e nada põe Paths.ReadOnly antes",
+            upd.Contains("Updater.Install(sha, PrepareExitForUpdate,") && !upd.Contains("Paths.ReadOnly = true")
+            && At(updater, "beforeStart?.Invoke();") is var b && b > 0 && b < At(updater, "Process.Start("), updater);
+
+        // Os reinícios do Program.Main (sem as variáveis do runtime, mudar de pasta, instalar) acontecem antes do App escrever o marcador
+        var app = Src("App.xaml.cs");
+        check("Reinícios do arranque: o marcador só se escreve no App, depois deles",
+            !Src("Program.cs").Contains("Crash.Started") && !Src("Core/Installer.cs").Contains("Crash.Started") && !Src("Core/Relocate.cs").Contains("Crash.Started")
+            && Src("Program.cs").Contains("return folderWhy != null ? RunFolderProblem(folderWhy) : RunApp();") && app.Contains("if (!AppIds.Args.IsDemo(args)) Crash.Started();"), "");
     }
 
     static void Limpeza(CheckFn check)

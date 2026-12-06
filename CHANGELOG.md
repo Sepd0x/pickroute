@@ -93,6 +93,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - With protection on, CS2 open and a phone the app can't watch over USB debugging (an iPhone, or an Android without it), the phone's IP is checked every 5 seconds instead of every 15, so a phone that joins your home Wi-Fi by itself is caught sooner.
 
 ### Fixed
+- After Restore from backup or Undo last restore, the restarted app no longer warns in the Log that the last session didn't close normally or was ended from outside.
 - With CS2 already open, the Log now says once to restart CS2 so it reads the new Game State Integration file, instead of two warnings about refused requests.
 - A "Pickroute is already running" message left open no longer stops Pickroute from starting once the running copy has closed.
 - After installing over an older version, the old `CS2IPChanger.exe` in `C:\Program Files\CS2 IP Changer` is replaced at once by one that only opens the new copy. Before, if the new copy was closed within 30 seconds and something then opened the old exe, the older version started there without your settings (they were safe in the new folder, but it didn't see them).
