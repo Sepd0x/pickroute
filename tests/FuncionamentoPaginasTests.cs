@@ -16,6 +16,30 @@ static class FuncionamentoPaginasTests
         DiaRenovacao(check);
         SetasSino(check);
         AvisosReabrem(check);
+        DesfazerEmParte(check);
+    }
+
+    static void DesfazerEmParte(Action<string, bool, string> check)
+    {
+        // Desbloqueou A, B e C; ao desfazer, a Steam só voltou a bloquear A e C (B ficou: recusado)
+        var h = new AchievementHistory();
+        var e = h.Add(480, "S1", "Spacewar", "unlock-all",
+            new List<AchievementState> { new() { Id = "A" }, new() { Id = "B" }, new() { Id = "C" } },
+            new List<AchievementState> { new() { Id = "A", Achieved = true }, new() { Id = "B", Achieved = true }, new() { Id = "C", Achieved = true } }, DateTime.UtcNow)!;
+        var depois = new List<AchievementState> { new() { Id = "A" }, new() { Id = "B", Achieved = true }, new() { Id = "C" } };
+        var voltaram = h.MarkUndone(e, depois);
+        check("Achievements: desfazer em parte não marca a entrada como desfeita", voltaram == 2 && !e.Undone, $"{voltaram} {e.Undone}");
+        check("Achievements: fica na entrada só o que não voltou, e desfazer outra vez tenta só isso",
+            e.Changes.Count == 1 && e.Changes[0].Id == "B" && AchievementHistory.Inverse(e) is [{ Id: "B", On: false }], string.Join(",", e.Changes.Select(c => c.Id)));
+        // Da segunda vez a Steam aceita: agora sim, desfeita
+        var tudo = h.MarkUndone(e, new List<AchievementState> { new() { Id = "A" }, new() { Id = "B" }, new() { Id = "C" } });
+        check("Achievements: quando tudo voltou, a entrada fica desfeita", tudo == 1 && e.Undone && AchievementHistory.Inverse(e).Count == 0, "");
+        // Sem resposta da Steam (a lista não diz nada): nada conta como desfeito
+        var e2 = h.Add(480, "S1", "Spacewar", "set", new List<AchievementState> { new() { Id = "X" } }, new List<AchievementState> { new() { Id = "X", Achieved = true } }, DateTime.UtcNow)!;
+        check("Achievements: sem a lista de depois nada conta como desfeito", h.MarkUndone(e2, null) == 0 && !e2.Undone && e2.Changes.Count == 1, "");
+        check("Achievements: o desfazer da página usa o que voltou mesmo",
+            Src("Core", "Steam", "Local", "SteamGames.cs").Contains("history.MarkUndone(entry, items);")
+            && Src("Views", "MainWindow.Achievements.cs").Contains("Toast(AchAppliedText(asked - left, left), left == 0);"), "");
     }
 
     static void AvisosReabrem(Action<string, bool, string> check)
