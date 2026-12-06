@@ -33,8 +33,12 @@ public partial class MainWindow
     IDisposable Busy(object sender, string doing)
     {
         if (sender is not ButtonBase button || !_working.Add(button)) return new Undo(null);
-        var (content, enabled, min) = (button.Content, button.IsEnabled, button.MinWidth);
-        button.IsEnabled = false;
+        var (content, hit, opacity, min) = (button.Content, button.IsHitTestVisible, button.ReadLocalValue(OpacityProperty), button.MinWidth);
+        // Working, not off: the button keeps its colour a little dimmed (BusyOpacity) and takes no click or key until the end;
+        // a greyed button reads as "can't be used", which is not what is happening
+        button.IsHitTestVisible = false;
+        button.Opacity = BusyOpacity;
+        button.PreviewKeyDown += SwallowKey;
         if (content is string && doing != null)
         {
             button.MinWidth = Math.Max(min, button.ActualWidth);   // the row doesn't jump when the shorter words go in
@@ -44,10 +48,17 @@ public partial class MainWindow
         {
             button.Content = content;
             button.MinWidth = min;
-            button.IsEnabled = enabled;
+            button.IsHitTestVisible = hit;
+            if (opacity == DependencyProperty.UnsetValue) button.ClearValue(OpacityProperty); else button.Opacity = (double)opacity;
+            button.PreviewKeyDown -= SwallowKey;
             _working.Remove(button);
         });
     }
+
+    /// <summary>How a working button looks: its own colours, a little dimmed (a greyed one reads as "can't be used").</summary>
+    public const double BusyOpacity = 0.8;
+
+    static void SwallowKey(object sender, KeyEventArgs e) => e.Handled = true;
 
     /// <summary>
     /// The app is closing but has network work to finish first (1 to 10 s): the busy cursor and the X greyed, and what it is
@@ -125,12 +136,13 @@ public partial class MainWindow
 
     /// <summary>
     /// What a number box says when you leave it: "Saved" when the value changed, where it stopped when it was out of range
-    /// ("Set to 60 (1 to 60)"), "Numbers only" when it wasn't a number (the box goes back to the value). Null: nothing changed.
+    /// ("Set to 60 (max 60)"), "Numbers only" when it wasn't a number (the box goes back to the value). Null: nothing changed.
     /// </summary>
     public static (string Text, bool Ok)? FieldMark(string typed, int parsed, int now, int was, int min, int max)
     {
         if (!int.TryParse(typed?.Trim(), out _)) return (Loc.T("Numbers only"), false);
-        if (parsed < min || parsed > max) return (Loc.F("Set to {0} ({1} to {2})", now, min, max), false);
+        if (parsed > max) return (Loc.F("Set to {0} (max {1})", now, max), false);
+        if (parsed < min) return (Loc.F("Set to {0} (min {1})", now, min), false);
         return now != was ? (Loc.T("Saved"), true) : null;
     }
 
@@ -140,8 +152,11 @@ public partial class MainWindow
         public void Dispose() { _undo?.Invoke(); _undo = null; }
     }
 
-    /// <summary>How long a mark stays before it fades (ms).</summary>
-    public const int MarkHoldMs = 1400;
+    /// <summary>How long a mark stays before it fades (ms): a "✓ Copied" is read at a glance, a refusal needs reading.</summary>
+    public const int MarkHoldMs = 1400, MarkWarnHoldMs = 3500;
+
+    /// <summary>How far a mark rises as it comes in (px): less than a toast, it is next to what you clicked.</summary>
+    public const double MarkRise = 2;
 
     readonly Dictionary<UIElement, Adorner> _clickMarks = new();
 
@@ -158,12 +173,13 @@ public partial class MainWindow
         var pill = new MarkAdorner(el, MarkText(text, ok), ok ? Ui.Good : Ui.Warn, (Brush)FindResource("Surface3"), el is TextBoxBase or PasswordBox);
         layer.Add(pill);
         _clickMarks[el] = pill;
-        Motion.FadeIn(pill, Motion.Enter, 0, 4);
-        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(MarkHoldMs) };
+        Motion.FadeIn(pill, Motion.Enter, 0, MarkRise);
+        pill.Announce();
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ok ? MarkHoldMs : MarkWarnHoldMs) };
         t.Tick += (_, _) =>
         {
             t.Stop();
-            Motion.FadeOut(pill, () => { layer.Remove(pill); if (_clickMarks.TryGetValue(el, out var a) && a == pill) _clickMarks.Remove(el); });
+            Motion.FadeOut(pill, () => { layer.Remove(pill); if (_clickMarks.TryGetValue(el, out var a) && a == pill) { _clickMarks.Remove(el); pill.Quiet(); } });
         };
         t.Start();
     }
@@ -191,26 +207,50 @@ public partial class MainWindow
     /// covered); under a box, from its left edge (the value typed stays in sight).
     /// </summary>
     public static Point MarkAt(Size control, Size mark, bool field) =>
-        field ? new Point(0, control.Height + 4) : new Point((control.Width - mark.Width) / 2, (control.Height - mark.Height) / 2);
+        field ? new Point(2, control.Height + 3) : new Point((control.Width - mark.Width) / 2, (control.Height - mark.Height) / 2);
 
     sealed class MarkAdorner : Adorner
     {
         readonly Border _box;
         readonly bool _field;
+        readonly string _text;
 
         public MarkAdorner(UIElement el, string text, Brush fg, Brush bg, bool field) : base(el)
         {
             _field = field;
+            _text = text;
             IsHitTestVisible = false;
             var size = el.RenderSize;
+            // A box's mark is a line of text under it, like a form's own message; a button's is a pill that covers the button
             _box = new Border
             {
-                Background = bg, CornerRadius = new CornerRadius(field ? 10 : Math.Min(14, size.Height / 2)), Padding = new Thickness(8, 2, 8, 3),
+                Background = field ? Brushes.Transparent : bg, CornerRadius = new CornerRadius(Math.Min(14, size.Height / 2)), Padding = field ? new Thickness(0) : new Thickness(8, 2, 8, 3),
                 Child = new TextBlock { Text = text, Foreground = fg, FontSize = 12, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center },
             };
-            // on a button the pill is the button's size at least, so it covers it whole
             if (!field) { _box.MinWidth = size.Width; _box.Height = Math.Max(size.Height, 22); }
             AddVisualChild(_box);
+        }
+
+        /// <summary>
+        /// Screen readers hear it too (not only a colour): the control's status says the mark's words and Windows is told it changed.
+        /// </summary>
+        public void Announce()
+        {
+            try
+            {
+                System.Windows.Automation.AutomationProperties.SetItemStatus(AdornedElement, _text);
+                System.Windows.Automation.AutomationProperties.SetLiveSetting(AdornedElement, System.Windows.Automation.AutomationLiveSetting.Polite);
+                System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(AdornedElement)
+                    ?.RaiseAutomationEvent(System.Windows.Automation.Peers.AutomationEvents.LiveRegionChanged);
+            }
+            catch { }
+        }
+
+        /// <summary>The mark went: the control's status is its own again.</summary>
+        public void Quiet()
+        {
+            AdornedElement.ClearValue(System.Windows.Automation.AutomationProperties.ItemStatusProperty);
+            AdornedElement.ClearValue(System.Windows.Automation.AutomationProperties.LiveSettingProperty);
         }
 
         protected override int VisualChildrenCount => 1;

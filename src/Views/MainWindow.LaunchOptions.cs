@@ -226,8 +226,7 @@ public partial class MainWindow
             reopen = true;
         }
         // Settings has no progress line (it is on Connection): the button says what is happening until Steam is back
-        using var busy = Busy(LaunchOptsBtn, reopen ? "Closing Steam…" : "Adding…");
-        LaunchOptsBtn.IsEnabled = false;
+        using var busy = Busy(LaunchOptsBtn, reopen ? "Closing Steam…" : "Adding…");   // takes no click until the end
         _launchOptsManual = true;
         ShowProgress(Loc.T("Adding -condebug -conclearlog to CS2's launch options…"));
         TaskCompletionSource held = null;

@@ -26,11 +26,14 @@ static class RespostaCliquesTests
         var wide = MainWindow.MarkAt(new Size(28, 28), new Size(80, 28), field: false);
         var field = MainWindow.MarkAt(new Size(80, 30), new Size(140, 20), field: true);
         check("Resposta: a marca tapa o botão inteiro, centrada (num botão pequeno sai dos dois lados por igual), e fica por baixo de uma caixa",
-            over == new Point(0, 0) && wide == new Point(-26, 0) && field == new Point(0, 34), $"{over} {wide} {field}");
+            over == new Point(0, 0) && wide == new Point(-26, 0) && field == new Point(2, 33), $"{over} {wide} {field}");
         check("Resposta: uma caixa de número diz Saved quando mudou e nada quando ficou igual",
             MainWindow.FieldMark("8", 8, 8, 5, 1, 60) == ("Saved", true) && MainWindow.FieldMark("5", 5, 5, 5, 1, 60) == null, "");
-        check("Resposta: um número fora dos limites diz onde ficou, e letras dizem Numbers only",
-            MainWindow.FieldMark("99", 99, 60, 5, 1, 60) == ("Set to 60 (1 to 60)", false) && MainWindow.FieldMark("abc", 0, 5, 5, 1, 60) == ("Numbers only", false), "");
+        check("Resposta: um número fora dos limites diz onde ficou (max ou min), e letras dizem Numbers only",
+            MainWindow.FieldMark("99", 99, 60, 5, 1, 60) == ("Set to 60 (max 60)", false) && MainWindow.FieldMark("0", 0, 1, 5, 1, 60) == ("Set to 1 (min 1)", false)
+            && MainWindow.FieldMark("abc", 0, 5, 5, 1, 60) == ("Numbers only", false), "");
+        check("Resposta: uma recusa fica mais tempo do que um visto (lê-se), e a marca sobe menos do que um toast",
+            MainWindow.MarkWarnHoldMs > MainWindow.MarkHoldMs && MainWindow.MarkHoldMs <= 1500 && MainWindow.MarkRise < Motion.Rise, "");
         check("Resposta: um atalho ou a bandeja recusados ouvem-se (Failed); o botão na app não",
             MainWindow.RefusalHeard("Hotkey Ctrl+Shift+F10") && MainWindow.RefusalHeard("Tray") && !MainWindow.RefusalHeard("Button") && !MainWindow.RefusalHeard(null), "");
         check("Resposta: um erro sem dono diz-se numa linha, com ponto final e onde ver o resto",
@@ -42,11 +45,13 @@ static class RespostaCliquesTests
     static void Botoes(Action<string, bool, string> check)
     {
         var respond = Src("Views", "MainWindow.Respond.cs");
-        check("Resposta: o botão a trabalhar fica cinzento, diz o que faz e volta como estava; um segundo clique não faz nada",
+        check("Resposta: o botão a trabalhar diz o que faz, não aceita clique nem tecla e volta como estava (não fica cinzento de desligado)",
             respond.Contains("if (sender is not ButtonBase button || !_working.Add(button)) return new Undo(null);")
-            && respond.Contains("button.Content = content;") && respond.Contains("button.IsEnabled = enabled;"), "");
-        check("Resposta: a marca entra e sai pelo Motion (com menos animações no Windows aparece e vai sem mexer)",
-            respond.Contains("Motion.FadeIn(pill, Motion.Enter, 0, 4);") && respond.Contains("Motion.FadeOut(pill,"), "");
+            && respond.Contains("button.IsHitTestVisible = false;") && respond.Contains("button.PreviewKeyDown += SwallowKey;")
+            && respond.Contains("button.Content = content;") && !respond.Contains("button.IsEnabled = false") && MainWindow.BusyOpacity is >= 0.7 and < 1, "");
+        check("Resposta: a marca entra e sai pelo Motion (com menos animações no Windows aparece e vai sem mexer) e diz-se ao leitor de ecrã",
+            respond.Contains("Motion.FadeIn(pill, Motion.Enter, 0, MarkRise);") && respond.Contains("Motion.FadeOut(pill,") && respond.Contains("pill.Announce();")
+            && respond.Contains("AutomationEvents.LiveRegionChanged"), "");
         (string File, string Has, string What)[] busy =
         [
             ("MainWindow.Protection.cs", "Busy(TurnOffBtn, \"Turning off…\")", "Turn off protection"),
@@ -118,7 +123,7 @@ static class RespostaCliquesTests
         string[] keys =
         [
             "Turning off…", "Closing… protection stays on.", "Closing after the current account…", "Saved", "Removed", "Applied", "Copied", "Numbers only",
-            "Set to {0} ({1} to {2})", "Loading…", "Reading…", "Deleting…", "Undoing…", "Updating…", "Adding…", "Removing…", "Collecting…", "Opening Steam…",
+            "Set to {0} (max {1})", "Set to {0} (min {1})", "Loading…", "Reading…", "Deleting…", "Undoing…", "Updating…", "Adding…", "Removing…", "Collecting…", "Opening Steam…",
             "{0} is already the account in use.", "Message copied.", "Preset “{0}” saved.", "Preset renamed to “{0}”.", "Preset “{0}” removed.", "Closing CS2…",
             "CS2 is opening again with its console log.", "Steam library read again.", "Weekly reminder on for {0}.", "Weekly reminder off for {0}.",
             "Keep one day at least", "That didn't work: {0} The Log has the details.",
