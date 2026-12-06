@@ -30,6 +30,55 @@ static class DiscordPersonalizadoTests
         Copia(check);
         Ligacoes(check);
         EscondeLogo(check);
+        NomeProprio(check);
+    }
+
+    /// <summary>
+    /// O nome em cima é de cada um: "name" na atividade (o Discord escreve-o em vez do nome da aplicação, também na lista de membros com
+    /// status_display_type 0). Vazio fica o da aplicação. Limpo como as linhas; o logo nunca é obrigatório.
+    /// </summary>
+    static void NomeProprio(Action<string, bool, string> check)
+    {
+        var t = U(21, 5);
+        var origem = DiscordText.Activity(Comunidade, new DiscordLook(), t)!;
+        check("Discord: sem nome próprio a atividade não leva name (fica o nome da aplicação)",
+            origem["name"] == null && origem["status_display_type"] == null && DiscordText.NameOf(new DiscordLook { Name = "   " }, Comunidade, t) == null, origem.ToJsonString());
+        var meu = DiscordText.Activity(Comunidade, new DiscordLook { Name = "Ranked grind" }, t)!;
+        check("Discord: o nome que a pessoa escreve vai em name, com status_display_type 0",
+            (string)meu["name"] == "Ranked grind" && (int?)meu["status_display_type"] == 0, meu.ToJsonString());
+        check("Discord: o nome aceita marcadores ({game} é Counter-Strike 2)",
+            DiscordText.NameOf(new DiscordLook { Name = "{game}" }, Comunidade, t) == "Counter-Strike 2", "");
+        var sujo = DiscordText.NameOf(new DiscordLook { Name = "Me 203.0.113.5 " + new string('x', 200) }, Comunidade, t);
+        check("Discord: o nome é limpo como as linhas (sem IP, 128 no máximo; um só carácter não vai)",
+            sujo != null && !sujo.Contains("203.") && sujo.Length <= DiscordText.MaxText && DiscordText.NameOf(new DiscordLook { Name = "x" }, Comunidade, t) == null, sujo ?? "");
+        check("Discord: um nome próprio já não é o de origem", !new DiscordLook { Name = "Ranked grind" }.IsDefault && new DiscordLook { Name = " " }.IsDefault, "");
+        var semLogo = DiscordText.Activity(Comunidade, new DiscordLook { Name = "Ranked grind", LargeImage = "none" }, t)!;
+        // Sem large_image o Discord desenha o ícone da aplicação (o logo da Pickroute): No image manda uma imagem transparente
+        check("Discord: No image manda a imagem transparente (nunca o logo nem o ícone da aplicação), sem texto ao passar o rato",
+            (string)semLogo["assets"]?["large_image"] == DiscordText.SiteImages + "blank.png" && semLogo["assets"]?["large_text"] == null
+            && !semLogo.ToJsonString().Contains("logo"), semLogo.ToJsonString());
+        var transparente = Path.Combine(SecurityTests.Repo(), "src", "Assets", "Discord", "blank.png");
+        var png = System.Windows.Media.Imaging.BitmapDecoder.Create(new MemoryStream(File.ReadAllBytes(transparente)),
+            System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames[0];
+        var argb = new System.Windows.Media.Imaging.FormatConvertedBitmap(png, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+        var px = new byte[argb.PixelWidth * argb.PixelHeight * 4];
+        argb.CopyPixels(px, argb.PixelWidth * 4, 0);
+        check("Discord: a imagem de No image é toda transparente, 512 como as outras, e a do site é a mesma",
+            argb.PixelWidth == 512 && argb.PixelHeight == 512 && px.Where((_, i) => i % 4 == 3).All(a => a == 0)
+            && File.ReadAllBytes(transparente).SequenceEqual(File.ReadAllBytes(Path.Combine(SecurityTests.Repo(), "site", "img", "discord", "blank.png"))),
+            $"{argb.PixelWidth}x{argb.PixelHeight}");
+        var soEscudo = DiscordText.Activity(Comunidade, new DiscordLook { LargeImage = "none", SmallImage = "protection" }, t)!;
+        var comEscudo = DiscordText.Activity(Comunidade, new DiscordLook { LargeImage = "route", SmallImage = "protection" }, t)!;
+        check("Discord: a imagem pequena só vai com uma grande (com No image não vai; como a pré-visualização a mostra)",
+            soEscudo["assets"]?["small_image"] == null && comEscudo["assets"]?["small_image"] != null, soEscudo.ToJsonString());
+        check("Discord: na página, a imagem pequena fica desativada com No image",
+            File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Discord.cs")).Contains("DcSmallBox.IsEnabled = DiscordText.Large(l.LargeImage).Key != \"none\""), "");
+        var xaml = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml"));
+        check("Discord: na página, o Nome vem antes da primeira linha", xaml.IndexOf("x:Name=\"DcNameBox\"", StringComparison.Ordinal) is var n and > 0
+            && n < xaml.IndexOf("x:Name=\"DcDetailsBox\"", StringComparison.Ordinal), "");
+        var pagina = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Discord.cs"));
+        check("Discord: a pré-visualização e a linha de Shown as usam o nome escolhido",
+            pagina.Contains("DcPvName.Text = (string)a?[\"name\"] ?? appName") && pagina.Contains("Loc.F(\"Playing {0} or Competing in {0}.\", DcPvName.Text)"), "");
     }
 
     /// <summary>O mesmo texto em dígitos e pontos de largura total (feito aqui: no código, o teste do repositório público lê-os como um IP).</summary>
@@ -140,7 +189,7 @@ static class DiscordPersonalizadoTests
             && DiscordApps.NameIn("{\"name\":5}") == null && DiscordApps.NameIn("nope") == null && DiscordApps.NameIn("{\"message\":\"Unknown Application\"}") == null, "");
         var dc = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Discord.cs"));
         check("Discord à medida: com um ID próprio a pré-visualização escreve o nome real (ou o ID), nunca um nome inventado",
-            dc.Contains("DcPvName.Text = DcAppName(l);") && dc.Contains("DiscordApps.Known(id)") && !dc.Contains("Your application's name"), "");
+            dc.Contains("var appName = DcAppName(l);") && dc.Contains("?? appName;") && dc.Contains("DiscordApps.Known(id)") && !dc.Contains("Your application's name"), "");
         check("Discord à medida: o ID próprio vazio é o da Pickroute", DiscordText.AppIdProblem("") == null && DiscordText.AppIdProblem(null) == null
             && DiscordText.AppIdFor(new DiscordLook()) == DiscordPresence.ApplicationId, "");
         check("Discord à medida: um ID próprio são só números", DiscordText.AppIdProblem("123456789012345678") == null && DiscordText.AppIdProblem(" 123456789012345678 ") == null
@@ -170,11 +219,11 @@ static class DiscordPersonalizadoTests
             && minha["assets"]!["small_image"] == null && !minha.ToJsonString().Contains("rotected")
             && (string)protegida["assets"]!["small_image"]! == DiscordText.SiteImages + "shield-on.png" && (string)protegida["assets"]!["small_text"]! == "Protected", minha.ToJsonString());
         check("Discord à medida: os botões vão como label e url", minha["buttons"] is JsonArray b && b.Count == 1 && (string)b[0]!["label"]! == "Watch" && (string)b[0]!["url"]! == "https://example.com/live", "");
-        check("Discord à medida: uma imagem desconhecida é o logo, sem imagem é sem assets",
+        check("Discord à medida: uma imagem desconhecida é o logo, sem imagem é a transparente (sem ela o Discord mostrava o ícone da aplicação)",
             (string)DiscordText.Activity(Comunidade, new DiscordLook { LargeImage = "../../x" }, U(21))!["assets"]!["large_image"]! == DiscordText.SiteImages + "logo.png"
-            && DiscordText.Activity(Comunidade, new DiscordLook { LargeImage = "none" }, U(21))!["assets"] == null, "");
-        check("Discord à medida: cada imagem leva o seu texto alternativo (o texto ao passar o rato no Discord)",
-            DiscordText.Images.Where(i => i.File != null).All(i => !string.IsNullOrWhiteSpace(i.Alt))
+            && (string)DiscordText.Activity(Comunidade, new DiscordLook { LargeImage = "none" }, U(21))!["assets"]!["large_image"]! == DiscordText.SiteImages + "blank.png", "");
+        check("Discord à medida: cada imagem leva o seu texto alternativo (o texto ao passar o rato no Discord); a transparente não tem nada para dizer",
+            DiscordText.Images.Where(i => i.File != null && i.Key != "none").All(i => !string.IsNullOrWhiteSpace(i.Alt))
             && (string)origem["assets"]!["large_text"]! == "Pickroute logo" && (string)protegida["assets"]!["small_text"]! == "Protected"
             && (string)DiscordText.Activity(Comunidade, new DiscordLook { LargeImage = "route" }, U(21))!["assets"]!["large_text"]! == "Pickroute: a route from a phone tower to game servers", "");
         check("Discord à medida: todas as imagens são https do site e existem no repositório", DiscordText.Images.Where(i => i.File != null)

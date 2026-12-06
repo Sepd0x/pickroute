@@ -902,7 +902,7 @@
  "Followed": "Gefolgt",
  "Following {0}. You get a notice when they show up on another server in your list.": "Du folgst {0}. Du bekommst einen Hinweis, wenn er auf einem anderen Server deiner Liste auftaucht.",
  "Follows recoil": "Folgt dem Rückstoß",
- "For another name than Pickroute: make an application with that name in Discord's Developer Portal and paste its Application ID here. It's public, not a password.": "Für einen anderen Namen als Pickroute: lege im Developer Portal von Discord eine Anwendung mit diesem Namen an und füge ihre Application ID hier ein. Sie ist öffentlich, kein Passwort.",
+ "Only needed for your own Discord application. You can change the name above without it. Make one in Discord's Developer Portal and paste its Application ID here. It's public, not a password.": "Nur für deine eigene Discord-Anwendung nötig. Den Namen kannst du oben auch ohne sie ändern. Lege eine im Developer Portal von Discord an und füge ihre Application ID hier ein. Sie ist öffentlich, kein Passwort.",
  "For less lag in game:": "Für weniger Lag im Spiel:",
  "For streams: hides usernames, your home IP in the Log page and the Steam API key": "Für Streams: blendet Benutzernamen, deine Heim-IP auf der Seite Protokoll und den Steam-API-Schlüssel aus",
  "France": "Frankreich",
@@ -3052,7 +3052,7 @@
  "Your home IP": "Deine Heim-IP",
  "Your home IP and the phone's IP, only with the phone features on.": "Deine Heim-IP und die IP des Handys, nur mit aktiven Handy-Funktionen.",
  "Your idea, in a sentence or two": "Deine Idee, in ein oder zwei Sätzen",
- "Your lines, images, buttons and Application ID go back to how the app comes. Show CS2 on Discord stays as it is.": "Deine Zeilen, Bilder, Buttons und Application ID gehen zurück zum Auslieferungszustand. CS2 auf Discord zeigen bleibt, wie es ist.",
+ "Your name, lines, images, buttons and Application ID go back to how the app comes. Show CS2 on Discord stays as it is.": "Dein Name, deine Zeilen, Bilder, Buttons und Application ID gehen zurück zum Auslieferungszustand. CS2 auf Discord zeigen bleibt, wie es ist.",
  "Your phone": "Dein Handy",
  "Your phone will ask \"Allow USB debugging?\". Tap Allow.": "Dein Handy fragt \"USB-Debugging zulassen?\". Tippe auf „Erlauben“.",
  "Your saved looks": "Deine gespeicherten Looks",
@@ -3973,5 +3973,9 @@
  "Monthly data plan": "Monatlicher Datentarif",
  "Plan renews on day": "Tarif erneuert sich am Tag",
  "The usage counter resets on this day each month, or on the last day of shorter months. Changing this day does not reset current usage or previously triggered warnings.": "Der Zähler wird jeden Monat an diesem Tag zurückgesetzt, in kürzeren Monaten am letzten Tag. Wenn du den Tag änderst, bleiben der aktuelle Verbrauch und bereits ausgelöste Warnungen erhalten.",
- "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "Ganzer PC nutzt mobile Daten auch für Windows-Updates und Downloads. Wechsle zu Nur Spiel, um Daten zu sparen."
+ "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "Ganzer PC nutzt mobile Daten auch für Windows-Updates und Downloads. Wechsle zu Nur Spiel, um Daten zu sparen.",
+ "Choose the name shown on Discord. Leave blank to use Pickroute.": "Wähle den Namen, den Discord zeigt. Leer lassen für Pickroute.",
+ "Playing {0} or Competing in {0}.": "Spielt {0} oder Tritt an in {0}.",
+ "Activity name": "Name der Aktivität",
+ "Pick No image to hide the logo. The small image shows only with a large one.": "Wähle Kein Bild, um das Logo auszublenden. Das kleine Bild erscheint nur mit einem großen."
 }

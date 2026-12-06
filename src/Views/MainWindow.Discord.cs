@@ -23,6 +23,7 @@ public partial class MainWindow
         {
             var l = Look;
             DcOnBox.IsChecked = _s.DiscordPresence;
+            DcNameBox.Text = l.Name ?? "";
             DcDetailsBox.Text = l.Details ?? DiscordText.DefaultDetails;
             DcStateBox.Text = l.State ?? DiscordText.DefaultState;
             DcTypeBox.SelectedIndex = l.Competing ? 1 : 0;
@@ -60,6 +61,7 @@ public partial class MainWindow
     {
         if (_dcFilling || _s == null) return;
         var l = Look;
+        l.Name = string.IsNullOrWhiteSpace(DcNameBox.Text) ? null : DcNameBox.Text;
         l.Details = DcDetailsBox.Text == DiscordText.DefaultDetails ? null : DcDetailsBox.Text;
         l.State = DcStateBox.Text == DiscordText.DefaultState ? null : DcStateBox.Text;
         l.Competing = DcTypeBox.SelectedIndex == 1;
@@ -100,6 +102,7 @@ public partial class MainWindow
         DcAppIdProblem.Text = idProblem ?? "";
         DcAppIdProblem.Visibility = idProblem == null ? Visibility.Collapsed : Visibility.Visible;
         DcResetBtn.IsEnabled = !l.IsDefault;
+        DcSmallBox.IsEnabled = DiscordText.Large(l.LargeImage).Key != "none";   // the small image goes only on a large one
         DcShowState();
     }
 
@@ -143,7 +146,9 @@ public partial class MainWindow
     void DcDraw(JsonObject a, DiscordLook l)
     {
         DcPvTop.Text = l.Competing ? Loc.T("Competing in") : Loc.T("Playing");
-        DcPvName.Text = DcAppName(l);
+        var appName = DcAppName(l);   // also the line under the Application ID
+        DcPvName.Text = (string)a?["name"] ?? appName;
+        DcTypeLine.Text = Loc.F("Playing {0} or Competing in {0}.", DcPvName.Text);
         DcSetLine(DcPvDetails, (string)a?["details"]);
         DcSetLine(DcPvState, (string)a?["state"]);
         var start = a?["timestamps"]?["start"] is JsonNode s ? (long?)s : null;
@@ -300,7 +305,7 @@ public partial class MainWindow
 
     async void DcReset_Click(object sender, RoutedEventArgs e)
     {
-        if (!await Ask(Loc.T("Reset Discord to default?"), Loc.T("Your lines, images, buttons and Application ID go back to how the app comes. Show CS2 on Discord stays as it is."),
+        if (!await Ask(Loc.T("Reset Discord to default?"), Loc.T("Your name, lines, images, buttons and Application ID go back to how the app comes. Show CS2 on Discord stays as it is."),
                 Loc.T("Reset"), Loc.T("Cancel")))
             return;
         _s.DiscordLook = new DiscordLook();

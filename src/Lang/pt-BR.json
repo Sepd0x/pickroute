@@ -900,7 +900,7 @@
  "Followed": "Seguido",
  "Following {0}. You get a notice when they show up on another server in your list.": "Seguindo {0}. Você recebe um aviso quando a pessoa aparecer em outro servidor da sua lista.",
  "Follows recoil": "Segue o recuo",
- "For another name than Pickroute: make an application with that name in Discord's Developer Portal and paste its Application ID here. It's public, not a password.": "Para outro nome que não Pickroute: crie um aplicativo com esse nome no Developer Portal do Discord e cole aqui o Application ID dele. É público, não é uma senha.",
+ "Only needed for your own Discord application. You can change the name above without it. Make one in Discord's Developer Portal and paste its Application ID here. It's public, not a password.": "Só é preciso para um aplicativo seu do Discord. Você pode mudar o nome acima sem ele. Crie um no Developer Portal do Discord e cole aqui o Application ID dele. É público, não é uma senha.",
  "For less lag in game:": "Para menos lag no jogo:",
  "For streams: hides usernames, your home IP in the Log page and the Steam API key": "Para streams: oculta nomes de usuário, seu IP de casa na página Log e a chave da Steam API",
  "France": "França",
@@ -3048,7 +3048,7 @@
  "Your home IP": "Seu IP de casa",
  "Your home IP and the phone's IP, only with the phone features on.": "O seu IP de casa e o IP do celular, só com as funções do celular ligadas.",
  "Your idea, in a sentence or two": "Sua ideia, em uma ou duas frases",
- "Your lines, images, buttons and Application ID go back to how the app comes. Show CS2 on Discord stays as it is.": "As suas linhas, imagens, botões e Application ID voltam a como o app vem. Mostrar o CS2 no Discord fica como está.",
+ "Your name, lines, images, buttons and Application ID go back to how the app comes. Show CS2 on Discord stays as it is.": "O seu nome, linhas, imagens, botões e Application ID voltam a como o app vem. Mostrar o CS2 no Discord fica como está.",
  "Your phone": "Seu celular",
  "Your phone will ask \"Allow USB debugging?\". Tap Allow.": "O celular vai perguntar \"Permitir depuração USB?\". Toque em Permitir.",
  "Your saved looks": "Seus visuais salvos",
@@ -3973,5 +3973,9 @@
  "Check for updates: {0}": "Procurar atualizações: {0}",
  "Fixes and improvements come out as stable versions right away. Only new features that need trying first can come out earlier as test versions (pre-releases on GitHub), signed and checked like the stable ones. Turned off, the app offers the next stable version that is newer than yours.": "Correções e melhorias saem logo como versões estáveis. Só funções novas que precisam ser experimentadas antes podem sair mais cedo como versões de teste (pré-releases no GitHub), assinadas e verificadas como as estáveis. Desligado, o app oferece a próxima versão estável mais nova que a sua.",
  "Once a day. It updates only when you click Update, never by itself.": "Uma vez por dia. Só atualiza quando você clica em Atualizar, nunca sozinho.",
- "Try new features before they come to everyone. Off: only stable versions.": "Experimente funções novas antes de chegarem a todos. Desligado: só versões estáveis."
+ "Try new features before they come to everyone. Off: only stable versions.": "Experimente funções novas antes de chegarem a todos. Desligado: só versões estáveis.",
+ "Choose the name shown on Discord. Leave blank to use Pickroute.": "Escolha o nome mostrado no Discord. Deixe vazio para usar Pickroute.",
+ "Playing {0} or Competing in {0}.": "Jogando {0} ou Competindo em {0}.",
+ "Activity name": "Nome da atividade",
+ "Pick No image to hide the logo. The small image shows only with a large one.": "Escolha Sem imagem para esconder o logo. A imagem pequena só aparece com uma grande."
 }

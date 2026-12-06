@@ -902,7 +902,7 @@
  "Followed": "Takipte",
  "Following {0}. You get a notice when they show up on another server in your list.": "{0} takip ediliyor. Listendeki başka bir sunucuda göründüğünde bildirim alırsın.",
  "Follows recoil": "Geri tepmeyi takip eder",
- "For another name than Pickroute: make an application with that name in Discord's Developer Portal and paste its Application ID here. It's public, not a password.": "Pickroute yerine başka bir ad için: Discord'un Developer Portal'ında o adla bir uygulama oluştur ve Application ID'sini buraya yapıştır. Herkese açıktır, şifre değildir.",
+ "Only needed for your own Discord application. You can change the name above without it. Make one in Discord's Developer Portal and paste its Application ID here. It's public, not a password.": "Yalnızca kendi Discord uygulaman için gerekir. Yukarıdaki adı onsuz da değiştirebilirsin. Discord'un Developer Portal'ında bir tane oluştur ve Application ID'sini buraya yapıştır. Herkese açıktır, şifre değildir.",
  "For less lag in game:": "Oyunda daha az lag için:",
  "For streams: hides usernames, your home IP in the Log page and the Steam API key": "Yayınlar için: kullanıcı adlarını, Günlük sayfasındaki ev IP'ni ve Steam API anahtarını gizler",
  "France": "Fransa",
@@ -3052,7 +3052,7 @@
  "Your home IP": "Ev IP'n",
  "Your home IP and the phone's IP, only with the phone features on.": "Ev IP'n ve telefonun IP'si, yalnızca telefon özellikleri açıkken.",
  "Your idea, in a sentence or two": "Fikrin, bir iki cümleyle",
- "Your lines, images, buttons and Application ID go back to how the app comes. Show CS2 on Discord stays as it is.": "Satırların, görsellerin, düğmelerin ve Application ID'n uygulamanın ilk hâline döner. CS2'yi Discord'da göster olduğu gibi kalır.",
+ "Your name, lines, images, buttons and Application ID go back to how the app comes. Show CS2 on Discord stays as it is.": "Adın, satırların, görsellerin, düğmelerin ve Application ID'n uygulamanın ilk hâline döner. CS2'yi Discord'da göster olduğu gibi kalır.",
  "Your phone": "Telefonun",
  "Your phone will ask \"Allow USB debugging?\". Tap Allow.": "Telefonun \"USB hata ayıklamaya izin verilsin mi?\" diye soracak. İzin ver'e dokun.",
  "Your saved looks": "Kayıtlı görünümlerin",
@@ -3973,5 +3973,9 @@
  "Monthly data plan": "Aylık veri paketi",
  "Plan renews on day": "Paketin yenilendiği gün",
  "The usage counter resets on this day each month, or on the last day of shorter months. Changing this day does not reset current usage or previously triggered warnings.": "Kullanım sayacı her ay bu gün, daha kısa aylarda ise ayın son günü sıfırlanır. Bu günü değiştirmek mevcut kullanımı ve gösterilmiş uyarıları sıfırlamaz.",
- "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "Tüm PC modunda Windows güncellemeleri ve indirmeler de mobil veri harcar. Veri tasarrufu için Yalnızca oyun moduna geç."
+ "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "Tüm PC modunda Windows güncellemeleri ve indirmeler de mobil veri harcar. Veri tasarrufu için Yalnızca oyun moduna geç.",
+ "Choose the name shown on Discord. Leave blank to use Pickroute.": "Discord'da görünecek adı seç. Pickroute için boş bırak.",
+ "Playing {0} or Competing in {0}.": "{0} oynuyor ya da {0}'ta yarışıyor.",
+ "Activity name": "Etkinlik adı",
+ "Pick No image to hide the logo. The small image shows only with a large one.": "Logoyu gizlemek için Görsel yok'u seç. Küçük görsel yalnızca büyük bir görselle görünür."
 }

@@ -538,7 +538,11 @@ there.
 - **Discord:** in the CS2 group after Crosshairs, always there; nothing talks to Discord until Show CS2 on Discord (the
   page's switch, on the title's right) is on. Under the title, Discord's state as Network test's last run: its mark, then
   "Showing on Discord · Changes go to Discord within 15 seconds." (Off `Faint`, On with CS2 closed `Accent`, Showing `Good`,
-  no application or no answer `Warn`). Two columns, 360 px on the right, 44 between. Left, in `Zone`s: What it says (two
+  no application or no answer `Warn`). Two columns, 360 px on the right, 44 between. Left, in `Zone`s: What it says (Activity name first, a
+  `FieldBox` with "Pickroute" as its hint and a 12 px `Faint` line under it: blank keeps the application's name, anything written
+  goes on top in Discord, in the preview and in Shown as's line; the logo is never required: a 12 px `Faint` line under Large image
+  says No image hides it (No image is a transparent picture, `blank.png`: with none Discord draws the application's icon there;
+  the preview keeps the same empty 72 px space), and the small image goes only with a large one, in the preview and to Discord; then two
   `FieldBox` lines with their counts in 11.5 px mono `Faint` only from 100 characters, the markers as 12 px pills on `Field`
   that go in at the cursor, each tip saying what it writes now, {map}, {server} and {score} at 45 % while their switch is off; then
   Shown as and Show time played as Settings rows), What it shares right under it (Share the map, Share the score, Share the server's name:
