@@ -376,18 +376,32 @@ public partial class MainWindow
             if (found.Count == 0) { Toast(Loc.T("No crosshair codes in that file."), false); return; }
             var have = XhLib.Items.Select(i => XhCurrent(i.Code)).ToHashSet();
             var added = 0;
+            var full = false;
             foreach (var (name, code) in found)
             {
                 var cur = XhCurrent(code);
                 if (!have.Add(cur)) continue;
-                if (XhLib.Add(name, cur) == null) break;   // full
+                if (XhLib.Items.Count >= CrosshairLibrary.MaxItems) { full = true; break; }
+                if (XhLib.Add(name, cur) == null) continue;   // a code the list doesn't take
                 added++;
             }
-            Log.Info($"Crosshairs: imported {Fmt.CountEn(added, "crosshair")} from a list.");
+            Log.Info($"Crosshairs: imported {Fmt.CountEn(added, "crosshair")} from a list" + (full ? ", the rest didn't fit (the list is full)." : "."));
             ShowCrosshairs();
-            Toast(added == 0 ? Loc.T("Every crosshair in that list is saved already.") : added == 1 ? Loc.T("Imported 1 crosshair.") : Loc.F("Imported {0} crosshairs.", added), added > 0);
+            Toast(XhImportText(added, full), added > 0 && !full);
         }
         catch (Exception ex) { Log.Warn("Crosshairs import: " + Cs2ConfigStore.Why(ex)); Toast(Loc.T("Couldn't import: ") + Cs2ConfigStore.WhyText(ex), false); }
+    }
+
+    /// <summary>
+    /// What an import says: how many came in, and that the list is full when a new crosshair didn't fit (with nothing new imported it
+    /// is only that, never "saved already"). "Saved already" only when every crosshair of the list was there.
+    /// </summary>
+    public static string XhImportText(int added, bool full)
+    {
+        var imported = added == 1 ? Loc.T("Imported 1 crosshair.") : Loc.F("Imported {0} crosshairs.", added);
+        var fullText = Loc.F("The list is full ({0} crosshairs). Remove one first.", CrosshairLibrary.MaxItems);
+        if (full) return added == 0 ? fullText : imported + " " + fullText;
+        return added == 0 ? Loc.T("Every crosshair in that list is saved already.") : imported;
     }
 
     void XhExport_Click(object sender, RoutedEventArgs e)

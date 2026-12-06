@@ -17,6 +17,22 @@ static class FuncionamentoPaginasTests
         SetasSino(check);
         AvisosReabrem(check);
         DesfazerEmParte(check);
+        MirasListaCheia(check);
+    }
+
+    static void MirasListaCheia(Action<string, bool, string> check)
+    {
+        // Lista cheia: importar diz que está cheia, nunca que "já estavam todas"
+        var cheia = MainWindow.XhImportText(0, full: true);
+        check("Miras: importar com a lista cheia diz que está cheia", cheia == $"The list is full ({CrosshairLibrary.MaxItems} crosshairs). Remove one first.", cheia);
+        var algumas = MainWindow.XhImportText(3, full: true);
+        check("Miras: importar algumas até encher diz quantas e que o resto não coube",
+            algumas == $"Imported 3 crosshairs. The list is full ({CrosshairLibrary.MaxItems} crosshairs). Remove one first.", algumas);
+        check("Miras: sem lista cheia, as mensagens de sempre", MainWindow.XhImportText(0, false) == "Every crosshair in that list is saved already."
+            && MainWindow.XhImportText(1, false) == "Imported 1 crosshair." && MainWindow.XhImportText(4, false) == "Imported 4 crosshairs.", "");
+        var xh = Src("Views", "MainWindow.Crosshairs.cs");
+        check("Miras: a importação vê a lista cheia antes de juntar e usa estas mensagens",
+            xh.Contains("if (XhLib.Items.Count >= CrosshairLibrary.MaxItems) { full = true; break; }") && xh.Contains("Toast(XhImportText(added, full), added > 0 && !full);"), "");
     }
 
     static void DesfazerEmParte(Action<string, bool, string> check)

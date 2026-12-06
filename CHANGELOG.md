@@ -170,6 +170,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Pressing the up or down arrow in the notifications list when it only holds the request to star the project no longer causes an error.
 - Notifications from Network test, Crosshairs, Automations, Idle, Achievements, Steam cleanup and Discord open their page again when you click them, and say which page they came from. Before, they showed as from Pickroute and opened nothing.
 - Achievements: when Steam refuses part of an Undo, the change stays in History with what wasn't undone, so you can undo the rest later. Before, the whole change was marked as undone.
+- Crosshairs: importing a list when your list is full now says it is full, instead of "Every crosshair in that list is saved already". When only some fit, it says how many came in and that the list is full.
 
 ### Security
 - Restoring a settings backup never turns protection down. If the backup has no phone, CS2 or Steam outside the protected connection, the phone part off or "use with protection off", those stay as they are on this PC and the restore question says so. A backup someone shared, or an old one of yours, can no longer put your home IP in the next match.
