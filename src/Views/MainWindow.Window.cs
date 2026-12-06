@@ -68,7 +68,7 @@ public partial class MainWindow
         // What the page shows: with Hide logins on, the home IP and the logins stay ••• in what you paste too
         var text = LogCopyText(_log.Reverse());
         if (Rec.On) text = Rec.Scrub(text, PersonalWords().ToList());   // recording build: what you paste is as clean as the screen
-        try { Clipboard.SetText(text); Toast(Loc.T("Log copied."), true); } catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
+        Copy(sender, text, Loc.T("Log copied."));
     }
 
     /// <summary>Copy all's text: each line as the Log page shows it (<see cref="LogEntry.Shown"/>, the masked one with Hide logins).</summary>
@@ -670,6 +670,7 @@ public partial class MainWindow
             await AfterCancelledClose();
             if (!await Ask(Loc.T("Profiles are still changing"), Loc.T("Stop after the current account and close?"), Loc.T("Stop and close"))) { _quitting = false; return; }
             _profCts?.Cancel();
+            if (_profBusy) ClosingShows(Loc.T("Closing after the current account…"));
             while (_profBusy) await Task.Delay(200);
             Close();
             return;
@@ -743,6 +744,7 @@ public partial class MainWindow
         _restored = true;
         _tick.Stop();
         ShowProgress(Loc.T("Undoing the routes and the kill switch…"));
+        ClosingShows(Loc.T("Undoing the routes and the kill switch…"));
 
         // A Regions write still running finishes first (10 s at most), so the app doesn't close halfway through it. The Regions rule
         // itself stays: regions don't depend on protection.
@@ -771,6 +773,7 @@ public partial class MainWindow
         _closeBusy = true;
         _restored = true;
         _tick.Stop();
+        ClosingShows(Loc.T("Closing… protection stays on."));
         try { await _guard.KeepOnClose(Steam.Cs2Running); }
         catch (Exception ex) { Log.Error("Closing: the Whole PC rules or the phone's default route weren't given back: " + ex.Message); }
         _closeBusy = false;

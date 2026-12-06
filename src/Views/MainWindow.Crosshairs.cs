@@ -449,8 +449,7 @@ public partial class MainWindow
     void XhRowCopy_Click(object sender, RoutedEventArgs e)
     {
         if (XhOf(sender) is not XhRow r) return;
-        try { Clipboard.SetText(r.Code); Toast(Loc.T("Code copied."), true); }
-        catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
+        Copy(sender, r.Code, Loc.T("Code copied."));   // the row's button: "✓ Copied" on it; the ⋯ menu's line: the toast
     }
 
     /// <summary>Copies a link to the site's share page with the crosshair's name and code (Core/ShareCode.cs), not the account it came from.</summary>

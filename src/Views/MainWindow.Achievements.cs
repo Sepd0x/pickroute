@@ -552,10 +552,24 @@ public partial class MainWindow
 
     void AchTryAgain_Click(object sender, RoutedEventArgs e) => _ = LoadAchievements();
 
-    void AchOpenSteam_Click(object sender, RoutedEventArgs e)
+    // Steam opens, then the game loads again by itself (no Try again needed)
+    async void AchOpenSteam_Click(object sender, RoutedEventArgs e) { if (await OpenSteamAndWait(sender)) _ = LoadAchievements(); }
+
+    /// <summary>
+    /// Open Steam on the Idle and Achievements pages: the button says "Opening Steam…" until Steam runs (20 s at most); true when
+    /// it does. Steam takes 5 to 20 s to show, and the page used to stay as it was.
+    /// </summary>
+    async Task<bool> OpenSteamAndWait(object sender)
     {
         try { Steam.Launch(_s.SteamSilent ? "-silent" : ""); }
-        catch (Exception ex) { Toast(ex.Message, Tone.Error); }
+        catch (Exception ex) { Toast(ex.Message, Tone.Error); return false; }
+        var running = false;
+        await Working(sender, "Opening Steam…", async () =>
+        {
+            for (var i = 0; i < 40 && !(running = Steam.IsRunning); i++) await Task.Delay(500);
+            if (running) await Task.Delay(3000);   // its first seconds it doesn't answer the helper yet
+        });
+        return running;
     }
 
     void AchCopyDetails_Click(object sender, RoutedEventArgs e)
@@ -563,8 +577,7 @@ public partial class MainWindow
         var text = $"Pickroute {AppInfo.Version}\nAchievements of game {_achApp}\nSteam open: {(Steam.IsRunning ? "yes" : "no")}\nError: {_achError}";
         // an error from Windows can hold a path with the user's folder in it: cleaned as Copy result is
         text = DiagClean(text, PersonalWords().ToList());
-        try { Clipboard.SetText(text); Toast(Loc.T("Details copied."), true); }
-        catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
+        Copy(sender, text, Loc.T("Details copied."));
     }
 
     // ------------------------------------------------------------ History (the panel on the right)
@@ -603,6 +616,7 @@ public partial class MainWindow
         // Only on the Steam account it was made on: said before a helper starts
         if (SteamGames.UndoAccountProblem(h.SteamId, Steam.InUseSteamId()) is string other) { Toast(Loc.T(other), false); return; }
         _achBusy = true;
+        using var busy = Busy(sender, "Undoing…");   // a helper runs for a few seconds: the History's Undo says so
         try
         {
             var asked = h.Changes.Count;

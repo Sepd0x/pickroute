@@ -166,6 +166,7 @@ public partial class MainWindow
         if (!await Ask(Loc.T("Delete my votes"), Loc.T("Takes back every vote from this PC and removes it as the sender of its ideas. The ideas' text stays on the list. "
                 + "A new ideas ID is made the next time you vote or send one."), Loc.T("Delete my votes"), danger: true)) return;
         if (IdeasOffline) { _demoVotes.Clear(); _demoMine.Clear(); ShowIdeas(); Toast(Loc.T("Your votes were deleted."), true); return; }
+        using var busy = Busy(sender, "Deleting…");   // the server can take seconds
         if (!await Ideas.Forget()) { Toast(Loc.T("Couldn't reach Pickroute's server. Nothing was deleted; try again later."), Tone.Warn); return; }
         Toast(Loc.T("Your votes were deleted."), true);
         if (IdeasPane.Visibility == Visibility.Visible && await Ideas.List() is ({ } fresh, null)) _ideas = fresh;

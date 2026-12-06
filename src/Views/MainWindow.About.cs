@@ -131,6 +131,7 @@ public partial class MainWindow
         if (!await Ask(Loc.T("Undo system changes?"), UndoSystemText(_protOn), Loc.T("Undo system changes"), danger: true)) return;
         if (_demo) { Toast(Loc.T("Demo: system changes undone."), true); return; }
         _undoing = true;
+        using var busy = Busy(sender, "Undoing…");   // 3 to 10 s of rules, routes and the startup task
         try
         {
             _s.SystemUndone = true;
@@ -168,6 +169,7 @@ public partial class MainWindow
         var exe = Environment.ProcessPath;
         if (string.IsNullOrEmpty(exe)) return;
         string sha;
+        Starting(4000);   // the 60 MB file is read first, then the browser takes its time
         try { sha = await Task.Run(() => Updater.Sha256Of(exe)); }
         catch (Exception ex) { Toast(Loc.F("Couldn't read this file: {0}", ex.Message), Tone.Error); return; }
         if (OpenUrl(VirusTotalUrl(sha)) is string why) Toast(why, Tone.Warn);

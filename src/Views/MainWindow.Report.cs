@@ -29,7 +29,9 @@ public partial class MainWindow
     {
         if (_demo) { Toast(Loc.T("Demo: the .zip would go to the Desktop."), true); return; }
         if (Rec.On) { Toast(Loc.T("Off in the recording build: use the normal app to save a bug report."), false); return; }
+        if (_working.Contains(sender as System.Windows.Controls.Primitives.ButtonBase)) return;   // a second click made a second zip
         ShowProgress(Loc.T("Collecting info for the bug report…"));
+        using var busy = Busy(sender, "Collecting…");   // 2 to 6 s, and the progress line is on Connection
         try
         {
             var now = await BuildReportText();
@@ -68,7 +70,8 @@ public partial class MainWindow
         if (!await Ask(Loc.T("Report a problem"), Loc.T("Opens a new issue on GitHub in your browser, with the app and Windows versions filled in. Nothing is sent until you "
                 + "press Submit there (a GitHub account is needed).") + "\n\n" + Loc.T("To attach the log, use Save bug report first and check the .zip."), Loc.T("Open GitHub"))) return;
         if (_demo) { Toast(Loc.T("Demo: GitHub would open."), true); return; }
-        OpenUrl(IssueUrl(AppInfo.Version.Split('+')[0], Environment.OSVersion.Version.ToString(), _s.Mode));
+        // a browser that didn't open copied the link: said, as Get key and the About links do
+        if (OpenUrl(IssueUrl(AppInfo.Version.Split('+')[0], Environment.OSVersion.Version.ToString(), _s.Mode)) is string why) Toast(why, Tone.Warn);
     }
 
     /// <summary>The moment of the export: version, Windows, adapters, the app's routes and rules, the last check and the paths.</summary>

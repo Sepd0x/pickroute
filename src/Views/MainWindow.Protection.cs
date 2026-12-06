@@ -200,6 +200,7 @@ public partial class MainWindow
         if (_demo) { DemoProtection(false); return true; }
         // Turn on waits until this is done (_turningOff), so the toast below never says "off" over protection you just turned on again.
         _turningOff = true;
+        using var busy = Busy(TurnOffBtn, "Turning off…");   // the 2 to 8 s of routes and rules show on the button you pressed
         string left;
         try
         {
@@ -1525,8 +1526,7 @@ public partial class MainWindow
     {
         if (!TextClickShowsIp(HideLogins) || (e.OriginalSource as FrameworkElement)?.DataContext is not IpHistoryEntry h
             || string.IsNullOrEmpty(h.Ip)) return;
-        Clipboard.SetText(h.Ip);
-        Toast(Loc.T("IP copied."), true);
+        Copy(h.Ip, Loc.T("IP copied."));
     }
 
     void HomeIp_Click(object sender, MouseButtonEventArgs e)
@@ -1561,8 +1561,7 @@ public partial class MainWindow
     void CopyEgressIp_Click(object sender, RoutedEventArgs e)
     {
         if (_egressPublic == null || !CopyIpShown(true, true, HideLogins, _reveal)) return;
-        Clipboard.SetText(_egressPublic);
-        Toast(Loc.T("IP copied."), true);
+        Copy(sender, _egressPublic, Loc.T("IP copied."));   // the button, or a click on the big IP (EgressIp_Click)
     }
 
     /// <summary>
@@ -1573,7 +1572,7 @@ public partial class MainWindow
 
     void EgressIp_Click(object sender, MouseButtonEventArgs e)
     {
-        if (IpClickCopies(CopyIpBtn.Visibility)) CopyEgressIp_Click(sender, e);
+        if (IpClickCopies(CopyIpBtn.Visibility)) CopyEgressIp_Click(CopyIpBtn, e);   // "✓ Copied" on the Copy button beside it
     }
 
     async void LeakTest_Click(object sender, RoutedEventArgs e) => await RunCommand(Loc.T("Leak test"), Loc.T("testing…"), LeakTest);

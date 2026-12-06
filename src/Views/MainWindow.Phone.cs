@@ -235,10 +235,14 @@ public partial class MainWindow
     async void WifiOff_Click(object sender, RoutedEventArgs e)
     {
         if (_phone?.Ready != true) return;
-        await TurnPhoneWifiOff();
-        await Task.Delay(5000);
-        await RefreshPhone();
-        await RefreshPublicIps();
+        // The phone takes a few seconds to answer and to move to mobile data: the button says so until the IPs are read again
+        await Working(sender, "Turning off…", async () =>
+        {
+            await TurnPhoneWifiOff();
+            await Task.Delay(5000);
+            await RefreshPhone();
+            await RefreshPublicIps();
+        });
     }
 
     async Task TurnPhoneWifiOff()

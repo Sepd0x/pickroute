@@ -471,7 +471,8 @@ public partial class MainWindow
                 {
                     var now = AutoCatalog.Days(_autoDraft.Conditions[i]) ?? new();
                     if (box.IsChecked == true) now.Add(day); else now.Remove(day);
-                    if (now.Count == 0) { box.IsChecked = true; return; }   // no day at all would never run: take the chip out instead
+                    // no day at all would never run: take the chip out instead (the tick coming back says why)
+                    if (now.Count == 0) { box.IsChecked = true; Mark(box, "Keep one day at least", ok: false); return; }
                     _autoDraft.Conditions[i] = AutoCatalog.DaysCondition(now);
                 };
                 inner.Children.Add(box);

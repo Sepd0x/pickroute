@@ -895,6 +895,23 @@ three notes up (the player you follow is on a server, a slot opened) and Alert d
 while CS2 is open, a kick, the phone's IP the same as home). Settings > Hotkeys and sounds turns them off; Notice and Alert
 then use Windows' own sounds, as before.
 
+### Every click answers
+
+`src/Views/MainWindow.Respond.cs` holds the family; `tests/RespostaCliquesTests.cs` checks it. One rule per kind of click, nothing new
+for each page:
+
+| The click | What answers | Where |
+|---|---|---|
+| Starts work that takes more than half a second | The button greys and says what it does ("Turning off…", "Loading…", "Opening Steam…"), then is itself again. A second click does nothing | `Busy`, `Working` |
+| Changes something you can't see (a box saved when you leave it, rules in place, a preset applied, a copy) | A pill beside it: `Surface3`, radius 10, 12 px SemiBold, `Good` with "✓ Saved", "✓ Applied", "✓ Copied"; `Warn` and no tick when it refused ("Numbers only", "Keep one day at least"). Over a button, its size at least and centred, so the button itself seems to say it and nothing beside it is covered; under a box, from its left edge, so the value stays in sight. 180 ms in rising 4 px, 1.4 s, 140 ms out (Motion) | `Mark`, `Copy` |
+| From a menu line, the tray, a hotkey, or with more to say than one word | A toast, as before | `Toast` |
+| Opens another program (browser, Explorer) | Windows' "starting" cursor for 2.5 s | `Starting` |
+| Closing with network work left | The busy cursor on the window, the X greyed, what it does in a toast | `ClosingShows` |
+| Refused from a hotkey or the tray (heard in game) | The Failed sound | `RefusalHeard` |
+
+No sound for a click in the app: sounds stay for commands, the alert and the notice. An error no handler caught says
+"That didn't work: … The Log has the details." in a toast.
+
 ## Captures
 
 `node tools/shots.mjs` takes every capture of the app in one run, from the demo of the dev build (needs `src/Privado`;

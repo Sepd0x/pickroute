@@ -226,13 +226,23 @@ public partial class MainWindow
         CleanFit();
     }
 
+    /// <summary>The step of a run, in the progress line and on the (greyed) Clean button.</summary>
+    string _cleanDoing;
+
+    void CleanSays(string text)
+    {
+        _cleanDoing = text;
+        ShowProgress(text);
+        CleanFit();
+    }
+
     /// <summary>The button and the Select all and Deselect all words follow the ticks.</summary>
     void CleanFit()
     {
         var picked = _cleanRows.Where(r => r.Picked && r.CanGo).ToList();
         var bytes = (_cleanItems ?? []).Where(i => picked.Any(p => p.Path == i.Path)).Sum(i => i.Bytes);
         CleanGoBtn.Visibility = picked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        CleanGoBtn.Content = CleanButton(picked.Count, bytes, _cleanSteamOpen);
+        CleanGoBtn.Content = _cleanBusy && _cleanDoing != null ? _cleanDoing : CleanButton(picked.Count, bytes, _cleanSteamOpen);
         CleanGoBtn.IsEnabled = !_cleanBusy;
         CleanAllBtn.IsEnabled = _cleanRows.Any(r => r.CanGo && !r.Picked) && !_cleanBusy;
         CleanNoneBtn.IsEnabled = picked.Count > 0 && !_cleanBusy;
@@ -296,8 +306,9 @@ public partial class MainWindow
         var pickedDir = _cleanPickedDir;
         var steamDir = await Task.Run(() => SteamCleanup.SteamFolder(Steam.InstallDir(), pickedDir));
         _cleanBusy = true;
-        CleanFit();
-        ShowProgress(closed ? Loc.T("Closing Steam…") : Loc.T("Moving to the Recycle Bin…"));
+        // The progress line is on Connection: the button pressed says the step (Close Steam alone, or the Clean button)
+        using var busy = closeOnly ? Busy(CleanCloseBtn, "Closing Steam…") : null;
+        CleanSays(closed ? Loc.T("Closing Steam…") : Loc.T("Moving to the Recycle Bin…"));
         CleanupResult r = null;
         TaskCompletionSource held = null;
         try
@@ -311,7 +322,7 @@ public partial class MainWindow
                 if (!await Steam.Close(dir: steamDir)) { Toast(Loc.T("Steam didn't close, so nothing moved."), false); closed = false; return; }
             }
             if (closeOnly) return;
-            ShowProgress(Loc.T("Moving to the Recycle Bin…"));
+            CleanSays(Loc.T("Moving to the Recycle Bin…"));
             r = await Task.Run(() => SteamCleanup.Run(picked, () => Steam.Closed));
             LogCleanup(r);
             // what moved is unticked: Steam makes the folder again, and it shouldn't be offered again at once
@@ -322,6 +333,7 @@ public partial class MainWindow
         {
             HideProgress();
             _cleanBusy = false;
+            _cleanDoing = null;
             // only after a clean: Close Steam alone leaves it closed, which is what was asked
             if (closed && !closeOnly) try { Steam.Launch(_s.SteamSilent ? "-silent" : "", steamDir); } catch (Exception ex) { Toast(ex.Message, Tone.Error); }
             SteamStepEnds(held);

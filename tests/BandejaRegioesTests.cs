@@ -70,8 +70,8 @@ static class BandejaRegioesTests
         check("Bandeja: a página e a bandeja chamam as mesmas funções",
             regions.Contains("void RegionsClosest_Click(object sender, RoutedEventArgs e) => _ = Closest3(_regionGame);")
             && regions.Contains("if (RegionsContinentBtn.Tag is string c) _ = ContinentOnly(_regionGame, c);")
-            && regions.Contains("void RegionsAllowAll_Click(object sender, RoutedEventArgs e) => _ = AllowAll(_regionGame);")
-            && Src("Views", "MainWindow.RegionPresets.cs").Contains("if (RegionPresetPicker.SelectedItem is RegionPreset preset) await ApplyRegionPresetNow(_regionGame, preset);")
+            && regions.Contains("async void RegionsAllowAll_Click(object sender, RoutedEventArgs e) { if (await AllowAll(_regionGame)) Mark(sender as FrameworkElement, \"All allowed\"); }")
+            && Src("Views", "MainWindow.RegionPresets.cs").Contains("if (RegionPresetPicker.SelectedItem is RegionPreset preset && await ApplyRegionPresetNow(_regionGame, preset)) Mark(sender as FrameworkElement, \"Applied\");")
             && cmd.Contains("await Closest3(state, measureFirst: true, stillWanted: () => _trayAsks.Latest(ask))") && cmd.Contains("_ when TrayContinent(key) is string continent => await ContinentOnly(state, continent)")
             && cmd.Contains("await AllowAll(state)") && cmd.Contains("await ApplyRegionPresetNow(state, preset)"), "");
         check("Bandeja: a bandeja muda sempre as regiões do CS2, seja qual for o jogo na página", cmd.Contains("var state = _cs2Regions;"), "");

@@ -112,6 +112,7 @@ public partial class MainWindow
     {
         if (_uiLock || !IsLoaded) return;
         _s.ChangeMethod = (MethodCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "data";
+        var (offWas, attWas, keyWas) = (_s.OffSeconds, _s.MaxAttempts, _s.SteamApiKey);
         if (int.TryParse(OffSecondsBox.Text, out var off)) _s.OffSeconds = Math.Clamp(off, 1, 60);
         if (int.TryParse(AttemptsBox.Text, out var att)) _s.MaxAttempts = Math.Clamp(att, 1, 10);
         _s.RequireNew16 = New16Box.IsChecked == true;
@@ -136,12 +137,16 @@ public partial class MainWindow
         SteamEgressConn.IsChecked = _s.SteamOnEgress;
         SyncConnectionCards();
         ReadDevSettings();
-        if (guardChanged) _ = SyncNow(force: true);
+        if (guardChanged) _ = SyncThenMark(sender as FrameworkElement);
         _s.CleanupOnExit = CleanupBox.IsChecked == true;
         _s.ProtectOnStart = ProtectOnStartBox.IsChecked == true;
         var key = ApiKeyBox.Visibility == Visibility.Visible ? ApiKeyBox.Text : ApiKeyPwd.Password;
         _s.SteamApiKey = string.IsNullOrWhiteSpace(key) ? null : key.Trim();
         if (_s.SteamApiKey != null) ApiKeyLostText.Visibility = Visibility.Collapsed;
+        // A box saves when you leave it: "✓ Saved" in it says so, and a number out of range says where it stopped
+        if (sender == OffSecondsBox && FieldMark(OffSecondsBox.Text, off, _s.OffSeconds, offWas, 1, 60) is { } offMark) Mark(OffSecondsBox, offMark.Text, offMark.Ok);
+        if (sender == AttemptsBox && FieldMark(AttemptsBox.Text, att, _s.MaxAttempts, attWas, 1, 10) is { } attMark) Mark(AttemptsBox, attMark.Text, attMark.Ok);
+        if ((sender == ApiKeyBox || sender == ApiKeyPwd) && _s.SteamApiKey != keyWas) Mark((FrameworkElement)sender, _s.SteamApiKey == null ? "Removed" : "Saved");
         OffSecondsBox.Text = _s.OffSeconds.ToString();
         AttemptsBox.Text = _s.MaxAttempts.ToString();
         SaveSettings();
@@ -419,6 +424,7 @@ public partial class MainWindow
     {
         if (ShellLaunch.OpenAsUser(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"\"{Paths.Data}\"", null) is string why)   // not as admin
             Toast(Loc.F("Couldn't open the data folder: {0}", why), Tone.Error);
+        else Starting();   // Explorer takes a moment to show
     }
 
     void ApiKeyLink_Click(object sender, RoutedEventArgs e)

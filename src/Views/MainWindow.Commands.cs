@@ -60,11 +60,13 @@ public partial class MainWindow
                 if (a == null)
                 {
                     Log.Info($"{from}: log in not run. {Loc.En(why)}");
+                    Toast(why, false);   // the reply goes to a window you don't see (a Jump List line): the app says it too
                     return CommandReply.No(why);
                 }
                 if (a.Active)
                 {
                     Log.Info($"{from}: {a.Name} is already the account in use.");
+                    Toast(Loc.F("{0} is already the account in use.", a.Name), Tone.Info);
                     return CommandReply.Yes(null);
                 }
                 Log.Info($"{from}: log in to {a.Name}.");
@@ -75,7 +77,7 @@ public partial class MainWindow
                 Log.Info($"{from}: Turn on protection.");
                 // as the tray's Turn on: the question with CS2 open opens the window
                 if (!PhoneKnown) { ShowFromTray(); NavNet.IsChecked = true; _ = RunPhoneSetup(); return CommandReply.Yes(null); }
-                _ = TurnProtectionOn(ask: true);
+                _ = RunCommand(Loc.T("Turn on protection"), Loc.T("turning on…"), () => TurnProtectionOn(ask: true));
                 return CommandReply.Yes(null);
             case CommandKind.ProtectOff when Commands.NeedsClick(c.Kind):
                 Log.Info($"{from}: Turn off protection, waiting for the click in the window.");
