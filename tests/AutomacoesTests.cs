@@ -424,6 +424,18 @@ static class AutomacoesTests
         await e.Raise(Banido(r.Agora) with { NeedsYes = true }, [Ban()]);
         check("console.log: com o sim no ecrã, muda o IP uma vez (uma pergunta só)", w.Feitos.SequenceEqual(new[] { AutoCatalog.ChangeIpRejoin }) && w.Perguntas == 1, string.Join(",", w.Feitos));
         check("console.log: o kick que a app lê do ficheiro vai marcado", Src("Views", "MainWindow.Kick.cs").Contains("{ Kick = kind, Server = server, NeedsYes = true }"), "");
+
+        // O Change IP & rejoin da automação dizia sempre que correu bem: as falhas nunca contavam e as 3 seguidas nunca a paravam
+        var auto = Src("Views", "MainWindow.Automation.cs");
+        var activity = Src("Views", "MainWindow.Activity.cs");
+        check("Change IP & rejoin: o resultado chega à automação (as falhas contam)",
+            auto.Contains("return await w.ChangeIpAndRejoin(\"Automation\") ? new(true,") && auto.Contains("Change IP & rejoin didn't get there (the Log says why)")
+            && activity.Contains("async Task<bool> RunCommand(") && activity.Contains("if (!BeginCommand(name, firstStep)) return false;")
+            && Src("Views", "MainWindow.Kick.cs").Contains("Task<bool> ChangeIpAndRejoin(string from)"), "");
+        w = new Mundo { Falha = true }; r = new Relogio(); e = new AutoEngine(w, r.Now);
+        var sb3 = Ban();
+        for (var i = 0; i < AutoEngine.BreakAfter; i++) { await e.Raise(Banido(r.Agora), [sb3]); r.Agora = r.Agora.AddMinutes(30); }
+        check("Change IP & rejoin: 3 falhas seguidas param a automação", sb3.Paused, string.Join(" | ", e.Trace.Runs.Select(x => x.Result)));
         w = new Mundo { Partida = true }; e = new AutoEngine(w, r.Now);
         for (var i = 0; i < 3; i++) await e.Raise(new AutoEvent(AutoTrigger.LinkSample, r.Agora.AddSeconds(30 * i)) { PingMs = 200 }, [s]);
         w.Partida = false;

@@ -3861,6 +3861,7 @@
  "Started Idle ({0} games running)": "Idle başlatıldı ({0} oyun çalışıyor)",
  "Idle didn't start a game (the Idle page says why)": "Idle hiçbir oyunu başlatmadı (nedeni Idle sayfasında)",
  "Ran Change IP & rejoin (the Log has each step)": "IP değiştir ve yeniden katıl çalıştı (her adım Günlük'te)",
+ "Change IP & rejoin didn't get there (the Log says why)": "IP değiştir ve yeniden katıl başaramadı (nedeni Günlük'te)",
  "an iPhone changes its IP by hand in the app": "iPhone IP'sini uygulamada elle değiştirir",
  "no other account to rejoin with": "yeniden katılacak başka hesap yok",
  "protection is off, so it would ask you to turn it on, and the app is hidden": "koruma kapalı, açmanı isterdi ama uygulama gizli",

@@ -14,15 +14,19 @@ public partial class MainWindow
     bool _commandDeclined;
     readonly DispatcherTimer _activityTimer = new() { Interval = TimeSpan.FromSeconds(6) };
 
-    /// <summary>Runs a command with feedback. The work returns true when it did what was asked.</summary>
-    async Task RunCommand(string name, string firstStep, Func<Task<bool>> work)
+    /// <summary>
+    /// Runs a command with feedback. The work returns true when it did what was asked; so does this (false when it didn't start,
+    /// failed or threw), so an automation counts its failures.
+    /// </summary>
+    async Task<bool> RunCommand(string name, string firstStep, Func<Task<bool>> work)
     {
         await TakeOver(name);
-        if (!BeginCommand(name, firstStep)) return;
+        if (!BeginCommand(name, firstStep)) return false;
         var ok = false;
         try { ok = await work(); }
         catch (Exception ex) { Log.Error($"{name}: {ex.Message}"); Toast(ex.Message, Tone.Error); }
         finally { EndCommand(ok); }
+        return ok;
     }
 
     CancellationTokenSource _commandCts;

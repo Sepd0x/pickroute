@@ -3861,6 +3861,7 @@
  "Started Idle ({0} games running)": "Uruchomiono Idle (działające gry: {0})",
  "Idle didn't start a game (the Idle page says why)": "Idle nie uruchomiło żadnej gry (powód na stronie Idle)",
  "Ran Change IP & rejoin (the Log has each step)": "Wykonano „Zmień IP i dołącz ponownie” (każdy krok w Dzienniku)",
+ "Change IP & rejoin didn't get there (the Log says why)": "„Zmień IP i dołącz ponownie” się nie udało (Dziennik mówi dlaczego)",
  "an iPhone changes its IP by hand in the app": "iPhone zmienia IP ręcznie w aplikacji",
  "no other account to rejoin with": "brak innego konta, by dołączyć ponownie",
  "protection is off, so it would ask you to turn it on, and the app is hidden": "ochrona jest wyłączona, więc poprosiłaby o jej włączenie, a aplikacja jest ukryta",
