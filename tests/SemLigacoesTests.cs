@@ -131,7 +131,7 @@ static class SemLigacoesTests
         check("V9: com Hide usernames o resultado também não chega ao Discord, mesmo com Share the score ligado", !scoreHidden.Contains("8"), scoreHidden);
         var extras = Read("src", "Views", "MainWindow.Extras.cs");
         check("V9: o que vai para o Discord leva o Hide usernames da janela (o modo streamer e a gravação contam)",
-            extras.Contains("return new PresenceState(true, _cs2Since, _protOn, where, _cs2Map ?? srv?.Map, name, HideLogins, Cs2GameState.ScoreForDiscord(GameScore, HideLogins),"), "");
+            extras.Contains("return new PresenceState(true, _cs2Since, _protOn, where, _cs2Map ?? gsiMap ?? srv?.Map, name, HideLogins, Cs2GameState.ScoreForDiscord(GameScore, HideLogins),"), "");
         var privacy = Read("docs", "PRIVACY-AND-SECURITY.md");
         check("V9: a PRIVACY tem uma linha para o Discord: quem vê e o que o Hide usernames tira",
             privacy.Contains("| Discord, the app on your PC") && privacy.Contains("also people in Discord servers you share") && privacy.Contains("With Hide usernames on"), "");

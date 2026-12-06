@@ -564,7 +564,7 @@ there.
   `FieldBox` lines with their counts in 11.5 px mono `Faint` only from 100 characters, the markers as 12 px pills on `Field`
   that go in at the cursor, each tip saying what it writes now, {map}, {server}, {score} and {round} at 45 % while their switch is off; then
   Shown as, Show time played and Count from as Settings rows, Count from only while the time is on), a place with lines of its own marked "· own lines" in Lines for, What it shares right under it (a 12 px `Warn` line first while Hide usernames is on, saying what stays empty; Share the map, Share the score, Share the server's name:
-  switch rows; the map and the server ask first, the score is empty while Hide usernames is on), Images (two `FieldCombo`s; Custom image (link), last in each, opens its link's `FieldBox` under it with a `Bad` line for a wrong
+  switch rows; the map and the server ask first, the score is empty while Hide usernames is on), Images (two `FieldCombo`s; Custom image, last in each, opens its link's `FieldBox` under it, with an Upload image… `Pill` beside it, with a `Bad` line for a wrong
   link and a `Warn` one for a Discord file link or a picture the preview couldn't load; Hover text under each, its hint the
   image's own words; Opens when clicked under the large one; a 12 px `Faint` line under both while an own image is picked says
   it is public and downloaded by Discord), Buttons (text 180 px and link, a `Bad` line under a wrong one),

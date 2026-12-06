@@ -182,9 +182,13 @@ Sino3Tests.Run(Check);
 // A cópia e o restauro quando algo corre mal (CopiaRestauroTests.cs; "--copia-restauro" corre só estes)
 CopiaRestauroTests.Run(Check);
 // "--discord": só os do Discord à medida de cada um: marcadores, limites, links, imagens e o ID próprio (DiscordPersonalizadoTests.cs)
-if (args is ["--discord"]) { DiscordPersonalizadoTests.Run(Check); DiscordLivreTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--discord"]) { DiscordPersonalizadoTests.Run(Check); DiscordLivreTests.Run(Check); DiscordEmJogoTests.Run(Check); DiscordFicheiroTests.Run(Check); return fails == 0 ? 0 : 1; }
 DiscordPersonalizadoTests.Run(Check);
 DiscordLivreTests.Run(Check);
+// O logo sem depender do site, nenhuma imagem do site em falta, e o sítio sem console.log (DiscordEmJogoTests.cs)
+DiscordEmJogoTests.Run(Check);
+// A imagem do PC para o Discord: tipos, tamanho, limpeza do EXIF e o envio a um catbox falso (DiscordFicheiroTests.cs)
+DiscordFicheiroTests.Run(Check);
 // "--limpeza": só os da limpeza da Steam numa pasta Steam falsa (LimpezaSteamTests.cs)
 if (args is ["--limpeza"]) { LimpezaSteamTests.Run(Check); return fails == 0 ? 0 : 1; }
 LimpezaSteamTests.Run(Check);

@@ -4320,17 +4320,20 @@
                                                     <TextBox x:Name="DcStateBox" Style="{StaticResource FieldBox}" MaxLength="200" Tag="{}{mode}"
                                                              TextChanged="DcText_Changed" GotKeyboardFocus="DcLine_Focus" AutomationProperties.Name="Second line"/>
                                                 </DockPanel>
-                                                <TextBlock Text="Insert at the cursor:" Style="{StaticResource DcSub}" Margin="0,10,0,6"/>
-                                                <WrapPanel x:Name="DcMarkers">
+                                                <TextBlock x:Name="DcMarkerTarget" Text="Insert into: First line" Style="{StaticResource DcSub}" Margin="0,10,0,6"/>
+                                                <!-- Two even rows (the place first, then the match): one marker alone on a row looked like a mistake -->
+                                                <WrapPanel x:Name="DcMarkers" MaxWidth="400" HorizontalAlignment="Left">
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{game}" Tag="{}{game}" Click="DcMarker_Click" ToolTip="Counter-Strike 2"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{mode}" Tag="{}{mode}" Click="DcMarker_Click" ToolTip="In the menu, Matchmaking or Community server"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{time}" Tag="{}{time}" Click="DcMarker_Click" ToolTip="How long CS2 has been open: 1 h 05 min"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{protected}" Tag="{}{protected}" Click="DcMarker_Click" ToolTip="Protected, and nothing when you aren't: no one learns when your home IP shows"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{map}" Tag="{}{map}" Click="DcMarker_Click" ToolTip="The map. Empty unless Share the map is on"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{server}" Tag="{}{server}" Click="DcMarker_Click" ToolTip="The server's name. Empty unless Share the server's name is on"/>
+                                                    <Button Style="{StaticResource DcMarker}" Content="{}{players}" Tag="{}{players}" Click="DcMarker_Click" ToolTip="How full a server from your list is: 8/10 players. Empty unless Share the server's name is on"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{score}" Tag="{}{score}" Click="DcMarker_Click" ToolTip="The score: CT 8 : 5 T. Empty unless Share the score is on"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{round}" Tag="{}{round}" Click="DcMarker_Click" ToolTip="The round: Round 14. Empty unless Share the score is on"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{gamemode}" Tag="{}{gamemode}" Click="DcMarker_Click" ToolTip="The game mode, as CS2 says it: Premier, Competitive, Wingman. Empty outside a match"/>
+                                                    <Button Style="{StaticResource DcMarker}" Content="{}{phase}" Tag="{}{phase}" Click="DcMarker_Click" ToolTip="The match's phase: Warmup, Live, Half time. Empty outside a match"/>
                                                 </WrapPanel>
                                             </StackPanel>
                                         </Border>
@@ -4375,7 +4378,7 @@
                                         </Border>
                                         <!-- While Hide usernames is on (by its switch, the streamer mode or recording): what stays empty on Discord -->
                                         <TextBlock x:Name="DcHiddenNote" Style="{StaticResource DcSub}" Foreground="{StaticResource Warn}" Margin="0,8,0,0" Visibility="Collapsed"
-                                                   Text="Hide usernames is on: {map}, {server}, {score}, {round} and the time stay empty on Discord until it's off."/>
+                                                   Text="Hide usernames is on: {map}, {server}, {score}, {round}, {players} and the time stay empty on Discord until it's off."/>
                                         <CheckBox x:Name="DcMapBox" Style="{StaticResource DcSwitch}" BorderThickness="0" Click="DcPick_Click">
                                             <StackPanel>
                                                 <TextBlock Text="Share the map"/>
@@ -4413,8 +4416,13 @@
                                                     <TextBlock Text="Large image" Style="{StaticResource DcLabel}"/>
                                                     <ComboBox x:Name="DcLargeBox" Style="{StaticResource FieldCombo}" SelectionChanged="DcPick_Changed" AutomationProperties.Name="Large image"/>
                                                     <!-- My own image (link): its https link, and what is wrong with it or about it -->
-                                                    <TextBox x:Name="DcLargeUrl" Style="{StaticResource FieldBox}" MaxLength="600" Tag="https://…/picture.png" Margin="0,6,0,0" Visibility="Collapsed"
-                                                             TextChanged="DcText_Changed" AutomationProperties.Name="Large image's link"/>
+                                                    <DockPanel>
+                                                        <!-- A picture from this PC: sent to a free image host only after Upload is pressed, its link then fills the box -->
+                                                        <Button x:Name="DcLargeFile" DockPanel.Dock="Right" Style="{StaticResource Pill}" Content="Upload image…" Margin="6,6,0,0" Visibility="Collapsed"
+                                                                Click="DcFile_Click" ToolTip="Upload a picture from this PC to a free image host and use its link"/>
+                                                        <TextBox x:Name="DcLargeUrl" Style="{StaticResource FieldBox}" MaxLength="600" Tag="https://…/picture.png" Margin="0,6,0,0" Visibility="Collapsed"
+                                                                 TextChanged="DcText_Changed" AutomationProperties.Name="Large image's link"/>
+                                                    </DockPanel>
                                                     <TextBlock x:Name="DcLargeUrlNote" Style="{StaticResource DcProblem}"/>
                                                     <TextBlock Text="Hover text" Style="{StaticResource DcLabel}" Margin="0,10,0,5"/>
                                                     <TextBox x:Name="DcLargeText" Style="{StaticResource FieldBox}" MaxLength="200" TextChanged="DcText_Changed" GotKeyboardFocus="DcLine_Focus"
@@ -4427,8 +4435,12 @@
                                                 <StackPanel Grid.Column="2">
                                                     <TextBlock Text="Small image" Style="{StaticResource DcLabel}"/>
                                                     <ComboBox x:Name="DcSmallBox" Style="{StaticResource FieldCombo}" SelectionChanged="DcPick_Changed" AutomationProperties.Name="Small image"/>
-                                                    <TextBox x:Name="DcSmallUrl" Style="{StaticResource FieldBox}" MaxLength="600" Tag="https://…/icon.png" Margin="0,6,0,0" Visibility="Collapsed"
-                                                             TextChanged="DcText_Changed" AutomationProperties.Name="Small image's link"/>
+                                                    <DockPanel>
+                                                        <Button x:Name="DcSmallFile" DockPanel.Dock="Right" Style="{StaticResource Pill}" Content="Upload image…" Margin="6,6,0,0" Visibility="Collapsed"
+                                                                Click="DcFile_Click" ToolTip="Upload a picture from this PC to a free image host and use its link"/>
+                                                        <TextBox x:Name="DcSmallUrl" Style="{StaticResource FieldBox}" MaxLength="600" Tag="https://…/icon.png" Margin="0,6,0,0" Visibility="Collapsed"
+                                                                 TextChanged="DcText_Changed" AutomationProperties.Name="Small image's link"/>
+                                                    </DockPanel>
                                                     <TextBlock x:Name="DcSmallUrlNote" Style="{StaticResource DcProblem}"/>
                                                     <TextBlock Text="Hover text" Style="{StaticResource DcLabel}" Margin="0,10,0,5"/>
                                                     <TextBox x:Name="DcSmallText" Style="{StaticResource FieldBox}" MaxLength="200" TextChanged="DcText_Changed" GotKeyboardFocus="DcLine_Focus"
@@ -4438,7 +4450,7 @@
                                         </Border>
                                         <!-- Said only while an own image is picked: it goes out to everyone, and Discord downloads it -->
                                         <TextBlock x:Name="DcOwnImageNote" Style="{StaticResource DcSub}" Margin="0,0,0,6" Visibility="Collapsed"
-                                                   Text="Paste a direct https link to a PNG, JPEG, GIF or WebP picture. Discord downloads it and shows it to everyone who sees your profile, so use one you may share. Never a link with an IP in it."/>
+                                                   Text="Paste a direct https link to a picture, or upload one from your PC (PNG, JPEG, GIF or WebP). Everyone who sees your Discord profile sees it. Never a link with an IP in it."/>
 
                                         <Border Style="{StaticResource Zone}">
                                             <TextBlock Text="Buttons" Style="{StaticResource ZoneTitle}"/>
