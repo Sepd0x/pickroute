@@ -1235,11 +1235,13 @@ public static class Telemetry
     /// <summary>
     /// Buttons never counted under the stats ID: sending, voting on and deleting feature ideas. How many of each a stats ID made
     /// in a day, next to the ideas and votes of that day, would tie the ideas ID to the stats ID (README, Feature ideas).
-    /// Opening the panel (Ideas_Click) is still counted. The same for the Report a problem form: its Review and Send are never
-    /// counted, so a report on the server can't be lined up with a stats ID's day (opening the form, ReportProblem_Click, is).
+    /// Opening the panel (Ideas_Click) is still counted. The same for the Report a problem form: its Review and Send, and the
+    /// buttons of its second step (Show technical details, View diagnostic files, Back), which say a report was being checked, are
+    /// never counted, so a report on the server can't be lined up with a stats ID's day (opening the form, ReportProblem_Click, is).
     /// </summary>
     public static readonly IReadOnlySet<string> NotCounted = new HashSet<string>(StringComparer.Ordinal)
-        { "IdeaSend_Click", "IdeaVote_Click", "IdeasForget_Click", "FeedbackNext_Click", "FeedbackSend_Click" };
+        { "IdeaSend_Click", "IdeaVote_Click", "IdeasForget_Click", "FeedbackNext_Click", "FeedbackSend_Click",
+          "FeedbackDetails_Click", "FeedbackOpenZip_Click", "FeedbackBack_Click" };
     public static void Count(string name, int by = 1) => Add(s => s.Counts, name, by);
 
     static void Add(Func<State, Dictionary<string, int>> pick, string name, int by = 1)

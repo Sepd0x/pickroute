@@ -290,6 +290,51 @@ static class SecurityTests
                     check($"API key: o bug report não leva o bloco cifrado nem o texto ({(who == lost ? "ilegível" : "normal")})", report["SteamApiKeySealed"] == null && report["SteamApiKey"] == null, report.ToJsonString().Length.ToString());
                 }
 
+                // O settings.json do .zip (Save bug report e o formulário Report a problem): sem a chave, o IP de casa, nada do que a
+                // pessoa escreveu na página Discord (linhas, links dos botões e das imagens, o Application ID próprio, os presets) nem a
+                // pasta da última cópia; os interruptores ficam, e as definições a sério não são tocadas
+                {
+                    var look = new SRT.Core.DiscordLook
+                    {
+                        Name = "NomeDoCanal", Details = "a jogar com o TimeExemplo", State = "linha de estado minha", LargeImage = "own", SmallImage = "own",
+                        LargeUrl = "https://files.catbox.moe/exemplo1.png", SmallUrl = "https://files.catbox.moe/exemplo2.png", LargeText = "texto grande meu", SmallText = "texto pequeno meu",
+                        LargeLink = "https://steamcommunity.com/id/perfilexemplo", OwnAppId = "123456789012345678", MenuDetails = "menu meu", MatchState = "partida minha",
+                        Buttons = [new() { Label = "A minha Twitch", Url = "https://twitch.tv/canalexemplo" }, new() { Label = "Perfil Steam", Url = "https://steamcommunity.com/id/perfilexemplo" }],
+                    };
+                    var mine = new Settings
+                    {
+                        Mode = "all", DiscordPresence = true, DiscordShowProtection = true, LastHomeIp = "198.51.100.7", SteamApiKey = "CHAVEDOZIP123",
+                        DiscordLook = look, LastBackupFile = @"D:\Copias da Familia Exemplo\pickroute-backup.zip",
+                        DiscordProfiles = [new() { Name = "PresetDoCla", Look = new() { Details = "linha do preset", Buttons = [new() { Label = "Discord do cla", Url = "https://discord.gg/claexemplo" }] } }],
+                    };
+                    var json = SRT.Core.Report.SettingsJson(mine);
+                    var leaked = new[] { "NomeDoCanal", "TimeExemplo", "linha de estado", "catbox", "texto grande", "texto pequeno", "perfilexemplo", "123456789012345678", "menu meu", "partida minha",
+                        "Twitch", "twitch.tv", "PresetDoCla", "linha do preset", "claexemplo", "198.51.100.7", "CHAVEDOZIP123", "Familia Exemplo" }.Where(json.Contains).ToList();
+                    var node = System.Text.Json.Nodes.JsonNode.Parse(json);
+                    check("Bug report: o settings.json do .zip não leva nada do que foi escrito na página Discord, a chave, o IP de casa nem a pasta da cópia",
+                        leaked.Count == 0 && node["DiscordProfiles"].AsArray().Count == 0 && node["DiscordLook"]["Buttons"].AsArray().Count == 0 && node["DiscordLook"]["OwnAppId"] == null
+                        && node["LastHomeIp"] == null && node["LastBackupFile"] == null && node["SteamApiKeySealed"] == null, string.Join(", ", leaked));
+                    check("Bug report: os interruptores ficam no .zip (o modo, Show CS2 on Discord) e o aspeto vai como o de origem",
+                        node["Mode"].GetValue<string>() == "all" && node["DiscordPresence"].GetValue<bool>() && node["DiscordShowProtection"].GetValue<bool>()
+                        && node["DiscordLook"].ToJsonString() == System.Text.Json.JsonSerializer.Serialize(new SRT.Core.DiscordLook()), node["DiscordLook"].ToJsonString());
+                    check("Bug report: as definições a sério ficam como estavam", mine.DiscordLook == look && mine.DiscordLook.Buttons.Count == 2 && mine.DiscordProfiles.Count == 1
+                        && mine.LastHomeIp == "198.51.100.7" && mine.SteamApiKey == "CHAVEDOZIP123" && mine.LastBackupFile != null);
+                    var views = File.ReadAllText(Path.Combine(Repo(), "src", "Views", "MainWindow.Report.cs"));
+                    check("Bug report: Save bug report e o formulário usam essa cópia", views.Contains("var json = Report.SettingsJson(_s);") && !views.Contains("JsonSerializer.Serialize(_s)"));
+
+                    // A pasta do utilizador guarda o nome antigo quando a conta muda de nome: o Log tem caminhos com ela ("Bug report saved: ...")
+                    check("Bug report: o nome da pasta do utilizador sai do caminho, com ou sem barra no fim, e uma raiz não dá nome",
+                        SRT.Core.Report.ProfileFolderName(@"C:\Users\Outra") == "Outra" && SRT.Core.Report.ProfileFolderName(@"C:\Users\Outra\") == "Outra"
+                        && SRT.Core.Report.ProfileFolderName(@"C:\") == null && SRT.Core.Report.ProfileFolderName("") == null
+                        && SRT.Core.Report.ProfileFolderName() == Path.GetFileName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd('\\')));
+                    var line = SRT.Core.Report.Clean(@"12:00:00 OK  Bug report saved: C:\Users\Outra\Desktop\Pickroute-diagnostics-20261206-120000.zip", Array.Empty<string>(),
+                        new[] { "Nome", SRT.Core.Report.ProfileFolderName(@"C:\Users\Outra") });
+                    check("Bug report: a pasta do perfil com o nome antigo da conta fica escondida no registo do .zip", !line.Contains("Outra") && line.Contains(@"C:\Users\(hidden)\Desktop"), line);
+                    var words = File.ReadAllText(Path.Combine(Repo(), "src", "Views", "MainWindow.Recording.cs"));
+                    check("Bug report: as palavras pessoais levam o nome da pasta do perfil, além do utilizador de agora",
+                        words.Contains("yield return Environment.UserName;") && words.Contains("yield return ProfileFolder;") && words.Contains("static readonly string ProfileFolder = Report.ProfileFolderName();"));
+                }
+
                 // A ilegível não se perde ao gravar; colar uma nova substitui-a e apaga o aviso
                 var lf = Path.Combine(tmp, "lost.json");
                 Store.Save(lf, lost);

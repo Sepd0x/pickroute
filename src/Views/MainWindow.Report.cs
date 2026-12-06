@@ -59,15 +59,13 @@ public partial class MainWindow
 
     /// <summary>
     /// What goes in the bug report's .zip, the same for Save bug report and the form: the moment's text, the settings without the API
-    /// key and the home IP, Steam's folder, CS2's console, the home IPs to hide and the personal words (without the country).
+    /// key, the home IP and what you wrote for Discord (Report.SettingsJson), Steam's folder, CS2's console, the home IPs to hide and
+    /// the personal words (without the country).
     /// </summary>
     async Task<(string Now, string Json, string SteamDir, string Console, List<string> Hide, List<string> Personal)> ReportParts()
     {
         var now = await BuildReportText();
-        var copy = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(_s));
-        copy.ForgetApiKey();
-        copy.LastHomeIp = null;
-        var json = JsonSerializer.Serialize(copy, new JsonSerializerOptions { WriteIndented = true });
+        var json = Report.SettingsJson(_s);
         var hide = HomeIpsToHide().ToList();   // also a home IP from before a change this session (the Log's lines have it)
         var personal = PersonalWords().Where(w => w != _homeInfo?.Country && w != _egressInfo?.Country).ToList();   // the country helps a bug report
         return (now, json, Steam.InstallDir(), Cs2ConsoleLog(), hide, personal);

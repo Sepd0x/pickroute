@@ -4315,6 +4315,7 @@
  "Not attached.": "Не приложены.",
  "Report sent. Thanks for helping improve Pickroute.": "Сообщение отправлено. Спасибо, что помогаете улучшить Pickroute.",
  "The diagnostic files are too big to send. Untick Attach diagnostic files, or use Save bug report and GitHub instead.": "Файлы диагностики слишком большие для отправки. Снимите «Приложить файлы диагностики» или используйте «Сохранить отчёт об ошибке» и GitHub.",
+ "Couldn't collect the diagnostic files. Untick Attach diagnostic files, or use Save bug report and GitHub instead.": "Не удалось собрать файлы диагностики. Снимите «Приложить файлы диагностики» или используйте «Сохранить отчёт об ошибке» и GitHub.",
  "More pages": "Другие страницы",
  "Save crosshairs and put one on any of your accounts.": "Сохраняйте прицелы и ставьте любой на любой из своих аккаунтов.",
  "Show on your Discord profile that you play CS2 through Pickroute. Off: nothing goes to Discord.": "Показывает в профиле Discord, что вы играете в CS2 через Pickroute. Выключено: в Discord ничего не отправляется.",

@@ -11,13 +11,14 @@ namespace SRT.Core;
 /// report, sent to the project's server (worker/stats/src/feedback.js, POST /v1/feedback). Only the developer reads it. Nothing goes
 /// out until you press Send on the form's second step, which shows every field and every file first. Works with the usage stats off:
 /// it carries its own random ID (feedback.json), never the usage stats or the ideas one, and the server keeps only a hash of it with
-/// the day (for the daily limit). No IP, name or account. Off in the demo and the recording build.
+/// the day, and a short hash of the sender's address with the day, both for the daily limit and gone the next day. No IP, name or
+/// account in a report. Off in the demo and the recording build.
 /// </summary>
 public static class Feedback
 {
     public const int Min = 10, MaxText = 4000;
-    /// <summary>The most the .zip may be, the server's FEEDBACK_ZIP (a database row holds 2 MB).</summary>
-    public const int MaxZip = 1_500_000;
+    /// <summary>The most the .zip may be, the server's FEEDBACK_ZIP (what its free plan reads and decodes within one request's CPU).</summary>
+    public const int MaxZip = 1_000_000;
     public static readonly string[] Kinds = { "problem", "idea" };
 
     /// <summary>How much of each log goes in the form's .zip, from its end: the first that fits <see cref="MaxZip"/>.</summary>
@@ -54,6 +55,21 @@ public static class Feedback
             l.Id = Guid.NewGuid().ToString("N");
             Store.Save(File_, l);
             return l.Id;
+        }
+    }
+
+    static string _unsavedId;
+    /// <summary>
+    /// <see cref="IdFor"/>, and when feedback.json can't be read or written (a full disk, a file another program holds) an ID kept
+    /// only while the app is open: the report still goes, and the form is never left waiting on a file.
+    /// </summary>
+    static string IdOrUnsaved()
+    {
+        try { return IdFor(); }
+        catch (Exception ex)
+        {
+            Log.Warn("Report a problem: couldn't save the form's ID (" + ex.Message + "); this report goes with one kept until the app closes.");
+            lock (Gate) return _unsavedId ??= Guid.NewGuid().ToString("N");
         }
     }
 
@@ -108,6 +124,27 @@ public static class Feedback
         return null;
     }
 
+    static readonly Regex CopyName = new("^" + Regex.Escape(AppIds.Name) + @"-report-\d{8}-\d{6}\.zip$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// View diagnostic files: the .zip's bytes as a file in <paramref name="dir"/> (the app's data folder), to look inside before
+    /// sending. The copies made before go first, so one is left at most; only files with the name this method gives, never a link or
+    /// a folder. One that is open elsewhere stays and the new one is written all the same.
+    /// </summary>
+    public static string SaveCopy(string dir, byte[] zip, DateTime now)
+    {
+        try
+        {
+            foreach (var old in Directory.GetFiles(dir, AppIds.Name + "-report-*.zip"))
+                if (CopyName.IsMatch(Path.GetFileName(old)))
+                    try { SafeFile.Delete(old); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        var path = Path.Combine(dir, $"{AppIds.Name}-report-{now:yyyyMMdd-HHmmss}.zip");
+        SafeFile.WriteExport(path, zip);
+        return path;
+    }
+
     /// <summary>The files in a .zip and their size once opened, in its order.</summary>
     public static List<(string Name, long Size)> Entries(byte[] zip)
     {
@@ -148,9 +185,9 @@ public static class Feedback
     {
         if (!Kinds.Contains(kind)) return "server";
         if (zip != null && zip.Length > MaxZip) return "big";
-        var body = Body(IdFor(), App, kind, text, win, zip);
         try
         {
+            var body = Body(IdOrUnsaved(), App, kind, text, win, zip);
             var (status, answer) = await Http(Url, body).ConfigureAwait(false);
             if (status is 200 or 201 or 204) return null;
             string err = null;

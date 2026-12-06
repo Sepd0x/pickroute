@@ -25,6 +25,7 @@ static class FormularioTests
             Texto(check);
             Zip(check, tmp);
             Pedidos(check).GetAwaiter().GetResult();
+            Copias(check, tmp);
             Local(check).GetAwaiter().GetResult();
             Janela(check);
         }
@@ -45,7 +46,7 @@ static class FormularioTests
         check("Formulário: no máximo 4000 caracteres", Feedback.Clean(new string('a', 9000)).Text.Length == Feedback.MaxText, "");
         var js = Read("worker", "stats", "src", "feedback.js");
         check("Formulário: os limites são os do servidor (texto, mínimo, .zip)",
-            js.Contains($"FEEDBACK_TEXT = {Feedback.MaxText};") && js.Contains($"FEEDBACK_MIN = {Feedback.Min};") && js.Contains("FEEDBACK_ZIP = 1_500_000;") && Feedback.MaxZip == 1_500_000, "");
+            js.Contains($"FEEDBACK_TEXT = {Feedback.MaxText};") && js.Contains($"FEEDBACK_MIN = {Feedback.Min};") && js.Contains("FEEDBACK_ZIP = 1_000_000;") && Feedback.MaxZip == 1_000_000, "");
     }
 
     static void Zip(Action<string, bool, string> check, string tmp)
@@ -115,6 +116,69 @@ static class FormularioTests
         check("Formulário: um .zip acima do limite nem sai do PC", await Feedback.Send("problem", "Change IP gets stuck", "10.0.1", new byte[Feedback.MaxZip + 1]) == "big", "");
         var texts = new[] { "limit", "full", "big", "busy", "offline", "server" }.Select(MainWindow.FeedbackError).ToList();
         check("Formulário: cada erro tem a sua frase", texts.Distinct().Count() == texts.Count && texts[0].Contains("3 reports"), string.Join(" | ", texts));
+
+        // O feedback.json não se consegue gravar (aqui a "pasta" dele é um ficheiro): o envio segue com um ID só desta sessão, o mesmo
+        // nos envios seguintes, e nada rebenta para o clique que espera por ele
+        var saved = Feedback.File_;
+        var savedId = Feedback.Load().Id;
+        try
+        {
+            Feedback.File_ = Path.Combine(saved, "sub", "feedback.json");
+            var ids = new List<string?>();
+            Feedback.TestHttp = (_, b) => { using var d = JsonDocument.Parse(b); ids.Add(d.RootElement.GetProperty("id").GetString()); return Task.FromResult((204, "")); };
+            string? r1 = "?", r2 = "?", threw = null;
+            try { r1 = await Feedback.Send("problem", "Change IP gets stuck", "10.0.26100", null); r2 = await Feedback.Send("idea", "an idea for later", "10.0.26100", null); }
+            catch (Exception ex) { threw = ex.GetType().Name + ": " + ex.Message; }
+            check("Formulário: sem conseguir gravar o ID o relatório vai na mesma, com um ID só desta sessão (o mesmo nos dois envios)",
+                threw == null && r1 == null && r2 == null && ids.Count == 2 && ids[0] is { Length: 32 } && ids[0] == ids[1] && ids[0] != savedId && !File.Exists(Feedback.File_),
+                threw ?? string.Join(",", ids));
+        }
+        finally { Feedback.File_ = saved; Feedback.TestHttp = null; }
+        var form = Read("src", "Views", "MainWindow.FeedbackForm.cs");
+        var send = form[form.IndexOf("async void FeedbackSend_Click", StringComparison.Ordinal)..form.IndexOf("void FeedbackOpenZip_Click", StringComparison.Ordinal)];
+        check("Formulário: o Send liberta sempre o formulário (try/finally à volta do envio, e qualquer erro vira uma frase)",
+            send.Contains("try { err = await Feedback.Send(kind, _fbText, Feedback.Windows, _fbZip?.Bytes); }") && send.Contains("catch (Exception ex) { err = \"server\";")
+            && send.Contains("finally { FeedbackBusy(false); }") && send.Split("FeedbackBusy(false)").Length == 2, "");
+        var core = Read("src", "Core", "Feedback.cs");
+        check("Formulário: o ID é pedido dentro do try do envio", core.IndexOf("        try\n        {\n            var body = Body(IdOrUnsaved(), App, kind, text, win, zip);", StringComparison.Ordinal) > 0
+            && !core.Contains("Body(IdFor()"), "");
+
+        // Um .zip que não se conseguiu montar não é "grande demais"
+        var next = form[form.IndexOf("async void FeedbackNext_Click", StringComparison.Ordinal)..form.IndexOf("static byte[] SampleFeedbackZip", StringComparison.Ordinal)];
+        check("Formulário: falhar a montar o .zip diz que não deu para reunir os ficheiros, não que é grande demais",
+            next.Contains("catch (Exception ex) { failed = true; _fbZip = null;") && next.Contains("FeedbackError(failed ? \"files\" : \"big\")")
+            && MainWindow.FeedbackError("files").StartsWith("Couldn't collect the diagnostic files.") && MainWindow.FeedbackError("files") != MainWindow.FeedbackError("big")
+            && MainWindow.FeedbackError("big").Contains("too big"), MainWindow.FeedbackError("files"));
+        var missing = new[] { "de", "es", "pl", "pt-BR", "ru", "tr" }.Where(l => !File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Lang", l + ".json"))
+            .Contains("\"Couldn't collect the diagnostic files. Untick Attach diagnostic files, or use Save bug report and GitHub instead.\": \"")).ToList();
+        check("Formulário: essa frase está nas seis línguas", missing.Count == 0, string.Join(",", missing));
+    }
+
+    /// <summary>View diagnostic files: uma cópia de cada vez na pasta de dados; as de antes saem, e só as que têm o nome que a app dá.</summary>
+    static void Copias(Action<string, bool, string> check, string tmp)
+    {
+        var dir = Path.Combine(tmp, "copias");
+        Directory.CreateDirectory(dir);
+        var other = new[] { "Pickroute-diagnostics-20261206-110000.zip", "Pickroute-report-notes.zip", "Pickroute-report-20261206-1100.zip", "registo.log", "feedback.json" };
+        foreach (var n in other) File.WriteAllText(Path.Combine(dir, n), "fica");
+        Directory.CreateDirectory(Path.Combine(dir, "Pickroute-report-20261206-100000.zip"));   // uma pasta com o nome: não é uma cópia
+        var t = new DateTime(2026, 12, 6, 12, 0, 0);
+        var first = Feedback.SaveCopy(dir, new byte[] { 1, 2, 3 }, t);
+        var second = Feedback.SaveCopy(dir, new byte[] { 4, 5, 6, 7 }, t.AddSeconds(5));
+        var third = Feedback.SaveCopy(dir, new byte[] { 8 }, t.AddSeconds(5));   // no mesmo segundo: o mesmo nome, substituído
+        var copies = Directory.GetFiles(dir, "Pickroute-report-2*.zip").Select(Path.GetFileName).Where(n => n!.Length == "Pickroute-report-20261206-120000.zip".Length).ToList();
+        check("Formulário: View diagnostic files deixa uma só cópia do .zip na pasta de dados (a de antes sai)",
+            Path.GetFileName(first) == "Pickroute-report-20261206-120000.zip" && !File.Exists(first) && second == third && copies.Count == 1 && copies[0] == "Pickroute-report-20261206-120005.zip"
+            && File.ReadAllBytes(third).SequenceEqual(new byte[] { 8 }), string.Join(", ", copies));
+        check("Formulário: os outros ficheiros da pasta ficam (o bug report, nomes parecidos, uma pasta com o nome)",
+            other.All(n => File.ReadAllText(Path.Combine(dir, n)) == "fica") && Directory.Exists(Path.Combine(dir, "Pickroute-report-20261206-100000.zip")), "");
+        // Uma cópia aberta noutro programa não impede a nova
+        using (new FileStream(third, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            var fourth = Feedback.SaveCopy(dir, new byte[] { 9, 9 }, t.AddSeconds(9));
+            check("Formulário: uma cópia aberta noutro programa fica, e a nova é gravada na mesma", File.Exists(third) && File.ReadAllBytes(fourth).SequenceEqual(new byte[] { 9, 9 }), "");
+        }
+        check("Formulário: o botão usa essa cópia", Read("src", "Views", "MainWindow.FeedbackForm.cs").Contains("var path = Feedback.SaveCopy(Paths.Data, _fbZip.Bytes, DateTime.Now);"), "");
     }
 
     /// <summary>Contra um Worker local (wrangler dev, o D1 local): SRT_FEEDBACK_LOCAL=http://127.0.0.1:8787. Sem a variável, não corre.</summary>
@@ -162,8 +226,20 @@ static class FormularioTests
         var tel = Read("docs", "TELEMETRY.md");
         var sec = tel[tel.IndexOf("## Report a problem", StringComparison.Ordinal)..tel.IndexOf("## What the app contacts", StringComparison.Ordinal)];
         check("Formulário: docs/TELEMETRY.md diz cada campo, os limites e os 30 dias",
-            new[] { "`v`", "`id`", "`app`", "`kind`", "`win`", "`text`", "`zip`", "3 a day", "30 days", "1.5 MB" }.All(sec.Contains), "");
+            new[] { "`v`", "`id`", "`app`", "`kind`", "`win`", "`text`", "`zip`", "3 a day", "30 days", "1 MB", "3 MB of .zip files a day", "16 bits of a hash of the IP" }.All(sec.Contains), "");
         check("Formulário: a página de privacidade diz o que é enviado, quem guarda e por quanto tempo",
             Read("docs", "PRIVACY-AND-SECURITY.md") is var priv && priv.Contains("## Report a problem") && priv.Contains("Kept 30 days, then deleted"), "");
+        check("Formulário: os botões do 2.º passo (detalhes, ver os ficheiros, voltar) também não contam com o ID das estatísticas",
+            new[] { "FeedbackDetails_Click", "FeedbackOpenZip_Click", "FeedbackBack_Click" }.All(n => Telemetry.NotCounted.Contains(n) && contract.Contains(n) && xaml.Contains($"Click=\"{n}\"")), "");
+        var part = priv[priv.IndexOf("## Report a problem", StringComparison.Ordinal)..priv.IndexOf("## The update check", StringComparison.Ordinal)];
+        check("Formulário: a página de privacidade chama o botão pelo nome que tem (View diagnostic files), diz 1 MB e o que fica do IP para o limite",
+            part.Contains("View diagnostic files") && !priv.Contains("Open the .zip") && xaml.Contains("Content=\"View diagnostic files\"") && part.Contains("at most 1 MB")
+            && part.Contains("16 bits of a hash of your IP with the day") && part.Contains("nothing you wrote on the Discord page"), "");
+        var table = priv[priv.IndexOf("## What leaves your PC", StringComparison.Ordinal)..priv.IndexOf("Pings and A2S queries", StringComparison.Ordinal)];
+        var contacts = Read("src", "Core", "Contacts.cs");
+        check("Formulário: a tabela do que sai do PC tem o catbox.moe (só depois de Upload) e o site (só com o Discord ligado), como a lista da app",
+            table.Contains("| catbox.moe | Only when you pick a picture with Upload image on the Discord page and press Upload")
+            && table.Contains("| sepd0x.github.io (Pickroute's site) | Only with Show CS2 on Discord on")
+            && contacts.Contains("[\"catbox.moe\"]") && contacts.Contains("[\"sepd0x.github.io\"]") && tel.Contains("| catbox.moe | `catbox.moe` |") && tel.Contains("`sepd0x.github.io`"), "");
     }
 }

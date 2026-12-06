@@ -18,3 +18,5 @@ CREATE TRIGGER IF NOT EXISTS budget_feedback_insert BEFORE INSERT ON budget WHEN
 CREATE TRIGGER IF NOT EXISTS budget_feedback_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:feedback' AND NEW.rows > 40 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS budget_fbzip_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:fbzip' AND NEW.rows > 20 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS budget_fbzip_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:fbzip' AND NEW.rows > 20 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS budget_fbkb_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:fbkb' AND NEW.rows > 3000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS budget_fbkb_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:fbkb' AND NEW.rows > 3000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;

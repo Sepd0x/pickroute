@@ -634,8 +634,12 @@ export default {
     if (request.method !== 'POST') return new Response('Pickroute stats. See the README.', { status: 404 });
     // 1.1.2 (src/crash.js): a crash report the person chose to send. Its own day budget, outside the reports'; the same per-IP limit
     if (url.pathname === '/v1/crash') return crashReport(request, env, { allowed: await appAllowed(request, env, sideLimiter(env)) });
-    // 1.2.0 (src/feedback.js): a problem or an idea from the app's form, with the .zip of Save bug report when ticked; the same per-IP limit
-    if (url.pathname === '/v1/feedback') return feedbackRoute(request, env, { allowed: await appAllowed(request, env, sideLimiter(env)) });
+    // 1.2.0 (src/feedback.js): a problem or an idea from the app's form, with the .zip of Save bug report when ticked; the same per-IP limit.
+    // The sender's address goes in only to count its reports of the day, as a short hash (feedback.js ipMark); it is never kept
+    if (url.pathname === '/v1/feedback') {
+      const from = request.headers.get('cf-connecting-ip');
+      return feedbackRoute(request, env, { allowed: await appAllowed(request, env, sideLimiter(env)), ip: from ? ipKey(from) : null });
+    }
     if (url.pathname === '/v1/forget' && !await appAllowed(request, env, sideLimiter(env))) return slowDown();
     if (['/v1', '/v1/live', '/v1/env', '/v1/phone'].includes(url.pathname) && !await appAllowed(request, env)) return slowDown();
     if (request.method === 'POST' && url.pathname === '/v1/live') return live(request, env);

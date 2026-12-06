@@ -280,8 +280,8 @@ opens a GitHub issue in your browser, as Report a problem did before.
 
 Your text is cleaned the same way as the .zip before you see it: your home IP becomes `home-ip`, and logins, Steam and player names,
 SteamIDs, e-mails, Wi-Fi names and your Windows user become `(hidden)`. The .zip is the one Save bug report makes (this log, the
-app's settings and rules without the API key and the home IP, Steam's connection log and CS2's console, the same things left out),
-with less of each log when needed so it stays under 1.5 MB.
+app's settings and rules without the API key, the home IP and what you wrote on the Discord page, Steam's connection log and CS2's
+console, the same things left out), with less of each log when needed so it stays under 1 MB.
 
 | Field | What it is | Example |
 |---|---|---|
@@ -291,11 +291,13 @@ with less of each log when needed so it stays under 1.5 MB.
 | `kind` | `problem` or `idea` | `"problem"` |
 | `win` | Windows' version | `"10.0.26100"` |
 | `text` | What you wrote, cleaned, at most 4,000 characters | `"Change IP gets stuck after the cable drops."` |
-| `zip` | The .zip in base64, only when ticked, at most 1.5 MB | |
+| `zip` | The .zip in base64, only when ticked, at most 1 MB | |
 
-No IP kept (the per-IP limit uses a hash of it, as for the other requests), no country, the hour and not the exact time. Only the
-developer reads them, on a page behind a sign-in; they are never listed for anyone else. The server takes at most 3 a day from one
-PC, 40 a day from everyone (20 of them with a .zip) and 100 MB of .zip files at a time, and deletes each one after 30 days.
+No IP kept in a report (the per-minute limit uses a hash of it, as for the other requests), no country, the hour and not the exact
+time. Only the developer reads them, on a page behind a sign-in; they are never listed for anyone else. The server takes at most
+3 a day from one PC and 3 a day from one address, 40 a day from everyone (20 of them with a .zip, and 3 MB of .zip files a day) and
+100 MB of .zip files at a time, and deletes each one after 30 days. To count the 3 a day from one address it keeps, apart from the
+reports and only until the next day, 16 bits of a hash of the IP with the day: a mark tens of thousands of addresses share.
 
 ## What the app contacts
 
