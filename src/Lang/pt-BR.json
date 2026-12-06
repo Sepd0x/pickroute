@@ -4075,14 +4075,14 @@
  "This version's new pages, with a switch for each page, in one place.": "As páginas novas desta versão, com um botão para cada página, num só lugar.",
  "Edit pinned pages": "Editar páginas fixadas",
  "Pinned pages": "Páginas fixadas",
- "The pages at the top of the sidebar, and their order. In the sidebar, right-click a page or drag it to Pinned.": "As páginas no topo da barra lateral e a ordem delas. Na barra lateral, clique com o botão direito numa página ou arraste-a para Fixadas.",
+ "Choose and reorder the pages at the top of your sidebar. You can also right-click or drag pages in the sidebar.": "Escolha e reordene as páginas no topo da sua barra lateral. Também dá para clicar com o botão direito ou arrastar as páginas na barra lateral.",
  "Count Steam playtime hours in your games while you do something else. Use at your own risk.": "Conta horas de jogo nos seus jogos da Steam enquanto você faz outra coisa. Use por sua conta e risco.",
  "See a game's achievements with their dates, and unlock or lock them. Use at your own risk.": "Veja as conquistas de um jogo com as datas, e desbloqueie ou bloqueie. Use por sua conta e risco.",
- "Show on your Discord profile that you play CS2 through Pickroute, written your way.": "Mostra no seu perfil do Discord que você joga CS2 pelo Pickroute, escrito do seu jeito.",
- "What the app does by itself, in one place, and why it last did it.": "O que o app faz sozinho, num só lugar, e por que fez da última vez.",
+ "Choose how your CS2 activity appears on your Discord profile. Off until you turn it on there.": "Escolha como sua atividade no CS2 aparece no seu perfil do Discord. Desligado até você ligar lá.",
+ "Set up automatic actions and see when and why they ran.": "Configure ações automáticas e veja quando e por que elas rodaram.",
  "Also new: Backup and restore in Settings > Maintenance, search with Ctrl+K, and Polish and German.": "Também é novo: Backup e restauração em Configurações > Manutenção, busca com Ctrl+K, e polonês e alemão.",
  "The phone: protection, Change IP and the server list.": "O celular: proteção, Trocar IP e a lista de servidores.",
- "New pages in this version. Turn on the ones you want in the sidebar. What you already use stays as it is, and nothing changes until you save.": "Páginas novas nesta versão. Ligue as que quiser na barra lateral. O que você já usa fica como está, e nada muda até você salvar.",
+ "Choose which new pages to show in your sidebar. Showing a page starts nothing, and nothing changes until you save.": "Escolha quais páginas novas mostrar na sua barra lateral. Mostrar uma página não liga nada, e nada muda até você salvar.",
  "Your other pages ({0})": "Suas outras páginas ({0})",
  "Change this anytime in Settings > Modules.": "Mude isso quando quiser em Configurações > Módulos.",
  "Pinned pages stay at the top of the sidebar. Tick a page to pin it, and use the arrows to change the order.": "As páginas fixadas ficam no topo da barra lateral. Marque uma página para fixar e use as setas para mudar a ordem.",
@@ -4107,5 +4107,6 @@
  "Add them to a new account right away": "Adicionar a uma conta nova na hora",
  "When an account logs in on this PC for the first time, the app restarts Steam once, so its first CS2 already writes the console log.": "Quando uma conta entra neste PC pela primeira vez, o app reinicia a Steam uma vez, para que o primeiro CS2 dela já grave o log do console.",
  "Only for an account saved with Remember me, before CS2 is opened, and when the app isn't already closing Steam. Off: a new account gets them the next time Steam closes.": "Só para uma conta salva com Lembrar de mim, antes de o CS2 abrir e quando o app já não está fechando a Steam. Desligado: uma conta nova recebe as opções na próxima vez que a Steam fechar.",
- "Steam restarts once so the new account gets CS2's launch options.": "A Steam reinicia uma vez para a conta nova receber as opções de inicialização do CS2."
+ "Steam restarts once so the new account gets CS2's launch options.": "A Steam reinicia uma vez para a conta nova receber as opções de inicialização do CS2.",
+ "Restore defaults": "Restaurar padrão"
 }

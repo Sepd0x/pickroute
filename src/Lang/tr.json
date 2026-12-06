@@ -4075,14 +4075,14 @@
  "This version's new pages, with a switch for each page, in one place.": "Bu sürümün yeni sayfaları, her sayfa için bir anahtarla, tek yerde.",
  "Edit pinned pages": "Sabitlenen sayfaları düzenle",
  "Pinned pages": "Sabitlenen sayfalar",
- "The pages at the top of the sidebar, and their order. In the sidebar, right-click a page or drag it to Pinned.": "Kenar çubuğunun üstündeki sayfalar ve sıraları. Kenar çubuğunda bir sayfaya sağ tıkla ya da onu Sabitlenenler'e sürükle.",
+ "Choose and reorder the pages at the top of your sidebar. You can also right-click or drag pages in the sidebar.": "Kenar çubuğunun üstündeki sayfaları seç ve sırala. Kenar çubuğunda sayfalara sağ tıklayabilir veya onları sürükleyebilirsin.",
  "Count Steam playtime hours in your games while you do something else. Use at your own risk.": "Sen başka bir şey yaparken Steam oyunlarında oynama saati sayar. Kullanım riski sana aittir.",
  "See a game's achievements with their dates, and unlock or lock them. Use at your own risk.": "Bir oyunun başarımlarını tarihleriyle gör, kilidini aç veya kilitle. Kullanım riski sana aittir.",
- "Show on your Discord profile that you play CS2 through Pickroute, written your way.": "Discord profilinde CS2'yi Pickroute üzerinden oynadığını kendi sözlerinle gösterir.",
- "What the app does by itself, in one place, and why it last did it.": "Uygulamanın kendi başına yaptıkları tek yerde ve son kez neden yaptığı.",
+ "Choose how your CS2 activity appears on your Discord profile. Off until you turn it on there.": "CS2 etkinliğinin Discord profilinde nasıl görüneceğini seç. Orada açana kadar kapalıdır.",
+ "Set up automatic actions and see when and why they ran.": "Otomatik eylemler kur ve ne zaman, neden çalıştıklarını gör.",
  "Also new: Backup and restore in Settings > Maintenance, search with Ctrl+K, and Polish and German.": "Ayrıca yeni: Ayarlar > Bakım'da Yedekle ve geri yükle, Ctrl+K ile arama, Lehçe ve Almanca.",
  "The phone: protection, Change IP and the server list.": "Telefon: koruma, IP değiştir ve sunucu listesi.",
- "New pages in this version. Turn on the ones you want in the sidebar. What you already use stays as it is, and nothing changes until you save.": "Bu sürümde yeni sayfalar. Kenar çubuğunda istediklerini aç. Zaten kullandıkların olduğu gibi kalır ve kaydedene kadar hiçbir şey değişmez.",
+ "Choose which new pages to show in your sidebar. Showing a page starts nothing, and nothing changes until you save.": "Kenar çubuğunda hangi yeni sayfaların görüneceğini seç. Bir sayfayı göstermek hiçbir şeyi başlatmaz ve kaydedene kadar hiçbir şey değişmez.",
  "Your other pages ({0})": "Diğer sayfaların ({0})",
  "Change this anytime in Settings > Modules.": "Bunu istediğin zaman Ayarlar > Modüller'den değiştir.",
  "Pinned pages stay at the top of the sidebar. Tick a page to pin it, and use the arrows to change the order.": "Sabitlenen sayfalar kenar çubuğunun en üstünde kalır. Sabitlemek için bir sayfayı işaretle, sırayı oklarla değiştir.",
@@ -4107,5 +4107,6 @@
  "Add them to a new account right away": "Yeni bir hesaba hemen ekle",
  "When an account logs in on this PC for the first time, the app restarts Steam once, so its first CS2 already writes the console log.": "Bir hesap bu bilgisayarda ilk kez giriş yaptığında uygulama Steam'i bir kez yeniden başlatır; böylece ilk CS2'si de konsol günlüğünü yazar.",
  "Only for an account saved with Remember me, before CS2 is opened, and when the app isn't already closing Steam. Off: a new account gets them the next time Steam closes.": "Yalnızca Beni hatırla ile kaydedilmiş bir hesap için, CS2 açılmadan önce ve uygulama Steam'i zaten kapatmıyorken. Kapalı: yeni hesap bunları Steam bir sonraki kapandığında alır.",
- "Steam restarts once so the new account gets CS2's launch options.": "Yeni hesap CS2'nin başlatma seçeneklerini alsın diye Steam bir kez yeniden başlar."
+ "Steam restarts once so the new account gets CS2's launch options.": "Yeni hesap CS2'nin başlatma seçeneklerini alsın diye Steam bir kez yeniden başlar.",
+ "Restore defaults": "Varsayılanlara dön"
 }

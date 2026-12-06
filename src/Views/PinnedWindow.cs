@@ -60,7 +60,7 @@ public sealed class PinnedWindow : Window
         save.Click += (_, _) => { Saved = MainWindow.PinnedSaved(_original, _work, _pages.Select(p => p.Id)); Close(); };
         var cancel = new Button { Content = Loc.T("Cancel"), IsCancel = true, Margin = new Thickness(0), MinWidth = 88 };
         cancel.Click += (_, _) => Close();
-        var reset = new Button { Content = Loc.T("Reset"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(-8, 0, 0, 0), ToolTip = Loc.T("Pin Connection, Regions and Accounts again, as at the start") };
+        var reset = new Button { Content = Loc.T("Restore defaults"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(-8, 0, 0, 0), ToolTip = Loc.T("Pin Connection, Regions and Accounts again, as at the start") };
         reset.SetResourceReference(StyleProperty, "LinkBtn");
         reset.Click += (_, _) => { _work = Shown(PageRegistry.DefaultPinned); Draw(); };
         DockPanel.SetDock(save, Dock.Right);
@@ -70,7 +70,7 @@ public sealed class PinnedWindow : Window
         foot.Children.Add(reset);
         body.Children.Add(foot);
 
-        var group = new HeaderedContentControl { Header = new TextBlock { Text = Loc.T("Pinned") }, Content = body, Margin = new Thickness(14, 14, 14, 6), Padding = new Thickness(18, 20, 18, 16) };
+        var group = new HeaderedContentControl { Header = new TextBlock { Text = Loc.T("Edit pinned pages") }, Content = body, Margin = new Thickness(14, 14, 14, 6), Padding = new Thickness(18, 20, 18, 16) };
         group.SetResourceReference(StyleProperty, "Group");
         var top = new Border();
         top.SetResourceReference(Border.BackgroundProperty, "TopLine");

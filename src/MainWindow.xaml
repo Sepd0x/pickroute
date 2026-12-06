@@ -7162,7 +7162,7 @@
                                                 <Button x:Name="PinnedEditBtn" DockPanel.Dock="Right" Click="PinnedEdit_Click" Margin="24,0,0,0" VerticalAlignment="Center" Content="Edit pinned pages"/>
                                                 <StackPanel>
                                                     <TextBlock Text="Pinned pages"/>
-                                                    <TextBlock Text="The pages at the top of the sidebar, and their order. In the sidebar, right-click a page or drag it to Pinned." Style="{StaticResource OptSub}"/>
+                                                    <TextBlock Text="Choose and reorder the pages at the top of your sidebar. You can also right-click or drag pages in the sidebar." Style="{StaticResource OptSub}"/>
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>

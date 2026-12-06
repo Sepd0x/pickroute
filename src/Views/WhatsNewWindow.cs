@@ -53,7 +53,7 @@ public sealed class WhatsNewWindow : Window
 
         var head = new StackPanel();
         head.Children.Add(Text("Pickroute " + Updater.Clean(version.Split('+')[0]), "Muted", 0, 4));
-        head.Children.Add(Text(Loc.T("New pages in this version. Turn on the ones you want in the sidebar. What you already use stays as it is, and nothing changes until you save."), "Muted", 0, 14));
+        head.Children.Add(Text(Loc.T("Choose which new pages to show in your sidebar. Showing a page starts nothing, and nothing changes until you save."), "Muted", 0, 14));
 
         var rows = new StackPanel();
         rows.Children.Add(Caption(Loc.T("New in this version")));

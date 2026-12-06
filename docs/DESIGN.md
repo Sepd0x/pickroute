@@ -338,8 +338,8 @@ there.
   disabled while the first is off (as in Settings > Updates); Get test versions stays in Settings only. Install location
   has only the places offered as radios, never a field to type a folder, then Ready to install: one `Text` line per choice.
 - **What's new** (`WhatsNewWindow`, 600 wide, once after each update and from Settings > About and Settings > Modules): the
-  one screen an update shows. The same frame, the version and one `Muted` line under the title (what you use stays, nothing
-  changes until Save), then NEW IN THIS VERSION (11 px SemiBold capitals, `Faint`) and per new page the Settings `Switch` row
+  one screen an update shows. The same frame, the version and one `Muted` line under the title (showing a page starts nothing,
+  nothing changes until Save), then NEW IN THIS VERSION (11 px SemiBold capitals, `Faint`) and per new page the Settings `Switch` row
   (its name SemiBold over one `OptSub` line, the switch on the right, set to what is on now); a page with no switch says
   Always on (12 px `Faint`) in the switch's place. Under them a `LinkBtn` "Your other pages (4)" with a chevron opens the
   pages that aren't new, folded at first; then one `Faint` line of the smaller new things. The foot: "Change this anytime in
@@ -348,7 +348,7 @@ there.
 - **Edit pinned pages** (`PinnedWindow`, 440 wide; from Pinned's pencil, a page's right-click menu and Settings > Appearance):
   the same frame, one `Muted` line, PINNED and OTHER PAGES as above, a row per page with a 1 px `Line` over it: the `Check`
   tick, the page's icon (14 px, `Accent` when pinned, else `Muted`) and its name; a pinned row has Move up and Move down
-  (28 px `Ghost` squares with the arrow characters) on the right, greyed at the ends. The foot: Reset (`LinkBtn`, back to the
+  (28 px `Ghost` squares with the arrow characters) on the right, greyed at the ends. The title says Edit pinned pages. The foot: Restore defaults (`LinkBtn`, back to the
   three the app starts with), Cancel and Save (`Primary`).
 - **See what is sent** (Settings > Privacy): a grey `Btn`, first in the row with Delete my stats, that
   turns into Hide what is sent. Under the row it opens one line in `Text` (on or off, and when the last report went), one

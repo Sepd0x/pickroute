@@ -21,8 +21,8 @@ public static class WhatsNew
             new(Loc.Key("Crosshairs"), Loc.Key("Save named crosshairs and put one on any of your accounts."), "Crosshairs", AppPart.Crosshairs),
             new(Loc.Key("Idle"), Loc.Key("Count Steam playtime hours in your games while you do something else. Use at your own risk."), "Idle", AppPart.SteamGames),
             new(Loc.Key("Achievements"), Loc.Key("See a game's achievements with their dates, and unlock or lock them. Use at your own risk."), "Achievements", AppPart.Achievements),
-            new(Loc.Key("Discord"), Loc.Key("Show on your Discord profile that you play CS2 through Pickroute, written your way."), "Discord", AppPart.Discord),
-            new(Loc.Key("Automations"), Loc.Key("What the app does by itself, in one place, and why it last did it."), "Automations", null),
+            new(Loc.Key("Discord"), Loc.Key("Choose how your CS2 activity appears on your Discord profile. Off until you turn it on there."), "Discord", AppPart.Discord),
+            new(Loc.Key("Automations"), Loc.Key("Set up automatic actions and see when and why they ran."), "Automations", null),
         ],
     };
 

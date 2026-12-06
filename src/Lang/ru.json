@@ -4072,14 +4072,14 @@
  "This version's new pages, with a switch for each page, in one place.": "Новые страницы этой версии с переключателем для каждой страницы в одном месте.",
  "Edit pinned pages": "Изменить закреплённые страницы",
  "Pinned pages": "Закреплённые страницы",
- "The pages at the top of the sidebar, and their order. In the sidebar, right-click a page or drag it to Pinned.": "Страницы вверху боковой панели и их порядок. В боковой панели щёлкните страницу правой кнопкой или перетащите её в «Закреплённые».",
+ "Choose and reorder the pages at the top of your sidebar. You can also right-click or drag pages in the sidebar.": "Выберите страницы вверху боковой панели и их порядок. Также можно щёлкнуть страницу правой кнопкой или перетащить её в боковой панели.",
  "Count Steam playtime hours in your games while you do something else. Use at your own risk.": "Набирает часы в ваших играх Steam, пока вы заняты другим. На ваш страх и риск.",
  "See a game's achievements with their dates, and unlock or lock them. Use at your own risk.": "Достижения игры с датами: открывайте или закрывайте их. На ваш страх и риск.",
- "Show on your Discord profile that you play CS2 through Pickroute, written your way.": "Показывает в профиле Discord, что вы играете в CS2 через Pickroute, вашими словами.",
- "What the app does by itself, in one place, and why it last did it.": "Что приложение делает само, в одном месте, и почему сделало это в последний раз.",
+ "Choose how your CS2 activity appears on your Discord profile. Off until you turn it on there.": "Выберите, как ваша активность в CS2 выглядит в профиле Discord. Выключено, пока вы не включите это там.",
+ "Set up automatic actions and see when and why they ran.": "Настройте автоматические действия и смотрите, когда и почему они сработали.",
  "Also new: Backup and restore in Settings > Maintenance, search with Ctrl+K, and Polish and German.": "Также новое: резервное копирование и восстановление в «Настройки > Обслуживание», поиск по Ctrl+K, польский и немецкий языки.",
  "The phone: protection, Change IP and the server list.": "Телефон: защита, «Сменить IP» и список серверов.",
- "New pages in this version. Turn on the ones you want in the sidebar. What you already use stays as it is, and nothing changes until you save.": "Новые страницы в этой версии. Включите те, что нужны в боковой панели. То, чем вы уже пользуетесь, остаётся как есть, и ничего не изменится, пока вы не сохраните.",
+ "Choose which new pages to show in your sidebar. Showing a page starts nothing, and nothing changes until you save.": "Выберите, какие новые страницы показывать в боковой панели. Показ страницы ничего не запускает, и ничего не изменится, пока вы не сохраните.",
  "Your other pages ({0})": "Остальные страницы ({0})",
  "Change this anytime in Settings > Modules.": "Изменить можно в любой момент в «Настройки > Модули».",
  "Pinned pages stay at the top of the sidebar. Tick a page to pin it, and use the arrows to change the order.": "Закреплённые страницы остаются вверху боковой панели. Отметьте страницу, чтобы закрепить её, а порядок меняйте стрелками.",
@@ -4104,5 +4104,6 @@
  "Add them to a new account right away": "Сразу добавлять новому аккаунту",
  "When an account logs in on this PC for the first time, the app restarts Steam once, so its first CS2 already writes the console log.": "Когда аккаунт впервые входит на этом ПК, приложение один раз перезапускает Steam, чтобы уже первый запуск CS2 писал лог консоли.",
  "Only for an account saved with Remember me, before CS2 is opened, and when the app isn't already closing Steam. Off: a new account gets them the next time Steam closes.": "Только для аккаунта, сохранённого с «Запомнить меня», до открытия CS2 и когда приложение уже не закрывает Steam. Выключено: новый аккаунт получит их при следующем закрытии Steam.",
- "Steam restarts once so the new account gets CS2's launch options.": "Steam перезапускается один раз, чтобы новый аккаунт получил параметры запуска CS2."
+ "Steam restarts once so the new account gets CS2's launch options.": "Steam перезапускается один раз, чтобы новый аккаунт получил параметры запуска CS2.",
+ "Restore defaults": "Восстановить по умолчанию"
 }
