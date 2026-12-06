@@ -24,6 +24,7 @@ public partial class MainWindow
     {
         // one menu at a time: the Quick actions menu closes (it stayed open under the search)
         QuickMenuBtn.IsChecked = false;
+        CloseNoticePop();
         _searchAll = SearchItems();
         SearchBox.Text = "";
         ShowSearch();

@@ -263,10 +263,15 @@ async function submit(request, env, now) {
     // One waiting for the dashboard takes the vote too, and says so; one hidden there is closed
     if (!to || (to.hidden && to.hidden !== HELD)) return json({ error: 'closed' }, 409);
     const mine = await voteOf(db, to.n, voter, now);
-    if (!mine.on && !mine.back && ['new', 'planned'].includes(to.s)) {
+    if (!mine.on && ['new', 'planned'].includes(to.s)) {
+      // A vote taken back today can't be cast again before tomorrow (as /vote says): the answer says so instead of a dup the app would
+      // read as a vote
+      if (mine.back) return json({ error: 'later' }, 429);
       if (!await voteRoom(db, to.n, now) || await touchedToday(db, voter, now) >= VOTE_IDEAS_PER_ID_DAY) return json({ error: 'later' }, 429);
       const refused = await spend(db, now, [addVote(db, to.n, voter, now), recount(db, to.n)], 4, { vote: true });
       if (refused) return refused;
+      // The INSERT checks the caps again; one reached in between wrote nothing, and that is no vote either
+      if (!(await voteOf(db, to.n, voter, now)).on) return json({ error: 'later' }, 429);
     }
     const k = (await db.prepare('SELECT k FROM ideas WHERE n = ?').bind(to.n).first())?.k ?? 0;
     return json({ n: to.n, dup: true, k, s: to.s, ...(to.hidden === HELD ? { held: true } : {}) });

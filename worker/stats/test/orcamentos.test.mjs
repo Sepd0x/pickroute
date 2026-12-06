@@ -86,7 +86,8 @@ test('crash: 1,000 requests past the cap write at most CRASH_REQUESTS counts, an
   const now = Date.UTC(2026, 11, 5, 12);
   let ok = 0, refused = 0;
   for (let i = 0; i < CRASH_REQUESTS + 1000; i++) {
-    const r = await crashReport(req('/v1/crash', crashBody()), { DB }, { now });
+    // each a different report (the same one again is counted once, crash_once)
+    const r = await crashReport(req('/v1/crash', crashBody({ text: `Pickroute crash report ${i}\n` })), { DB }, { now });
     if (r.status === 204) ok++; else if (r.status === 429) refused++;
   }
   const seen = DB.raw.prepare('SELECT n FROM crash_seen').get().n;

@@ -31,7 +31,7 @@ public partial class MainWindow
     /// <summary>The ticks changed and not applied yet: id -> unlocked after Apply.</summary>
     readonly Dictionary<string, bool> _achPending = new(StringComparer.Ordinal);
     readonly List<AchRow> _achRows = new();
-    /// <summary>The account's games (this PC's Steam files), read when the picker opens.</summary>
+    /// <summary>The account's games (its Steam library, installed or not), taken when the picker opens.</summary>
     List<OwnedGame> _achGames;
     /// <summary>Pictures already asked this session, by address (null: it didn't come, it isn't asked again).</summary>
     readonly Dictionary<string, ImageSource> _achIcons = new(StringComparer.Ordinal);
@@ -129,13 +129,15 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ The page
 
-    /// <summary>The page opens: the list as it was (nothing is asked to Steam until a game is picked, Refresh or Try again).</summary>
+    /// <summary>The page opens: the list as it was (no achievements are asked to Steam until a game is picked, Refresh or Try again;
+    /// the games to pick are the account's library, read again when it's due).</summary>
     void ShowAchievementsPage()
     {
         AchLabels();
+        RefreshLibrary();
         if (_achApp == 0) AchFillRecent();
         // Steam went to another account while the page was away: the list is read again (marks made for the other one go)
-        else if (!_demo && _achItems != null && !_achLoading && !_achBusy && AchAccountProblem(_achSteamId, Steam.ActiveSteamId()) != null) { _ = LoadAchievements(); return; }
+        else if (!_demo && _achItems != null && !_achLoading && !_achBusy && AchAccountProblem(_achSteamId, Steam.InUseSteamId()) != null) { _ = LoadAchievements(); return; }
         ShowAchievements();
     }
 
@@ -155,14 +157,11 @@ public partial class MainWindow
         AchRecentRow.Visibility = recent.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    static List<OwnedGame> AchReadGames()
-    {
-        try { return OwnedGames.FromLocal(Steam.InstallDir(), Steam.ActiveSteamId()); }
-        catch (Exception ex) { Log.Warn("Achievements: couldn't read the games on this PC (" + ex.Message + ")."); return new(); }
-    }
+    /// <summary>The games to pick: the library of the account signed in to Steam (MainWindow.SteamGames.cs), installed or not.</summary>
+    List<OwnedGame> AchReadGames() => LibraryNow();
 
     /// <summary>The Steam name of the account Steam is on now (null when Steam has none).</summary>
-    string AchAccountNow() => Steam.ActiveSteamId() is string id ? _accounts.FirstOrDefault(a => a.SteamId == id)?.Name : null;
+    string AchAccountNow() => Steam.InUseSteamId() is string id ? _accounts.FirstOrDefault(a => a.SteamId == id)?.Name : null;
 
     /// <summary>The name of the account the list was read on, as it shows now (Hide usernames hides a login at once).</summary>
     string AchAccountShown() => _achSteamId != null ? _accounts.FirstOrDefault(a => a.SteamId == _achSteamId)?.Name : _achAccount;
@@ -267,7 +266,7 @@ public partial class MainWindow
         ShowAchievements();
         List<AchievementState> items = null;
         string why = null;
-        var account = Steam.ActiveSteamId();
+        var account = Steam.InUseSteamId();
         try
         {
             if (!Steam.IsRunning) why = "Steam isn't open.";
@@ -316,7 +315,12 @@ public partial class MainWindow
     {
         if (!_demo) _achGames = AchReadGames();
         var games = AchPickable(_achGames);
-        if (games.Count == 0) { Toast(Loc.T("No games of this Steam account were found on this PC."), false); return; }
+        if (games.Count == 0)
+        {
+            RefreshLibrary();
+            Toast(IdleNoGamesText(_achGames != null, _libraryRead != null, _libraryWhy), false);
+            return;
+        }
         var menu = new ContextMenu { PlacementTarget = sender as UIElement, Placement = PlacementMode.Bottom, LayoutTransform = ZoomTransform(_zoom) };
         var recent = AchRecent(games, 5);
         void Add(OwnedGame g)
@@ -367,7 +371,7 @@ public partial class MainWindow
     {
         if (_achBusy || _achApp == 0 || Games is not SteamGames g || ProjectSays(ProjectSwitch.Achievements)) return;
         // Only on the account the list (and the marks) came from: Steam may have switched since (Accounts, Next account, Steam itself)
-        if (AchAccountProblem(_achSteamId, Steam.ActiveSteamId()) is string other) { Toast(other, false); return; }
+        if (AchAccountProblem(_achSteamId, Steam.InUseSteamId()) is string other) { Toast(other, false); return; }
         var app = _achApp;
         var account = _achSteamId;
         _achBusy = true;
@@ -525,7 +529,7 @@ public partial class MainWindow
         if ((sender as FrameworkElement)?.DataContext is not AchHistoryRow row || _achBusy || Games is not SteamGames g || ProjectSays(ProjectSwitch.Achievements)) return;
         var h = row.Entry;
         // Only on the Steam account it was made on: said before a helper starts
-        if (SteamGames.UndoAccountProblem(h.SteamId, Steam.ActiveSteamId()) is string other) { Toast(Loc.T(other), false); return; }
+        if (SteamGames.UndoAccountProblem(h.SteamId, Steam.InUseSteamId()) is string other) { Toast(Loc.T(other), false); return; }
         _achBusy = true;
         try
         {

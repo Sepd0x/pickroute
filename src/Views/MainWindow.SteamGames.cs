@@ -39,8 +39,82 @@ public partial class MainWindow
     void WatchSteamGames()
     {
         if (_games == null || _games.Idling.Count == 0 && _games.Sessions.All(g => g.State is GameRunState.Stopped or GameRunState.Failed)) return;
-        _ = _games.Tick(Steam.Cs2Running, Steam.ActiveSteamId(), Steam.IsRunning);
+        // InUseSteamId, not ActiveSteamId: today's Steam leaves ActiveUser at 0, and then only loginusers.vdf says who is signed in
+        _ = _games.Tick(Steam.Cs2Running, Steam.InUseSteamId(), Steam.IsRunning);
     }
+
+    // ------------------------------------------------------------ The library (Idle and Achievements list the same games)
+
+    /// <summary>The games of the account signed in to Steam, installed or not (null = not read yet); the account; when; why the last read failed.</summary>
+    List<OwnedGame> _library;
+    string _libraryFor, _libraryWhy;
+    DateTime _libraryAt;
+    Task _libraryRead;
+
+    /// <summary>The list the pages show: the library read for the account Steam is on now; null while it is read the first time or
+    /// for another account (the old account's games never show for the new one).</summary>
+    List<OwnedGame> LibraryNow() => SteamLibrary.StillFor(_libraryFor, Steam.InUseSteamId()) ? _library : null;
+
+    /// <summary>Reads the library when it's due (or <paramref name="force"/>: Refresh), one read at a time; the pages are drawn when it comes.</summary>
+    void RefreshLibrary(bool force = false)
+    {
+        if (_demo || _libraryRead != null || Games is not SteamGames games) return;
+        var inUse = Steam.InUseSteamId();
+        if (!SteamLibrary.ReadAgain(force, _libraryWhy != null, _libraryFor, inUse, _libraryAt, DateTime.UtcNow)) return;
+        var read = ReadLibrary(games, inUse);
+        // a read that ended before its first wait (Steam closed) already cleared _libraryRead: it is never left set
+        _libraryRead = read.IsCompleted ? null : read;
+    }
+
+    async Task ReadLibrary(SteamGames games, string inUse)
+    {
+        var dir = Steam.InstallDir();
+        try
+        {
+            if (!Steam.IsRunning) throw new InvalidOperationException("Steam isn't running.");
+            var (id, apps) = await games.ReadLibrary();
+            var list = await Task.Run(() => OwnedGames.ForAccount(apps, dir, id));
+            if (id != _libraryFor) Log.Info($"Idle and Achievements: {list.Count} games of the Steam account signed in.");
+            (_library, _libraryFor, _libraryWhy) = (list, id, null);
+        }
+        catch (Exception ex)
+        {
+            _libraryWhy = SteamGames.OneLine(ex.Message) ?? "Steam didn't give the account's games.";
+            // Without Steam's word: this PC's files of that account alone (never a game another account installed)
+            if (inUse != null && !SteamLibrary.StillFor(_libraryFor, inUse))
+                (_library, _libraryFor) = (await Task.Run(() => OwnedGames.FromLocal(dir, inUse)), inUse);
+            Log.Warn("Idle and Achievements: couldn't read the Steam account's games (" + _libraryWhy + ").");
+        }
+        finally
+        {
+            _libraryAt = DateTime.UtcNow;
+            _libraryRead = null;
+            LibraryChanged();
+        }
+    }
+
+    /// <summary>The library came: the open page shows it. Ticks of games the account doesn't have go (another account came in).</summary>
+    void LibraryChanged()
+    {
+        if (PageIdle?.IsVisible == true)
+        {
+            _idleGames = LibraryNow();
+            IdleKeepOwned(_idlePicked, _idleGames);
+            ShowIdle();
+        }
+        if (PageAchievements?.IsVisible == true && _achApp == 0) AchFillRecent();
+    }
+
+    /// <summary>Every tick with Idle or Achievements open: Steam on another account reads that account's library; a read that failed
+    /// (Steam still signing in after a switch) is made again every <see cref="LibraryAgain"/> while Steam runs.</summary>
+    void WatchLibrary()
+    {
+        if (_demo || _libraryRead != null || !(PageIdle?.IsVisible == true || PageAchievements?.IsVisible == true)) return;
+        if (_libraryFor != null && !SteamLibrary.StillFor(_libraryFor, Steam.InUseSteamId())) RefreshLibrary();
+        else if (_libraryWhy != null && Steam.IsRunning && DateTime.UtcNow - _libraryAt > LibraryAgain) RefreshLibrary();
+    }
+
+    static readonly TimeSpan LibraryAgain = TimeSpan.FromSeconds(20);
 
     /// <summary>The app is closing: every helper ends now (the job would end them anyway when the process goes).</summary>
     void StopSteamGames()

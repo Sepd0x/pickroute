@@ -797,13 +797,24 @@ public partial class MainWindow
         HeroBadge.Background = bg;
         HeroIcon.Foreground = fg;
         HeroIcon.Text = glyph;
-        HeroTitle.Text = title;
-        HeroSub.Text = sub;
+        _heroShown = (title, sub);
+        HeroTitle.Text = Screen(title);
+        HeroSub.Text = Screen(sub);
         ShowRoute(kind);
         SideDot.Fill = fg;
         // The top bar repeats the page state (only "Protected · …" gets shortened).
-        SideState.Text = kind == "good" ? side : title;
+        SideState.Text = kind == "good" ? side : Screen(title);
         if (_tray != null) _tray.Tip = TrayTip(SideState.Text);
+    }
+
+    /// <summary>The Status box's title and text as SetHero last drew them, whole: drawn again when Hide usernames or the eye changes.</summary>
+    (string Title, string Sub) _heroShown;
+
+    void RemaskHero()
+    {
+        if (_heroShown.Title == null) return;
+        HeroTitle.Text = Screen(_heroShown.Title);
+        HeroSub.Text = Screen(_heroShown.Sub);
     }
 
     /// <summary>
@@ -1339,20 +1350,39 @@ public partial class MainWindow
     /// shares it) it is hidden like the home box, so the sidebar never shows the home IP whole.
     /// </summary>
     public static string SideIpShown(string egress, bool isHome, bool show, bool streamer, bool reveal) =>
-        !show || egress == null ? "" : isHome ? HomeIpShown(egress, streamer, reveal) : egress;
+        !show || egress == null ? "" : isHome ? HomeIpShown(egress, streamer, reveal) : PhoneIpShown(egress, streamer, reveal);
+
+    /// <summary>
+    /// The phone's IP as shown: whole, but all hidden with Hide usernames on (or OBS or Streamlabs open) until the eye is pressed. It is the
+    /// IP servers see and where you are, so on a stream it goes like the home one.
+    /// </summary>
+    public static string PhoneIpShown(string ip, bool streamer, bool reveal) => ip == null ? "—" : streamer && !reveal ? Fmt.MaskIp(ip, all: true) : ip;
+
+    /// <summary>Copy IP is there with a phone IP in use, and not while Hide usernames hides it (the clipboard would carry it on stream).</summary>
+    public static bool CopyIpShown(bool hasIp, bool inUse, bool streamer, bool reveal) => hasIp && inUse && (!streamer || reveal);
+
+    /// <summary>The line under the phone's IP: carrier, town and country; only the carrier while its IP is hidden.</summary>
+    public static string PhoneIspShown(Net.IpInfo info, bool streamer, bool reveal) =>
+        info == null ? "" : streamer && !reveal ? Net.CarrierName(info.Isp) ?? "" : info.Short;
+
+    /// <summary>
+    /// A text the window shows (toast, notice, the Status box): with Hide usernames on and the eye not pressed, every IP in it as
+    /// •••.•••.•••.••• (Fmt.MaskIps). The recording build blurs them on screen instead.
+    /// </summary>
+    string Screen(string text) => HideLogins && !Rec.On && !_reveal ? Fmt.MaskIps(text) : text;
 
     void ShowIps()
     {
         var inUse = _last?.Egress != null;
         var isHome = _egressPublic != null && _egressPublic == _homePublic;
         var streamer = HideLogins;
-        EgressIp.Text = _egressPublic == null ? "—" : isHome ? HomeIpShown(_egressPublic, streamer, _reveal) : _egressPublic;
+        EgressIp.Text = _egressPublic == null ? "—" : isHome ? HomeIpShown(_egressPublic, streamer, _reveal) : PhoneIpShown(_egressPublic, streamer, _reveal);
         // Mid-change the IP shown is the old one (faint); a new one is green for two seconds, next to the toast that announces it.
         EgressIp.Foreground = !inUse || _changingTitle != null || _egressFailSince != null ? Ui.Faint : DateTime.Now < _ipFlashUntil ? Ui.Good : Ui.Text;
         EgressIsp.Text = _egressPublic == null ? (_last?.Candidate != null ? Loc.T("Checking the IP through the phone…") : Loc.T("No phone connection"))
             : !inUse ? Loc.T("Not in use: servers are blocked")
             : _egressFailSince != null ? (_egressFails < 2 ? Loc.T("Checking again through the phone…") : Loc.F("Not confirmed since {0}: weak connection?", $"{_egressFailSince:HH:mm}"))
-            : _egressInfo?.Short ?? "";
+            : PhoneIspShown(_egressInfo, streamer, _reveal);
         HomeIp.Text = HomeIpShown(_homePublic, streamer, _reveal);
         HomeIsp.Text = _homePublic == null ? Loc.T("No home network detected") : HomeIspShown(_homeInfo?.Short, _homeCached, streamer, _reveal);
         HomeLine.Text = HomeLineText(_homePublic != null, _reveal, HomeIsp.Text);
@@ -1370,13 +1400,15 @@ public partial class MainWindow
             // a measured IP that isn't trusted may be the home one, so it isn't written there. With the whole PC on the phone (no other
             // connection, or Windows picked it) servers see the phone's IP, so the box shows that.
             var onPhone = _last != null && PcOnPhone(_last) && _egressPublic != null && _egressPublic != _homePublic;
-            EgressIp.Text = onPhone ? _egressPublic : HomeIpShown(_homePublic, streamer, _reveal);
+            EgressIp.Text = onPhone ? PhoneIpShown(_egressPublic, streamer, _reveal) : HomeIpShown(_homePublic, streamer, _reveal);
             EgressIp.Foreground = Ui.Warn;
-            EgressIsp.Text = onPhone ? Loc.T("Protection off · the whole PC is using the phone") : OffEgressLine(_egressPublic, PhoneReadyOff(_last));
+            EgressIsp.Text = onPhone ? Loc.T("Protection off · the whole PC is using the phone") : Screen(OffEgressLine(_egressPublic, PhoneReadyOff(_last)));
         }
-        CopyIpBtn.Visibility = _egressPublic == null || !inUse ? Visibility.Collapsed : Visibility.Visible;
+        // While the IP is hidden there is nothing to copy (a paste on stream would show it): the eye shows it, then Copy is back
+        CopyIpBtn.Visibility = CopyIpShown(_egressPublic != null, inUse, streamer, _reveal) ? Visibility.Visible : Visibility.Collapsed;
         EgressIp.Cursor = IpClickCopies(CopyIpBtn.Visibility) ? Cursors.Hand : null;
-        RevealBtn.Visibility = _homePublic == null ? Visibility.Collapsed : Visibility.Visible;
+        // The eye shows the phone's IP too when Hide usernames hides it, also with no home IP known
+        RevealBtn.Visibility = _homePublic == null && !(streamer && _egressPublic != null) ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>The line under the IP box with protection off: "phone ready" and its IP only once that IP is checked (never the home IP).</summary>
@@ -1433,6 +1465,17 @@ public partial class MainWindow
         UpdateHistoryEmpty();
     }
 
+    /// <summary>
+    /// Previous IPs as the page shows them: the entries themselves, or with Hide usernames on (the eye not pressed) their copies with the
+    /// IP hidden and only the carrier (<see cref="IpHistoryEntry.Shown"/>), as the home IP and the IP box above. Called when the list,
+    /// Hide usernames or the eye changes.
+    /// </summary>
+    void ShowHistory()
+    {
+        var hide = HideLogins && !_reveal;
+        History.ItemsSource = hide ? _history.Select(h => h.Shown(true)).ToList() : _history;
+    }
+
     void UpdateHistoryEmpty()
     {
         HistoryEmpty.Visibility = _history.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -1451,13 +1494,15 @@ public partial class MainWindow
     void Reveal_Click(object sender, RoutedEventArgs e)
     {
         _reveal = !_reveal;
-        RevealBtn.Content = _reveal ? "" : "";
+        RemaskHero();
+        ShowHistory();
+        RevealBtn.Content = _reveal ?"" : "";
         ShowIps();
     }
 
     void CopyEgressIp_Click(object sender, RoutedEventArgs e)
     {
-        if (_egressPublic == null) return;
+        if (_egressPublic == null || !CopyIpShown(true, true, HideLogins, _reveal)) return;
         Clipboard.SetText(_egressPublic);
         Toast(Loc.T("IP copied."), true);
     }

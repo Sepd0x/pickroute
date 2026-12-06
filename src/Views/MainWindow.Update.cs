@@ -16,7 +16,11 @@ public partial class MainWindow
     /// <summary>What a check found (Settings > Maintenance > Check now says it): skipped (demo, off, not due, one already running),
     /// the latest version, a newer one, or failed with its reason.</summary>
     public enum UpdateOutcome { Skipped, Latest, Found, Failed }
-    public sealed record UpdateCheckResult(UpdateOutcome Outcome, string Error = null);
+    public sealed record UpdateCheckResult(UpdateOutcome Outcome, string Error = null)
+    {
+        /// <summary>Nothing newer to install, but a newer version is on GitHub without its signature yet (Updater.Release.Pending).</summary>
+        public string Pending { get; init; }
+    }
 
     UpdateCheckResult _lastCheck;
 
@@ -68,6 +72,7 @@ public partial class MainWindow
                     Toast(UpdateToast(r.Version, r.Test), Tone.Info);
                 }
             }
+            else if (Updater.IsNewer(r?.Pending, AppInfo.Version)) outcome = new(UpdateOutcome.Latest) { Pending = r.Pending };
             return outcome;
         }
         finally
@@ -128,6 +133,9 @@ public partial class MainWindow
     public static string CheckNowSays(UpdateCheckResult last, DateTime? lastAt, string known, bool knownTest, string current) =>
         last?.Outcome == UpdateOutcome.Failed ? Loc.F("Couldn't check: {0} Try again later.", Sentence(last.Error))
         : Updater.IsNewer(known, current) ? UpdateToast(Updater.Clean(known), knownTest)
+        // A newer release still without its signature: this isn't the latest version, only the newest one that can be installed now
+        : lastAt is DateTime p && Updater.IsNewer(last?.Pending, current)
+            ? Loc.F("Version {0} is on GitHub but isn't signed yet, so it can't be installed. You have {1}. Checked {2}.", Updater.Clean(last.Pending), Updater.Clean(current), Fmt.When(p))
         : lastAt is DateTime t ? Loc.F("You have the latest version ({0}). Checked {1}.", Updater.Clean(current), Fmt.When(t))
         : Loc.T("Not checked yet.");
 
@@ -233,7 +241,7 @@ public partial class MainWindow
                 _s.UpdateLatestTest = r?.Test == true;
                 SaveSettings();
                 ShowUpdateNotice();
-                Toast(Loc.T("You already have the latest version."), true);
+                Toast(NothingToInstallSays(r, AppInfo.Version), true);
                 return;
             }
             // Never installs without the release's own hash; the dev build (DLLs next to the exe) can't replace itself either.
@@ -246,14 +254,17 @@ public partial class MainWindow
             }
             HideProgress();
             var size = r.Size > 0 ? Loc.F(" (about {0} MB)", Math.Max(1, (r.Size + 500_000) / 1_000_000)) : "";
-            if (!await Ask(Loc.T("Update Pickroute"), UpdateQuestion(r.Version, r.Test, size, MobileDataNote(), _protOn), Loc.T("Update"))) { Telemetry.Count("upd_declined"); return; }
+            if (!await Ask(Loc.T("Update Pickroute"), UpdateQuestion(r.Version, r.Test, size, MobileDataNote(), _protOn) + UpdateCs2Note(Steam.Cs2Running), Loc.T("Update"))) { Telemetry.Count("upd_declined"); return; }
             Telemetry.Count("upd_accepted");
             ShowProgress(Loc.T("Downloading the update…"));
             var sha = await Updater.Download(r, new Progress<string>(t => ProgressText.Text = t));
             Log.Ok($"Update {r.Version} downloaded, SHA-256 matches ({sha[..12]}…). Restarting.");
             ProgressText.Text = Loc.T("Restarting…");
             Telemetry.BeforeRestart();   // beta.13: the stats go and are saved before the new copy reads them (they arrived twice)
-            Updater.Install(sha, PrepareExitForUpdate, AppIds.Args.UpdateState(_protOn));
+            // Off the window's thread: Install reads the 60 MB exe twice for its SHA-256, which held the window. What frees the
+            // hotkeys and the single-instance lock still runs on the window's thread (the lock is released by the thread that holds it)
+            var state = AppIds.Args.UpdateState(_protOn);
+            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state));
             Application.Current.Shutdown();
         }
         catch (Exception ex)
@@ -266,6 +277,19 @@ public partial class MainWindow
         }
         finally { HideProgress(); _updating = false; UpdateBtn.IsEnabled = true; }
     }
+
+    /// <summary>Update found nothing newer to install: the latest version, or a newer one on GitHub that isn't signed yet (it can't be installed).</summary>
+    public static string NothingToInstallSays(Updater.Release r, string current) =>
+        Updater.IsNewer(r?.Pending, current) ? Loc.F("Version {0} is on GitHub but isn't signed yet, so it can't be installed. Try again later.", Updater.Clean(r.Pending))
+        : Loc.T("You already have the latest version.");
+
+    /// <summary>
+    /// Under the Update question while CS2 is open: close the game first, because in full screen it hides the app while it restarts.
+    /// Update still goes on with CS2 open.
+    /// </summary>
+    public static string UpdateCs2Note(bool cs2Open) => cs2Open
+        ? "\n\n" + Loc.T("CS2 is open. Close the game before you update: in full screen it can hide the app while it restarts. Update also works with CS2 open.")
+        : "";
 
     /// <summary>Why Update opens the release page instead of installing (null: it installs). Each case its own reason.</summary>
     public static string NoInstallReason(Updater.Release r, bool canSelfUpdate) =>

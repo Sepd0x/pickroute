@@ -62,7 +62,7 @@ public partial class MainWindow
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var icon = new TextBlock { Text = glyph, Style = (Style)FindResource("Icon"), FontSize = 12, Foreground = brush, Margin = new Thickness(0, 2, 10, 0), VerticalAlignment = VerticalAlignment.Top };
             var text = new StackPanel();
-            text.Children.Add(new TextBlock { Text = Loc.T(n.Text), TextWrapping = TextWrapping.Wrap, FontSize = 12.5, LineHeight = 17.5, Foreground = n.Read ? Ui.Muted : Ui.Text });
+            text.Children.Add(new TextBlock { Text = Screen(Loc.T(n.Text)), TextWrapping = TextWrapping.Wrap, FontSize = 12.5, LineHeight = 17.5, Foreground = n.Read ? Ui.Muted : Ui.Text });
             text.Children.Add(new TextBlock { Text = NoticeCenter.WhereText(n, now), FontSize = 11.5, Foreground = Ui.Muted, Margin = new Thickness(0, 3, 0, 0) });
             // the problem is over (the phone came back): said under it, the row stays
             if (NoticeCenter.ResolvedText(n, now) is string resolved)
@@ -135,9 +135,21 @@ public partial class MainWindow
         m.Items.Add(Item("Dismiss", "", () => Notices.Remove(n.Id)));
         m.Items.Add(Item("Copy message", "", () =>
         {
-            try { Clipboard.SetText(Loc.T(n.Text)); } catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
+            try { Clipboard.SetText(Screen(Loc.T(n.Text))); } catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
         }));
         return m;
+    }
+
+    /// <summary>
+    /// Esc closes the open list wherever the keyboard is: a click on the bell leaves the focus on the bell, outside the list, so the
+    /// list's own key handler never sees it (the window's OnPreviewKeyDown asks this first).
+    /// </summary>
+    public static bool NoticePopEsc(bool open, Key key) => open && key == Key.Escape;
+
+    /// <summary>The list closes when another page opens (the sidebar, Ctrl+K, a shortcut, a notice) or the search opens: it is not a page's.</summary>
+    void CloseNoticePop()
+    {
+        if (NoticePop != null) NoticePop.IsOpen = false;
     }
 
     /// <summary>The list from the keyboard: Esc closes it, the arrows move from row to row (Enter opens one, as a click).</summary>

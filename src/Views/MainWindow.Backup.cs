@@ -251,6 +251,9 @@ public partial class MainWindow
     {
         Telemetry.BeforeRestart();
         _tick.Stop();
+        // The crash marker goes while this copy can still delete it: with Paths.ReadOnly every delete in SRT_Dados fails, the marker
+        // stayed, and the new copy said the last session didn't close normally
+        Crash.Ended();
         Paths.ReadOnly = true;   // from here nothing this copy holds is saved over the backup
         try
         {

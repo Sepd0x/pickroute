@@ -88,6 +88,16 @@ public partial class MainWindow
         return (l.Count(m => !m), l.Count(m => m));
     }
 
+    /// <summary>
+    /// After a mark, an Undo or a reminder changed: the line and the gifts, and the list again while the drop filter shows only some
+    /// (an account that no longer passes it leaves the list at once, as with the shown ones).
+    /// </summary>
+    void DropsChanged(DateTime utc)
+    {
+        ShowDrops(utc);
+        if (_dropFilter != DropFilter.All) ApplyAccountFilter();
+    }
+
     void SetDropFilter(DropFilter f)
     {
         _dropFilter = f;
@@ -103,15 +113,13 @@ public partial class MainWindow
         var before = Drops.MarkAll(ids, utc, claimed);
         if (before.Count == 0) { Toast(claimed ? Loc.T("Every account shown is already marked.") : Loc.T("No account shown is marked."), Tone.Info); return; }
         SaveDrops();
-        ShowDrops(utc);
-        if (_dropFilter != DropFilter.All) ApplyAccountFilter();
+        DropsChanged(utc);
         Toast(MarkedShownText(before.Count, claimed), Tone.Info, "Undo", () =>
         {
             var now = AppClock.UtcNow;
             foreach (var (id, was) in before) Drops.SetClaimedAt(id, was, now);
             SaveDrops();
-            ShowDrops(now);
-            if (_dropFilter != DropFilter.All) ApplyAccountFilter();
+            DropsChanged(now);
             return Task.CompletedTask;
         });
     }
@@ -148,12 +156,12 @@ public partial class MainWindow
         var claimed = !Drops.Claimed(a.SteamId, utc);
         if (!Drops.MarkClaimed(a.SteamId, utc, claimed)) { Toast(Loc.T("Couldn't mark this account."), false); return; }
         SaveDrops();
-        ShowDrops(utc);
+        DropsChanged(utc);
         Toast(DropMarkedText(a.Name, claimed), Tone.Info, "Undo", () =>
         {
             Drops.SetClaimedAt(a.SteamId, was, AppClock.UtcNow);   // the history of this week follows
             SaveDrops();
-            ShowDrops(AppClock.UtcNow);
+            DropsChanged(AppClock.UtcNow);
             return Task.CompletedTask;
         });
     }
@@ -176,7 +184,7 @@ public partial class MainWindow
             SaveSettings();
             Toast(Loc.F("Reminder on for {0}. Weekly drop reminders are on (Accounts > Page settings).", a.Name), true);
         }
-        ShowDrops(AppClock.UtcNow);
+        DropsChanged(AppClock.UtcNow);
     }
 
     void DropReminders_Click(object sender, RoutedEventArgs e)

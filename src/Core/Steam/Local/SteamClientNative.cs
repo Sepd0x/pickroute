@@ -28,7 +28,8 @@
 // - the callback message and UserStatsReceived are read with Steam's 8-byte packing (SAM reads them packed to 1 byte);
 // - the DLL comes from Steam's own folder, signed by Valve, with the DLL search kept to System32 and Steam's folders;
 // - every failure is a reason string instead of an exception or a dialog;
-// - when Steam refuses the game, a second connection without it tells "not signed in" from "doesn't own it".
+// - when Steam refuses the game, a second connection without it tells "not signed in" from "doesn't own it";
+// - a connection without a game (SAM's picker) for the account's library.
 
 using System.Runtime.InteropServices;
 using System.Text;
@@ -224,6 +225,29 @@ public sealed class SteamClientNative : IDisposable
         _stats = WithUtf8("STEAMUSERSTATS_INTERFACE_VERSION013", v => Native.Of(_client.Fn<PtrOfIntIntStr>(ClientGetISteamUserStats)(_client.Self, _hUser, _pipe, v)));
         _apps = WithUtf8("STEAMAPPS_INTERFACE_VERSION008", v => Native.Of(_client.Fn<PtrOfIntIntStr>(ClientGetISteamApps)(_client.Self, _hUser, _pipe, v)));
         if (_user == null || _stats == null || _apps == null) return "This Steam doesn't offer the user, stats or apps interfaces this version knows.";
+        return null;
+    }
+
+    /// <summary>
+    /// Connects this process to the signed-in Steam user without a game (no SteamAppId, as SAM's game picker): Steam shows no game for it
+    /// and counts no hours. Only <see cref="SteamId"/>, <see cref="LoggedOn"/> and <see cref="Owns"/> are for use then. Null when connected
+    /// with an account signed in, otherwise why not (<see cref="NotReady"/> while Steam is still starting or signing in).
+    /// </summary>
+    public string ConnectWithoutGame(string steamDir, bool checkSigned = true)
+    {
+        NotReady = false;
+        Environment.SetEnvironmentVariable("SteamAppId", null);
+        if (Load(steamDir, checkSigned) is string why) return why;
+        _client = Native.Of(_createInterface("SteamClient018", IntPtr.Zero));
+        if (_client == null) return "This Steam doesn't offer the client interface this version knows (SteamClient018).";
+        _pipe = _client.Fn<IntOfSelf>(ClientCreateSteamPipe)(_client.Self);
+        if (_pipe == 0) { NotReady = true; return "Steam isn't running."; }
+        _hUser = _client.Fn<IntOfInt>(ClientConnectToGlobalUser)(_client.Self, _pipe);
+        if (_hUser == 0) { NotReady = true; return "Steam isn't signed in to an account yet."; }
+        _user = WithUtf8("SteamUser012", v => Native.Of(_client.Fn<PtrOfIntIntStr>(ClientGetISteamUser)(_client.Self, _hUser, _pipe, v)));
+        _apps = WithUtf8("STEAMAPPS_INTERFACE_VERSION008", v => Native.Of(_client.Fn<PtrOfIntIntStr>(ClientGetISteamApps)(_client.Self, _hUser, _pipe, v)));
+        if (_user == null || _apps == null) return "This Steam doesn't offer the user or apps interfaces this version knows.";
+        if (!LoggedOn) { NotReady = true; return "Steam isn't signed in to an account yet."; }
         return null;
     }
 

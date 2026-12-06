@@ -39,6 +39,9 @@ public partial class MainWindow
         // 1.1.2: Connection's home IP, its carrier and town follow it at once; turning it on covers an IP the eye had shown
         if (HideLogins && _reveal) { _reveal = false; RevealBtn.Content = ""; }   // the eye, as in the XAML
         if (_s != null && HomeIp != null) ShowIps();
+        // The phone's IPs go like the home one: Previous IPs and the Status box's text (a toast hides them as it comes)
+        if (History != null) ShowHistory();
+        if (HeroSub != null) RemaskHero();
         // Checks' Show all and the Network test's Show all: the local IP and the hotspot's name
         MaskChecks();
         // and the hotspot's name in How the PC connects to the phone, the page's subtitle and the line under it

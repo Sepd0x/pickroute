@@ -91,6 +91,28 @@ test('ideas: the same idea in other words of case and punctuation is a vote for 
   assert.equal((await list(E)).length, 1);
 });
 
+test('ideas: the same text again after taking the vote back today is no vote, and the answer says later (never a dup the app reads as voted)', async () => {
+  const E = env();
+  await send(E, 1, 'Show the ping of every region at once');
+  assert.equal((await (await vote(E, 2, 1)).json()).k, 2);
+  assert.equal((await (await vote(E, 2, 1, false)).json()).k, 1);
+  const r = await send(E, 2, 'show the ping of every region, at once!');
+  assert.equal(r.status, 429);
+  assert.deepEqual(await r.json(), { error: 'later' });
+  assert.equal(E.DB.raw.prepare('SELECT k FROM ideas WHERE n = 1').get().k, 1, 'no vote was cast');
+  // the same as voting by number again today
+  assert.equal((await vote(E, 2, 1)).status, 429);
+  // tomorrow the same text is a vote again
+  forgetIdeasMemo();
+  const tomorrow = await ideasRoute(new Request('https://stats.example/v1/ideas', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ v: 1, id: ID(2), app: '1.2.0', t: 'Show the ping of every region at once' }) }), E, new URL('https://stats.example/v1/ideas'), Date.now() + 864e5);
+  assert.equal(tomorrow.status, 200);
+  assert.deepEqual(await tomorrow.json(), { n: 1, dup: true, k: 2, s: 'new' });
+  // a dup that is answered with success always has the vote behind it
+  const voter = await voterOf(ID(2));
+  assert.ok(E.DB.raw.prepare('SELECT ts FROM idea_votes WHERE n = 1 AND voter = ?').get(voter).ts >= 0);
+});
+
 test('ideas: refused when too short, too long, not JSON, a bad ID or version, or a query on the list', async () => {
   const E = env();
   assert.equal((await send(E, 1, 'ok')).status, 400);

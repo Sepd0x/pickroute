@@ -26,6 +26,7 @@ static class RotasRegioesTests
         GuardF1F2(check).GetAwaiter().GetResult();
         F3(check);
         F7(check);
+        SobraDaRegra(check);
         Exception? error = null;
         var t = new Thread(() => { try { Janela(check); } catch (Exception ex) { error = ex.GetBaseException(); } });
         t.SetApartmentState(ApartmentState.STA);
@@ -124,6 +125,54 @@ static class RotasRegioesTests
         check("Regra das regiões: com um relay só dela fica um destino aberto, e isso é permitido",
             !Regions.BlocksAll(own, new[] { "par" }) && Regions.AllowedIps(own, new[] { "par" }).SequenceEqual(new[] { "198.51.100.2" }), "");
         check("Regra das regiões: nada bloqueado nunca é bloquear tudo", !Regions.BlocksAll(shared, Array.Empty<string>()), "");
+    }
+
+    /// <summary>Grava os pedidos ao broker; só o RemoveRule conta.</summary>
+    sealed class Remocoes : INetworkBroker
+    {
+        public readonly List<string> Removed = new();
+        public void ApplyRule(Firewall.FwRule rule) { }
+        public void RemoveRule(string name) => Removed.Add(name);
+        public int BlockEverySource(string name) => 0;
+        public void RemoveBannedIpExcept(IEnumerable<string> keep) { }
+        public (int Removed, int Left) RemoveLegacyRules() => (0, 0);
+        public Task<ProcResult> AddRoute(string prefix, Adapter via, int metric = 1) => Task.FromResult(new ProcResult(0, ""));
+        public Task<ProcResult> DeleteRoute(Net.Route route) => Task.FromResult(new ProcResult(0, ""));
+        public Task<ProcResult> KeepPcOffAdapter(int index, bool on) => Task.FromResult(new ProcResult(0, ""));
+        public Task<ProcResult> ResetPhoneAdapters(IReadOnlyCollection<int> indexes) => Task.FromResult(new ProcResult(0, ""));
+    }
+
+    // ---------------- Uma regra de regiões deixada por outra cópia: o Log só diz que saiu quando saiu
+    // Sem admin, o Log dizia "Access is denied" e logo a seguir "removed a leftover CS2 rule", com a regra ainda na Firewall.
+    static void SobraDaRegra(Action<string, bool, string> check)
+    {
+        var m = typeof(MainWindow).GetMethod("RemoveLeftoverRule", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+        var game = RegionGames.Cs2;
+        (bool Removed, string Line) Run(INetworkBroker net, bool admin, Func<IEnumerable<string>> read) =>
+            m?.Invoke(null, new object[] { net, game, admin, read }) is ValueTuple<bool, string> r ? r : (true, "<sem RemoveLeftoverRule>");
+
+        var semAdmin = new Remocoes();
+        var lidas = 0;
+        var (saiu, linha) = Run(semAdmin, false, () => { lidas++; return new List<string> { game.RuleName }; });
+        check("Regiões: sem admin a sobra nem se tenta tirar e o Log diz que ficou e porquê, sem dizer que saiu",
+            m != null && !saiu && semAdmin.Removed.Count == 0 && lidas == 0 && linha.Contains("still in the Firewall") && linha.Contains("administrator") && !linha.Contains("removed a leftover"), linha);
+
+        var recusou = new Remocoes();
+        (saiu, linha) = Run(recusou, true, () => new List<string> { game.RuleName });
+        check("Regiões: com admin, se a regra continua lá depois de a tirar, o Log não diz que saiu",
+            !saiu && recusou.Removed.SequenceEqual(new[] { game.RuleName }) && linha.Contains("still in the Firewall") && !linha.Contains("removed a leftover"), linha);
+
+        (saiu, linha) = Run(new Remocoes(), true, () => new FirewallRules { Error = "Access is denied" });
+        check("Regiões: com a Firewall por ler depois de tirar, também não diz que saiu", !saiu && !linha.Contains("removed a leftover"), linha);
+
+        var tirou = new Remocoes();
+        (saiu, linha) = Run(tirou, true, () => new List<string>());
+        check("Regiões: com admin e a regra fora, o Log diz que a tirou", saiu && tirou.Removed.Count == 1 && linha == "Regions: removed a leftover CS2 rule from another copy of the app.", linha);
+
+        var src = Repo("src", "Views", "MainWindow.Regions.cs");
+        check("Regiões: o arranque usa RemoveLeftoverRule e escreve a falha uma só vez",
+            src.Contains("RemoveLeftoverRule(NetworkBroker.Current, game, Adb.Elevated, Firewall.Remaining)") && src.Contains("else Log.WarnOnce(\"regions-leftover|\" + game.RuleName, line);")
+            && !src.Contains("NetworkBroker.Current.RemoveRule(state.Game.RuleName));\n                Log.Warn("), "");
     }
 
     // ---------------- O mapa de cliques começa na coluna de 104 da janela

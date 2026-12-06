@@ -11,7 +11,8 @@ namespace SRT.Core;
 /// achievements when the app asks. It makes the pipe, waits 15 s for the app to connect, then connects to Steam as the game.
 /// It leaves by itself, saying why, when: the app goes (the pipe closes), Steam closes, Steam switches account, or Steam can't
 /// take the game. Past a short wait for a Steam still signing in (<see cref="SignInWait"/>), it never tries again: the app decides.
-/// It writes no file and never runs as admin.
+/// Started as <c>--steam-app library &lt;pipe&gt;</c> it is the library helper (<see cref="RealLibrary"/>): no game, it only says which
+/// games the signed-in account owns. It writes no file and never runs as admin.
 /// </summary>
 public static class SteamHelper
 {
@@ -50,22 +51,33 @@ public static class SteamHelper
 
     public static bool IsHelper(string[] args) => args is { Length: >= 1 } && args[0] == Arg;
 
-    public sealed record Options(uint AppId, string Pipe, string Fake);
+    /// <summary>The word in a game's place for the library helper: no game, it only says which games the signed-in account owns.</summary>
+    public const string LibraryWord = "library";
 
-    /// <summary>The command line, or null when it isn't one this version starts: a game id above 0 and a pipe name it made.</summary>
+    /// <param name="AppId">The game, or 0 for the library helper.</param>
+    public sealed record Options(uint AppId, string Pipe, string Fake)
+    {
+        public bool Library => AppId == 0;
+    }
+
+    /// <summary>The command line, or null when it isn't one this version starts: a game id above 0 (or "library") and a pipe name it made.</summary>
     public static Options Parse(string[] args)
     {
-        if (args is not [Arg, var app, var pipe, ..] || !uint.TryParse(app, NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id == 0
-            || !PipeName.IsMatch(pipe)) return null;
+        if (args is not [Arg, var app, var pipe, ..] || !PipeName.IsMatch(pipe)) return null;
+        uint id = 0;
+        if (app != LibraryWord && (!uint.TryParse(app, NumberStyles.None, CultureInfo.InvariantCulture, out id) || id == 0)) return null;
         string fake = null;
         if (args.Length == 5 && args[3] == FakeArg) fake = args[4];
         else if (args.Length != 3) return null;
         return new Options(id, pipe, fake);
     }
 
-    /// <summary>The arguments the app starts a helper with (the inverse of <see cref="Parse"/>).</summary>
-    public static string[] Args(uint appId, string pipe, string fake = null) =>
-        fake == null ? [Arg, appId.ToString(CultureInfo.InvariantCulture), pipe] : [Arg, appId.ToString(CultureInfo.InvariantCulture), pipe, FakeArg, fake];
+    /// <summary>The arguments the app starts a helper with (the inverse of <see cref="Parse"/>); game 0 is the library helper.</summary>
+    public static string[] Args(uint appId, string pipe, string fake = null)
+    {
+        var app = appId == 0 ? LibraryWord : appId.ToString(CultureInfo.InvariantCulture);
+        return fake == null ? [Arg, app, pipe] : [Arg, app, pipe, FakeArg, fake];
+    }
 
     /// <summary>The helper's whole life, as this process is (admin or not).</summary>
     public static int Run(string[] args) => Run(args, Adb.Elevated);
@@ -81,7 +93,7 @@ public static class SteamHelper
         // The tests' fake game waits 3 s, so the "nobody connected" case doesn't hold the suite up
         try { pipe.WaitForConnectionAsync().Wait(o.Fake != null ? TimeSpan.FromSeconds(3) : ConnectWait); } catch { return ExitNoApp; }
         if (!pipe.IsConnected) return ExitNoApp;
-        using IHelperGame game = o.Fake != null ? new FakeGame(o.AppId, o.Fake) : new RealGame(o.AppId);
+        using IHelperGame game = o.Fake != null ? new FakeGame(o.AppId, o.Fake) : o.Library ? new RealLibrary() : new RealGame(o.AppId);
         var reader = new LineReader(pipe);
         void Say(HelperReply r)
         {
@@ -132,6 +144,7 @@ public static class SteamHelper
                 HelperProtocol.OpHello => game.Hello(),
                 HelperProtocol.OpAchievements => game.Achievements(),
                 HelperProtocol.OpSet => game.Set(req.Changes),
+                HelperProtocol.OpLibrary => game.Library(),
                 _ => new HelperReply { Ok = true },
             };
         }
@@ -169,8 +182,58 @@ public interface IHelperGame : IDisposable
     HelperReply Hello();
     HelperReply Achievements();
     HelperReply Set(List<AchievementChange> changes);
+    /// <summary>The games the signed-in account owns (the library helper only; a game's helper says it isn't one).</summary>
+    HelperReply Library() => new() { Error = "This Steam helper runs a game, not the library." };
     /// <summary>Null while all is well; otherwise why the helper must leave (Steam closed, another account).</summary>
     string Check();
+}
+
+/// <summary>
+/// The library helper through the running Steam: connected without a game (Steam shows none and counts no hours), it reads this PC's
+/// Steam cache for the candidates (<see cref="SteamLibrary"/>) and keeps the ones the signed-in account owns. It changes nothing.
+/// </summary>
+public sealed class RealLibrary : IHelperGame
+{
+    readonly SteamClientNative _c = new();
+    string _steamDir;
+    ulong _steamId;
+
+    public string Connect()
+    {
+        _steamDir = Steam.InstallDir();
+        if (_steamDir == null) return "Steam isn't installed on this PC.";
+        return SteamHelper.ConnectWaiting(() =>
+        {
+            if (!Steam.IsRunning) return ("Steam isn't running.", false);
+            var why = _c.ConnectWithoutGame(_steamDir);
+            var notReady = _c.NotReady;
+            if (why == null && (_steamId = _c.SteamId) == 0) (why, notReady) = ("Steam isn't signed in to an account yet.", true);
+            if (why != null) _c.Dispose();
+            return (why, notReady);
+        }, SteamHelper.SignInWait, Thread.Sleep);
+    }
+
+    public HelperReply Hello() => new() { Ok = true, AppId = 0, SteamId = _steamId.ToString(CultureInfo.InvariantCulture) };
+
+    public HelperReply Library()
+    {
+        var candidates = SteamLibrary.ReadCandidates(_steamDir, out var why);
+        if (candidates == null || candidates.Count == 0) return new HelperReply { Error = why };
+        if (_c.SteamId != _steamId) return new HelperReply { Error = "Steam switched to another account." };
+        return new HelperReply { Ok = true, SteamId = _steamId.ToString(CultureInfo.InvariantCulture), Games = SteamLibrary.Owned(candidates, _c.Owns) };
+    }
+
+    public HelperReply Achievements() => new() { Error = "The library helper has no game." };
+    public HelperReply Set(List<AchievementChange> changes) => new() { Error = "The library helper has no game." };
+
+    public string Check()
+    {
+        if (!Steam.IsRunning) return "Steam was closed.";
+        var id = _c.SteamId;
+        return id != 0 && id != _steamId ? "Steam switched to another account." : null;
+    }
+
+    public void Dispose() => _c.Dispose();
 }
 
 /// <summary>The game through the running Steam (<see cref="SteamClientNative"/>).</summary>
@@ -286,7 +349,7 @@ public sealed class RealGame : IHelperGame
 /// "ok"; "nosteam" (Connect fails); "end" (Check says Steam closed after 3 s); "slow" (each answer takes 1 s); "new" (bought
 /// 2 days ago); "notowned" (the account doesn't own it); "noisy" (the hello fails with a long error over several lines);
 /// "signing" (Steam is still signing in for the first two tries, then takes the game); "refused" (signed in, but Steam refuses a game
-/// the account doesn't own).
+/// the account doesn't own). As game 0 it is the library helper (<see cref="Library"/>), with "other" for a second account.
 /// </summary>
 public sealed class FakeGame : IHelperGame
 {
@@ -326,7 +389,28 @@ public sealed class FakeGame : IHelperGame
         Slow();
         if (_mode == "noisy") return new() { Ok = false, Error = "Steam said no.\r\nOK   a line that isn't the app's\n\u2028" + new string('x', 20_000) };
         var bought = _mode == "new" ? (uint)DateTimeOffset.UtcNow.AddDays(-2).ToUnixTimeSeconds() : 1_600_000_000u;
-        return new() { Ok = true, AppId = _appId, SteamId = FakeSteamId, Language = "english", Owned = _mode != "notowned", Purchased = bought };
+        return new() { Ok = true, AppId = _appId, SteamId = _mode == "other" ? OtherSteamId : FakeSteamId, Language = "english", Owned = _mode != "notowned", Purchased = bought };
+    }
+
+    /// <summary>The second account of the library's "other" mode: account id 2, no real person's.</summary>
+    public const string OtherSteamId = "76561197960265730";
+
+    /// <summary>
+    /// The library helper (game 0): "ok" is account 1 with Half-Life (owned), Garry's Mod (owned, never installed) and Team Fortress 2
+    /// (package 0); "other" is account 2 with Half-Life 2 only.
+    /// </summary>
+    public HelperReply Library()
+    {
+        if (_appId != 0) return new() { Error = "This Steam helper runs a game, not the library." };
+        Slow();
+        var games = _mode == "other"
+            ? new List<LibraryApp> { new() { AppId = 220, Name = "Half-Life 2", Kind = "game" } }
+            : new List<LibraryApp>
+            {
+                new() { AppId = 70, Name = "Half-Life", Kind = "game" }, new() { AppId = 4000, Name = "Garry's Mod", Kind = "game" },
+                new() { AppId = 440, Name = "Team Fortress 2", Kind = "game", ForEveryone = true },
+            };
+        return new() { Ok = true, SteamId = _mode == "other" ? OtherSteamId : FakeSteamId, Games = games };
     }
 
     public HelperReply Achievements() { Slow(); return new() { Ok = true, Items = _items.Select(Copy).ToList() }; }

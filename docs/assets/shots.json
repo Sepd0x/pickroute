@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.2.0",
- "ui": "117b0223e94efe183df91b76043af5f0344010e0ca8fbab53b67c503fe8107a4",
+ "ui": "8dddbb7d971f7f5c4da9ba458a49857ca6d806988342a4fe836187a7426e5ef2",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -82,7 +82,7 @@
   },
   {
    "file": "docs/screenshots/idle.png",
-   "sha256": "634cf02bfccfbf1d4048cee46958518a4a34bfc086b4b2f69fa0f305cc0db3fe",
+   "sha256": "ae8f60e49add2b381f012b0754fd7242b067fe2a3ee7bb0a329ac868686c32ec",
    "size": [
     2480,
     1600
@@ -234,7 +234,7 @@
   },
   {
    "file": "docs/assets/shots/idle.png",
-   "sha256": "c0237e7992599468816268a38f851489283dcc4074306e4f0f419c97a168d146",
+   "sha256": "c62c6281f86bd64d4cce1b6b3a11466a818e20c6911276f3666422c7951436b3",
    "size": [
     2572,
     1692
@@ -242,7 +242,7 @@
   },
   {
    "file": "docs/assets/shots/idle.webp",
-   "sha256": "530256987603ffe41ae0c2a37ea2916800f27a98d51a7b462af57d941e456081"
+   "sha256": "e095f553248739ef0f348a87e4d21b1f42111d2bfe765e9f74dfbb2b8e930475"
   },
   {
    "file": "docs/assets/shots/network-test.png",
@@ -358,7 +358,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/achievements.png",
-   "sha256": "c3934915857b5bdbf4b050aa5c0469f92cd7d6bfca530599c8065b4172cc44a5",
+   "sha256": "df113c9ed6df4f043f0cc7a8909cd15d92e30c49ec06b78a7ae239ce42513a88",
    "size": [
     1240,
     2923
@@ -366,7 +366,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/idle.png",
-   "sha256": "ddea45b2eac86269a9d5555bdc5f600c57c6abbc5d7ab24912e85c13f8977bb8",
+   "sha256": "180c50e9f3b4d1d3d33e38f06f43a01af384e3495c0af033cc73decd399909b5",
    "size": [
     1240,
     1588
@@ -382,7 +382,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/automations.png",
-   "sha256": "6fb50eb85d69a581d1a730ab72ee591606edab13108b81f1c02d898bdbd21468",
+   "sha256": "df31fd6d23ee289529f353bc588ad2e5c67c5f766e46357d0505fe2c881a2ccc",
    "size": [
     1240,
     1661

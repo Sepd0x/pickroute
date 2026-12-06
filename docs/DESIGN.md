@@ -584,8 +584,9 @@ there.
   title's line starts with the game, its name SemiBold `Text` with a 9 px chevron, which opens the picker (the games played
   last first, then the rest; never CS2), then "Steam: atlas · 31 of 51 unlocked · 1 set by the game's servers" and the changes
   waiting in `Text` ("3 changes: 2 to unlock, 1 to lock"). Discard and Apply N changes (the page's one filled button) sit on
-  the title's right only while there are changes. The first time, a 12 px `Faint` line with an info icon says "You use these
-  at your own risk; Pickroute isn't responsible." with Got it (one flag for Idle and Achievements). The bar: the search (200
+  the title's right only while there are changes. The first time, a 12 px `Faint` line with an info icon says "It uses the
+  Steam already open on this PC: no password or token asked. You use these at your own risk; Pickroute isn't responsible."
+  with Got it (one flag for Idle and Achievements). The bar: the search (200
   px), All / Unlocked / Locked in a capsule (`LineStrong`, rounded 14; the one picked in `Surface3`, SemiBold) with each count
   in 11 px mono, and … (Unlock all, Refresh, History, then Lock all… in `Bad` under a line). The table: the picture in a 32 px
   box rounded 4 (Steam's own picture; while it doesn't come, a flag: unlocked `Surface3` with the flag in `Text`, locked

@@ -28,8 +28,9 @@ public partial class MainWindow
             foreach (var state in _regionGames.Where(g => g.Settings.BlockedRegions.Count == 0 && Regions.RuleLeft(remaining, game: g.Game)))
             {
                 if (_restored) return;
-                await Task.Run(() => NetworkBroker.Current.RemoveRule(state.Game.RuleName));
-                Log.Warn($"Regions: removed a leftover {state.Game.Name} rule from another copy of the app.");
+                var game = state.Game;
+                var (removed, line) = await Task.Run(() => RemoveLeftoverRule(NetworkBroker.Current, game, Adb.Elevated, Firewall.Remaining));
+                if (removed) Log.Warn(line); else Log.WarnOnce("regions-leftover|" + game.RuleName, line);
             }
         }
         if (_restored) return;
@@ -38,6 +39,21 @@ public partial class MainWindow
         await Task.WhenAll(_regionGames.Where(g => g == _cs2Regions || g.Settings.BlockedRegions.Count > 0 || g.PendingPreset != null)
             .Select(g => LoadRegions(atStart: true, state: g)));
         PingRegionsAtStart();
+    }
+
+    /// <summary>
+    /// A rule of <paramref name="game"/> left in the Firewall by another copy of the app, with nothing blocked here. Without admin rights
+    /// Windows refuses, so nothing is tried. With them it is removed and read back: the Log says it went only when it went, else one line
+    /// that it is still there. <paramref name="read"/>: the app's rules now (Firewall.Remaining).
+    /// </summary>
+    public static (bool Removed, string Line) RemoveLeftoverRule(INetworkBroker net, RegionGame game, bool admin, Func<IEnumerable<string>> read)
+    {
+        var still = $"Regions: a {game.Name} rule from another copy of the app is still in the Firewall";
+        if (!admin) return (false, still + ". Only the app run as administrator can remove it.");
+        net.RemoveRule(game.RuleName);
+        return Regions.RuleLeft(read(), unreadableCounts: true, game: game)
+            ? (false, still + ": Windows didn't let the app remove it.")
+            : (true, $"Regions: removed a leftover {game.Name} rule from another copy of the app.");
     }
 
     /// <summary>
