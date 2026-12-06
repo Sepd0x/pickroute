@@ -7,7 +7,7 @@
 -- 3. POST /v1/crash counts its requests a UTC day (<day>:crash, stopped at CRASH_REQUESTS by its triggers) and the day's different
 --    summaries in <day>:crashseen (kept by the trigger on crash_seen), so a request reads one row instead of counting crash_seen.
 --    The Worker makes the crash triggers when missing, once per isolate.
--- From worker/stats, after a copy of the database:  npx wrangler d1 execute cs2ipc-stats --remote --file migrations/0008-budgets.sql
+-- From worker/stats, after a copy of the database:  npx wrangler@4.101.0 d1 execute cs2ipc-stats --remote --file migrations/0008-budgets.sql
 -- Safe to run twice. To undo 2: DROP TRIGGER budget_crash_insert; DROP TRIGGER budget_crash_update; DROP TRIGGER crash_seen_count;
 DROP TRIGGER IF EXISTS budget_cap_insert;
 DROP TRIGGER IF EXISTS budget_cap_update;

@@ -115,7 +115,7 @@ test('memo: the live peaks and the GitHub history go through it too, and the dai
 export const LIMIT = { summary30: 45_000, summary7: 40_000, firstLoad: 45_000, keptLoad: 200, liveTick: 20, cron: 20 };
 const backup = findBackup();
 const mfMod = backup ? await loadMiniflare() : null;
-const skip = !backup ? 'no backup (publish/backup-d1-2026-11-12-antes-indices.sql or D1_BACKUP)' : !mfMod ? 'no Miniflare (npm i -g wrangler, or MINIFLARE=<path>)' : false;
+const skip = !backup ? 'no backup (publish/backup-d1-2026-11-12-antes-indices.sql or D1_BACKUP)' : !mfMod ? 'no Miniflare (npm i -g wrangler@4.101.0, or MINIFLARE=<path>)' : false;
 
 test('rows read: the summary, a dashboard load, the live tick and the cron stay under their limits with the backup\'s data', { skip, timeout: 120_000 }, async () => {
   const { db, dispose } = await localD1(mfMod.Miniflare, backup, { indexes: true });

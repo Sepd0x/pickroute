@@ -82,6 +82,42 @@ static class RepoPublicoTests
         }
         check("Repo público: nenhum ficheiro fala do dono, de AIs, de pacotes do plano, de caminhos deste PC nem tem IPv4 públicos fora da lista",
             hits.Count == 0, $"{hits.Count}: " + string.Join(" | ", hits.Take(12)));
+
+        // Every npm tool the docs and scripts tell someone to run or install names its version: "npx wrangler" alone runs
+        // whatever npm serves that day, with the Cloudflare login at hand
+        var loose = new List<string>();
+        foreach (var f in files.Where(f => (f.StartsWith("docs/") || f.StartsWith("tools/") || f.StartsWith("worker/"))
+            && f != "worker/stats/src/assets.js" && !binary.Contains(Path.GetExtension(f).ToLowerInvariant())))
+        {
+            var path = Path.Combine(repo, f);
+            if (File.Exists(path)) loose.AddRange(SemVersao(File.ReadAllText(path)).Select(h => $"{f}: {h}"));
+        }
+        check("Repo público: npx e npm i em docs, tools e worker dizem sempre a versão (wrangler@x.y.z)",
+            loose.Count == 0, $"{loose.Count}: " + string.Join(" | ", loose.Take(12)));
+        check("Repo público: o detetor de npx sem versão apanha os maus e deixa os bons",
+            SemVersao("run npx wrangler deploy").Count == 1 && SemVersao("npm i -g wrangler").Count == 1 && SemVersao("npm i three@0.186.1 esbuild").Count == 1
+            && SemVersao("npm install playwright && npx playwright install chromium").Count == 2
+            && SemVersao("npx wrangler@4.101.0 deploy; npm i -g wrangler@4.101.0; npm i three@0.186.1 esbuild@0.28.2 in any folder; npm ci --no-audit").Count == 0, "");
+    }
+
+    static readonly Regex Npx = new(@"\bnpx\s+((?:-\S+\s+)*)(@?[a-z][\w./-]*)(@[\w.-]+)?");
+    static readonly Regex NpmInstall = new(@"\bnpm\s+(?:i|install)\b((?:\s+(?:-\S+|@?[a-z][\w./-]*(?:@[\w.-]+)?))+)");
+
+    static readonly HashSet<string> Prosa = new() { "in", "and", "then", "or", "to", "the", "on", "from", "with" };
+
+    /// <summary>The "npx tool" and "npm i package" in a text that name no version.</summary>
+    public static List<string> SemVersao(string text)
+    {
+        var found = new List<string>();
+        foreach (Match m in Npx.Matches(text))
+            if (!m.Groups[3].Success) found.Add($"\"{m.Value.Trim()}\"");
+        foreach (Match m in NpmInstall.Matches(text))
+            foreach (var p in m.Groups[1].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (Prosa.Contains(p)) break;   // "npm i paper@0.12.18 in any folder": the sentence goes on
+                if (!p.StartsWith("-") && p.LastIndexOf('@') <= 0) found.Add($"\"npm i {p}\"");
+            }
+        return found;
     }
 
     /// <summary>O nome antigo em src: entre aspas só no AppIds.cs, e os que ficam de propósito ainda são os das cópias instaladas.</summary>

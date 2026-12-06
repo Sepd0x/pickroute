@@ -25,7 +25,7 @@ function playwright() {
   for (const t of tries.filter(Boolean)) {
     try { return createRequire(join(t, 'package.json'))('playwright'); } catch {}
   }
-  throw new Error('Playwright not found: npm i playwright (and npx playwright install chromium), or set PLAYWRIGHT=<folder>');
+  throw new Error('Playwright not found: npm i playwright@1.64.1 (and npx playwright@1.64.1 install chromium), or set PLAYWRIGHT=<folder>');
 }
 const { chromium } = playwright();
 

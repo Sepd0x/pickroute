@@ -666,7 +666,7 @@ function Test-Update {
   $name = 'Procura de atualizacoes: Worker local e Worker em baixo'
   if (-not $HasRepo) { Note '3 App' $name 'SALTADO' 'sem o repo neste PC (o Worker local precisa de worker/stats); o exe final usa o Worker real, ver o Log'; return }
   if ((Get-Item (Join-Path $AppDir 'Pickroute.exe')).VersionInfo.ProductVersion -notmatch '\+dev') { Note '3 App' $name 'SALTADO' 'o exe nao e de desenvolvimento: SRT_UPDATE_URL so conta no Debug e no PRIVADO'; return }
-  if (-not (Get-Command wrangler -ErrorAction SilentlyContinue)) { Note '3 App' $name 'SALTADO' 'sem o wrangler neste PC (npm i -g wrangler)'; return }
+  if (-not (Get-Command wrangler -ErrorAction SilentlyContinue)) { Note '3 App' $name 'SALTADO' 'sem o wrangler neste PC (npm i -g wrangler@4.101.0)'; return }
   if ((Ours).Count -gt 0) { [void](Close-App 'Turn off and close') }
   $wp = Worker-Start
   if (-not $wp) { Note '3 App' 'Atualizacoes: Worker local (wrangler dev)' 'FALHA' 'o wrangler dev nao arrancou (worker-local-d1.log, worker-local.log)'; return }

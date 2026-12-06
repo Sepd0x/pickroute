@@ -2,7 +2,7 @@
 -- report when ticked, in this database (no other service). feedback_ids: a hash of the form's ID with the day, for FEEDBACK_PER_ID a day; feedback_store:
 -- the bytes of .zip files kept (capped at FEEDBACK_STORE); budget rows <day>:feedback and <day>:fbzip capped at FEEDBACK_CAP and FEEDBACK_ZIPS.
 -- The stats Worker makes them when missing (and they are in schema.sql), so this only has them in place before the first report.
--- From worker/stats (owner), after a copy of the database:  npx wrangler d1 execute cs2ipc-stats --remote --file migrations/0011-feedback.sql
+-- From worker/stats (owner), after a copy of the database:  npx wrangler@4.101.0 d1 execute cs2ipc-stats --remote --file migrations/0011-feedback.sql
 -- Safe to run twice. To undo: DROP TABLE feedback; DROP TABLE feedback_ids; DROP TABLE feedback_store; (the Worker makes them again at the next report).
 CREATE TABLE IF NOT EXISTS feedback (day TEXT NOT NULL, ts INTEGER NOT NULL, app TEXT NOT NULL, kind TEXT NOT NULL, win TEXT NOT NULL, text TEXT NOT NULL, zip BLOB, zip_size INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS feedback_day ON feedback (day);

@@ -116,7 +116,7 @@ test('crash: the day\'s different summaries stop at CRASH_SEEN_ROWS from a store
 
 test('crash: a request with the day\'s summaries full reads under 10 rows on a real local D1 (Miniflare), and one past the cap reads and writes none', async (t) => {
   const Miniflare = (await loadMiniflare())?.Miniflare;
-  if (!Miniflare) return t.skip('no wrangler with Miniflare on this PC (npm i -g wrangler)');
+  if (!Miniflare) return t.skip('no wrangler with Miniflare on this PC (npm i -g wrangler@4.101.0)');
   const mf = new Miniflare({ modules: true, script: 'export default { fetch() { return new Response("") } }', d1Databases: ['DB'] });
   try {
     const db = await mf.getD1Database('DB');
@@ -186,7 +186,7 @@ test('budget: with the sum of the day full, reports, ideas and crash reports wai
 
 test('report: the cost a report adds to the budgets is never under what D1 really writes (Miniflare rows_written)', async (t) => {
   const M = await metered();
-  if (!M) return t.skip('no wrangler with Miniflare on this PC (npm i -g wrangler)');
+  if (!M) return t.skip('no wrangler with Miniflare on this PC (npm i -g wrangler@4.101.0)');
   try {
     const fat = { v: 1, id: ID(3), app: '1.2.0', minutes: 30, idk: 'install', clicks: Object.fromEntries(Array.from({ length: 100 }, (_, k) => ['B' + k, 1])),
       counts: Object.fromEntries(Array.from({ length: 80 }, (_, k) => ['c' + k, 1])), errors: Array.from({ length: 20 }, (_, k) => ({ type: 'T' + k, at: 'A.b', n: 1 })) };

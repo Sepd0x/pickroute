@@ -11,7 +11,7 @@
 //   node tools/site-renders.mjs --out <folder>  a trial: the WebP go to <folder>, nothing in the repo changes
 //   node tools/site-renders.mjs --serve         only the server, to look at the home and the lab (/pickroute/__lab.html)
 // The PNG it shot first stay in %TEMP%/cs2-site-renders (or --png <folder>).
-// Needs: Playwright with its Chromium (npm i playwright && npx playwright install chromium, in the repo or in any folder;
+// Needs: Playwright with its Chromium (npm i playwright@1.64.1 && npx playwright@1.64.1 install chromium, in the repo or in any folder;
 // PLAYWRIGHT=<that folder> when it is not the repo or the global npm), and ffmpeg on the PATH.
 import { createServer } from 'node:http';
 import { spawnSync } from 'node:child_process';
@@ -120,7 +120,7 @@ async function playwright() {
       return m.chromium || m.default.chromium;
     } catch { /* not there */ }
   }
-  console.error('No Playwright. In any folder: npm i playwright && npx playwright install chromium, then PLAYWRIGHT=<that folder> node tools/site-renders.mjs');
+  console.error('No Playwright. In any folder: npm i playwright@1.64.1 && npx playwright@1.64.1 install chromium, then PLAYWRIGHT=<that folder> node tools/site-renders.mjs');
   process.exit(1);
 }
 
@@ -152,7 +152,7 @@ if (args.includes('--serve')) {
   const gpu = process.platform === 'win32' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] : ['--ignore-gpu-blocklist', '--enable-gpu'];
   let browser;
   try { browser = await chromium.launch({ args: gpu }); } catch (e) {
-    console.error(`Chromium did not start (npx playwright install chromium in the Playwright folder): ${e.message.split('\n')[0]}`); process.exit(1);
+    console.error(`Chromium did not start (npx playwright@1.64.1 install chromium in the Playwright folder): ${e.message.split('\n')[0]}`); process.exit(1);
   }
   let failed = false;
   for (const n of names) {

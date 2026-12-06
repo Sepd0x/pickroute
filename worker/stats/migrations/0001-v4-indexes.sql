@@ -2,9 +2,9 @@
 -- safe to run twice. The Workers work without them (same answers); with them D1 reads fewer rows per dashboard load.
 --
 -- Before (from worker/stats), a backup of the production database to a folder outside git (it has install IDs):
---   npx wrangler d1 export cs2ipc-stats --remote --output <backup folder>/backup-d1-YYYY-MM-DD-before-v4.sql
+--   npx wrangler@4.101.0 d1 export cs2ipc-stats --remote --output <backup folder>/backup-d1-YYYY-MM-DD-before-v4.sql
 -- Then:
---   npx wrangler d1 execute cs2ipc-stats --remote --file migrations/0001-v4-indexes.sql
+--   npx wrangler@4.101.0 d1 execute cs2ipc-stats --remote --file migrations/0001-v4-indexes.sql
 -- To undo: DROP INDEX IF EXISTS counts_day_name; DROP INDEX IF EXISTS counts_install;
 --
 -- counts by day and name: the per-install read (only the counters needed per install), the accounts read of the sums and the
