@@ -140,6 +140,12 @@ public partial class MainWindow
         + "\n\n" + (cs2Open ? Loc.T("CS2 is open: it closes too. If you are in a match, you will drop.") + " " : "")
         + Loc.T("A game started from Steam may close with it, and a download in progress stops until Steam opens again.");
 
+    /// <summary>The warning before a clean that doesn't fit in the Recycle Bin: a line per disk, then what Windows does about it.</summary>
+    public static string CleanBinText(IEnumerable<(string Disk, long Bytes, long Free)> tight) =>
+        string.Join("\n", (tight ?? []).Select(t => Loc.F("The ticked folders ({0}) don't fit in the Recycle Bin on {1}, which has {2} free.",
+            SteamCleanup.SizeText(t.Bytes), t.Disk, SteamCleanup.SizeText(t.Free))))
+        + "\n\n" + Loc.T("To make room, Windows may delete the oldest items in the Recycle Bin for good, without asking. Restore anything you want to keep first.");
+
     /// <summary>Steam's folder picked by hand when Windows doesn't know it (only for this run of the app, checked by SteamCleanup.PickedProblem).</summary>
     string _cleanPickedDir;
 
@@ -277,6 +283,9 @@ public partial class MainWindow
         var picked = (_cleanItems ?? []).Where(i => i.CanGo && _cleanPicked.Contains(i.Path)).ToList();
         if (!closeOnly && picked.Count == 0) return;
         if (_demo) { Toast(Loc.T("Demo: nothing moved."), true); return; }
+        // before Steam closes: what is already in the Recycle Bin could be lost to make room for these folders
+        if (!closeOnly && await Task.Run(() => SteamCleanup.BinTooSmall(picked, SteamCleanup.BinRoomOf)) is { Count: > 0 } tight
+            && !await Ask(Loc.T("Not enough room in the Recycle Bin"), CleanBinText(tight), Loc.T("Clean anyway"), Loc.T("Cancel"))) return;
         var closed = false;
         if (!Steam.Closed)
         {

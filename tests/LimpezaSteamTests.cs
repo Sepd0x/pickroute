@@ -34,6 +34,7 @@ static class LimpezaSteamTests
             Limpa(check, Path.Combine(tmp, "c"));
             Ligacoes(check, Path.Combine(tmp, "d"));
             Regras(check);
+            Reciclagem(check);
             Pagina(check);
             Raiz(check, Path.Combine(tmp, "e"));
         }
@@ -313,6 +314,56 @@ static class LimpezaSteamTests
         check("Limpeza: a Reciclagem verdadeira não mexe em links nem no que não existe", !SteamCleanup.Recycle(Path.Combine(Path.GetTempPath(), "nao-existe-" + Guid.NewGuid().ToString("N"))), "");
         var src = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Steam", "SteamCleanup.cs"));
         check("Limpeza: nunca apaga de vez (ALLOWUNDO e o aviso do Windows antes de apagar)", src.Contains("0x40 | 0x10 | 0x4 | 0x4000") && !src.Contains("File.Delete(") && !src.Contains("Directory.Delete("), "");
+    }
+
+    /// <summary>
+    /// Antes de limpar: o que vai para cada disco contra o espaço livre da Reciclagem desse disco. Se não cabe, o Windows apaga de vez
+    /// os itens mais antigos da Reciclagem, por isso a página avisa. A Reciclagem é uma função do teste: a verdadeira nunca é lida aqui.
+    /// </summary>
+    static void Reciclagem(Action<string, bool, string> check)
+    {
+        const long G = 1024L * 1024 * 1024;
+        var items = new List<CleanupItem>
+        {
+            new(CleanupKind.Appcache, @"C:\S\appcache", 7 * G, 10, null),
+            new(CleanupKind.Logs, @"C:\S\logs", 1 * G, 2, null),
+            new(CleanupKind.ShaderCache, @"d:\Jogos\steamapps\shadercache", 3 * G, 5, null),
+            new(CleanupKind.Dumps, @"C:\S\dumps", 50 * G, 1, SteamCleanup.LinkInside),
+        };
+        var asked = new List<string>();
+        SteamCleanup.BinRoom? Room(string root, SteamCleanup.BinRoom? c, SteamCleanup.BinRoom? d) { asked.Add(root); return root == @"C:\" ? c : root == @"D:\" ? d : null; }
+
+        var tight = SteamCleanup.BinTooSmall(items, r => Room(r, new(17 * G, 12 * G), new(20 * G, 0)));
+        check("Limpeza: 8 GB marcados no C: com 5 GB livres na Reciclagem não cabem", tight.Count == 1 && tight[0] == ("C:", 8 * G, 5 * G),
+            string.Join(" | ", tight));
+        check("Limpeza: cada disco é visto uma vez, e o D: (minúsculo no caminho) conta à parte", asked.Count == 2 && asked.Contains(@"C:\") && asked.Contains(@"D:\"), string.Join(",", asked));
+        check("Limpeza: uma pasta recusada não conta para o espaço", SteamCleanup.BinTooSmall(items, r => Room(r, new(10 * G, 2 * G), null)).Count == 0, "");
+        check("Limpeza: exatamente o espaço livre ainda cabe", SteamCleanup.BinTooSmall(items, r => Room(r, new(8 * G, 0), new(3 * G, 0))).Count == 0, "");
+        var both = SteamCleanup.BinTooSmall(items, r => Room(r, new(8 * G, 8 * G), new(4 * G, 2 * G)));
+        check("Limpeza: os dois discos cheios dizem-se os dois, pela ordem das pastas", both.Count == 2 && both[0].Disk == "C:" && both[1] == ("D:", 3 * G, 2 * G), string.Join(" | ", both));
+        check("Limpeza: com mais na Reciclagem do que o máximo, o livre é zero", new SteamCleanup.BinRoom(5 * G, 9 * G).Free == 0
+            && SteamCleanup.BinTooSmall([new(CleanupKind.Logs, @"C:\S\logs", 1, 1, null)], _ => new SteamCleanup.BinRoom(5 * G, 9 * G)).Count == 1, "");
+        check("Limpeza: Reciclagem desconhecida (ou desligada) não avisa", SteamCleanup.BinTooSmall(items, _ => null).Count == 0
+            && SteamCleanup.BinTooSmall(items, _ => throw new InvalidOperationException()).Count == 0 && SteamCleanup.BinTooSmall(null, _ => new(0, 0)).Count == 0, "");
+        check("Limpeza: a Reciclagem de uma partilha de rede não se lê", SteamCleanup.BinRoomOf(@"\\servidor\partilha\") == null && SteamCleanup.BinRoomOf(null) == null, "");
+
+        var before = Loc.Lang;
+        try
+        {
+            Loc.Init("en");
+            var text = MainWindow.CleanBinText(both);
+            check("Limpeza: o aviso diz o disco, o marcado, o livre e o que o Windows faz", text.StartsWith("The ticked folders (8.00 GB) don't fit in the Recycle Bin on C:, which has 0 KB free.\n")
+                && text.Contains("\nThe ticked folders (3.00 GB) don't fit in the Recycle Bin on D:, which has 2.00 GB free.\n\n")
+                && text.EndsWith("delete the oldest items in the Recycle Bin for good, without asking. Restore anything you want to keep first."), text);
+        }
+        finally { Loc.Init(before); }
+
+        var code = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Cleanup.cs")).Replace("\r\n", "\n");
+        int bin = code.IndexOf("SteamCleanup.BinTooSmall(picked, SteamCleanup.BinRoomOf)", StringComparison.Ordinal), close = code.IndexOf("await Steam.Close()", StringComparison.Ordinal);
+        check("Limpeza: o aviso da Reciclagem vem antes de fechar a Steam e de mexer, com Continuar ou Cancelar", bin > 0 && close > bin
+            && code.Contains("Loc.T(\"Clean anyway\"), Loc.T(\"Cancel\"))) return;"), "");
+        check("Limpeza: o que vem marcado de origem não mudou", SteamCleanup.OnByDefault(CleanupKind.Appcache) && SteamCleanup.OnByDefault(CleanupKind.Logs) && SteamCleanup.OnByDefault(CleanupKind.Dumps)
+            && !SteamCleanup.OnByDefault(CleanupKind.ShaderCache) && !SteamCleanup.OnByDefault(CleanupKind.WebCache) && !SteamCleanup.OnByDefault(CleanupKind.Depotcache), "");
     }
 
     /// <summary>A página no grupo Steam: registo, parte, XAML, textos e o DESIGN.md.</summary>

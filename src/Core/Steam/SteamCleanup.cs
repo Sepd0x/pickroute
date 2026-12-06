@@ -254,6 +254,81 @@ public static class SteamCleanup
         };
     }
 
+    /// <summary>The Recycle Bin of one disk: the most it holds and what is in it now, in bytes.</summary>
+    public readonly record struct BinRoom(long Max, long Used)
+    {
+        public long Free => Math.Max(0, Max - Used);
+    }
+
+    /// <summary>
+    /// The disks where the ticked folders don't fit in the room left in the Recycle Bin: to make room, Windows deletes the oldest
+    /// items in the bin for good, without asking. Each disk once, in the order its first folder comes, with the bytes that go there
+    /// and the room left. Folders that can't go count for nothing. <paramref name="room"/>: the bin of a disk ("C:\"), null = not
+    /// known, and then nothing is said for that disk.
+    /// </summary>
+    public static List<(string Disk, long Bytes, long Free)> BinTooSmall(IEnumerable<CleanupItem> picked, Func<string, BinRoom?> room)
+    {
+        var list = new List<(string, long, long)>();
+        var disks = new List<(string Root, long Bytes)>();
+        foreach (var i in picked ?? [])
+        {
+            if (i == null || !i.CanGo || i.Bytes <= 0) continue;
+            string root;
+            try { root = Path.GetPathRoot(Path.GetFullPath(i.Path))?.ToUpperInvariant(); } catch { continue; }
+            if (string.IsNullOrEmpty(root)) continue;
+            var at = disks.FindIndex(d => d.Root == root);
+            if (at < 0) disks.Add((root, i.Bytes)); else disks[at] = (root, disks[at].Bytes + i.Bytes);
+        }
+        foreach (var (root, bytes) in disks)
+        {
+            BinRoom? r;
+            try { r = room?.Invoke(root); } catch { r = null; }
+            if (r is { } bin && bytes > bin.Free) list.Add((root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), bytes, bin.Free));
+        }
+        return list;
+    }
+
+    /// <summary>
+    /// This disk's Recycle Bin for you, read only: its size from the bin's settings (Explorer keeps them per disk under
+    /// BitBucket\Volume in HKCU, in MB) and what is in it from SHQueryRecycleBin. Null when either is not known, or when the bin is
+    /// off for the disk (Windows then asks before deleting anything, as <see cref="Recycle"/> asks it to).
+    /// </summary>
+    public static BinRoom? BinRoomOf(string root)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(root) || !LocalFull(root)) return null;
+            root = Path.GetPathRoot(Path.GetFullPath(root));
+            var name = new char[64];
+            if (!GetVolumeNameForVolumeMountPointW(root, name, name.Length)) return null;
+            var volume = new string(name).TrimEnd('\0');
+            int a = volume.IndexOf('{'), b = volume.IndexOf('}');
+            if (a < 0 || b <= a) return null;
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume\" + volume[a..(b + 1)]);
+            if (key?.GetValue("MaxCapacity") is not int mb || mb <= 0) return null;
+            if (key.GetValue("NukeOnDelete") is int nuke && nuke != 0) return null;
+            var info = new ShQueryRbInfo { Size = (uint)Marshal.SizeOf<ShQueryRbInfo>() };
+            if (SHQueryRecycleBinW(root, ref info) != 0) return null;
+            return new BinRoom(mb * 1024L * 1024L, Math.Max(0, info.Bytes));
+        }
+        catch { return null; }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct ShQueryRbInfo
+    {
+        public uint Size;
+        public long Bytes;
+        public long Items;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    static extern int SHQueryRecycleBinW(string rootPath, ref ShQueryRbInfo info);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool GetVolumeNameForVolumeMountPointW(string mountPoint, [Out] char[] volumeName, int length);
+
     /// <summary>On a fixed disk (an internal drive): only those have a Recycle Bin.</summary>
     public static bool OnFixedDisk(string path)
     {
