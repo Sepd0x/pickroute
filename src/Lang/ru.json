@@ -538,6 +538,7 @@
  "Competing in": "Соревнуется в",
  "Config copied to {0}.": "Конфиг скопирован: {0}.",
  "Config snapshots": "Снимки конфигов",
+ "Config snapshots left out, as a backup holds {0} at most: {1}.": "Снимки конфигов, не вошедшие в копию (в ней помещается не больше {0}): {1}.",
  "Configs": "Конфиги",
  "Confirm": "Подтвердить",
  "Connect the iPhone first:": "Сначала подключите iPhone:",

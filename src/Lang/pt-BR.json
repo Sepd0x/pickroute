@@ -537,6 +537,7 @@
  "Competing in": "Competindo em",
  "Config copied to {0}.": "Config copiada para {0}.",
  "Config snapshots": "Snapshots de configs",
+ "Config snapshots left out, as a backup holds {0} at most: {1}.": "Snapshots de configs que ficaram de fora, porque um backup guarda no máximo {0}: {1}.",
  "Configs": "Configs",
  "Confirm": "Confirmar",
  "Connect the iPhone first:": "Conecte o iPhone primeiro:",

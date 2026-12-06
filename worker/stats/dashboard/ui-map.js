@@ -24,7 +24,7 @@ const UI = {
         { id: 'Restore', label: 'Turn off protection', r: [654,420,120,28] },
         { id: 'New16Conn', label: 'Keep changing until the IP is in a new range', r: [131,482,353,17], note: 'reorganização: a mesma definição do Page settings > Change IP' },
         { id: 'LockCs2Conn', label: 'CS2 only through the phone (Leak protection)', r: [794,232,421,50], note: 'reorganização: a mesma definição do Page settings > Protection' },
-        { id: 'NetSettingsGroup', label: 'Page settings (Mobile data) / Advanced (Protection)', r: [436,764,86,28], more: [[786,286,75,28]], note: 'reorganização: abrem o painel no grupo' },
+        { id: 'NetSettingsGroup', label: 'Page settings (Mobile data) / Advanced (Protection)', r: [357,764,86,28], more: [[786,286,75,28]], note: 'reorganização: abrem o painel no grupo' },
         { id: 'BlockedAdd', label: 'Add to my servers (servidor bloqueado)', note: 'reorganização: só com um servidor bloqueado pelo Game only' },
         { id: 'BlockedMode', label: 'Change mode (servidor bloqueado)' },
         { id: 'BlockedLater', label: 'Not now (servidor bloqueado)' },
