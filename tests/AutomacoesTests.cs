@@ -124,7 +124,7 @@ static class AutomacoesTests
         w = new Mundo { Partida = true }; e = new AutoEngine(w, r.Now);
         runs = await e.Raise(Banido(r.Agora), [Ip("k2", AutoTrigger.Kicked, AutoCatalog.Wait, AutoCatalog.ChangeIp)]);
         check("Partida: depois do kick e da espera, sem entrar noutro, corre como antes", w.Feitos.SequenceEqual(new[] { AutoCatalog.Wait, AutoCatalog.ChangeIp }), runs.FirstOrDefault()?.Plain);
-        check("Partida: a janela marca a entrada num servidor e o início de uma partida", Src("Views", "MainWindow.Kick.cs").Contains("if (Cs2Console.IsJoin(line)) { Telemetry.Count(\"join\"); _joinedAt = DateTime.Now; }")
+        check("Partida: a janela marca a entrada num servidor e o início de uma partida", Src("Views", "MainWindow.Kick.cs").Contains("if (Cs2Console.IsJoin(line)) _joinedAt = DateTime.Now;")
             && Src("Views", "MainWindow.GameState.cs").Contains("_matchSince = DateTime.UtcNow;\n                _joinedAt = DateTime.Now;")
             && Src("Views", "MainWindow.Automation.cs").Contains("public bool JoinedSince(DateTime at) => w._joinedAt > at;"), "");
 
