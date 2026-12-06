@@ -535,6 +535,50 @@ public partial class MainWindow
 
     bool _closeBusy;
 
+    /// <summary>An account switch's Steam step (Steam.SwitchTo) under way: Steam is closed or closing until it ends and opens Steam again.</summary>
+    Task _steamSwitch;
+
+    /// <summary>How long closing waits for an account switch to open Steam again before it opens Steam itself.</summary>
+    public static readonly TimeSpan SwitchCloseLimit = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// The switch step closing has to wait for (null: none). Not when Windows signs out: WPF closes the window without waiting, and
+    /// Windows closes Steam itself.
+    /// </summary>
+    public static Task WaitsForSwitch(Task steamStep, bool sessionEnding) => steamStep is { IsCompleted: false } && !sessionEnding ? steamStep : null;
+
+    /// <summary>A switch doesn't close Steam once the app is closing or Windows is signing out: nobody would be there to open it again.</summary>
+    public static bool ClosingStopsSwitch(bool closingDone, bool sessionEnding) => closingDone || sessionEnding;
+
+    /// <summary>True when the switch step ended (well or not) within <paramref name="limit"/>; it never throws.</summary>
+    public static async Task<bool> SwitchFinished(Task steamStep, TimeSpan limit) =>
+        steamStep == null || await Task.WhenAny(steamStep, Task.Delay(limit)) == steamStep;
+
+    /// <summary>The switch didn't end in time and Steam is still closed: the app opens it (on the account it has) before it goes.</summary>
+    public static bool OpensSteamAfterCut(bool finished, bool steamClosed) => !finished && steamClosed;
+
+    /// <summary>
+    /// Closing (X, Quit in the icon's menu) while an account switch has Steam closed: the switch puts the account in and opens Steam
+    /// first, for <see cref="SwitchCloseLimit"/> at most, then the close goes on. Past the limit with Steam still closed, Steam opens
+    /// on the account it has, so the app never exits with Steam left closed.
+    /// </summary>
+    async Task FinishSwitchThenClose(Task steamStep)
+    {
+        _closeBusy = true;   // a second X waits for this (CloseWaits)
+        Log.Info("Closing: an account switch has Steam closed; letting it open Steam first.");
+        ShowProgress(Loc.T("Finishing the account switch before closing…"));
+        Toast(Loc.T("Finishing the account switch before closing…"), true);
+        var finished = await SwitchFinished(steamStep, SwitchCloseLimit);
+        if (OpensSteamAfterCut(finished, Steam.Closed))
+        {
+            Log.Warn($"Closing: the account switch didn't finish within {SwitchCloseLimit.TotalSeconds:0} s; opening Steam again before the app closes.");
+            try { Steam.Launch(""); } catch (Exception ex) { Log.Warn(ex.Message); }
+        }
+        HideProgress();
+        _closeBusy = false;
+        Close();
+    }
+
     /// <summary>
     /// Windows is signing out or shutting down: WPF closes the window without waiting for anything after the first await, so the
     /// Firewall rules (they survive a restart) go here, first and with a short limit. Turn off protection when closing: all of them
@@ -544,6 +588,8 @@ public partial class MainWindow
     void OnSessionEnding()
     {
         _sessionEnding = true;
+        // Nothing may hold Windows up (and Windows closes Steam too): a switch cut here is only said in the Log
+        if (_steamSwitch is { IsCompleted: false }) Log.Warn("Windows is signing out during an account switch; it didn't finish. Log in again from Accounts.");
         if (_demo || !_protOn || _restored || _closingDone) return;
         _tick.Stop();
         var all = CleanAtSessionEnd(_s.CleanupOnExit, _protOn, Steam.Cs2Running);
@@ -560,6 +606,13 @@ public partial class MainWindow
         {
             e.Cancel = true;
             HideToTray();
+            return;
+        }
+        // An account switch with Steam closed finishes first (Steam opens again), then the close goes on from the start
+        if (WaitsForSwitch(_steamSwitch, _sessionEnding) is Task steamStep)
+        {
+            e.Cancel = true;
+            await FinishSwitchThenClose(steamStep);
             return;
         }
         // Closing mid-run would cut an account off halfway through its changes.
