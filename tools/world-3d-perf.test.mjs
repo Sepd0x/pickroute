@@ -68,6 +68,20 @@ test('Clouds: drawn by the sky\'s own shader from one map made once, so no new o
   for (const [name, b] of Object.entries(bundles)) assert.ok(b.includes('uCloud'), `${name} is built from this world.js (tools/site-build.mjs)`);
 });
 
+// The phone's cover frames the scene above its text; a longer lead pulled the camera back and brought the router into the
+// floor's mirror (4 calls: 40 to 44). These three give the calls back with the same pixels (checked frame by frame, home
+// and guides, PC and phone, reduced motion).
+test('Mirror: a flat surface facing up is off the mirror\'s layer, the router\'s face and lights are one mesh, and unlit packets are not drawn', () => {
+  assert.ok(src.includes('s.add(noMirror(tileLines));') && src.includes('s.add(noMirror(perf));'), 'the raised floor\'s tile lines and perforated tiles face up: the mirror sees their back, culled, and drew them for nothing');
+  const r = src.indexOf('// the face strip and its four lights: one mesh');
+  assert.ok(r > 0, 'the router\'s face and lights');
+  const b = src.slice(r, r + 900);
+  assert.ok(b.includes("g.setAttribute('color', new BufferAttribute(a, 3))") && b.includes('new MeshBasicMaterial({ vertexColors: true })'), 'their colours ride on the points of one flat white material');
+  assert.ok(b.includes('C.surface3') && b.includes('mul(C.text, 0.5)'), 'the same two colours as before');
+  assert.ok(!src.includes('const rLed = new MeshBasicMaterial'), 'no separate material for the lights');
+  assert.ok(src.includes('if (pA[i] > 0) lit = true;') && src.includes('packets.visible = lit;'), 'no packet lit (reduced motion, a cut route): the packets are not drawn');
+});
+
 test('Joined: the small instanced parts, the desk, the phone and the plugs are fused, and the bloom\'s last quad is not drawn', () => {
   assert.ok(src.includes('function fuse(group, keep = [], also = [], into = group)'));
   assert.ok(src.includes('if (!o.isMesh || o.instanceColor || keep.includes(o)'), 'an instanced part is fused like any other (not one coloured per copy)');
