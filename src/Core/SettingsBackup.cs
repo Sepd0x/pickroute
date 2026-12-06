@@ -90,8 +90,28 @@ public static class SettingsBackup
         _ => false,
     };
 
-    /// <summary>The settings <see cref="Weaker"/> looks at.</summary>
-    public static readonly string[] ProtectionSettings = { "Mode", "LockCs2", "SteamOnEgress", "PartPhone", "UseWithProtectionOff", "ProtectOnStart" };
+    /// <summary>The settings <see cref="Weaker"/> and <see cref="CoversLess"/> look at.</summary>
+    public static readonly string[] ProtectionSettings = { "Mode", "GameMode", "LockCs2", "SteamOnEgress", "PartPhone", "UseWithProtectionOff", "ProtectOnStart" };
+
+    /// <summary>How much of the PC a mode sends through the phone: no phone, the servers in your list, the whole PC.</summary>
+    public static int ModeCover(string mode) => mode switch { "home" => 0, "all" => 2, _ => 1 };
+
+    /// <summary>
+    /// The backup's value covers less than this PC's: a mode lower on <see cref="ModeCover"/> (Whole PC to servers only or to home),
+    /// "Whole PC with CS2 open" (GameMode) off where it is on here, or any value <see cref="Weaker"/> calls weaker. Then this PC's stays.
+    /// </summary>
+    public static bool CoversLess(string key, JsonNode backup, JsonNode here)
+    {
+        if (Weaker(key, backup)) return true;
+        static string Str(JsonNode n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+        static bool True(JsonNode n) => n is JsonValue v && v.GetValueKind() == JsonValueKind.True;
+        return key switch
+        {
+            "Mode" => here != null && ModeCover(Str(backup)) < ModeCover(Str(here)),
+            "GameMode" => !True(backup) && True(here),
+            _ => false,
+        };
+    }
 
     public const string SettingsFile = "settings.json", ServersFile = "servers.json", FlagsFile = "flags.json", AccountsFile = "accounts.json",
         CrosshairsFile = "configs/crosshairs.json", TemplatesFile = "profiles/templates.json", SnapshotsDir = "configs/snapshots", AvatarsDir = "profiles/avatars";
@@ -587,7 +607,10 @@ public static class SettingsBackup
                 // A protection setting the backup doesn't have stays as it is here too: missing, it would come back as the default
                 // (ProtectOnStart off), which can be weaker than this PC's
                 var missing = ProtectionSettings.Where(p => !s.Any(kv => kv.Key.Equals(p, StringComparison.OrdinalIgnoreCase)));
-                foreach (var k in SettingsLeftOut.Concat(plan.KeptHere).Concat(missing).Distinct(StringComparer.OrdinalIgnoreCase).ToList())
+                // One that covers less than here (Whole PC in the backup as servers only, CS2's whole PC off) stays as it is here
+                JsonNode Of(JsonObject o, string k) => o?.FirstOrDefault(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)).Value;
+                var less = ProtectionSettings.Where(p => current != null && CoversLess(p, Of(s, p), Of(current, p)));
+                foreach (var k in SettingsLeftOut.Concat(plan.KeptHere).Concat(missing).Concat(less).Distinct(StringComparer.OrdinalIgnoreCase).ToList())
                     if (current?.FirstOrDefault(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)) is { Key: not null } kv)
                         s[kv.Key] = kv.Value?.DeepClone();
                 var path = Paths.NoLink(Rel(dataDir, SettingsFile), dataDir);

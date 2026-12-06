@@ -171,6 +171,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Save PNG on the share card and Export the list on Crosshairs now write the file the same careful way as the other exports, so a file another program left under that name can't make the app write somewhere else.
 - Saving a settings backup, a config snapshot, the crosshair list or the share card refuses a folder that goes through a link or junction, and says to pick another folder.
 - Automations in a restored backup, or in the settings of an older folder you install from, come back off and need your yes again. A yes saved in a settings file that other programs can change (a copy run from Downloads) only counts once you give it again in that run.
+- A restore never takes the coverage down: Whole PC stays Whole PC (a backup in "servers only" or "home" doesn't change it), and "whole PC while CS2 is open" stays on.
 - Steam cleanup holds the folders above each one while it goes to the Recycle Bin, so none of them can be swapped for a link half way.
 - A program sending wrong commands over and over fills at most 5 lines a minute in the Log, and an account name in the PowerShell command line is always sent as text.
 - Names and texts that come from outside the app (a backup's snapshots, the project's notices) lose the invisible marks that can turn text around on screen.

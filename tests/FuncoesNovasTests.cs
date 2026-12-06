@@ -415,6 +415,24 @@ static class FuncoesNovasTests
         check("Cópia: nunca o nome do hotspot nem o estado do telemóvel deste PC",
             new[] { "PhoneSeen", "CloseAsked", "CleanupOnExit", "EgressSsid" }.All(SettingsBackup.SettingsLeftOut.Contains), "");
 
+        // Ataque: uma cópia em "só servidores" (ou sem o PC inteiro com o CS2 aberto) tirava as rotas gerais e o DNS de quem tem o PC inteiro
+        var menos = SettingsBackup.Inspect(new MemoryStream(Zip(("pickroute-backup.json", Manifest()), ("settings.json", "{\"Mode\":\"servers\",\"GameMode\":false,\"Language\":\"tr\"}"))));
+        var todoPc = Path.Combine(tmp, "k");
+        Write(todoPc, "settings.json", "{\"Mode\":\"all\",\"GameMode\":true}");
+        SettingsBackup.Restore(menos, todoPc, U(2026, 12, 6, 4));
+        Store.TryParse<Settings>(File.ReadAllText(Path.Combine(todoPc, "settings.json")), out var st3);
+        check("Restauro: o modo nunca desce de PC inteiro para só servidores, e o PC inteiro com o CS2 aberto fica ligado",
+            menos.Ok && st3.Mode == "all" && st3.GameMode && st3.Language == "tr", File.ReadAllText(Path.Combine(todoPc, "settings.json")));
+        var mais = SettingsBackup.Inspect(new MemoryStream(Zip(("pickroute-backup.json", Manifest()), ("settings.json", "{\"Mode\":\"all\",\"GameMode\":true}"))));
+        var soServ = Path.Combine(tmp, "l");
+        Write(soServ, "settings.json", "{\"Mode\":\"servers\",\"GameMode\":false}");
+        SettingsBackup.Restore(mais, soServ, U(2026, 12, 6, 5));
+        Store.TryParse<Settings>(File.ReadAllText(Path.Combine(soServ, "settings.json")), out var st4);
+        check("Restauro: subir a cobertura (só servidores para PC inteiro) vem da cópia", st4.Mode == "all" && st4.GameMode, File.ReadAllText(Path.Combine(soServ, "settings.json")));
+        check("Modo: ordem da cobertura (casa, servidores, PC inteiro) e o GameMode nas proteções",
+            SettingsBackup.ModeCover("home") < SettingsBackup.ModeCover("servers") && SettingsBackup.ModeCover("servers") < SettingsBackup.ModeCover("all")
+            && SettingsBackup.ModeCover(null) == SettingsBackup.ModeCover("servers") && SettingsBackup.ProtectionSettings.Contains("GameMode"), "");
+
         // Ataque: o id de um modelo de perfil dá nome à foto que a app (admin) grava; com "..\" ia para outra pasta
         check("Restauro recusa: um modelo com um id que a app não faz (..\\)", Estragada(Zip(("pickroute-backup.json", Manifest()), ("profiles/templates.json",
             "[{\"Id\":\"..\\\\..\\\\..\\\\Windows\\\\x\",\"Title\":\"T\"}]")), out var w5), w5);
