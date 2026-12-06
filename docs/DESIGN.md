@@ -538,9 +538,9 @@ there.
 - **Discord:** in the CS2 group after Crosshairs, always there; nothing talks to Discord until Show CS2 on Discord (the
   page's switch, on the title's right) is on. Under the title, Discord's state as Network test's last run: its mark, then
   "Showing on Discord · Changes go to Discord within 15 seconds." (Off `Faint`, On with CS2 closed `Accent`, Showing `Good`,
-  no application or no answer `Warn`). Two columns, 360 px on the right, 44 between. Left, in `Zone`s: Saved looks first (one row: a
+  no application or no answer `Warn`). Two columns, 360 px on the right, 44 between. Left, in `Zone`s: Saved presets first (one row: a
   `FieldCombo` with the saved names, the name's `FieldBox`, Save and Delete as `Pill`s, a 12 px `Faint` line under it that says which
-  look is in use, `Bad` for a wrong name; the look on the page picks itself in the list, none when it differs from all), What it says (Activity name first, a
+  preset is in use, `Warn` when the page moved on from it, `Bad` for a wrong name; the page picks its preset in the list, none when it differs from all), What it says (Activity name first, a
   `FieldBox` with "Pickroute" as its hint and a 12 px `Faint` line under it: blank keeps the application's name, anything written
   goes on top in Discord, in the preview and in Shown as's line; the logo is never required: a 12 px `Faint` line under the Images title
   says No image hides it (No image is a transparent picture, `blank.png`: with none Discord draws the application's icon there;
@@ -549,8 +549,8 @@ there.
   preview's example follows the place), then two
   `FieldBox` lines with their counts in 11.5 px mono `Faint` only from 100 characters, the markers as 12 px pills on `Field`
   that go in at the cursor, each tip saying what it writes now, {map}, {server}, {score} and {round} at 45 % while their switch is off; then
-  Shown as, Show time played and Count from as Settings rows, Count from disabled while the time is off), What it shares right under it (Share the map, Share the score, Share the server's name:
-  switch rows; the map and the server ask first, the score is empty while Hide usernames is on), Images (two `FieldCombo`s; My own image (link), last in each, opens its link's `FieldBox` under it with a `Bad` line for a wrong
+  Shown as, Show time played and Count from as Settings rows, Count from only while the time is on), a place with lines of its own marked "· own lines" in Lines for, What it shares right under it (a 12 px `Warn` line first while Hide usernames is on, saying what stays empty; Share the map, Share the score, Share the server's name:
+  switch rows; the map and the server ask first, the score is empty while Hide usernames is on), Images (two `FieldCombo`s; Custom image (link), last in each, opens its link's `FieldBox` under it with a `Bad` line for a wrong
   link and a `Warn` one for a Discord file link or a picture the preview couldn't load; Hover text under each, its hint the
   image's own words; Opens when clicked under the large one; a 12 px `Faint` line under both while an own image is picked says
   it is public and downloaded by Discord), Buttons (text 180 px and link, a `Bad` line under a wrong one),

@@ -25,6 +25,64 @@ static class DiscordLivreTests
         Aparencias(check);
         Copia(check);
         Pagina(check);
+        Afinacoes(check);
+        DesligarAntesDoReady(check).GetAwaiter().GetResult();
+    }
+
+    /// <summary>Depois da avaliação: presets, Count from só com o tempo, a nota do Hide usernames, a pré-visualização que segue a página.</summary>
+    static void Afinacoes(Action<string, bool, string> check)
+    {
+        var xaml = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml"));
+        var cs = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Discord.cs"));
+        check("Discord livre: com Hide usernames ligado a página diz que {map}, {server}, {score}, {round} e o tempo vão vazios",
+            xaml.Contains("x:Name=\"DcHiddenNote\"") && xaml.Contains("Hide usernames is on: {map}, {server}, {score}, {round} and the time stay empty on Discord")
+            && cs.Contains("DcHiddenNote.Visibility = HideLogins ? Visibility.Visible : Visibility.Collapsed;"), "");
+        check("Discord livre: Count from só aparece com Show time played ligado",
+            xaml.Contains("x:Name=\"DcTimeFromRow\"") && cs.Contains("DcTimeFromRow.Visibility = l.ShowTime ? Visibility.Visible : Visibility.Collapsed;"), "");
+        check("Discord livre: chamam-se presets, e a imagem própria Custom image (link)",
+            xaml.Contains("Text=\"Saved presets\"") && !xaml.Contains("Saved looks") && DiscordText.Large("url").Name == "Custom image (link)", "");
+        check("Discord livre: um preset mudado na página diz que tem mudanças por guardar",
+            cs.Contains("\"{0} has changes that aren't saved. Press Save to keep them.\""), "");
+        check("Discord livre: Lines for marca os sítios com linhas próprias, e a pré-visualização segue a página ao rolar",
+            cs.Contains("Loc.F(\"{0} · own lines\"") && xaml.Contains("ScrollChanged=\"DcScroll_Changed\"") && xaml.Contains("x:Name=\"DcRightCol\""), "");
+    }
+
+    /// <summary>
+    /// Desligar o Discord enquanto a ligação espera o READY: o pipe fecha-se e nada é publicado depois (antes a ligação só estava numa
+    /// variável local até ao READY, o Dispose não a via e a atividade ia na mesma).
+    /// </summary>
+    static async Task DesligarAntesDoReady(Action<string, bool, string> check)
+    {
+        var prefix = "pickroute-test-ready-" + Guid.NewGuid().ToString("N")[..8] + "-";
+        using var server = new System.IO.Pipes.NamedPipeServerStream(prefix + "0", System.IO.Pipes.PipeDirection.InOut, 1,
+            System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous);
+        var hello = new TaskCompletionSource();
+        var release = new TaskCompletionSource();
+        var serverTask = Task.Run(async () =>
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            await server.WaitForConnectionAsync(cts.Token);
+            await DiscordPresence.ReadFrame(server, cts.Token);
+            hello.TrySetResult();
+            await release.Task;
+            try
+            {
+                await server.WriteAsync(DiscordPresence.Frame(DiscordPresence.Op.Frame, "{\"cmd\":\"DISPATCH\",\"evt\":\"READY\"}"), cts.Token);
+                var (_, body) = await DiscordPresence.ReadFrame(server, cts.Token);
+                return body;   // something came after READY: published after being turned off
+            }
+            catch (Exception ex) when (ex is IOException or EndOfStreamException or OperationCanceledException or ObjectDisposedException) { return null; }
+        });
+        var dp = new DiscordPresence("1234567890123456789", prefix, _ => true);
+        var update = dp.Update(true, new PresenceState(true, U(20), true), U(21));
+        var saw = await Task.WhenAny(hello.Task, Task.Delay(TimeSpan.FromSeconds(15))) == hello.Task;
+        dp.Dispose();
+        release.TrySetResult();
+        await update.WaitAsync(TimeSpan.FromSeconds(15));
+        var after = await serverTask.WaitAsync(TimeSpan.FromSeconds(20));
+        check("Discord livre: desligar antes do READY fecha o pipe e nada é publicado depois", saw && after == null && !dp.Connected, after ?? "");
+        await dp.Update(true, new PresenceState(true, U(20), true), U(22));
+        check("Discord livre: depois de desligado, uma atualização atrasada não volta a abrir o pipe", !dp.Connected, "");
     }
 
     static void ImagemPropria(Action<string, bool, string> check)

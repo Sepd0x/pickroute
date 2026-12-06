@@ -123,9 +123,9 @@ public static class DiscordProfiles
     public static string NameProblem(string name)
     {
         var n = name?.Trim();
-        if (string.IsNullOrEmpty(n)) return Loc.T("Write a name for this look.");
-        if (n.Length > MaxName) return Loc.F("A look's name has at most {0} characters.", MaxName);
-        if (n.Any(c => char.IsControl(c) || CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.Format)) return Loc.T("A look's name can't have special characters.");
+        if (string.IsNullOrEmpty(n)) return Loc.T("Write a name for this preset.");
+        if (n.Length > MaxName) return Loc.F("A preset's name has at most {0} characters.", MaxName);
+        if (n.Any(c => char.IsControl(c) || CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.Format)) return Loc.T("A preset's name can't have special characters.");
         return null;
     }
 
@@ -191,8 +191,8 @@ public static class DiscordText
         new("protection", Loc.Key("Shield, only while protected"), "shield-on.png", true, Loc.Key("Protected")),
         new("logo", Loc.Key("Pickroute logo"), "logo.png", true, Loc.Key("Pickroute logo")),
         // Last in each list: a picture of the person's own, by its https link (LargeUrl, SmallUrl)
-        new("url", Loc.Key("My own image (link)"), null, false),
-        new("url", Loc.Key("My own image (link)"), null, true),
+        new("url", Loc.Key("Custom image (link)"), null, false),
+        new("url", Loc.Key("Custom image (link)"), null, true),
     ];
 
     /// <summary>Discord takes an image's link up to 300 characters and an image's click link up to 256: one limit for both, the smaller.</summary>

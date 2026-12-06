@@ -103,11 +103,36 @@ public partial class MainWindow
                 DcStateBox.Text = s ?? "";
                 DcDetailsBox.Tag = everywhereD;
                 DcStateBox.Tag = everywhereS;
-                DcPlaceLine.Text = p == PlayWhere.Community ? Loc.T("Empty uses the lines for everywhere. With Hide usernames on, a community server uses those too.")
-                    : Loc.T("Empty uses the lines for everywhere.");
+                DcPlaceLine.Text = p == PlayWhere.Community ? Loc.T("Clear both lines to use the lines for everywhere. With Hide usernames on, a community server uses those too.")
+                    : Loc.T("Clear both lines to use the lines for everywhere.");
             }
         }
         finally { _dcFilling = was; }
+    }
+
+    /// <summary>Lines for: a place with lines of its own says so in the list ("In the menu · own lines").</summary>
+    void DcMarkPlaces(DiscordLook l)
+    {
+        var places = new (PlayWhere? Where, string Name)[] { (null, "Everywhere"), (PlayWhere.Menu, "In the menu"), (PlayWhere.Matchmaking, "In matchmaking"), (PlayWhere.Community, "On a community server") };
+        for (var i = 0; i < places.Length && i < DcPlaceBox.Items.Count; i++)
+        {
+            if (DcPlaceBox.Items[i] is not ComboBoxItem item) continue;
+            var (d, s) = places[i].Where is PlayWhere p ? l.LinesAt(p) : (null, null);
+            var text = d != null || s != null ? Loc.F("{0} · own lines", Loc.T(places[i].Name)) : Loc.T(places[i].Name);
+            if (item.Content as string != text) item.Content = text;
+        }
+    }
+
+    /// <summary>The preview's column follows the scroll, so the card stays in sight while the left side is long (never past the page's end).</summary>
+    void DcScroll_Changed(object sender, ScrollChangedEventArgs e)
+    {
+        if (DcRightCol == null || DcScroll == null) return;
+        if (DcRightCol.Parent is not FrameworkElement grid || DcScroll.Content is not Visual content || !grid.IsDescendantOf(content)) return;
+        var room = Math.Max(0, grid.ActualHeight - DcRightCol.ActualHeight);
+        var top = grid.TransformToAncestor(content).Transform(new Point()).Y;   // the two columns start under the title
+        var y = Math.Clamp(DcScroll.VerticalOffset - top + 16, 0, room);
+        if (DcRightCol.RenderTransform is not TranslateTransform tt) DcRightCol.RenderTransform = tt = new TranslateTransform();
+        tt.Y = y;
     }
 
     void DcPlace_Changed(object sender, SelectionChangedEventArgs e)
@@ -166,7 +191,10 @@ public partial class MainWindow
         DcCount(DcDetailsCount, DiscordText.Fill(string.IsNullOrEmpty(DcDetailsBox.Text) ? DcDetailsBox.Tag as string : DcDetailsBox.Text, sample, l, now));
         DcCount(DcStateCount, DiscordText.Fill(string.IsNullOrEmpty(DcStateBox.Text) ? DcStateBox.Tag as string : DcStateBox.Text, sample, l, now));
         DcShowImages(l);
-        DcTimeFromBox.IsEnabled = l.ShowTime;
+        DcTimeFromRow.Visibility = l.ShowTime ? Visibility.Visible : Visibility.Collapsed;   // nothing to count from with the time off
+        // Hide usernames (its switch, the streamer mode or recording) empties these on Discord whatever the switches say: the page says so
+        DcHiddenNote.Visibility = HideLogins ? Visibility.Visible : Visibility.Collapsed;
+        DcMarkPlaces(l);
         DcTimeLine.Text = l.TimeFrom == DiscordTimeFrom.MatchStarted ? Loc.T("Discord counts it from when the match started: 00:25:00 elapsed.")
             : Loc.T("Discord counts it from when CS2 opened: 01:05:00 elapsed.");
         DcShowProfileState();
@@ -277,6 +305,7 @@ public partial class MainWindow
         var small = (string)a?["assets"]?["small_image"];
         DcPvLarge.ImageSource = DcPicture(large);
         DcPvImages.ToolTip = (string)a?["assets"]?["large_text"];   // as Discord shows it on hover
+        DcPvSmallImg.ToolTip = (string)a?["assets"]?["small_text"];   // the small one has its own, on top of the large one's
         DcPvImages.Visibility = large == null ? Visibility.Collapsed : Visibility.Visible;
         DcPvSmall.ImageSource = DcPicture(small);
         DcPvSmallRing.Visibility = DcPvSmallImg.Visibility = small == null ? Visibility.Collapsed : Visibility.Visible;
@@ -453,11 +482,13 @@ public partial class MainWindow
         DcProfileSave.IsEnabled = problem == null && !string.IsNullOrEmpty(name) && (replaces || list.Count < DiscordProfiles.Max);
         DcProfileDelete.IsEnabled = DcProfileBox.SelectedIndex >= 0;
         DcProfileLine.Text = problem
-            ?? (!replaces && list.Count >= DiscordProfiles.Max && !string.IsNullOrEmpty(name) ? Loc.F("Up to {0} saved looks: delete one first.", DiscordProfiles.Max)
+            ?? (!replaces && list.Count >= DiscordProfiles.Max && !string.IsNullOrEmpty(name) ? Loc.F("Up to {0} presets: delete one first.", DiscordProfiles.Max)
             : match != null ? Loc.F("Using {0}. Changes here aren't saved in it until you press Save.", match.Name)
-            : list.Count == 0 ? Loc.T("Save this look under a name to come back to it in one click. Up to 10.")
-            : Loc.T("This look isn't saved. Pick a saved one, or name this one and press Save."));
-        DcProfileLine.Foreground = (Brush)FindResource(problem != null ? "Bad" : "Faint");
+            // The name still says the preset in use, and the page moved on from it: changes waiting for Save
+            : replaces ? Loc.F("{0} has changes that aren't saved. Press Save to keep them.", list.First(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)).Name)
+            : list.Count == 0 ? Loc.T("Save this page as a preset to come back to it in one click. Up to 10.")
+            : Loc.T("This page isn't saved as a preset. Pick one, or name it and press Save."));
+        DcProfileLine.Foreground = (Brush)FindResource(problem != null ? "Bad" : match == null && replaces ? "Warn" : "Faint");
     }
 
     void DcProfileName_Changed(object sender, TextChangedEventArgs e) { if (!_dcFilling) DcShowProfileState(); }
@@ -476,7 +507,7 @@ public partial class MainWindow
         var list = _s.DiscordProfiles ??= [];
         if (DcProfileBox.SelectedIndex < 0 || DcProfileBox.SelectedIndex >= list.Count) return;
         var p = list[DcProfileBox.SelectedIndex];
-        if (!await Ask(Loc.F("Delete {0}?", p.Name), Loc.T("The saved look goes. What the page shows now stays as it is."), Loc.T("Delete"), Loc.T("Cancel"))) return;
+        if (!await Ask(Loc.F("Delete {0}?", p.Name), Loc.T("The preset goes. What the page shows now stays as it is."), Loc.T("Delete"), Loc.T("Cancel"))) return;
         list.Remove(p);
         SaveSettings();
         DcProfileName.Text = "";
@@ -495,7 +526,7 @@ public partial class MainWindow
         if (at < 0 || at >= list.Count || list[at].Look is not DiscordLook chosen) return;
         if (chosen.SameAs(Look)) return;
         if (!Look.IsDefault && DiscordProfiles.Matching(list, Look) == null
-            && !await Ask(Loc.F("Use {0}?", list[at].Name), Loc.T("The look on this page isn't saved. It's replaced by the saved one."), Loc.T("Use it"), Loc.T("Cancel")))
+            && !await Ask(Loc.F("Use {0}?", list[at].Name), Loc.T("This page isn't saved as a preset. It's replaced by the one you picked."), Loc.T("Use it"), Loc.T("Cancel")))
         {
             DcShowProfileState();
             return;
