@@ -495,6 +495,21 @@ static class FuncoesNovasTests
         check("Restauro recusa: um JSON estragado", No(Zip(("pickroute-backup.json", Manifest()), ("servers.json", "[{\"Ip\":")), "damaged", out why) || Loc.Lang != "en", why);
         check("Restauro recusa: um servidor sem IP", No(Zip(("pickroute-backup.json", Manifest()), ("servers.json", "[{\"Port\":1}]")), "damaged", out why) || Loc.Lang != "en", why);
         check("Restauro recusa: uma mira que não se lê", No(Zip(("pickroute-backup.json", Manifest()), ("configs/crosshairs.json", "[{\"Name\":\"x\",\"Code\":\"nope\"}]")), null, out why), why);
+        // Ataque: o nome de uma mira de outra pessoa com a marca que inverte o texto (mostra um nome e guarda outro)
+        var miras = SettingsBackup.Inspect(new MemoryStream(Zip(("pickroute-backup.json", Manifest()), ("configs/crosshairs.json",
+            "[{\"Name\":\"awp\\u202Eexe.gpj\",\"Code\":\"" + Xh + "\"},{\"Name\":\"ak\\uDB40\\uDC41 \",\"Code\":\"" + Xh + "\"}]"))));
+        var pastaMiras = Path.Combine(Path.GetTempPath(), "srt-miras-" + Guid.NewGuid().ToString("N")[..8]);
+        Write(pastaMiras, "settings.json", "{}");
+        var nomes = new List<string>();
+        if (miras.Ok)
+        {
+            SettingsBackup.Restore(miras, pastaMiras, U(2026, 12, 6, 6));
+            Store.TryParse<List<SavedCrosshair>>(File.ReadAllText(Path.Combine(pastaMiras, "configs", "crosshairs.json")), out var lidas);
+            nomes = lidas?.Select(m => m.Name).ToList() ?? new();
+        }
+        check("Restauro: os nomes das miras chegam sem marcas bidi nem escondidas", nomes.SequenceEqual(new[] { "awpexe.gpj", "ak" }), string.Join(" | ", nomes));
+        check("Restauro recusa: uma mira cujo nome é só marcas escondidas", No(Zip(("pickroute-backup.json", Manifest()), ("configs/crosshairs.json",
+            "[{\"Name\":\"\\u202E\\u200B\",\"Code\":\"" + Xh + "\"}]")), null, out why), why);
         check("Restauro recusa: uma conta que não é um SteamID", No(Zip(("pickroute-backup.json", Manifest()), ("accounts.json", "{\"123\":{\"Note\":\"x\"}}")), null, out why), why);
         check("Restauro recusa: uma config que não é config", No(Zip(("pickroute-backup.json", Manifest()), ("configs/snapshots/1/snapshot.json", "{\"Name\":\"A\"}"),
             ("configs/snapshots/1/keys.vcfg", string.Concat(Enumerable.Repeat("\"a\" {", 40)) + string.Concat(Enumerable.Repeat("}", 40)))), null, out why), why);

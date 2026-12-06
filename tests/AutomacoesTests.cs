@@ -299,6 +299,10 @@ static class AutomacoesTests
 
         check("Proteção: um preset que deixa todas as regiões ligadas conta como baixar a proteção", MainWindow.PresetLowers(new RegionPreset(Guid.NewGuid(), "All", [], null))
             && !MainWindow.PresetLowers(new RegionPreset(Guid.NewGuid(), "EU", ["sgp"], null)) && !MainWindow.PresetLowers(new RegionPreset(Guid.NewGuid(), "Madrid", [], ["mad"])), "");
+        // Ataque/acaso: um preset que bloqueava só regiões que saíram da lista da Valve, resolvido hoje, não bloqueia nada
+        var hoje = new List<RegionInfo> { new("fra", "Frankfurt", "EU", "DE", "Europe", [], []), new("mad", "Madrid", "EU", "ES", "Europe", [], []) };
+        check("Proteção: um preset que fica vazio depois de resolvido também conta como baixar a proteção",
+            MainWindow.PresetLowers(new RegionPreset(Guid.NewGuid(), "Velho", ["xyz"], null), hoje) && !MainWindow.PresetLowers(new RegionPreset(Guid.NewGuid(), "EU", ["mad"], null), hoje), "");
 
         // A mudança de IP pede o sim ao ligar: um settings.json editado à mão com On sem Agreed não corre
         var w = new Mundo(); var en = new AutoEngine(w, r.Now);

@@ -422,9 +422,11 @@ public static class SettingsBackup
             return d.Count;
         });
         Typed<WeeklyDrops>(DropsFile, "drops", Loc.T("Weekly drops"), w => w.Accounts != null && w.Accounts.Count <= WeeklyDrops.MaxAccounts && w.Accounts.All(kv => SteamIds.IsId64(kv.Key) && kv.Value != null), w => w.Accounts.Count);
-        Typed<List<SavedCrosshair>>(CrosshairsFile, "crosshairs", Loc.T("Saved crosshairs"), l => l.Count <= CrosshairLibrary.MaxItems && l.All(x => x != null && Text(x.Name, CrosshairLibrary.MaxName, false) && CrosshairCode.TryDecode(x.Code, out _)), l =>
+        // A name from someone else's backup loses the marks that turn text around or hide it (one name shown, another kept), and a
+        // name with nothing left once they are gone is damaged
+        Typed<List<SavedCrosshair>>(CrosshairsFile, "crosshairs", Loc.T("Saved crosshairs"), l => l.Count <= CrosshairLibrary.MaxItems && l.All(x => x != null && Text(PlainText.Strip(x.Name)?.Trim(), CrosshairLibrary.MaxName, false) && CrosshairCode.TryDecode(x.Code, out _)), l =>
         {
-            foreach (var x in l) x.From = null;
+            foreach (var x in l) { x.From = null; x.Name = PlainText.Strip(x.Name).Trim(); }
             return l.Count;
         });
         Typed<List<ProfileTemplate>>(TemplatesFile, "templates", Loc.T("Profile templates"), l => l.Count <= MaxTemplates && l.All(t => t != null && ProfileTemplate.GoodId(t.Id) && Text(t.Title, 200) && Text(t.Name, 200) && Text(t.Summary, 8000)
