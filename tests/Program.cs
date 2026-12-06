@@ -99,6 +99,8 @@ if (args is ["--config"]) { await ConfigRemotaTests.Run(Check); return fails == 
 if (args is ["--atualizacao-111"]) { Atualizacao111Tests.Run(Check); await Desinstalar120Tests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--copia-restauro": só os da cópia e do restauro quando algo corre mal: restauro parado a meio, ficheiro que não se lê, cópia grande demais, desfazer (CopiaRestauroTests.cs)
 if (args is ["--copia-restauro"]) { CopiaRestauroTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--snapshots-restauro": só os de substituir um snapshot, reiniciar depois de um restauro, desfazer listas vazias, snapshots a mais e servidores que a lista não guarda (SnapshotsRestauroTests.cs)
+if (args is ["--snapshots-restauro"]) { SnapshotsRestauroTests.Run(Check); return fails == 0 ? 0 : 1; }
 RegionPresetsTests.Run(Check);
 if (args is ["--region-presets"]) return fails == 0 ? 0 : 1;
 RegionGamesTests.Run(Check);
@@ -185,10 +187,16 @@ SinoCopiaDropsTests.Run(Check);
 Sino3Tests.Run(Check);
 // A cópia e o restauro quando algo corre mal (CopiaRestauroTests.cs; "--copia-restauro" corre só estes)
 CopiaRestauroTests.Run(Check);
+// Snapshots e restauro sem perder nada: substituir a meio, reinício falhado, listas vazias, snapshots a mais, servidores que saem (SnapshotsRestauroTests.cs; "--snapshots-restauro")
+SnapshotsRestauroTests.Run(Check);
 // "--discord": só os do Discord à medida de cada um: marcadores, limites, links, imagens e o ID próprio (DiscordPersonalizadoTests.cs)
-if (args is ["--discord"]) { DiscordPersonalizadoTests.Run(Check); DiscordLivreTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--discord"]) { DiscordPersonalizadoTests.Run(Check); DiscordLivreTests.Run(Check); DiscordEmJogoTests.Run(Check); DiscordFicheiroTests.Run(Check); return fails == 0 ? 0 : 1; }
 DiscordPersonalizadoTests.Run(Check);
 DiscordLivreTests.Run(Check);
+// O logo sem depender do site, nenhuma imagem do site em falta, e o sítio sem console.log (DiscordEmJogoTests.cs)
+DiscordEmJogoTests.Run(Check);
+// A imagem do PC para o Discord: tipos, tamanho, limpeza do EXIF e o envio a um catbox falso (DiscordFicheiroTests.cs)
+DiscordFicheiroTests.Run(Check);
 // "--limpeza": só os da limpeza da Steam numa pasta Steam falsa (LimpezaSteamTests.cs)
 if (args is ["--limpeza"]) { LimpezaSteamTests.Run(Check); return fails == 0 ? 0 : 1; }
 LimpezaSteamTests.Run(Check);
@@ -201,6 +209,9 @@ AdbPartidaTests.Run(Check);
 // "--ideias": só os das ideias de funções (IdeasTests.cs)
 if (args is ["--ideias"]) { IdeasTests.Run(Check); return fails == 0 ? 0 : 1; }
 IdeasTests.Run(Check);
+// "--formulario": só os do formulário Report a problem (FormularioTests.cs); com SRT_FEEDBACK_LOCAL=<url> também contra um Worker local
+if (args is ["--formulario"]) { FormularioTests.Run(Check); return fails == 0 ? 0 : 1; }
+FormularioTests.Run(Check);
 // "--nome-dentro": só os do nome Pickroute por dentro e da mudança de uma cópia da pasta antiga (NomeDentroTests.cs)
 if (args is ["--nome-dentro"]) { await NomeDentroTests.Run(Check); return fails == 0 ? 0 : 1; }
 await NomeDentroTests.Run(Check);
@@ -1019,6 +1030,8 @@ CliquesRodaTests.Run(Check);
 MovimentoSonsTests.Run(Check);
 // A instalação em passos (língua, o que entra, opções, onde), as portas sem repetir a escolha e o What's new (InstaladorTests.cs)
 InstaladorTests.Run(Check);
+// Depois de atualizar, o ecrã do que é novo com um interruptor por página; Crosshairs e Discord com interruptor; o Pinned editável (EntradaPinnedTests.cs)
+EntradaPinnedTests.Run(Check);
 // Instalar ou atualizar com o CS2 aberto pergunta primeiro, sem segundo UAC; Idle e Achievements dizem que não pedem password (InstalarComJogoAbertoTests.cs)
 InstalarComJogoAbertoTests.Run(Check);
 // Uma semana de estatísticas: Refresh all com a lista vazia, cliques que contavam como sem efeito, o IP que copia, o aviso de atualização (PainelCliquesTests.cs)
@@ -1031,6 +1044,8 @@ await FecharDuranteTrocaTests.Run(Check);
 RejoinRecenteTests.Run(Check);
 // Contagens com singular e plural certos no Log e nos textos (PluraisTests.cs)
 PluraisTests.Run(Check);
+// Os ícones: a nossa fonte à frente da Segoe, igual ao desenho, com todos os caracteres que a app usa e a mesma tinta na barra (IconesTests.cs)
+IconesTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

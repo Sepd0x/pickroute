@@ -50,8 +50,9 @@ static class SoOQueUsasTests
         check("Partes desligadas: o telemóvel desligado fica guardado (o false escreve-se, não volta a ligar ao abrir)",
             !back.PartPhone && back.PartAccounts && !back.PartConfigs && back.PartProfiles && raw.Contains("\"PartPhone\": false"), raw.Length.ToString());
         // 1.2: Steam cleanup e Achievements são partes suas (bool?: num settings antigo seguem Accounts e Idle); PartsChosen é da instalação
-        check("Partes desligadas: os sete interruptores (Idle o quinto, Steam cleanup e Achievements a seguir) e mais nenhum",
-            typeof(Settings).GetProperties().Count(p => p.Name.StartsWith("Part", StringComparison.Ordinal) && p.Name != "PartsChosen" && (p.PropertyType == typeof(bool) || p.PropertyType == typeof(bool?))) == 7, "");
+        // 1.2: Crosshairs e Discord também (bool?: num settings antigo ficam ligados)
+        check("Partes desligadas: os nove interruptores (Idle o quinto, Steam cleanup e Achievements a seguir, Crosshairs e Discord no fim) e mais nenhum",
+            typeof(Settings).GetProperties().Count(p => p.Name.StartsWith("Part", StringComparison.Ordinal) && p.Name != "PartsChosen" && (p.PropertyType == typeof(bool) || p.PropertyType == typeof(bool?))) == 9, "");
         check("Partes desligadas: Parts.With e Has batem certo", Parts.All.With(AppPart.Phone, false) is { Phone: false, Accounts: true, Configs: true, Profiles: true }
             && !Parts.All.With(AppPart.Profiles, false).Has(AppPart.Profiles) && Parts.All.With(AppPart.Phone, false).With(AppPart.Phone, true) == Parts.All, "");
     }
@@ -172,7 +173,7 @@ static class SoOQueUsasTests
             main.Contains("if (PhoneInMatch(_s.Parts, _demo, _changingIp, _adb != null, DateTime.Now.Second, () => Steam.Cs2Running, _phone?.Ready == true)) _ = RefreshPhone(wifiOnly: true);"), "");
         check("Partes desligadas: o porteiro segue a definição guardada logo a seguir a ler as definições",
             // 1.1.2 (M4): as listas a null passam pelo FillLists
-            main.Contains("_s = _demo ? new Settings() : Store.FillLists(Store.Load(Paths.File(AppIds.Files.Settings), () => new Settings()));   // M4: no null lists\n        ApplyPartsAtStart();"), "");
+            main.Contains("_s = _demo ? new Settings() : Store.FillLists(Store.Load(Paths.File(AppIds.Files.Settings), Settings.NewInstall));   // M4: no null lists; no file yet = a new install\n        ApplyPartsAtStart();"), "");
         check("Partes desligadas: as três entradas do telemóvel param com ele desligado (mudança de rede, volta do repouso e Change IP também passam por aqui)",
             Body(Src("Views", "MainWindow.Phone.cs"), "async Task RefreshPhone(").Contains("if (_demo || _phoneBusy || !_s.PartPhone) return;")
             && Body(Src("Views", "MainWindow.Protection.cs"), "async Task RefreshPublicIps()").Contains("if (!_s.PartPhone) return;")
@@ -261,11 +262,12 @@ static class SoOQueUsasTests
         var app = xaml.IndexOf("Header=\"Appearance\"", StringComparison.Ordinal);
         var privacy = xaml.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal);
         check("Partes na janela: Settings tem o grupo Pages, e Modules leva a ele na lista de baixo",
-            privacy > 0 && pages > privacy && app > pages && xaml.Contains("Tag=\"modules\" Click=\"SetPageNav_Click\"") && MainWindow.SectionGroups("Modules").SequenceEqual(new[] { "Pages" }), "");
+            privacy > 0 && pages > privacy && app > pages && xaml.Contains("Tag=\"modules\" Click=\"SetPageNav_Click\"") && MainWindow.SectionGroups("Modules").SequenceEqual(new[] { "Pages", "More pages" }), "");
         var group = pages < 0 ? "" : xaml[pages..app];
         var tags = System.Text.RegularExpressions.Regex.Matches(group, "Click=\"PartSwitch_Click\" Tag=\"(\\w+)\"").Select(m => m.Groups[1].Value).ToList();
         // Show Idle (Tag="SteamGames") a seguir ao de Profiles; 1.2: Steam cleanup a seguir a Accounts e Show Achievements a seguir ao Idle
-        check("Partes na janela: um interruptor por parte, pela ordem da barra lateral", tags.SequenceEqual(new[] { "Phone", "Accounts", "Cleanup", "Configs", "Profiles", "SteamGames", "Achievements" })
+        // 1.2: Crosshairs e Discord no grupo More pages, a seguir ao Pages
+        check("Partes na janela: um interruptor por parte, pela ordem da barra lateral", tags.SequenceEqual(new[] { "Phone", "Accounts", "Cleanup", "Configs", "Profiles", "SteamGames", "Achievements", "Crosshairs", "Discord" })
             && tags.All(t => Enum.TryParse<AppPart>(t, out _)) && group.Contains("Text=\"Connection and Servers\"")
             && group.Contains("Regions is always on. A page that is off leaves the sidebar and runs nothing in the background."), string.Join(",", tags));
         check("Partes na janela: as portas têm Choose what shows (palavra simples) e os vistos fechados por baixo",

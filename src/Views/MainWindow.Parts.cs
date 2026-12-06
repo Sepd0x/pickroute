@@ -65,6 +65,8 @@ public partial class MainWindow
         "Profiles" => AppPart.Profiles,
         "Idle" => AppPart.SteamGames,
         "Achievements" => AppPart.Achievements,
+        "Crosshairs" => AppPart.Crosshairs,
+        "Discord" => AppPart.Discord,
         _ => null,
     };
 
@@ -113,6 +115,7 @@ public partial class MainWindow
         if (on) StartPart(part);
         else if (part == AppPart.Phone && !_demo) PhonePartOff();
         else if (part == AppPart.SteamGames || part == AppPart.Achievements && !_s.Parts.GamesEngine) SteamGamesOff();
+        else if (part == AppPart.Discord) StopDiscord();   // nothing goes to Discord while its page is off
         ShowContacts();   // Settings > Privacy > What the app contacts follows the parts
         ApplyPartsUi();
     }
@@ -180,6 +183,8 @@ public partial class MainWindow
         PartSteamGamesBox.IsChecked = p.SteamGames;
         PartCleanupBox.IsChecked = p.Cleanup;
         PartAchievementsBox.IsChecked = p.Achievements;
+        PartCrosshairsBox.IsChecked = p.Crosshairs;
+        PartDiscordBox.IsChecked = p.Discord;
         if (IsLoaded) UpdateQuickInfo();
     }
 
@@ -231,7 +236,7 @@ public partial class MainWindow
     // Idle and Achievements have no tick at the doors: they stay as they are
     // Steam cleanup follows the Accounts tick there, as it did before it was a part of its own; Achievements stays as it is
     Parts DoorTicks() => new(DoorPartPhone.IsChecked == true, DoorPartAccounts.IsChecked == true, DoorPartConfigs.IsChecked == true, DoorPartProfiles.IsChecked == true,
-        _s.PartSteamGames, DoorPartAccounts.IsChecked == true, _s.Parts.Achievements);
+        _s.PartSteamGames, DoorPartAccounts.IsChecked == true, _s.Parts.Achievements, _s.Parts.Crosshairs, _s.Parts.Discord);
 
     /// <summary>Turns a part on if it was off (a page of it opened, Phone setup, protection turned on). Nothing happens when it is on.</summary>
     void PartWanted(AppPart part, string why) => SetPart(part, true, why);
@@ -253,7 +258,8 @@ public partial class MainWindow
     /// <summary>A part just turned on: its work runs now. Before the start is done (no tick yet) the start itself runs it.</summary>
     void StartPart(AppPart part)
     {
-        if (_demo || !_tick.IsEnabled || part is AppPart.SteamGames or AppPart.Achievements) return;   // the games engine starts only when a page asks for it
+        // the games engine starts only when a page asks for it; Crosshairs has no work of its own, Discord's runs on the tick
+        if (_demo || !_tick.IsEnabled || part is AppPart.SteamGames or AppPart.Achievements or AppPart.Crosshairs or AppPart.Discord) return;
         if (part == AppPart.Phone)
         {
             _qualityAt = DateTime.MinValue;

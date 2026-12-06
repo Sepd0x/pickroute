@@ -198,7 +198,7 @@ public partial class MainWindow
         // on the first start's doors or the tour, which landed on the map of the page under them)
         Telemetry.HeatFrom(this, () => SetupPane.Visibility == Visibility.Visible || Dialog.Visibility == Visibility.Visible
             || SafePane.Visibility == Visibility.Visible || StartPane.Visibility == Visibility.Visible || TourPane.Visibility == Visibility.Visible
-            || IdeasPane.Visibility == Visibility.Visible);
+            || IdeasPane.Visibility == Visibility.Visible || FeedbackPane.Visibility == Visibility.Visible);
         // 1.2.0: a click on the shade beside a side panel closes it: it did something
         foreach (var shade in ClickShades()) Telemetry.SetActs(shade, true);
         Loaded += (_, _) => Telemetry.Ready();

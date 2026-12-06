@@ -74,7 +74,8 @@
     <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
     <FontFamily x:Key="Numbers">Bahnschrift, Segoe UI Variable Display, Segoe UI</FontFamily>
     <FontFamily x:Key="Mono">Cascadia Mono, Consolas</FontFamily>
-    <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    <!-- The app's own icons (tools/icon-font), then Windows' for what they don't draw (the window's buttons) -->
+    <FontFamily x:Key="Icons">pack://application:,,,/Assets/Fonts/#Pickroute Icons, Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <!-- ============================================================ Text -->
     <Style x:Key="Icon" TargetType="TextBlock">
@@ -664,8 +665,8 @@
 
     <!-- ============================================================ Pages on the left (icons,
          the icon over the name, the logo and the version centred). Each page is a 66 px row; in it a 58 px tile 10 px in from
-         each side, rounded 10, holds the icon (its Tag, Segoe
-         Fluent, 22 px) over the name (12 px, 6 px under). The page picked: the tile in Surface2, the icon in the accent, the name
+         each side, rounded 10, holds the icon (its Tag, a
+         character of Icons, 22 px) over the name (12 px, 6 px under). The page picked: the tile in Surface2, the icon in the accent, the name
          white SemiBold, and a 3 x 32 px NavMark on the sidebar's left edge. Under the pointer: the tile in Surface, the name in Text -->
     <Style x:Key="Nav" TargetType="RadioButton">
         <Setter Property="FocusVisualStyle" Value="{StaticResource NavFocusRing}"/>
@@ -796,6 +797,25 @@
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter Property="Foreground" Value="{StaticResource Text}"/>
                         </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The tiles' PINNED label as a button (Edit pinned pages): Faint, Text under the pointer, no fill -->
+    <Style x:Key="NavPinnedLabel" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource NavFocusRing}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource Text}"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

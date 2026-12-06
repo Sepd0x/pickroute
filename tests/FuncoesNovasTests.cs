@@ -60,7 +60,7 @@ static class FuncoesNovasTests
         check("Extras: o tick corre os extras e o fecho fecha o Discord", Read("src", "MainWindow.xaml.cs").Contains("WatchExtras();")
             && Read("src", "Views", "MainWindow.Window.cs").Contains("StopDiscord();"), "");
         check("Extras: o Discord só liga com DiscordPresence e um ID de aplicação válido (o da Pickroute ou o da pessoa)",
-            ext.Contains("var id = DiscordText.AppIdFor(look);") && ext.Contains("if (!_s.DiscordPresence || !DiscordPresence.IsId(id)) { StopDiscord(); return; }"), "");
+            ext.Contains("var id = DiscordText.AppIdFor(look);") && ext.Contains("if (!DiscordSends(_s.DiscordPresence, _s.Parts) || !DiscordPresence.IsId(id)) { StopDiscord(); return; }"), "");
     }
 
     // ------------------------------------------------------------ Drops semanais
@@ -535,9 +535,9 @@ static class FuncoesNovasTests
 
     static async Task Discord(Action<string, bool, string> check)
     {
-        check("Discord: o estado só tem sim/não, horas, onde, o mapa, o nome do servidor, o resultado, a ronda, o modo e se está escondido (nenhum campo para IP, operadora, região ou conta)",
+        check("Discord: o estado só tem sim/não, horas, onde, o mapa, o nome do servidor e quantos lá estão, o resultado, a ronda, o modo, a fase e se está escondido (nenhum campo para IP, operadora, região ou conta)",
             typeof(PresenceState).GetProperties().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal)
-                .SequenceEqual(new[] { "Cs2Running", "Cs2Since", "GameMode", "Hidden", "Map", "MatchSince", "Protected", "Round", "Score", "Server", "Where" }), "");
+                .SequenceEqual(new[] { "Cs2Running", "Cs2Since", "GameMode", "Hidden", "Map", "MatchSince", "Phase", "Players", "Protected", "Round", "Score", "Server", "Where" }), "");
         check("Discord: CS2 fechado, nada a mostrar", DiscordPresence.Activity(new PresenceState(false, null, true)) == null, "");
         var plain = DiscordPresence.Activity(new PresenceState(true, null, true))!;
         check("Discord: de origem não diz se está protegido", plain.ContainsKey("details") && !plain.ToJsonString().Contains("rotected"), plain.ToJsonString());

@@ -116,3 +116,20 @@ CREATE TRIGGER IF NOT EXISTS budget_ivotes_insert BEFORE INSERT ON budget WHEN N
 CREATE TRIGGER IF NOT EXISTS budget_ivotes_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:ivotes' AND NEW.rows > 3000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS budget_iforget_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:iforget' AND NEW.rows > 2000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS budget_iforget_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:iforget' AND NEW.rows > 2000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+-- What people send from the app's form (src/feedback.js, migrations/0011-feedback.sql): a problem or an idea, and the .zip of Save bug report
+-- when ticked. No install ID (feedback_ids keeps a hash of the form's ID with the day, for FEEDBACK_PER_ID, gone the next day), no IP, no country; kept
+-- FEEDBACK_KEEP_DAYS. feedback_store: the bytes of .zip files kept, by the triggers, capped at FEEDBACK_STORE. Same text as src/feedback.js; made by the Worker if missing.
+CREATE TABLE IF NOT EXISTS feedback (day TEXT NOT NULL, ts INTEGER NOT NULL, app TEXT NOT NULL, kind TEXT NOT NULL, win TEXT NOT NULL, text TEXT NOT NULL, zip BLOB, zip_size INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS feedback_day ON feedback (day);
+CREATE TABLE IF NOT EXISTS feedback_ids (day TEXT NOT NULL, h TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, h)) WITHOUT ROWID;
+CREATE TRIGGER IF NOT EXISTS feedback_id_insert BEFORE INSERT ON feedback_ids WHEN NEW.n > 3 BEGIN SELECT RAISE(ABORT, 'over id'); END;
+CREATE TRIGGER IF NOT EXISTS feedback_id_update BEFORE UPDATE ON feedback_ids WHEN NEW.n > 3 BEGIN SELECT RAISE(ABORT, 'over id'); END;
+CREATE TABLE IF NOT EXISTS feedback_store (k TEXT PRIMARY KEY, bytes INTEGER NOT NULL) WITHOUT ROWID;
+CREATE TRIGGER IF NOT EXISTS feedback_store_insert BEFORE INSERT ON feedback_store WHEN NEW.bytes > 100000000 BEGIN SELECT RAISE(ABORT, 'over store'); END;
+CREATE TRIGGER IF NOT EXISTS feedback_store_update BEFORE UPDATE ON feedback_store WHEN NEW.bytes > 100000000 BEGIN SELECT RAISE(ABORT, 'over store'); END;
+CREATE TRIGGER IF NOT EXISTS feedback_bytes_in AFTER INSERT ON feedback BEGIN INSERT INTO feedback_store (k, bytes) VALUES ('zip', NEW.zip_size) ON CONFLICT (k) DO UPDATE SET bytes = bytes + NEW.zip_size; END;
+CREATE TRIGGER IF NOT EXISTS feedback_bytes_out AFTER DELETE ON feedback BEGIN UPDATE feedback_store SET bytes = MAX(0, bytes - OLD.zip_size) WHERE k = 'zip'; END;
+CREATE TRIGGER IF NOT EXISTS budget_feedback_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:feedback' AND NEW.rows > 40 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS budget_feedback_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:feedback' AND NEW.rows > 40 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS budget_fbzip_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:fbzip' AND NEW.rows > 20 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS budget_fbzip_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:fbzip' AND NEW.rows > 20 BEGIN SELECT RAISE(ABORT, 'over budget'); END;

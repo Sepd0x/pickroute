@@ -21,15 +21,30 @@ public partial class MainWindow
     /// <summary>The switch on, not the demo, and a data folder the app can write to (the project's switch is asked in WatchGameState).</summary>
     bool GameStateWanted => !_demo && !Paths.ReadOnly && _s?.GameStateOn == true;
 
-    /// <summary>The score for Discord's {score}, while a match is on.</summary>
-    string GameScore => _match.InMatch ? Cs2GameState.ScoreText(_match.Last) : null;
+    /// <summary>
+    /// CS2 is on a map, as its Game State Integration says: a match, or a community server whose mode keeps no phase CS2 names
+    /// (deathmatch, retakes, surf…), which <see cref="MatchTracker"/> doesn't count as a match but is still a game, not the menu.
+    /// </summary>
+    bool OnMap => _match.InMatch || _match.Last?.Map != null;
+
+    /// <summary>The score for Discord's {score}, while on a map.</summary>
+    string GameScore => OnMap ? Cs2GameState.ScoreText(_match.Last) : null;
 
     /// <summary>When the match on now started (Discord's time can count from it); null outside a match.</summary>
     DateTime? _matchSince;
 
-    /// <summary>The round and CS2's word for the mode, for Discord's {round} and {gamemode}, while a match is on.</summary>
-    int? GameRound => _match.InMatch ? _match.Last?.Round : null;
-    string GameModeNow => _match.InMatch ? _match.Last?.Mode : null;
+    /// <summary>The round and CS2's word for the mode, for Discord's {round} and {gamemode}, while on a map.</summary>
+    int? GameRound => OnMap ? _match.Last?.Round : null;
+    string GameModeNow => OnMap ? _match.Last?.Mode : null;
+
+    /// <summary>CS2 posted at least once since it opened: its Game State Integration works this run.</summary>
+    bool _gsiHeard;
+
+    /// <summary>
+    /// The cfg was written while CS2 was already open: CS2 reads it only when it starts, so until it is restarted the map, the match and
+    /// where you are come only from console.log. The Discord page says so (DcShowState).
+    /// </summary>
+    bool _gsiNeedsRestart;
 
     /// <summary>Every tick: the server up, the cfg written once per CS2 start, and a match that ends when CS2 closes or goes quiet.</summary>
     void WatchGameState()
@@ -46,7 +61,7 @@ public partial class MainWindow
         if (_gsi == null && now >= _gsiRetryAt) StartGameState(now);
         if (_gsi == null) return;
         var cs2 = Steam.Cs2Running;
-        if (cs2 && !_gsiCs2Was) _gsiCfgFor = null;   // each CS2 start: the cfg checked again (an update or a verify can take it away)
+        if (cs2 && !_gsiCs2Was) { _gsiCfgFor = null; _gsiNeedsRestart = false; }   // each CS2 start: the cfg checked again (an update or a verify can take it away), and read by this CS2
         _gsiCs2Was = cs2;
         if (_gsiCfgFor == null && !_gsiCfgBusy) WriteGameStateCfg();
         foreach (var e in _match.Tick(now, cs2)) OnMatch(e);
@@ -111,7 +126,11 @@ public partial class MainWindow
                 try { Store.Save(Paths.File(Cs2GameState.FileName), _gsiSaved); } catch (Exception ex) { Log.WarnOnce("gsi-save", "Couldn't save game-state.json (" + ex.Message + ")."); }
             }
             if (wrote == Cs2GameState.Wrote.Written)
-                Log.Info("Game State Integration: " + Cs2GameState.CfgName + " written in CS2's cfg folder" + (Steam.Cs2Running ? "; CS2 reads it at its next start." : "."));
+            {
+                _gsiNeedsRestart = Steam.Cs2Running && !_gsiHeard;   // an older cfg of ours CS2 already read keeps working (same port and token)
+                Log.Info("Game State Integration: " + Cs2GameState.CfgName + " written in CS2's cfg folder"
+                    + (_gsiNeedsRestart ? "; CS2 reads it at its next start: restart CS2 to have the map and the match on Discord now." : "."));
+            }
             else if (wrote is Cs2GameState.Wrote.Linked or Cs2GameState.Wrote.Failed)
                 Log.WarnOnce("gsi-cfg", "Game State Integration: couldn't write " + Cs2GameState.CfgName + " (" + error + "). The map and score come only from console.log.");
         }));
@@ -142,6 +161,8 @@ public partial class MainWindow
     void OnGameStatePost(GameSnapshot s) => Dispatcher.BeginInvoke(() =>
     {
         if (_gsi == null) return;
+        _gsiHeard = true;
+        _gsiNeedsRestart = false;   // CS2 talks: it has read the cfg
         foreach (var e in _match.Feed(s, DateTime.UtcNow)) OnMatch(e);
     });
 
