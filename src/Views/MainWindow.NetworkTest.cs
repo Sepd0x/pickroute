@@ -10,7 +10,7 @@ namespace SRT;
 // Network test: the one-button diagnosis (Core/Network/Diagnosis.cs) on a page of its own. The answer first (Good, Playable with
 // issues, Broken) with the connection tested and what changed since the run before; What to do, numbered, each with where it goes;
 // the evidence in one line; the runs before (network-tests.json, the last 20, no IPs and no network names). On the right, phone
-// against home under load (Core/Network/Bufferbloat.cs, only when asked: up to 16 MB each) and Steam (Core/Network/SteamStatus.cs).
+// against home under load (Core/Network/Bufferbloat.cs, only when asked: up to 16 MB on the phone, 48 MB at home) and Steam (Core/Network/SteamStatus.cs).
 // It reads the Connection page's Checks instead of measuring them again, so the two never disagree. Always in the sidebar: names,
 // relays and Steam don't need the phone, so it shows with Connection and Servers off too.
 public partial class MainWindow
@@ -22,6 +22,8 @@ public partial class MainWindow
     /// <summary>The phone as the run saw it ("Pixel 8 · o2 · 5G"), in memory only: a carrier is a network's name.</summary>
     string _ntPhone;
     bool _ntRunning, _ntLoading, _ntShowAll;
+    /// <summary>What the diagnosis checks now, after "Running…" under the title.</summary>
+    string _ntStep;
 
     string NtFile => Paths.File(NetworkHistory.FileName);
     NetworkHistory NtHistory => _ntHistory ??= _demo ? new NetworkHistory() : NetworkHistory.Load(NtFile);
@@ -87,7 +89,7 @@ public partial class MainWindow
         var h = NtHistory;
         var last = h.Runs.FirstOrDefault();
         var now = NtNow;
-        var parts = _ntRunning ? new List<string> { Loc.T("Running…") } : NetworkTest.SummaryParts(last, now);
+        var parts = _ntRunning ? new List<string> { Loc.T("Running…"), _ntStep }.Where(s => s != null).ToList() : NetworkTest.SummaryParts(last, now);
         NtSummary.Inlines.Clear();
         for (var i = 0; i < parts.Count; i++)
         {
@@ -158,10 +160,19 @@ public partial class MainWindow
         NtHomeGrade.Text = NetworkTest.Grade(h.Home);
         NtPhoneGrade.Foreground = NtGradeBrush(h.Phone);
         NtHomeGrade.Foreground = NtGradeBrush(h.Home);
+        NtPhoneSpeed.Text = NetworkTest.Speed(h.Phone);
+        NtHomeSpeed.Text = NetworkTest.Speed(h.Home);
         NtLoadNote.Text = last.NoInternet
             ? (h.Phone is NetLoad p && p.Grade != BloatGrade.Unknown ? Loc.F("Last phone test {0}: grade {1}.", NetworkTest.When(p.Utc.ToLocalTime(), now), Bufferbloat.GradeText(p.Grade)) : "")
             : NetworkTest.LoadNote(h.Phone, h.Home, now);
         NtLoadNote.Visibility = Shown(NtLoadNote.Text.Length > 0);
+        // the conclusion first, the details 6 px under it; while the test under load runs, the conclusion's line says what it is
+        // measuring (NtShowLive), in the text's colour
+        NtLoadAdvice.Text = last.NoInternet ? "" : NetworkTest.LoadAdvice(h.Phone, h.Home);
+        NtLoadAdvice.ClearValue(System.Windows.Controls.TextBlock.ForegroundProperty);
+        NtLoadAdvice.Visibility = Shown(NtLoadAdvice.Text.Length > 0);
+        if (_ntLive != null) NtShowLive();
+        NtLoadNote.Margin = new Thickness(0, NtLoadAdvice.Visibility == Visibility.Visible ? 6 : 8, 0, 0);
 
         // Steam
         NtSteamList.ItemsSource = NetworkTest.SteamRows(last).Select(r => new NtSteamLine
@@ -257,12 +268,16 @@ public partial class MainWindow
         if (!NtCanRun(_ntRunning, _ntLoading)) return;
         if (_demo) { Toast(Loc.T("The demo doesn't test the network."), false); return; }
         _ntRunning = true;
+        var phoneOn = _s.Parts.Phone && !_s.NoPhone;
+        // what it checks now, after "Running…", and the start and end sounds of the app's commands
+        _ntStep = phoneOn ? Loc.T("the phone and its checks") : Loc.T("names, Steam and the Valve relays");
+        Sound(Tones.Kind.Start);
         DrawNetworkTest();
         var clock = Stopwatch.StartNew();
+        var ok = false;
         try
         {
             var items = new List<DiagItem>();
-            var phoneOn = _s.Parts.Phone && !_s.NoPhone;
             if (phoneOn)
             {
                 try { items.Add(Diagnosis.Phone(await ReadSetupState(), false)); }
@@ -270,6 +285,8 @@ public partial class MainWindow
                 items.AddRange(Diagnosis.FromChecks(_checks.Select(c => new DiagCheckRow(NtCheckKey(c), c.Title, c.Ok, c.Waiting, c.Chosen, c.FullDetail)).ToList(), items.Count > 0));
             }
             // Names, the relays and Steam at once
+            _ntStep = Loc.T("names, Steam and the Valve relays");
+            DrawNetworkTest();
             var key = _s.SteamApiKey;
             var hasKey = !string.IsNullOrWhiteSpace(key);
             // Steam's answers are read whole: at most 4 MB each
@@ -308,6 +325,7 @@ public partial class MainWindow
             _ntShowAll = false;
             Log.Info($"Network test: {run.Verdict} ({run.Lines.Count(l => l.Level == DiagLevel.Bad)} to fix, {run.Lines.Count(l => l.Level == DiagLevel.Warn)} to watch"
                 + (run.NoInternet ? ", nothing answers" : "") + $"), {run.Seconds} s.");
+            ok = true;
         }
         catch (Exception ex)
         {
@@ -317,6 +335,8 @@ public partial class MainWindow
         finally
         {
             _ntRunning = false;
+            _ntStep = null;
+            Sound(ok ? Tones.Kind.Done : Tones.Kind.Failed);
             DrawNetworkTest();
             // Run diagnosis of the empty page is gone and Run again was off while it ran: the keyboard goes to Run again
             FocusIfLost(PageNetworkTest, NtRunBtn, NtEmptyRunBtn);
@@ -330,7 +350,10 @@ public partial class MainWindow
         FocusLater(NtEmptyRunBtn, NtRunBtn);
     }
 
-    /// <summary>Phone against home: the ping at rest and under load, through the phone and at home, each up to 16 MB. Only when asked.</summary>
+    /// <summary>
+    /// Phone against home: the ping at rest and under load, through the phone (up to 16 MB) and at home (up to 48 MB). Only when asked;
+    /// the line under the table says what it measures while it runs, and the end says each grade and what it means for CS2.
+    /// </summary>
     async void NtLoad_Click(object sender, RoutedEventArgs e)
     {
         if (!NtCanRun(_ntRunning, _ntLoading)) return;
@@ -344,35 +367,114 @@ public partial class MainWindow
         if (HomeAdapter is Adapter home && home.LocalIp != null && home.Index != (egress?.Index ?? -1)) vias.Add(("home", home));
         if (vias.Count == 0) { Toast(Loc.T("No connection to test."), false); return; }
         _ntLoading = true;
+        _ntLive = new NtLive();
         DrawNetworkTest();
+        var results = new List<BloatResult>();
+        var live = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        live.Tick += (_, _) => NtShowLive();
         try
         {
-            var budget = BloatBudget.Default;
-            foreach (var (via, a) in vias)
+            // the activity pill, the start and end sounds, and no Change IP or account switch in the middle of the load
+            await RunCommand(Loc.T("Test under load"), Loc.T("ping at rest"), async () =>
             {
-                using var http = Net.ClientThrough(a, 20);
-                var local = a.LocalIp;
-                var r = await Bufferbloat.Run(via, () => Regions.PingFrom(relay, local), SpeedLoad.Download(http, budget.Streams), SpeedLoad.Upload(http, budget.Streams),
-                    budget, CancellationToken.None);
-                Telemetry.CountBufferbloat(via == "phone", r);
-                NtHistory.AddLoad(NetLoad.From(r, AppClock.UtcNow, _protOn, st?.Infos?.FirstOrDefault(x => x.RelayIps.Contains(relay))?.Id));
-                Log.Info($"Network test under load ({via}): grade {Bufferbloat.GradeText(r.Grade)}" + (r.Error != null ? $" ({r.Error})" : "") + $", {r.BytesUsed / 1_000_000} MB.");
-                if (r.Error != null) Toast(Bufferbloat.Text(r), false);
-                if (r.Error == "limited") break;
-            }
-            NtSave();
-        }
-        catch (Exception ex)
-        {
-            Log.Warn("Network test under load stopped: " + ex.Message);
-            Toast(Loc.T("The test under load stopped. Try again."), false);
+                live.Start();
+                foreach (var (via, a) in vias)
+                {
+                    var budget = BloatBudget.For(via == "phone");
+                    using var http = Net.ClientThrough(a, 20);
+                    var local = a.LocalIp;
+                    var l = _ntLive;
+                    l.Begin(via);
+                    NtShowLive();
+                    var r = await Bufferbloat.Run(via, () => l.Echo(Regions.PingFrom(relay, local)), SpeedLoad.Download(http, budget.Streams, l.MovedDown),
+                        SpeedLoad.Upload(http, budget.Streams, l.MovedUp), budget, CancellationToken.None, l);
+                    results.Add(r);
+                    Telemetry.CountBufferbloat(via == "phone", r);
+                    NtHistory.AddLoad(NetLoad.From(r, AppClock.UtcNow, _protOn, st?.Infos?.FirstOrDefault(x => x.RelayIps.Contains(relay))?.Id));
+                    Log.Info($"Network test under load ({via}): grade {Bufferbloat.GradeText(r.Grade)}" + (r.Error != null ? $" ({r.Error})" : "")
+                        + $", {r.BytesUsed / 1_000_000} MB, {r.DownMbps?.ToString() ?? "?"}/{r.UpMbps?.ToString() ?? "?"} Mbit/s"
+                        + $", {r.Down?.Replies.Count ?? 0}/{r.Up?.Replies.Count ?? 0} pings under load" + (r.Short ? ", short" : "") + ".");
+                    // the table fills as each connection ends
+                    DrawNetworkTest();
+                    if (r.Error == "limited") break;
+                }
+                NtSave();
+                return results.Any(r => r.Error == null);
+            });
         }
         finally
         {
+            live.Stop();
             _ntLoading = false;
+            _ntLive = null;
             DrawNetworkTest();
             FocusIfLost(PageNetworkTest, NtLoadBtn, NtRunBtn);
         }
+        // the end in words, each connection's grade and what it means for CS2 (the note under the table keeps it)
+        if (results.Count > 0)
+            Toast(string.Join(" ", results.Select(Bufferbloat.Summary)), results.All(r => r.Error == null) ? (results.Any(r => r.Grade >= BloatGrade.C) ? Tone.Warn : Tone.Ok) : Tone.Warn);
+    }
+
+    /// <summary>What the test under load is doing now, read by a timer for the line under the table and the activity pill.</summary>
+    sealed class NtLive : IProgress<string>
+    {
+        public string Via;
+        volatile string _step = "idle";
+        long _down, _up;
+        int _last = -2, _idleSum, _idleCount;
+        public string Step => _step;
+        public void Begin(string via) { Via = via; _step = "idle"; Interlocked.Exchange(ref _down, 0); Interlocked.Exchange(ref _up, 0); _last = -2; _idleSum = _idleCount = 0; }
+        /// <summary>Bufferbloat.Run's step (idle, down, up), taken at once on its own thread: the timer reads it.</summary>
+        public void Report(string step) { _step = step; Volatile.Write(ref _last, -2); }
+        public void MovedDown(int n) => Interlocked.Add(ref _down, n);
+        public void MovedUp(int n) => Interlocked.Add(ref _up, n);
+        public long Bytes => _step == "up" ? Interlocked.Read(ref _up) : _step == "down" ? Interlocked.Read(ref _down) : 0;
+        public int Echo(int ms)
+        {
+            Volatile.Write(ref _last, ms);
+            if (_step == "idle" && ms >= 0) { Interlocked.Add(ref _idleSum, ms); Interlocked.Increment(ref _idleCount); }
+            return ms;
+        }
+        public int Last => Volatile.Read(ref _last);
+        public int? IdleMs => Volatile.Read(ref _idleCount) is int c and > 0 ? Volatile.Read(ref _idleSum) / c : null;
+    }
+    NtLive _ntLive;
+
+    /// <summary>
+    /// The live line while the test under load runs: "Home network · downloading 12.4 of 32 MB · ping 49 ms (+31 ms)". At rest, before
+    /// any data moves, it says what the connection's test will use at most. In the activity pill too.
+    /// </summary>
+    public static string NtLiveText(string via, string step, long bytes, int lastMs, int? idleMs)
+    {
+        var phone = via == "phone";
+        var budget = BloatBudget.For(phone);
+        var who = phone ? Loc.T("Phone") : Loc.T("Home network");
+        var mb = (bytes / 1_000_000.0).ToString("0.0", Loc.Culture);
+        var ping = lastMs >= 0 ? (step == "idle" || idleMs is not int rest ? Loc.F("ping {0} ms", lastMs) : Loc.F("ping {0} ms ({1})", lastMs, Loc.F("+{0} ms", Math.Max(0, lastMs - rest))))
+            : lastMs == -1 ? Loc.T("a ping was lost") : null;
+        var what = step switch
+        {
+            "down" => Loc.F("downloading {0} of {1} MB", mb, budget.DownBytes / 1_000_000),
+            "up" => Loc.F("uploading {0} of {1} MB", mb, budget.UpBytes / 1_000_000),
+            _ => Loc.T("ping at rest"),
+        };
+        var cost = step is "down" or "up" ? null
+            : phone ? Loc.F("will use up to {0} MB of mobile data", budget.MaxMegabytes) : Loc.F("will use up to {0} MB", budget.MaxMegabytes);
+        return string.Join(" · ", new[] { who, what, ping, cost }.Where(s => s != null));
+    }
+
+    /// <summary>The button while the test under load runs: which connection it is testing.</summary>
+    public static string NtTestingText(string via) => via == "phone" ? Loc.T("Testing phone…") : via == "home" ? Loc.T("Testing home…") : Loc.T("Testing…");
+
+    void NtShowLive()
+    {
+        if (_ntLive is not { Via: not null } l) return;
+        var text = NtLiveText(l.Via, l.Step, l.Bytes, l.Last, l.IdleMs);
+        NtLoadAdvice.Text = text;
+        NtLoadAdvice.Visibility = Visibility.Visible;
+        NtLoadAdvice.Foreground = Ui.Text;
+        NtLoadBtn.Content = NtTestingText(l.Via);
+        Step(text);
     }
 
     void NtCopy_Click(object sender, RoutedEventArgs e)

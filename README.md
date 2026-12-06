@@ -313,7 +313,7 @@ There's no account. Besides the usage stats ([Telemetry](#telemetry)), the app o
 | Usage stats, only if you accept them at the first start, and off with one switch any time ([Telemetry](#telemetry)) | the project's Cloudflare Worker (source in [`worker/stats`](worker/stats)) |
 | Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button ([Feature ideas](#feature-ideas)) | the same Cloudflare Worker |
 | A crash report, only when you press Send on the question after the app closed by itself ([Crash reports](docs/PRIVACY-AND-SECURITY.md#crash-reports)) | the same Cloudflare Worker |
-| The Network test: Steam's state and CS2 matchmaking's when you run it; Test under load (up to 16 MB of zeros, through the phone then through home) only when you press it | api.steampowered.com; the same Cloudflare Worker |
+| The Network test: Steam's state and CS2 matchmaking's when you run it; Test under load (up to 16 MB of zeros through the phone, then up to 48 MB through home) only when you press it | api.steampowered.com; the same Cloudflare Worker |
 | The project config, once a day, only with Check for updates on and its count off ([Update check](#update-check)) | raw.githubusercontent.com |
 | Settings > About > Check this file, only when you press it: the `.sha256` and `.sig` of your version | github.com |
 | A game's achievement pictures, when you open it on Achievements | cdn.steamstatic.com |
