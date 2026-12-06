@@ -12,7 +12,7 @@ It asks for a passphrase, saves the private key encrypted in your user folder (`
 
 ## Once: tags can't move
 
-In the repository's settings on GitHub, under Rules, Rulesets, make a new tag ruleset: target the tags `v*`, enforcement Active, and turn on **Restrict deletions** and **Block force pushes** (and **Restrict updates**). A release tag then always points to the commit it was pushed with.
+In the repository's settings on GitHub, under Rules, Rulesets, make a new tag ruleset: target the tags `v*`, enforcement Active, and turn on **Restrict deletions** and **Block force pushes** (and **Restrict updates**). A release tag then always points to the commit it was pushed with. Leave the bypass list empty (no Repository admin): a stolen token can then make no release tag on its own. To push a release tag, turn the ruleset's enforcement to Disabled, push the tag, and turn it back to Active right away.
 
 ## Two channels
 
