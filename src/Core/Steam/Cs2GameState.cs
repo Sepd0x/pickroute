@@ -17,6 +17,15 @@ public enum RoundPhase { None, FreezeTime, Live, Over }
 public sealed record GameSnapshot(string Map, string Mode, MatchPhase Phase, int? Round, int? ScoreCt, int? ScoreT, RoundPhase RoundPhase, string RoundWinner)
 {
     public static readonly GameSnapshot Menu = new(null, null, MatchPhase.None, null, null, null, RoundPhase.None, null);
+
+    /// <summary>
+    /// CS2 sent a map whose name the app doesn't take (too long, or with a character outside the short list). No map to show, but CS2
+    /// is on a server: never read as "in the menu".
+    /// </summary>
+    public bool MapUnreadable { get; init; }
+
+    /// <summary>CS2 said it is in the menu: no map at all. A map with a name the app doesn't take is not the menu.</summary>
+    public bool InMenu => Map == null && !MapUnreadable;
 }
 
 public enum MatchEventKind { Started, Changed, Ended }
@@ -74,7 +83,8 @@ public static class GameStateJson
                 Count(Single(mp, "team_t"), "score"),
                 RoundPhaseOf(Str(round, "phase")),
                 Str(round, "win_team") is ("CT" or "T") and var w ? w : null);
-            if (state.Map == null) state = GameSnapshot.Menu with { RoundPhase = state.RoundPhase };   // a map with no usable name is no map
+            // A map with no usable name is no map to show, but it isn't the menu either: CS2 is on a server the app can't name
+            if (map != null && state.Map == null) state =GameSnapshot.Menu with { RoundPhase = state.RoundPhase, MapUnreadable = true };
             return GsiVerdict.Ok;
         }
     }

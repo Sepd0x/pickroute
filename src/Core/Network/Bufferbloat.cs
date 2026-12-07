@@ -229,6 +229,10 @@ public static class Bufferbloat
         limit.CancelAfter(max);
         var t0 = Environment.TickCount64;
         var task = load(budget, limit.Token);
+        // The speed is bytes over the time the transfer took: the clock stops when the transfer ends, not when the last ping
+        // comes back (a ping still out on a weak line can take seconds more, and made a fast transfer look slow)
+        long doneAt = 0;
+        _ = task.ContinueWith(_ => Volatile.Write(ref doneAt, Environment.TickCount64), TaskContinuationOptions.ExecuteSynchronously);
         var replies = new List<int>();
         var gap = Math.Min(gapMs, LoadGapMs);
         // the first echo goes a moment after the load starts (past the request going out), not a whole gap later: a fast line is done by then
@@ -243,7 +247,8 @@ public static class Bufferbloat
         long bytes;
         try { bytes = await task; }
         catch (OperationCanceledException) when (!stop.IsCancellationRequested) { bytes = 0; }
-        return new BloatPhase(replies, bytes, TimeSpan.FromMilliseconds(Environment.TickCount64 - t0));
+        var end = Volatile.Read(ref doneAt);
+        return new BloatPhase(replies, bytes, TimeSpan.FromMilliseconds((end > 0 ? end : Environment.TickCount64) - t0));
     }
 }
 
