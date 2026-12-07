@@ -983,11 +983,11 @@ public partial class MainWindow
         (string Ip, string Range, bool SameRange)? newIp = null;   // a new IP came: checked through the phone before it turns green
         _changingIp = true;
         ShowCancel();
-        if (_command != null) Step(_commandStep ?? "");   // the pill says the command alone from here (PillText)
         // Everything after the flag runs inside the try: an error in the sync below would leave "Still busy with Change IP" until the app restarts
         try
         {
             _ipChangeQuiet = true;   // until the new IP is checked and synced (finally): the drop is on purpose
+            if (_command != null) Step(_commandStep ?? "");   // the pill says the command alone from here (PillText)
             // Protection off: the phone's IP changes all the same (servers see it once protection is on). The new IP isn't known yet: untrusted (servers and CS2 blocked) until it is measured again.
             _verifiedKey = null;
             await SyncNow(force: true);

@@ -52,7 +52,8 @@ static class PilulaToastTests
             && !act.Contains("ActivityPill.Visibility = ActivityLine.Visibility = Visibility.Visible;")
             && Regex.Matches(act, @"FitSearch\(\);").Count >= 5 && !act.Contains("ActivityText.Text = $\"{_command} · {text}\";"), "");
         check("Pílula: a troca a sério passa a dizer só o nome logo que começa",
-            phone.Contains("_changingIp = true;\n        ShowCancel();\n        if (_command != null) Step(_commandStep ?? \"\");"), "");
+            phone.Contains("            _ipChangeQuiet = true;   // until the new IP is checked and synced (finally): the drop is on purpose\n            if (_command != null) Step(_commandStep ?? \"\");")
+            && phone.IndexOf("_changingIp = true;\n        ShowCancel();", StringComparison.Ordinal) < phone.IndexOf("if (_command != null) Step(_commandStep ?? \"\");", StringComparison.Ordinal), "");
         check("Pílula: a barra de cima reserva a pílula e dá-lhe essa largura mínima",
             top.Contains("var need = pill.Visibility == Visibility.Visible ? PillNeed(pill) : 0;") && top.Contains("pill.MinWidth = Math.Max(0, Math.Min(need,")
             && top.Contains("FitTopBar(TopBarLeft, CrumbApp, CrumbSep, PageTitle, NoticeBell, SearchOpen, SearchKey, ActivityPill, _command != null, !_listNow);"), "");
