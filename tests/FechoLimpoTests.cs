@@ -56,6 +56,9 @@ static class FechoLimpoTests
         var ui2 = app[At(app, "static void OnUiError(")..];
         check("Erros da janela: tratados antes de os escrever, e escrever não lança",
             At(ui2, "e.Handled = true;") is var h && h > 0 && h < At(ui2, "Log.Error(") && ui2.Contains("catch { }"), "");
+        var smoke = Src("Views/UiSmoke.cs");
+        check("O crash de propósito (para a prova a sério) só existe na build Debug e só com SRT_UI_SMOKE",
+            smoke.StartsWith("#if DEBUG") && smoke.Contains("SRT_UI_SMOKE_FATAL") && At(smoke, "if (string.IsNullOrEmpty(_file)) return;") < At(smoke, "SRT_UI_SMOKE_FATAL"), "");
         check("Erro fatal: o relatório grava-se logo a seguir ao crash.txt, antes das regras e do telemóvel",
             app[At(app, "AppDomain.CurrentDomain.UnhandledException +=")..] is var f && At(f, "Crash.Write(") < At(f, "CrashReport.Fatal(") && At(f, "CrashReport.Fatal(") < At(f, "Guard.RemoveOnCrash(")
             && At(f, "CrashReport.Fatal(") < At(f, "Adb.SendPendingOn();"), "");
@@ -105,6 +108,16 @@ static class FechoLimpoTests
                     check($"Arranque com {name} {como}: abre com a cópia anterior e guarda o estragado à parte", erro == null && v != null && copia
                         && (name != "settings.json" || ((Settings)v!).Automations.Count == 1), erro?.Message ?? $"copia={copia}");
                 }
+            // Lido, mas com contas a null ou listas a null (editado à mão): a página das contas não falha por elas
+            {
+                var p = Path.Combine(dir, "accounts.json");
+                File.WriteAllText(p, "{\"1\": null, \"2\": {\"Tags\": null, \"Note\": \"fica\"}}");
+                var m = MainWindow.WithoutEmpty(Store.Load(p, () => new Dictionary<string, AccountMeta>()));
+                check("accounts.json com uma conta a null: sai, as outras ficam", !m.ContainsKey("1") && m["2"].Note == "fica", string.Join(",", m.Keys));
+                check("accounts.json nulo: um vazio", MainWindow.WithoutEmpty(null).Count == 0);
+                check("Contas: a leitura do accounts.json passa por WithoutEmpty",
+                    Src("Views/MainWindow.Accounts.cs").Contains("_accMeta ??= WithoutEmpty(Store.Load(Paths.File(\"accounts.json\")"), "");
+            }
             // Um crash a meio de uma gravação: o .tmp cortado e o ficheiro ainda não trocado; a app lê o que estava
             {
                 var p = Path.Combine(dir, "settings.json");

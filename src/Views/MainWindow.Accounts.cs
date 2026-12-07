@@ -29,7 +29,7 @@ public partial class MainWindow
             }
         }
         // accounts.json is read once: after that the objects in memory are the truth (a Refresh may still be writing to them)
-        _accMeta ??= Store.Load(Paths.File("accounts.json"), () => new Dictionary<string, AccountMeta>());
+        _accMeta ??= WithoutEmpty(Store.Load(Paths.File("accounts.json"), () => new Dictionary<string, AccountMeta>()));
         _accounts.Clear();
         // only hidden accounts Steam still has, not old entries in accounts.json
         _accHiddenItems.Clear();
@@ -136,6 +136,18 @@ public partial class MainWindow
     bool _showHidden;
 
     // Not read before the first LoadAccounts: saving then would write an empty list over the file
+    /// <summary>
+    /// An account written as null in accounts.json (edited by hand, cut by another program) is dropped: every read of an account's notes
+    /// counts on one being there, and the page failed for that account at each refresh.
+    /// </summary>
+    public static Dictionary<string, AccountMeta> WithoutEmpty(Dictionary<string, AccountMeta> meta)
+    {
+        if (meta == null) return new();
+        foreach (var id in meta.Where(kv => kv.Value == null).Select(kv => kv.Key).ToList()) meta.Remove(id);
+        foreach (var m in meta.Values) Store.FillLists(m);   // "Tags": null and the like, as the settings
+        return meta;
+    }
+
     void SaveAccounts() { if (!_demo && _accMeta != null) Store.Save(Paths.File("accounts.json"), _accMeta); }
 
     DateTime _loginUsersAt, _loginUsersReadAt;
