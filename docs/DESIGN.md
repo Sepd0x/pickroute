@@ -94,18 +94,33 @@ One control, one look, in every page and window of the app (`tests/ConsistenciaV
 
 | Control | The one look | Style |
 |---|---|---|
-| A tick | a 14 px box rounded 3, a 1.5 px `RouteOff` ring (`Muted` under the mouse); on, the accent with a dark tick. On the first line of its name, 8 px to the text. The Regions list alone has the round one, the same ring | `Check`, `Switch` (the same box), `RoundCheck` |
+| A tick | a 14 px box rounded 3, a 1.5 px `RouteOff` ring (`Muted` under the mouse); on, the accent with a dark tick. On the first line of its name, 8 px to the text. The Regions list too: a round tick read as a choice of one, and the dial beside it already has the round points | `Check`, `Switch` (the same box) |
 | One of many | a 14 px circle with the same ring; picked, the ring and a 6 px dot in the accent. Round everywhere: the notice, the questions in the app, the install | `Choice` |
 | A switch | 32 x 18, the accent with a dark knob when on (lighter under the mouse), a `RouteOff` ring when off | `Toggle`, `SwitchRow` (Settings' `Switch`, Discord's `DcSwitch`) |
 | A field | `Field`, 1 px `Line`, rounded 6, `LineStrong` under the mouse, the accent at 55 % with the keyboard; one line is 28 px. Every `TextBox`, `PasswordBox` and `ComboBox`, with no style or with `FieldBox`, `FieldPwd`, `FieldCombo` | the base styles |
 | A menu, or what drops down | `Surface`, 1 px `LineStrong`, rounded 10, its rows rounded 6 | `ContextMenu`, the `ComboBox`'s list, every `Popup` |
 | A button | a pill on every page and window (`Look.Round`): the window's own, the notice, Sign in to Steam, the install, What's new, Edit pinned pages; a dialog's title inside its box (`DialogGroup`, `DialogTitle`) | `Btn`, `Pill`, `Primary`, `PrimaryFill` |
-| A red button | a pill with the red at 45 % round it and a faint red wash under the mouse | `Danger` |
+| A red button | a pill with the red at 45 % round it and a faint red wash under the mouse (stronger pressed); disabled, a grey button as any other | `Danger` |
 | A small square action | 28 px, rounded 6, white at 6 % under the mouse | `SqBtn` (`CfgSq`, `XhSq`, `AchSq`); in a form's row the framed `SetSq`, `TplSq` |
 | A pick of one or a filter | a `Side` capsule with a 1 px `Line`, 24 px tabs rounded 12, the one picked in `Surface3`, SemiBold | `Capsule` and `Seg`, the filters |
+| Under the mouse, pressed | a pill (filled or not) takes a white wash, 6 % under the mouse and 11 % pressed; a small square `InfoSoft` and `InfoPressed`; a red one its red wash, 8 % and 14 % | every style |
 | Disabled | 0.45 of itself | every style |
 | The keyboard's ring | 1 px accent, 2 px out; round round a pill | `FocusRing`, `PillFocusRing`, `NavFocusRing` |
-| A dialog's close | our X (E711); Windows' only on the window's own buttons | |
+| A dialog's or a panel's close | our X (E711, 11 px in a panel's `SqBtn`); Windows' only on the window's own buttons | |
+| More (…) | our … (E712, 13 px): in a round 28 px `Pill` by a page's title, in a `SqBtn` on a row | |
+| A link in a sentence | a `Hyperlink` in `Info`, underlined | |
+
+Two of a kind, on purpose (keep both; pick by the rule):
+
+| The two | Which one |
+|---|---|
+| A tick (`Check`, `Switch`) or a switch (`Toggle`, `SwitchRow`) | a tick picks or includes things (servers, accounts, the install's options, an automation in a list); a switch turns a page or a feature on and off, in Settings, Discord and Configs |
+| A 28 px pill or a 24 px one (`RowBtn`, `RowPrimary`) | 28 for the page's actions; 24 only inside a row of a list |
+| Filled, a pill or a word | filled for the one main action of a page or a state (`Primary`, `PrimaryFill`); a pill for the others that matter; a word (`LinkBtn`) for a light action, often at the end of a line |
+| A red word or a red pill | a red word (`DangerLink`) undoes something you can turn back on (Turn off protection); a red pill (`Danger`) removes or resets (Remove, Remove Pickroute, Undo system changes) |
+| The filters' capsule or the game tabs | the same look: a filter changes what the list shows, a tab what the page is about |
+| A box rounded 8 or 10 | 8 for a box in the page's flow (a question, an error, the automation editor, a test's result); 10 for a card, a panel, a menu |
+| A tick or a choice | a square tick for any of many (`Check`, Regions too); a round one only for one of many (`Choice`) |
 
 The line at the top (blue, magenta, yellow, `TopLine`) is the one shape all four share: 2 px in full across the top of the
 app's window (and 2 px on its toasts), 3 to 5 px on the web. In the app it runs blue to magenta and the yellow only at its
@@ -443,7 +458,7 @@ there.
 - A state shows with `StatusMark` (a filled square when all is well, other shapes for the rest, so it reads without its
   colour), not a dot. Green, amber and red only for a state, a ping against Regions > Ping under, or a ban.
 - Fields are `FieldBox`, `FieldCombo` and `FieldPwd` (28 px, `Field`, rounded 6; a box with no style looks the same), ticks
-  `Check` (a 14 px square rounded 3) or `RoundCheck` (Regions), switches the Settings `Switch` (32 x 18), tabs `Tabs` (the game
+  `Check` (a 14 px square rounded 3, Regions too), switches the Settings `Switch` (32 x 18), tabs `Tabs` (the game
   tabs on Regions), filters a capsule of radio buttons (the one picked in `Surface3`, SemiBold). See the table under Shape and space.
 - The module pages (Crosshairs, and Idle, Achievements and Network test after it) share four parts, styles in `Theme.xaml`, so
   each page says the same thing the same way:

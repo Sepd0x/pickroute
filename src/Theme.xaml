@@ -40,6 +40,8 @@
     <SolidColorBrush x:Key="BadDim" Color="#8CEF6461"/>
     <SolidColorBrush x:Key="Info" Color="#CFD1D6"/>
     <SolidColorBrush x:Key="InfoSoft" Color="#10FFFFFF"/>
+    <!-- a small square button pressed: white at 11 %, as a pill's wash pressed -->
+    <SolidColorBrush x:Key="InfoPressed" Color="#1CFFFFFF"/>
     <!-- Connection: a field and the picked option (between Surface and Surface2), the accent at 35 % for its
          outline, and the route This PC > phone > servers: its middle dot, and the grey rings and dashes while not protected -->
     <SolidColorBrush x:Key="Field" Color="#161617"/>
@@ -440,12 +442,19 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="b" Background="{StaticResource Accent}" CornerRadius="14" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
-                    </Border>
+                    <Grid>
+                        <Border x:Name="b" Background="{StaticResource Accent}" CornerRadius="14" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                        </Border>
+                        <!-- the same wash as every pill (Pill, Btn and Primary on a Look.Round page): white at 6 % under the mouse, 11 % pressed -->
+                        <Border x:Name="hov" CornerRadius="14" Background="{StaticResource Text}" Opacity="0" IsHitTestVisible="False"/>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="{StaticResource AccentHover}"/>
+                            <Setter TargetName="hov" Property="Opacity" Value="0.06"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="hov" Property="Opacity" Value="0.11"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="b" Property="Opacity" Value="0.45"/>
@@ -534,6 +543,9 @@
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="wash" Property="Opacity" Value="0.08"/>
                         </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="wash" Property="Opacity" Value="0.14"/>
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="b" Property="Opacity" Value="0.45"/>
                         </Trigger>
@@ -566,7 +578,7 @@
     </Style>
 
     <!-- The red pill (Servers > Remove, Settings > Remove Pickroute): Bad, SemiBold, a red outline (Bad at 45 %), a faint red wash
-         under the mouse. Disabled: grey with the grey outline, so it doesn't read as an active red button -->
+         under the mouse. Disabled: as any button (Text in the grey outline, at 0.45), so it doesn't read as an active red button -->
     <SolidColorBrush x:Key="BadEdge" Color="#73EF6461"/>
     <Style x:Key="Danger" TargetType="Button" BasedOn="{StaticResource Btn}">
         <Setter Property="Foreground" Value="{StaticResource Bad}"/>
@@ -586,6 +598,9 @@
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="wash" Property="Opacity" Value="0.08"/>
                         </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="wash" Property="Opacity" Value="0.14"/>
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource LineStrong}"/>
                             <Setter TargetName="b" Property="Opacity" Value="0.45"/>
@@ -596,7 +611,7 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                <Setter Property="Foreground" Value="{StaticResource Text}"/>
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -696,6 +711,9 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="b" Property="Background" Value="{StaticResource InfoSoft}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="b" Property="Background" Value="{StaticResource InfoPressed}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="b" Property="Opacity" Value="0.45"/>
@@ -1213,42 +1231,7 @@
         </Setter>
     </Style>
 
-    <!-- Round check (Regions list): a 14 px circle, the accent with a dark tick when on, a 1.5 px RouteOff ring when off (Muted under the mouse), as the square ticks -->
-    <Style x:Key="RoundCheck" TargetType="CheckBox">
-        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="ToolTipService.InitialShowDelay" Value="250"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="CheckBox">
-                    <Grid Width="14" Height="14" Background="Transparent">
-                        <Ellipse x:Name="box" Stroke="{StaticResource RouteOff}" StrokeThickness="1.5"/>
-                        <Path x:Name="tick" Data="M 4.2,7.2 L 6.2,9.2 L 9.8,5" Stroke="{StaticResource AccentText}" StrokeThickness="1.6" Visibility="Collapsed"
-                              StrokeStartLineCap="Square" StrokeEndLineCap="Square" StrokeLineJoin="Miter"/>
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="box" Property="Fill" Value="{StaticResource Accent}"/>
-                            <Setter TargetName="box" Property="StrokeThickness" Value="0"/>
-                            <Setter TargetName="tick" Property="Visibility" Value="Visible"/>
-                        </Trigger>
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="IsMouseOver" Value="True"/>
-                                <Condition Property="IsChecked" Value="False"/>
-                            </MultiTrigger.Conditions>
-                            <Setter TargetName="box" Property="Stroke" Value="{StaticResource Muted}"/>
-                        </MultiTrigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.45"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!-- Check (Servers, Accounts): a 14 px square rounded 3; on, the accent with a dark tick; off, a 1.5 px RouteOff
+    <!-- Check (Servers, Accounts, Regions, every list of ticks): a 14 px square rounded 3; on, the accent with a dark tick; off, a 1.5 px RouteOff
          ring. 8 px to the text, 12.5 px Text -->
     <Style x:Key="Check" TargetType="CheckBox">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>

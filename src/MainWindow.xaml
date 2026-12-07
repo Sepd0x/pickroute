@@ -2042,11 +2042,11 @@
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Margin="0,0,16,0">
                                         <TextBlock Text="Needs Windows Firewall on" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                        <TextBlock FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap"><Run Text="Without it the block does nothing."/><Run Text=" "/><Hyperlink Click="OpenFirewall_Click" Foreground="{StaticResource Text}"><Run Text="Open Windows Firewall"/></Hyperlink></TextBlock>
+                                        <TextBlock FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap"><Run Text="Without it the block does nothing."/><Run Text=" "/><Hyperlink Click="OpenFirewall_Click" Foreground="{StaticResource Info}"><Run Text="Open Windows Firewall"/></Hyperlink></TextBlock>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Margin="0,0,16,0">
                                         <TextBlock Text="Ping goes the way CS2 goes" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                        <TextBlock FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap"><Run Text="As set on Connection:"/><Run Text=" "/><Hyperlink x:Name="RegionsInfoMode" Click="RegionsInfoMode_Click" Foreground="{StaticResource Text}"><Run Text="What goes through the phone"/></Hyperlink></TextBlock>
+                                        <TextBlock FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap"><Run Text="As set on Connection:"/><Run Text=" "/><Hyperlink x:Name="RegionsInfoMode" Click="RegionsInfoMode_Click" Foreground="{StaticResource Info}"><Run Text="What goes through the phone"/></Hyperlink></TextBlock>
                                     </StackPanel>
                                     <Button Grid.Column="3" Style="{StaticResource LinkBtn}" Content="&#xE711;" FontFamily="{StaticResource Icons}" FontSize="10" VerticalAlignment="Top"
                                             Click="RegionsInfo_Click" ToolTip="Close (Esc)" AutomationProperties.Name="Close"/>
@@ -2177,7 +2177,7 @@
                                                         <ColumnDefinition Width="56"/>
                                                     </Grid.ColumnDefinitions>
                                                     <Border x:Name="mark" Width="3" HorizontalAlignment="Left" Background="Transparent"/>
-                                                    <CheckBox Grid.Column="1" Style="{StaticResource RoundCheck}" IsChecked="{Binding Allowed}" Click="RegionToggle_Click" VerticalAlignment="Center"
+                                                    <CheckBox Grid.Column="1" Style="{StaticResource Check}" IsChecked="{Binding Allowed}" Click="RegionToggle_Click" VerticalAlignment="Center"
                                                               ToolTip="On: CS2 can play here. Off: cs2.exe can't reach this region's relays."/>
                                                     <TextBlock x:Name="city" Grid.Column="3" Text="{Binding City}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}"/>
                                                     <TextBlock Grid.Column="4" Text="{Binding Country}" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" local:Look.TrimTip="True"/>
@@ -3137,11 +3137,7 @@
                                                                 <MenuItem Header="Copy crosshair code" Tag="&#xE8C8;" Click="CfgRowCopyXh_Click"/>
                                                             </ContextMenu>
                                                         </Button.ContextMenu>
-                                                        <StackPanel Orientation="Horizontal">
-                                                            <Ellipse Width="3" Height="3" Fill="{StaticResource Muted}"/>
-                                                            <Ellipse Width="3" Height="3" Fill="{StaticResource Muted}" Margin="3,0"/>
-                                                            <Ellipse Width="3" Height="3" Fill="{StaticResource Muted}"/>
-                                                        </StackPanel>
+                                                        <TextBlock Text="&#xE712;" FontFamily="{StaticResource Icons}" FontSize="13" Foreground="{StaticResource Muted}"/>
                                                     </Button>
                                                 </Grid>
                                             </Border>
@@ -3243,7 +3239,7 @@
                             <StackPanel Margin="20,16,20,0">
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Style="{StaticResource CfgSq}" Click="CfgPanelClose_Click" ToolTip="Close" AutomationProperties.Name="Close">
-                                        <Path Data="M 0,0 L 12,12 M 12,0 L 0,12" Stroke="{StaticResource Muted}" StrokeThickness="1.5"/>
+                                        <TextBlock Text="&#xE711;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource Muted}"/>
                                     </Button>
                                     <TextBlock Text="Copy config" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                 </DockPanel>
@@ -3338,7 +3334,7 @@
                             </Border>
                             <DockPanel Margin="20,16,20,0">
                                 <Button DockPanel.Dock="Right" Style="{StaticResource CfgSq}" Click="CfgPanelClose_Click" ToolTip="Close" AutomationProperties.Name="Close">
-                                    <Path Data="M 0,0 L 12,12 M 12,0 L 0,12" Stroke="{StaticResource Muted}" StrokeThickness="1.5"/>
+                                    <TextBlock Text="&#xE711;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource Muted}"/>
                                 </Button>
                                 <TextBlock Text="Compare" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </DockPanel>
@@ -4679,7 +4675,7 @@
                                                                 <MenuItem Header="Remove" Tag="&#xE74D;" Click="XhRowRemove_Click"/>
                                                             </ContextMenu>
                                                         </Button.ContextMenu>
-                                                        <TextBlock Text="&#xE712;" FontFamily="{StaticResource Icons}" FontSize="14"/>
+                                                        <TextBlock Text="&#xE712;" FontFamily="{StaticResource Icons}" FontSize="13"/>
                                                     </Button>
                                                 </Grid>
                                             </Border>
@@ -7629,7 +7625,7 @@
                                                 <Button Style="{StaticResource LinkBtn}" Content="{Binding EditLabel}" Foreground="{StaticResource Text}" Click="AutoRowEdit_Click"
                                                         AutomationProperties.Name="{Binding EditName}"/>
                                                 <Button Style="{StaticResource LinkBtn}" Width="28" Padding="0" Click="AutoRowMore_Click" ToolTip="{Binding MoreTip}" AutomationProperties.Name="{Binding MoreName}">
-                                                    <TextBlock Text="&#xE712;" Style="{StaticResource Icon}" FontSize="12"/>
+                                                    <TextBlock Text="&#xE712;" Style="{StaticResource Icon}" FontSize="13"/>
                                                 </Button>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal">
@@ -8324,25 +8320,25 @@
                                         <StackPanel>
                                             <Grid Margin="0,2">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <CheckBox Style="{StaticResource RoundCheck}" IsChecked="True" Focusable="False" VerticalAlignment="Center"/>
+                                                <CheckBox Style="{StaticResource Check}" IsChecked="True" Focusable="False" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="1" Text="Frankfurt" FontSize="11" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="2" Text="24 ms" FontSize="11" FontFamily="{StaticResource Mono}" Foreground="{StaticResource Good}" VerticalAlignment="Center"/>
                                             </Grid>
                                             <Grid Margin="0,5,0,2">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <CheckBox Style="{StaticResource RoundCheck}" IsChecked="True" Focusable="False" VerticalAlignment="Center"/>
+                                                <CheckBox Style="{StaticResource Check}" IsChecked="True" Focusable="False" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="1" Text="Vienna" FontSize="11" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="2" Text="30 ms" FontSize="11" FontFamily="{StaticResource Mono}" Foreground="{StaticResource Good}" VerticalAlignment="Center"/>
                                             </Grid>
                                             <Grid Margin="0,5,0,2">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <CheckBox Style="{StaticResource RoundCheck}" IsChecked="False" Focusable="False" VerticalAlignment="Center"/>
+                                                <CheckBox Style="{StaticResource Check}" IsChecked="False" Focusable="False" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="1" Text="Chicago" FontSize="11" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="2" Text="128 ms" FontSize="11" FontFamily="{StaticResource Mono}" Foreground="{StaticResource Bad}" VerticalAlignment="Center"/>
                                             </Grid>
                                             <Grid Margin="0,5,0,2">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <CheckBox Style="{StaticResource RoundCheck}" IsChecked="False" Focusable="False" VerticalAlignment="Center"/>
+                                                <CheckBox Style="{StaticResource Check}" IsChecked="False" Focusable="False" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="1" Text="Dubai" FontSize="11" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="2" Text="141 ms" FontSize="11" FontFamily="{StaticResource Mono}" Foreground="{StaticResource Bad}" VerticalAlignment="Center"/>
                                             </Grid>
