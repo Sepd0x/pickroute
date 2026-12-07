@@ -329,7 +329,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - When USB tethering comes back, the status line says so at the same moment as the Log, instead of staying on "waiting for Windows to see the phone" for a few more seconds.
 
 ### Security
-- Delete my stats: a report that was already on its way when you asked is now refused by the stats server while your rows are being deleted, so nothing sent under the old ID can be left behind.
+- Delete my stats: a report or a short signal that was already on its way when you asked is now refused by the stats server while your rows are being deleted, so nothing sent under the old ID can be left behind.
 - Save bug report and the .zip of Report a problem leave out the name of your phone's hotspot. A name with accents could get past the words the app hides.
 - Save bug report and the .zip of Report a problem no longer take Steam's connection logs when Steam's logs folder is a link or junction to another folder; a note in the .zip says so. They take the 8 written last at most.
 - Discord > Upload image: a JPEG now goes without the small preview picture some cameras and editors keep inside it, which can show the photo as it was before you cropped it.

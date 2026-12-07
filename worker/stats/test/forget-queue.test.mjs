@@ -290,3 +290,35 @@ test('queue: a database without the queue\'s table still takes reports (the Work
   assert.equal(count(DB, 'pings', ID(3)), 1);
   assert.equal(DB.raw.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name = 'forget_queue'").get().n, 1);
 });
+
+// ------------------------------------------------------------------ a live signal under an ID that is being deleted
+test('queue: a live signal under an ID that waits to be deleted is refused, so the live row Delete my stats took out is not made again', async () => {
+  const { sendLive, keyOf, envOf } = await import('./live-key.mjs');
+  const DB = fakeD1();
+  const t0 = Date.now();
+  seed(DB, ID(1), dayAgo(1), 1, 3);
+  assert.equal((await sendLive(DB, ID(1), t0)).status, 204);
+  const k = await keyOf(ID(1));
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM live WHERE id = ?').get(k).n, 1);
+  assert.equal((await forget(envOf(DB), ID(1))).status, 204);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM live WHERE id = ?').get(k).n, 0, 'the request deletes the live row');
+  const spent = budgetOf(DB, today());
+  // a signal that was already on its way (well past the gap between signals, so only the queue can refuse it)
+  assert.equal((await sendLive(DB, ID(1), t0 + 20 * 60_000)).status, 429);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM live WHERE id = ?').get(k).n, 0, 'and it is not made again');
+  assert.equal(budgetOf(DB, today()), spent, 'the refused signal wrote nothing, the budget included');
+  // another install's signal is kept as always
+  assert.equal((await sendLive(DB, ID(2), t0 + 20 * 60_000)).status, 204);
+  // once the rows are gone and the ID left the queue, it can signal again (a new start)
+  await drainForget(DB);
+  assert.equal(count(DB, 'forget_queue', ID(1)), 0);
+  assert.equal((await sendLive(DB, ID(1), t0 + 40 * 60_000)).status, 204);
+});
+
+test('queue: a database without the queue\'s table still takes live signals (the Worker makes it)', async () => {
+  const { sendLive, keyOf } = await import('./live-key.mjs');
+  const DB = fakeD1();
+  DB.raw.exec('DROP TABLE forget_queue');
+  assert.equal((await sendLive(DB, ID(4))).status, 204);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM live WHERE id = ?').get(await keyOf(ID(4))).n, 1);
+});

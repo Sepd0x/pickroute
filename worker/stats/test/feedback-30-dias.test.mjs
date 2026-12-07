@@ -46,3 +46,21 @@ test('feedback: the dashboard gives the page and the JSON those numbers', () => 
   assert.match(dash, /feedbackPage\(rows, now0, store, last30\)/);
   assert.match(dash, /json\(\{ reports: rows, store, last30 \}\)/);
 });
+
+test('feedback: the 30 days end at the same hour as the page\'s, not at the start of that day', async () => {
+  const DB = fakeD1();
+  for (const s of FEEDBACK_DDL) DB.raw.exec(s);
+  const add = (ts) => DB.raw.prepare("INSERT INTO feedback (day, ts, app, kind, win, text, zip_size) VALUES (?, ?, '1.2.0', 'problem', '', 'Some words about it here', 0)")
+    .run(new Date(ts).toISOString().slice(0, 10), ts);
+  const cut = now - 30 * 864e5;            // 12:00 UTC, thirty days back
+  add(cut - 3 * 3600_000);                 // 09:00 the same day: outside the 30 days
+  add(cut);                                // exactly thirty days back: inside
+  add(cut + 3600_000);
+  add(now);
+  assert.deepEqual(await countFeedback(DB, now), { problem: 3, idea: 0 });
+  // the page's own count over the same rows says the same
+  const rows = await listFeedback(DB, { limit: 100 });
+  assert.match(feedbackPage(rows, now), /Problema: <b>3<\/b>/);
+  const plan = DB.raw.prepare('EXPLAIN QUERY PLAN SELECT kind, COUNT(*) AS n FROM feedback WHERE day >= ? AND ts >= ? GROUP BY kind').all('2026-11-06', cut).map((r) => r.detail).join(' | ');
+  assert.ok(/feedback_day/.test(plan), plan);
+});
