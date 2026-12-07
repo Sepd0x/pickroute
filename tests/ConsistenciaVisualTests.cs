@@ -37,8 +37,9 @@ static class ConsistenciaVisualTests
             sw.Contains("<Grid Width=\"14\" Height=\"14\"") && ck.Contains("<Grid Width=\"14\" Height=\"14\"") && sw.Contains(box) && ck.Contains(box)
             && !sw.Contains("BoxFill") && !sw.Contains("Width=\"13\""), "");
         check("Caixas: o mesmo visto no Switch e no Check", sw.Contains("Data=\"M 4.3,7.1 L 6.2,9 L 9.9,5\"") && ck.Contains("Data=\"M 4.3,7.1 L 6.2,9 L 9.9,5\""), "");
-        var rc = StyleOf(theme, "RoundCheck");
-        check("Caixas: a redonda de Regions tem o aro RouteOff das outras", rc.Contains("Stroke=\"{StaticResource RouteOff}\"") && !rc.Contains("Stroke=\"{StaticResource Faint}\""), "");
+        check("Caixas: Regions usa a caixa quadrada das outras (a redonda lia-se como escolha de um só) e a redonda saiu do Theme",
+            !theme.Contains("x:Key=\"RoundCheck\"") && !mw.Contains("RoundCheck")
+            && mw.Contains("<CheckBox Grid.Column=\"1\" Style=\"{StaticResource Check}\" IsChecked=\"{Binding Allowed}\" Click=\"RegionToggle_Click\""), "");
         var choice = StyleOf(theme, "Choice");
         check("Rádios: Choice é redondo em toda a app (14 px, aro 1,5 RouteOff, ponto de 6)",
             choice.Contains("<Border x:Name=\"box\" CornerRadius=\"7\" BorderBrush=\"{StaticResource RouteOff}\" BorderThickness=\"1.5\"/>")
@@ -144,6 +145,22 @@ static class ConsistenciaVisualTests
         check("Estados: os campos, as listas, os rádios e os quadrados têm o desligado",
             new[] { "FieldPwd", "SqBtn", "Choice" }.All(k => StyleOf(theme, k).Contains("<Trigger Property=\"IsEnabled\" Value=\"False\">"))
             && StyleOf(mw, "TplSq").Contains("<Trigger Property=\"IsEnabled\" Value=\"False\">") && combo.Contains("<Trigger Property=\"IsEnabled\" Value=\"False\">"), "");
+
+        // ---------------- por cima e carregado: o véu das pílulas, também na cheia; o vermelho e os quadrados com o seu carregado
+        check("Estados: PrimaryFill com o véu das pílulas (6 % por cima, 11 % carregado), não um azul mais claro só seu",
+            StyleOf(theme, "PrimaryFill").Contains("<Setter TargetName=\"hov\" Property=\"Opacity\" Value=\"0.11\"/>") && !StyleOf(theme, "PrimaryFill").Contains("AccentHover"), "");
+        check("Estados: os vermelhos e os quadrados mostram o carregado",
+            new[] { "Danger", "DangerLink" }.All(k => StyleOf(theme, k).Contains("<Setter TargetName=\"wash\" Property=\"Opacity\" Value=\"0.14\"/>"))
+            && StyleOf(theme, "SqBtn").Contains("{StaticResource InfoPressed}"), "");
+        check("Estados: o botão vermelho desligado é um botão cinzento como os outros (Text a 0,45), não cinzento apagado outra vez",
+            StyleOf(theme, "Danger").Contains("<Setter Property=\"Foreground\" Value=\"{StaticResource Text}\"/>") && !StyleOf(theme, "Danger").Contains("Faint"), "");
+
+        // ---------------- o mesmo ícone com o mesmo tamanho
+        var more = Regex.Matches(mw, "<TextBlock Text=\"&#xE712;\"[^>]*FontSize=\"([0-9.]+)\"").Select(m => m.Groups[1].Value).Distinct().ToList();
+        check("Ícones: o … (E712) é sempre o nosso, a 13 px", more.SequenceEqual(new[] { "13" }) && !mw.Contains("<Ellipse Width=\"3\" Height=\"3\""), string.Join(", ", more));
+        check("Ícones: o fecho dos painéis é o nosso X (E711), não um X desenhado", !mw.Contains("<Path Data=\"M 0,0 L 12,12 M 12,0 L 0,12\""), "");
+        var links = Regex.Matches(mw, "<Hyperlink [^>]*Foreground=\"\\{StaticResource (\\w+)\\}\"").Select(m => m.Groups[1].Value).Distinct().ToList();
+        check("Ligações: uma ligação numa frase é Info", links.SequenceEqual(new[] { "Info" }), string.Join(", ", links));
 
         // ---------------- o X de um diálogo é o nosso (E711); o do Windows só nos botões da janela
         check("Ícones: só o fecho da janela usa o X do Windows (E8BB)", Regex.Matches(mw, "&#xE8BB;").Count == 1 && mw.Contains("x:Name=\"CloseBtn\" Style=\"{StaticResource Chrome}\" Tag=\"close\" Content=\"&#xE8BB;\""), "");
