@@ -20,6 +20,18 @@ public static class PlayerMatch
     static string Norm(string s) => Spaces.Replace(s.Trim(), " ");
 
     /// <summary>
+    /// A player's name from a server (A2S) or a Steam profile, or a flag's label, as the app keeps and shows it: without the characters
+    /// that turn text around or hide it (RLO, RLI, zero width, the tag characters above U+FFFF), control characters and line breaks as
+    /// a space, trimmed. A name that was only such characters is "?", so it still shows and can be flagged. Null stays null.
+    /// </summary>
+    public static string CleanName(string s)
+    {
+        if (string.IsNullOrEmpty(s)) return s;
+        var t = PlainText.Strip(s).Trim();
+        return t.Length == 0 && s.Trim().Length > 0 ? "?" : t;
+    }
+
+    /// <summary>
     /// The flags by name, built once per change of the list: each player on a server is one look-up, not a <see cref="SameName"/>
     /// against every flag (with 20 000 flags, the rows of 500 servers took close to a minute on the UI thread). The same answer as the
     /// first item in <paramref name="items"/> with a name that <see cref="SameName"/> matches: the first one wins a name two items share.
