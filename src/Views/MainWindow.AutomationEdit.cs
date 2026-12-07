@@ -419,13 +419,40 @@ public partial class MainWindow
         var says = new List<string>();
         if (same.Count > 0)
         {
-            var last = same.Select(o => (Name: o.Name, Order: o.Order)).Append((Name: draftName, Order: draftOrder)).MaxBy(o => o.Order).Name;
-            says.Add(Loc.F("{0} also changes the region preset at the same moment. Yours run in the order of this list, so the preset of {1} stays.",
-                string.Join(", ", same.Select(o => o.Name)), last));
+            var all = same.Select(o => (o.Name, o.Order, Wait: PresetWait(o.T, 2))).Append((Name: draftName, Order: draftOrder, Wait: PresetWait(AutoCatalog.Of(d), d.WaitMinutes))).ToList();
+            var names = string.Join(", ", same.Select(o => o.Name));
+            // one that waits for the match to end applies its preset then, or right away when there's no match: next to one that doesn't,
+            // the last can vary (all of them waiting go on in the list's order)
+            if (all.Any(o => o.Wait == null) && all.Any(o => o.Wait != null))
+                says.Add(Loc.F("{0} also changes the region preset at the same moment. One of them waits for the match to end, so which preset stays can vary: pick the same preset in both, or turn one off.", names));
+            // one that waits first (a Wait step) lets the next ones run meanwhile, so the longest wait applies its preset last
+            else if (all.Max(o => o.Wait ?? 0) > 0)
+            {
+                var last = all.OrderBy(o => o.Wait).ThenBy(o => o.Order).Last().Name;
+                says.Add(Loc.F("{0} also changes the region preset at the same moment. {1} waits longest before its preset, so its preset stays.", names, last));
+            }
+            else
+            {
+                var last = all.MaxBy(o => o.Order).Name;
+                says.Add(Loc.F("{0} also changes the region preset at the same moment. Yours run in the order of this list, so the preset of {1} stays.", names, last));
+            }
         }
         if (d.Trigger == AutoTrigger.Cs2Opened && startPreset != null)
             says.Add(Loc.F("{0} (Regions) changes it when CS2 opens too, and which one comes last can vary: turn one off, or pick the same preset in both.", startPreset));
         return says.Count == 0 ? null : string.Join(" ", says);
+    }
+
+    /// <summary>
+    /// How long an automation waits before its last region preset: the minutes of its Wait steps before it (<paramref name="wait"/> for a
+    /// Wait with no minutes of its own). Null: that preset waits for the match to end.
+    /// </summary>
+    public static int? PresetWait(AutoTemplate t, int wait)
+    {
+        if (t == null) return 0;
+        var at = Array.FindLastIndex(t.Steps, x => x.Action == AutoCatalog.Preset);
+        if (at < 0) return 0;
+        if (t.Steps[at].AfterMatch) return null;
+        return t.Steps.Take(at).Where(x => x.Action == AutoCatalog.Wait).Sum(x => x.Minutes ?? wait);
     }
 
     /// <summary>A pick in a box: its value and the words shown.</summary>

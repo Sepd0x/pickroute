@@ -4215,6 +4215,8 @@
  "start idling {0} games": "deixar {0} jogos no Idle",
  "Steps that would be skipped:": "Passos que seriam pulados:",
  "{0} also changes the region preset at the same moment. Yours run in the order of this list, so the preset of {1} stays.": "{0} também muda o preset de regiões no mesmo momento. As suas rodam na ordem desta lista, então fica o preset de {1}.",
+ "{0} also changes the region preset at the same moment. One of them waits for the match to end, so which preset stays can vary: pick the same preset in both, or turn one off.": "{0} também muda o preset de regiões no mesmo momento. Uma delas espera o fim da partida, então o preset que fica pode variar: escolha o mesmo preset nas duas ou desligue uma.",
+ "{0} also changes the region preset at the same moment. {1} waits longest before its preset, so its preset stays.": "{0} também muda o preset de regiões no mesmo momento. {1} espera mais antes do preset, então fica o preset dela.",
  "{0} (Regions) changes it when CS2 opens too, and which one comes last can vary: turn one off, or pick the same preset in both.": "{0} (Regiões) também o muda quando o CS2 abre, e qual vem por último pode variar: desligue um ou escolha o mesmo preset nos dois.",
  "Write what happened or an idea, attach the bug report's .zip with one click, check everything that goes, and send it to the developer from here.": "Escreva o que aconteceu ou uma ideia, junte o .zip do relatório de bug com um clique, confira tudo o que vai e envie ao desenvolvedor daqui mesmo.",
  "Problem": "Problema",

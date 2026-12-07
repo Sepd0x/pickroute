@@ -148,6 +148,9 @@ static class EntradaPinnedTests
             && MainWindow.PinDrop(abc, "x", false, "b", false, true).SequenceEqual(["a", "b", "x", "c"]), "");
         check("Pinned a arrastar: uma página não fixada largada fora de Pinned não muda nada",
             MainWindow.PinDrop(abc, "x", false, null, false, false).SequenceEqual(abc), "");
+        check("Pinned a arrastar: uma fixada largada sobre si própria fica onde estava (não sai de Pinned)",
+            MainWindow.PinDrop(abc, "b", true, "b", false, false).SequenceEqual(abc) && MainWindow.PinDrop(abc, "b", true, "b", false, true).SequenceEqual(abc)
+            && MainWindow.PinDrop(abc, "b", true, "b", true, false).SequenceEqual(["b", "a", "c"]), "");
 
         var nav = Src("Views", "MainWindow.Nav.cs");
         check("Pinned a arrastar: cada página da barra (listas e mosaicos) arrasta, a barra aceita o largar e Pinned fica mesmo vazio",

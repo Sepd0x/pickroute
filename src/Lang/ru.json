@@ -4212,6 +4212,8 @@
  "start idling {0} games": "запустить Idle для игр: {0}",
  "Steps that would be skipped:": "Шаги, которые были бы пропущены:",
  "{0} also changes the region preset at the same moment. Yours run in the order of this list, so the preset of {1} stays.": "{0} тоже меняет пресет регионов в тот же момент. Ваши срабатывают в порядке этого списка, поэтому останется пресет «{1}».",
+ "{0} also changes the region preset at the same moment. One of them waits for the match to end, so which preset stays can vary: pick the same preset in both, or turn one off.": "{0} тоже меняет пресет регионов в тот же момент. Одна из них ждёт конца матча, поэтому какой пресет останется, может меняться: выберите один и тот же пресет в обеих или отключите одну.",
+ "{0} also changes the region preset at the same moment. {1} waits longest before its preset, so its preset stays.": "{0} тоже меняет пресет регионов в тот же момент. «{1}» ждёт дольше всех перед своим пресетом, поэтому останется её пресет.",
  "{0} (Regions) changes it when CS2 opens too, and which one comes last can vary: turn one off, or pick the same preset in both.": "{0} (Регионы) тоже меняет его при запуске CS2, и что сработает последним, может меняться: выключите одно или выберите один и тот же пресет в обоих.",
  "Write what happened or an idea, attach the bug report's .zip with one click, check everything that goes, and send it to the developer from here.": "Опишите, что случилось, или идею, приложите .zip отчёта об ошибке одним щелчком, проверьте всё, что уйдёт, и отправьте разработчику прямо отсюда.",
  "Problem": "Проблема",

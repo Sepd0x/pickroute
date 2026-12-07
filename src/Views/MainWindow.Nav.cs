@@ -472,6 +472,8 @@ public partial class MainWindow
     /// </summary>
     public static List<string> PinDrop(IReadOnlyList<string> showing, string id, bool fromPinned, string target, bool onHead, bool lowerHalf)
     {
+        // dropped on itself: nothing moves (it used to leave Pinned, as if dropped outside)
+        if (!onHead && target == id) return showing.ToList();
         var list = showing.Where(x => x != id).ToList();
         if (onHead) { list.Insert(0, id); return list; }
         var at = target == null ? -1 : list.IndexOf(target);

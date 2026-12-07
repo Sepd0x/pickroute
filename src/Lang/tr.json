@@ -4215,6 +4215,8 @@
  "start idling {0} games": "{0} oyunda Idle başlat",
  "Steps that would be skipped:": "Atlanacak adımlar:",
  "{0} also changes the region preset at the same moment. Yours run in the order of this list, so the preset of {1} stays.": "{0} de aynı anda bölge ön ayarını değiştiriyor. Seninkiler bu listedeki sırayla çalışır, bu yüzden {1} ön ayarı kalır.",
+ "{0} also changes the region preset at the same moment. One of them waits for the match to end, so which preset stays can vary: pick the same preset in both, or turn one off.": "{0} de aynı anda bölge ön ayarını değiştiriyor. Biri maçın bitmesini bekliyor, bu yüzden hangi ön ayarın kalacağı değişebilir: ikisinde de aynı ön ayarı seç ya da birini kapat.",
+ "{0} also changes the region preset at the same moment. {1} waits longest before its preset, so its preset stays.": "{0} de aynı anda bölge ön ayarını değiştiriyor. {1} ön ayarından önce en uzun bekleyen, bu yüzden onun ön ayarı kalır.",
  "{0} (Regions) changes it when CS2 opens too, and which one comes last can vary: turn one off, or pick the same preset in both.": "{0} (Bölgeler) da CS2 açılınca onu değiştirir ve hangisinin en son geleceği değişebilir: birini kapat ya da ikisinde aynı ön ayarı seç.",
  "Write what happened or an idea, attach the bug report's .zip with one click, check everything that goes, and send it to the developer from here.": "Ne olduğunu ya da bir fikri yaz, hata raporunun .zip dosyasını tek tıkla ekle, gidecek her şeyi kontrol et ve buradan geliştiriciye gönder.",
  "Problem": "Sorun",
