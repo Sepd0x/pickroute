@@ -163,12 +163,12 @@ public static class Report
         }
         // Steam's and CS2's logs are in folders other programs can change: read only as themselves, never through a link
         // (a file only admins can read must not end up in a zip on your Desktop).
-        void AddTail(string name, string file, bool hideExternal = false, bool outside = false, Func<string, string> only = null)
+        void AddTail(string name, string file, bool hideExternal = false, bool outside = false, Func<string, string> only = null, string realDir = null)
         {
             try
             {
                 if (file == null || !File.Exists(file)) return;
-                using var fs = outside ? SafeFile.OpenRead(file) : new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var fs = outside ? SafeFile.OpenRead(file, realDir) : new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
                 if (fs.Length > tailBytes) fs.Seek(-tailBytes, SeekOrigin.End);
                 var text = new StreamReader(fs, Encoding.UTF8).ReadToEnd();
                 if (only != null) text = only(text);
@@ -190,11 +190,30 @@ public static class Report
             var logs = Path.Combine(steamDir, "logs");
             if (Paths.IsLink(logs)) AddText("steam/logs-left-out.txt", "Steam's logs folder is a link or junction: its files were left out.");
             else if (Directory.Exists(logs))
-                foreach (var f in SteamLogs(logs)) AddTail("steam/" + Path.GetFileName(f), f, true, outside: true);
+            {
+                // Each file is read only while logs is still the Steam folder's own: made a junction after the check above, it is refused
+                var real = SteamLogsReal(steamDir);
+                if (real == null) AddText("steam/logs-left-out.txt", "Steam's folder couldn't be opened to check its logs folder: its files were left out.");
+                else foreach (var f in SteamLogs(logs)) AddTail("steam/" + Path.GetFileName(f), f, true, outside: true, realDir: real);
+            }
         }
         AddTail("cs2/console.log", cs2Console, outside: true, only: ConsoleNetworkOnly);
         zip.Dispose();
         return ms.ToArray();
+    }
+
+    /// <summary>
+    /// Where Steam's logs folder really is when it is the Steam folder's own: the Steam folder resolved (it may be on another drive
+    /// through a link, set up by an admin), then logs. Null when the Steam folder can't be opened.
+    /// </summary>
+    public static string SteamLogsReal(string steamDir)
+    {
+        try
+        {
+            using var h = SafeFile.OpenDir(steamDir);
+            return SafeFile.FinalPath(h) is string real ? Path.Combine(real, "logs") : null;
+        }
+        catch (IOException) { return null; }
     }
 
     /// <summary>The most of Steam's connection logs a zip takes: Steam keeps a few, a folder with hundreds is not Steam's doing.</summary>

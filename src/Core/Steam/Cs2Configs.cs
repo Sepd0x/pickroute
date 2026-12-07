@@ -1047,8 +1047,9 @@ public sealed class Cs2ConfigStore
         Store.Save(Path.Combine(bdir, "backup.json"), b);
         try
         {
-            // The newest ones, plus the oldest: the account's config from before the app ever changed it
-            var dirs = Paths.NewestFirst(Directory.GetDirectories(Path.GetDirectoryName(bdir)!));
+            // The newest ones, plus the oldest: the account's config from before the app ever changed it. The one just made counts
+            // as the newest whatever the clock says (put back a little, it dated it before the others and it went).
+            var dirs = Paths.NewestFirst(Directory.GetDirectories(Path.GetDirectoryName(bdir)!), justMade: bdir);
             foreach (var old in dirs.Skip(Math.Max(1, KeepBackups)).Take(Math.Max(0, dirs.Count - Math.Max(1, KeepBackups) - 1)))
                 Directory.Delete(old, true);
         }

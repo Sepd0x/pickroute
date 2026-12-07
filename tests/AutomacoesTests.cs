@@ -307,15 +307,15 @@ static class AutomacoesTests
 
         // Duas que mudam o preset ao mesmo tempo: o editor diz qual fica
         var outra = new AutoSetup { Id = "p2", On = true, Trigger = AutoTrigger.Cs2Opened, Steps = [new() { Action = AutoCatalog.Preset, Preset = preset }] };
-        var antes = MainWindow.PresetClash(Noite(), 5, "Evenings", [("Other", AutoCatalog.Of(outra), 2)], null);
-        var depois = MainWindow.PresetClash(Noite(), 1, "Evenings", [("Other", AutoCatalog.Of(outra), 2)], null);
+        var antes = MainWindow.PresetClash(Noite(), 5, "Evenings", [("Other", AutoCatalog.Of(outra), 2, 2)], null);
+        var depois = MainWindow.PresetClash(Noite(), 1, "Evenings", [("Other", AutoCatalog.Of(outra), 2, 2)], null);
         check("Livres: o editor avisa quando outra muda o preset no mesmo momento e diz qual fica (a mais abaixo na lista)",
             antes == "Other also changes the region preset at the same moment. Yours run in the order of this list, so the preset of Evenings stays."
             && depois?.EndsWith("so the preset of Other stays.") == true, antes);
         check("Livres: com o preset da Regions ao abrir o CS2, diz que a ordem pode variar e como evitar",
             MainWindow.PresetClash(Noite(), 0, "Evenings", [], "Region preset when CS2 opens")?.Contains("which one comes last can vary: turn one off, or pick the same preset in both") == true
-            && MainWindow.PresetClash(Noite(), 0, "Evenings", [("Ban", AutoCatalog.Of(Ban()), 1)], null) == null
-            && MainWindow.PresetClash(Ban(), 0, "Ban", [("Other", AutoCatalog.Of(outra), 1)], "x") == null, "");
+            && MainWindow.PresetClash(Noite(), 0, "Evenings", [("Ban", AutoCatalog.Of(Ban()), 1, 2)], null) == null
+            && MainWindow.PresetClash(Ban(), 0, "Ban", [("Other", AutoCatalog.Of(outra), 1, 2)], "x") == null, "");
         // Uma ligada mas parada depois de falhas seguidas não corre: não entra no aviso nem fica como a que vence
         var parada = new AutoSetup { Id = "p3", On = true, Paused = true, Trigger = AutoTrigger.Cs2Opened, Steps = [new() { Action = AutoCatalog.Preset, Preset = preset }] };
         var desligada = new AutoSetup { Id = "p4", On = false, Trigger = AutoTrigger.Cs2Opened, Steps = [new() { Action = AutoCatalog.Preset, Preset = preset }] };

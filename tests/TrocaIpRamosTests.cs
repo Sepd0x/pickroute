@@ -124,10 +124,24 @@ static class TrocaIpRamosTests
             !MainWindow.TetherResetHelps(true, 9902, 9901) && !MainWindow.TetherResetHelps(true, 0, 9901), "");
         check("Tethering: sem pedido de nova tentativa, ou sem o Windows ver o telemóvel, não há reset (pede-se o tethering)",
             !MainWindow.TetherResetHelps(false, 9901, 9901) && !MainWindow.TetherResetHelps(true, 9901, null), "");
+        // A decisão usa a rota medida na tentativa: se a rota voltou ao telemóvel depois, o teste nunca foi por ele e o USB fica como está
+        var naTentativa = MainWindow.TetherSignal((9902, 9901), 9901, 9901);
+        check("Tethering: a rota que voltou ao telemóvel depois da tentativa não desliga e liga o USB",
+            naTentativa == (9902, 9901) && !MainWindow.TetherResetHelps(true, naTentativa.Check, naTentativa.Phone), naTentativa.ToString());
+        var pelaTentativa = MainWindow.TetherSignal((9901, 9901), 9902, 9901);
+        check("Tethering: o teste que foi pelo telemóvel e não voltou reinicia o USB mesmo que a rota tenha saído depois",
+            MainWindow.TetherResetHelps(true, pelaTentativa.Check, pelaTentativa.Phone), pelaTentativa.ToString());
+        check("Tethering: sem teste nesta troca (o reset antes da 1.ª tentativa), lê-se a rota de agora",
+            MainWindow.TetherSignal(null, 9901, 9901) == (9901, 9901) && MainWindow.TetherSignal(null, 9902, null) == (9902, null), "");
         var paraTroca = tel.IndexOf("async Task<bool> TetherForChangeIp(bool again, CancellationToken c)", StringComparison.Ordinal);
-        check("Tethering: o Change IP decide o reset por esse sinal e di-lo no Log quando o deixa", paraTroca > 0
-            && tel.IndexOf("var reset = TetherResetHelps(again, Net.BestInterface(Net.EchoIp), phone?.Index);", paraTroca, StringComparison.Ordinal) > paraTroca
-            && tel.IndexOf("so USB tethering is left as it is.", paraTroca, StringComparison.Ordinal) > paraTroca && tel.Contains("Tether = TetherForChangeIp,"), "");
+        var espera2 = tel.IndexOf("async Task<string> WaitForEgressIp(TimeSpan max, CancellationToken ct)", StringComparison.Ordinal);
+        var guarda = espera2 < 0 ? -1 : tel.IndexOf("_ipCheckSeen = (Net.BestInterface(Net.EchoIp), egress.Index);", espera2, StringComparison.Ordinal);
+        var pergunta = guarda < 0 ? -1 : tel.IndexOf("await Net.EgressPublicIp(egress, cts.Token);", guarda, StringComparison.Ordinal);
+        check("Tethering: o Change IP guarda a rota de cada teste do IP antes de perguntar e decide o reset por ela, e di-lo no Log quando o deixa", paraTroca > 0
+            && espera2 > 0 && guarda > espera2 && pergunta > guarda && tel.Contains("_ipCheckSeen = null;   // no IP check of this change yet")
+            && tel.IndexOf("var (check, phoneIndex) = TetherSignal(_ipCheckSeen, Net.BestInterface(Net.EchoIp), phone?.Index);", paraTroca, StringComparison.Ordinal) > paraTroca
+            && tel.IndexOf("var reset = TetherResetHelps(again, check, phoneIndex);", paraTroca, StringComparison.Ordinal) > paraTroca
+            && tel.IndexOf("so USB tethering is left as it is.", paraTroca, StringComparison.Ordinal) > paraTroca && tel.Contains("Tether = TetherForChangeIp,"), $"{espera2} {guarda} {pergunta}");
 
         // ---- Uma placa que não se lê fica dita no Log, com o tipo do erro
         var linha = Net.ScanSkipped("Ethernet 7", new InvalidOperationException("boom"));

@@ -1014,6 +1014,7 @@ public partial class MainWindow
                 await Pause(3000, ct);
             }
             var off = Math.Clamp(_s.OffSeconds, 1, 60);
+            _ipCheckSeen = null;   // no IP check of this change yet (TetherForChangeIp)
             var run = await IpChangeRun.Run(new(method, _s.MaxAttempts, _s.OffSeconds, hotspot, first, _history.Select(h => h.Ip).ToList(), _s.RequireNew16, _s.RequireGoodLink, staleTether),
                 new IpChangeRun.Ops
                 {
@@ -1186,11 +1187,13 @@ public partial class MainWindow
         {
             var adapters = await Task.Run(Net.Scan);
             var egress = Net.PickEgress(adapters, _s.EgressAdapterId, _s.EgressSsid);
+            _ipCheckSeen = (0, null);   // Windows doesn't see the phone on this round
             if (egress != null)
             {
                 // If the cable came back with another adapter, the IP-test route has to be rebuilt before asking.
 
                 if (Net.BestInterface(Net.EchoIp) != egress.Index) await SyncNow(force: true);
+                _ipCheckSeen = (Net.BestInterface(Net.EchoIp), egress.Index);   // where this ask goes (Net.EgressPublicIp reads the same)
                 try
                 {
                     using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -1213,11 +1216,27 @@ public partial class MainWindow
     public static bool TetherResetHelps(bool nothingThrough, int checkInterface, int? phoneInterface) =>
         nothingThrough && phoneInterface != null && checkInterface == phoneInterface;
 
+    /// <summary>
+    /// Where the last IP check of Change IP's attempt went, read when it was asked: Windows' interface for it and the phone's (null:
+    /// Windows didn't see the phone). Null before the first wait of a Change IP, and again once the tethering step used it.
+    /// </summary>
+    (int Check, int? Phone)? _ipCheckSeen;
+
+    /// <summary>
+    /// What the tethering reset is decided on: the route the attempt's IP check really took, not the route now. If the route came
+    /// back to the phone after the attempt, the check never went through the phone, so turning USB off and on wouldn't help.
+    /// Read now only when nothing was asked yet (the reset before the first attempt, after a drop).
+    /// </summary>
+    public static (int Check, int? Phone) TetherSignal((int Check, int? Phone)? seenInAttempt, int checkNow, int? phoneNow) =>
+        seenInAttempt ?? (checkNow, phoneNow);
+
     async Task<bool> TetherForChangeIp(bool again, CancellationToken c)
     {
         var phone = Net.PickEgress(await Task.Run(Net.Scan), _s.EgressAdapterId, _s.EgressSsid);
-        var reset = TetherResetHelps(again, Net.BestInterface(Net.EchoIp), phone?.Index);
-        if (again && !reset && phone != null)
+        var (check, phoneIndex) = TetherSignal(_ipCheckSeen, Net.BestInterface(Net.EchoIp), phone?.Index);
+        _ipCheckSeen = null;
+        var reset = TetherResetHelps(again, check, phoneIndex);
+        if (again && !reset && phoneIndex != null)
             Log.Info("Change IP: Windows doesn't send the IP check through the phone (another connection or a VPN takes it), so USB tethering is left as it is.");
         return (await TurnOnTethering(ShowProgress, reset, c)).Adapter != null;
     }

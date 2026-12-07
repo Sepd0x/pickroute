@@ -146,6 +146,9 @@ public sealed class MatchTracker
     {
         var events = new List<MatchEvent>();
         if (s == null) return events;
+        // A map whose name the app can't read, during a match: CS2 is still on a server, so it isn't the end of the match (the menu has
+        // no map at all). It counts as CS2 talking; Last stays the match's last readable post, so the next one is compared with its map.
+        if (InMatch && s.MapUnreadable) { _lastAt = nowUtc; return events; }
         var before = Last;
         Last = s;
         _lastAt = nowUtc;

@@ -48,8 +48,13 @@ static class TransicoesTests
         var cfg = Src("Views", "MainWindow.Configs.cs");
         var waits = cfg.IndexOf("CfgBodyWaits();\n        var ask = ++_cfgAsk;", StringComparison.Ordinal);
         check("Configs: na primeira vez o que está debaixo do título espera pela leitura e entra em 100 ms (sem a tabela vazia)",
-            waits > 0 && cfg.Contains("finally { _cfgLoading = false; CfgBodyShown(); }")
+            waits > 0 && cfg.Contains("finally { _cfgLoading = false; CfgBodyShown(); UpdateCompare(); }")
             && cfg.Contains("Motion.FadeIn(el, Motion.Page, el.Opacity)") && cfg.Contains("if (_cfgFilled || CfgScroll.Content is not Panel body) return;"), "");
+        var mostrada = cfg.IndexOf("void CfgBodyShown()", StringComparison.Ordinal);
+        var fimMostrada = mostrada < 0 ? -1 : cfg.IndexOf("\n    }\n", mostrada, StringComparison.Ordinal);
+        check("Configs: a comparação lê-se de novo em cada leitura (depois de copiar também), não só na primeira",
+            cfg.Contains("finally { _cfgLoading = false; CfgBodyShown(); UpdateCompare(); }")
+            && fimMostrada > mostrada && !cfg[mostrada..fimMostrada].Contains("UpdateCompare();"), "");
         check("Configs: uma leitura que falha mostra a página na mesma",
             Regex.Matches(cfg, @"CfgBodyShown\(\); return; \}").Count == 2, "");
     }
@@ -70,10 +75,56 @@ static class TransicoesTests
             ask > 0 && fb.IndexOf("_dialogGhost?.Invoke();\n        _dialogGhost = null;", ask, StringComparison.Ordinal) > ask, "");
         check("Saídas: a imagem não apanha cliques e não existe com as animações do Windows desligadas",
             mo.Contains("if (!On || root == null || what == null ||") && mo.Contains("if (!On || what == null ||") && mo.Contains("IsHitTestVisible = false;")
-            && mo.Contains("IsHitTestVisible = false, Focusable = false,") && mo.Contains("layer.Remove(ghost);") && mo.Contains("FadeOut(img, () => panel.Children.Remove(img), ms);"), "");
+            && mo.Contains("IsHitTestVisible = false, Focusable = false,") && mo.Contains("layer.Remove(g);") && mo.Contains("FadeOut(img, () => panel.Children.Remove(img), ms);"), "");
+        ImagemLargada(check);
         check("Saídas: o sino guarda onde a lista está enquanto ela muda e sai daí",
             no.Contains("NoticePop.Closed += (_, _) =>") && no.Contains("child.SizeChanged += (_, _) => NoteAt();") && no.Contains("Motion.Ghost(RootBorder, list, r, Motion.BellOut);")
             && no.Contains("HookNoticeFade();\n        NoticePop.IsOpen = true;"), "");
+    }
+
+    /// <summary>
+    /// O _dialogGhost guarda a ação que tira a imagem até ao diálogo seguinte: depois de a imagem sair (o fim do fade chama essa ação),
+    /// a ação já não a segura. Antes, a imagem do último diálogo (alguns MB a 200 %) ficava em memória até abrir outro.
+    /// </summary>
+    static void ImagemLargada(Action<string, bool, string> check)
+    {
+        var segura = new List<string>();
+        var tinha = false;
+        Action guardada = null;
+        var saiu = false;
+        var animacoes = true;
+        Exception err = null;
+        var t = new Thread(() =>
+        {
+            try
+            {
+                if (!Motion.On) { animacoes = false; return; }
+                var root = new System.Windows.Controls.Grid();
+                var deco = new System.Windows.Documents.AdornerDecorator { Child = root };
+                var box = new System.Windows.Controls.Border { Width = 200, Height = 100, Background = System.Windows.Media.Brushes.Black };
+                root.Children.Add(box);
+                deco.Measure(new Size(400, 300));
+                deco.Arrange(new Rect(0, 0, 400, 300));
+                guardada = Motion.Ghost(root, box, new Rect(0, 0, 200, 100), Motion.DialogOut);
+                deco.UpdateLayout();
+                var layer = System.Windows.Documents.AdornerLayer.GetAdornerLayer(root);
+                // o que a ação guardada segura (os campos do que ela captura): antes de sair, a imagem; depois, nada dela
+                List<string> Imagens() => guardada?.Target?.GetType().GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
+                    .Select(f => f.GetValue(guardada.Target)).Where(v => v is System.Windows.Documents.Adorner or System.Windows.Media.ImageSource)
+                    .Select(v => v.GetType().Name).ToList() ?? new List<string>();
+                tinha = Imagens().Count > 0;
+                guardada?.Invoke();   // o que o fim do fade chama
+                deco.UpdateLayout();
+                saiu = layer?.GetAdorners(root) == null;
+                segura = Imagens();
+            }
+            catch (Exception ex) { err = ex; }
+        });
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start(); t.Join();
+        if (!animacoes) { Console.WriteLine("SALTO Saídas: a imagem do diálogo largada (as animações do Windows estão desligadas)"); return; }
+        check("Saídas: depois de sair, a imagem do último diálogo não fica presa na ação guardada (até ao diálogo seguinte)",
+            err == null && guardada != null && tinha && saiu && segura.Count == 0, err?.Message ?? $"{guardada != null} {tinha} {saiu} [{string.Join(", ", segura)}]");
     }
 
     static void Pilula(Action<string, bool, string> check)

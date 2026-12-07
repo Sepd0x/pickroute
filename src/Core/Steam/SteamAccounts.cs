@@ -603,7 +603,7 @@ public static partial class Steam
 
             if (file != null)
             {
-                BackupLoginUsers(folder, name, bytes);
+                var copy = BackupLoginUsers(folder, name, bytes);
                 var doc = VdfNode.Parse(text);
                 var users = doc.Child("users");
                 if (users != null)
@@ -633,7 +633,7 @@ public static partial class Steam
                     try { WriteAll(file, bytes); } catch (Exception ex) { Log.Warn("Could not put loginusers.vdf back as it was (a copy is next to it, .srt-backup-…): " + ex.Message); }
                     throw;
                 }
-                TidyBackups(folder, name);
+                TidyBackups(folder, name, copy);
             }
         }
         catch
@@ -684,22 +684,26 @@ public static partial class Steam
     /// file with a name nobody can guess (CREATE_NEW): Steam's folder is one programs without admin rights can change, and a file put
     /// under a name known to the second (a hard link to a file only admins can change) would have been written through, as admin.
     /// </summary>
-    static void BackupLoginUsers(PinnedFolder folder, string name, byte[] bytes)
+    static string BackupLoginUsers(PinnedFolder folder, string name, byte[] bytes)
     {
-        using var f = folder.Open(BackupName(name, DateTime.Now), FileMode.CreateNew, FileAccess.Write);
+        var copy = BackupName(name, DateTime.Now);
+        using var f = folder.Open(copy, FileMode.CreateNew, FileAccess.Write);
         f.Write(bytes);
+        return copy;
     }
 
     /// <summary>The name of a dated copy: the time, then 8 random hex characters.</summary>
     public static string BackupName(string name, DateTime local) =>
         $"{name}.srt-backup-{Paths.Stamp(local, "yyyyMMdd-HHmmss")}-{Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(4)).ToLowerInvariant()}";
 
-    /// <summary>Only the 10 newest backups are kept, deleted through their own handle: a link in their place goes, never what it points to.</summary>
-    public static void TidyBackups(PinnedFolder folder, string name)
+    /// <summary>Only the 10 newest backups are kept, deleted through their own handle: a link in their place goes, never what it points to.
+    /// <paramref name="justMade"/> (the copy's name, written right before) is never one of them, whatever the clock says.</summary>
+    public static void TidyBackups(PinnedFolder folder, string name, string justMade = null)
     {
         try
         {
-            foreach (var old in Paths.NewestFirst(Directory.GetFiles(folder.Real, name + ".srt-backup-*")).Skip(10))
+            var made = justMade == null ? null : Path.Combine(folder.Real, justMade);
+            foreach (var old in Paths.NewestFirst(Directory.GetFiles(folder.Real, name + ".srt-backup-*"), justMade: made).Skip(10))
                 folder.Delete(Path.GetFileName(old));
         }
         catch (Exception ex) { Log.Warn("Could not tidy the old loginusers.vdf backups: " + ex.Message); }

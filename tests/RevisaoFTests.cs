@@ -114,7 +114,7 @@ static class RevisaoFTests
         var switchTo = acc[acc.IndexOf("public static async Task<long> SwitchTo(")..acc.IndexOf("public static string LoginArgs(")];
         var inner = switchTo[switchTo.IndexOf("WriteAll(file, mine);")..];
         check("O catch da escrita repõe os bytes originais pelo mesmo handle e volta a lançar",
-            inner.Contains("catch\n                {") && inner.Contains("try { WriteAll(file, bytes); }") && inner.IndexOf("try { WriteAll(file, bytes); }") < inner.IndexOf("TidyBackups(folder, name);"), "");
+            inner.Contains("catch\n                {") && inner.Contains("try { WriteAll(file, bytes); }") && inner.IndexOf("try { WriteAll(file, bytes); }") < inner.IndexOf("TidyBackups(folder, name, copy);"), "");
 
         // Com o Steam já fechado à mão, as launch options entram na mesma
         var close = acc[acc.IndexOf("static async Task CloseSteam(")..acc.IndexOf("public static bool Closed =>")];

@@ -237,6 +237,21 @@ static class GameStateTests
         var e6 = k.Feed(GameSnapshot.Menu, at.AddMinutes(44));
         check("GSI partida: voltar ao menu acaba", e6.Count == 1 && e6[0].Kind == MatchEventKind.Ended && e6[0].Why == "back in the menu", "");
 
+        // Um mapa que a app não lê a meio da partida (nome comprido ou com outro carácter) não é o menu: a partida continua
+        var u = new MatchTracker();
+        u.Feed(S(), at);
+        var ilegivel = GameSnapshot.Menu with { RoundPhase = RoundPhase.Live, MapUnreadable = true };
+        var e9 = u.Feed(ilegivel, at.AddSeconds(30));
+        check("GSI partida: um mapa ilegível a meio da partida não a acaba", e9.Count == 0 && u.InMatch && u.Last?.Map == "de_mirage", string.Join(",", e9.Select(e => e.Why)));
+        var e10 = u.Feed(S(round: 2, ct: 1), at.AddSeconds(60));
+        check("GSI partida: o mesmo mapa legível a seguir é a mesma partida (muda, não acaba e começa)",
+            e10.Count == 1 && e10[0].Kind == MatchEventKind.Changed && u.InMatch, string.Join(",", e10.Select(e => e.Kind)));
+        u.Feed(ilegivel, at.AddSeconds(150));
+        check("GSI partida: um mapa ilegível conta como o CS2 a falar (não acaba por calado)", u.Tick(at.AddSeconds(200), true).Count == 0 && u.InMatch, "");
+        check("GSI partida: o menu a seguir ao mapa ilegível acaba", u.Feed(GameSnapshot.Menu, at.AddSeconds(210)) is [{ Kind: MatchEventKind.Ended, Why: "back in the menu" }], "");
+        var fora = new MatchTracker();
+        check("GSI partida: um mapa ilegível fora de partida não começa nada", fora.Feed(ilegivel, at).Count == 0 && !fora.InMatch && fora.Last == ilegivel, "");
+
         var q = new MatchTracker();
         q.Feed(S(), at);
         check("GSI partida: calado menos de 90 s continua", q.Tick(at.AddSeconds(80), true).Count == 0 && q.InMatch, "");
