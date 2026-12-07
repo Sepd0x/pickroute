@@ -26,7 +26,7 @@ public static class Rec
 
     const string IdPatterns =
         @"(?<![\w:-])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![\w:-])" +                                     // MAC
-        @"|7656119\d{10}|\[U:1:\d+\]|STEAM_[0-5]:[01]:\d+" +                                                 // SteamIDs
+        "|" + SteamIds.Id64Pattern + @"|\[U:1:\d+\]|STEAM_[0-5]:[01]:\d+" +                                              // SteamIDs
         @"|[\w.+-]+@[\w-]+(?:\.[\w-]+)+" +                                                                    // e-mail
         @"|(?<![0-9A-Fa-f])[0-9A-Fa-f]{32}(?![0-9A-Fa-f])" +                                                 // Steam Web API key
         @"|eyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}" +                                   // Steam sign-in tokens (JWT)

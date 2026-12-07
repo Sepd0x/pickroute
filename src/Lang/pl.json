@@ -4822,5 +4822,8 @@
  "{0} automations added, off: turn each one on with its switch.": "Dodano automatyzacje ({0}), wyłączone: włącz każdą przełącznikiem.",
  "CS2 crashes: join my last server again": "CS2 się wysypał: wejdź znowu na mój ostatni serwer",
  "CS2 opens: join the fullest server of my chain": "CS2 się uruchamia: wejdź na najpełniejszy serwer z mojego łańcucha",
- "A friend I follow is playing: warn me": "Znajomy, którego obserwuję, gra: powiadom mnie"
+ "A friend I follow is playing: warn me": "Znajomy, którego obserwuję, gra: powiadom mnie",
+ "This backup wouldn't restore, so it wasn't made: {0}": "Tej kopii zapasowej nie dałoby się przywrócić, więc nie została utworzona: {0}",
+ "You have {0} profile templates, the most a backup holds. Delete some to add more.": "Masz {0} szablonów profilu, najwięcej, ile mieści kopia zapasowa. Usuń kilka, żeby dodać nowe.",
+ "Games are still starting. Try again in a moment.": "Gry wciąż się uruchamiają. Spróbuj ponownie za chwilę."
 }

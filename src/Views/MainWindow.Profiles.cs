@@ -199,10 +199,11 @@ public partial class MainWindow
     void TplField_Changed(object sender, RoutedEventArgs e)
     {
         if (_profUi || !_profReady || CurTemplate is not ProfileTemplate t) return;
-        t.Title = TplTitle.Text.Trim();
-        t.Name = TplName.Text;
+        // Kept to what a backup restores (SettingsBackup.Inspect): longer, the backup refused every template
+        t.Title = PlainText.Cut(TplTitle.Text.Trim(), 200);
+        t.Name = PlainText.Cut(TplName.Text, 200);
         t.RealName = TplReal.Text;
-        t.Summary = TplSummary.Text;
+        t.Summary = PlainText.Cut(TplSummary.Text, 8000);
         t.CustomUrl = TplUrl.Text.Trim();
         t.Country = (TplCountry.SelectedItem as ComboBoxItem)?.Tag as string ?? "";
         int? P(ComboBox c) => (c.SelectedItem as ComboBoxItem)?.Tag as int?;
@@ -230,6 +231,7 @@ public partial class MainWindow
 
     void TplNew_Click(object sender, RoutedEventArgs e)
     {
+        if (_templates.Count >= SettingsBackup.TemplateLimit) { Toast(SettingsBackup.TemplatesFullText(), false); return; }
         var t = new ProfileTemplate { Title = Loc.F("New template {0}", _templates.Count + 1) };
         _templates.Add(new TemplateItem(t));
         TplCombo.SelectedIndex = _templates.Count - 1;

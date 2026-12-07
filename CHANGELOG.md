@@ -42,6 +42,22 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Screen readers now read the app's notifications as they appear (a kick, a ban, the data plan warning): warnings and errors at once, the rest in turn.
 - Feature ideas and Page settings take the keyboard when they open (Tab stays inside Page settings) and give it back to the button that opened them when they close.
 - The buttons in the notifications list and in notifications (Star on GitHub, Dismiss, Mobile data settings) are rounded like the rest of the app. The crash report question shows the report in a monospace box, so it reads as an attachment.
+- Backups: a long account note (over 4,000 characters), a long flag label, a long snapshot name or more than 200 profile templates made a backup that the restore then refused whole. Backups now cut those texts to what a restore takes, check themselves before saving, and say why when they can't be made. The places where you type them keep to the same limits, and New template stops at 200.
+- Turn on protection with Windows Firewall off for your network now says that nothing is blocked if the phone drops, as the start already did, instead of only "Protection turned on".
+- A protection check that failed no longer leaves a join or Turn on waiting forever for the check that was asked for after it.
+- Regions: Allow all without Valve's list that couldn't remove the block now tries again every 2 minutes, instead of leaving it until you clicked again. Picking regions while the 30-second check reads the rule no longer counts as "the rule was changed from outside".
+- Save mobile data: when giving the phone's adapter its default route back fails, the app tries again a minute later instead of on every check. The Log no longer says "The rest of the PC goes back to the home network" while Whole PC's routes are still there.
+- Change IP waits for USB tethering that is still turning on (the button, or by itself after the cable came back): asking for it twice reset the phone's USB link. A USB tethering reset that never finished no longer turns tethering back on when you close the app hours later, once tethering was on again.
+- Change IP: with the phone's IP not shown yet, the carrier giving back the last IP you had now counts as the same IP, not a new one. A slow IP check that finished after a newer one no longer puts the old IP back on screen.
+- Automations: Wait until they leave no longer counts a flagged player as gone while they are still on the server under their other name (the one on the server or the profile's). Wait for a slot no longer joins at once a server that doesn't say how many players it takes. Setting the PC's clock back no longer pauses the server watch, the server chain or the kick messages.
+- Next account no longer picks the same account again and again when Steam won't log in to it: an account whose login failed goes after the others for 30 minutes.
+- Profiles: applying a template that changes nothing no longer replaces the copy Undo last change uses, so Undo still takes back the last real change.
+- Steam profile links and SteamID64s from 76561200000000000 on (Steam reaches them as accounts pass about 2 billion) are now read, and hidden in recordings and on Discord like the others.
+- Remove everything waits for the start's own tidying, so it can no longer put the Installed apps entry or the Start menu shortcut back. An update that couldn't start the new copy now takes the one-copy lock back properly.
+- Usage stats: moving between pages no longer writes the stats file each time, and a clock set back or forward no longer counts negative or huge minutes or holds the next report up.
+- Exporting a file (a backup, flags, a snapshot) to a mapped network drive is no longer refused as "a link or junction".
+- Achievements: a set of changes gets more time to go through, so a slow Steam no longer cuts it after the first part with nothing in the history to undo. Picking the same game again while it loads no longer shows "still starting" over the list.
+- Idle: Stop all stops only the games idling, no longer a game open for Achievements in the middle of an Apply. Idling a game that is open for Achievements asks about the refund window first, as starting it does. Idle anyway no longer loses the game when another start is under way, and a game that is idling no longer stays listed as "didn't start" or waiting for your OK.
 
 ## [1.2.0] - 2026-12-07
 

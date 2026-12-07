@@ -560,7 +560,9 @@ public sealed class CommunitySession
     /// <summary>The public XML of any profile, by its path on steamcommunity.com (from <see cref="ProfileLink.Path"/>).</summary>
     public static async Task<PublicLook> ReadPublicLookAt(SteamWeb web, string profilePath, CancellationToken ct)
     {
-        if (profilePath == null || !Regex.IsMatch(profilePath, @"^/(id/[A-Za-z0-9_-]{2,32}|profiles/7656119\d{10})$")) throw new SteamWebException("That isn't a Steam profile link.");
+        if (profilePath == null || !Regex.IsMatch(profilePath, @"^/(id/[A-Za-z0-9_-]{2,32}|profiles/" + SteamIds.Id64Pattern + ")$")
+            || profilePath.StartsWith("/profiles/", StringComparison.Ordinal) && !SteamIds.IsId64(profilePath["/profiles/".Length..]))
+            throw new SteamWebException("That isn't a Steam profile link.");
         using var r = await web.Send(new HttpRequestMessage(HttpMethod.Get, $"{Base}{profilePath}/?xml=1"), ct);
         SteamWeb.Check(r, "the profile");
         if ((int)r.StatusCode >= 300) throw new SteamWebException("Steam didn't show this profile.");

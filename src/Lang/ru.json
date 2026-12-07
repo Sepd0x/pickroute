@@ -4819,5 +4819,8 @@
  "{0} automations added, off: turn each one on with its switch.": "Добавлено автоматизаций: {0}, все выключены: включите каждую переключателем.",
  "CS2 crashes: join my last server again": "CS2 вылетел: снова зайти на мой последний сервер",
  "CS2 opens: join the fullest server of my chain": "CS2 запущен: зайти на самый заполненный сервер моей цепочки",
- "A friend I follow is playing: warn me": "Друг, за которым я слежу, играет: предупредить меня"
+ "A friend I follow is playing: warn me": "Друг, за которым я слежу, играет: предупредить меня",
+ "This backup wouldn't restore, so it wasn't made: {0}": "Эту копию нельзя было бы восстановить, поэтому она не создана: {0}",
+ "You have {0} profile templates, the most a backup holds. Delete some to add more.": "У вас {0} шаблонов профиля: это максимум для резервной копии. Удалите часть, чтобы добавить новые.",
+ "Games are still starting. Try again in a moment.": "Игры ещё запускаются. Попробуйте чуть позже."
 }

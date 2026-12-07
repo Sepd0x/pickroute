@@ -4822,5 +4822,8 @@
  "{0} automations added, off: turn each one on with its switch.": "{0} automações adicionadas, desligadas: ligue cada uma no interruptor.",
  "CS2 crashes: join my last server again": "O CS2 travou: entrar de novo no meu último servidor",
  "CS2 opens: join the fullest server of my chain": "O CS2 abre: entrar no servidor mais cheio da minha cadeia",
- "A friend I follow is playing: warn me": "Um amigo que sigo está jogando: me avisar"
+ "A friend I follow is playing: warn me": "Um amigo que sigo está jogando: me avisar",
+ "This backup wouldn't restore, so it wasn't made: {0}": "Este backup não poderia ser restaurado, por isso não foi feito: {0}",
+ "You have {0} profile templates, the most a backup holds. Delete some to add more.": "Você tem {0} modelos de perfil, o máximo que um backup guarda. Apague alguns para adicionar mais.",
+ "Games are still starting. Try again in a moment.": "Os jogos ainda estão iniciando. Tente de novo em instantes."
 }

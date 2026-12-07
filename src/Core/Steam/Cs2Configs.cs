@@ -1246,7 +1246,7 @@ public sealed class Cs2ConfigStore
         // file by file, a write that failed half-way (a full disk) left a snapshot with parts of both. The old one stays until the swap.
         var stage = Path.Combine(SnapshotStage, leaf);
         var keep = Path.Combine(SnapshotKeep, leaf);
-        var s = new CfgSnapshot { Name = name.Trim(), Created = AppClock.Now, From = from, Dir = dir };
+        var s = new CfgSnapshot { Name = PlainText.Cut(name.Trim(), SettingsBackup.MaxSnapshotName).TrimEnd(), Created = AppClock.Now, From = from, Dir = dir };
         try
         {
             if (Directory.Exists(stage)) Directory.Delete(stage, true);

@@ -446,6 +446,10 @@ public partial class MainWindow
         return await SetBlocked(Regions.AllExcept(state.Infos, pick.Ids), keep: pick.Ids, state: state);
     }
 
+    /// <summary>The set the 30 s check read the rule against is still the saved one: no pick since, the same list.</summary>
+    public static bool SameRegionSet(List<string> checkedSet, List<string> savedNow, int picksBefore, int picksNow) =>
+        ReferenceEquals(checkedSet, savedNow) && !LaterPick(picksBefore, picksNow);
+
     /// <summary>Regions were picked since <paramref name="before"/> was read (RegionGameState.Picks).</summary>
     public static bool LaterPick(int before, int now) => now != before;
 
@@ -507,7 +511,7 @@ public partial class MainWindow
     /// their Firewall rule and the page had no way to lift it (only --restore, which also takes protection off). The rule goes by its
     /// name and is read back before the page says so.
     /// </summary>
-    async Task<bool> AllowAllWithoutList(RegionGameState state)
+    async Task<bool> AllowAllWithoutList(RegionGameState state, bool quiet = false)
     {
         state.Picks++;   // a later pick, as in SetBlocked
         state.Settings.BlockedRegions = new();
@@ -526,11 +530,27 @@ public partial class MainWindow
         }
         finally { _regionGate.Release(); }
         state.RuleOn = left;
+        // Left in place: the 30 s check tries again every 2 min (AllowAllRetryDue). Before, with no list and nothing saved as blocked,
+        // it returned at once and the rule stayed until you clicked Allow all again
+        state.RetryAt = left ? DateTime.Now.AddMinutes(2) : default;
+        if (quiet && left) return false;   // said once, when you clicked
         Log.Info(left ? $"Regions: Allow all couldn't remove the {state.Game.Name} block (no region list to rebuild it)." : $"Regions: Allow all, the {state.Game.Name} block is off.");
-        Toast(left ? Loc.T("Couldn't remove the regions block. Run the app with --restore, or restart it and try again.") : Loc.T("Every region is allowed again."), !left);
+        if (!quiet) Toast(left ? Loc.T("Couldn't remove the regions block. Run the app with --restore, or restart it and try again.") : Loc.T("Every region is allowed again."), !left);
         ShowRegionsStatus();
         return !left;
     }
+
+    /// <summary>A failed Allow all without Valve's list, tried again by the 30 s check (quietly: it was said when you clicked).</summary>
+    async Task RetryAllowAll(RegionGameState state)
+    {
+        state.Checking = true;
+        try { await AllowAllWithoutList(state, quiet: true); }
+        finally { state.Checking = false; }
+    }
+
+    /// <summary>The 30 s check tries a failed Allow all without Valve's list again: nothing saved as blocked, the rule still there, the wait over.</summary>
+    public static bool AllowAllRetryDue(bool hasList, int blockedSaved, bool ruleOn, DateTime now, DateTime retryAt) =>
+        !hasList && blockedSaved == 0 && ruleOn && now >= retryAt;
 
     /// <summary>Allow all works with or without Valve's list when something is still blocked; the other shortcuts need the list.</summary>
     public static bool AllowAllEnabled(bool hasList, bool demoReady, int blockedSaved, bool ruleOn) => hasList || demoReady || blockedSaved > 0 || ruleOn;
@@ -724,6 +744,11 @@ public partial class MainWindow
         var retry = Regions.ApplyDue(count, state.RuleOn, state.Error, state.NoGame, DateTime.Now, state.RetryAt);
         var refresh = RefreshDue(blocked.Count, state.Settings.RegionsKeep?.Count ?? 0, state.PendingPreset != null, state.Loading, state.Pinging,
             DateTime.Now, state.TriedAt);
+        if (!refresh && !_demo && _regionGate.CurrentCount > 0 && AllowAllRetryDue(state.Infos != null, blocked.Count, state.RuleOn, DateTime.Now, state.RetryAt))
+        {
+            await RetryAllowAll(state);
+            return;
+        }
         // With nothing blocked the check only runs to try a failed Allow all again (the old rule is still there).
         if (!refresh && (state.Infos == null || (count == 0 && !retry))) return;
         state.Checking = true;
@@ -737,7 +762,10 @@ public partial class MainWindow
                 // The rule carries the relays of the regions left on (Regions.Rule, KeepOpen): one of them added to it from outside
                 // fails the check like a removed IP does, and the rule is written again with the exact list.
                 var rule = Regions.Rule(state.Infos, blocked, RegionGameExe(state), state.Game);
+                var picks = state.Picks;
                 var gone = rule != null && await Task.Run(() => !Firewall.Verify(rule));
+                // Regions picked while the rule was read: it was checked against the old set, and the new rule "failed" it
+                if (gone && !SameRegionSet(blocked, state.Settings.BlockedRegions, picks, state.Picks)) gone = false;
                 if (gone && state.RuleOn && _regionGate.CurrentCount > 0 && !_restored)
                 {
                     Log.Info("Regions: the Firewall rule was removed or changed from outside, putting it back.");

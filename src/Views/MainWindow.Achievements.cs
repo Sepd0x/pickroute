@@ -324,6 +324,9 @@ public partial class MainWindow
 
     void AchFilter_Changed(object sender, RoutedEventArgs e) { if (AchList != null) ShowAchList(_achItems != null && !_achLoading && _achApp != 0); }
 
+    /// <summary>The games whose achievements are being read now.</summary>
+    readonly HashSet<uint> _achReading = new();
+
     /// <summary>Reads the game's achievements from Steam (a helper opens the game for it and stops after). One try: an error stays on the page.</summary>
     async Task LoadAchievements()
     {
@@ -333,6 +336,9 @@ public partial class MainWindow
         _achError = null;
         _achAskLock = false;
         ShowAchievements();
+        // The game picked again while its first read is still under way (A, B, A): that read's answer is the one shown. A second read
+        // found the helper still starting and put "still starting" over the list the first one brought
+        if (!_achReading.Add(app)) return;
         List<AchievementState> items = null;
         string why = null;
         var account = Steam.InUseSteamId();
@@ -343,6 +349,7 @@ public partial class MainWindow
             else items = await g.Achievements(app, Steam.Cs2Running);
         }
         catch (Exception ex) { why = SteamGames.OneLine(ex.Message) ?? "Steam didn't give the achievements."; }
+        finally { _achReading.Remove(app); }
         if (app != _achApp) return;   // another game was picked meanwhile
         _achLoading = false;
         if (why != null)

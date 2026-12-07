@@ -458,6 +458,10 @@ public partial class MainWindow
 
     static string WifiBusyText => Loc.F("Still busy with {0}. {1} didn't start.", Loc.T("Change IP"), Loc.T("Turn off phone Wi-Fi"));
     static string TetherBusyText =>Loc.F("Still busy with {0}. {1} didn't start.", Loc.T("Change IP"), Loc.T("USB tethering"));
+    static string ChangeIpTetherBusyText => Loc.F("Still busy with {0}. {1} didn't start.", Loc.T("USB tethering"), Loc.T("Change IP"));
+
+    /// <summary>Turn on USB tethering is running (the button, or by itself after the cable came back): Change IP waits for it.</summary>
+    bool _tetherBusy;
 
     async void Tether_Click(object sender, RoutedEventArgs e)
     {
@@ -466,6 +470,7 @@ public partial class MainWindow
         // Change IP asks for tethering itself: a second request resets the phone's USB link again and hid its progress
         if (IpChanging) { Toast(TetherBusyText, Tone.Warn); return; }
         TetherBtn.IsEnabled = false;
+        _tetherBusy = true;
         ShowProgress(Loc.T("Turning on USB tethering…"));
         try
         {
@@ -473,7 +478,7 @@ public partial class MainWindow
             if (adapter != null) Toast(Loc.F("USB tethering is on: Windows sees the phone as {0}.", adapter.Name), true);
             else Toast(why, false);
         }
-        finally { HideProgress(); TetherBtn.IsEnabled = true; }
+        finally { _tetherBusy = false; HideProgress(); TetherBtn.IsEnabled = true; }
     }
 
     /// <summary>The phone was ready on ADB at least once in this session.</summary>
@@ -493,6 +498,7 @@ public partial class MainWindow
     async Task TetherOnAfterCable()
     {
         TetherBtn.IsEnabled = false;
+        _tetherBusy = true;
         try
         {
             Log.Info("The phone is back on the cable without USB tethering: turning it on, as Turn on USB tethering does.");
@@ -502,7 +508,7 @@ public partial class MainWindow
             else Toast(why, false);
         }
         catch (Exception ex) { Log.Warn("Turning on USB tethering after the cable came back: " + ex.Message); }
-        finally { if (!IpChanging) HideProgress(); TetherBtn.IsEnabled = true; }   // a Change IP started meanwhile keeps its progress
+        finally { _tetherBusy = false; if (!IpChanging) HideProgress(); TetherBtn.IsEnabled = true; }   // a Change IP started meanwhile keeps its progress
     }
 
     /// <summary>
@@ -1021,9 +1027,18 @@ public partial class MainWindow
         Loc.T("The carrier kept giving the same IP.") + " " + (airplane || hotspot ? Loc.T("Wait a few minutes and try again.") : Loc.T("Try Airplane mode in Connection > Page settings > Change IP > Method, or wait a few minutes."));
 
     /// <summary>Cycles the phone's data until the carrier gives a new IP. True if the IP really changed (and isn't the home IP).</summary>
+    /// <summary>
+    /// The phone's IP before a Change IP: the one shown, else the newest in the history (the phone's IP hadn't answered yet). With
+    /// none, the carrier giving back the same IP counted as a new one.
+    /// </summary>
+    public static string IpBeforeChange(string shown, string newestInHistory) => shown ?? newestInHistory;
+
     async Task<bool> ChangeIp(bool confirm)
     {
         if (IpChanging) return false;
+        // USB tethering being turned on (the button, or by itself once the cable is back): Change IP asks for it again, which resets
+        // the phone's USB link under the first request
+        if (_tetherBusy) { Toast(ChangeIpTetherBusyText, Tone.Warn); return false; }
         if (_demo) { Toast("Demo: IP changed.", true); return false; }   // demo only: stays in English
         PartWanted(AppPart.Phone, "Change IP");   // from the tray or a hotkey with the phone part off
         if (_s.NoPhone) { Toast(Loc.T("No phone mode: there is no IP to change. Pick another option under What goes through the phone."), false); return false; }
@@ -1065,7 +1080,7 @@ public partial class MainWindow
             RejoinBtn.IsEnabled = false;
             ChangeIpBtn.Content = Loc.T("Changing…");
             var method = _s.ChangeMethod == "airplane" ? Adb.Method.Airplane : Adb.Method.MobileData;
-            var first = _egressPublic;
+            var first = IpBeforeChange(_egressPublic, _history.FirstOrDefault()?.Ip);
             string got = null;
             var goodRetries = 0;
             var tries = 0;

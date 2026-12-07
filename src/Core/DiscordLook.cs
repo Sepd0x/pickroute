@@ -377,7 +377,7 @@ public static class DiscordText
 
     static readonly Regex Ipv4 = new(@"(?<![\d.])(?:\d{1,3}\s*[.,]\s*){3}\d{1,3}(?:\s*:\s*\d{1,5})?(?![\d.])", RegexOptions.CultureInvariant);
     static readonly Regex Ipv6 = new(@"(?<![\w:])\[?(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?:%\w+)?(?:\](?:\s*:\s*\d{1,5})?)?(?![\w:])", RegexOptions.CultureInvariant);
-    static readonly Regex SteamId = new(@"7656119\d{10}|STEAM_[0-5]:[01]:\d+|\[U:1:\d+\]", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    static readonly Regex SteamId = new(SteamIds.Id64Pattern + @"|STEAM_[0-5]:[01]:\d+|\[U:1:\d+\]", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     static readonly Regex Separators = new(@"^[\s·•|/\\,;:–—\-]+|[\s·•|/\\,;:–—\-]+$", RegexOptions.CultureInvariant);
     static readonly Regex Spaces = new(@"\s{2,}", RegexOptions.CultureInvariant);
     static readonly Regex EmptyJoins = new(@"\s*([·•|/–—\-])(\s*[·•|/–—\-])+\s*", RegexOptions.CultureInvariant);

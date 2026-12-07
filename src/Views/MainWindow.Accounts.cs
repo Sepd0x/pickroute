@@ -452,13 +452,22 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ Quick switch
 
+    /// <summary>When Steam last didn't log in to an account (by SteamID64), in this run of the app.</summary>
+    readonly Dictionary<string, DateTime> _loginFailedAt = new();
+
+    /// <summary>The login to an account failed in the last 30 minutes: Next account tries the others first.</summary>
+    public static bool LoginFailedLately(DateTime? failedAt, DateTime now) => failedAt is DateTime f && AppClock.Within(f, now, TimeSpan.FromMinutes(30));
+
     /// <summary>The next account in the rotation: not skipped, no cooldown or ban (nor banned by that server), least recently used.</summary>
     AccountItem NextQuick(ServerItem server = null)
     {
         // The account Steam is on now, as the ban marks see it: the Active flag can be a few seconds behind a login
         var active = ActiveAccount()?.SteamId ?? _accounts.FirstOrDefault(a => a.Active)?.SteamId;
+        var now = DateTime.Now;
         return _accounts.Where(a => a.Usable && a.SteamId != active && a.BanFor(server?.Key, server?.ServerName, server?.Network) == null)
-            .OrderBy(a => a.Meta.LastUsed ?? DateTime.MinValue)
+            // One whose login just failed goes after the others: it kept its old LastUsed, so every Next account picked it again
+            .OrderBy(a => LoginFailedLately(_loginFailedAt.TryGetValue(a.SteamId ?? "", out var f) ? f : null, now))
+            .ThenBy(a => a.Meta.LastUsed ?? DateTime.MinValue)
             .ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
             .FirstOrDefault();
     }
@@ -628,6 +637,7 @@ public partial class MainWindow
                     : Loc.F("Steam didn't log in to {0} within 30 s. If Steam asks for the password, log in once with Remember me, then switch again.", a.Name);
                 Log.Warn(Loc.En(msg) + (cs2 ? " CS2 wasn't opened." : ""));
                 Toast(msg, Tone.Error);
+                if (a.SteamId != null) _loginFailedAt[a.SteamId] = DateTime.Now;
                 if (got != null) { foreach (var x in _accounts) x.Active = x == got; UpdateQuickInfo(); }
                 return false;
             }
@@ -639,6 +649,7 @@ public partial class MainWindow
             // A switch you started here, with no CS2 to open: Steam's window came up in front, the app goes back on top.
             if (!cs2 && ask) _ = BackToFront();
             a.Meta.LastUsed = DateTime.Now;
+            if (a.SteamId != null) _loginFailedAt.Remove(a.SteamId);
             SaveAccounts();
             Log.Ok($"Switched to {a.Name}" + SwitchedTail(cs2, noCs2 == null ? null : Loc.En(noCs2)));
             foreach (var x in _accounts) x.Active = x == a;
@@ -857,8 +868,9 @@ public partial class MainWindow
         DialogInput2.Text = a.Meta.Tags ?? "";
         DialogInput2.Tag = Loc.T("E.g. main, faceit");
         if (!await Ask(Loc.F("Note for {0}", a.Name), Loc.T("Stays on this PC only. Search looks here too."), Loc.T("Save"), Loc.T("Cancel"), inputs: 2, label1: Loc.T("Note"), label2: Loc.T("Tags (comma separated)"))) return;
-        a.Meta.Note = string.IsNullOrWhiteSpace(DialogInput.Text) ? null : DialogInput.Text.Trim();
-        a.Meta.Tags = string.IsNullOrWhiteSpace(DialogInput2.Text) ? null : DialogInput2.Text.Trim();
+        // Cut to what a backup restores (SettingsBackup.Inspect): a longer note made the restore refuse every account's notes
+        a.Meta.Note = string.IsNullOrWhiteSpace(DialogInput.Text) ? null : PlainText.Cut(DialogInput.Text.Trim(), SettingsBackup.MaxAccountNote).TrimEnd();
+        a.Meta.Tags = string.IsNullOrWhiteSpace(DialogInput2.Text) ? null : PlainText.Cut(DialogInput2.Text.Trim(), SettingsBackup.MaxAccountTags).TrimEnd();
         a.RefreshAll();
         SaveAccounts();
     }

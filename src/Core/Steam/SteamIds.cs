@@ -14,6 +14,12 @@ public static class SteamIds
     static readonly Regex Id64 = new(@"^7656[0-9]{13}\z", RegexOptions.Compiled);
 
     /// <summary>
+    /// A SteamID64 inside other text (profile links, the masks of the Log and Discord): the whole range up to 76561202255233023. Only
+    /// "7656119…" missed the ids from 76561200000000000 on, which Steam hands out once its accounts pass about 2 billion.
+    /// </summary>
+    public const string Id64Pattern = @"76561[12]\d{11}";
+
+    /// <summary>
     /// A real SteamID64: 17 ASCII digits, the base plus an account id of 1 to 2^32-1. Ids become file names (avatars, sign-ins) and
     /// parts of URLs, so nothing else gets through. The whole range <see cref="FromId32"/> makes, not only "7656119…".
     /// </summary>

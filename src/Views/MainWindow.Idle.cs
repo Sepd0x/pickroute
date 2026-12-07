@@ -215,6 +215,9 @@ public partial class MainWindow
         var now = ReadIdleNow();
         var steam = now.SteamOpen;
         var live = now.Sessions.Where(s => s.Idle && IdleLive(s)).ToList();
+        // A game idling now (started again by an automation, or the start that failed went through later) isn't "didn't start" nor
+        // waiting for your OK any more: both stayed until the app closed
+        foreach (var s in live) { _idleFailed.Remove(s.AppId); _idleAsk.Remove(s.AppId); }
         var nowUtc = DateTime.UtcNow;
         _idleCs2Shown = now.Cs2Open;
 
@@ -582,7 +585,8 @@ public partial class MainWindow
     async void IdleStopAll_Click(object sender, RoutedEventArgs e)
     {
         if (_games == null) return;
-        try { await _games.StopAll("Stopped."); }
+        // Only the idle: a game open for Achievements isn't Idle's to stop
+        try { await _games.StopIdle("Stopped."); }
         catch (Exception ex) { Log.Warn("Idle: Stop all: " + SteamGames.OneLine(ex.Message)); Toast(Loc.T("Couldn't stop the game: ") + Loc.T(SteamGames.OneLine(ex.Message)), Tone.Error); }
         finally { ShowIdle(); }
     }
@@ -596,7 +600,9 @@ public partial class MainWindow
     async void IdleAnyway_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is not IdleAskRow r) return;
-        _idleAsk.Remove(r.AppId);
+        // Taken off the question only by the start's answer (IdleStart): with another start under way it returned at once, and the
+        // game was gone from the question and from the ticks
+        if (_idleStarting) { Toast(Loc.T("Games are still starting. Try again in a moment."), false); return; }
         await IdleStart(new List<uint> { r.AppId }, refundOk: true);
     }
 

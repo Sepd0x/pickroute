@@ -156,7 +156,7 @@ public partial class MainWindow
     /// <summary>The kick the app is there to prevent: said out loud once, never a ban mark or a new-IP offer.</summary>
     void OnNoSteamLogon(string line)
     {
-        if ((DateTime.Now - _noSteamLogonAt).TotalSeconds < 20) return;
+        if (AppClock.Within(_noSteamLogonAt, DateTime.Now, TimeSpan.FromSeconds(20))) return;
         _noSteamLogonAt = DateTime.Now;
         var notices = PhoneNotices(_s.Parts, _demo);
         if (notices) NeedsYou(Tones.Kind.Alert);
@@ -190,7 +190,7 @@ public partial class MainWindow
     /// A full server after a new Join (<paramref name="joinedAt"/>) is a new refusal, so the wait for a slot goes on.
     /// </summary>
     public static bool SameDisconnect(KickKind lastKind, DateTime lastAt, KickKind kind, DateTime now, DateTime? joinedAt) =>
-        (now - lastAt).TotalSeconds < 20 && Cs2Console.Stronger(lastKind, kind) == lastKind && !(kind == KickKind.Full && joinedAt > lastAt);
+        AppClock.Within(lastAt, now, TimeSpan.FromSeconds(20)) && Cs2Console.Stronger(lastKind, kind) == lastKind && !(kind == KickKind.Full && joinedAt > lastAt);
 
     /// <summary>A timeout: the connection, not the admin. On the home connection there is no phone to check.</summary>
     public static string TimeoutToast(bool never, bool home) => never ? Loc.T("The server never answered. If other servers work, it may be offline or blocking this IP.")

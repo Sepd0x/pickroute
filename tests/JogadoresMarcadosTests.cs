@@ -164,8 +164,25 @@ static class JogadoresMarcadosTests
                 var dir = Path.Combine(tmp, Guid.NewGuid().ToString("N")[..6]);
                 Directory.CreateDirectory(dir);
                 File.WriteAllText(Path.Combine(dir, "settings.json"), "{\"Mode\":\"all\"}");
-                File.WriteAllText(Path.Combine(dir, "flags.json"), flagsJson);
-                return SettingsBackup.Inspect(new MemoryStream(SettingsBackup.Build(dir, Now, out _)));
+                // The backup is made from a good flags.json and then gets this one as it is: Build cuts and checks what it writes, and
+                // here the restore's own check is tested, as with a file someone else made (no Sums, as before 1.2.0)
+                File.WriteAllText(Path.Combine(dir, "flags.json"), "[{\"Name\":\"x\",\"Label\":\"y\"}]");
+                var ms = new MemoryStream();
+                ms.Write(SettingsBackup.Build(dir, Now, out _));
+                using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true))
+                {
+                    zip.GetEntry("flags.json")!.Delete();
+                    using (var w = new StreamWriter(zip.CreateEntry("flags.json").Open())) w.Write(flagsJson);
+                    var m = zip.GetEntry(SettingsBackup.Manifest)!;
+                    string text;
+                    using (var r = new StreamReader(m.Open())) text = r.ReadToEnd();
+                    m.Delete();
+                    var manifest = System.Text.Json.Nodes.JsonNode.Parse(text)!.AsObject();
+                    manifest.Remove("Sums");
+                    using (var w = new StreamWriter(zip.CreateEntry(SettingsBackup.Manifest).Open())) w.Write(manifest.ToJsonString());
+                }
+                ms.Position = 0;
+                return SettingsBackup.Inspect(ms);
             }
             bool HasFlags(BackupPlan p) => p.Ok && p.Parts.Any(x => x.Id == "flags");
             var before = Plan("[{\"Name\":\"cheater\",\"Label\":\"wall\"}]");

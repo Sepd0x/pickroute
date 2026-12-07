@@ -586,6 +586,8 @@ public partial class MainWindow
         ShowProgress(Loc.T("Removing the rules, routes, task and the app's files…"));
         Busy(sender, "Removing…");   // the progress line is on Connection, the button on Settings; the app closes at the end
         WaitCursor();
+        // The start's tidying still running (App.StartTidy) finishes first, or it wrote the entry and the shortcut back after Remove
+        try { await App.StartTidy.WaitAsync(TimeSpan.FromSeconds(30)); } catch (Exception ex) { Log.Warn("Remove: the start's tidying didn't finish first: " + ex.Message); }
         var got = await _regionGate.WaitAsync(TimeSpan.FromSeconds(10));
         Uninstall.Outcome o;
         StopCommands();

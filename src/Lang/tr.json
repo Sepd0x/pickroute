@@ -4822,5 +4822,8 @@
  "{0} automations added, off: turn each one on with its switch.": "{0} otomasyon eklendi, kapalı: her birini anahtarından aç.",
  "CS2 crashes: join my last server again": "CS2 çöktü: son sunucuma yeniden gir",
  "CS2 opens: join the fullest server of my chain": "CS2 açılır: zincirimdeki en dolu sunucuya gir",
- "A friend I follow is playing: warn me": "Takip ettiğim bir arkadaşım oynuyor: bana haber ver"
+ "A friend I follow is playing: warn me": "Takip ettiğim bir arkadaşım oynuyor: bana haber ver",
+ "This backup wouldn't restore, so it wasn't made: {0}": "Bu yedek geri yüklenemeyecekti, bu yüzden oluşturulmadı: {0}",
+ "You have {0} profile templates, the most a backup holds. Delete some to add more.": "{0} profil şablonun var, bir yedeğin alabileceği en fazla sayı bu. Yenisini eklemek için bazılarını sil.",
+ "Games are still starting. Try again in a moment.": "Oyunlar hâlâ başlatılıyor. Birazdan tekrar dene."
 }

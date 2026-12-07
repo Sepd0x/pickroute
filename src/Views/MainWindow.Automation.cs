@@ -179,7 +179,7 @@ public partial class MainWindow
                 case AutoCatalog.IdleStop:
                 {
                     if (w._games == null) return new(false, Loc.T("Idle is off"));
-                    try { await w._games.StopAll("Stopped by an automation."); }
+                    try { await w._games.StopIdle("Stopped by an automation."); }
                     catch (Exception ex) { return new(false, Loc.T("Couldn't stop the game: ") + Loc.T(SteamGames.OneLine(ex.Message))); }
                     finally { w.ShowIdle(); }
                     return new(true, Loc.T("Stopped Idle"));
