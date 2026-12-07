@@ -16,7 +16,7 @@ import { createRequire } from 'node:module';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { shotSource } from './shot-names.mjs';
-import { TOOL_PAGES } from './site-i18n.mjs';
+import { LANGS, TOOL_PAGES } from './site-i18n.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = resolve(process.env.SITE_DIR || join(ROOT, 'site'));
@@ -50,6 +50,26 @@ test('Loading: no timer ends it while the world is loading, and the 3D script it
     const real = statSync(existsSync(file) ? file : join(SITE, p, '..', m[1])).size;
     assert.ok(Math.abs(+m[2] - real) / real < 0.05, `${p}: __ldGet says ${m[2]} bytes, ${m[1]} is ${real}: the line would fill too early or too late`);
   }
+});
+
+// With reduced motion the screen went past 2 s (CPU 6x slower) on two waits that had nothing to show: the first frame waited
+// for the stylesheets at the end of the home's head, asked for only once the parser got past the inline style, and the full
+// line's pause before going was a timer stuck behind that frame's layout (reduced motion has no fade to wait for)
+test('Loading: the home asks for its stylesheets from the top of the head, and with reduced motion the screen goes with no pause', () => {
+  const homes = ['index.html', ...LANGS.filter((l) => l.code !== 'en').map((l) => `${l.code}/index.html`)].filter((p) => existsSync(join(SITE, p)));
+  for (const p of homes) {
+    // the motion class's script (then the loading screen's) comes before the head's 110 kB of inline style
+    const s = read(p), head = s.slice(0, s.indexOf('</head>')), top = head.indexOf("<script>(function(h){h.classList.add('js')");
+    assert.ok(top > 0, `${p}: the motion class's script is not in the head`);
+    const sheets = [...head.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1]);
+    assert.ok(sheets.length, `${p}: no stylesheets in the head`);
+    for (const href of sheets) {
+      const pre = head.indexOf(`<link rel="preload" href="${href}" as="style">`);
+      assert.ok(pre >= 0 && pre < top, `${p}: ${href} is not preloaded at the top of the head`);
+    }
+  }
+  const home = headBlock(read('index.html'));
+  assert.ok(home.includes("var go=function(){h.classList.add('ld-out');") && home.includes('if(rm)go();else setTimeout(go,Math.max(90,'), 'with reduced motion the screen still waits on a timer after its line is full');
 });
 
 async function findChromium() {
