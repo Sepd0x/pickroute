@@ -202,7 +202,7 @@ static class TelemoveisTests
         var priv = Read("docs", "PRIVACY-AND-SECURITY.md");
         check("Telemóveis: a PRIVACY fala da pergunta", priv.Contains("Did Pickroute work on this phone?"), "");
         var log = Read("CHANGELOG.md");
-        var unreleased = log[..log.IndexOf("\n## [", log.IndexOf("## [Unreleased]", StringComparison.Ordinal) + 5, StringComparison.Ordinal)];
+        var unreleased = log[..log.IndexOf("## [1.1.1]", StringComparison.Ordinal)];
         check("Telemóveis: o CHANGELOG em [Unreleased]", unreleased.Contains("Did Pickroute work on this phone?") && unreleased.Contains("RNDIS"), "");
         check("Telemóveis: tudo verde só conta depois de a app ver a ligação do telemóvel", ask.Contains("var worked = now == null && !_s.NoPhone && _last?.Egress != null;"), "");
     }

@@ -167,7 +167,7 @@ static class InstalarComJogoAbertoTests
         }
         check("Textos: o README diz para fechar o CS2 antes de instalar ou atualizar", Read("README.md").Contains("Close CS2 before installing or updating"), "");
         var log = Read("CHANGELOG.md");
-        var unreleased = log[..Math.Max(0, log.IndexOf("\n## [", log.IndexOf("## [Unreleased]", StringComparison.Ordinal) + 1, StringComparison.Ordinal))];
+        var unreleased = log[..Math.Max(0, log.IndexOf("## [1.1.1]", StringComparison.Ordinal))];
         check("Textos: o CHANGELOG diz o mesmo em [Unreleased]", unreleased.Contains("Close CS2 before installing or updating"), "");
     }
 }

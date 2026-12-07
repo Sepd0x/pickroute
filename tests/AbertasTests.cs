@@ -115,6 +115,7 @@ static class AbertasTests
         }
         foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/", "de/", "pl/" })
             check($"Apps abertas: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} fala do sinal de 30 em 30 minutos", Read(("site/" + l + "is-it-safe/index.html").Split('/')).Contains("30"), l);
-        check("Apps abertas: o CHANGELOG diz em [Unreleased]", Read("CHANGELOG.md").Split("\n## ")[1].Contains("tells our server every 30 minutes"), "");
+        var abertasLog = Read("CHANGELOG.md");
+        check("Apps abertas: o CHANGELOG diz em [Unreleased] ou na 1.2.0", abertasLog[..abertasLog.IndexOf("## [1.1.1]", StringComparison.Ordinal)].Contains("tells our server every 30 minutes"), "");
     }
 }

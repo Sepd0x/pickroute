@@ -251,7 +251,7 @@ static class FunilEstrelaTests
         var doc = Read("docs", "TELEMETRY.md");
         check("Funil: o TELEMETRY.md diz os passos e as voltas", doc.Contains("| `firstprot_<band>`, `firstip_<band>`, `firstacc_<band>` |") && doc.Contains("| `back_d2`, `back_d7` |"), "");
         var log = Read("CHANGELOG.md");
-        var unrel = log[log.IndexOf("## [Unreleased]", StringComparison.Ordinal)..log.IndexOf("\n## [", log.IndexOf("## [Unreleased]", StringComparison.Ordinal) + 5, StringComparison.Ordinal)];
+        var unrel = log[log.IndexOf("## [Unreleased]", StringComparison.Ordinal)..log.IndexOf("## [1.1.1]", StringComparison.Ordinal)];
         check("Funil e estrela: o CHANGELOG fala dos dois no [Unreleased]", unrel.Contains("A star on GitHub") && unrel.Contains("first steps"), "");
     }
 }
