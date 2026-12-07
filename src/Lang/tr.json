@@ -4456,5 +4456,8 @@
  "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. CS2 offers Reconnect by itself.": "Yeniden katılma yok: CS2 bir Valve sunucusunda ve Valve maçlarına adresle yeniden katılınamaz. CS2 yeniden bağlanmayı kendisi önerir.",
  "No rejoin: CS2 is on {0} now, not on the last server.": "Yeniden katılma yok: CS2 şu an {0} üzerinde, son sunucuda değil.",
  "new IP, no rejoin (CS2 is on a Valve server)": "yeni IP, yeniden katılma yok (CS2 bir Valve sunucusunda)",
- "new IP, no rejoin (CS2 is on another server)": "yeni IP, yeniden katılma yok (CS2 başka bir sunucuda)"
+ "new IP, no rejoin (CS2 is on another server)": "yeni IP, yeniden katılma yok (CS2 başka bir sunucuda)",
+ "It asks you on screen each time before it changes your IP. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.": "IP'ni değiştirmeden önce her seferinde ekranda sorar. Bunu asla maçın ortasında yapmaz, korumayı asla kapatmaz ve saatte en fazla {0} kez, {1} arayla çalışır.",
+ "It can change your IP without asking you each time. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.": "Her seferinde sormadan IP'ni değiştirebilir. Bunu asla maçın ortasında yapmaz, korumayı asla kapatmaz ve saatte en fazla {0} kez, {1} arayla çalışır.",
+ "Can't be undone: the new IP.": "Geri alınamaz: yeni IP."
 }

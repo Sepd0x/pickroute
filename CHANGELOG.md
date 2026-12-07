@@ -108,6 +108,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ### Fixed
 - Change IP & rejoin (its key in game too), Next account and the automations that rejoin no longer take you to an older server. In a Valve match Change IP & rejoin only changes the IP and says why: Valve matches can't be rejoined by address, and CS2 offers Reconnect by itself. On a server other than your last one, it doesn't rejoin the last one either.
+- An automation that changes the IP or the account when a match ends (Change IP, Change IP & rejoin, Next account) now runs when you leave a match for the menu. It used to stop with "CS2's console didn't confirm it", because CS2's console says you left a few seconds after the match does. The app now gives the console up to 15 seconds to catch up; if it still says you are on the server, the automation doesn't run. A region preset that waits for the match to end is applied then too, instead of waiting for the next match end.
+- Turning on an automation that only changes the IP no longer says it can log in to another account or that the account switch can't be undone.
 - Change IP's progress line and the Log now say the same thing: "turning USB tethering off and on" only shows when the app really does it.
 - Cancel in the top bar can be reached with Tab and pressed with Enter or Space, and screen readers read it as Cancel.
 - When the phone stops answering while Change IP has its data off, the message no longer shows the phone tool's raw output: it says the app turns the data back on when the phone answers, and a second message says when it did.

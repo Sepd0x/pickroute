@@ -799,6 +799,73 @@ static class AutomacoesTests
         check("GSI: desligado a meio da escrita, o .cfg acabado de escrever também sai",
             gsi.Contains("_gsiCfgTakenAway = false;") && parar.IndexOf("if (!removeCfg) return;", StringComparison.Ordinal) < parar.IndexOf("_gsiCfgTakenAway = true;", StringComparison.Ordinal)
             && gsi.Contains("_ = Task.Run(() => Cs2GameState.RemoveCfg(written, out _));"), "");
+
+        // Teste real: "When a match ends: Change IP" nunca corria ao sair da partida para o menu. O GSI diz o fim às 13:54:32 e a
+        // consola (lida a cada 5 s) só diz o disconnect às 13:54:36: a confirmação lida no mesmo instante dava "não" e parava logo
+        static AutoSetup Ip(string id, AutoTrigger t, params string[] passos) => new() { Id = id, On = true, Agreed = true, Trigger = t, Steps = passos.Select(a => new AutoStepSetup { Action = a }).ToList() };
+        List<AutoRun> runs;
+        var fimJa = new AutoEvent(AutoTrigger.MatchEnded, r.Agora) { Unverified = true };
+        check("Fim de partida: a consola atrasada tem até 15 s para apanhar o fim; um sim, um nada ou outro evento contam logo",
+            AutoEngine.ConsoleCatchUp == TimeSpan.FromSeconds(15)
+            && AutoEngine.ConsoleMayCatchUp(AutoTrigger.MatchEnded, false, TimeSpan.Zero) && AutoEngine.ConsoleMayCatchUp(AutoTrigger.MatchEnded, false, TimeSpan.FromSeconds(14))
+            && !AutoEngine.ConsoleMayCatchUp(AutoTrigger.MatchEnded, false, TimeSpan.FromSeconds(15)) && !AutoEngine.ConsoleMayCatchUp(AutoTrigger.MatchEnded, null, TimeSpan.Zero)
+            && !AutoEngine.ConsoleMayCatchUp(AutoTrigger.MatchEnded, true, TimeSpan.Zero) && !AutoEngine.ConsoleMayCatchUp(AutoTrigger.MatchStarted, false, TimeSpan.Zero)
+            && !AutoEngine.ConsoleMayCatchUp(AutoTrigger.Kicked, false, TimeSpan.Zero), "");
+        var pausas = 0;
+        w = new Mundo { Consola = false }; e = new AutoEngine(w, r.Now);
+        w.AoPausar = () => { if (++pausas == 4) w.ConsolaCala = true; };   // 4 s depois a consola vai para o menu: nem sim nem não
+        runs = await e.Raise(fimJa, [Ip("m1", AutoTrigger.MatchEnded, AutoCatalog.ChangeIp)]);
+        check("Fim de partida: a consola chega ao menu 4 s depois e a mudança de IP corre (com o sim no ecrã, como antes)",
+            w.Feitos.SequenceEqual(new[] { AutoCatalog.ChangeIp }) && w.Perguntas == 1 && pausas == 4 && runs.Single().End == RunEnd.Done, runs.FirstOrDefault()?.Plain);
+        pausas = 0;
+        w = new Mundo { Consola = false }; e = new AutoEngine(w, r.Now);
+        w.AoPausar = () => { if (++pausas == 3) w.Consola = true; };   // o CS2 fechou entretanto: provado, sem pergunta
+        runs = await e.Raise(fimJa, [Ip("m2", AutoTrigger.MatchEnded, AutoCatalog.ChangeIp)]);
+        check("Fim de partida: o CS2 fecha durante a espera e corre sem perguntar", w.Feitos.SequenceEqual(new[] { AutoCatalog.ChangeIp }) && w.Perguntas == 0 && pausas == 3, runs.FirstOrDefault()?.Plain);
+        pausas = 0;
+        w = new Mundo { Consola = false }; e = new AutoEngine(w, r.Now);
+        w.AoPausar = () => pausas++;
+        runs = await e.Raise(fimJa, [Ip("m3", AutoTrigger.MatchEnded, AutoCatalog.ChangeIp)]);
+        check("Fim de partida: a consola que continua no servidor depois dos 15 s desmente-o e nada corre (sem buraco)",
+            w.Feitos.Count == 0 && w.Perguntas == 0 && pausas == 15 && runs.Single().Result.Contains("console didn't confirm"), runs.FirstOrDefault()?.Plain);
+        pausas = 0;
+        w = new Mundo { Consola = false }; e = new AutoEngine(w, r.Now);
+        w.AoPausar = () => pausas++;
+        runs = await e.Raise(fimJa, [new AutoSetup { Id = "m4", On = true, Trigger = AutoTrigger.MatchEnded, Steps = [new() { Action = AutoCatalog.Notify }] }]);
+        check("Fim de partida: um aviso (nem rede nem conta) corre logo, sem esperar pela consola", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify }) && pausas == 0, runs.FirstOrDefault()?.Plain);
+        // O preset que esperava pelo fim da partida: o mesmo atraso da consola deixava-o à espera até ao fim seguinte
+        pausas = 0;
+        w = new Mundo { Partida = true, Consola = false }; r = new Relogio(); e = new AutoEngine(w, r.Now);
+        var lag = Laggy();
+        for (var i = 0; i < 3; i++) await e.Raise(new AutoEvent(AutoTrigger.LinkSample, r.Agora.AddSeconds(30 * i)) { PingMs = 200 }, [lag]);
+        w.Partida = false;
+        w.AoPausar = () => { if (++pausas == 4) w.ConsolaCala = true; };
+        await e.Raise(new AutoEvent(AutoTrigger.MatchEnded, r.Agora.AddMinutes(5)) { Unverified = true }, [lag]);
+        check("Fim de partida: o preset que esperava entra quando a consola chega ao menu (com o sim no ecrã)",
+            w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify, AutoCatalog.Preset }) && e.Waiting == 0 && w.Perguntas == 1, string.Join(",", w.Feitos));
+
+        // "Turn on …?" de uma automação que só muda o IP falava de outra conta e da troca de conta
+        var soIp = AutoCatalog.Of(Ip("t1", AutoTrigger.MatchEnded, AutoCatalog.ChangeIp));
+        var soIpTexto = MainWindow.AutoWhatItDoes(soIp, new AutoSetup()) + MainWindow.AutoWhatItDoes(soIp, new AutoSetup { AskEachTime = true });
+        var conta = MainWindow.AutoWhatItDoes(AutoCatalog.Of(Ip("t2", AutoTrigger.MatchEnded, AutoCatalog.NextAccount)), new AutoSetup());
+        check("Ligar: só Change IP não fala de outra conta; Next account e Change IP & rejoin falam",
+            !soIpTexto.Contains("account") && soIpTexto.Contains("Can't be undone: the new IP.") && soIpTexto.Contains("without asking you each time")
+            && soIpTexto.Contains("It asks you on screen each time before it changes your IP.")
+            && conta.Contains("log in to another account") && conta.Contains("the account switch")
+            && MainWindow.AutoWhatItDoes(AutoCatalog.Find("ban"), new AutoSetup()).Contains("the account switch")
+            && !MainWindow.AutoSwitchesAccount(soIp) && MainWindow.AutoSwitchesAccount(AutoCatalog.Find("ban")), soIpTexto);
+        var novas = new[]
+        {
+            "It asks you on screen each time before it changes your IP. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.",
+            "It can change your IP without asking you each time. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.",
+            "Can't be undone: the new IP.",
+        };
+        var faltam = new[] { "de", "es", "pl", "pt-BR", "ru", "tr" }.Where(l =>
+        {
+            var d = JsonSerializer.Deserialize<Dictionary<string, string>>(Src("Lang", l + ".json"));
+            return novas.Any(k => !d.TryGetValue(k, out var v) || string.IsNullOrWhiteSpace(v) || v == k || k.Contains("{1}") && !v.Contains("{1}"));
+        }).ToList();
+        check("Ligar: os textos novos estão nas 6 línguas", faltam.Count == 0, string.Join(",", faltam));
     }
 
     static void Registo(Action<string, bool, string> check)

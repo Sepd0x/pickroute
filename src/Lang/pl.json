@@ -4456,5 +4456,8 @@
  "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. CS2 offers Reconnect by itself.": "Bez ponownego dołączania: CS2 jest na serwerze Valve, a do meczów Valve nie da się dołączyć ponownie po adresie. CS2 sam proponuje ponowne połączenie.",
  "No rejoin: CS2 is on {0} now, not on the last server.": "Bez ponownego dołączania: CS2 jest teraz na {0}, nie na ostatnim serwerze.",
  "new IP, no rejoin (CS2 is on a Valve server)": "nowe IP, bez ponownego dołączania (CS2 jest na serwerze Valve)",
- "new IP, no rejoin (CS2 is on another server)": "nowe IP, bez ponownego dołączania (CS2 jest na innym serwerze)"
+ "new IP, no rejoin (CS2 is on another server)": "nowe IP, bez ponownego dołączania (CS2 jest na innym serwerze)",
+ "It asks you on screen each time before it changes your IP. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.": "Za każdym razem pyta cię na ekranie, zanim zmieni IP. Nigdy w trakcie meczu, nigdy nie wyłącza ochrony i działa najwyżej {0} razy na godzinę, co najmniej co {1}.",
+ "It can change your IP without asking you each time. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.": "Może zmienić IP bez pytania za każdym razem. Nigdy w trakcie meczu, nigdy nie wyłącza ochrony i działa najwyżej {0} razy na godzinę, co najmniej co {1}.",
+ "Can't be undone: the new IP.": "Nie da się cofnąć: nowego IP."
 }
