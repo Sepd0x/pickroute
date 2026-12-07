@@ -159,7 +159,15 @@ In the CS2 group. Keep your crosshairs by name and put one on any of your accoun
 
 ### Automations
 
-In the Automation group: what the app does by itself when something happens in CS2, each told in one sentence with when it last ran and why. Three ready-made ones, all off from the start: new IP and rejoin when a server bans you, a warning and closer regions when the phone's ping stays high, and Idle when you close CS2. Edit any of them, or make your own with New automation: what starts it, conditions (time of day, days, the Steam account) and up to 5 steps. Test shows what one would do now and changes nothing; What happened tells every real run. None of them turns protection off or changes your IP in the middle of a match, a step that cuts the connection asks you once, and limits keep them from running in loops.
+In the Automation group: what the app does by itself when something happens in CS2, each told in one sentence with when it last ran and why. Three ready-made ones, all off from the start: new IP and rejoin when a server bans you, a warning and closer regions when the phone's ping stays high, and Idle when you close CS2. Edit any of them, or make your own with New automation: what starts it, conditions (time of day, days, the Steam account) and up to 5 steps. Test shows what one would do now and changes nothing; What happened tells every real run. None of them turns protection off or changes your IP in the middle of a match, a step that cuts the connection asks you once, and limits keep them from running in loops. Ones that change your IP or log in to another account can ask you on screen each time (Ask me each time, in Edit).
+
+**On your community server.** More things can start one: a player you flagged joins your server (pick the labels, like Staff), your server has few players, a map loads, a player you follow is on another server, or the kicks you pick (a ban or VPN block, any kick, AFK, or a full server). More steps: Next server of a chain (servers from your Servers list in your order, never one that banned this account, the one you just left or one with a flagged player), Close CS2, Wait for them to leave, Wait for a free slot and join, and Join that server. Conditions can read the server's last answer: players, free slots, the map and flagged players. Six ready-made ones to start from, all off, like Staff joins my server, Kicked for being AFK: join again and Server full: wait for a slot, or else the next server of my chain. The app knows who is on your server from the names the server shares (every 30 seconds, only while one of these is on), and from public Steam profiles for flags with a profile link. They never run on Valve's servers, never read CS2's memory or send it keys, add no firewall rules, leave a server only by closing CS2, and move you at most 4 times in 10 minutes. Each community has its own rules about this.
+
+### Player flags and Regions
+
+**Player flags** (Servers > Page settings) do much more. Right-click a flag, or a flagged player on a server, to copy their SteamID64 or profile link or open their Steam profile (for flags with a profile link). Write a note on any player: it shows under the flag and the search finds it. Each flag shows when it was added, the server it was flagged on and the last server of your list where it was seen, and when, on your PC only. Sort and filter the list, select several to relabel or remove them, Undo a removal, and export or import your flags: an import checks every flag, says how many are new, already there or damaged, and adds nothing until you say yes.
+
+**Regions checks where each Valve match really went.** When CS2 joins an official match, the Log says the city of the match server (read from CS2's console log, which the app turns on in CS2's launch options). With regions turned off, you get a warning if a match landed in one of them through a relay you left on, with the Max Acceptable Matchmaking Ping to set, or if CS2 used a relay of a region you turned off.
 
 ### Discord, Steam cleanup, Idle and Achievements
 
@@ -179,6 +187,8 @@ In the Automation group: what the app does by itself when something happens in C
 **Weekly drops** on Accounts: how many accounts you marked this week and when CS2's weekly drop resets (about Wednesday 01:00 UTC; Valve doesn't publish the time). The app can't check Steam, so you mark each drop yourself and it says "marked as claimed", never that the drop was claimed.
 
 **Share a regions preset or a crosshair** with a link that opens a page on the Pickroute site, read in your browser, so the code never reaches a server. Importing shows what changes before anything is saved.
+
+**Accounts:** right-click an account for Copy profile link, or copy the links of every account the list shows, one per line. Copy look from a profile link… makes a Profiles template from any Steam profile's name, picture, real name, bio and country; nothing changes on Steam until you click Apply.
 
 **Backup and restore** (Settings > Maintenance): settings, servers, player flags, presets, account notes and tags, configs and crosshairs in one ZIP, never Steam credentials or API keys.
 
