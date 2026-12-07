@@ -53,10 +53,10 @@ static class SaidasCs2Tests
         var two = new Cs2Exits();
         var main = start;
         var second = start.AddMinutes(20);
-        var quick = two.Exited(9001, second, 0, stillListed: false, othersListed: true);
+        var quick = two.Exited(9001, second, 0, stillListed: false, othersOpen: true);
         check("CS2: um segundo cs2.exe que sai logo com o CS2 aberto não é fecho", !quick.Report && !two.ShouldWatch(9001, second) && !two.Waiting, $"{quick.Report}");
         check("CS2: o que ficou continua vigiado", two.ShouldWatch(4242, main), "");
-        var mainExit = two.Exited(4242, main, 0, stillListed: false, othersListed: false);
+        var mainExit = two.Exited(4242, main, 0, stillListed: false, othersOpen: false);
         check("CS2: o fecho do que ficou dá a sua linha", mainExit.Report && mainExit.Code == 0, "");
         var twice = two.Exited(9001, second, 0, false, false);
         check("CS2: o segundo não conta mais tarde", !twice.Report, "");
@@ -69,11 +69,47 @@ static class SaidasCs2Tests
         var lastGone = w.Gone((_, _) => false, (_, _) => false);
         check("CS2: pelo tick, o último a sair é o fecho", lastGone.Count == 1 && lastGone[0].Pid == 4243 && !w.Waiting, $"{lastGone.Count}");
 
+        // Só conta como "CS2 aberto" um cs2.exe com a janela do jogo: a caixa "Source2 - Warning" (classe de diálogo do Windows),
+        // uma janela escondida, uma janela de outra, ou nenhuma janela, não
+        check("CS2: a janela do jogo conta como CS2 aberto", Cs2Exits.IsGameWindow("SDL_app", visible: true, owned: false), "");
+        check("CS2: a caixa Source2 - Warning não é a janela do jogo", !Cs2Exits.IsGameWindow(Cs2Exits.DialogClass, true, false), "");
+        check("CS2: janela escondida, de outra ou sem classe não é a janela do jogo",
+            !Cs2Exits.IsGameWindow("SDL_app", false, false) && !Cs2Exits.IsGameWindow("SDL_app", true, true) && !Cs2Exits.IsGameWindow("", true, false), "");
+
+        // O caso visto: um 2.º cs2.exe ficou parado na caixa "Source2 - Warning". Fechar o CS2 principal tem de dar a
+        // linha "CS2 closed" e correr as automações; antes não dava, porque o 2.º ainda estava vivo
+        var gameWindow = new HashSet<int> { 4242 };   // o principal tem a janela do jogo; o 9003 só tem a caixa de aviso
+        var stuck = start.AddMinutes(30);
+        var both = new List<(int, DateTime?, bool)> { (4242, main, false), (9003, stuck, false) };
+        check("CS2: o 2.º parado no aviso não conta como CS2 aberto quando o principal fecha", !Cs2Exits.OthersOpen(4242, main, both, gameWindow.Contains), "");
+        check("CS2: o principal com a janela do jogo conta quando o 2.º sai", Cs2Exits.OthersOpen(9003, stuck, both, gameWindow.Contains), "");
+        check("CS2: um 2.º sem janela nenhuma também não conta",
+            !Cs2Exits.OthersOpen(4242, main, new List<(int, DateTime?, bool)> { (4242, main, false), (9004, stuck, false) }, _ => false), "");
+        check("CS2: um outro com a janela mas já saído não conta",
+            !Cs2Exits.OthersOpen(4242, main, new List<(int, DateTime?, bool)> { (4242, main, false), (9005, stuck, true) }, _ => true), "");
+        check("CS2: o próprio, mesmo sem hora de início, não conta como outro",
+            !Cs2Exits.OthersOpen(4242, main, new List<(int, DateTime?, bool)> { (4242, null, false) }, _ => true), "");
+        check("CS2: o mesmo id com outra hora de início é outro CS2",
+            Cs2Exits.OthersOpen(4242, main, new List<(int, DateTime?, bool)> { (4242, main.AddMinutes(5), false) }, _ => true), "");
+        var real = new Cs2Exits();
+        var mainClose = real.Exited(4242, main, 0, stillListed: false, othersOpen: Cs2Exits.OthersOpen(4242, main, both, gameWindow.Contains));
+        check("CS2: o fecho do principal com o 2.º parado no aviso dá a linha CS2 closed", mainClose.Report && mainClose.Code == 0, $"{mainClose.Report}");
+        var r2 = new Cs2Exits();
+        r2.Exited(4242, main, Cs2Exits.StillActive, stillListed: true);
+        var viaTick = r2.Gone((pid, _) => pid == 9003, (pid, s) => Cs2Exits.OthersOpen(pid, s, new List<(int, DateTime?, bool)> { (9003, stuck, false) }, gameWindow.Contains));
+        check("CS2: pelo tick, o principal que sai com o 2.º parado no aviso é fecho", viaTick.Count == 1 && viaTick[0].Pid == 4242, $"{viaTick.Count}");
+
         // A janela usa isto: vigia só o que deve, decide pelo Cs2Exits, e o tick procura os que saíram
         var watch = Src("Views", "MainWindow.SteamWatch.cs");
         var prot = Src("Views", "MainWindow.Protection.cs");
+        var launch = Src("Core", "Steam", "Cs2Launch.cs");
         check("CS2: a janela passa as saídas pelo Cs2Exits", watch.Contains("_cs2Exits.ShouldWatch(p.Id, start)") && watch.Contains("_cs2Exits.Exited(pid, start, code, listed, others)")
-            && watch.Contains("var others = !listed && Cs2OtherListed(pid, start);") && watch.Contains("_cs2Exits.Gone(Cs2Listed, Cs2OtherListed)")
+            && watch.Contains("var others = !listed && Cs2OtherOpen(pid, start);") && watch.Contains("_cs2Exits.Gone(Cs2Listed, Cs2OtherOpen)")
+            && watch.Contains("Cs2Exits.OthersOpen(pid, start, running, id => (windows ??= Cs2Launch.GameWindowPids()).Contains(id))")
+            && !watch.Contains("Cs2OtherListed") && launch.Contains("Cs2Exits.IsGameWindow(cls.ToString(), IsWindowVisible(h), GetWindow(h, GwOwner) != IntPtr.Zero)")
             && watch.Contains("(Windows didn't give its exit code)") && prot.Contains("CheckCs2Gone();"), "");
+        // A procura das janelas corre neste PC sem falhar (sem CS2 aberto, nenhum cs2.exe aparece nela)
+        var pids = Cs2Launch.GameWindowPids();
+        check("CS2: a procura das janelas do jogo corre", pids != null, "");
     }
 }
