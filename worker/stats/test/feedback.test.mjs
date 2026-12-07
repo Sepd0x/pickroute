@@ -39,7 +39,8 @@ test('feedback: a problem without a .zip is kept with its version, kind, Windows
   assert.ok(!all.includes(ID(1)) && !all.includes('203.0.113.9'));
   assert.deepEqual(E.DB.raw.prepare('SELECT h FROM feedback_ids ORDER BY length(h) DESC').all().map((x) => x.h),
     [await idHash(today(), ID(1)), await ipMark(today(), '203.0.113.9')], 'the install\'s mark and the sender address\'s, nothing else');
-  assert.notEqual(await idHash('2026-12-07', ID(1)), await idHash(today(), ID(1)), 'another day, another mark');
+  const otherDay = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  assert.notEqual(await idHash(otherDay, ID(1)), await idHash(today(), ID(1)), 'another day, another mark');
 });
 
 test('feedback: an idea with a .zip keeps the .zip\'s bytes, the list leaves them out, and the bytes kept are counted', async () => {
