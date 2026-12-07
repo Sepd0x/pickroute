@@ -343,7 +343,7 @@ public sealed class AutoEngine
             if (t.Trigger == AutoTrigger.PlayerJoined && commit)
             {
                 if (!_presence.TryGetValue(t.Id, out var gate)) _presence[t.Id] = gate = new PresenceGate();
-                var arrived = gate.Feed(e.Server, (e.Present ?? []).Where(p => s.LabelCounts(p.Label)), e.At);
+                var arrived = gate.Feed(e.Server, (e.Present ?? []).Where(p => s.LabelCounts(p.Label)), e.At, e.Partial);
                 if (arrived.Count == 0) continue;
                 e = e with { Who = arrived };
             }

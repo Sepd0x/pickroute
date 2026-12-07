@@ -64,6 +64,79 @@ static class AutomacoesServidorTests
         Fase2Janela(check);
         ProvaReal(check).GetAwaiter().GetResult();
         AcimaDoMaximo(check);
+        StaffNaoDisparou(check);
+    }
+
+    // ---- 7 dez., 1.2.0: um staff marcado por nome entrou no servidor do dono e a automação não fez nada, nem disse porquê
+
+    /// <summary>Quantas vezes o gatilho conta um staff que está no servidor de <paramref name="chega"/> a <paramref name="sai"/> (s), perguntado de <paramref name="cada"/> em <paramref name="cada"/> s (mais <paramref name="atraso"/>).</summary>
+    static int Disparos(int cada, int chega, int sai, int ate = 300, int atraso = 0, int leituras = 1)
+    {
+        var g = new PresenceGate(leituras);
+        var t0 = new DateTime(2026, 12, 7, 19, 7, 40);
+        var n = 0;
+        for (var s = 0; s <= ate; s += cada + atraso)
+            n += g.Feed(Aqui, s >= chega && s < sai ? [Bob] : [], t0.AddSeconds(s)).Count;
+        return n;
+    }
+
+    /// <summary>A automação como o settings.json do dono a guarda (a cadeia com IPs de documentação).</summary>
+    const string DoDono = """
+        {"Template":null,"On":true,"Agreed":true,"Paused":false,"AskEachTime":false,"PingMs":80,"ForSeconds":60,"Preset":null,"Games":[],"WaitMinutes":2,
+         "Labels":["Staff"],"FewUnder":4,"Only":null,"Id":"a58abdfc7","Name":"Staff joins my server: next server of my chain","Trigger":6,"AnyKick":false,"Closes":0,
+         "Conditions":[],"Steps":[{"Action":"next-server","AfterMatch":false,"Preset":null,"Minutes":null,"Games":null,"Chain":["192.0.2.11:27015","192.0.2.12:27015"],
+         "MinPlayers":0,"MinSlots":1,"Fullest":true},{"Action":"notify","AfterMatch":false,"Preset":null,"Minutes":null,"Games":null,"Chain":null,"MinPlayers":null,
+         "MinSlots":null,"Fullest":false}],"PerHour":20}
+        """;
+
+    static void StaffNaoDisparou(Action<string, bool, string> check)
+    {
+        {
+            var s = System.Text.Json.JsonSerializer.Deserialize<AutoSetup>(DoDono).Clamp();
+            var w = new Mundo();
+            var t = new DateTime(2026, 12, 7, 19, 8, 0);
+            var m = new AutoEngine(w, () => t);
+            var runs = m.Raise(Leitura(t, Aqui, Bob), [s]).GetAwaiter().GetResult();
+            t = t.AddSeconds(10);
+            runs.AddRange(m.Raise(Leitura(t, Aqui, Bob), [s]).GetAwaiter().GetResult());
+            check("Staff 7 dez.: a automação do dono, como está no settings.json, corre quando o staff marcado aparece no servidor",
+                AutoCatalog.Of(s) is { Trigger: AutoTrigger.PlayerJoined } && runs.Count == 1 && w.Feitos.FirstOrDefault() == AutoCatalog.NextServer, string.Join(" | ", runs.Select(r => r.Result)));
+        }
+        // A causa que se reproduz: duas respostas seguidas a 30 s precisam do staff no servidor até um minuto; se ele entra e bane antes,
+        // nada corre. Uma leitura lenta dos perfis Steam no meio (até 2 min sem steamcommunity.com) afastava as respostas além dos
+        // 150 s e o nome nunca contava.
+        check("Staff 7 dez.: a 30 s, um staff que fica 40 s (entra aos 5, bane aos 45) não é contado; a 15 s é",
+            Disparos(30, 5, 45, leituras: 2) == 0 && Disparos(5, 5, 45) == 1 && Disparos(5, 5, 12) == 1, $"{Disparos(30, 5, 45, leituras: 2)} {Disparos(5, 5, 45)}");
+        check("Staff 7 dez.: respostas afastadas por uma leitura lenta dos perfis (30 s + 2 min) nunca contam o nome, mesmo com ele sempre lá",
+            Disparos(30, 0, 9999, 1200, atraso: 130, leituras: 2) == 0 && Disparos(5, 0, 9999, 1200) == 1, "");
+        var srv = Src("Views", "MainWindow.AutomationServer.cs");
+        check("Staff 7 dez.: a leitura dos perfis Steam já não segura a pergunta ao servidor (corre à parte)",
+            srv.Contains("if (joinedOn) _ = RefreshAutoProfiles();") && !srv.Contains("await RefreshAutoProfiles()") && srv.Contains("_autoProfilesBusy = true;"), "");
+        check("Staff 7 dez.: o relógio de cada segundo leva a vigia, que lê o CS2 e a lista no máximo de 5 em 5 s",
+            Src("MainWindow.xaml.cs").Contains("_ = AutoWatchServer();") && srv.Contains("_autoWatchLookedAt < TimeSpan.FromSeconds(5)"), "");
+        check("Staff 7 dez.: o Log diz uma vez porque é que o servidor não é lido (Valve, consola, fora da lista, Servers desligado)",
+            MainWindow.WatchBlock(true, Aqui, true, true).Contains("Valve") && MainWindow.WatchBlock(false, null, true, true).Contains("console")
+            && MainWindow.WatchBlock(false, Aqui, false, true).Contains("isn't in your Servers list") && MainWindow.WatchBlock(false, Aqui, true, false).Contains("Servers is off")
+            && MainWindow.WatchBlock(false, Aqui, true, true) == null && srv.Contains("if (WatchBlock(_kicks.OnValve, key, srv != null, ServersAsked(_s.Parts)) is string why) WatchSay(key ?? \"-\", why);"), "");
+        SeenPlayer[] marcados = [Bob, Ana];
+        check("Staff 7 dez.: a consola do CS2 dispara na hora quando o servidor escreve a entrada de um marcado",
+            MainWindow.ConsoleJoin("12/07 19:10:00 Bob connected from Portugal", marcados) == Bob
+            && MainWindow.ConsoleJoin("12/07 19:10:00 [VIP] Ana has joined the game", marcados) == Ana
+            && MainWindow.ConsoleJoin("12/07 19:10:00 Jogador Bob entrou no servidor", marcados) == Bob, "");
+        check("Staff 7 dez.: o chat, as linhas do próprio CS2, outro nome com o mesmo pedaço e linhas sem entrada não disparam",
+            MainWindow.ConsoleJoin("12/07 19:10:00 [ALL] Carl: Bob connected lol", marcados) == null
+            && MainWindow.ConsoleJoin("12/07 19:10:00 [SteamNetSockets] [#1 UDP Bob] connected", marcados) == null
+            && MainWindow.ConsoleJoin("12/07 19:10:00 Bobby connected", marcados) == null
+            && MainWindow.ConsoleJoin("12/07 19:10:00 Bob killed Ana with ak47", marcados) == null, "");
+        check("Staff 7 dez.: cada linha nova da consola passa por ela, e o evento só diz quem entrou (ninguém sai por ele)",
+            Src("Views", "MainWindow.Kick.cs").Contains("AutoConsoleSeen(line);") && srv.Contains("Present = [p], Partial = true"), "");
+        check("Staff 7 dez.: o servidor onde estás é perguntado de 5 em 5 s com \"jogador marcado entra\" ligada",
+            MainWindow.WatchEvery(true) == TimeSpan.FromSeconds(5) && MainWindow.WatchEvery(false) == TimeSpan.FromSeconds(30), "");
+        check("Staff 7 dez.: o Log diz quando o servidor não respondeu ou esconde a lista de jogadores",
+            srv.Contains("didn't answer through the phone, so who is on it isn't known") && srv.Contains("doesn't share its player list"), "");
+        check("Staff 7 dez.: um marcado visto diz-se no Log (por nome: corre na resposta seguinte; por perfil: agora)",
+            MainWindow.SeenText(Bob, Aqui).Contains("by name") && MainWindow.SeenText(Bob, Aqui).Contains("runs now")
+            && MainWindow.SeenText(Bob with { ById = true }, Aqui).Contains("runs now") && srv.Contains("WatchSay(key, SeenText(p, key));"), "");
     }
 
     // ---- "11/10" é real (staff, VIP em lugares reservados): mostra-se como está, mas conta 0 lugares livres, nunca negativo, e
@@ -358,28 +431,30 @@ static class AutomacoesServidorTests
 
     static void Presenca(Action<string, bool, string> check)
     {
+        // desde 7 dez. (1.2.0): uma resposta com o nome dispara logo; duas sem ele rearmam
         var g = new PresenceGate();
         var t = new DateTime(2026, 12, 7, 21, 0, 0);
         var a = g.Feed(Aqui, [Bob], t);
-        var b = g.Feed(Aqui, [Bob], t.AddSeconds(30));
-        var c = g.Feed(Aqui, [Bob], t.AddSeconds(60));
-        check("Presença: uma resposta não chega; duas seguidas disparam uma vez", a.Count == 0 && b.Single() == Bob && c.Count == 0, "");
-        g.Feed(Aqui, [], t.AddSeconds(90));
-        var d = g.Feed(Aqui, [Bob], t.AddSeconds(120));
-        var e = g.Feed(Aqui, [Bob], t.AddSeconds(150));
-        check("Presença: uma resposta sem ele não rearma (pode ser uma resposta má)", d.Count == 0 && e.Count == 0, "");
-        g.Feed(Aqui, [], t.AddSeconds(180));
-        g.Feed(Aqui, [], t.AddSeconds(210));
-        g.Feed(Aqui, [Bob], t.AddSeconds(240));
-        var f = g.Feed(Aqui, [Bob], t.AddSeconds(270));
+        var b = g.Feed(Aqui, [Bob], t.AddSeconds(5));
+        check("Presença: uma resposta com o staff dispara logo, e uma só vez", a.Single() == Bob && b.Count == 0, "");
+        g.Feed(Aqui, [], t.AddSeconds(10));
+        var d = g.Feed(Aqui, [Bob], t.AddSeconds(15));
+        check("Presença: uma resposta sem ele não rearma (pode ser uma resposta má): não dispara outra vez", d.Count == 0, "");
+        g.Feed(Aqui, [], t.AddSeconds(20));
+        g.Feed(Aqui, [], t.AddSeconds(25));
+        var f = g.Feed(Aqui, [Bob], t.AddSeconds(30));
         check("Presença: duas respostas sem ele rearmam, e volta a disparar quando volta", f.Single() == Bob, "");
         var h = new PresenceGate();
         h.Feed(Aqui, [Bob], t);
-        var outro = h.Feed(Outro, [Bob], t.AddSeconds(30));
-        check("Presença: outro servidor começa a contagem", outro.Count == 0 && h.Feed(Outro, [Bob], t.AddSeconds(60)).Count == 1, "");
+        check("Presença: noutro servidor é uma entrada nova", h.Feed(Outro, [Bob], t.AddSeconds(5)).Count == 1, "");
         var k = new PresenceGate();
         k.Feed(Aqui, [Bob], t);
-        check("Presença: respostas muito afastadas (PC a dormir) começam a contagem", k.Feed(Aqui, [Bob], t.AddMinutes(10)).Count == 0, "");
+        check("Presença: respostas muito afastadas (PC a dormir) começam de novo: conta como entrada nova", k.Feed(Aqui, [Bob], t.AddMinutes(10)).Count == 1, "");
+        var c = new PresenceGate();
+        c.Feed(Aqui, [Bob], t);
+        c.Feed(Aqui, [Ana], t.AddSeconds(1), partial: true);
+        c.Feed(Aqui, [Ana], t.AddSeconds(2), partial: true);
+        check("Presença: a consola só diz quem entrou: ninguém sai por ela (o Bob não rearma)", c.Feed(Aqui, [Bob, Ana], t.AddSeconds(5)).Count == 0, "");
         check("Presença: GoneCount conta seguidas e recomeça quando ele aparece",
             MainWindow.GoneCount(1, false) == 2 && MainWindow.GoneCount(1, true) == 0, "");
     }
@@ -396,11 +471,11 @@ static class AutomacoesServidorTests
             r.Agora = r.Agora.AddSeconds(30);
             await m.Raise(Leitura(r.Agora, Aqui, Ana), [s]);
             check("Motor: uma bandeira com outra etiqueta não dispara", w.Feitos.Count == 0, "");
-            r.Agora = r.Agora.AddSeconds(30);
-            await m.Raise(Leitura(r.Agora, Aqui, Ana, Bob), [s]);
-            r.Agora = r.Agora.AddSeconds(30);
+            r.Agora = r.Agora.AddSeconds(5);
             var runs = await m.Raise(Leitura(r.Agora, Aqui, Ana, Bob), [s]);
-            check("Motor: a de Staff dispara na segunda resposta e diz quem entrou",
+            r.Agora = r.Agora.AddSeconds(5);
+            await m.Raise(Leitura(r.Agora, Aqui, Ana, Bob), [s]);
+            check("Motor: a de Staff dispara na primeira resposta com ele, uma vez, e diz quem entrou",
                 w.Feitos.SequenceEqual([AutoCatalog.Notify]) && runs.Single().When.Contains("Bob (Staff)") && !runs.Single().When.Contains("Ana"), runs.FirstOrDefault()?.When);
         }
         // a meio do jogo num comunitário corre (é para isso); num servidor da Valve não
@@ -410,7 +485,7 @@ static class AutomacoesServidorTests
             var w = new Mundo { Partida = true, Valve = valve };
             var m = new AutoEngine(w, r.Now);
             var s = Staff(AutoCatalog.NextServer);
-            await m.Raise(Leitura(r.Agora, Aqui, Bob), [s]);
+            await m.Raise(Leitura(r.Agora, Aqui), [s]);   // antes de ele entrar
             r.Agora = r.Agora.AddSeconds(30);
             var run = (await m.Raise(Leitura(r.Agora, Aqui, Bob), [s])).Single();
             check(valve ? "Motor: num servidor da Valve não sai (castigo de abandono)" : "Motor: a meio do jogo num comunitário muda de servidor",
@@ -424,7 +499,7 @@ static class AutomacoesServidorTests
             var m = new AutoEngine(w, r.Now);
             var s = Staff(AutoCatalog.CloseCs2);
             s.Agreed = false;
-            await m.Raise(Leitura(r.Agora, Aqui, Bob), [s]);
+            await m.Raise(Leitura(r.Agora, Aqui), [s]);   // antes de ele entrar
             r.Agora = r.Agora.AddSeconds(30);
             var run = (await m.Raise(Leitura(r.Agora, Aqui, Bob), [s])).Single();
             check("Motor: sem o sim ao ligar não fecha o CS2 nem muda de servidor", w.Feitos.Count == 0 && run.Result.Contains("takes you off your server"), run.Result);
@@ -436,7 +511,7 @@ static class AutomacoesServidorTests
             w.Devolve[AutoCatalog.NextServer] = new AutoDone(true, "Joined") { Finish = true };
             var m = new AutoEngine(w, r.Now);
             var s = Staff(AutoCatalog.NextServer, AutoCatalog.CloseCs2, AutoCatalog.WaitGone, AutoCatalog.Rejoin);
-            await m.Raise(Leitura(r.Agora, Aqui, Bob), [s]);
+            await m.Raise(Leitura(r.Agora, Aqui), [s]);   // antes de ele entrar
             r.Agora = r.Agora.AddSeconds(30);
             var run = (await m.Raise(Leitura(r.Agora, Aqui, Bob), [s])).Single();
             check("Motor: o servidor da cadeia chega; fechar o CS2 e esperar não correm", w.Feitos.SequenceEqual([AutoCatalog.NextServer]) && run.End == RunEnd.Done, string.Join(",", w.Feitos));
@@ -447,7 +522,7 @@ static class AutomacoesServidorTests
             w.Devolve[AutoCatalog.NextServer] = new AutoDone(true, "No server of the chain fits") { Else = true };
             var m = new AutoEngine(w, r.Now);
             var s = Staff(AutoCatalog.NextServer, AutoCatalog.CloseCs2, AutoCatalog.WaitGone, AutoCatalog.Rejoin);
-            await m.Raise(Leitura(r.Agora, Aqui, Bob), [s]);
+            await m.Raise(Leitura(r.Agora, Aqui), [s]);   // antes de ele entrar
             r.Agora = r.Agora.AddSeconds(30);
             var run = (await m.Raise(Leitura(r.Agora, Aqui, Bob), [s])).Single();
             check("Motor: nenhum servidor serve, então fecha o CS2, espera e volta",
@@ -459,7 +534,7 @@ static class AutomacoesServidorTests
             w.Devolve[AutoCatalog.NextServer] = new AutoDone(true, "No server of the chain fits") { Else = true };
             var m = new AutoEngine(w, r.Now);
             var s = Staff(AutoCatalog.NextServer);
-            await m.Raise(Leitura(r.Agora, Aqui, Bob), [s]);
+            await m.Raise(Leitura(r.Agora, Aqui), [s]);   // antes de ele entrar
             r.Agora = r.Agora.AddSeconds(30);
             var run = (await m.Raise(Leitura(r.Agora, Aqui, Bob), [s])).Single();
             check("Motor: só a cadeia e nenhum serve: não fez nada, e não conta como falha", run.End == RunEnd.NotRun && !s.Paused, run.Result);
@@ -478,8 +553,8 @@ static class AutomacoesServidorTests
                 // ele sai e volta: cada volta é uma entrada nova
                 await m.Raise(Leitura(r.Agora, Aqui), [s]); r.Agora = r.Agora.AddSeconds(30);
                 await m.Raise(Leitura(r.Agora, Aqui), [s]); r.Agora = r.Agora.AddSeconds(30);
-                await m.Raise(Leitura(r.Agora, Aqui, Bob), [s]); r.Agora = r.Agora.AddSeconds(30);
                 ends.AddRange((await m.Raise(Leitura(r.Agora, Aqui, Bob), [s])).Select(x => x.End));
+                r.Agora = r.Agora.AddSeconds(30);
                 r.Agora = r.Agora.AddMinutes(3);
             }
             check("Motor: esperar que saia sem tempo pára sem falha; não volta a entrar e não fica parada",
@@ -584,8 +659,9 @@ static class AutomacoesServidorTests
             && !MainWindow.AsksServer(true, true, false, Aqui, false, true) && !MainWindow.AsksServer(true, true, false, Aqui, true, false), "");
         var srv = Src("Views", "MainWindow.AutomationServer.cs");
         var xamlCs = Src("MainWindow.xaml.cs");
-        check("Janela: o servidor atual é perguntado no relógio de 30 s, no máximo uma vez em 30 s",
-            xamlCs.Contains("await AutoWatchServer();") && srv.Contains("AskEvery = TimeSpan.FromSeconds(30)") && srv.Contains("DateTime.Now - srv.AnsweredAt >= AskEvery"), "");
+        check("Janela: o servidor atual é perguntado ao seu ritmo (15 s com \"jogador marcado entra\", senão 30 s), nunca mais depressa",
+            xamlCs.Contains("await AutoWatchServer();") && xamlCs.Contains("_ = AutoWatchServer();") && srv.Contains("AskEvery = TimeSpan.FromSeconds(30)")
+            && srv.Contains("DateTime.Now - srv.AnsweredAt >= every") && MainWindow.WatchEvery(true) == TimeSpan.FromSeconds(5) && MainWindow.WatchEvery(false) == TimeSpan.FromSeconds(30), "");
         check("Janela: a cadeia é perguntada no máximo uma vez por minuto, 4 de cada vez, até 12",
             srv.Contains("ChainEvery = TimeSpan.FromSeconds(60)") && srv.Contains("new SemaphoreSlim(4)") && srv.Contains(".Take(AutoStepSetup.MaxChain)"), "");
         check("Janela: esperar que saia pergunta uma vez por minuto", srv.Contains("GoneEvery = TimeSpan.FromSeconds(60)") && srv.Contains("await Task.Delay(GoneEvery)"), "");

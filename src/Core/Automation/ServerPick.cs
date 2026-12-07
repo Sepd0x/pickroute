@@ -14,7 +14,19 @@ public sealed class PresenceGate
 {
     /// <summary>The server is asked every 30 s: a longer gap (the PC asleep, the phone away) means nobody saw who came and went.</summary>
     public static readonly TimeSpan MaxGap = TimeSpan.FromSeconds(150);
+    /// <summary>
+    /// Answers in a row without them before they count as gone (and their next arrival counts again). One answer that misses a name
+    /// (a busy server drops the list now and then) doesn't make a "new" arrival of someone who never left.
+    /// </summary>
     public const int Reads = 2;
+
+    /// <summary>
+    /// Answers in a row with them before they count as arrived. 1 from 7 dez. (1.2.0): a staff seen once fires at once; two in a row
+    /// 30 s apart let a staff who came and banned within a minute go by with nothing done.
+    /// </summary>
+    readonly int _arrive;
+
+    public PresenceGate(int arrive = 1) => _arrive = Math.Max(1, arrive);
 
     string _server;
     DateTime? _last;
@@ -23,7 +35,8 @@ public sealed class PresenceGate
     readonly HashSet<string> _fired = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>One answer of <paramref name="server"/>: the flagged players it has now. Returns the ones that just arrived.</summary>
-    public List<SeenPlayer> Feed(string server, IEnumerable<SeenPlayer> present, DateTime at)
+    /// <param name="partial">The source says only who came (a line in CS2's console), not who is still there: nobody counts as gone.</param>
+    public List<SeenPlayer> Feed(string server, IEnumerable<SeenPlayer> present, DateTime at, bool partial = false)
     {
         if (!string.Equals(server, _server, StringComparison.Ordinal) || _last is { } last && (at - last > MaxGap || at < last))
         {
@@ -33,7 +46,7 @@ public sealed class PresenceGate
         _last = at;
         var now = (present ?? []).Where(p => !string.IsNullOrWhiteSpace(p?.Name)).GroupBy(p => p.Name.Trim(), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(p => p.ById).First(), StringComparer.OrdinalIgnoreCase);
-        foreach (var name in _seen.Keys.Concat(_fired).Distinct(StringComparer.OrdinalIgnoreCase).Where(n => !now.ContainsKey(n)).ToList())
+        foreach (var name in partial ? [] : _seen.Keys.Concat(_fired).Distinct(StringComparer.OrdinalIgnoreCase).Where(n => !now.ContainsKey(n)).ToList())
         {
             _seen.Remove(name);
             _gone[name] = _gone.GetValueOrDefault(name) + 1;
@@ -44,8 +57,8 @@ public sealed class PresenceGate
         {
             _gone.Remove(name);
             // their Steam profile says it (their SteamID, not a name anyone can pick): one answer is enough
-            _seen[name] = p.ById ? Reads : _seen.GetValueOrDefault(name) + 1;
-            if (_seen[name] >= Reads && _fired.Add(name)) arrived.Add(p);
+            _seen[name] = p.ById ? _arrive : _seen.GetValueOrDefault(name) + 1;
+            if (_seen[name] >= _arrive && _fired.Add(name)) arrived.Add(p);
         }
         return arrived;
     }

@@ -72,6 +72,8 @@ public sealed record AutoEvent(AutoTrigger Trigger, DateTime At)
     public string Map { get; init; }
     /// <summary>The flagged players whose arrival started this run (set by the engine, after two answers in a row saw them).</summary>
     public IReadOnlyList<SeenPlayer> Who { get; init; }
+    /// <summary>The source says only who came (a line in CS2's console), not who is still there: nobody counts as gone from it.</summary>
+    public bool Partial { get; init; }
 }
 
 /// <summary>

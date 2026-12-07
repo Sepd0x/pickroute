@@ -21,35 +21,135 @@ public partial class MainWindow
     public static bool AsksServer(bool anyOn, bool cs2Running, bool onValve, string consoleServer, bool inList, bool serversOn) =>
         anyOn && cs2Running && !onValve && consoleServer != null && inList && serversOn;
 
-    /// <summary>The 30 s tick: asks the server you are on and raises PlayerJoined and FewPlayers with what it answered.</summary>
+    /// <summary>
+    /// With "a player you flagged joins" on, the server you are on is asked every 5 s (one answer with a flagged name fires, so a staff
+    /// is seen within about 5 s; the console line of their join, when the server writes one, at once). Only that one server: an answer
+    /// is 3 small packets, 36 a minute, well under what a server browser sends. With only "few players", every 30 s.
+    /// </summary>
+    public static TimeSpan WatchEvery(bool playerJoinedOn) => playerJoinedOn ? TimeSpan.FromSeconds(5) : AskEvery;
+
+    /// <summary>
+    /// Why the server you are on isn't read for the automations, with CS2 open and one of them on (said once in the Log for each
+    /// server): a Valve server, a console that doesn't say the server, a server not in your list, Servers off. Null: it is read.
+    /// </summary>
+    public static string WatchBlock(bool onValve, string consoleServer, bool inList, bool serversOn) =>
+        onValve ? "CS2 is on a Valve server, where they never run"
+        : consoleServer == null ? "CS2's console doesn't say which server you are on (CS2 needs -condebug, which the app adds; restart CS2 once)"
+        : !inList ? $"the server you are on ({consoleServer}) isn't in your Servers list, so it isn't asked"
+        : !serversOn ? "Servers is off in Settings > Modules, so no server is asked"
+        : null;
+
+    /// <summary>What the watch said for the server you are on, so the Log says each reason once there (a new server: once again).</summary>
+    readonly HashSet<string> _watchSaid = new();
+    string _watchSaidFor;
+    DateTime _autoWatchLookedAt;
+
+    void WatchSay(string server, string text)
+    {
+        if (_watchSaidFor != server) { _watchSaid.Clear(); _watchSaidFor = server; }
+        if (_watchSaid.Add(text)) Log.Info("Automations: " + text + ".");
+    }
+
+    /// <summary>The 15 s or 30 s watch: asks the server you are on and raises PlayerJoined and FewPlayers with what it answered.</summary>
     async Task AutoWatchServer()
     {
         if (_demo || _restored || _autoServerBusy) return;
         var on = AutoSetups.Where(s => s is { On: true, Paused: false }).Select(s => AutoCatalog.Of(s)?.Trigger).Where(t => t is { } x && AutoCatalog.FromServer(x)).ToList();
+        if (on.Count == 0) return;
+        // called every second: the rest (CS2's process, the list) is read at most every 5 s
+        if (DateTime.Now - _autoWatchLookedAt < TimeSpan.FromSeconds(5) && DateTime.Now >= _autoWatchLookedAt) return;
+        _autoWatchLookedAt = DateTime.Now;
+        if (!Steam.Cs2Running) return;
         var key = _consoleServer;
         var srv = key == null ? null : _servers.FirstOrDefault(x => x.Key == key);
-        if (!AsksServer(on.Count > 0, Steam.Cs2Running, _kicks.OnValve, key, srv != null, ServersAsked(_s.Parts))) return;
-        if (DateTime.Now - _autoServerAt < AskEvery - TimeSpan.FromSeconds(5)) return;
+        if (!AsksServer(on.Count > 0, Steam.Cs2Running, _kicks.OnValve, key, srv != null, ServersAsked(_s.Parts)))
+        {
+            // said once, so "the automation did nothing" has its reason in the Log
+            if (WatchBlock(_kicks.OnValve, key, srv != null, ServersAsked(_s.Parts)) is string why) WatchSay(key ?? "-", why);
+            return;
+        }
+        var joinedOn = on.Contains(AutoTrigger.PlayerJoined);
+        var every = WatchEvery(joinedOn);
+        if (DateTime.Now - _autoServerAt < every - TimeSpan.FromSeconds(3)) return;
         _autoServerAt = DateTime.Now;
         _autoServerBusy = true;
         try
         {
-            if (DateTime.Now - srv.AnsweredAt >= AskEvery && AskEgress() is Adapter eg) await QueryOne(srv, eg);
+            if (DateTime.Now - srv.AnsweredAt >= every && AskEgress() is Adapter eg) await QueryOne(srv, eg);
             // no answer is not "nobody there": nothing is raised
-            if (srv.Answered != true || DateTime.Now - srv.AnsweredAt > AskEvery + TimeSpan.FromSeconds(15)) return;
-            // the second source: flags with a SteamID whose public Steam profile says they are on this server
-            if (on.Contains(AutoTrigger.PlayerJoined)) await RefreshAutoProfiles();
+            if (srv.Answered != true || DateTime.Now - srv.AnsweredAt > every + TimeSpan.FromSeconds(15))
+            {
+                WatchSay(key, $"{key} didn't answer through the phone, so who is on it isn't known");
+                return;
+            }
+            // the second source: flags with a SteamID whose public Steam profile says they are on this server. In the background: a
+            // slow steamcommunity.com held the watch up to 2 min, so two answers never came close enough to count a name
+            if (joinedOn) _ = RefreshAutoProfiles();
             var byId = ByProfileOn(key);
             var present = Flagged(srv);
             var players = Math.Max(0, srv.PlayerCount - srv.Bots);
+            if (joinedOn && present == null && byId.Count == 0) WatchSay(key, $"{key} doesn't share its player list, so a flagged player can't be seen by name there");
+            if (joinedOn) foreach (var p in (present ?? []).Concat(byId).Where(p => AutoSetups.Any(s => s is { On: true } && AutoCatalog.Of(s)?.Trigger == AutoTrigger.PlayerJoined && s.LabelCounts(p.Label))))
+                WatchSay(key, SeenText(p, key));
             // a server that hides its player list says nothing about who came (only the profiles can)
-            if (on.Contains(AutoTrigger.PlayerJoined) && (present != null || byId.Count > 0))
+            if (joinedOn && (present != null || byId.Count > 0))
                 AutoRaise(new AutoEvent(AutoTrigger.PlayerJoined, DateTime.Now) { Server = key, Present = (present ?? []).Concat(byId).ToList(), Players = players });
             if (on.Contains(AutoTrigger.FewPlayers))
                 AutoRaise(new AutoEvent(AutoTrigger.FewPlayers, DateTime.Now) { Server = key, Present = present, Players = players });
         }
         catch (Exception ex) { Log.WarnOnce("auto-server|" + ex.GetType().Name, "Automations: asking the server you are on failed: " + ex.Message); }
         finally { _autoServerBusy = false; }
+    }
+
+    /// <summary>
+    /// The Log line when a flagged player an automation counts is seen on your server (once per server): by name it runs on the next
+    /// answer that has them too; by profile, now. If it then doesn't run, its record in What happened (and the Log) says why.
+    /// </summary>
+    public static string SeenText(SeenPlayer p, string server) =>
+        $"flagged player {p.Name} ({p.Label}) is on {server} {(p.ById ? "by their Steam profile" : "by name")}: the automation for them runs now (What happened says what it did)";
+
+    // ---- CS2's console: the join of a flagged player, when the server (or its plugins) writes it, fires at once
+
+    const System.Text.RegularExpressions.RegexOptions Rx = System.Text.RegularExpressions.RegexOptions.IgnoreCase
+        | System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled;
+    static readonly System.Text.RegularExpressions.Regex JoinWords = new(@"\b(connect(ed|ing|s)?|joined|joins|has joined|entrou|conectou|ligou-se|se ha unido|beigetreten|dołączył)\b", Rx);
+    // CS2's own channels (the engine, its networking) and chat, which any player can type: never a join said by the server
+    static readonly System.Text.RegularExpressions.Regex NotServerSays = new(
+        @"^\s*(\d{2}/\d{2}\s+\d{2}:\d{2}:\d{2}\s+)?((\*DEAD\*\s*)?(\[(ALL|CT|T|TEAM|SPEC|SPECTATOR)\]|\((Counter-)?Terrorist\)|\(Spectator\))|\[(Client|Networking|SteamNetSockets|NetSteamConn|Server|Steam|Developer|HostStateManager|Engine)\])", Rx);
+
+    /// <summary>
+    /// The flagged player a console line says joined, or null: a line the server or a plugin writes (never CS2's own channels, never
+    /// chat), with a join word and the flag's name as a whole word (3 characters at least). Anyone can pick the same name, as with the list.
+    /// </summary>
+    public static SeenPlayer ConsoleJoin(string line, IEnumerable<SeenPlayer> flagged)
+    {
+        if (string.IsNullOrEmpty(line) || line.Length > 400 || !JoinWords.IsMatch(line) || NotServerSays.IsMatch(line)) return null;
+        foreach (var f in flagged ?? [])
+        {
+            var n = f?.Name?.Trim();
+            if (n is not { Length: >= 3 }) continue;
+            var at = line.IndexOf(n, StringComparison.OrdinalIgnoreCase);
+            while (at >= 0)
+            {
+                var before = at == 0 || !char.IsLetterOrDigit(line[at - 1]);
+                var after = at + n.Length >= line.Length || !char.IsLetterOrDigit(line[at + n.Length]);
+                if (before && after) return f;
+                at = line.IndexOf(n, at + 1, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>A console line: a flagged player an automation counts joining the community server you are on fires PlayerJoined now.</summary>
+    void AutoConsoleSeen(string line)
+    {
+        if (_demo || _kicks.OnValve || _consoleServer is not string key) return;
+        var autos = AutoSetups.Where(s => s is { On: true, Paused: false } && AutoCatalog.Of(s)?.Trigger == AutoTrigger.PlayerJoined).ToList();
+        if (autos.Count == 0 || !JoinWords.IsMatch(line ?? "")) return;
+        var flagged = _flags.Where(f => autos.Any(a => a.LabelCounts(f.Label))).SelectMany(f => new[] { f.Name, f.Persona }.Where(n => n != null).Distinct().Select(n => new SeenPlayer(n, f.Label)));
+        if (ConsoleJoin(line, flagged) is not { } p) return;
+        WatchSay(key, $"flagged player {p.Name} ({p.Label}) joined {key}, as CS2's console says: the automation for them runs now");
+        AutoRaise(new AutoEvent(AutoTrigger.PlayerJoined, DateTime.Now) { Server = key, Present = [p], Partial = true });
     }
 
     /// <summary>Where the servers are asked from, as the Servers page does: the phone, or home when that is on purpose.</summary>
@@ -332,12 +432,18 @@ public partial class MainWindow
     async Task RefreshAutoProfiles()
     {
         var key = !string.IsNullOrWhiteSpace(_s.SteamApiKey);
-        if ((DateTime.Now - _autoProfilesAt).TotalSeconds < (key ? 25 : 120)) return;
+        if (_autoProfilesBusy || (DateTime.Now - _autoProfilesAt).TotalSeconds < (key ? 25 : 120)) return;
         _autoProfilesAt = DateTime.Now;
         var autos = AutoSetups.Where(s => s is { On: true, Paused: false } && AutoCatalog.Of(s)?.Trigger == AutoTrigger.PlayerJoined).ToList();
         var flags = _flags.Where(f => f.SteamId != null && autos.Any(a => a.LabelCounts(f.Label))).Take(ProfilesCap(key)).ToList();
-        if (flags.Count > 0) await RefreshProfiles(flags);
+        if (flags.Count == 0) return;
+        _autoProfilesBusy = true;
+        try { await RefreshProfiles(flags); }
+        finally { _autoProfilesBusy = false; }
     }
+
+    /// <summary>The profiles are being read (in the background of the watch, which never waits for them).</summary>
+    bool _autoProfilesBusy;
 
     /// <summary>The flags whose Steam profile says they are on <paramref name="key"/> (by their SteamID).</summary>
     List<SeenPlayer> ByProfileOn(string key) => key == null ? [] : _flags.Where(f => f.SteamId != null && f.ProfileServer == key).Select(f => new SeenPlayer(f.Shown, f.Label, ById: true)).ToList();
