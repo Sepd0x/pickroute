@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.2.0",
- "ui": "b7618864bc8146c24625345bd72a66982f08ee19c26d2fdf7c9bc94a581b079f",
+ "ui": "8f00daa84373cea5f50f749c7e6b14613e29a0ca604cc25f7e4f91469449cebc",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -382,7 +382,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/automations.png",
-   "sha256": "994c5c07e53b11f941ac7ba8956ddb0307bf74ad1e927a7fd7d53acbfe168ecd",
+   "sha256": "ddcae5da9d6d24cd6326a1c4fc149923829edd9e2ec128351d7df9735f1fb582",
    "size": [
     1240,
     1697
