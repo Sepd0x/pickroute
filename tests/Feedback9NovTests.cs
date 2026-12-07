@@ -149,7 +149,7 @@ static class Feedback9NovTests
             && kick.Contains("MarkServerBan(acc, server, null, null, d.Minutes, BanMarkIp(d, ServersSeeIp()))")
             && kick.Contains("MarkServerBan(a, s);") && !kick.Contains("MarkServerBan(a, s, ")
             && servers2.Contains("if (IpBanOn(s) is { } ib && !await LeaveBannedIp(s, ib)) return false;")
-            && servers2.IndexOf("IpBanOn(s) is { } ib") < servers2.IndexOf("Steam.OpenUrl($\"steam://connect/{s.Key}\")"), "");
+            && servers2.IndexOf("IpBanOn(s) is { } ib") < servers2.IndexOf("Steam.OpenUrl(ConnectUrl(s.Key, full))"), "");
     }
 
     // Reconhecer um cooldown do CS2 no console

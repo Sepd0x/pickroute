@@ -133,7 +133,9 @@ public partial class MainWindow
             {
                 var before = at == 0 || !char.IsLetterOrDigit(line[at - 1]);
                 var after = at + n.Length >= line.Length || !char.IsLetterOrDigit(line[at + n.Length]);
-                if (before && after) return f;
+                // "Someone: text" before the name is chat in a plugin's format ("[VIP] Bob: is AdminBob connected?"), which any player can type
+                var chat = line.LastIndexOf(": ", Math.Max(0, at - 1), StringComparison.Ordinal) >= 0;
+                if (before && after && !chat) return f;
                 at = line.IndexOf(n, at + 1, StringComparison.OrdinalIgnoreCase);
             }
         }

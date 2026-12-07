@@ -34,6 +34,8 @@ public partial class MainWindow
         // Lists from before beta.6 could hold local addresses; they go, and the Log says so
         // Only private, carrier NAT and link-local are "local"; the rest that isn't a public IPv4, the ports out of range
         // and the repeats get their own line
+        // A null entry (servers.json edited by hand, cut short) stopped the app from opening at the counts below
+        list = list.Where(s => s != null).ToList();
         var bad = list.Where(s => !ValidIp(s.Ip)).ToList();
         var local = bad.Count(s => IsLocalNet(s.Ip));
         if (local > 0) Log.Warn($"Removed {Fmt.CountEn(local, "address", "addresses")} from the server list: local network addresses can't be game servers.");
@@ -491,7 +493,32 @@ public partial class MainWindow
     }
 
     /// <summary>Join from a button, the list, a notice or a free slot: with the command feedback.</summary>
-    Task Join(ServerItem s, bool fromSlotWait = false) => RunCommand(Loc.T("Join"), Loc.F("joining {0}…", s.Title), () => Connect(s, fromSlotWait));
+    Task Join(ServerItem s, bool fromSlotWait = false, bool full = false) => RunCommand(Loc.T("Join"), Loc.F("joining {0}…", s.Title), () => Connect(s, fromSlotWait, full: full));
+
+    /// <summary>
+    /// How the join reaches CS2. steam://connect makes Steam ask the server first: one that shows full stays in Steam's own
+    /// "Game Info" window and never reaches CS2 (Join anyway did nothing). A server that shows full goes as a launch option of
+    /// CS2 instead (+connect), which the open CS2 takes straight away. Sent from the same place, after the same checks.
+    /// </summary>
+    public static string ConnectUrl(string key, bool full) =>
+        full ? $"steam://rungame/730/76561202255233023/+connect%20{key}" : $"steam://connect/{key}";
+
+    /// <summary>The words after a Join anyway: what to do if Steam still kept the join, with the console command copied.</summary>
+    public static string JoinAnywayTip(string title, bool copied, bool protectionOff) =>
+        Loc.F("If Steam shows a \"Game Info\" window for {0} instead, close it and type the connect command in CS2's console (the ~ key).", title)
+        + (copied ? Loc.T(" It is copied: paste it there.") : "")
+        + (protectionOff ? Loc.T(" Protection is off: turn it on first, or the server sees your home IP.") : "");
+
+    /// <summary>After a Join anyway: copies "connect ip:port" and says what to do if Steam still kept the join.</summary>
+    void JoinAnywayHelp(ServerItem s)
+    {
+        var copied = false;
+        try { Clipboard.SetText(Cs2ConsoleConnect(s.Key)); copied = true; } catch { }
+        Toast(JoinAnywayTip(s.Title, copied, ProtectionChanged(OnHome, _protOn, _distrust)), Tone.Info);
+    }
+
+    /// <summary>The console command that joins a server: what Join anyway copies.</summary>
+    public static string Cs2ConsoleConnect(string key) => $"connect {key}";
 
     /// <summary>Right before the connect: protection that was on for the checks is off now, or the phone's IP isn't trusted any more.
     /// On the home connection on purpose (No phone, Use the app with protection off) there is nothing to lose.</summary>
@@ -502,7 +529,7 @@ public partial class MainWindow
         $"Not joining {server}: protection is off and wasn't turned on" + (cs2Running ? "." : ", so CS2 wasn't opened.");
 
     /// <summary>Joins through the phone after all the checks. True when CS2 was sent to the server (or a slot wait started).</summary>
-    async Task<bool> Connect(ServerItem s, bool fromSlotWait = false, bool openWith = true)
+    async Task<bool> Connect(ServerItem s, bool fromSlotWait = false, bool openWith = true, bool full = false)
     {
         Step(Loc.F("joining {0}…", s.Title));
         if (!_demo)
@@ -546,6 +573,7 @@ public partial class MainWindow
                 if (await Ask(Loc.T("Server is full"), FullText(s.Title, s.PlayersText), Loc.T("Wait for a slot"), Loc.T("Join anyway"))) { StartSlotWait(s); return true; }
                 if (!_dialogCancelClicked) return false;   // Escape: neither
                 Log.Info($"{s.Key} shows full ({Loc.En(s.PlayersText)}): joining anyway, as asked.");
+                full = true;
             }
             if (!SteamReady && !await WaitSteamReady(60) && !await Ask(Loc.T("Steam has no session yet"),
                     Loc.T("Steam has not reconnected to Valve yet (for example, after you changed the IP). If you join now, the server kicks you with \"No Steam logon\" after a few minutes."),
@@ -575,7 +603,7 @@ public partial class MainWindow
                 ConfigsBeforeCs2();
                 Steam.Launch(Cs2Launch.SteamArgs);
                 JoinStarted(s);
-                return await ConnectWhenMenuReady(s, log, menu);
+                return await ConnectWhenMenuReady(s, log, menu, full);
             }
             // The waits above (after a crash up to 5 min, Steam up to 60 s) leave time to turn protection off; the
             // join with CS2 closed checks again before it connects, this one too
@@ -585,8 +613,9 @@ public partial class MainWindow
                 Toast(Loc.F("Not joining {0}: protection changed while the join was waiting.", s.Title), false);
                 return false;
             }
-            Steam.OpenUrl($"steam://connect/{s.Key}");
+            Steam.OpenUrl(ConnectUrl(s.Key, full));
             JoinStarted(s);
+            if (full) JoinAnywayHelp(s);
             return true;
         }
         catch (Exception ex) { Toast(Loc.F("Couldn't open Steam: {0}", ex.Message), Tone.Error); return false; }
@@ -624,7 +653,17 @@ public partial class MainWindow
         Toast(Loc.F("Opening {0} in Steam…", s.Title), true);
         _appJoin.Joined(s.Key, DateTime.UtcNow);   // Discord's "where" when console.log can't say (MainWindow.Extras.cs, PresenceNow)
         MarkLast(s);
+        // You went to another server (or into this one) while waiting for a slot: the wait ends, or a slot freeing up later
+        // joined the server you were waiting for and took you out of the game you were in
+        if (SlotWaitEnds(_slotServer?.Key, s.Key) is string waited)
+        {
+            Log.Info(waited == s.Key ? $"Stopped waiting for a slot on {waited}: joined it." : $"Stopped waiting for a slot on {waited}: you joined {s.Key}.");
+            StopSlotWait();
+        }
     }
+
+    /// <summary>The server whose slot wait a join ends: any join does (the one waited for, or another you chose instead). Null with no wait.</summary>
+    public static string SlotWaitEnds(string waiting, string joined) => waiting != null && joined != null ? waiting : null;
 
     /// <summary>The Log line of a join: which connection it went on (with no other network the "home" one is the phone).</summary>
     public static string JoinLogText(string key, bool noPhone, bool onHome, bool homeIsPhone)
@@ -666,7 +705,7 @@ public partial class MainWindow
         Loc.F("CS2 hasn't opened yet. Steam may be waiting for you: a Cloud Conflict (Cloud Save or Local Save), an update or an agreement. Answer it in Steam and the app joins {0} when CS2 opens. Cancel at the top stops the join.", server);
 
     /// <summary>After opening CS2: waits for its main menu (the console shows the menu's "loopback" map), then joins.</summary>
-    async Task<bool> ConnectWhenMenuReady(ServerItem s, string log, ConsoleTail menu)
+    async Task<bool> ConnectWhenMenuReady(ServerItem s, string log, ConsoleTail menu, bool full = false)
     {
         ShowProgress(Loc.F("Opening CS2. It joins {0} when the main menu is ready. Cancel at the top stops the join…", s.Title));
         using var wait = CommandWait();
@@ -709,8 +748,9 @@ public partial class MainWindow
             if (CommandCancelled) return false;
             if (!Steam.Cs2Running) { Log.Warn($"CS2 closed before its menu, so {s.Key} wasn't joined."); Toast(Loc.F("CS2 didn't open, so {0} wasn't joined.", s.Title), false); return false; }
             if (!OnHome && (!_protOn || _distrust)) { Log.Warn($"Not joining {s.Key}: protection changed while CS2 was opening."); Toast(Loc.F("Not joining {0}: protection changed while CS2 was opening.", s.Title), false); return false; }
-            Steam.OpenUrl($"steam://connect/{s.Key}");
+            Steam.OpenUrl(ConnectUrl(s.Key, full));
             Log.Info($"CS2 menu {(ready ? "ready" : $"not seen {Cs2MenuWait} s after CS2 opened")}: joining {s.Key}.");
+            if (full) JoinAnywayHelp(s);
             return true;
         }
         catch (Exception ex) { Log.Error("Join after opening CS2: " + ex.Message); return false; }
@@ -751,6 +791,12 @@ public partial class MainWindow
     /// </summary>
     public static bool SlotAutoJoins(bool autoOn, bool busy, bool dialogOpen) => autoOn && !busy && !dialogOpen;
 
+    /// <summary>
+    /// A free slot found while a command runs (no question open): the wait goes on and joins at the next check once the command ends.
+    /// A question stays yours to answer: then the app tells you and stops, as before.
+    /// </summary>
+    public static bool SlotKeepsWaiting(bool autoOn, bool busy, bool dialogOpen) => autoOn && busy && !dialogOpen;
+
     /// <summary>A command, an IP change, an account switch or a rejoin is running: a new command would be refused or take over.</summary>
     bool CommandBusy => _command != null || IpChanging || _switching || _rejoining;
 
@@ -784,8 +830,15 @@ public partial class MainWindow
             // Cancel (or another wait) while the server was being asked: this answer no longer belongs to a wait, so nothing joins
             if (!ReferenceEquals(_slotServer, s)) return;
             if (IsFull(s.PlayerCount, s.Bots, s.MaxPlayers)) { SlotText.Text = Loc.F("Waiting for a slot on {0} ({1}).", s.Title, s.PlayersText); return; }
-            NeedsYou(Tones.Kind.Notice);
             var auto = SlotAutoBox.IsChecked == true;
+            // A command running (a join elsewhere, Change IP, a rejoin) ends by itself: the wait goes on and the next check joins,
+            // instead of giving up for good 5 s after the kick's rejoin had started it
+            if (SlotKeepsWaiting(auto, CommandBusy, Dialog.Visibility == Visibility.Visible))
+            {
+                SlotText.Text = Loc.F("A slot is free on {0} ({1}). Joining once the app is free…", s.Title, s.PlayersText);
+                return;
+            }
+            NeedsYou(Tones.Kind.Notice);
             if (SlotAutoJoins(auto, CommandBusy, Dialog.Visibility == Visibility.Visible))
             {
                 StopSlotWait();

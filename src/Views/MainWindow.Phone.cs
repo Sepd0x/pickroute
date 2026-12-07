@@ -260,6 +260,8 @@ public partial class MainWindow
     async void WifiOff_Click(object sender, RoutedEventArgs e)
     {
         if (_phone?.Ready != true) return;
+        // Mid Change IP the data is off on purpose: turning the Wi-Fi off reads that as "data off" and turned it back on, cutting the change short
+        if (IpChanging) { Toast(WifiBusyText, Tone.Warn); return; }
         // The phone takes a few seconds to answer and to move to mobile data: the button says so until the IPs are read again
         await Working(sender, "Turning off…", async () =>
         {
@@ -454,7 +456,8 @@ public partial class MainWindow
     string _adbFailed;
     double? _setupPercent;
 
-    static string TetherBusyText => Loc.F("Still busy with {0}. {1} didn't start.", Loc.T("Change IP"), Loc.T("USB tethering"));
+    static string WifiBusyText => Loc.F("Still busy with {0}. {1} didn't start.", Loc.T("Change IP"), Loc.T("Turn off phone Wi-Fi"));
+    static string TetherBusyText =>Loc.F("Still busy with {0}. {1} didn't start.", Loc.T("Change IP"), Loc.T("USB tethering"));
 
     async void Tether_Click(object sender, RoutedEventArgs e)
     {
@@ -816,6 +819,9 @@ public partial class MainWindow
                     Busy(Loc.T("Turning on USB tethering…"));
                     var (adapter, w) = await TurnOnTethering(t => Busy(t));
                     if (adapter == null) why = w;
+                    break;
+                case PhoneStep.WifiOn when IpChanging:
+                    why = WifiBusyText;
                     break;
                 case PhoneStep.WifiOn:
                     Busy(Loc.T("Turning off the phone's Wi-Fi…"));
@@ -1263,13 +1269,20 @@ public partial class MainWindow
         return await Quality.Measure(Net.EchoIp, _phone?.Ready == true ? _phone.NetType : null, count: 10, ct: ct);
     }
 
+    /// <summary>
+    /// The earlier IP in the same /16 as <paramref name="ip"/>, never <paramref name="ip"/> itself: the IP check that runs while the
+    /// phone comes back (the cable, the data on again) writes the new IP as "detected" before Change IP compares it, and the note
+    /// said "Same range as" the new IP.
+    /// </summary>
+    public static string RangeSeen(string ip, IEnumerable<string> previous) => IpRange.FirstSame16(ip, previous?.Where(p => p != ip));
+
     /// <summary>Whether the new IP's /16 shows up in the previous IPs (call before adding it to the history).</summary>
     string RangeNote(string ip, out bool same)
     {
         same = false;
         var r = IpRange.Slash16(ip);
         if (r == null) return "";
-        var seen = IpRange.FirstSame16(ip, _history.Select(h => h.Ip));
+        var seen = RangeSeen(ip, _history.Select(h => h.Ip));
         same = seen != null;
         return !same ? Loc.F("New range ({0}.x.x).", r)
             : Loc.F("Same range ({0}.x.x) as {1}.", r, seen) + " " + (_s.RequireNew16 ? Loc.T("If the server banned that range, change again.")

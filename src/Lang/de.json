@@ -4726,5 +4726,10 @@
  "Didn't join {0}: \"{1}\" had no answer in {2}": "{0} nicht beigetreten: \"{1}\" hatte in {2} keine Antwort",
  "Didn't join {0}: {1}": "{0} nicht beigetreten: {1}",
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "{0} nicht beigetreten: Der Beitritt wurde gestoppt (du hast Nein gesagt, oder er wurde abgebrochen)",
- "Above max: reserved slots, often staff or VIP": "Über dem Maximum: reservierte Plätze, oft Staff oder VIP"
+ "Above max: reserved slots, often staff or VIP": "Über dem Maximum: reservierte Plätze, oft Staff oder VIP",
+ "A slot is free on {0} ({1}). Joining once the app is free…": "Auf {0} ist ein Platz frei ({1}). Beitritt, sobald die App frei ist…",
+ "An update is installing: try Remove again once Pickroute has restarted.": "Ein Update wird installiert: Versuche Entfernen erneut, sobald Pickroute neu gestartet ist.",
+ "If Steam shows a \"Game Info\" window for {0} instead, close it and type the connect command in CS2's console (the ~ key).": "Wenn Steam stattdessen ein Fenster „Spielinfo“ für {0} zeigt, schließe es und gib den connect-Befehl in der CS2-Konsole ein (Taste ~).",
+ " It is copied: paste it there.": " Er ist kopiert: füge ihn dort ein.",
+ " Protection is off: turn it on first, or the server sees your home IP.": " Der Schutz ist aus: schalte ihn zuerst ein, sonst sieht der Server deine Heim-IP."
 }
