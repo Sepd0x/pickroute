@@ -316,9 +316,9 @@
     // v4 passo 1: a caixa Agora fica sempre (0 a usar e o último sinal também é informação)
     // 1.2.0: sem LIVE_SALT o Worker não guarda o sinal: diz-se Live off em vez de mostrar um 0 que não quer dizer nada
     const liveBox = L && L.off
-      ? box('Agora', 'ao vivo desligado', [['e', '/api/live']], `<div class="bigline"><span class="big">${esc(L.off)}</span></div><p class="note">O Worker das stats só guarda o sinal de 5 min com o segredo LIVE_SALT, o mesmo nos dois Workers (docs/RELEASING.md). Até lá o Agora e os picos ficam sem dados.</p>`, 's4')
+      ? box('Agora', 'ao vivo desligado', [['e', '/api/live']], `<div class="bigline"><span class="big">${esc(L.off)}</span></div><p class="note">O Worker das stats só guarda o sinal ao vivo com o segredo LIVE_SALT, o mesmo nos dois Workers (docs/RELEASING.md). Até lá o Agora e os picos ficam sem dados.</p>`, 's4')
       : L
-      ? box('Agora', 'sinal nos últimos 6 min, número exato', [['e', '/api/live']], `<div class="bigline"><span class="big">${N(L.now)}</span><span>a usar · ${N(L.inGame)} em jogo · ${N(L.protectedN)} Protected</span></div>
+      ? box('Agora', 'sinal nos últimos 16 min, número exato', [['e', '/api/live']], `<div class="bigline"><span class="big">${N(L.now)}</span><span>a usar · ${N(L.inGame)} em jogo · ${N(L.protectedN)} Protected</span></div>
         <h3>Onde estão</h3>${bl(L.byScreen.map((x) => [scrName(x.k), x.n]))}<h3>Ligação</h3>${bl(tally(L.byLink, LINKS))}<h3>Modo</h3>${bl(tally(L.byMode, MODES))}<h3>Versão</h3>${bl(L.byVersion.map((x) => [short(x.k), x.n]))}<p class="note">${peakTxt(L)}</p>`, 's4')
       : '';
     const alShown = al;

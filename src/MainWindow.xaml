@@ -7082,7 +7082,7 @@
                                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                                             <!-- The next report as it would go out, read only, from the same code that makes it (Telemetry.NextSends) -->
                                             <Button x:Name="StatsSeeBtn" Click="StatsSee_Click" Margin="0,0,8,0" HorizontalAlignment="Left" Content="See what is sent"
-                                                    ToolTip="Shows the next report, the 5-minute signal and the setup report exactly as they would go out now, and when the last report went. Only shows: nothing is sent from here. Under them, every service the app contacts."/>
+                                                    ToolTip="Shows the next report, the 15-minute signal and the setup report exactly as they would go out now, and when the last report went. Only shows: nothing is sent from here. Under them, every service the app contacts."/>
                                             <Button Click="DeleteStats_Click" Margin="0,0,8,0" HorizontalAlignment="Left" Content="Delete my stats"
                                                     ToolTip="Deletes everything the stats server keeps under this install's ID, then the app starts over with a new ID."/>
                                             <Button Click="DeleteLogs_Click" Margin="0" Content="Delete log files" ToolTip="Deletes the log files in the settings folder (they hold your home IP, Steam names and servers). The log keeps about 14 days on its own."/>
@@ -7981,6 +7981,9 @@
                                                 <TextBlock Text="A step cuts the connection: when you save or turn it on, the app says what it will do and asks you once."
                                                            FontSize="12" Foreground="{StaticResource Warn}" TextWrapping="Wrap" MaxWidth="760"/>
                                             </DockPanel>
+                                            <!-- off: the yes when it is turned on is enough; on: every run asks first -->
+                                            <CheckBox x:Name="AutoEdAskEach" Style="{StaticResource Check}" Content="Ask me each time" Margin="20,6,0,0" HorizontalAlignment="Left"
+                                                      Click="AutoEdAskEach_Click" ToolTip="Each run asks you on screen before it changes your IP or the account. With the app hidden it doesn't run, and What happened says why."/>
                                             <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,12,0,0">
                                                 <DockPanel>
                                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">

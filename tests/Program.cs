@@ -216,8 +216,10 @@ DiscordFicheiroTests.Run(Check);
 if (args is ["--limpeza"]) { LimpezaSteamTests.Run(Check); return fails == 0 ? 0 : 1; }
 LimpezaSteamTests.Run(Check);
 // "--automacoes": só os das automações (motor com um mundo falso, limites, proteção, Testar sem fazer, as da app) (AutomacoesTests.cs)
-if (args is ["--automacoes"]) { AutomacoesTests.Run(Check); QuebraEProtecaoTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--automacoes"]) { AutomacoesTests.Run(Check); AutomacoesCombinadasTests.Run(Check); QuebraEProtecaoTests.Run(Check); return fails == 0 ? 0 : 1; }
 AutomacoesTests.Run(Check);
+// Várias automações ao mesmo tempo, eventos repetidos e fora de ordem, meia-noite, hora mudada, suspensão, ciclos (AutomacoesCombinadasTests.cs)
+AutomacoesCombinadasTests.Run(Check);
 // A ligação fraca não tira o PC inteiro com o CS2 onde a app não vê; o sino espera pela regra do CS2 (QuebraEProtecaoTests.cs)
 QuebraEProtecaoTests.Run(Check);
 // "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)
@@ -903,6 +905,8 @@ Feedback9NovTests.Run(Check);
 // A contagem da dashboard com os dados reais: join só num servidor, o iPhone conta como o Android, partidas em casa,
 // minutos do sinal ao vivo e os PCs de desenvolvimento (Dashboard10NovTests.cs)
 Dashboard10NovTests.Run(Check);
+// O sinal ao vivo de 15 em 15 minutos, com os minutos contados de 5 em 5 como antes (SinalVivo15Tests.cs)
+SinalVivo15Tests.Run(Check);
 // Onboarding: ADB pelo Phone setup, cabo, depuração por marca, visita guiada, nota em Regions (OnboardingTests.cs)
 OnboardingTests.Run(Check);
 // Idiomas da app (LocTests.cs)

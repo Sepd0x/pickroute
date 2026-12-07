@@ -54,6 +54,7 @@ A Network test that says whether you can play, Automations, Crosshairs, Discord,
 - With Hide usernames on, Wi-Fi and hotspot names, your local IP, SteamIDs and server addresses are hidden too, and Discord stops showing the server, the map and the time.
 - Our stats server keeps the hour a report came in, never the exact time. Feature ideas and votes are kept with the day only, and their buttons are no longer counted in the usage stats. [docs/TELEMETRY.md](https://github.com/Sepd0x/pickroute/blob/main/docs/TELEMETRY.md) lists every field.
 - While the app is open it tells our server every 30 minutes, with only the channel (stable or test), so we can count how many apps are open at a time. Either update switch turns it off.
+- With the usage stats on, the short signal of what is on goes out every 15 minutes instead of every 5.
 - Settings > About answers "is it safe?" in one place, with Check this file and Undo system changes.
 
 ### Fixed

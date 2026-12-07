@@ -722,12 +722,7 @@ static class Untangle12Tests
     /// A pasta do owned.json. Como administrador (o runner do GitHub corre assim) o Guard só lê um owned.json numa pasta que só
     /// os admins mudam, por isso aí a pasta nasce só de admins; sem admin, uma pasta normal (o Guard não exige nada).
     /// </summary>
-    internal static void OwnedDir(string dir)
-    {
-        using var me = System.Security.Principal.WindowsIdentity.GetCurrent();
-        if (new System.Security.Principal.WindowsPrincipal(me).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator)) Adb.CreateAdminOnly(dir);
-        else Directory.CreateDirectory(dir);
-    }
+    internal static void OwnedDir(string dir) => ComoAdmin.Pasta(dir);
 
     /// <summary>Um owned.json desta sessão do Windows (a métrica só vive até reiniciar).</summary>
     static string OwnedWithMetric(int ifIndex)

@@ -11,7 +11,7 @@
 
 import { verifyAccess } from './access.js';
 import { RETAIN_DAYS, PHONE_DAYS } from './retain.js';
-import { params, summary, live, livePeaks, who, compareVersions } from './api.js';
+import { params, summary, live, livePeaks, who, compareVersions, LIVE_NOW_MS } from './api.js';
 import { liveKeys, oldLive, liveOff } from './livekey.js';
 import { memo, fnv, pruneMemo, forgetMemo } from './memo.js';
 import { rollMissing, lastRolled } from './roll.js';
@@ -39,7 +39,7 @@ const FIRST = 'first_start';
 // Rows with an install ID (pings, clicks, counts, errors, live, iday) are kept this long, then the daily cron deletes them.
 // 90 days (was 365), in retain.js so the summary's reads (api.js) stop at the same day
 export { RETAIN_DAYS };
-// The live table's lines: a day after their last signal (the Agora reads the last 6 minutes; live_hourly keeps the counts)
+// The live table's lines: a day after their last signal (the Agora reads the last 16 minutes, LIVE_NOW_MS; live_hourly keeps the counts)
 export const LIVE_KEEP_MS = 864e5;
 export const DAILY_CRON = '7 3 * * *';
 const GH_TABLE = 'CREATE TABLE IF NOT EXISTS gh_daily (day TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, kind, name))';
@@ -450,7 +450,7 @@ export async function collect(db, { days, now, exclude = [] }) {
   };
 }
 
-/** Every 10 minutes: installs with a live signal in the last 6 minutes, the highest of each UTC hour kept. Only counts. */
+/** Every 10 minutes: installs with a live signal in the last 16 minutes (LIVE_NOW_MS), the highest of each UTC hour kept. Only counts. */
 export async function sampleLive(db, { now, exclude = [] }) {
   await db.prepare(LIVE_HOURLY_TABLE).run();
   const hour = Math.floor(now / 3600_000);
@@ -461,7 +461,7 @@ export async function sampleLive(db, { now, exclude = [] }) {
     try {
       // Only real installs, as on Agora (real = 1, src/livekey.js), so a sandbox never makes an hour's peak
       r = await db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(cs2 = 1), 0) AS game, COALESCE(SUM(prot = 1), 0) AS prot FROM live WHERE ${W.sql} AND ts >= ? AND real = 1`)
-        .bind(...W.args, now - 6 * 60_000).first();
+        .bind(...W.args, now - LIVE_NOW_MS).first();
     } catch (e) { if (!noTable(e) && !oldLive(e)) throw e; }
     stmts.push(db.prepare('INSERT INTO live_hourly (hour, dev, n, game, prot) VALUES (?, ?, ?, ?, ?) ON CONFLICT (hour, dev) DO UPDATE SET '
       + 'n = MAX(n, excluded.n), game = MAX(game, excluded.game), prot = MAX(prot, excluded.prot)').bind(hour, dev ? 1 : 0, r?.n || 0, r?.game || 0, r?.prot || 0));

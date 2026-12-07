@@ -102,11 +102,16 @@ public interface IAutoWorld
 /// <summary>"For 1 min": the ping has to stay at or over the limit that long, and after firing it fires again only once it went under (no repeats while it stays bad).</summary>
 public sealed class SampleGate
 {
-    DateTime? _since;
+    /// <summary>Samples come every 30 s: a longer gap (the PC asleep, the phone away, an IP change) means nobody saw the ping in between.</summary>
+    public static readonly TimeSpan MaxGap = TimeSpan.FromSeconds(90);
+    DateTime? _since, _last;
     bool _armed = true;
 
     public bool Feed(int ms, int limit, TimeSpan forTime, DateTime at)
     {
+        // a gap with no samples, or the clock gone back: the time over the limit counts again from this sample
+        if (_last is { } last && (at - last > MaxGap || at < last)) _since = null;
+        _last = at;
         if (ms < limit) { _since = null; _armed = true; return false; }
         _since ??= at;
         if (!_armed || at - _since.Value < forTime) return false;
@@ -178,6 +183,8 @@ public sealed class AutoEngine
     public AutoEvent Stamp(AutoEvent e)
     {
         if (e.CausedBy != null || _cause is not { } c || (c.Until != DateTime.MaxValue && e.At > c.Until)) return e;
+        // before the run ended: the clock went back (summer time ending, a clock set by hand), so it isn't the run's
+        if (c.Until != DateTime.MaxValue && e.At < c.Until - CauseFor) return e;
         return e with { CausedBy = c.Id, Depth = c.Depth + 1 };
     }
 
@@ -187,12 +194,15 @@ public sealed class AutoEngine
     public bool WouldTake(AutoEvent e, IReadOnlyList<AutoSetup> setups)
     {
         e = Stamp(e);
-        return Decide(e, setups, commit: false, null).Any(x => x.Item2.Steps.All(step =>
+        // Only one that changes the IP or the account does what the question offers (rejoin, the next account): one that only warns,
+        // waits or picks regions leaves the question as it was, and a switch never runs twice for one ban
+        return Decide(e, setups, commit: false, null).Any(x => x.Item2.Steps.Any(step => AutoCatalog.ChangesIp(step.Action)) && x.Item2.Steps.All(step =>
         {
             var plan = _w.Plan(step, x.Item1, e);
             var level = Max(step.Level, plan.Level);
             var needsWindow = level == AutoLevel.LowersProtection
-                || e.NeedsYes && (AutoCatalog.TouchesNetwork(step.Action) || level >= AutoLevel.CutsConnection);
+                || e.NeedsYes && (AutoCatalog.TouchesNetwork(step.Action) || level >= AutoLevel.CutsConnection)
+                || x.Item1.AskEachTime && level >= AutoLevel.CutsConnection;
             return plan.Can && (!needsWindow || _w.WindowShown);
         }));
     }
@@ -206,8 +216,17 @@ public sealed class AutoEngine
         // trigger, and it stayed so for the next game until the ping went under the limit
         if (e.Trigger == AutoTrigger.Cs2Opened) _gates.Clear();
         if (e.Trigger is AutoTrigger.MatchEnded or AutoTrigger.Cs2Closed) await ResumeAfterMatch(e, runs);
+        // In the list's order, each one after the one before it is done, or once that one only waits (a Wait step): the 2 min before
+        // Idle never holds back the others on the same event, nor reads their conditions minutes before their steps
+        var started = new List<Task<AutoRun>>();
         foreach (var (s, t, run) in Decide(e, setups, commit: true, runs))
-            runs.Add(await Execute(s, t, e, run, 0));
+        {
+            var waits = new TaskCompletionSource();
+            var task = Execute(s, t, e, run, 0, () => waits.TrySetResult());
+            await Task.WhenAny(task, waits.Task);
+            started.Add(task);
+        }
+        foreach (var task in started) runs.Add(await task);
         return runs;
     }
 
@@ -241,6 +260,7 @@ public sealed class AutoEngine
             if (!plan.Can) { run.Lines.Add(new(false, Loc.F("Wouldn't: {0}", plan.Text))); ok = false; continue; }
             if (level >= AutoLevel.CutsConnection && _w.InMatch && !AfterKickOrCrash(e)) { run.Lines.Add(new(false, Loc.F("Wouldn't now: {0} (you're in a match)", plan.Text))); ok = false; continue; }
             if (step.AfterMatch && _w.InMatch) run.Lines.Add(new(null, Loc.T("Would wait for the match to end first.")));
+            if (s.AskEachTime && level >= AutoLevel.CutsConnection) run.Lines.Add(new(null, Loc.T("Would ask you on screen first (Ask me each time).")));
             if (level == AutoLevel.LowersProtection) run.Lines.Add(new(null, Loc.T("Would ask you on screen first: this preset lets every region through, so nothing would be blocked.")));
             // a ✓ is only for what was checked; a step is what it would do, so a dot, never a tick that reads as done
             run.Lines.Add(new(null, Loc.F("Would: {0}", plan.Text)));
@@ -325,14 +345,26 @@ public sealed class AutoEngine
         if (_running.Contains(t.Id)) return Loc.T("it is still running.");
         if (_ran.TryGetValue(t.Id, out var times))
         {
+            NotAfter(times, now);
             times.RemoveAll(x => now - x > TimeSpan.FromHours(1));
             if (times.Count > 0 && now - times[^1] < t.MinGap)
-                return Loc.F("it ran {0} ago and waits at least {1} between runs.", Fmt.Left(now - times[^1]), Fmt.Left(t.MinGap));
+                // at least 1 s: the same event twice, or one that came late, reads "0 min 01 s", never "ended"
+                return Loc.F("it ran {0} ago and waits at least {1} between runs.", Fmt.Left(Max(now - times[^1], TimeSpan.FromSeconds(1))), Fmt.Left(t.MinGap));
             if (times.Count >= t.MaxPerHour) return Loc.F("it already ran {0} times in the last hour.", times.Count);
         }
+        NotAfter(_ipRuns, now);
         _ipRuns.RemoveAll(x => now - x > BudgetWindow);
         if (t.ChangesIp && _ipRuns.Count >= IpBudget) return Loc.F("automations already changed the IP {0} times in 10 min.", IpBudget);
         return null;
+    }
+
+    /// <summary>
+    /// A time after now: the clock went back (summer time ending, a clock set by hand) or the event came late. It counts as now, so a
+    /// limit holds for its own length from here (never an hour more, nor "ran ended ago").
+    /// </summary>
+    static void NotAfter(List<DateTime> times, DateTime now)
+    {
+        for (var i = 0; i < times.Count; i++) if (times[i] > now) times[i] = now;
     }
 
     /// <summary>Takes back the time Decide counted for a run that did nothing.</summary>
@@ -348,12 +380,15 @@ public sealed class AutoEngine
     bool AfterKickOrCrash(AutoEvent e) => (e.Trigger == AutoTrigger.Kicked || (e.Trigger == AutoTrigger.Cs2Closed && e.Exit == Cs2Exit.Crash)) && !_w.JoinedSince(e.At);
 
     static AutoLevel Max(AutoLevel a, AutoLevel? b) => b is { } x && x > a ? x : a;
+    static TimeSpan Max(TimeSpan a, TimeSpan b) => a > b ? a : b;
 
-    async Task<AutoRun> Execute(AutoSetup s, AutoTemplate t, AutoEvent e, AutoRun run, int from)
+    /// <param name="waits">Called when the run only waits (a Wait step), so the next one of the same event can start.</param>
+    async Task<AutoRun> Execute(AutoSetup s, AutoTemplate t, AutoEvent e, AutoRun run, int from, Action waits = null)
     {
         _running.Add(t.Id);
-        _cause = (t.Id, e.Depth, DateTime.MaxValue);
         var failed = false;
+        // a step ran: what happens for the next 30 s was made by it (a run that stopped before its steps made nothing)
+        var did = false;
         var stopped = (string)null;
         var askedYes = false;
         var gen = _gen.GetValueOrDefault(t.Id);
@@ -413,6 +448,25 @@ public sealed class AutoEngine
                     return run;
                 }
                 // A kick read from console.log, or a match end only CS2's match info said: any program could have written it
+                // Ask me each time: a step that changes the IP or the account runs only after your click, at every run (one question per run)
+                if (s.AskEachTime && level >= AutoLevel.CutsConnection && !e.Pretend && !askedYes)
+                {
+                    if (!_w.WindowShown)
+                    {
+                        run.Lines.Add(new(false, Loc.T("Not done: it asks you each time, and the app was hidden.")));
+                        stopped = Loc.T("needs your yes on screen");
+                        if (i == 0) Unstamp(t, e.At);
+                        break;
+                    }
+                    if (!await _w.AskOnScreen(Loc.T(t.Name), Loc.F("{0}. Do this now: {1}?", When(e, s), plan.Text)))
+                    {
+                        run.Lines.Add(new(false, Loc.T("Not done: you said no on screen.")));
+                        stopped = Loc.T("you said no");
+                        if (i == 0) Unstamp(t, e.At);
+                        break;
+                    }
+                    askedYes = true;
+                }
                 if ((e.NeedsYes || confirmed == null) && !e.Pretend && !askedYes && network)
                 {
                     if (!_w.WindowShown)
@@ -455,6 +509,7 @@ public sealed class AutoEngine
                 {
                     // the budget counts each step that starts an IP change, read when it starts
                     var at = _now();
+                    NotAfter(_ipRuns, at);
                     _ipRuns.RemoveAll(x => at - x > BudgetWindow);
                     if (_ipRuns.Count >= IpBudget)
                     {
@@ -465,6 +520,10 @@ public sealed class AutoEngine
                     }
                     _ipRuns.Add(at);
                 }
+                // what happens from here was made by this run (another one may have run while this one waited)
+                _cause = (t.Id, e.Depth, DateTime.MaxValue);
+                did = true;
+                if (step.Action == AutoCatalog.Wait) waits?.Invoke();
                 AutoDone done;
                 try { done = await _w.Run(step, s, e); }
                 catch (Exception ex) { done = new(false, ex.Message); }
@@ -475,7 +534,7 @@ public sealed class AutoEngine
         finally
         {
             _running.Remove(t.Id);
-            _cause = (t.Id, e.Depth, _now() + CauseFor);
+            if (did) _cause = (t.Id, e.Depth, _now() + CauseFor);
         }
         if (failed)
         {
@@ -500,12 +559,21 @@ public sealed class AutoEngine
     {
         // "the match ended" from CS2's match info alone could be made up by another program: the steps wait on until CS2's
         // console or its process agrees (or CS2 closes, which the app sees by itself)
-        if (end.Unverified && _w.Confirms(end) == false) return;
+        var confirmed = end.Unverified ? _w.Confirms(end) : true;
+        if (confirmed == false) return;
         var due = _afterMatch.ToList();
         _afterMatch.Clear();
         foreach (var p in due)
         {
-            if (_now() > p.Until || !p.Setup.On) continue;
+            // stopped after failures meanwhile: it waits for you to turn it on again, as a new run would
+            if (_now() > p.Until || !p.Setup.On || p.Setup.Paused) continue;
+            // nothing says either way and the app is hidden, so the yes on screen can't be asked: a step that touches the network
+            // waits on for CS2 to close (which the app sees by itself) or the next end, instead of being dropped
+            if (confirmed == null && !_w.WindowShown && p.T.Steps.Skip(p.Step).Any(x => AutoCatalog.TouchesNetwork(x.Action) || x.Level >= AutoLevel.CutsConnection))
+            {
+                _afterMatch.Add(p);
+                continue;
+            }
             var run = new AutoRun { Id = p.T.Id, Name = p.T.Name, At = _now(), When = Loc.F("The match ended ({0})", p.Run.When) };
             // An end only CS2's match info said (the console may just not be on a server) frees the steps only with your yes on screen
             runs.Add(await Execute(p.Setup, p.T, p.E with { Pretend = false, NeedsYes = p.E.NeedsYes || end.Unverified }, run, p.Step));

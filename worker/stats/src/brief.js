@@ -42,7 +42,7 @@ export const DEFINITIONS = {
   install: 'One install of the app, by its random ID (kept per install since beta.9). Never shown, only counted.',
   install_day: 'One install open on one day (the same install on 3 days counts 3).',
   real_report: 'An install-day with a Steam account, a click or a minute. Others are automated scans (VirusTotal and the like) and are left out of every number.',
-  live_now: 'Installs that sent the live signal (every 5 minutes while the app is open) in the last 6 minutes.',
+  live_now: 'Installs that sent the live signal (every 15 minutes while the app is open; every 5 from a 1.1 app) in the last 16 minutes.',
   peak_today: 'The highest live count of each Lisbon hour, from the dashboard cron that counts the live signal every 10 minutes.',
   new_installs: 'Install-days whose first_start (the stats notice accepted) was counted that day. Someone updating from an old beta is not new.',
   active_installs: 'Distinct installs with at least one real report in the day or window. For a single day it equals the install-days of that day.',

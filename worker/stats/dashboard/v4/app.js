@@ -358,7 +358,7 @@
       : stale ? empty('Sem dados recentes para verificar as regras.', 'Primeiro tem de voltar a chegar relatórios (faixa vermelha acima).')
       : empty(`Nada fora do normal (${B.rules_checked} regras verificadas).`, 'Cada regra tem o seu n mínimo: com poucos dados ficam caladas.'), 's7');
     // Ao vivo, sempre: "0 a usar · último sinal há 24 h" também é informação
-    const liveBox = box('Ao vivo', 'sinal nos últimos 6 min, número exato', [['e', '/api/live']], L ? `<div class="bigline"><span class="big">${N(L.now)}</span><span>a usar · ${N(L.inGame)} em jogo · ${N(L.protectedN)} Protected<br><span class="dim">último sinal ${agoT(L.lastTs)}</span></span></div>
+    const liveBox = box('Ao vivo', 'sinal nos últimos 16 min, número exato', [['e', '/api/live']], L ? `<div class="bigline"><span class="big">${N(L.now)}</span><span>a usar · ${N(L.inGame)} em jogo · ${N(L.protectedN)} Protected<br><span class="dim">último sinal ${agoT(L.lastTs)}</span></span></div>
       ${L.now ? `<h3>Onde estão</h3>${bl(L.byScreen.map((x) => [scrName(x.k), x.n]))}<h3>Ligação</h3>${bl(tally(L.byLink, LINKS))}<h3>Versão</h3>${bl(L.byVersion.map((x) => [short(x.k), x.n]))}` : ''}
       <p class="note">${peakTxt(L)}</p>` : empty('O /api/live não respondeu.'), 's5 live4');
     // O funil e onde encalham em 7 dias (do brief, sem filtros)

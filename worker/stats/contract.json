@@ -2,7 +2,7 @@
   "_": "The telemetry contract between the app (src/Core/Telemetry.cs), the stats Worker (src/index.js, src/api.js) and the dashboard (dashboard/ui-map.js). The Worker reads this file; the app's tests (tests/TelemetryTests.cs) and the Worker's tests check their side against it. Change it here first.",
   "limits": {
     "reportGapMinutes": 10,
-    "liveEveryMinutes": 5,
+    "liveEveryMinutes": 15,
     "liveGapMinutes": 4,
     "maxMinutes": 1440,
     "clicks": 150,

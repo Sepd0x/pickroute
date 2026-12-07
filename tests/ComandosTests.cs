@@ -279,7 +279,9 @@ static class ComandosTests
         {
             clock = clock.AddSeconds(2);
             var (code, _) = CommandClient.Send(new(CommandKind.ProtectOff), name, wait, _ => true);
-            check("Comandos: o teu utilizador sem admin é aceite, marcado sem admin e no Log", !me.Elevated && code == CommandClient.ExitOk && ran.Count == 1 && admins[0] == false
+            // Um cliente sem admin só existe se este processo não for admin (o runner do GitHub é): aí o cliente chega como admin
+            if (me.Elevated) ComoAdmin.Salto("Comandos: o teu utilizador sem admin é aceite, marcado sem admin e no Log");
+            else check("Comandos: o teu utilizador sem admin é aceite, marcado sem admin e no Log", code == CommandClient.ExitOk && ran.Count == 1 && admins[0] == false
                 && log.Any(l => l.Contains("without admin rights")), code + " " + string.Join(" | ", log));
             clock = clock.AddSeconds(2);
             var outside = Raw(name, Encoding.UTF8.GetBytes("uninstall\n"));
