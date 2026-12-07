@@ -108,6 +108,27 @@ static class TrocaIpRamosTests
         finally { Adb.TestRun = antes; PhoneWork.Set(true); }
         check("Change IP: no fim as funções do telemóvel ficam ligadas, como as outras provas esperam", PhoneWork.On, "");
 
+        // ---- Tethering de volta: a linha de estado muda quando o Log diz "on", antes da sincronização que vem a seguir
+        var tel = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Phone.cs")).Replace("\r\n", "\n");
+        var pede = tel.IndexOf("async Task<(Adapter Adapter, string Why)> TurnOnTethering(", StringComparison.Ordinal);
+        var espera = tel.IndexOf("waiting for Windows to see the phone ({0} s)…", pede, StringComparison.Ordinal);
+        var diz = tel.IndexOf("report?.Invoke(Loc.F(\"USB tethering is on: Windows sees the phone as {0}.\", phone.Name));", pede, StringComparison.Ordinal);
+        var log = tel.IndexOf("Log.Ok($\"USB tethering is on: Windows sees the phone as {phone.Name}", pede, StringComparison.Ordinal);
+        var sync = log < 0 ? -1 : tel.IndexOf("await SyncNow(force: true);", log, StringComparison.Ordinal);
+        check("Tethering: quando o Windows vê o telemóvel, a linha de estado di-lo com o Log, antes da sincronização",
+            pede > 0 && espera > pede && diz > espera && log > diz && sync > log && sync - diz < 400, $"{pede} {espera} {diz} {log} {sync}");
+
+        // ---- O tethering só se desliga e liga quando o teste do IP foi mesmo pelo telemóvel e nada voltou
+        check("Tethering: com o teste do IP a sair pelo telemóvel e sem resposta, desliga-se e liga-se", MainWindow.TetherResetHelps(true, 9901, 9901), "");
+        check("Tethering: se o Windows manda o teste do IP por outra ligação, o telemóvel fica como está",
+            !MainWindow.TetherResetHelps(true, 9902, 9901) && !MainWindow.TetherResetHelps(true, 0, 9901), "");
+        check("Tethering: sem pedido de nova tentativa, ou sem o Windows ver o telemóvel, não há reset (pede-se o tethering)",
+            !MainWindow.TetherResetHelps(false, 9901, 9901) && !MainWindow.TetherResetHelps(true, 9901, null), "");
+        var paraTroca = tel.IndexOf("async Task<bool> TetherForChangeIp(bool again, CancellationToken c)", StringComparison.Ordinal);
+        check("Tethering: o Change IP decide o reset por esse sinal e di-lo no Log quando o deixa", paraTroca > 0
+            && tel.IndexOf("var reset = TetherResetHelps(again, Net.BestInterface(Net.EchoIp), phone?.Index);", paraTroca, StringComparison.Ordinal) > paraTroca
+            && tel.IndexOf("so USB tethering is left as it is.", paraTroca, StringComparison.Ordinal) > paraTroca && tel.Contains("Tether = TetherForChangeIp,"), "");
+
         // ---- Uma placa que não se lê fica dita no Log, com o tipo do erro
         var linha = Net.ScanSkipped("Ethernet 7", new InvalidOperationException("boom"));
         check("Placas: a que não se lê fica no Log pelo nome, com o tipo e a mensagem do erro", linha.Contains("\"Ethernet 7\"") && linha.Contains("InvalidOperationException") && linha.Contains("boom"), linha);
