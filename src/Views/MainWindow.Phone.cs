@@ -490,6 +490,8 @@ public partial class MainWindow
             var phone = Net.PickEgress(await Task.Run(Net.Scan), null, null);
             if (phone != null)
             {
+                // The status line says it at the same moment as the Log: it stayed on "waiting for Windows…" through the sync below
+                report?.Invoke(Loc.F("USB tethering is on: Windows sees the phone as {0}.", phone.Name));
                 Log.Ok($"USB tethering is on: Windows sees the phone as {phone.Name} after {(int)sw.Elapsed.TotalSeconds} s.");
                 await SyncNow(force: true);
                 _ = RefreshPublicIps();
@@ -1017,7 +1019,7 @@ public partial class MainWindow
                     // On the hotspot airplane mode is never used, not even as the fallback where "svc data" is missing: it drops the hotspot
                     Cycle = (how, c) => Adb.Cycle(_adb, _phone?.Serial, how, off, allowAirplane: !hotspot, ct: c),
                     WaitIp = WaitForEgressIp,
-                    Tether = async (again, c) => (await TurnOnTethering(ShowProgress, again, c)).Adapter != null,
+                    Tether = TetherForChangeIp,
                     Measure = MeasureNewLink,
                     Progress = ShowProgress,
                     Info = Log.Info,
@@ -1200,6 +1202,23 @@ public partial class MainWindow
             await Pause(2000, ct);
         }
         return null;
+    }
+
+    /// <summary>
+    /// Turning USB tethering off and on only helps when the IP check really went through the phone and nothing came back. When
+    /// Windows sends the check through another connection (the route to it is missing, or a VPN takes it), the phone is fine: the
+    /// reset changed nothing, ran on every attempt, and each one made the phone show up again as a storage device.
+    /// </summary>
+    public static bool TetherResetHelps(bool nothingThrough, int checkInterface, int? phoneInterface) =>
+        nothingThrough && phoneInterface != null && checkInterface == phoneInterface;
+
+    async Task<bool> TetherForChangeIp(bool again, CancellationToken c)
+    {
+        var phone = Net.PickEgress(await Task.Run(Net.Scan), _s.EgressAdapterId, _s.EgressSsid);
+        var reset = TetherResetHelps(again, Net.BestInterface(Net.EchoIp), phone?.Index);
+        if (again && !reset && phone != null)
+            Log.Info("Change IP: Windows doesn't send the IP check through the phone (another connection or a VPN takes it), so USB tethering is left as it is.");
+        return (await TurnOnTethering(ShowProgress, reset, c)).Adapter != null;
     }
 
     /// <summary>A wait that Cancel cuts short (it returns, it doesn't throw).</summary>

@@ -286,7 +286,7 @@ static class TrocaIpCaboTests
         var prot = Src("Views", "MainWindow.Protection.cs");
         check("Troca com cabo: o Change IP corre as tentativas com o token do comando e o tethering pedido de novo",
             phone.Contains("var ct = _commandCts?.Token ?? CancellationToken.None;") && phone.Contains("await IpChangeRun.Run(")
-            && phone.Contains("Tether = async (again, c) => (await TurnOnTethering(ShowProgress, again, c)).Adapter != null"), "");
+            && phone.Contains("Tether = TetherForChangeIp,") && phone.Contains("return (await TurnOnTethering(ShowProgress, reset, c)).Adapter != null;"), "");
         check("Troca com cabo: o Cancel mostra-se ao começar e ao acabar a troca",
             phone.Contains("_changingIp = true;\n        ShowCancel();") && phone.Contains("_changingIp = false;\n            ShowCancel();"), "");
         check("Troca com cabo: a queda marca-se no relatório e a resposta do IP limpa-a",
