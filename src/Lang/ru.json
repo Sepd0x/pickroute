@@ -4728,5 +4728,11 @@
  "An update is installing: try Remove again once Pickroute has restarted.": "Устанавливается обновление: попробуйте удалить снова после перезапуска Pickroute.",
  "If Steam shows a \"Game Info\" window for {0} instead, close it and type the connect command in CS2's console (the ~ key).": "Если Steam вместо этого покажет окно «Информация об игре» для {0}, закройте его и введите команду connect в консоли CS2 (клавиша ~).",
  " It is copied: paste it there.": " Она скопирована: вставьте её туда.",
- " Protection is off: turn it on first, or the server sees your home IP.": " Защита выключена: сначала включите её, иначе сервер увидит ваш домашний IP."
+ " Protection is off: turn it on first, or the server sees your home IP.": " Защита выключена: сначала включите её, иначе сервер увидит ваш домашний IP.",
+ "Banned from {0}{1}. No other account to rejoin with: the rest are out of rotation, on cooldown or banned there.": "Бан на {0}{1}. Нет другого аккаунта, чтобы зайти снова: остальные вне ротации, на кулдауне или забанены там.",
+ "Banned from {0}{1}. This account isn't in Accounts, so {2} would rejoin with it: log in to another account first.": "Бан на {0}{1}. Этого аккаунта нет в разделе «Аккаунты», поэтому {2} зайдёт с ним же: сначала войдите в другой аккаунт.",
+ "Banned from {0}{1}. Press {2} to rejoin as {3} (the IP stays the same).": "Бан на {0}{1}. Нажмите {2}, чтобы зайти снова как {3} (IP останется тем же).",
+ "Banned from {0}{1}. Turn on protection in the app, then press {2} to rejoin with a new IP as {3}.": "Бан на {0}{1}. Включите защиту в приложении, затем нажмите {2}, чтобы зайти снова с новым IP как {3}.",
+ "Banned from {0}{1}. Press {2} to rejoin with a new IP as {3}.": "Бан на {0}{1}. Нажмите {2}, чтобы зайти снова с новым IP как {3}.",
+ "You were kicked from {0}{1}. Not a ban: you can rejoin.": "Вас кикнули с сервера {0}{1}. Это не бан: можно зайти снова."
 }

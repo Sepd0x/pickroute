@@ -4731,5 +4731,11 @@
  "An update is installing: try Remove again once Pickroute has restarted.": "Uma atualização está sendo instalada: tente Remover de novo quando o Pickroute reiniciar.",
  "If Steam shows a \"Game Info\" window for {0} instead, close it and type the connect command in CS2's console (the ~ key).": "Se a Steam mostrar uma janela \"Informações do jogo\" de {0}, feche-a e digite o comando connect no console do CS2 (a tecla ~).",
  " It is copied: paste it there.": " Ele já está copiado: cole lá.",
- " Protection is off: turn it on first, or the server sees your home IP.": " A proteção está desligada: ligue-a antes, ou o servidor vê o IP da sua casa."
+ " Protection is off: turn it on first, or the server sees your home IP.": " A proteção está desligada: ligue-a antes, ou o servidor vê o IP da sua casa.",
+ "Banned from {0}{1}. No other account to rejoin with: the rest are out of rotation, on cooldown or banned there.": "Banido de {0}{1}. Nenhuma outra conta para voltar: as demais estão fora da rotação, em cooldown ou banidas lá.",
+ "Banned from {0}{1}. This account isn't in Accounts, so {2} would rejoin with it: log in to another account first.": "Banido de {0}{1}. Esta conta não está em Contas, então {2} voltaria com ela: entre em outra conta primeiro.",
+ "Banned from {0}{1}. Press {2} to rejoin as {3} (the IP stays the same).": "Banido de {0}{1}. Aperte {2} para voltar como {3} (o IP continua o mesmo).",
+ "Banned from {0}{1}. Turn on protection in the app, then press {2} to rejoin with a new IP as {3}.": "Banido de {0}{1}. Ative a proteção no app e aperte {2} para voltar com um novo IP como {3}.",
+ "Banned from {0}{1}. Press {2} to rejoin with a new IP as {3}.": "Banido de {0}{1}. Aperte {2} para voltar com um novo IP como {3}.",
+ "You were kicked from {0}{1}. Not a ban: you can rejoin.": "Você foi expulso de {0}{1}. Não é banimento: dá para entrar de novo."
 }

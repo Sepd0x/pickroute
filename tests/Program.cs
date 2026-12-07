@@ -1122,6 +1122,8 @@ await TrocaIpConflitosTests.Run(Check);
 await TrocaIpCaboForaTests.Run(Check);
 // Bugs lógicos do uso real e da varredura por áreas, um teste por correção (BugsLogicosTests.cs)
 BugsLogicosTests.Run(Check);
+// Toast de ban e de kick: nome do servidor quando se sabe, botão Change IP & rejoin quando leva de volta, ban a vermelho (UiKickBanTests.cs)
+UiKickBanTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
