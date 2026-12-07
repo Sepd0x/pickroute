@@ -1079,6 +1079,8 @@ IconesTests.Run(Check);
 CopiasECortesTests.Run(Check);
 // A janela abre onde ficou e volta ao centro sem o ecrã; os caminhos "Settings > X" dizem a secção; o tour diz o que o Next account faz (JanelaLugarTests.cs)
 JanelaLugarTests.Run(Check);
+// A pílula do comando lê-se inteira na barra de cima da janela mínima a 1440 px, uma só barra de progresso na Connection, e o toast que desce não fica duplicado (PilulaToastTests.cs)
+PilulaToastTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

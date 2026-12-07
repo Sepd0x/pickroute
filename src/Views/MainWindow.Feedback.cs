@@ -63,6 +63,7 @@ public partial class MainWindow
     {
         var newest = _toasts.Newest;
         var prev = _toasts.Previous;
+        var slidDown = false;
         if (newest == null)
         {
             if (ToastBox.Visibility == Visibility.Visible && !_toastLeaving)
@@ -81,13 +82,21 @@ public partial class MainWindow
             FillToast(newest, ToastStrip, ToastIcon, ToastText, ToastActionBtn, ToastCount, ToastClose);
             _toastLeaving = false;
             ToastBox.Visibility = Visibility.Visible;
-            if (cameDown && showing) Motion.Slide(ToastBox, -_prevLift);
+            if (cameDown && showing) { Motion.Slide(ToastBox, -_prevLift); slidDown = true; }
             else if (newest != _toastShown) { ToastBox.BeginAnimation(OpacityProperty, null); ToastBox.Opacity = 0; showing = false; }
             if (!showing) Motion.FadeIn(ToastBox, Motion.Enter, ToastBox.Opacity, Motion.Rise);
         }
         if (prev == null)
         {
-            if (ToastPrev.Visibility == Visibility.Visible && _toastPrevShown != null)
+            // The one above came down: ToastBox carries it from up here now, so this copy goes at once (fading out, the same
+            // toast showed twice for 130 ms, one sliding down and one fading where it was)
+            if (ToastPrev.Visibility == Visibility.Visible && _toastPrevShown != null && slidDown)
+            {
+                ToastPrev.BeginAnimation(OpacityProperty, null);
+                ToastPrev.Opacity = 0;
+                ToastPrev.Visibility = Visibility.Collapsed;
+            }
+            else if (ToastPrev.Visibility == Visibility.Visible && _toastPrevShown != null)
                 Motion.FadeOut(ToastPrev, () => { if (_toasts.Previous == null) ToastPrev.Visibility = Visibility.Collapsed; });
         }
         else

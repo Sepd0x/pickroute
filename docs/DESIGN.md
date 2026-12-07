@@ -291,7 +291,13 @@ there.
   page reads its notices. A notice the app sees the end of (the phone dropped, protection on without a phone) gets a line of
   its own under where and when once protection is back, "✓ Resolved · 14:05" in 11.5 px `Good`, and is read; it stays in the
   list. A notice about one account (the weekly drops reminder for one) opens Accounts searched to it. Then the activity pill
-  while something runs, then on the right the state chip (24 px, rounded, a 10 % wash of the state's colour, its
+  while something runs ("Join · joining EU Executes…"; only the command, "Change IP", while the state chip or Connection's own
+  progress line says the step), with a 2 px moving line under the top bar, which stays off while the page in sight shows its
+  own (never two at once; `TopLineShown`). The pill always reads whole: while it shows, the search gives it the width it
+  needs (down to the magnifier, and only narrowing while the command runs, so the row doesn't move at each step), and steps
+  aside when not even the magnifier fits, then "Pickroute /" too (1020 px, 1366x768 at 125 %); Ctrl+K still opens it
+  (`FitTopBar` in `MainWindow.TopBar.cs`).
+  Then on the right the state chip (24 px, rounded, a 10 % wash of the state's colour, its
   `StatusMark`, the state SemiBold and the IP in mono; a click goes to Connection), Quick actions (26 px, one pill in two
   halves on a 1 px `LineStrong`: a lightning mark in `Muted`, the main command SemiBold in `Text` (Next account, then the
   account it logs in to in `Accent`; Change IP & rejoin with fewer than 2 accounts), then a 26 px arrow that opens the

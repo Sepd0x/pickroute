@@ -987,6 +987,7 @@ public partial class MainWindow
         try
         {
             _ipChangeQuiet = true;   // until the new IP is checked and synced (finally): the drop is on purpose
+            if (_command != null) Step(_commandStep ?? "");   // the pill says the command alone from here (PillText)
             // Protection off: the phone's IP changes all the same (servers see it once protection is on). The new IP isn't known yet: untrusted (servers and CS2 blocked) until it is measured again.
             _verifiedKey = null;
             await SyncNow(force: true);

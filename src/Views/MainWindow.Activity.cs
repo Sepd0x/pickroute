@@ -87,6 +87,7 @@ public partial class MainWindow
         ActivityCancel.ToolTip = kind == CancelKind.AfterStep ? Loc.T("Stops after the step that is running: the IP change or the login finishes first, then nothing else starts.")
             : _changingIp ? Loc.T("Stops the IP change now: the phone's data is turned back on, and protection stays as it was.")
             : Loc.T("Stops what the app is waiting for. Nothing that already happened is undone.");
+        FitSearch();   // Cancel in or out changes what the pill needs
     }
 
     void ActivityCancel_Click(object sender, MouseButtonEventArgs e)
@@ -159,16 +160,36 @@ public partial class MainWindow
         if (text.Length > 1 && char.IsUpper(text[0]) && char.IsLower(text[1])) text = char.ToLowerInvariant(text[0]) + text[1..];
         _commandStep = text;
         _activityTimer.Stop();
-        ActivityText.Text = $"{_command} · {text}";
+        // Connection's own progress line (Change IP, Leak test, connecting the phone) says the step under its words, with its bar:
+        // while it is in sight the pill says the command alone and the top bar's line stays off (two bars ran at once there)
+        var pageShows = ProgressPanel.IsVisible;
+        ActivityText.Text = PillText(_command, text, _changingIp || _changingTitle != null || pageShows);
         ActivityText.Foreground = Ui.Text;
         ActivityIcon.Text = "";
         ActivityIcon.Foreground = (System.Windows.Media.Brush)FindResource("Accent");
         // With fewer animations in Windows the arrows stand still: the text already says it's busy
         if (ActivitySpin.HasAnimatedProperties == false && Motion.On)
             ActivitySpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(Motion.Spin)) { RepeatBehavior = RepeatBehavior.Forever });
-        ActivityPill.Visibility = ActivityLine.Visibility = Visibility.Visible;
+        ActivityPill.Visibility = Visibility.Visible;
+        ActivityLine.Visibility = TopLineShown(true, pageShows) ? Visibility.Visible : Visibility.Collapsed;
         Taskbar().ProgressState = TaskbarItemProgressState.Indeterminate;
+        // Another page opened (or Connection again) while the command runs: the pill and the line follow
+        if (!_progressWatched) { _progressWatched = true; ProgressPanel.IsVisibleChanged += (_, _) => { if (_command != null) Step(_commandStep ?? ""); }; }
+        FitSearch();
     }
+
+    bool _progressWatched;
+
+    /// <summary>
+    /// The pill's words: the command and its step, or the command alone when the step is said next to it already (during an IP
+    /// change the state chip says it, "Reconnecting phone… attempt 1/3"; on Connection its own progress line does), so the pill
+    /// stays short and reads whole.
+    /// </summary>
+    public static string PillText(string command, string step, bool stepShown) =>
+        stepShown || string.IsNullOrEmpty(step) ? command : $"{command} · {step}";
+
+    /// <summary>The top bar's thin moving line: while a command runs, unless the page in sight shows its own (one bar at a time).</summary>
+    public static bool TopLineShown(bool running, bool pageBarInSight) => running && !pageBarInSight;
 
     void EndCommand(bool ok)
     {
@@ -186,6 +207,7 @@ public partial class MainWindow
             // You said no in a dialog: nothing failed.
             ActivityPill.Visibility = Visibility.Collapsed;
             Taskbar().ProgressState = TaskbarItemProgressState.None;
+            FitSearch();
             return;
         }
         Sound(ok ? Tones.Kind.Done : Tones.Kind.Failed);
@@ -200,6 +222,7 @@ public partial class MainWindow
         _activityTimer.Tick -= ActivityTimer_Tick;
         _activityTimer.Tick += ActivityTimer_Tick;
         _activityTimer.Start();
+        FitSearch();
     }
 
     void ActivityTimer_Tick(object sender, EventArgs e)
@@ -208,6 +231,7 @@ public partial class MainWindow
         if (_command != null) return;
         ActivityPill.Visibility = Visibility.Collapsed;
         Taskbar().ProgressState = TaskbarItemProgressState.None;
+        FitSearch();
     }
 
     void Activity_Click(object sender, MouseButtonEventArgs e) => NavLog.IsChecked = true;
