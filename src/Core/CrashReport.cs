@@ -392,10 +392,13 @@ public static class CrashReport
         var names = new HashSet<string>(exeNames ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         var ours = (events ?? Array.Empty<WinEvent>()).Where(e => e.Time >= since).OrderBy(e => e.Time).ToList();
         bool Mine(WinEvent e, int pidField) => names.Contains(FileName(Field(e, 0))) && (lastPid == null || FieldInt(e, pidField) is not int p || p == lastPid);
-        var native = ours.LastOrDefault(e => e.Log == "Application" && e.Provider == "Application Error" && e.Id == 1000 && Mine(e, 8));
-        var runtime = ours.LastOrDefault(e => e.Log == "Application" && e.Provider == ".NET Runtime" && e.Id == 1026
-            && Regex.Match(Field(e, 0), @"^Application:\s*(\S+)") is { Success: true } m && names.Contains(FileName(m.Groups[1].Value)));
-        var hung = ours.LastOrDefault(e => e.Log == "Application" && e.Provider == "Application Hang" && e.Id == 1002 && Mine(e, 2));
+        // A marker that couldn't be read says neither when that session started nor which process it was: a crash record of the last
+        // two days could be another copy's, or one already asked about. Then only what that session left itself and the System log count.
+        var known = lastStart != null || lastPid != null;
+        var native = known ? ours.LastOrDefault(e => e.Log == "Application" && e.Provider == "Application Error" && e.Id == 1000 && Mine(e, 8)) : null;
+        var runtime = known ? ours.LastOrDefault(e => e.Log == "Application" && e.Provider == ".NET Runtime" && e.Id == 1026
+            && Regex.Match(Field(e, 0), @"^Application:\s*(\S+)") is { Success: true } m && names.Contains(FileName(m.Groups[1].Value))) : null;
+        var hung = known ? ours.LastOrDefault(e => e.Log == "Application" && e.Provider == "Application Hang" && e.Id == 1002 && Mine(e, 2)) : null;
         var when = native?.Time ?? runtime?.Time ?? hung?.Time ?? hang?.Since ?? lastStart ?? now;
         // The state the window was last seen in: the stuck window's note, or the marker (written at each change of screen, CS2 or protection)
         var context = hang != null ? ContextText(new Context(hang.Screen, hang.Cs2, hang.Protected), hang.Open, hang.App ?? last?.Version ?? version, windows)

@@ -521,13 +521,31 @@ public static class Crash
                 else Log.Warn("The last session didn't close normally (a crash, a forced close or a power loss). If something looks wrong, Save bug report on the Log page has the details.");
             }
             _start = DateTime.Now;
-            System.IO.File.WriteAllText(Paths.NoLink(Marker), MarkerText(_start, Environment.ProcessId, AppInfo.Version, null));
+            WriteMarker(Marker, MarkerText(_start, Environment.ProcessId, AppInfo.Version, null));
             _marked = true;
         }
         catch { }
     }
 
     static bool _marked;
+
+    /// <summary>
+    /// The marker is written whole or not at all: to a .tmp first, on the disk, then put in its place. One cut in the middle (a power loss
+    /// while the screen changed) read as a marker with no start and no process, and the next start looked for a crash of any copy of the
+    /// app in the last two days.
+    /// </summary>
+    public static void WriteMarker(string marker, string text)
+    {
+        var path = Paths.NoLink(marker);
+        var tmp = Paths.NoLink(path + AppIds.Files.TmpSuffix);
+        var bytes = Encoding.UTF8.GetBytes(text);
+        using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            fs.Write(bytes, 0, bytes.Length);
+            fs.Flush(true);
+        }
+        System.IO.File.Move(tmp, path, true);
+    }
 
     /// <summary>
     /// The marker's copy of the app is still running: one that handed over for an update or a restore and is still closing, whose
@@ -563,7 +581,7 @@ public static class Crash
     {
         if (!_marked || c == null || c == _written) return;
         _written = c;
-        try { System.IO.File.WriteAllText(Paths.NoLink(Marker), MarkerText(_start, Environment.ProcessId, AppInfo.Version, c)); } catch { }
+        try { WriteMarker(Marker, MarkerText(_start, Environment.ProcessId, AppInfo.Version, c)); } catch { }
     }
 
     /// <summary>The marker: the start time (round-trip format, as before 1.1.2), then the process ID, the version and the window's state.</summary>
@@ -633,7 +651,7 @@ public static class Crash
     public static void Resume()
     {
         if (_start == default) return;
-        try { System.IO.File.WriteAllText(Paths.NoLink(Marker), MarkerText(_start, Environment.ProcessId, AppInfo.Version, _written)); _marked = true; } catch { }
+        try { WriteMarker(Marker, MarkerText(_start, Environment.ProcessId, AppInfo.Version, _written)); _marked = true; } catch { }
     }
 }
 

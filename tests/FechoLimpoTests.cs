@@ -268,6 +268,29 @@ static class FechoLimpoTests
             check("Desligado sem fechar: não pergunta (nada para enviar)", u == null && CrashReport.Load(file) == null, u?.Kind ?? "");
         }
         finally { CrashReport.Forget(file); HangWatch.ForgetNote(hangFile); }
+
+        // Um marcador estragado (cortado a meio por uma falta de luz) não diz quando nem que processo: um crash de outra cópia da app
+        // ou um já perguntado, nos últimos dois dias, não é desta sessão. Visto a sério: um crash de teste de outra pasta, uma hora antes,
+        // virou a pergunta "closed by itself" numa cópia que só tinha o marcador estragado.
+        var agora = new DateTime(2026, 12, 7, 12, 0, 0);
+        var velho = new CrashReport.WinEvent("Application", "Application Error", 1000, agora.AddHours(-1), new object[] { "Pickroute.exe", "1.2.0", "abcdef01", "KERNELBASE.dll", "10.0", "12345678", "e0434352", "0000000000012dbd", 31337, 1UL, "", "", "", "", "" });
+        var estragado = new Crash.Session(null, null, null, null);
+        var r = CrashReport.Explain(null, null, new[] { velho }, estragado, new[] { "Pickroute.exe" }, agora, "1.2.0", "w");
+        check("Marcador estragado: um crash da app de antes não vira a pergunta", r != null && r.Kind == "unclean" && !CrashReport.Ask(r), $"{r?.Kind} {r?.Summary}");
+        var nota = CrashReport.Explain(null, new HangWatch.Note { Seconds = 9, Screen = "log", Where = "MainWindow.X" }, new[] { velho }, estragado, new[] { "Pickroute.exe" }, agora, "1.2.0", "w");
+        check("Marcador estragado: a nota da janela presa dessa sessão ainda conta", nota?.Kind == "hang", nota?.Kind ?? "");
+        var antigo = CrashReport.Explain(null, null, new[] { velho }, new Crash.Session(agora.AddHours(-2), null, null, null), new[] { "Pickroute.exe" }, agora, "1.2.0", "w");
+        check("Marcador de antes da 1.1.2 (só a hora): o crash depois dela conta como antes", antigo?.Kind == "native", antigo?.Kind ?? "");
+        // E escreve-se inteiro ou nada
+        var m = Tmp("running-inteiro.flag");
+        try
+        {
+            Crash.WriteMarker(m, Crash.MarkerText(agora, 4242, "1.2.0", new CrashReport.Context("log", false, true)));
+            var lido = Crash.ReadMarker(File.ReadAllText(m));
+            check("Marcador: escrito inteiro (por um .tmp que já não fica)", lido.Pid == 4242 && lido.Context?.Screen == "log" && !File.Exists(m + AppIds.Files.TmpSuffix));
+            check("Marcador: todas as escritas passam pelo WriteMarker", !Src("Core/Util.cs").Contains("WriteAllText(Paths.NoLink(Marker)"), "");
+        }
+        finally { try { File.Delete(m); } catch { } }
     }
 
     sealed class Relogio
