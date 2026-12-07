@@ -26,6 +26,24 @@ public static class Autostart
         exe != null && (target != null ? Installer.SameDir(Path.GetDirectoryName(exe), target) : Installer.IsHome(Path.GetDirectoryName(exe)));
 
     /// <summary>
+    /// The task runs <paramref name="exe"/> as SYSTEM, so programs without admin rights must not be able to change it or put another
+    /// in its place: the exe (a link, or its own permissions let others write, delete or re-permission it), its folder, and the folder
+    /// above it (which could rename the app's folder away and make another one with that name) are each checked
+    /// (<see cref="Adb.UsersCanWrite"/>). True = one of them can be changed that way, or couldn't be read.
+    /// </summary>
+    public static bool Swappable(string exe)
+    {
+        try
+        {
+            var full = Path.GetFullPath(exe);
+            var dir = Path.GetDirectoryName(full);
+            var above = dir == null ? null : Path.GetDirectoryName(dir);
+            return above == null || Paths.IsLink(full) || Adb.UsersCanWriteFile(full) || Adb.UsersCanWrite(dir) || Adb.UsersCanWrite(above);
+        }
+        catch { return true; }
+    }
+
+    /// <summary>
     /// The task: when this Windows user signs in (15 s later, so the network is up), the exe as the SYSTEM account with
     /// --logon-start and the user's SID. That start only opens the app in the user's session with --tray and the user's admin rights
     /// (<see cref="LogonStart"/>). It runs as SYSTEM and not as the user because a task that runs as you gets your environment, and
@@ -35,6 +53,8 @@ public static class Autostart
     /// </summary>
     public static string TaskXml(string exe, string userSid)
     {
+        // The start reads the SID back with the same rule (LogonStart.SidIn): a task with any other would never start the app
+        if (!LogonStart.AcceptedSid(userSid)) throw new ArgumentException(SidNotAccepted(), nameof(userSid));
         string X(string s) => SecurityElement.Escape(s);
         return $"""
             <?xml version="1.0" encoding="UTF-16"?>
@@ -145,7 +165,7 @@ public static class Autostart
             || string.Equals(u, shortName, StringComparison.OrdinalIgnoreCase);
         // The task of today runs as SYSTEM and names the user in its arguments, by SID; the one older copies made ran as the user
         if (ArgumentsIn(xml) is string args && args.StartsWith(LogonStart.Arg, StringComparison.Ordinal))
-            return sid != null && args == LogonStart.ArgsFor(sid) && users.Count > 0 && users.All(u => Mine(u) || IsSystem(u)) && users.Any(Mine);
+            return LogonStart.AcceptedSid(sid) && args == LogonStart.ArgsFor(sid) && users.Count > 0 && users.All(u => Mine(u) || IsSystem(u)) && users.Any(Mine);
         return users.All(Mine);
     }
 
@@ -195,16 +215,24 @@ public static class Autostart
     public static async Task<string> TurnOn(string exe)
     {
         if (!Allowed(exe)) return Loc.F("Only the copy installed in {0} can start with Windows.", Installer.Target);
-        var sid = WindowsIdentity.GetCurrent().User?.Value;
+        if (Swappable(exe)) return Loc.F("{0} can be changed by programs without admin rights", exe);
+        string sid;
+        using (var me = WindowsIdentity.GetCurrent()) sid = me.User?.Value;
         if (sid == null) return Loc.T("Couldn't read your Windows user.");
         if (await Make(exe, sid) is string why) return why;
         return await IsOn(exe) == true ? null : Loc.T("The task was made but Windows doesn't show it starting this app.");
     }
 
+    /// <summary>What Start with Windows says to a Windows user whose SID the start doesn't take (<see cref="LogonStart.AcceptedSid"/>).</summary>
+    public static string SidNotAccepted() =>
+        Loc.T("Start with Windows works with local, Microsoft, domain and work or school accounts. This Windows account isn't one of them.");
+
     /// <summary>Makes (or remakes) the task <see cref="TaskName"/> that starts <paramref name="exe"/> when the Windows user
-    /// <paramref name="sid"/> signs in. Null = Windows took it, else what went wrong.</summary>
+    /// <paramref name="sid"/> signs in. Null = Windows took it, else what went wrong. A SID the start wouldn't take
+    /// (<see cref="LogonStart.AcceptedSid"/>) is refused before anything is written: that task would never start the app.</summary>
     public static async Task<string> Make(string exe, string sid)
     {
+        if (!LogonStart.AcceptedSid(sid)) return SidNotAccepted();
         // The XML goes through an admin-only folder: schtasks reads it from a file, and nobody else may change it in between.
         var root = AppIds.ProgramDataDir;
         var dir = Path.Combine(root, "task");

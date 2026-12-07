@@ -2241,6 +2241,7 @@
  "Start with Windows": "Windows ile başlat",
  "Start with Windows didn't turn off: {0}": "Windows ile başlat kapatılamadı: {0}",
  "Start with Windows didn't turn on: {0}": "Windows ile başlat açılamadı: {0}",
+ "Start with Windows works with local, Microsoft, domain and work or school accounts. This Windows account isn't one of them.": "Windows ile başlat; yerel, Microsoft, etki alanı ve iş veya okul hesaplarıyla çalışır. Bu Windows hesabı bunlardan biri değil.",
  "Start with Windows: the scheduled task \"{0}\".": "Windows ile başlat: \"{0}\" zamanlanmış görevi.",
  "Start with the others ticked": "Diğer seçili oyunlarla birlikte başlat",
  "Start {0} games": "{0} oyunu başlat",

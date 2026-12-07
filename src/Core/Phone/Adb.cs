@@ -261,17 +261,41 @@ public static class Adb
         {
             var info = new DirectoryInfo(d);
             if (info.Attributes.HasFlag(FileAttributes.ReparsePoint)) return true;
-            var sec = info.GetAccessControl();
-            var owner = sec.GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
-            if (owner != Admins && owner != SystemSid && owner != TrustedInstaller) return true;
-            foreach (FileSystemAccessRule r in sec.GetAccessRules(true, true, typeof(SecurityIdentifier)))
-            {
-                if (r.AccessControlType != AccessControlType.Allow || (r.FileSystemRights & WriteRights) == 0 || r.PropagationFlags.HasFlag(PropagationFlags.InheritOnly)) continue;
-                if (!TrustedWriter(r.IdentityReference as SecurityIdentifier)) return true;
-            }
-            return false;
+            return UntrustedWriter(info.GetAccessControl());
         }
         catch { return true; }
+    }
+
+    /// <summary>
+    /// The same for one file (<see cref="UsersCanWrite"/>): a link, or its owner or its own permissions let programs without admin
+    /// rights write, delete or re-permission it. A folder that passes can still hold a file given rights of its own. Missing = true.
+    /// </summary>
+    public static bool UsersCanWriteFile(string f)
+    {
+        try
+        {
+            var info = new FileInfo(f);
+            if (!info.Exists || info.Attributes.HasFlag(FileAttributes.ReparsePoint)) return true;
+            return UntrustedWriter(info.GetAccessControl());
+        }
+        catch { return true; }
+    }
+
+    /// <summary>
+    /// The permissions themselves (<see cref="UsersCanWrite"/>): an owner other than Administrators, SYSTEM or TrustedInstaller, or a
+    /// right to write, delete (also what is inside, a folder's "delete subfolders and files") or re-permission for anyone else
+    /// (<see cref="TrustedWriter"/>). A rule only for what is made inside later (inherit-only) doesn't count.
+    /// </summary>
+    public static bool UntrustedWriter(FileSystemSecurity sec)
+    {
+        var owner = sec.GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+        if (owner != Admins && owner != SystemSid && owner != TrustedInstaller) return true;
+        foreach (FileSystemAccessRule r in sec.GetAccessRules(true, true, typeof(SecurityIdentifier)))
+        {
+            if (r.AccessControlType != AccessControlType.Allow || (r.FileSystemRights & WriteRights) == 0 || r.PropagationFlags.HasFlag(PropagationFlags.InheritOnly)) continue;
+            if (!TrustedWriter(r.IdentityReference as SecurityIdentifier)) return true;
+        }
+        return false;
     }
 
     static readonly HashSet<string> Skipped = new(StringComparer.OrdinalIgnoreCase);

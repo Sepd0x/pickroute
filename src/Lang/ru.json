@@ -2241,6 +2241,7 @@
  "Start with Windows": "Запускать вместе с Windows",
  "Start with Windows didn't turn off: {0}": "Автозапуск с Windows не выключился: {0}",
  "Start with Windows didn't turn on: {0}": "Автозапуск с Windows не включился: {0}",
+ "Start with Windows works with local, Microsoft, domain and work or school accounts. This Windows account isn't one of them.": "Запуск вместе с Windows работает с локальными учетными записями, учетными записями Microsoft, доменными, рабочими и учебными. Эта учетная запись Windows к ним не относится.",
  "Start with Windows: the scheduled task \"{0}\".": "Запуск с Windows: задача в планировщике «{0}».",
  "Start with the others ticked": "Запустить вместе с остальными отмеченными",
  "Start {0} games": "Запустить игры: {0}",
