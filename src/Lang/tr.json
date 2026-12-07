@@ -4726,5 +4726,8 @@
  "Didn't join {0}: \"{1}\" had no answer in {2}": "{0} sunucusuna girilmedi: \"{1}\" {2} içinde yanıtlanmadı",
  "Didn't join {0}: {1}": "{0} sunucusuna girilmedi: {1}",
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "{0} sunucusuna girilmedi: giriş durdu (hayır dedin ya da iptal edildi)",
- "Above max: reserved slots, often staff or VIP": "Maksimumun üstünde: ayrılmış yerler, çoğu zaman yetkililer veya VIP"
+ "Above max: reserved slots, often staff or VIP": "Maksimumun üstünde: ayrılmış yerler, çoğu zaman yetkililer veya VIP",
+ "Answer this first: {0} didn't start.": "Önce bunu yanıtla: {0} başlamadı.",
+ "Pickroute asks: {0}": "Pickroute soruyor: {0}",
+ "It waits {0} for your answer, then counts it as a no.": "Yanıtını {0} bekler, sonra hayır sayar."
 }

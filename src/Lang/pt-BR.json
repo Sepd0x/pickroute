@@ -4726,5 +4726,8 @@
  "Didn't join {0}: \"{1}\" had no answer in {2}": "Não entrou em {0}: \"{1}\" ficou sem resposta durante {2}",
  "Didn't join {0}: {1}": "Não entrou em {0}: {1}",
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "Não entrou em {0}: a entrada parou (você disse não, ou foi cancelada)",
- "Above max: reserved slots, often staff or VIP": "Acima do máximo: vagas reservadas, muitas vezes staff ou VIP"
+ "Above max: reserved slots, often staff or VIP": "Acima do máximo: vagas reservadas, muitas vezes staff ou VIP",
+ "Answer this first: {0} didn't start.": "Responda a isto primeiro: {0} não começou.",
+ "Pickroute asks: {0}": "O Pickroute pergunta: {0}",
+ "It waits {0} for your answer, then counts it as a no.": "Espera {0} pela sua resposta e depois conta como não."
 }

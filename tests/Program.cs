@@ -99,7 +99,7 @@ if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails
 // "--fecho-limpo": só os dos avisos de crash falsos e das gravações que um crash não estraga (FechoLimpoTests.cs)
 if (args is ["--fecho-limpo"]) { FechoLimpoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--camadas": só os do que pode abrir por cima de quê (CamadasTests.cs) e do sino
-if (args is ["--camadas"]) { CamadasTests.Run(Check); SinoCopiaDropsTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--camadas"]) { CamadasTests.Run(Check); CamadasRonda2Tests.Run(Check); SinoCopiaDropsTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--config": só a configuração do projeto (ConfigRemotaTests.cs)
 if (args is ["--config"]) { await ConfigRemotaTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--atualizacao-111": só os de quem vem da 1.1.1 pela atualização automática (Atualizacao111Tests.cs, dados em tests/Dados111)
@@ -204,6 +204,8 @@ FuncoesNovasTests.Run(Check);
 SinoCopiaDropsTests.Run(Check);
 // O que pode abrir por cima de quê: perguntas, camadas, a barra de cima e as teclas (CamadasTests.cs)
 CamadasTests.Run(Check);
+// A segunda ronda: a tua pergunta nunca é fechada por um comando, nada por cima do jogo, joins por fluxo, a fila volta a ver o estado (CamadasRonda2Tests.cs)
+CamadasRonda2Tests.Run(Check);
 // A terceira volta: Notifications no Settings, avisos resolvidos, cópias automáticas, somas, filtro, lote e histórico dos drops (Sino3Tests.cs)
 Sino3Tests.Run(Check);
 // A cópia e o restauro quando algo corre mal (CopiaRestauroTests.cs; "--copia-restauro" corre só estes)

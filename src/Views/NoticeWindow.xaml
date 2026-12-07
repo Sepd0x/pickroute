@@ -24,6 +24,10 @@
                     <ScrollViewer x:Name="MoreBox" MaxHeight="300" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
                         <TextBlock x:Name="MoreText" TextWrapping="Wrap" LineHeight="19" Foreground="{StaticResource Muted}"/>
                     </ScrollViewer>
+                    <!-- A report shown as it is (the crash report): a read-only Mono box, as the bug form's technical details, so it reads
+                         as something attached and not as more text to read -->
+                    <TextBox x:Name="MoreCode" IsReadOnly="True" TextWrapping="Wrap" FontFamily="{StaticResource Mono}" FontSize="12" MaxHeight="300" Margin="0,12,0,0"
+                             VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.Name="Everything the report contains" Visibility="Collapsed"/>
                     <StackPanel x:Name="ChoiceList" Margin="0,14,0,0" Visibility="Collapsed"/>
                     <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" Foreground="{StaticResource Faint}"/>
                     <ProgressBar x:Name="Busy" IsIndeterminate="True" Margin="0,8,0,0" Visibility="Collapsed"/>

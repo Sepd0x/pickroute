@@ -44,8 +44,8 @@ public partial class NoticeWindow : Window
         MoreBtn.Visibility = string.IsNullOrEmpty(more) ? Visibility.Collapsed : Visibility.Visible;
         if (moreShown && !string.IsNullOrEmpty(more))
         {
-            MoreText.Text = more;   // a report, read as it is
-            MoreBox.Visibility = Visibility.Visible;
+            MoreCode.Text = more;   // a report, read as it is, in a Mono box (it mixed with the text above in plain Muted letters)
+            MoreCode.Visibility = Visibility.Visible;
             MoreBtn.Visibility = Visibility.Collapsed;
         }
         OkBtn.Content = Loc.T(ok);

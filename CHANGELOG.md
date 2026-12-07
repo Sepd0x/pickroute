@@ -12,6 +12,15 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - An automation's question no longer replaces one you are answering (a note you are typing, Remove everything): it waits for yours, and counts as a no if yours stays open longer than an automation's question waits. The rejoin offer after a kick and the offer to join a player you follow no longer open while a command is running.
 - What's new and the first start's pages wait while the feedback form, Ideas, page settings or another window of the app (Steam sign-in, Edit pinned pages) is open.
 - A question that comes while the window is minimized now flashes its taskbar button. The window comes back maximized from the taskbar or the notification area when it was maximized. Quit pressed twice while Profiles were changing could hide the app in the notification area instead of closing it.
+- A hotkey, the notification area menu or the Jump List no longer closes a question you are answering (a note you are typing, Remove everything, closing the app). Nothing starts: the question comes up with a line "Answer this first: … didn't start." An automation's step waits for your answer (at most as long as an automation's question waits) and, if you don't answer, the Log says why it didn't run.
+- While you play, a question no longer pulls the window over CS2: with the app in the notification area and CS2 in front, the window stays minimized, its taskbar button flashes and a Windows notification says what Pickroute asks. The rejoin offer after a kick or ban and the offer to join a player you follow wait 2 minutes for an answer, on screen or minimized, then count as a no.
+- Quit while an automation was joining a server could leave the app open (the closing question was answered "no" at once). Now Quit stops the join and closes as usual.
+- A question that waited behind an automation's question checks again before it shows: it is dropped (with a line in the Log) when the command that asked it has ended, when it is an offer and another command runs now, or when the app is closing.
+- The first start's tour no longer covers the window's minimize, maximize and close buttons.
+- The notification area menu, the hotkeys and the Jump List start nothing while the app is closing or removing everything.
+- Screen readers now read the app's notifications as they appear (a kick, a ban, the data plan warning): warnings and errors at once, the rest in turn.
+- Feature ideas and Page settings take the keyboard when they open (Tab stays inside Page settings) and give it back to the button that opened them when they close.
+- The buttons in the notifications list and in notifications (Star on GitHub, Dismiss, Mobile data settings) are rounded like the rest of the app. The crash report question shows the report in a monospace box, so it reads as an attachment.
 
 ## [1.2.0] - 2026-12-07
 

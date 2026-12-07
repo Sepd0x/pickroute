@@ -85,6 +85,8 @@ public partial class MainWindow
             var widthWas = ToastBox.ActualWidth;
             if (newest != _toastShown) { ToastBox.BeginAnimation(WidthProperty, null); CountNow(); }
             FillToast(newest, ToastStrip, ToastIcon, ToastText, ToastActionBtn, ToastCount, ToastClose);
+            // a new toast, or the same words again, is read out by a screen reader (it said nothing about a kick or a ban)
+            if (_toastSaid.Item != newest || _toastSaid.Count != newest.Count) { _toastSaid = (newest, newest.Count); AnnounceToast(newest); }
             if (CountCame(newest == _toastShown && showing, countWas, ToastCount.Visibility == Visibility.Visible)) GrowToast(widthWas);
             _toastLeaving = false;
             ToastBox.Visibility = Visibility.Visible;
@@ -193,6 +195,25 @@ public partial class MainWindow
         count.Visibility = t.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         count.MinWidth = t.Count > 1 ? CountRoom(count) : 0;
         close.Visibility = t.Sticky ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>The toast a screen reader was last told about, and how many times it had come then.</summary>
+    (ToastItem Item, int Count) _toastSaid;
+
+    /// <summary>Warnings and errors interrupt what a screen reader is saying; the rest wait their turn (WCAG 4.1.3, status messages).</summary>
+    public static System.Windows.Automation.AutomationLiveSetting ToastLive(string tone) =>
+        tone is "Warn" or "Error" ? System.Windows.Automation.AutomationLiveSetting.Assertive : System.Windows.Automation.AutomationLiveSetting.Polite;
+
+    /// <summary>The toast's words as a live region: Windows is told they changed, so Narrator and NVDA read them.</summary>
+    void AnnounceToast(ToastItem t)
+    {
+        try
+        {
+            System.Windows.Automation.AutomationProperties.SetLiveSetting(ToastText, ToastLive(t.Tone));
+            System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(ToastText)
+                ?.RaiseAutomationEvent(System.Windows.Automation.Peers.AutomationEvents.LiveRegionChanged);
+        }
+        catch (Exception ex) { Log.WarnOnce("toast-live", "A notification wasn't passed to the screen reader (" + ex.Message + ")."); }
     }
 
     /// <summary>ToastPrev 8 px above the newest; when the newest grows or shrinks it slides along (120 ms).</summary>
@@ -346,8 +367,10 @@ public partial class MainWindow
     /// <param name="choices">Options to pick one of, each "title\nwhat it means" (Remove: keep settings or delete everything); the first is
     /// picked at the start, the answer is in <see cref="_dialogChoice"/>.</param>
     /// <param name="image">Shows <c>DialogImage</c> (set by the caller) under the text, in a wider box: the share card's preview.</param>
+    /// <param name="offer">An offer the app makes by itself (rejoin after a kick, join the player you follow): it waits its time
+    /// (<see cref="OfferWait"/>), and a command that starts answers it with a no.</param>
     Task<bool> Ask(string title, string text, string ok, string cancel = "Cancel",
- int inputs = 0, bool danger = false, string label1 = null, string label2 = null, string color = null, string[] choices = null, bool image = false)
+ int inputs = 0, bool danger = false, string label1 = null, string label2 = null, string color = null, string[] choices = null, bool image = false, bool offer = false)
     {
         DialogImageBox.Visibility = image ? Visibility.Visible : Visibility.Collapsed;
         DialogBox.Width = image ? 640 : 480;
@@ -364,16 +387,26 @@ public partial class MainWindow
         }
         var forAuto = _autoJoining || _askingForAuto;
         // An automation's question on screen is never closed by another one: the other waits for its answer, then comes
+        // When it comes, it looks again: a question of a command that ended or was stopped meanwhile, or an offer that would now open
+        // inside a command, isn't asked (the Log says why)
         if (!forAuto && _autoQuestion is { Task.IsCompleted: false } pending)
-            return pending.Task.ContinueWith(_ => Ask(title, text, ok, cancel, inputs, danger, label1, label2, color, choices, image),
+        {
+            var inCommand = _commandFlow.Value && _command != null;
+            var cts = _commandCts;
+            return pending.Task.ContinueWith(_ =>
+                QueuedAskDrops(offer, inCommand, _command != null && ReferenceEquals(_commandCts, cts) && cts?.IsCancellationRequested == false,
+                    CommandBusy, _closingDone || _removing) is { } why
+                    ? QueuedAskDropped(title, why)
+                    : Ask(title, text, ok, cancel, inputs, danger, label1, label2, color, choices, image, offer),
                 TaskScheduler.FromCurrentSynchronizationContext()).Unwrap();
+        }
         // ...and an automation's question never closes the one on screen either (a note being typed, Remove everything): it waits
         // for its answer, as long as it would wait for its own, and is a no when that time is up
         if (AutoAskWaits(forAuto, Dialog.Visibility == Visibility.Visible) && _dialogTcs is { Task.IsCompleted: false } open)
             return AutoAskAfter(open.Task, title, () => Ask(title, text, ok, cancel, inputs, danger, label1, label2, color, choices, image));
-        if (!IsVisible && _tray != null) ShowFromTray();   // a question from a tray command needs the window
-        // minimized: the window stays where it is (a hotkey in game), its taskbar button flashes until it is opened
-        else if (WindowState == WindowState.Minimized) FlashTaskbar();
+        // In the notification area the question needs the window; with CS2 in front it never comes over the game: minimized, its
+        // taskbar button flashing and a Windows notification. Minimized: it stays so (a hotkey in game) and flashes until opened
+        ShowQuestion(ShowFor(!IsVisible && _tray != null, WindowState == WindowState.Minimized, IsActive, Cs2Launch.InFront()), Loc.F("Pickroute asks: {0}", Loc.T(title)));
         if (Dialog.Visibility != Visibility.Visible) _focusBeforeDialog = Keyboard.FocusedElement;
         _dialogColor = color;
         DialogColorLabel.Visibility = DialogColors.Visibility = color != null ? Visibility.Visible : Visibility.Collapsed;
@@ -384,11 +417,17 @@ public partial class MainWindow
         _dialogCancelClicked = false;
         // An automation's question says how long it waits, and is a "no" when that time is up (never left open for good)
         if (forAuto) { _autoQuestion = _dialogTcs; _ = AutoQuestionTimeout(_dialogTcs, title); }
+        // an offer too, the same on screen, minimized or in the notification area
+        else if (offer) _ = OfferTimeout(_dialogTcs, title);
+        // whose it is: yours is never closed by a command that starts (a hotkey waits for your answer)
+        _dialogKind = KindOf(forAuto, offer, _commandFlow.Value && _command != null);
+        DialogFirst.Visibility = Visibility.Collapsed;
         if (ToastBox.Visibility == Visibility.Visible) HideToast();   // the dialog says it already
         // in game only the sound gets through; short, so the pill reads whole at the default 1240 px ("Join · asking you")
         if (_command != null) { Sound(Tones.Kind.Ask); Step(Loc.T("asking you")); }
         DialogTitle.Text = Loc.T(title);
         if (forAuto) text = Loc.T(text) + "\n\n" + AutoQuestionNote();   // how long it waits (a text already translated stays as it is)
+        else if (offer) text = Loc.T(text) + "\n\n" + OfferNote();
         DialogText.Text = Screen(Loc.T(text));   // with Hide usernames on, no IP in it (a banned phone IP, a server)
         DialogOk.Content = Loc.T(ok);
         DialogOk.Style = (Style)FindResource(danger ? "DangerStrong" : "Primary");

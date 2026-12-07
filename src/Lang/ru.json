@@ -4723,5 +4723,8 @@
  "Didn't join {0}: \"{1}\" had no answer in {2}": "Не зашли на {0}: на «{1}» не ответили за {2}",
  "Didn't join {0}: {1}": "Не зашли на {0}: {1}",
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "Не зашли на {0}: вход остановлен (вы отказались, или его отменили)",
- "Above max: reserved slots, often staff or VIP": "Больше максимума: зарезервированные места, часто для персонала или VIP"
+ "Above max: reserved slots, often staff or VIP": "Больше максимума: зарезервированные места, часто для персонала или VIP",
+ "Answer this first: {0} didn't start.": "Сначала ответьте здесь: {0} не запущено.",
+ "Pickroute asks: {0}": "Pickroute спрашивает: {0}",
+ "It waits {0} for your answer, then counts it as a no.": "Ждёт вашего ответа {0}, затем считает это отказом."
 }
