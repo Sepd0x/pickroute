@@ -767,13 +767,14 @@ public static class Adb
     /// </summary>
     /// <param name="shell">Runs one "adb shell" command on the phone (the tests pass their own).</param>
     /// <param name="ct">Cancel: the time off is cut short, but "on" is always sent. With the phone gone (cable out) it is tried once more, not for 20 s.</param>
+    /// <param name="shellOn">Runs the "on" command (the tests pass their own; by default as <paramref name="shell"/>, but also with the phone features off).</param>
     public static async Task<(string Error, Method Used)> Cycle(string adb, string serial, Method method, int offSeconds, bool allowAirplane = true, Func<string, Task<ProcResult>> shell = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default, Func<string, Task<ProcResult>> shellOn = null)
     {
         // No phone to send it to: nothing is sent, and it says the phone isn't connected (it never refused anything)
         if (!ValidSerial(serial)) return (Gone, method);
         // "On" is sent even if the phone features were turned off while the data was off: the phone is never left without data
-        var shellOn = shell ?? (cmd => Run(adb, $"-s {serial} shell {cmd}", always: true));
+        shellOn ??= shell ?? (cmd => Run(adb, $"-s {serial} shell {cmd}", always: true));
         shell ??= cmd => Run(adb, $"-s {serial} shell {cmd}");
         string off, on;
         if (method == Method.Airplane)
@@ -792,7 +793,8 @@ public static class Adb
         if (!r1.Ok || r1.Output.Contains("Exception") || r1.Output.Contains("not found"))
         {
             // On some Android versions "svc data" is not available: try airplane mode.
-            if (method == Method.MobileData && allowAirplane) return await Cycle(adb, serial, Method.Airplane, offSeconds, shell: shell, ct: ct);
+            // (its "on" the same as this one's, sent also with the phone features off: airplane mode was left on)
+            if (method == Method.MobileData && allowAirplane) return await Cycle(adb, serial, Method.Airplane, offSeconds, shell: shell, ct: ct, shellOn: shellOn);
             return (Refused + r1.Output, method);
         }
         // Until "on" goes through, closing the app sends it on the way out (SendPendingOn)

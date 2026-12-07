@@ -308,6 +308,11 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - CS2 configs and Steam's localconfig.vdf are written to the disk before they replace the old file, so a power cut right after can no longer leave an empty file.
 - Change IP's time off and number of attempts, from a settings file edited by hand or a backup, now stay within what Page settings takes (1 to 60 seconds, 1 to 10 attempts).
 - The app opens again when it can't write its server list (a full disk, or files in SRT_Dados made read-only): it said "Pickroute couldn't open". The list is used as it is and the Log says it couldn't be saved.
+- Change IP on a phone without "svc data" (it uses airplane mode instead) now turns airplane mode back off even if you turn off the phone features in the seconds it is on.
+- Backups made while the PC's clock was set ahead no longer count as the newest once the clock is put right, so the new ones are kept and Undo last restore picks the right copy.
+- Pinned pages read from a settings file edited by hand or a backup keep only pages the app has, or that a module can add, each once and 64 at most: made-up names no longer stay in the file.
+- A crash.txt far bigger than the app keeps (left by another program or an older copy) is cut to its newest part when the app starts, so a bug report no longer takes all of it.
+- A save that fails (a full disk, a read-only file) no longer leaves a .tmp file next to the one it couldn't replace.
 - Saving a config snapshot no longer deletes another snapshot whose save had failed twice in a row and was waiting to be put back, when both names make the same folder name (like "Retakes/A" and "Retakes_A"). The new one goes in a folder of its own.
 - An automation's Change IP step no longer stops by itself with "Change IP stopped" after you cancelled some other command earlier (or a hotkey took over one that was waiting). It kept failing until you ran a command by hand, and after 3 in a row the automation paused itself.
 - Change IP no longer leaves the app saying "Still busy with Change IP", with Change IP and Rejoin greyed out until a restart, when an error happens right as it starts.

@@ -27,9 +27,11 @@ static class CopiasECortesTests
             Broken(check, tmp);
             LoginUsers(check, tmp);
             Restauro(check, tmp);
+            RelogioAcertado(check, tmp);
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
         Codigo(check);
+        AviaoPeloCaminhoDoOn(check);
     }
 
     static void Nomes(Action<string, bool, string> check)
@@ -122,6 +124,37 @@ static class CopiasECortesTests
         check("Undo last restore: com a mesma hora decide o nome", MainWindow.LatestAside(dir) == Path.GetFileName(b), MainWindow.LatestAside(dir) ?? "nenhuma");
     }
 
+    /// <summary>Feitas com o relógio adiantado (um ano à frente) e depois com o relógio certo: as de agora são as mais novas.</summary>
+    static void RelogioAcertado(Action<string, bool, string> check, string tmp)
+    {
+        var dir = Path.Combine(tmp, "relogio");
+        Directory.CreateDirectory(dir);
+        var now = DateTime.UtcNow;
+        var adiantadas = Enumerable.Range(1, 5).Select(d => $"Pickroute-auto-2027-12-0{d}_1200.zip").ToList();
+        var certas = Enumerable.Range(1, 3).Select(d => $"Pickroute-auto-2026-12-0{d}_1200.zip").ToList();
+        Make(dir, adiantadas, now.AddYears(1));
+        Make(dir, certas, now.AddMinutes(-10));
+        var gone = SettingsBackup.AutoPrune(dir, SettingsBackup.AutoKeep);
+        var left = Directory.GetFiles(dir).Select(Path.GetFileName).ToHashSet();
+        check("Cópias automáticas: depois de acertar um relógio adiantado ficam as feitas agora", certas.All(left.Contains) && gone.Count == 3 && gone.All(adiantadas.Contains), string.Join(", ", left));
+        var first = Paths.NewestFirst(Directory.GetFiles(dir), now).Select(Path.GetFileName).First();
+        check("Cópias: uma feita no futuro conta como a mais velha", first == certas[^1], first ?? "");
+    }
+
+    /// <summary>"svc data" em falta: o recurso ao modo de avião manda o "on" pelo mesmo caminho que o primeiro (o que vai também com o Phone desligado).</summary>
+    static void AviaoPeloCaminhoDoOn(Action<string, bool, string> check)
+    {
+        var normal = new List<string>();
+        var on = new List<string>();
+        var (err, used) = Adb.Cycle("adb", "R58TESTE01", Adb.Method.MobileData, 0,
+            shell: c => { normal.Add(c); return Task.FromResult(c.StartsWith("svc data", StringComparison.Ordinal) ? new ProcResult(0, "svc: not found") : new ProcResult(0, "")); },
+            shellOn: c => { on.Add(c); return Task.FromResult(new ProcResult(0, "")); }).GetAwaiter().GetResult();
+        check("Change IP: o recurso ao modo de avião tira-o pelo caminho do \"on\" (também com o Phone desligado a meio)",
+            err == null && used == Adb.Method.Airplane && on.SequenceEqual(new[] { "cmd connectivity airplane-mode disable" })
+            && normal.SequenceEqual(new[] { "svc data disable", "cmd connectivity airplane-mode enable" }),
+            $"normal=[{string.Join(" | ", normal)}] on=[{string.Join(" | ", on)}]");
+    }
+
     static void Codigo(Action<string, bool, string> check)
     {
         // 4. Change IP com números de um settings.json editado à mão ou de uma cópia: ficam nos limites de Page settings ao ler
@@ -140,7 +173,47 @@ static class CopiasECortesTests
         check("Servers: a lista gravada ao abrir a janela não impede a app de abrir quando não se pode escrever",
             loadEnd > load && srv[load..loadEnd].Contains("try { SaveServers(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)", StringComparison.Ordinal)
             && !System.Text.RegularExpressions.Regex.IsMatch(srv[load..loadEnd], @"\)\s*SaveServers\(\);"), "");
-        check("Settings: a janela limita-os quando lê o settings.json", Src("MainWindow.xaml.cs").Contains("Settings.NewInstall)).ChangeIpInRange();", StringComparison.Ordinal), "");
+        check("Settings: a janela limita-os quando lê o settings.json", Src("MainWindow.xaml.cs").Contains("Settings.NewInstall)).ChangeIpInRange().PinnedKnown();", StringComparison.Ordinal), "");
+
+        // 6. Pinned com nomes inventados (um ficheiro editado à mão ou uma cópia): ficam as páginas da app e as que podem ser de um módulo
+        var lixo = new List<string> { "Connection", "Connection", "", "   ", "example.weekly-drop", ".x", "a b.c", new string('x', 101) + ".y" };
+        lixo.AddRange(Enumerable.Range(1, 3000).Select(i => "Pagina" + i));
+        var pinned = new Settings { PinnedPages = lixo }.PinnedKnown().PinnedPages;
+        check("Pinned: 3000 páginas inventadas, vazias e repetidas saem; a página da app e a de um módulo ficam",
+            pinned.SequenceEqual(new[] { "Connection", "example.weekly-drop" }), string.Join(", ", pinned.Take(10)));
+        check("Pinned: sem lista continua sem lista (as fixadas de origem)", new Settings { PinnedPages = null }.PinnedKnown().PinnedPages == null, "");
+        var modulos = new Settings { PinnedPages = Enumerable.Range(1, 200).Select(i => $"maker{i}.page").ToList() }.PinnedKnown().PinnedPages;
+        check($"Pinned: no máximo {Settings.MaxPinned}", modulos.Count == Settings.MaxPinned && modulos[0] == "maker1.page", modulos.Count.ToString());
+
+        // 7. crash.txt enorme (de outro programa ou de uma cópia antiga): cortado ao arrancar, do fim, a começar numa linha inteira
+        var cdir = Path.Combine(Path.GetTempPath(), "srt-crash-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(cdir);
+        try
+        {
+            var crash = Path.Combine(cdir, "crash.txt");
+            File.WriteAllText(crash, string.Concat(Enumerable.Range(1, 40_000).Select(i => $"linha {i} çã\n")) + "a última\n");
+            var cut = Crash.TrimAtStart(crash);
+            var text = File.ReadAllText(crash);
+            check("crash.txt: um de 600 KB é cortado ao arrancar para as linhas mais novas", cut && text.Length <= Crash.MaxText && text.EndsWith("a última\n", StringComparison.Ordinal) && text.StartsWith("linha ", StringComparison.Ordinal), $"{cut} {text.Length} {text[..Math.Min(20, text.Length)]}");
+            File.WriteAllText(crash, "pequeno\n");
+            check("crash.txt: um pequeno fica como está", !Crash.TrimAtStart(crash) && File.ReadAllText(crash) == "pequeno\n", "");
+            check("crash.txt: o corte corre no arranque", Src("Core", "Util.cs").Contains("public static void Started()\n    {\n        TrimAtStart(Paths.File(\"crash.txt\"));", StringComparison.Ordinal), "");
+
+            // 8. Uma gravação que falha (ficheiro só de leitura, como um disco cheio) não deixa o .tmp ao lado
+            var file = Path.Combine(cdir, "servers.json");
+            Store.Save(file, new List<int> { 1 });
+            File.SetAttributes(file, FileAttributes.ReadOnly);
+            var threw = false;
+            try { Store.Save(file, new List<int> { 2 }); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { threw = true; }
+            File.SetAttributes(file, FileAttributes.Normal);
+            check("Store: uma gravação recusada diz que falhou, deixa o ficheiro como estava e não deixa o .tmp",
+                threw && File.ReadAllText(file).Contains('1') && !File.Exists(file + AppIds.Files.TmpSuffix), $"{threw} {File.Exists(file + AppIds.Files.TmpSuffix)}");
+            File.WriteAllText(file + AppIds.Files.TmpSuffix, "[3]");
+            File.Delete(file);
+            Store.DropTmp(file, file + AppIds.Files.TmpSuffix);
+            check("Store: sem o ficheiro, o .tmp fica (pode ser a cópia mais nova)", File.Exists(file + AppIds.Files.TmpSuffix), "");
+        }
+        finally { try { Directory.Delete(cdir, true); } catch { } }
 
         var cfg = Src("Core", "Steam", "Cs2Configs.cs");
         check("Cópias das configs do CS2: nome gregoriano e limpeza pela data em que foram feitas",

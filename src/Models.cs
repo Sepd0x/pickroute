@@ -63,6 +63,24 @@ public sealed partial class Settings
         return this;
     }
 
+    /// <summary>The most pinned pages a settings file keeps (the app has 15 pages; the rest is room for modules).</summary>
+    public const int MaxPinned = 64;
+
+    /// <summary>
+    /// Pinned pages as read from a file edited by hand or a backup: only the app's own pages and ids that can be a module's
+    /// ("maker.page": a module turned off keeps its place, as <see cref="SRT.Core.PageRegistry.Remove"/> says), each once, at most
+    /// <see cref="MaxPinned"/>. 3 000 made-up names stayed in the list and were written back at every save. No list stays no list
+    /// (the default pages). The same object.
+    /// </summary>
+    public Settings PinnedKnown()
+    {
+        if (PinnedPages == null) return this;
+        PinnedPages = PinnedPages.Where(id => !string.IsNullOrWhiteSpace(id) && id.Length <= 100
+                && (SRT.Core.PageRegistry.Find(id) != null || id.Contains('.') && !id.StartsWith('.') && !id.EndsWith('.') && !id.Any(char.IsWhiteSpace)))
+            .Distinct(StringComparer.Ordinal).Take(MaxPinned).ToList();
+        return this;
+    }
+
     public bool RequireNew16 { get; set; }               // Change IP keeps trying until the /16 differs from the IP before
     public bool RequireGoodLink { get; set; }            // Change IP keeps trying while the new connection's jitter is too high
     public bool CheckUpdates { get; set; } = true;
