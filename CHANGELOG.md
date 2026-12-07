@@ -4,6 +4,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-07
+
 ### Added
 - Player flags (Servers > Page settings > Player flags) do more. Right-click a flag, or a flagged player on a server, for Copy SteamID64, Copy profile link and Open Steam profile (they need the flag's Steam profile, because servers only share names). Write a note on any player with Note…: it shows under the flag and in its tooltip, and the search finds it. Each flag now shows when it was added, the server it was flagged on and the last server in your list where it was seen, and when; that stays on your PC. From 2 flags the list can be sorted (Newest first, Oldest first, Name, Label, Last seen) and filtered by label or to Followed only. In More, next to the count, Select several ticks flags to change their label or remove them at once, and removing one or many has Undo. More > Export… saves only your player flags to a file, and More > Import… adds a file's flags to yours: it checks every flag first, says how many are new, how many you have already (one per SteamID, or per name for flags without one) and how many are damaged, and adds nothing until you say yes. Imported flags start with Follow off. Flags and backups from before still open as they are.
 - Accounts: right-click an account for Copy profile link, or Copy profile links of the accounts shown to copy one link per line for every account the list shows (search or filter first to pick them).
