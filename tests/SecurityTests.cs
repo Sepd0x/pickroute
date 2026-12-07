@@ -471,8 +471,9 @@ static class SecurityTests
                     && Installer.StageDir.EndsWith(@"Pickroute\install", StringComparison.OrdinalIgnoreCase));
 
                 // Nunca leva uma versão instalada para trás
-                check("Instalar: mais nova ou igual instalada fica; mais antiga ou nenhuma é substituída", Installer.KeepExe("0.1.0-beta.9", "0.1.0-beta.8") && Installer.KeepExe("0.1.0-beta.8", "0.1.0-beta.8+dev")
-                    && !Installer.KeepExe("0.1.0-beta.7", "0.1.0-beta.8") && !Installer.KeepExe(null, "0.1.0-beta.8") && !Installer.KeepExe("lixo", "0.1.0-beta.8"));
+                check("Instalar: mais nova, ou igual e o mesmo ficheiro, fica; mais antiga ou nenhuma é substituída", Installer.KeepExe("0.1.0-beta.9", "0.1.0-beta.8", () => false)
+                    && Installer.KeepExe("0.1.0-beta.8", "0.1.0-beta.8+dev", () => true)
+                    && !Installer.KeepExe("0.1.0-beta.7", "0.1.0-beta.8", () => true) && !Installer.KeepExe(null, "0.1.0-beta.8", () => true) && !Installer.KeepExe("lixo", "0.1.0-beta.8", () => true));
 
                 var inst = Path.Combine(tmp, "inst");
                 Directory.CreateDirectory(inst);

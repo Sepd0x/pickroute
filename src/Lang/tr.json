@@ -2832,6 +2832,7 @@
  "Valve's list of regions (no key) at the start and every hour while regions are off; bans and profiles with your Steam Web API key; Steam's state and CS2 matchmaking when you run the Network test.": "Valve'ın bölge listesi (anahtarsız) açılışta ve bölgeler kapalıyken her saat; Steam Web API anahtarınla banlar ve profiller; Ağ testini çalıştırdığında Steam'in durumu ve CS2 eşleştirmesi.",
  "Valve's relays": "Valve aktarıcıları",
  "Verified": "Doğrulandı",
+ "Version {0} in {1} is another build of this same version, so Install replaces it with this one (only admins can change files there),": "{1} içindeki {0} sürümü aynı sürümün başka bir derlemesi, bu yüzden Kurulum onu bununla değiştirir (orada yalnızca yöneticiler dosya değiştirebilir),",
  "Version {0} is already in {1}, the same or newer than this one, so Install keeps it,": "{0} sürümü zaten {1} içinde ve bundan aynı ya da daha yeni, bu yüzden Kurulum onu korur,",
  "Version {0} is available. Downloads it from GitHub, checks its SHA-256 and restarts the app.": "Sürüm {0} mevcut. GitHub'dan indirir, SHA-256'sını kontrol eder ve uygulamayı yeniden başlatır.",
  "Version {0} was already there and stays.": "{0} sürümü zaten oradaydı ve kalıyor.",

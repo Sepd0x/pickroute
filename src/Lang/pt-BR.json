@@ -2828,6 +2828,7 @@
  "Valve's list of regions (no key) at the start and every hour while regions are off; bans and profiles with your Steam Web API key; Steam's state and CS2 matchmaking when you run the Network test.": "A lista de regiões da Valve (sem chave) ao abrir e a cada hora enquanto houver regiões desligadas; banimentos e perfis com a sua chave da Steam Web API; o estado da Steam e o matchmaking do CS2 quando você roda o Teste de rede.",
  "Valve's relays": "Relays da Valve",
  "Verified": "Verificado",
+ "Version {0} in {1} is another build of this same version, so Install replaces it with this one (only admins can change files there),": "A versão {0} em {1} é outra compilação desta mesma versão, então Instalar a substitui por esta (só administradores podem alterar arquivos lá),",
  "Version {0} is already in {1}, the same or newer than this one, so Install keeps it,": "A versão {0} já está em {1}, igual ou mais nova que esta, então Instalar a mantém,",
  "Version {0} is available. Downloads it from GitHub, checks its SHA-256 and restarts the app.": "A versão {0} está disponível. Baixa do GitHub, confere o SHA-256 e reinicia o app.",
  "Version {0} was already there and stays.": "A versão {0} já estava lá e fica.",

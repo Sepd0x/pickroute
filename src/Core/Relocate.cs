@@ -74,7 +74,7 @@ public static class Relocate
     public sealed record Moved(string Exe, bool CopiedExe, bool MovedData, List<string> Lines, string Kept = null);
 
     /// <summary>
-    /// Copies the held exe <paramref name="self"/> to the new folder (unless the same or a newer version is there) and moves SRT_Dados
+    /// Copies the held exe <paramref name="self"/> to the new folder (unless a newer version or this very file is there) and moves SRT_Dados
     /// there when only the older folder has one. Throws, with nothing left done, when either folder can be changed by programs without
     /// admin rights or the copy or the move fails.
     /// </summary>
@@ -89,7 +89,7 @@ public static class Relocate
         if (Problem(p.NewDir, unsafeDir) is string after) throw new IOException(after);
         var exe = NewExe(p);
         var installed = Installer.InstalledVersion(p.NewDir);
-        var copy = !Installer.KeepExe(installed, version);
+        var copy = !Installer.KeepExe(installed, version, () => Installer.SameExe(self, exe));
         string kept = null;
         if (copy)
         {
