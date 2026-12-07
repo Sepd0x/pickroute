@@ -37,6 +37,7 @@ public sealed class HangWatch
     readonly int _limitMs, _everyMs;
     readonly string _file;
     readonly Stopwatch _clock = Stopwatch.StartNew();
+    readonly Func<long> _ms;
     readonly object _gate = new();
     long _askedAt = -1;   // when the question waiting for an answer was posted (ms on _clock), -1 = none
     Note _stuck;
@@ -54,9 +55,11 @@ public sealed class HangWatch
     /// <param name="limitMs">No answer for this long is a stuck window.</param>
     /// <param name="everyMs">How often the watch asks.</param>
     /// <param name="file">Where the note goes (hang.json in SRT_Dados by default).</param>
-    public HangWatch(Dispatcher ui, int limitMs = 5000, int everyMs = 1000, string file = null)
+    /// <param name="clock">The time in ms the watch counts with (a test's clock that jumps, as after sleep); the process's own by default.</param>
+    public HangWatch(Dispatcher ui, int limitMs = 5000, int everyMs = 1000, string file = null, Func<long> clock = null)
     {
         _ui = ui;
+        _ms = clock ?? (() => _clock.ElapsedMilliseconds);
         _limitMs = limitMs;
         _everyMs = everyMs;
         _file = file;
@@ -73,14 +76,21 @@ public sealed class HangWatch
     /// <summary>Stops the watch thread (the tests).</summary>
     public void Stop() => _stop = true;
 
+    // Its own thread: an error here would end the whole app, so the watch stops instead (it only ever watches)
     void Loop()
     {
-        var last = _clock.ElapsedMilliseconds;
+        try { Watch(); }
+        catch (Exception ex) { try { Log.Warn("The stuck-window check stopped: " + ex.Message); } catch { } }
+    }
+
+    void Watch()
+    {
+        var last = _ms();
         while (!_stop)
         {
             Thread.Sleep(_everyMs);
             if (_ui.HasShutdownStarted) return;
-            var now = _clock.ElapsedMilliseconds;
+            var now = _ms();
             var gap = now - last;
             last = now;
             var asked = Interlocked.Read(ref _askedAt);
@@ -128,7 +138,7 @@ public sealed class HangWatch
     // On the window's thread: it answered
     void Answer()
     {
-        var waited = _clock.ElapsedMilliseconds - Interlocked.Read(ref _askedAt);
+        var waited = _ms() - Interlocked.Read(ref _askedAt);
         if (_answers++ % 10 == 0) CrashReport.Refresh();   // the window's state for a crash report, every 10 s or so
         Note stuck;
         lock (_gate) { stuck = _stuck; _stuck = null; }
