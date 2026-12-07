@@ -7719,15 +7719,29 @@
                                     <StackPanel>
                                         <TextBlock Text="Automations" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
                                         <!-- "Things the app does by itself when something happens in CS2. 3 of yours are on · 5 ran today" -->
-                                        <TextBlock x:Name="AutoSummaryText" Margin="0,4,170,0" FontSize="12.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="AutoSummaryText" Margin="0,4,470,0" FontSize="12.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
-                                    <Button HorizontalAlignment="Right" Style="{StaticResource Primary}" VerticalAlignment="Top" Margin="0,2,0,0" Padding="13,0" Click="AutoNew_Click"
-                                            AutomationProperties.Name="New automation" ToolTip="Pick what starts it and what it does">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xF8B1;" Style="{StaticResource Icon}" FontSize="11" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,1,7,0"/>
-                                            <TextBlock Text="New automation"/>
-                                        </StackPanel>
-                                    </Button>
+                                    <!-- Text for your AI copies the guide and your servers, labels and presets; Paste automation reads what the AI wrote
+                                         (AutoText.cs): what it will do first, and it comes in off -->
+                                    <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Orientation="Horizontal" Margin="0,2,0,0">
+                                        <Button x:Name="AutoForAiBtn" Style="{StaticResource LinkBtn}" Foreground="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,0,14,0" Click="AutoForAi_Click"
+                                                AutomationProperties.Name="Text for your AI" ToolTip="Copies a guide for your AI chat, with your servers, labels and presets. Tell it what you want, then paste its answer here."
+                                                Content="Text for your AI"/>
+                                        <Button x:Name="AutoPasteBtn" VerticalAlignment="Center" Margin="0,0,8,0" Padding="13,0" Click="AutoPaste_Click"
+                                                AutomationProperties.Name="Paste automation" ToolTip="Adds the automation your AI wrote (copy its whole answer first). You see what it does first, and it comes in off.">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE8B5;" Style="{StaticResource Icon}" FontSize="11" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,1,7,0"/>
+                                                <TextBlock Text="Paste automation"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Style="{StaticResource Primary}" Margin="0" Padding="13,0" Click="AutoNew_Click"
+                                                AutomationProperties.Name="New automation" ToolTip="Pick what starts it and what it does">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xF8B1;" Style="{StaticResource Icon}" FontSize="11" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,1,7,0"/>
+                                                <TextBlock Text="New automation"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
                                 </Grid>
                                 <DockPanel Margin="0,12,0,0" HorizontalAlignment="Left">
                                     <TextBlock DockPanel.Dock="Left" Text="&#xE946;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="0,2,8,0"/>

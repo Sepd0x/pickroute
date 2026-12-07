@@ -611,6 +611,13 @@ const flow = `<figure class="flow">
 const TEST_SHOT = 'pickroute-cs2-region-connection-test';
 const testFig = `<figure class="shotfig"><a class="zoom" href="../img/${TEST_SHOT}.webp"><img src="../img/${TEST_SHOT}.webp" alt="Pickroute, the CS2 server picker. The Regions page after Test each region: each region in Europe with good, fair or weak, its jitter and its loss, example values" width="1240" height="800" loading="lazy" decoding="async"></a><figcaption>The Regions page after Test each region, in the app's demo mode (example values). London lost 1 echo of 20 and is fair; Madrid lost 4 and is weak.</figcaption></figure>`;
 
+// The guide a chat AI reads to write an automation (docs/AUTOMATIONS-FOR-AI.md, the same text the app's Text for your AI copies,
+// without the person's own servers, labels and presets): on the automations page whole, and as site/automations-for-ai.txt for
+// an AI given the link. Both are written from that one file, so they never drift from it. Read from the repo, like the dates.
+const AI_GUIDE = readText(join(repo, 'docs', 'AUTOMATIONS-FOR-AI.md')).trimEnd() + '\n';
+const AI_GUIDE_TXT = 'automations-for-ai.txt';
+put(join(site, AI_GUIDE_TXT), AI_GUIDE);
+
 // Each page answers one search and has one job. Facts come from the README and CHANGELOG; keep them in step when the app changes.
 // A question lives on one page only; the home FAQ links here.
 export const pages = [
@@ -1313,6 +1320,35 @@ export const pages = [
     ],
   },
   {
+    // Automations as text (CHANGELOG [Unreleased] > Added > Automations; src/Core/Automation/AutoText.cs reads what the AI wrote,
+    // src/Views/MainWindow.AutomationEdit.cs has Text for your AI, Paste automation and Copy as text). What automations react to,
+    // what they do and the limits are the guide's own (docs/AUTOMATIONS-FOR-AI.md); keep them in step with it.
+    slug: 'cs2-automations-chatgpt',
+    title: 'CS2 automations by AI chat: say it, paste it in Pickroute',
+    desc: 'Tell any AI chat what CS2 should do, paste its answer into Pickroute, and the app checks every field before it adds the automation.',
+    nav: 'Automations with your AI chat',
+    blurb: 'Say what you want, paste the answer in the app.',
+    eyebrow: 'Automations as text',
+    h1: 'CS2 automations with any AI chat: say what you want, paste it into Pickroute',
+    lead: "Pickroute's Automations page does things by itself when something happens in CS2: staff joins your server, you get kicked for AFK, the server is full. You don't have to build each one by hand. Give any AI chat the guide on this page, say what you want in your own words, and paste its answer into the app. Pickroute checks it and shows you what it will do before it adds anything.",
+    crop: ['servers', 116, 200, 680, 380, 'The Servers page: your community servers with map and players, and the players you flagged as Staff or Friend, where the servers and labels of an automation come from'],
+    related: ['cs2-ip-ban', 'steam-idle-hours', 'is-it-safe'],
+    sections: [
+      ['How it works', `<ol><li>In Pickroute, open Automations and press Text for your AI. It copies the guide below, with the names of your servers, the labels of the players you flagged and your region presets.</li><li>Paste it into your AI chat and say what you want in your own words. For example: "If staff joins my server, go to the next one."</li><li>Copy the AI's whole answer, go back to Automations and press Paste automation. Pickroute shows what the automation will do and adds it only after your yes. It comes in off: turn it on with its switch.</li></ol><p>To change one later, its … menu has Copy as text. Give that to your AI with what to change, and paste the answer back.</p>`],
+      ['What an automation can react to', `<ul><li>A player you flagged, such as staff or an admin, joins the server you are on.</li><li>You get kicked: for a ban or a VPN block, for being AFK, or because the server is full.</li><li>The server you are on has few players for a while.</li><li>A map loads on your community server.</li><li>A player you follow, like a friend, shows up on another server of your list.</li><li>The phone's ping stays high.</li><li>CS2 opens, closes or crashes.</li><li>A match starts or ends.</li></ul><p>Conditions narrow it down: the time of day, the days of the week, the Steam account, the map, how many players or free slots the server has, and whether a flagged player is on it. To flag or follow a player, right-click them on the Servers page.</p>`],
+      ['What it can do', `<ul><li>Go to the next server of a chain you pick from your Servers list: the first one with enough players and a free slot, or the fullest one.</li><li>Wait for a free slot on a full server, and join as soon as one opens.</li><li>Close CS2 to leave the server, wait until the flagged players are gone, then join again.</li><li>Join the same server again.</li><li>Get a new IP from the phone, and join again with it (with your next account if this one is banned).</li><li>Log Steam in to your next saved account.</li><li>Use one of your region presets, after the match by default.</li><li>Start or stop Idle on your Steam games.</li><li>Warn you, or wait a few minutes.</li></ul><p>Up to 5 steps in each automation, run in order.</p>`],
+      ['Why it is safe to paste', `<ul><li>Pickroute checks every field against what it knows: only the triggers, conditions and steps in the guide, with every number inside the editor's limits.</li><li>There is no place for a command, a file path or a web address, and servers come only from your own Servers list.</li><li>It shows what the automation will do and adds it only after your yes. It comes in off, and turning on one that moves you to another server or changes the IP asks you again.</li><li>If anything is wrong, nothing is added. The problems are listed in plain words, with Copy for my AI to paste them back into the chat.</li><li>The app's limits hold for every automation: never on Valve's matchmaking servers, never a new IP or another account in the middle of a match, never protection off, and at most 4 server moves and 3 IP changes in 10 minutes.</li></ul>`],
+      ['Things to ask for', `<ul><li>"If an admin joins my server, switch to another server."</li><li>"If I get kicked for being AFK, join again."</li><li>"When the server is full, wait for a slot, otherwise go to another one."</li><li>"I only play Mirage and Inferno: leave other maps."</li><li>"When a friend I follow joins one of my servers, take me there."</li><li>"When I close CS2, idle my games for hours."</li></ul><p>If you ask for something Pickroute can't do, like typing in the chat, aiming or opening a website, the guide tells the AI to say so and offer the closest automation that works.</p>`],
+      ['The guide for your AI', `<p>Give your AI this link: <a href="../${AI_GUIDE_TXT}"><code>${BASE}${AI_GUIDE_TXT}</code></a>, or copy the text below. Text for your AI in the app gives the same guide with your servers, labels and presets after it, so the AI doesn't have to guess them. The guide is in English, which every chat AI reads, and you can still talk to the AI in your own language.</p><pre tabindex="0"><code>${esc(AI_GUIDE)}</code></pre>`],
+    ],
+    faq: [
+      ['Does it work with any AI chat?', 'Yes, and with any other AI chat that can read a page of text and answer with a block of JSON, on a free plan too. Pickroute only reads the answer you paste; it never talks to the AI itself.'],
+      ['Can a pasted automation do something bad?', 'It can only use the triggers, conditions and steps the editor has, inside the editor\'s limits. There is no place for a command, a file path or a web address, servers come only from your own list, and nothing is added without your yes. It comes in off, and one that moves you or changes your IP asks again when you turn it on.'],
+      ['What if the AI makes a mistake?', 'Then nothing is added. Pickroute lists the problems in plain words, and Copy for my AI copies them so you can paste them back into the chat and get a fixed answer.'],
+      ['Does it work on Valve matchmaking servers?', 'Not for the server. The server triggers (a flagged player joins, few players, a map loads, a followed player shows up) only work on community servers in your Servers list, and no automation moves you on Valve\'s matchmaking servers. Triggers about CS2 and the phone, like CS2 closing or a high ping, don\'t depend on the server.'],
+    ],
+  },
+  {
     // every guide by group, one line each, so the menu and the footer have one page to point at as the guides grow. Its sections
     // are filled from GROUPS below; nothing in them is typed twice.
     slug: 'guides',
@@ -1397,7 +1433,7 @@ export const GROUPS = [
   ['Community servers over mobile data', ['change-ip-with-phone', 'cs2-iphone-hotspot', 'cs2-mobile-data', 'hide-ip-cs2', 'cs2-ip-ban', 'phones-that-work']],
   ['Steam accounts', ['steam-account-switcher', 'steam-profile-editor', 'steam-idle-hours']],
   ['CS2 configs and crosshairs', ['copy-cs2-config', 'cs2-config-file-location', 'cs2-crosshair-code-not-working', 'cs2-crosshair-codes']],
-  ['The app', ['guides', 'is-it-safe', 'screenshots']],
+  ['The app', ['guides', 'cs2-automations-chatgpt', 'is-it-safe', 'screenshots']],
 ];
 const ORDER = GROUPS.flatMap(([, slugs]) => slugs);
 const isDraft = (s) => drafts.some((d) => d.slug === s);
@@ -1464,6 +1500,7 @@ const SIG = {
   'cs2-network-test': ['3 s', 'One run of the Network test', 'About', 'Phone, route, DNS, Steam and Valve\'s relays, from the Network test page.'],
   'cs2-failed-to-reach-official-servers': ['5', 'Things to check, in order', 'Quickest first', 'The Network test page of the app checks them all in one run.'],
   'steam-idle-hours': ['32', 'Games Steam counts at once', 'Steam\'s own limit', 'From the Idle page of the app.'],
+  'cs2-automations-chatgpt': ['10', 'Automations in one paste, at most', 'Each one checked', 'They come in off, and only after your yes.'],
   'guides': [String(pages.filter((x) => !x.list).length), 'Guides on this site', 'In 7 languages', 'Each one answers one question, with real screenshots of the app.'],
   'cs2-discord': ['0', 'IPs and accounts sent to Discord', 'None', 'There is no field for them on the Discord page of the app.'],
   'install-with-winget': ['1', 'Command to install', 'No admin to install', 'The same Pickroute.exe as the GitHub release.'],
@@ -1497,6 +1534,8 @@ const WORLD = {
   'cs2-crosshair-codes': ['configs', "Example: binds, crosshair, settings, video and HUD go to another account, with a backup of each change.", 'Play it again'],
   'cs2-network-test': ['regions', "Example: each region with its ping; the far ones go dark when you turn them off.", 'Play it again'],
   'cs2-failed-to-reach-official-servers': ['regions', "Example: each region with its ping; the far ones go dark when you turn them off.", 'Play it again'],
+  // the ban scene: what one automation does (If I'm banned: new IP and rejoin), as an example
+  'cs2-automations-chatgpt': ['ban', 'One automation at work, as an example: banned on a server, a new IP from the phone, and back in with the next account.', 'Play it again'],
   'steam-idle-hours': ['accounts', "Example: the account banned on that server is skipped and the next one logs in, with no password typed.", 'Play it again'],
   'guides': ['regions', "Example: the regions you turn off go dark, blocked for cs2.exe only; CS2 matches in the ones left on.", 'Play it again'],
   'cs2-discord': ['phone', "Only CS2, Steam and your servers take the phone; the browser, Discord and downloads stay home. Example IP.", 'Play it again'],

@@ -295,6 +295,8 @@ const UI = {
         { id: 'NoticeBell', label: 'Notices (bell)', r: [562,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
         { id: 'AutoNew', label: 'New automation', r: [1078,59,137,28], note: 'abre o editor no fim das tuas, do zero ou a partir de um modelo' },
+        { id: 'AutoPaste', label: 'Paste automation', r: [932,59,138,28], note: 'lê o que a AI escreveu (o JSON do guia); mostra o que faz e entra desligada' },
+        { id: 'AutoForAi', label: 'Text for your AI', r: [821,59,97,28], note: 'copia o guia com os servidores, etiquetas e presets, para colar num chat de AI' },
         { id: 'AutoRowOn', label: 'Ligar uma das tuas', r: [137,204,210,17], more: [[137,292,273,17],[137,380,146,17],[137,468,177,17]], note: 'uma que corta a ligação pergunta antes de ligar' },
         { id: 'AutoRowTest', label: 'Test (as tuas)', r: [1114,198,37,28], more: [[1114,286,37,28],[1114,374,37,28],[1114,462,37,28]], note: 'o veredito primeiro; não muda nada' },
         { id: 'AutoRowEdit', label: 'Edit', r: [1151,198,36,28], more: [[1151,286,36,28],[1151,374,36,28],[1151,462,36,28]], note: 'abre o editor por baixo da linha (When, Only if, Do)' },

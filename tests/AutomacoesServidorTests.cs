@@ -311,7 +311,7 @@ static class AutomacoesServidorTests
             && Cs2Console.IsAfk("12/07 21:00:00 [Client] Disconnected from server: NETWORK_DISCONNECT_KICKED", "Kicked for being AFK")
             && !Cs2Console.IsAfk("12/07 21:00:00 [ALL] Bob: NETWORK_DISCONNECT_KICKED_IDLE", null) && !Cs2Console.IsAfk("x", "Vote kick"), "");
         check("Fase 2: as quatro ideias novas vêm desligadas, não mudam o IP e a do AFK corre no máximo 3 vezes por hora",
-            AutoCatalog.Ideas.Where(i => i.Trigger is AutoTrigger.MapLoaded or AutoTrigger.FollowedSeen || i.Only != null).ToList() is { Count: 4 } novas
+            AutoCatalog.Ideas.Where(i => (i.Trigger is AutoTrigger.MapLoaded or AutoTrigger.FollowedSeen || i.Only != null) && AutoCatalog.Of(i)?.Level == AutoLevel.MovesServer).ToList() is { Count: 4 } novas
             && novas.All(i => !i.On && AutoCatalog.Of(i) is { ChangesIp: false, Level: AutoLevel.MovesServer })
             && novas.Single(i => i.Only == KickOnly.Afk).PerHour == 3, "");
         check("Fase 2: esperar lugar tem o seu tempo (5 a 60 min) e tem o \"senão\"",

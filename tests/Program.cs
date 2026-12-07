@@ -13,6 +13,8 @@ if (args.Length > 1 && args[0] == "--dll-search") return SecurityTests.DllSearch
 if (args.Length > 1 && args[0] == "--cultura") return CulturaTests.Child(args[1]);
 // "--ui-smoke": o smoke test da UI a sério (tools/ui-smoke.ps1, abre a build Debug sem UAC); "--ui-smoke --proof": a prova dele
 if (args is ["--ui-smoke"] or ["--ui-smoke", "--proof"]) return UiSmokeTests.Smoke(args.Length > 1);
+// "--ler-automacao <ficheiro>": lê um texto colado como o Paste automation (servidores, presets e etiquetas de exemplo) e diz o que deu
+if (args is ["--ler-automacao", var lido]) return AutomacoesTextoTests.LerFicheiro(lido);
 // "--orcamento [exe] [--guardar | --guardar-antes]": o orçamento de desempenho a sério, 3 arranques do demo (OrcamentoDesempenhoTests.cs)
 if (args.Length > 0 && args[0] == "--orcamento") return OrcamentoDesempenhoTests.Medir(args);
 
@@ -227,12 +229,14 @@ DiscordFicheiroTests.Run(Check);
 if (args is ["--limpeza"]) { LimpezaSteamTests.Run(Check); return fails == 0 ? 0 : 1; }
 LimpezaSteamTests.Run(Check);
 // "--automacoes": só os das automações (motor com um mundo falso, limites, proteção, Testar sem fazer, as da app) (AutomacoesTests.cs)
-if (args is ["--automacoes"]) { AutomacoesTests.Run(Check); AutomacoesCombinadasTests.Run(Check); AutomacoesServidorTests.Run(Check); QuebraEProtecaoTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--automacoes"]) { AutomacoesTests.Run(Check); AutomacoesCombinadasTests.Run(Check); AutomacoesServidorTests.Run(Check); QuebraEProtecaoTests.Run(Check); AutomacoesTextoTests.Run(Check); return fails == 0 ? 0 : 1; }
 AutomacoesTests.Run(Check);
 // Automações do servidor: jogador marcado entra, poucos jogadores, cadeia de servidores, fechar o CS2, esperar que saia (AutomacoesServidorTests.cs)
 AutomacoesServidorTests.Run(Check);
 // Várias automações ao mesmo tempo, eventos repetidos e fora de ordem, meia-noite, hora mudada, suspensão, ciclos (AutomacoesCombinadasTests.cs)
 AutomacoesCombinadasTests.Run(Check);
+// Automações em texto: o formato para as AIs, Copy as text, Paste automation, Text for your AI (AutomacoesTextoTests.cs)
+AutomacoesTextoTests.Run(Check);
 // A ligação fraca não tira o PC inteiro com o CS2 onde a app não vê; o sino espera pela regra do CS2 (QuebraEProtecaoTests.cs)
 QuebraEProtecaoTests.Run(Check);
 // "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)

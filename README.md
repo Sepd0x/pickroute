@@ -470,6 +470,7 @@ Step by step, on the website:
 **The app**
 
 - [All guides](https://sepd0x.github.io/pickroute/guides/): Every guide, by topic.
+- [Automations with your AI chat](https://sepd0x.github.io/pickroute/cs2-automations-chatgpt/): Say what you want, paste the answer in the app.
 - [Is it safe?](https://sepd0x.github.io/pickroute/is-it-safe/): What it changes and how to check the download.
 - [Screenshots](https://sepd0x.github.io/pickroute/screenshots/): Every page of the app, as it really looks.
 

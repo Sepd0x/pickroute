@@ -22,6 +22,7 @@ https://sepd0x.github.io/pickroute/cs2-crosshair-codes/
 https://sepd0x.github.io/pickroute/cs2-network-test/
 https://sepd0x.github.io/pickroute/cs2-failed-to-reach-official-servers/
 https://sepd0x.github.io/pickroute/steam-idle-hours/
+https://sepd0x.github.io/pickroute/cs2-automations-chatgpt/
 https://sepd0x.github.io/pickroute/guides/
 https://sepd0x.github.io/pickroute/share/
 https://sepd0x.github.io/pickroute/pt-br/
@@ -48,6 +49,7 @@ https://sepd0x.github.io/pickroute/pt-br/cs2-crosshair-codes/
 https://sepd0x.github.io/pickroute/pt-br/cs2-network-test/
 https://sepd0x.github.io/pickroute/pt-br/cs2-failed-to-reach-official-servers/
 https://sepd0x.github.io/pickroute/pt-br/steam-idle-hours/
+https://sepd0x.github.io/pickroute/pt-br/cs2-automations-chatgpt/
 https://sepd0x.github.io/pickroute/pt-br/guides/
 https://sepd0x.github.io/pickroute/pt-br/share/
 https://sepd0x.github.io/pickroute/es/
@@ -74,6 +76,7 @@ https://sepd0x.github.io/pickroute/es/cs2-crosshair-codes/
 https://sepd0x.github.io/pickroute/es/cs2-network-test/
 https://sepd0x.github.io/pickroute/es/cs2-failed-to-reach-official-servers/
 https://sepd0x.github.io/pickroute/es/steam-idle-hours/
+https://sepd0x.github.io/pickroute/es/cs2-automations-chatgpt/
 https://sepd0x.github.io/pickroute/es/guides/
 https://sepd0x.github.io/pickroute/es/share/
 https://sepd0x.github.io/pickroute/ru/
@@ -100,6 +103,7 @@ https://sepd0x.github.io/pickroute/ru/cs2-crosshair-codes/
 https://sepd0x.github.io/pickroute/ru/cs2-network-test/
 https://sepd0x.github.io/pickroute/ru/cs2-failed-to-reach-official-servers/
 https://sepd0x.github.io/pickroute/ru/steam-idle-hours/
+https://sepd0x.github.io/pickroute/ru/cs2-automations-chatgpt/
 https://sepd0x.github.io/pickroute/ru/guides/
 https://sepd0x.github.io/pickroute/ru/share/
 https://sepd0x.github.io/pickroute/tr/
@@ -126,6 +130,7 @@ https://sepd0x.github.io/pickroute/tr/cs2-crosshair-codes/
 https://sepd0x.github.io/pickroute/tr/cs2-network-test/
 https://sepd0x.github.io/pickroute/tr/cs2-failed-to-reach-official-servers/
 https://sepd0x.github.io/pickroute/tr/steam-idle-hours/
+https://sepd0x.github.io/pickroute/tr/cs2-automations-chatgpt/
 https://sepd0x.github.io/pickroute/tr/guides/
 https://sepd0x.github.io/pickroute/tr/share/
 https://sepd0x.github.io/pickroute/de/
@@ -152,6 +157,7 @@ https://sepd0x.github.io/pickroute/de/cs2-crosshair-codes/
 https://sepd0x.github.io/pickroute/de/cs2-network-test/
 https://sepd0x.github.io/pickroute/de/cs2-failed-to-reach-official-servers/
 https://sepd0x.github.io/pickroute/de/steam-idle-hours/
+https://sepd0x.github.io/pickroute/de/cs2-automations-chatgpt/
 https://sepd0x.github.io/pickroute/de/guides/
 https://sepd0x.github.io/pickroute/de/share/
 https://sepd0x.github.io/pickroute/pl/
@@ -178,5 +184,6 @@ https://sepd0x.github.io/pickroute/pl/cs2-crosshair-codes/
 https://sepd0x.github.io/pickroute/pl/cs2-network-test/
 https://sepd0x.github.io/pickroute/pl/cs2-failed-to-reach-official-servers/
 https://sepd0x.github.io/pickroute/pl/steam-idle-hours/
+https://sepd0x.github.io/pickroute/pl/cs2-automations-chatgpt/
 https://sepd0x.github.io/pickroute/pl/guides/
 https://sepd0x.github.io/pickroute/pl/share/

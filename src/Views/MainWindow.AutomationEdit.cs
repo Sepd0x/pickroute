@@ -151,6 +151,16 @@ public partial class MainWindow
             Toast(Loc.T("Tick the games on Idle first, then turn this on."), Tone.Warn, Loc.T("Open Idle"), () => { ShowPage("Idle"); return Task.CompletedTask; });
             return false;
         }
+        // a chain with no servers (one pasted from a text, before you picked them) would never move you: pick them first
+        if (ChainMissing(t))
+        {
+            Toast(Loc.T("Pick the servers of its chain first, then turn this on."), Tone.Warn, Loc.T("Edit"), () =>
+            {
+                if (AutoSetupByKey(s.Key) is { } saved) OpenAutoEditor(Spelled(saved), saved.Key, isNew: false);
+                return Task.CompletedTask;
+            });
+            return false;
+        }
         if (t.Level >= AutoLevel.MovesServer && !await Ask(Loc.F("Turn on {0}?", AutoName(s)), AutoWhatItDoes(t, s), Loc.T("Turn on"), Loc.T("Keep off")))
             return false;
         s.On = true;
@@ -271,7 +281,11 @@ public partial class MainWindow
         if (KeyOf(sender) is not string key) return;
         var s = AutoSetupByKey(key) ?? MineInOrder(AutoSetups).FirstOrDefault(x => x.Key == key);
         if (s == null) return;
-        var lines = new List<object> { new MenuLine { Text = Loc.T("Duplicate"), Glyph = "\uE8C8", Pick = () => DuplicateAuto(s) } };
+        var lines = new List<object>
+        {
+            new MenuLine { Text = Loc.T("Duplicate"), Glyph = "\uE8C8", Pick = () => DuplicateAuto(s) },
+            new MenuLine { Text = Loc.T("Copy as text"), Glyph = "\uEDE1", Pick = () => CopyAutoText(s) },
+        };
         if (s.Id == null) lines.Add(new MenuLine { Text = Loc.T("Back to how it came"), Glyph = "\uE7A7", Pick = () => _ = ResetAuto(s) });
         else lines.Add(new MenuLine { Text = Loc.T("Delete"), Glyph = "\uE74D", Pick = () => _ = DeleteAuto(s) });
         ListMenu(sender as UIElement, lines).IsOpen = true;
@@ -318,6 +332,72 @@ public partial class MainWindow
         SaveSettings();
         Log.Info($"Automation \"{Loc.En(AutoName(s))}\" deleted.");
         ShowAutomationsPage();
+    }
+
+    // ------------------------------------------------------------ As text: Copy as text, Paste automation, Text for your AI (AutoText.cs)
+
+    /// <summary>A next-server step with no servers in its chain: it would never move you, so it isn't turned on until you pick them.</summary>
+    public static bool ChainMissing(AutoTemplate t) => t?.Steps.Any(x => x.Action == AutoCatalog.NextServer && (x.Chain?.Count ?? 0) == 0) == true;
+
+    /// <summary>What a pasted text is read against: your servers, presets, saved accounts and flag labels.</summary>
+    AutoText.Place AutoPlace() => new(
+        _servers.Select(x => x.Key).Where(k => k != null).ToHashSet(),
+        (_cs2Regions?.Settings.RegionPresets ?? _s.RegionPresets).Where(p => !string.IsNullOrWhiteSpace(p?.Name)).GroupBy(p => p.Name.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase),
+        _accounts.Where(a => !string.IsNullOrWhiteSpace(a.Name) && a.SteamId != null).GroupBy(a => a.Name.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().SteamId, StringComparer.OrdinalIgnoreCase),
+        _flags.Select(f => f.Label).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()).ToList());
+
+    /// <summary>The … menu's Copy as text: the automation in the text form, to keep, share or give to your AI to change.</summary>
+    void CopyAutoText(AutoSetup s)
+    {
+        Copy(AutoText.Write([s], PresetName, AccountName), Loc.T("Copied as text. Paste automation reads it back."));
+        Log.Info($"Automation \"{Loc.En(AutoName(s))}\" copied as text.");
+    }
+
+    /// <summary>
+    /// Text for your AI: the guide (docs/AUTOMATIONS-FOR-AI.md, inside the app) with your servers, flag labels and presets after it.
+    /// Your accounts and players' names never go in it.
+    /// </summary>
+    void AutoForAi_Click(object sender, RoutedEventArgs e)
+    {
+        var presets = (_cs2Regions?.Settings.RegionPresets ?? _s.RegionPresets).Where(p => p != null).Select(p => p.Name);
+        var text = AutoText.ForAi(AutoText.Guide(), _servers.Select(x => (x.ServerName, x.Key)), _flags.Select(f => f.Label), presets);
+        Copy(sender, text, Loc.T("Copied. Paste it into your AI chat, say what you want, then copy its answer and press Paste automation."));
+        Log.Info("Automations: copied the text for an AI (the guide, the servers of the list, flag labels, preset names).");
+    }
+
+    /// <summary>
+    /// Paste automation: reads the clipboard (the AI's whole answer, or only its JSON). Any problem: said in plain words, with Copy for
+    /// my AI to send them back, and nothing is added. Else what each one will do, and only on your yes are they added, all off.
+    /// </summary>
+    async void AutoPaste_Click(object sender, RoutedEventArgs e)
+    {
+        string clip = null;
+        try { if (Clipboard.ContainsText()) clip = Clipboard.GetText(); } catch { }
+        if (string.IsNullOrWhiteSpace(clip) || AutoText.JsonPart(clip) == null)
+        {
+            Toast(Loc.T("Copy the automation your AI wrote first (its whole answer is fine), then press Paste automation."), Tone.Warn);
+            return;
+        }
+        var read = AutoText.Read(clip, AutoPlace(), NewAutoId);
+        if (!read.Ok)
+        {
+            Log.Info($"Automations: a pasted text wasn't added ({read.Problems.Count} problems).");
+            if (await Ask(Loc.T("This automation can't be added"), string.Join("\n", read.Problems.Select(p => "• " + p)) + "\n\n" + Loc.T("Nothing was added. Copy these for your AI, paste them into the chat, and paste its new answer here."),
+                Loc.T("Copy for my AI"), Loc.T("Close")))
+                Copy(AutoText.ProblemsForAi(read.Problems), Loc.T("Copied. Paste it into the chat with your AI."));
+            return;
+        }
+        var n = read.Automations.Count;
+        if (!await Ask(n == 1 ? Loc.F("Add {0}?", read.Automations[0].Name) : Loc.F("Add these {0} automations?", n),
+            AutoText.Preview(read.Automations, PresetName, AccountName, read.Notes), n == 1 ? Loc.T("Add it") : Loc.T("Add them"), Loc.T("Cancel"))) return;
+        foreach (var s in read.Automations) AutoSetups.Add(s);
+        SaveSettings();
+        foreach (var s in read.Automations)
+            Log.Info($"Automation \"{Loc.En(s.Name)}\" added from a pasted text, off: {string.Concat(AutoCatalog.Describe(AutoCatalog.Of(s), s, PresetName).Select(x => x.Text))}");
+        ShowAutomationsPage();
+        Toast(n == 1 ? Loc.F("{0} added, off: turn it on with its switch.", read.Automations[0].Name) : Loc.F("{0} automations added, off: turn each one on with its switch.", n), true);
     }
 
     /// <summary>New automation: the editor at the end of Yours, starting empty (CS2 opens, warn me); Start from fills it from a ready one.</summary>

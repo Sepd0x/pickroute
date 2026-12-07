@@ -515,6 +515,22 @@ public static class AutoCatalog
             Name = Loc.Key("A map I don't play: next server of my chain"), Trigger = AutoTrigger.MapLoaded, Conditions = [MapsCond(MapNot, ["de_mirage"])],
             Steps = [new() { Action = NextServer, Chain = [], MinPlayers = 2, MinSlots = 1 }],
         },
+        // What players asked for most that the steps already do: back in after a crash, straight to a full server, a friend online
+        new()
+        {
+            Name = Loc.Key("CS2 crashes: join my last server again"), Trigger = AutoTrigger.Cs2Closed, Closes = CloseKind.Crash, Conditions = [], PerHour = 3,
+            Steps = [new() { Action = Wait, Minutes = 1 }, new() { Action = Rejoin }],
+        },
+        new()
+        {
+            Name = Loc.Key("CS2 opens: join the fullest server of my chain"), Trigger = AutoTrigger.Cs2Opened, Conditions = [], PerHour = 3,
+            Steps = [new() { Action = NextServer, Chain = [], MinPlayers = 4, MinSlots = 1, Fullest = true }],
+        },
+        new()
+        {
+            Name = Loc.Key("A friend I follow is playing: warn me"), Trigger = AutoTrigger.FollowedSeen, Conditions = [],
+            Steps = [new() { Action = Notify }],
+        },
     ];
 
     public static AutoTemplate Find(string id) => Templates.FirstOrDefault(t => t.Id == id);
