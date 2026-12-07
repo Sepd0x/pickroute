@@ -56,10 +56,15 @@
                 <MenuItem Header="Open in Leetify" Tag="&#xE9D9;" Click="AccLeetify_Click"/>
                 <MenuItem Header="Open in csstats.gg" Tag="&#xE9D2;" Click="AccCsstats_Click"/>
                 <MenuItem Header="Copy SteamID64" Tag="&#xE8C8;" Click="AccCopyId_Click"/>
+                <MenuItem Header="Copy profile link" Tag="&#xE71B;" Click="AccCopyLink_Click"/>
+                <MenuItem Header="Copy profile links of the accounts shown" Tag="&#xE71B;" Click="AccCopyLinks_Click"
+                          ToolTip="One link per line, for every account the list shows now: search or filter first to pick them"/>
                 <MenuItem Header="Copy CS2 friend code" Tag="&#xE8C8;" Click="AccCopyFriendCode_Click"/>
                 <MenuItem Header="Copy username" Tag="&#xE8C8;" Click="AccCopyLogin_Click"/>
                 <MenuItem Header="Change profile…" Tag="&#xE77B;" Click="AccChangeProfile_Click"/>
                 <MenuItem Header="Copy look to…" Tag="&#xE8B9;" Click="AccCopyLook_Click"/>
+                <MenuItem Header="Copy look from a profile link…" Tag="&#xE8B9;" Click="AccLookFromLink_Click"
+                          ToolTip="Paste any Steam profile link: its name, picture, real name, bio and country go into a new template for this account. Apply changes it on Steam."/>
                 <Separator/>
                 <MenuItem Header="{Binding DropMenuText}" Tag="&#xE73E;" Click="AccDrop_Click" Visibility="{Binding DropsShown, Converter={StaticResource Vis}}"/>
                 <MenuItem Header="{Binding DropRemindMenuText}" Tag="&#xEA8F;" Click="AccDropRemind_Click" Visibility="{Binding DropsShown, Converter={StaticResource Vis}}"/>
@@ -442,8 +447,13 @@
                         <MenuItem Header="Flag as Staff" Tag="&#xF8B0;" Click="PlayerStaff_Click"/>
                         <MenuItem Header="{Binding FlagMenuText}" Tag="&#xE70F;" Click="PlayerFlag_Click"/>
                         <MenuItem Header="{Binding FollowMenuText}" Tag="&#xE7B3;" Click="PlayerFollow_Click"/>
+                        <MenuItem Header="Note…" Tag="&#xE70F;" Click="PlayerNote_Click"/>
                         <Separator/>
                         <MenuItem Header="Copy name" Tag="&#xE8C8;" Click="PlayerCopy_Click"/>
+                        <!-- servers only share names: these need the flag's Steam profile (Edit flag) -->
+                        <MenuItem Header="Copy SteamID64" Tag="&#xE8C8;" Click="PlayerCopyId_Click" IsEnabled="{Binding HasSteamId}"/>
+                        <MenuItem Header="Copy profile link" Tag="&#xE71B;" Click="PlayerCopyLink_Click" IsEnabled="{Binding HasSteamId}"/>
+                        <MenuItem Header="Open Steam profile" Tag="&#xE8A7;" Click="PlayerOpenProfile_Click" IsEnabled="{Binding HasSteamId}"/>
                         <MenuItem Header="Remove flag" Tag="&#xE74D;" Click="PlayerUnflag_Click" IsEnabled="{Binding HasFlag}"/>
                     </ContextMenu>
                 </Border.ContextMenu>
@@ -6667,12 +6677,48 @@
                                         <Border Style="{StaticResource SetRow}" Visibility="{Binding Visibility, ElementName=FlagsEmpty}">
                                             <TextBlock x:Name="FlagsEmpty" Text="No flags yet. Right-click a player in Servers, or add one by profile link." Style="{StaticResource OptSub}" Margin="0"/>
                                         </Border>
-                                        <!-- From 12 flags: a search and how many there are, above the list (MainWindow.FlagSearchFrom) -->
+                                        <!-- From 2 flags: the order, a label, Followed only, Select and how many there are; from 12 the search
+                                             too (MainWindow.FlagToolsFrom, FlagSearchFrom) -->
                                         <DockPanel x:Name="FlagSearchRow" Margin="0,0,0,8" Visibility="Collapsed">
-                                            <TextBlock x:Name="FlagCount" DockPanel.Dock="Right" Style="{StaticResource OptSub}" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                                            <TextBox x:Name="FlagSearch" Style="{StaticResource FieldBox}" Tag="Search flags" Width="240" HorizontalAlignment="Left" TextChanged="FlagSearch_Changed"
-                                                     ToolTip="Name, Steam name, label or SteamID"/>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                                <TextBlock x:Name="FlagCount" Style="{StaticResource OptSub}" VerticalAlignment="Center" Margin="0"/>
+                                                <!-- ⋯: Select (a box on each flag), the ticked ones' label, Export and Import -->
+                                                <Button x:Name="FlagMoreBtn" Style="{StaticResource Pill}" Width="28" Padding="0" Margin="8,0,0,0" Click="FlagMore_Click" ToolTip="More"
+                                                        AutomationProperties.Name="More">
+                                                    <Button.ContextMenu>
+                                                        <ContextMenu>
+                                                            <MenuItem x:Name="FlagSelectItem" Header="Select several" Tag="&#xE73E;" Click="FlagSelect_Click"
+                                                                      ToolTip="Tick several flags to change their label or remove them at once"/>
+                                                            <MenuItem x:Name="FlagPickAllItem" Header="Select all shown" Tag="&#xE73E;" Click="FlagPickAll_Click"/>
+                                                            <MenuItem x:Name="FlagPickLabelItem" Header="Change label of the ticked…" Tag="&#xE70F;" Click="FlagPickLabel_Click"/>
+                                                            <Separator/>
+                                                            <MenuItem Header="Export…" Tag="&#xEDE1;" Click="FlagExport_Click" ToolTip="Saves only the player flags to a file, for another PC or to keep"/>
+                                                            <MenuItem Header="Import…" Tag="&#xE8B5;" Click="FlagImport_Click" ToolTip="Adds the flags of a file to yours: the ones you have already stay as they are"/>
+                                                        </ContextMenu>
+                                                    </Button.ContextMenu>
+                                                    <TextBlock Text="&#xE712;" FontFamily="{StaticResource Icons}" FontSize="13"/>
+                                                </Button>
+                                            </StackPanel>
+                                            <WrapPanel Orientation="Horizontal">
+                                                <TextBox x:Name="FlagSearch" Style="{StaticResource FieldBox}" Tag="Search flags" Width="200" Margin="0,0,8,0" TextChanged="FlagSearch_Changed"
+                                                         ToolTip="Name, Steam name, label, SteamID or note"/>
+                                                <ComboBox x:Name="FlagSortBox" Style="{StaticResource FieldCombo}" Width="128" Margin="0,0,8,0" SelectionChanged="FlagView_Changed" ToolTip="Order">
+                                                    <ComboBoxItem Content="Newest first" Tag="Newest" IsSelected="True"/>
+                                                    <ComboBoxItem Content="Oldest first" Tag="Oldest"/>
+                                                    <ComboBoxItem Content="Name" Tag="Name"/>
+                                                    <ComboBoxItem Content="Label" Tag="Label"/>
+                                                    <ComboBoxItem Content="Last seen" Tag="LastSeen" ToolTip="Seen on a server in your list most recently first"/>
+                                                </ComboBox>
+                                                <ComboBox x:Name="FlagLabelFilter" Style="{StaticResource FieldCombo}" Width="128" Margin="0" SelectionChanged="FlagView_Changed" ToolTip="All, only the followed ones, or one label"/>
+                                            </WrapPanel>
                                         </DockPanel>
+                                        <!-- Select several on: how many are ticked and Remove; the rest is in ⋯ (a group keeps to 7 controls) -->
+                                        <Border x:Name="FlagPickBar" Style="{StaticResource SetRow}" Visibility="Collapsed">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource Danger}" Margin="8,0,0,0" Content="Remove" Click="FlagPickRemove_Click" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="FlagPickCount" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                            </DockPanel>
+                                        </Border>
                                         <!-- a flag: the name SemiBold and its label in Muted, how it is matched under it; the colour (click to change it),
                                              Follow, edit and remove on the right. The list makes only the rows on the screen: up to 10 flags it
                                              shows them all, past that it scrolls inside itself (the wheel goes on to the page at its ends). With
@@ -6694,8 +6740,24 @@
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Border Style="{StaticResource SetRow}">
+                                                    <Border Style="{StaticResource SetRow}" ToolTip="{Binding Info}">
+                                                    <Border.ContextMenu>
+                                                        <ContextMenu>
+                                                            <MenuItem Header="Edit flag…" Tag="&#xE70F;" Click="FlagEdit_Click"/>
+                                                            <MenuItem Header="Note…" Tag="&#xE70F;" Click="FlagNote_Click"/>
+                                                            <Separator/>
+                                                            <MenuItem Header="Copy name" Tag="&#xE8C8;" Click="FlagCopyName_Click"/>
+                                                            <MenuItem Header="Copy SteamID64" Tag="&#xE8C8;" Click="FlagCopyId_Click" IsEnabled="{Binding HasSteamId}"/>
+                                                            <MenuItem Header="Copy profile link" Tag="&#xE71B;" Click="FlagCopyLink_Click" IsEnabled="{Binding HasSteamId}"/>
+                                                            <MenuItem Header="Open Steam profile" Tag="&#xE8A7;" Click="FlagOpenProfile_Click" IsEnabled="{Binding HasSteamId}"/>
+                                                            <Separator/>
+                                                            <MenuItem Header="Remove flag" Tag="&#xE74D;" Click="FlagRemove_Click"/>
+                                                        </ContextMenu>
+                                                    </Border.ContextMenu>
                                                     <DockPanel>
+                                                        <!-- Select on (FlagList.Tag): a box on the left of each flag -->
+                                                        <CheckBox DockPanel.Dock="Left" Style="{StaticResource Check}" IsChecked="{Binding Picked}" Click="FlagPick_Click" VerticalAlignment="Center" Margin="0,0,4,0"
+                                                                  Visibility="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Vis}}"/>
                                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="24,0,0,0">
                                                             <Button Click="FlagEdit_Click" Cursor="Hand" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Color: click to change it">
                                                                 <Button.Template>
@@ -6719,6 +6781,8 @@
                                                         <StackPanel>
                                                             <TextBlock TextTrimming="CharacterEllipsis"><Run FontWeight="SemiBold"><Run.Text><MultiBinding Converter="{StaticResource FlagName}" Mode="OneWay"><Binding Path="Title"/><Binding Path="Label"/></MultiBinding></Run.Text></Run><Run Text=" · " Foreground="{StaticResource Muted}"/><Run Text="{Binding Label, Mode=OneWay}" Foreground="{StaticResource Muted}"/></TextBlock>
                                                             <TextBlock Text="{Binding Detail}" Style="{StaticResource OptSub}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                                            <TextBlock Text="{Binding NoteLine}" Style="{StaticResource OptSub}" Foreground="{StaticResource Faint}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                                                       Visibility="{Binding HasNote, Converter={StaticResource Vis}}"/>
                                                         </StackPanel>
                                                     </DockPanel>
                                                     </Border>

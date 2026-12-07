@@ -356,6 +356,8 @@ public sealed class PublicLook
     public string AvatarUrl { get; set; }
     public string CustomUrl { get; set; }
     public string SteamId64 { get; set; }
+    /// <summary>The profile isn't public (private or friends only): Steam shows only its name and picture.</summary>
+    public bool Private { get; set; }
 }
 
 /// <summary>
@@ -575,7 +577,8 @@ public sealed class CommunitySession
         var sum = E("summary");
         if (sum != null) sum = WebUtility.HtmlDecode(Regex.Replace(Regex.Replace(sum, @"<br\s*/?>", "\n", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "<[^>]+>", "")).Trim();
         if (sum == "No information given.") sum = "";
-        return new PublicLook { PersonaName = Steam.WebText(E("steamID")), RealName = Steam.WebText(E("realname")), Summary = sum, Location = Steam.WebText(E("location")), AvatarUrl = E("avatarFull"), CustomUrl = E("customURL"), SteamId64 = E("steamID64") };
+        return new PublicLook { PersonaName = Steam.WebText(E("steamID")), RealName = Steam.WebText(E("realname")), Summary = sum, Location = Steam.WebText(E("location")), AvatarUrl = E("avatarFull"), CustomUrl = E("customURL"), SteamId64 = E("steamID64"),
+            Private = E("privacyState") is string p && !p.Equals("public", StringComparison.OrdinalIgnoreCase) };
     }
 
     /// <summary>Steam's default picture (the "?"): its hash is in the avatar URL of every profile that has it.</summary>

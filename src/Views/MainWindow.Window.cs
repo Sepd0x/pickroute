@@ -323,6 +323,8 @@ public partial class MainWindow
         // The data counted since the last save. Closing goes on if it can't be written, but the Log says why.
         // And the window's place, when it moved (not after Remove: the settings folder may be gone)
         if (!_demo && (_s.DataMonthBytes > 0 || (_placeMoved && !_removing))) { try { SaveSettings(); } catch (Exception ex) { Log.Warn("Couldn't save the settings while closing: " + ex.Message); } }
+        // Player flags' "last seen" not written yet (it waits up to 10 min): not after Remove, the folder may be gone
+        if (!_removing) { try { SaveSeenOnClose(); } catch (Exception ex) { Log.Warn("Couldn't save the player flags while closing: " + ex.Message); } }
         base.OnClosed(e);
     }
 

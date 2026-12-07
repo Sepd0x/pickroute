@@ -51,6 +51,10 @@ public partial class MainWindow
             list.Add(new(Loc.T("Change IP & rejoin"), Loc.T("Action"), _s?.HotkeyRejoin ?? "", "Change IP & rejoin reconnect server new IP Quick actions", "", () => QaRejoin_Click(this, null)));
             list.Add(new(Loc.T("Change IP"), Loc.T("Action"), "", "Change IP new IP phone Quick actions", "", () => QaChange_Click(this, null)));
         }
+        // Profiles' copy from a link was only in the template's copy menu: found here by the words people use for it
+        if (_s?.PartProfiles != false)
+            list.Add(new(Loc.T("Copy a look from a Steam profile link"), Loc.T("Action"), Loc.T("Profiles"),
+                "Copy look profile link Steam clone avatar picture name bio template Profiles", "", () => _ = LookFromLink(null)));
         foreach (var s in SettingsIndex().Where(s => ShownInSettings(s.Target)))
         {
             var hit = s;

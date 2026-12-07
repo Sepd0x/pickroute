@@ -477,8 +477,9 @@ public sealed class ServerItem : Observable
 /// <summary>A player you flagged. Servers only share names, so without a SteamID the flag matches anyone with that name.</summary>
 public sealed class PlayerFlag : Observable
 {
-    string _label = "Staff", _color = StaffColor, _persona;
-    bool _follow;
+    string _label = "Staff", _color = StaffColor, _persona, _note;
+    bool _follow, _picked;
+    FlagPlace _lastSeen;
     public const string StaffColor = "#F05A4F";
     public static readonly string[] Colors = { StaffColor, "#E3BF4B", "#7CC95A", "#5BA8F0", "#B98AF0", "#9B9B9B" };
 
@@ -489,18 +490,37 @@ public sealed class PlayerFlag : Observable
 
     public string Name { get; set; }                     // the name seen on the server, or the profile name when added by link
     public string SteamId { get; set; }
-    public string Label { get => _label; set { if (Set(ref _label, value)) Raise(nameof(Title)); } }
+    public string Label { get => _label; set { if (Set(ref _label, value)) { Raise(nameof(Title)); Raise(nameof(Info)); } } }
     public string Color { get => _color; set { if (Set(ref _color, value)) { Raise(nameof(Brush)); Raise(nameof(SoftBrush)); } } }
     public bool Follow { get => _follow; set => Set(ref _follow, value); }
-    public string Persona { get => _persona; set { if (Set(ref _persona, value)) { Raise(nameof(Title)); Raise(nameof(Detail)); } } }   // current Steam name (from the profile)
+    public string Persona { get => _persona; set { if (Set(ref _persona, value)) { Raise(nameof(Title)); Raise(nameof(Detail)); Raise(nameof(Info)); } } }   // current Steam name (from the profile)
     public DateTime Added { get; set; }
+    /// <summary>Your own words about the player (up to <see cref="MaxNote"/> characters). Null in files from before 1.2.0.</summary>
+    public string Note { get => _note; set { if (Set(ref _note, value)) { Raise(nameof(HasNote)); Raise(nameof(NoteLine)); Raise(nameof(Info)); } } }
+    /// <summary>The note on one line, for the row under the name (the tooltip has it whole).</summary>
+    [JsonIgnore] public string NoteLine => HasNote ? string.Join(" ", Note.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) : null;
+    /// <summary>The server it was flagged on (right-click a player), or null (added by profile link, or a file from before 1.2.0).</summary>
+    public FlagPlace AddedOn { get; set; }
+    /// <summary>The last server in your list it was seen on and when (by name, or by the profile). Only on this PC.</summary>
+    public FlagPlace LastSeen { get => _lastSeen; set { if (Set(ref _lastSeen, value)) { Raise(nameof(Detail)); Raise(nameof(Info)); } } }
+    public const int MaxNote = 500;
+    /// <summary>Ticked in Player flags while Select is on: Change label and Remove act on these.</summary>
+    [JsonIgnore] public bool Picked { get => _picked; set => Set(ref _picked, value); }
+    [JsonIgnore] public bool HasNote => !string.IsNullOrWhiteSpace(Note);
+    [JsonIgnore] public bool HasSteamId => SteamId != null;
     [JsonIgnore] public string ProfileServer { get; set; }  // IP:port from the profile, when its game details are public
     [JsonIgnore] public string SeenOn { get; set; }         // the server in the list it was last seen on
     [JsonIgnore] public DateTime SeenAt { get; set; }
 
     [JsonIgnore] public string Shown => Persona ?? Name;
     [JsonIgnore] public string Title => $"{Shown} · {Label}";
-    [JsonIgnore] public string Detail => SteamId == null ? Loc.T("Matched by name only") : Persona != null && !PlayerMatch.SameName(Persona, Name) ? Loc.F("SteamID {0} · was {1}", SteamId, Name) : $"SteamID {SteamId}";
+    [JsonIgnore] public string Detail => PlayerFlags.Detail(this, AppClock.Now);
+    /// <summary>The row's tooltip: how it is matched, when and where it was flagged and last seen, and the note.</summary>
+    [JsonIgnore] public string Info => PlayerFlags.Info(this, AppClock.Now);
+    /// <summary>How it is matched: "SteamID …", "SteamID … · was …" or "Matched by name only".</summary>
+    [JsonIgnore] public string MatchText => SteamId == null ? Loc.T("Matched by name only") : Persona != null && !PlayerMatch.SameName(Persona, Name) ? Loc.F("SteamID {0} · was {1}", SteamId, Name) : $"SteamID {SteamId}";
+    /// <summary>The tooltip and the row read the note, the place and the time again (after an edit that sets no property).</summary>
+    public void RaiseInfo() { Raise(nameof(Detail)); Raise(nameof(Info)); Raise(nameof(HasNote)); Raise(nameof(HasSteamId)); }
     [JsonIgnore] public Brush Brush => ToBrush(Color);
     [JsonIgnore] public Brush SoftBrush
     {
@@ -532,6 +552,8 @@ public sealed class PlayerRow : Observable
     public ServerItem Server { get; init; }
     public PlayerFlag Flag { get => _flag; set { _flag = value; RaiseFlag(); } }
     public bool HasFlag => Flag != null;
+    /// <summary>Copy SteamID64, Copy profile link and Open Steam profile: only a flag with the Steam profile has one (servers share names only).</summary>
+    public bool HasSteamId => Flag?.SteamId != null;
     public Brush FlagBrush => Flag?.Brush;
     public Brush FlagSoftBrush => Flag?.SoftBrush;
     public string FlagLabel => Flag?.Label;
@@ -549,11 +571,12 @@ public sealed class PlayerRow : Observable
     public string FollowMenuText => Flag?.Follow == true ? Loc.T("Stop following") : Loc.T("Follow this player");
     public void RaiseFlag()
     {
-        foreach (var n in new[] { nameof(Flag), nameof(HasFlag), nameof(FlagBrush), nameof(FlagSoftBrush), nameof(FlagLabel), nameof(Tip), nameof(FlagMenuText), nameof(FollowMenuText) }) Raise(n);
+        foreach (var n in new[] { nameof(Flag), nameof(HasFlag), nameof(HasSteamId), nameof(FlagBrush), nameof(FlagSoftBrush), nameof(FlagLabel), nameof(Tip), nameof(FlagMenuText), nameof(FollowMenuText) }) Raise(n);
     }
     public string Tip => Flag == null
         ? Name + "\n" + Loc.F("{0} pts · {1} on the server", Score, LongTime(Time)) + "\n" + Loc.T("Right-click to flag this player.")
-        : Name + "\n" + Loc.F("Flagged: {0}", Flag.Label) + (Flag.SteamId == null ? " " + Loc.T("(by name: anyone with this name matches)") : $" · SteamID {Flag.SteamId}") + (Flag.Follow ? "\n" + Loc.T("You follow this player.") : "");
+        : Name + "\n" + Loc.F("Flagged: {0}", Flag.Label) + (Flag.SteamId == null ? " " + Loc.T("(by name: anyone with this name matches)") : $" · SteamID {Flag.SteamId}") + (Flag.Follow ? "\n" + Loc.T("You follow this player.") : "")
+          + (Flag.HasNote ? "\n" + Loc.F("Note: {0}", Flag.Note.Trim()) : "");
 }
 
 // ------------------------------------------------------------ Steam accounts

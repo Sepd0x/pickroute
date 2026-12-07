@@ -160,8 +160,10 @@ static class EscalaListasTests
         var some = MainWindow.FlagCountText(12, 20_000, true);
         System.Globalization.CultureInfo.CurrentCulture = en;
         check("Marcados: o número por cima da lista diz quantas há, e com pesquisa quantas encontrou", all == "20,000 flags" && some == "12 of 20,000", all + " | " + some);
-        check("Marcados: a pesquisa e o número só aparecem a partir de 12 marcas (ou com uma pesquisa escrita)", MainWindow.FlagSearchFrom == 12
-            && players.Contains("FlagSearchRow.Visibility = _flags.Count >= FlagSearchFrom || searching ? Visibility.Visible : Visibility.Collapsed;")
+        // 1.2.0: a ordem, a etiqueta, Followed only, Select e o número a partir de 2 marcas; a pesquisa continua a partir de 12
+        check("Marcados: a pesquisa só aparece a partir de 12 marcas (ou com uma pesquisa escrita); a barra e o número a partir de 2", MainWindow.FlagSearchFrom == 12 && MainWindow.FlagToolsFrom == 2
+            && players.Contains("FlagSearchRow.Visibility = _flags.Count >= FlagToolsFrom || searching || FlagPicking ? Visibility.Visible : Visibility.Collapsed;")
+            && players.Contains("FlagSearch.Visibility = _flags.Count >= FlagSearchFrom || !string.IsNullOrWhiteSpace(FlagSearch.Text) ? Visibility.Visible : Visibility.Collapsed;")
             && xaml.Contains("<DockPanel x:Name=\"FlagSearchRow\" Margin=\"0,0,0,8\" Visibility=\"Collapsed\">"), "");
     }
 

@@ -508,7 +508,8 @@ public static class SettingsBackup
             if (kept.Count > 0) { plan.Json[ServersFile] = kept; plan.Parts[at] = new("servers", Loc.T("Servers"), kept.Count); }
             else { plan.Json.Remove(ServersFile); plan.Parts.RemoveAt(at); }
         }
-        Typed<List<PlayerFlag>>(FlagsFile, "flags", Loc.T("Player flags"), l => l.Count <= MaxRows && l.All(x => x != null && Text(x.Name, 200, false) && Text(x.Label, 200) && (x.SteamId == null || SteamIds.IsId64(x.SteamId))), l => l.Count);
+        Typed<List<PlayerFlag>>(FlagsFile, "flags", Loc.T("Player flags"), l => l.Count <= MaxRows && l.All(x => x != null && Text(x.Name, 200, false) && Text(x.Label, 200) && (x.SteamId == null || SteamIds.IsId64(x.SteamId))
+            && Text(x.Note, PlayerFlag.MaxNote) && FlagPlaceOk(x.AddedOn) && FlagPlaceOk(x.LastSeen)), l => l.Count);
         Typed<Dictionary<string, AccountMeta>>(AccountsFile, "accounts", Loc.T("Account notes and tags"), d => d.Count <= MaxAccounts && d.All(kv => SteamIds.IsId64(kv.Key) && kv.Value != null && Text(kv.Value.Note, 4000) && Text(kv.Value.Tags, 500)), d =>
         {
             foreach (var m in d.Values) ThisPcOnly(m);
@@ -566,6 +567,9 @@ public static class SettingsBackup
             plan.Json[file] = v;
         }
     }
+
+    /// <summary>Where a flag was flagged or last seen: none, or a plain IPv4:port with a name of up to 200 characters.</summary>
+    internal static bool FlagPlaceOk(FlagPlace p) => p == null || PlayerMatch.ServerKey(p.Server) == p.Server && p.Server != null && Text(p.Name, 200);
 
     /// <summary>Null, or a string under <paramref name="max"/> characters (and not empty when <paramref name="allowEmpty"/> is false). Share codes check with it too.</summary>
     internal static bool Text(string s, int max, bool allowEmpty = true) => s == null ? allowEmpty : s.Length <= max && (allowEmpty || s.Trim().Length > 0);
