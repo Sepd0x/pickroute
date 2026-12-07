@@ -21,7 +21,7 @@ import { annotations } from './annotations.js';
 import { refreshTags, readChecks, readOpen, pruneOpen, windowOf, OPEN_WINDOW_MS } from './latest.js';
 import { ideasApi } from './ideas-admin.js';
 import { listCrashes, listCrashSeen, crashesPage, pruneCrashes } from './crash.js';
-import { listFeedback, feedbackZip, feedbackStore, feedbackPage, pruneFeedback } from './feedback.js';
+import { listFeedback, countFeedback, feedbackZip, feedbackStore, feedbackPage, pruneFeedback } from './feedback.js';
 import { impact } from './impact.js';
 import { watchRelease, readReleaseWatch } from './release-watch.js';
 import { drainForget, cleanupUsed, addCleanup, pruneKey, CLEANUP_WRITES } from './forget.js';
@@ -186,8 +186,10 @@ export default {
       try {
         const rows = await listFeedback(env.DB, { limit: 100 });
         const store = await feedbackStore(env.DB);
-        if (url.pathname === '/api/feedback') return json({ reports: rows, store });
-        return new Response(request.method === 'HEAD' ? null : feedbackPage(rows, now0, store), {
+        // The 30 days' numbers from the table, not from the 100 newest shown: with more than 100 the summary said 100
+        const last30 = await countFeedback(env.DB, now0);
+        if (url.pathname === '/api/feedback') return json({ reports: rows, store, last30 });
+        return new Response(request.method === 'HEAD' ? null : feedbackPage(rows, now0, store, last30), {
           headers: {
             'content-type': 'text/html; charset=utf-8',
             'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",

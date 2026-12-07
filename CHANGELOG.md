@@ -121,9 +121,12 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - The first start's tour has a stop for Automations, and its Accounts stop says what Next account does: changes the IP (with the phone), logs in to the next account and rejoins your last server.
 
 ### Fixed
+- Report a problem: a report with diagnostic files close to 1 MB was refused by the server as too big, after the form had said it fits. The files now go in a shorter form, so anything the form accepts is taken. Making the .zip smaller to fit is quicker too: sizes that can't fit are no longer built just to be thrown away.
 - The top bar's activity pill can be read again during Change IP, Leak test and Turn on protection. In the default 1240 px window it was cut to "Ch… Cancel" (only "Cancel" while the phone reconnected), and in a smaller window it didn't show at all. It now says just the command ("Change IP") while Connection or the state chip next to it says the step, and the search field gets narrower while the pill shows, or steps aside in a small window together with "Pickroute /" (Ctrl+K still opens the search).
 - Connection no longer shows two moving progress lines at once during Change IP, Leak test or Turn on protection: the thin line under the top bar now stays off while the page shows its own, and comes back if you open another page while the command runs.
 - With two notifications on screen, closing the lower one no longer shows the upper one twice for a moment while it moves down.
+- Weak connection with Whole PC on: on a server whose map name the app couldn't read (very long, or with unusual characters), the app took CS2 for being in the menu and switched to Game only. With "CS2 only through the phone" turned off, the game could then go out from home. Now Whole PC stays on there, as on any server the app can't see.
+- Network test > Test under load: the speed no longer counts the wait for the last ping, which made a fast transfer on a weak line look slower than it was.
 - Settings > Undo system changes: with a phone plugged in, the app put its IP check rule, the route for it and Save mobile data back a few seconds after saying everything was gone. Now nothing comes back until you turn protection on. Until then the phone's IP isn't measured.
 - If you deleted the app and the PC has no internet, the Setup guide now says how to remove the app's firewall rules by hand in Windows. `tools/restore.cmd` also removes the rules of the oldest test versions.
 - Uploading a picture for Discord, reading a Discord application's name, Valve's relay list and the network test now only talk to the address they ask: an answer that points somewhere else is treated as an error instead of followed, so a picture or your Steam Web API key can't be passed on to another site. The upload's answer is read up to 4 KB.
@@ -146,6 +149,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - When the clock goes back (the end of summer time, or a clock set by hand), automations no longer stay held for an hour (or more) saying they ran "ended ago", and the next run is no longer taken for one caused by the run before.
 - The high ping automation no longer fires right after the PC wakes up from sleep, or after a while with no phone: a minute of high ping has to be seen again.
 - An automation stopped after 3 failures in a row no longer runs a step that was waiting for the end of the match.
+- When two automations change the region preset at the same moment, the editor's warning now counts their waits: the one that waits longest before its preset is the one that stays, and one that waits for the end of the match next to one that doesn't is said to vary.
+- Dragging a pinned page in the sidebar and dropping it on itself no longer takes it out of Pinned.
 - The bell no longer marks a protection drop as resolved while the CS2 lock isn't confirmed yet. "Protection is back" and Resolved now wait for it, as Connection does.
 - Network test > Test under load gave no grade at home on a fast line ("moved too little to measure") after using 16 MB: the line moved the data before the first ping went out. The pings under load now start 50 ms after the load and go every 100 ms, home gets up to 48 MB (the phone stays at 16 MB), and a line faster than even that says so, with its speed, instead of saying it moved too little.
 - Achievements: when a big Apply (more than 10 000 changes, sent in parts) stops halfway because the Steam helper closed or didn't answer, what the parts before already changed is now in History, so Undo can take it back. Before, those changes had no entry.
@@ -308,6 +313,12 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - A crash of the app in the few seconds Change IP has the phone's mobile data or airplane mode off now turns it back on, as closing the app already did.
 - CS2 configs and Steam's localconfig.vdf are written to the disk before they replace the old file, so a power cut right after can no longer leave an empty file.
 - Change IP's time off and number of attempts, from a settings file edited by hand or a backup, now stay within what Page settings takes (1 to 60 seconds, 1 to 10 attempts).
+- The app opens again when it can't write its server list (a full disk, or files in SRT_Dados made read-only): it said "Pickroute couldn't open". The list is used as it is and the Log says it couldn't be saved.
+- Change IP on a phone without "svc data" (it uses airplane mode instead) now turns airplane mode back off even if you turn off the phone features in the seconds it is on.
+- Backups made while the PC's clock was set ahead no longer count as the newest once the clock is put right, so the new ones are kept and Undo last restore picks the right copy.
+- Pinned pages read from a settings file edited by hand or a backup keep only pages the app has, or that a module can add, each once and 64 at most: made-up names no longer stay in the file.
+- A crash.txt far bigger than the app keeps (left by another program or an older copy) is cut to its newest part when the app starts, so a bug report no longer takes all of it.
+- A save that fails (a full disk, a read-only file) no longer leaves a .tmp file next to the one it couldn't replace.
 - Saving a config snapshot no longer deletes another snapshot whose save had failed twice in a row and was waiting to be put back, when both names make the same folder name (like "Retakes/A" and "Retakes_A"). The new one goes in a folder of its own.
 - An automation's Change IP step no longer stops by itself with "Change IP stopped" after you cancelled some other command earlier (or a hotkey took over one that was waiting). It kept failing until you ran a command by hand, and after 3 in a row the automation paused itself.
 - Change IP no longer leaves the app saying "Still busy with Change IP", with Change IP and Rejoin greyed out until a restart, when an error happens right as it starts.
@@ -318,8 +329,12 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - When USB tethering comes back, the status line says so at the same moment as the Log, instead of staying on "waiting for Windows to see the phone" for a few more seconds.
 
 ### Security
+- Delete my stats: a report that was already on its way when you asked is now refused by the stats server while your rows are being deleted, so nothing sent under the old ID can be left behind.
+- Save bug report and the .zip of Report a problem leave out the name of your phone's hotspot. A name with accents could get past the words the app hides.
+- Save bug report and the .zip of Report a problem no longer take Steam's connection logs when Steam's logs folder is a link or junction to another folder; a note in the .zip says so. They take the 8 written last at most.
+- Discord > Upload image: a JPEG now goes without the small preview picture some cameras and editors keep inside it, which can show the photo as it was before you cropped it.
 - Save bug report and the .zip of Report a problem keep only CS2's network lines from its console (connecting, leaving and why), so chat and other players' names stay out; the first line says how many lines were left out. Global IPv6 addresses are hidden too, and so are, as in crash reports, a company's name in a OneDrive folder, a network share's server, this PC's and its network's names, Windows account IDs and passwords in links. The adapters list says whether you are on Wi-Fi without the network's name. The form now also says that other IPs a bug report needs (the phone's, servers') stay.
-- The usage stats question now names the short signal sent every 5 minutes while the app is open, with the stats on, next to the report every 30 minutes. What is sent is the same, so nobody is asked again.
+- The usage stats question now names the short signal sent every 15 minutes while the app is open, with the stats on, next to the report every 30 minutes. What is sent is the same, so nobody is asked again.
 - Settings > Delete my stats is answered at once, as before, and the stats server now deletes your rows in small steps in the minutes after it (a long history, months of daily use, can take a few days). Before, one request deleted everything in one go, and a few large ones could use up the server's free daily limit and stop the stats, ideas and reports for everyone until the next day.
 - The stats server refuses a phone model that reads as a web address, so the public Phones that work list can't be used to show a link.
 - Report a problem: the three-a-day limit now counts a whole home internet line as one sender, also on IPv6.

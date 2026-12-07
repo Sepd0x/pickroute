@@ -68,7 +68,8 @@ public static class Report
 
     /// <summary>
     /// The settings as the zip has them: a copy without the Steam Web API key, the home IP, what you wrote for Discord (the look and
-    /// the saved presets: your lines, button links, picture links and your own Application ID) and the folder of the last backup.
+    /// the saved presets: your lines, button links, picture links and your own Application ID), the folder of the last backup and
+    /// the phone's hotspot name (with an accent the JSON writes it escaped, and the hidden words never matched it).
     /// The switches stay, Show CS2 on Discord too. <paramref name="s"/> itself is not touched.
     /// </summary>
     public static string SettingsJson(Settings s)
@@ -76,6 +77,7 @@ public static class Report
         var copy = System.Text.Json.JsonSerializer.Deserialize<Settings>(System.Text.Json.JsonSerializer.Serialize(s));
         copy.ForgetApiKey();
         copy.LastHomeIp = null;
+        copy.EgressSsid = null;
         copy.DiscordLook = new DiscordLook();
         copy.DiscordProfiles = new List<DiscordProfile>();
         copy.LastBackupFile = null;
@@ -184,14 +186,26 @@ public static class Report
         AddTail("app/" + AppIds.Files.Owned, Paths.File(AppIds.Files.Owned));
         if (steamDir != null)
         {
+            // Steam's logs folder is one a user can change: made a link or junction, it would bring another folder's files into the zip
             var logs = Path.Combine(steamDir, "logs");
-            if (Directory.Exists(logs))
-                foreach (var f in Directory.GetFiles(logs, "connection_log*.txt")) AddTail("steam/" + Path.GetFileName(f), f, true, outside: true);
+            if (Paths.IsLink(logs)) AddText("steam/logs-left-out.txt", "Steam's logs folder is a link or junction: its files were left out.");
+            else if (Directory.Exists(logs))
+                foreach (var f in SteamLogs(logs)) AddTail("steam/" + Path.GetFileName(f), f, true, outside: true);
         }
         AddTail("cs2/console.log", cs2Console, outside: true, only: ConsoleNetworkOnly);
         zip.Dispose();
         return ms.ToArray();
     }
+
+    /// <summary>The most of Steam's connection logs a zip takes: Steam keeps a few, a folder with hundreds is not Steam's doing.</summary>
+    public const int MaxSteamLogs = 8;
+
+    /// <summary>Steam's connection logs in <paramref name="logs"/>: the <see cref="MaxSteamLogs"/> written last, by name.</summary>
+    static IEnumerable<string> SteamLogs(string logs) =>
+        Directory.GetFiles(logs, "connection_log*.txt").Select(f => (f, t: Try(() => File.GetLastWriteTimeUtc(f))))
+            .OrderByDescending(x => x.t).Take(MaxSteamLogs).Select(x => x.f).OrderBy(f => f, StringComparer.OrdinalIgnoreCase);
+
+    static DateTime Try(Func<DateTime> f) { try { return f(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return DateTime.MinValue; } }
 
     // CS2's own network lines: the time, then one of the engine's network channels. Chat ("[ALL] Bob: ..."), plugins, players joining
     // a server and the local server's lines about its players never start like this.

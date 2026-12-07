@@ -90,11 +90,15 @@ public static class Paths
     /// <summary>
     /// Dated copies (files or folders) newest first, by when each was made, then by name. Not by name alone: a name's date follows
     /// Windows' regional format (2569 in Thai, 1448 in Arabic) and its clock, so after a change the clean-ups kept the old copies and
-    /// deleted the new ones.
+    /// deleted the new ones. One made in the future (more than a day after <paramref name="nowUtc"/>: the clock was set ahead then, and
+    /// put right since) counts as older than every other, or after the clock was put right it stayed "newest" and the new ones went.
     /// </summary>
-    public static List<string> NewestFirst(IEnumerable<string> paths) =>
-        paths.Select(p => (Path: p, At: Made(p))).OrderByDescending(x => x.At).ThenByDescending(x => Path.GetFileName(x.Path), StringComparer.Ordinal)
-            .Select(x => x.Path).ToList();
+    public static List<string> NewestFirst(IEnumerable<string> paths, DateTime? nowUtc = null)
+    {
+        var limit = (nowUtc ?? DateTime.UtcNow).AddDays(1);
+        return paths.Select(p => (Path: p, At: Made(p))).OrderBy(x => x.At > limit).ThenByDescending(x => x.At)
+            .ThenByDescending(x => Path.GetFileName(x.Path), StringComparer.Ordinal).Select(x => x.Path).ToList();
+    }
 
     static DateTime Made(string path)
     {
@@ -387,24 +391,42 @@ public static class Store
             lock (Unreadable) if (Unreadable.Contains(path)) { _held++; return; }
             var tmp = path + AppIds.Files.TmpSuffix;
             foreach (var f in new[] { path, tmp, path + ".prev" }) Paths.NoLink(f);
-            using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+            try
             {
-                fs.Write(bytes, 0, bytes.Length);
-                fs.Flush(true);
-            }
-            if (System.IO.File.Exists(path))
-            {
-                // Only a file that still reads as JSON becomes .prev, so a damaged one never replaces the last good copy
-                var good = false;
-                try { good = TryParse<System.Text.Json.Nodes.JsonNode>(System.IO.File.ReadAllText(path, Encoding.UTF8), out _); } catch { }
-                try
+                using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
                 {
-                    if (good) { System.IO.File.Replace(tmp, path, path + ".prev", true); return; }
+                    fs.Write(bytes, 0, bytes.Length);
+                    fs.Flush(true);
                 }
-                catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or UnauthorizedAccessException) { }
+                if (System.IO.File.Exists(path))
+                {
+                    // Only a file that still reads as JSON becomes .prev, so a damaged one never replaces the last good copy
+                    var good = false;
+                    try { good = TryParse<System.Text.Json.Nodes.JsonNode>(System.IO.File.ReadAllText(path, Encoding.UTF8), out _); } catch { }
+                    try
+                    {
+                        if (good) { System.IO.File.Replace(tmp, path, path + ".prev", true); return; }
+                    }
+                    catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or UnauthorizedAccessException) { }
+                }
+                System.IO.File.Move(tmp, path, true);
             }
-            System.IO.File.Move(tmp, path, true);
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                DropTmp(path, tmp);
+                throw;
+            }
         }
+    }
+
+    /// <summary>
+    /// A save that failed (a full disk, a read-only file) left its .tmp next to the file, read as "the copy being saved" if the file
+    /// went missing later. It goes, as long as the file itself is there; when it isn't, the .tmp may be the newest copy and stays.
+    /// </summary>
+    public static void DropTmp(string path, string tmp)
+    {
+        try { if (System.IO.File.Exists(path) && System.IO.File.Exists(tmp)) System.IO.File.Delete(tmp); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 }
 
@@ -449,8 +471,39 @@ public static class Crash
     static DateTime _start;
     static CrashReport.Context _written;
 
+    /// <summary>crash.txt keeps the newest 64 000 characters when a line is added (<see cref="Write"/>, <see cref="Note"/>).</summary>
+    public const int MaxText = 64_000;
+
+    /// <summary>
+    /// A crash.txt much bigger than <see cref="MaxText"/> (written by another program, or an older copy) is cut to its newest part
+    /// once at start, from its end only: it stayed at its size until the next error, and a bug report took all of it. True if cut.
+    /// </summary>
+    public static bool TrimAtStart(string path, long maxBytes = 4 * MaxText)
+    {
+        try
+        {
+            var full = Paths.NoLink(path);
+            var info = new FileInfo(full);
+            if (!info.Exists || info.Length <= maxBytes) return false;
+            var tail = new byte[3 * MaxText];   // UTF-8: at most 3 bytes for each of the characters kept
+            using (var fs = new FileStream(full, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            {
+                fs.Seek(-tail.Length, SeekOrigin.End);
+                fs.ReadExactly(tail);
+            }
+            var text = Encoding.UTF8.GetString(tail);
+            if (text.Length > MaxText) text = text[^MaxText..];
+            var line = text.IndexOf('\n');
+            if (line >= 0 && line < text.Length - 1) text = text[(line + 1)..];   // never half a line (or half a character) first
+            System.IO.File.WriteAllText(full, text);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
     public static void Started()
     {
+        TrimAtStart(Paths.File("crash.txt"));
         try
         {
             LastUnclean = System.IO.File.Exists(Marker);

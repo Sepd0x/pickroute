@@ -84,7 +84,8 @@ public static class DiscordUpload
     // ------------------------------------------------------------ What a picture carries besides the picture
 
     /// <summary>
-    /// The picture without what it carries besides it: JPEG's APP1 to APP15 and comments (EXIF, XMP, the camera, the place), every PNG
+    /// The picture without what it carries besides it: JPEG's APP1 to APP15, comments and APP0's thumbnails (EXIF, XMP, the camera,
+    /// the place, a small copy of the uncropped photo), every PNG
     /// chunk and every WebP chunk that doesn't draw the picture (text, time, EXIF, XMP, colour profiles, chunks a program made up; WebP's
     /// flags follow), GIF's comments and application blocks (XMP; the loop count
     /// stays). The picture ends at its own end (JPEG's end of image, PNG's IEND, WebP's RIFF size, GIF's trailer): what a file carries
@@ -129,7 +130,8 @@ public static class DiscordUpload
             var len = BinaryPrimitives.ReadUInt16BigEndian(b.AsSpan(i + 2));
             if (len < 2 || i + 2 + len > b.Length) throw new InvalidDataException("cut segment");
             var drop = m is >= 0xE1 and <= 0xEF || m == 0xFE;   // APP1 to APP15 (EXIF, XMP, the colour profile, makers' notes) and comments
-            if (!drop) o.Write(b, i, 2 + len);
+            if (m == 0xE0) Jfif(b, i, len, o);
+            else if (!drop) o.Write(b, i, 2 + len);
             i += 2 + len;
             if (m != 0xDA) continue;
             // Start of scan: the picture's data runs to the next marker (FF 00 is a data byte, FF D0 to D7 are restarts inside it).
@@ -141,6 +143,20 @@ public static class DiscordUpload
             o.Write(b, from, i - from);
         }
         throw new InvalidDataException("no end of image");
+    }
+
+    /// <summary>
+    /// APP0 at <paramref name="i"/>: a JFIF header goes on with its version, units and density but without its thumbnail (a small copy
+    /// of the photo as it was taken, before any crop); anything else in APP0 (a JFXX thumbnail, a program's own data) is left out.
+    /// </summary>
+    static void Jfif(byte[] b, int i, int len, Stream o)
+    {
+        const int Header = 14;   // "JFIF\0", version (2), units (1), density (2 + 2), thumbnail width and height (1 + 1)
+        if (len < 7 || !b.AsSpan(i + 4, 5).SequenceEqual("JFIF\0"u8)) return;
+        if (len <= 2 + Header) { o.Write(b, i, 2 + len); return; }   // no room for a thumbnail
+        o.Write([0xFF, 0xE0, 0, 2 + Header]);
+        o.Write(b, i + 4, Header - 2);
+        o.Write([0, 0]);   // no thumbnail
     }
 
     // Only what draws the picture: the header, the palette, the pixels, transparency, how its colours read, and an animation's frames.

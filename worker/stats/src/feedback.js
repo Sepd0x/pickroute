@@ -228,6 +228,16 @@ export async function listFeedback(db, { limit = 100 } = {}) {
   } catch (e) { if (noTable(e)) return []; throw e; }
 }
 
+/** How many reports of each kind came in the last 30 days, all of them (the list above stops at its limit): { problem, idea }. */
+export async function countFeedback(db, now = Date.now()) {
+  const out = Object.fromEntries(FEEDBACK_KINDS.map((k) => [k, 0]));
+  try {
+    const rows = (await db.prepare('SELECT kind, COUNT(*) AS n FROM feedback WHERE day >= ? GROUP BY kind').bind(ymd(now - 30 * 864e5)).all()).results ?? [];
+    for (const r of rows) if (Object.hasOwn(out, r.kind)) out[r.kind] = Number(r.n) || 0;
+  } catch (e) { if (!noTable(e)) throw e; }
+  return out;
+}
+
 /** One report's .zip as bytes, or null (no such report, or it came without one). */
 export async function feedbackZip(db, id) {
   if (!/^\d{1,15}$/.test(String(id ?? ''))) return null;
@@ -257,10 +267,15 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const KIND = { problem: 'Problema', idea: 'Ideia' };
 const kb = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
 
-/** The maintainer's page: the reports received, newest first, each with its whole text and its .zip to download. No scripts. */
-export function feedbackPage(rows, now = Date.now(), store = { bytes: 0, cap: FEEDBACK_STORE }) {
+/**
+ * The maintainer's page: the reports received, newest first, each with its whole text and its .zip to download. No scripts.
+ * <counts>: the 30 days' reports by kind as countFeedback gives them; without it they are counted from <rows>, which is right only
+ * while the list holds every report of the 30 days.
+ */
+export function feedbackPage(rows, now = Date.now(), store = { bytes: 0, cap: FEEDBACK_STORE }, counts = null) {
   const last30 = rows.filter((r) => r.ts >= now - 30 * 864e5);
-  const byKind = Object.entries(KIND).map(([k, t]) => `<li>${esc(t)}: <b>${last30.filter((r) => r.kind === k).length}</b></li>`).join('');
+  const of = (k) => (counts && Number.isFinite(counts[k]) ? counts[k] : last30.filter((r) => r.kind === k).length);
+  const byKind = Object.entries(KIND).map(([k, t]) => `<li>${esc(t)}: <b>${esc(of(k))}</b></li>`).join('');
   const items = rows.map((r) => `<article><header><time>${esc(new Date(r.ts).toISOString().slice(0, 13).replace('T', ' '))}h UTC</time> <span class="k ${esc(r.kind)}">${esc(KIND[r.kind] || r.kind)}</span>`
     + ` <span>v${esc(r.app)}</span>${r.win ? ` <span>Windows ${esc(r.win)}</span>` : ''}`
     + (r.zip_size > 0 ? ` <a href="/feedback/zip?id=${esc(r.id)}" download>Descarregar o .zip (${esc(kb(r.zip_size))})</a>` : ' <span>sem .zip</span>')

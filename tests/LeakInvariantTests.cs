@@ -180,6 +180,7 @@ static class LeakInvariantTests
     {
         Oracle(check);
         WayOut(check);
+        UnreadableMap(check);
         var dir = Path.Combine(Path.GetTempPath(), "srt-leak-cs2-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(dir);
         var cs2 = Path.Combine(dir, "cs2.exe");
@@ -222,6 +223,33 @@ static class LeakInvariantTests
             cmd.Contains("'Pickroute - *'") && cmd.Contains("'CS2 IP Changer - *'") && cmd.Contains("'ServerRouteTool v9*'") && cmd.Contains("'ServerRouteTool: *'") && cmd.Contains("'SRTv*'"));
         var setup = File.ReadAllText(Path.Combine(repo, "docs", "SETUP.md"));
         check("Saída: o guia diz como tirar as regras à mão sem internet", setup.Contains("Outbound Rules") && setup.Contains("starts with Pickroute"));
+    }
+
+    // Ligação fraca com o PC inteiro: a app só passa a Game only quando sabe que o CS2 não está num servidor fora da lista. Um mapa
+    // com um nome que a app não aceita (comprido, ou com outro carácter) contava como "no menu": o PC inteiro saía com o CS2 num
+    // servidor que a consola não viu, e sem a trava o jogo seguia por casa.
+    static void UnreadableMap(CheckFn check)
+    {
+        var auth = GameStateJson.NewToken();
+        GameSnapshot Read(string map)
+        {
+            var body = System.Text.Encoding.UTF8.GetBytes("{\"auth\":{\"token\":\"" + auth + "\"}" + map + "}");
+            return GameStateJson.Read(body, auth, out var s) == GsiVerdict.Ok ? s : null!;
+        }
+        var menu = Read("");
+        var ok = Read(",\"map\":{\"name\":\"de_dust2\",\"phase\":\"live\"}");
+        var longName = Read(",\"map\":{\"name\":\"" + new string('a', 65) + "\",\"phase\":\"live\"}");
+        var odd = Read(",\"map\":{\"name\":\"de dust2 (beta)\",\"phase\":\"live\"}");
+        var noName = Read(",\"map\":{\"phase\":\"live\"}");
+        check("Mapa: sem mapa é o menu", menu is { Map: null, InMenu: true, MapUnreadable: false });
+        check("Mapa: um nome bom é um mapa", ok is { Map: "de_dust2", InMenu: false, MapUnreadable: false });
+        check("Mapa: um nome que a app não aceita não é mostrado, e não é o menu",
+            longName is { Map: null, InMenu: false } && odd is { Map: null, InMenu: false } && noName is { Map: null, InMenu: false });
+        MainWindow.WeakKeep Weak(GameSnapshot s) => MainWindow.KeepWholePcWhenWeak(cs2Running: true, consoleServer: null, serverInList: false, onValve: false, steamOnPhone: true, gsiMenu: s.InMenu);
+        check("Mapa: ligação fraca no menu passa a Game only", Weak(menu) == MainWindow.WeakKeep.Drop);
+        check("Mapa: ligação fraca num mapa de nome não aceite fica no PC inteiro", Weak(longName) == MainWindow.WeakKeep.Unknown && Weak(odd) == MainWindow.WeakKeep.Unknown);
+        var quality = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Quality.cs"));
+        check("Mapa: a janela pergunta pelo menu, não por \"sem nome de mapa\"", quality.Contains("_match.Last is { InMenu: true }") && !quality.Contains("_match.Last is { Map: null }"));
     }
 
     // Os casos de cada um, à mão

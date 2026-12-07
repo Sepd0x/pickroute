@@ -213,6 +213,29 @@ static class AutomacoesCombinadasTests
         await e.Raise(new AutoEvent(AutoTrigger.MatchEnded, r.Agora.AddMinutes(20)) { Unverified = true }, [noFim, laggy]);
         check("Combinadas: no fim da partida, o preset que esperava entra antes do da automação do fim da partida",
             w.Feitos.SequenceEqual(new[] { "notify:laggy", "preset:laggy", "preset:c4" }), string.Join(",", w.Feitos));
+
+        // O aviso do editor quando duas mudam o preset no mesmo momento conta com as esperas: a que espera mais aplica por último
+        AutoSetup ComEspera(string id, int? min, bool depoisDaPartida = false) => new()
+        {
+            Id = id, On = true, Trigger = AutoTrigger.Cs2Opened, WaitMinutes = 2,
+            Steps = (min is { } m ? [new AutoStepSetup { Action = AutoCatalog.Wait, Minutes = m }] : new List<AutoStepSetup>())
+                .Append(new AutoStepSetup { Action = AutoCatalog.Preset, Preset = Guid.NewGuid(), AfterMatch = depoisDaPartida }).ToList(),
+        };
+        // a de cima espera 5 min, a de baixo não: corre a de baixo primeiro e fica o preset da de cima
+        var espera5 = MainWindow.PresetClash(ComEspera("e1", 5), 0, "Waits", [("Now", AutoCatalog.Of(ComEspera("e2", null)), 1)], null);
+        check("Combinadas: no aviso de presets, a que espera mais (um passo Wait) é a que fica, mesmo acima na lista",
+            espera5 == "Now also changes the region preset at the same moment. Waits waits longest before its preset, so its preset stays.", espera5);
+        var semEspera = MainWindow.PresetClash(ComEspera("e3", null), 0, "Mine", [("Other", AutoCatalog.Of(ComEspera("e4", null)), 1)], null);
+        check("Combinadas: no aviso de presets, sem esperas fica a mais abaixo na lista (como antes)",
+            semEspera?.EndsWith("Yours run in the order of this list, so the preset of Other stays.") == true, semEspera);
+        var misturadas = MainWindow.PresetClash(ComEspera("e5", null, depoisDaPartida: true), 0, "After", [("Now", AutoCatalog.Of(ComEspera("e6", null)), 1)], null);
+        var todasDepois = MainWindow.PresetClash(ComEspera("e7", null, true), 0, "A", [("B", AutoCatalog.Of(ComEspera("e8", null, true)), 1)], null);
+        check("Combinadas: no aviso de presets, uma depois da partida e outra não: diz que pode variar; todas depois da partida: a ordem da lista",
+            misturadas?.Contains("waits for the match to end, so which preset stays can vary") == true && todasDepois?.EndsWith("so the preset of B stays.") == true, misturadas);
+        check("Combinadas: a espera antes do preset soma os Wait antes do último preset (sem minutos, os da automação)",
+            MainWindow.PresetWait(AutoCatalog.Of(Minha("e9", AutoTrigger.Cs2Opened, AutoCatalog.Wait, AutoCatalog.Notify, AutoCatalog.Wait, AutoCatalog.Preset)), 7) == 4
+            && MainWindow.PresetWait(AutoCatalog.Of(new AutoSetup { Id = "e10", Trigger = AutoTrigger.Cs2Opened, Steps = [new() { Action = AutoCatalog.Wait }, new() { Action = AutoCatalog.Preset }] }), 7) == 7
+            && MainWindow.PresetWait(AutoCatalog.Of(ComEspera("e11", 3, true)), 2) == null, "");
     }
 
     // O mesmo evento duas vezes, um que chega enquanto o primeiro ainda corre, e um que chega atrasado
