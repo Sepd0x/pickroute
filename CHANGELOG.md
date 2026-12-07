@@ -4,6 +4,11 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Changed
+- The tour (Show me around, or Settings > General > Show the tour again) now starts with what works without a phone: Regions and Accounts first, then Status, Change IP, Automations and Phone setup. Pages you turned off at the install or in Settings > Modules are left out of it, and with the phone's pages off it ends with Done instead of opening Phone setup.
+- Install, Setup options: "Pick one to go on" goes away once you pick an answer for usage stats.
+- German: the first start's Show me around now reads "Kurze Tour".
+
 ### Fixed
 - Automations: A player I flagged joins my server could miss a staff who came and banned within about a minute, and said nothing. Now it runs as soon as one answer of your server has them (it waited for two in a row, 30 seconds apart), the server you are on is asked every 5 seconds while one of these is on (only that server), and when the server writes someone's join in CS2's console (many plugins do), a player you flagged runs it at once. Reading Steam profiles no longer holds the watch up. The Log now says why when it can't watch your server (a Valve server, a server not in your Servers list, no answer, a server that hides its players), and when a player you flagged is seen there.
 

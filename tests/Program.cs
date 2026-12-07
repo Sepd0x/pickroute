@@ -1116,6 +1116,8 @@ RetoquesTests.Run(Check);
 await TrocaIpConflitosTests.Run(Check);
 // Change IP cortado pelo cabo com os dados desligados: o toast vermelho sai quando o telemóvel volta, e o Log diz como acabou e o IP com que voltou (TrocaIpCaboForaTests.cs)
 await TrocaIpCaboForaTests.Run(Check);
+// O caminho de um jogador novo: a visita pela ordem do que se usa sem telemóvel, sem paragens de páginas desligadas, e o "Pick one to go on" do instalador (TourPrimeiroCaminhoTests.cs)
+TourPrimeiroCaminhoTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
