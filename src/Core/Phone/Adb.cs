@@ -619,7 +619,18 @@ public static class Adb
     public static async Task<bool> TetheringOn(string adb, string serial)
     {
         var r = await Run(adb, $"-s {serial} shell getprop sys.usb.state", 6000);
-        return r.Code == 0 && TetherInUsbState(r.Output);
+        var on = r.Code == 0 && TetherInUsbState(r.Output);
+        if (on) TetherBack(serial);
+        return on;
+    }
+
+    /// <summary>
+    /// USB tethering is on again on this phone (seen or asked for): a reset's pending "on" is done. It stayed forever when the reset's
+    /// own retries failed, and closing the app hours later put the phone back on tethering after you had turned it off.
+    /// </summary>
+    public static void TetherBack(string serial)
+    {
+        if (_pendingTether is { } p && p.Serial == serial) Interlocked.CompareExchange(ref _pendingTether, null, p);
     }
 
     /// <summary>
@@ -893,8 +904,12 @@ public static class Adb
         Run(adb, $"-s {serial} shell svc data enable");
 
     /// <summary>Asks Android to turn on USB tethering (may not work on every model).</summary>
-    public static Task<ProcResult> EnableUsbTether(string adb, string serial) =>
-        Run(adb, $"-s {serial} shell svc usb setFunctions rndis");
+    public static async Task<ProcResult> EnableUsbTether(string adb, string serial)
+    {
+        var r = await Run(adb, $"-s {serial} shell svc usb setFunctions rndis");
+        if (r.Ok) TetherBack(serial);
+        return r;
+    }
 
     public enum TetherStep { AlreadyOn, Ask, Reset }
 

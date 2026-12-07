@@ -576,7 +576,7 @@ public static class Telemetry
         string was;
         lock (Gate) was = _visible ? _screen : null;
         if (was != id) ScrollDone(was);
-        Save();
+        Save(throttled: true);
         lock (Gate)
         {
             if (_st == null) return;
@@ -1368,21 +1368,38 @@ public static class Telemetry
     }
 
     /// <summary>A file that can't be written (locked by an antivirus, a link) never stops the app: the stats wait for the next save.</summary>
-    static void Save(bool newDay = false)
+    static void Save(bool newDay = false, bool throttled = false)
     {
         if (!_on) return;
         lock (Gate)
         {
             if (_st == null) return;
             var now = DateTime.UtcNow;
-            _st.Minutes += (now - _since).TotalMinutes;
-            if (_visible && _screen != null && _screenSince != default) _st.Screens[_screen] = _st.Screens.GetValueOrDefault(_screen) + (now - _screenSince).TotalMinutes;
+            _st.Minutes += Elapsed(_since, now);
+            if (_visible && _screen != null && _screenSince != default) _st.Screens[_screen] = _st.Screens.GetValueOrDefault(_screen) + Elapsed(_screenSince, now);
             _screenSince = now;
             _since = now;
+            // Moving between pages counts at once but writes at most once a minute: it wrote telemetry.json on every page opened
+            if (!WriteNow(throttled, _wroteAt, now)) return;
+            _wroteAt = now;
             try { Write(File_, _st, newDay); }
             catch (Exception ex) { Log.Warn("Could not save telemetry.json: " + ex.Message); }
         }
     }
+
+    static DateTime _wroteAt;
+
+    /// <summary>
+    /// Minutes since the last save, as counted: never below 0 (the clock set back took minutes away) and never past 65 (saves come at
+    /// least every hour while the app is open, so more is the clock set forward or the PC asleep, not use).
+    /// </summary>
+    public static double Elapsed(DateTime fromUtc, DateTime nowUtc) => Math.Clamp((nowUtc - fromUtc).TotalMinutes, 0, 65);
+
+    /// <summary>The time since the last report; one "sent" in the future (the clock was ahead then) counts as long ago, not as just now.</summary>
+    static TimeSpan SinceSent(DateTime lastSentUtc, DateTime nowUtc) => nowUtc >= lastSentUtc ? nowUtc - lastSentUtc : TimeSpan.MaxValue;
+
+    /// <summary>A save writes the file: always, unless it is a page move (<paramref name="throttled"/>) less than a minute after the last write.</summary>
+    public static bool WriteNow(bool throttled, DateTime wroteAtUtc, DateTime nowUtc) => !throttled || !AppClock.Within(wroteAtUtc, nowUtc, TimeSpan.FromMinutes(1));
 
     /// <summary>On a new day it's saved twice, so telemetry.json.prev doesn't keep the day before's ID either.</summary>
     static void Write(string file, State st, bool newDay)
@@ -1403,7 +1420,7 @@ public static class Telemetry
     /// the last report (the server refuses those; that little waits for the next start), and not with nothing new.
     /// </summary>
     public static bool SendAtClose(DateTime lastSentUtc, DateTime nowUtc, double minutes, int clicks, int counts) =>
-        nowUtc - lastSentUtc >= Gap && (minutes >= 1 || clicks > 0 || counts > 0);
+        SinceSent(lastSentUtc, nowUtc) >= Gap && (minutes >= 1 || clicks > 0 || counts > 0);
 
     /// <summary>The server's limit: one report per install every 10 minutes, and one more inside them marked exit.</summary>
     public static readonly TimeSpan Gap = TimeSpan.FromMinutes(10);
@@ -1415,8 +1432,8 @@ public static class Telemetry
     /// 24 hours anyway. Never inside the server's 10 minutes.
     /// </summary>
     public static bool Periodic(DateTime lastSentUtc, DateTime nowUtc, double minutes, int clicks, int counts) =>
-        nowUtc - lastSentUtc >= Gap && (nowUtc.Date != lastSentUtc.Date || nowUtc - lastSentUtc >= TimeSpan.FromHours(24)
-            || (nowUtc - lastSentUtc >= Every && (minutes >= 1 || clicks > 0 || counts > 0)));
+        SinceSent(lastSentUtc, nowUtc) is var since && since >= Gap && (nowUtc.Date != lastSentUtc.Date || since >= TimeSpan.FromHours(24)
+            || (since >= Every && (minutes >= 1 || clicks > 0 || counts > 0)));
 
     /// <summary>
     /// At close, sleep or sign-out: a normal report 10 minutes or more after the last, or one marked exit inside them (the server takes
@@ -1599,9 +1616,9 @@ public static class Telemetry
             var on = _on;
             var st = _st ?? Store.Load(File_, () => new State());
             // while on, the minutes since the last save are part of the next report (Build saves them first)
-            var minutes = Math.Min(MaxMinutes, st.Minutes + (on && _since != default ? (now - _since).TotalMinutes : 0));
+            var minutes = Math.Min(MaxMinutes, st.Minutes + (on && _since != default ? Elapsed(_since, now) : 0));
             var screens = new Dictionary<string, double>(st.Screens ?? new());
-            if (on && _visible && _screen != null && _screenSince != default) screens[_screen] = screens.GetValueOrDefault(_screen) + (now - _screenSince).TotalMinutes;
+            if (on && _visible && _screen != null && _screenSince != default) screens[_screen] = screens.GetValueOrDefault(_screen) + Elapsed(_screenSince, now);
             // A send marks today active before it composes; the preview counts the same days, on a copy
             var report = Compose(st, input, false, minutes, screens, now, ActiveWith(st.Active, now)).Body;
             var dev = Dev || st.Mine;
@@ -1779,7 +1796,7 @@ public static class Telemetry
     public static bool PeriodicNow(bool due, DateTime nowUtc, DateTime retryAtUtc) => due && nowUtc >= retryAtUtc;
 
     /// <summary>The minutes waiting to go: those saved and the ones since the last save.</summary>
-    static double PendingMinutes() => _st.Minutes + (DateTime.UtcNow - _since).TotalMinutes;
+    static double PendingMinutes() => _st.Minutes + Elapsed(_since, DateTime.UtcNow);
 
     /// <summary>Every 5 minutes: the periodic report when due; every hour the save and the environment report as before.</summary>
     static void OnTick()

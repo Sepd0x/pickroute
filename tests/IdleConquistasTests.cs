@@ -1085,7 +1085,9 @@ static class IdleConquistasTests
                 string? why = null;
                 string? id = null;
                 try { (id, _) = await games.ReadLibrary(); } catch (Exception ex) { why = ex.Message; }
-                await Ate(() => !starter.Pids.Any(Vivo), 5000);   // o helper da biblioteca sai a seguir
+                // O helper da biblioteca sai a seguir. Espera-se também que o Windows o tire da conta do Job: com a máquina carregada o
+                // processo já tinha saído e o Job ainda o contava, o arranque seguinte não o fechava e ficavam 3 Jobs
+                await Ate(() => !starter.Pids.Any(Vivo) && launcher.EmptyJobs == launcher.OpenJobs, 5000);
                 var r = await Task.WhenAll(new uint[] { 440, 730 }.Select(a => games.StartIdle(a, cs2Running: false)));
                 var vivos = starter.Pids.Skip(1).ToList();
                 check("Idle como admin: com cada helper já num Job do Windows, a biblioteca e depois dois jogos arrancam, cada um dentro de um Job da app",

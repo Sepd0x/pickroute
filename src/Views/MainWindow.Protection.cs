@@ -86,6 +86,8 @@ public partial class MainWindow
             return;
         }
         _syncing = true;
+        // A sync that throws still runs the one asked for meanwhile: the callers waiting on it (a join, Turn on) waited forever
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo failed = null;
         try
         {
             var ips = _servers.Select(x => x.Ip).Distinct().ToList();
@@ -113,6 +115,7 @@ public partial class MainWindow
                 ApplyReport(rep);
             }
         }
+        catch (Exception ex) { failed = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex); }
         finally { _syncing = false; }
         if (_syncAgain)
         {
@@ -124,6 +127,7 @@ public partial class MainWindow
             try { await SyncNow(again); }
             finally { waiting?.TrySetResult(); }
         }
+        failed?.Throw();
     }
 
     // ------------------------------------------------------------ Turn on, turn off (Guard.OnAtStart has the rules)
@@ -181,6 +185,9 @@ public partial class MainWindow
         // Turned off (the button, the tray) while the rules were written: Turn on stops here, or it said "on", turned on tethering and
         // opened Phone setup over protection that was off
         if (!_protOn) { Log.Info("Turn on protection stopped: protection was turned off meanwhile."); return false; }
+        // Windows Firewall off for the network in use: the routes go through the phone, but nothing is blocked if it drops. Said now,
+        // as at the start, not only in the hero after a plain "Protection turned on"
+        if (_last?.FirewallProblem is string fwOff) FirewallOffWarn(fwOff, "Turning protection on");
         Log.Ok("Protection turned on.");
         _ = RefreshPublicIps();
         await ConnectPhoneAfterTurnOn(openSetup: ask);
@@ -204,10 +211,13 @@ public partial class MainWindow
     }
 
     /// <summary>At the start: Windows Firewall is off for the network in use (or couldn't be read), with what to do. Once per start.</summary>
-    void FirewallOffAtStart(string problem)
+    void FirewallOffAtStart(string problem) => FirewallOffWarn(problem, "At the start");
+
+    /// <summary>Windows Firewall is off for the network in use: the toast with what to do and a Log line saying when it was seen.</summary>
+    void FirewallOffWarn(string problem, string when)
     {
         var text = problem.TrimEnd('.') + ". " + FirewallHint(Loc.T("nothing is blocked if the phone drops"));
-        Log.Warn("At the start: " + problem.TrimEnd('.') + ". Nothing is blocked if the phone drops until Windows Firewall is on.");
+        Log.Warn(when + ": " + problem.TrimEnd('.') + ". Nothing is blocked if the phone drops until Windows Firewall is on.");
         Toast(text, Tone.Warn);
     }
 
@@ -1209,6 +1219,9 @@ public partial class MainWindow
         ? Loc.F("{0} stay blocked. Your PC goes out through a VPN app, so the app can't read your home IP: turn the VPN off for a moment so it can compare it with the phone's.", blocked)
         : Loc.F("{0} stay blocked. Close CS2 (or pick Game only) for a moment so the app can read your home IP and compare it with the phone's.", blocked);
 
+    /// <summary>An IP check whose answer came after a newer check started, or after the connection it measured changed.</summary>
+    public static bool IpCheckStale(int seq, int seqNow, string key, string keyNow) => seq != seqNow || key != keyNow;
+
     async Task RefreshPublicIpsCore()
     {
         if (_demo) return;
@@ -1232,7 +1245,7 @@ public partial class MainWindow
         try { h = await tH; } catch { }
 
         // A newer check started meanwhile (or the connection changed): this result is stale.
-        if (seq != _ipSeq || key != Guard.KeyOf(_last?.Candidate)) return;
+        if (IpCheckStale(seq, _ipSeq, key, Guard.KeyOf(_last?.Candidate))) return;
 
         // The check can't wait forever with no word (with mobile data off it stayed on "Checking the phone's IP…"): after 30 s with no
         // answer the Status says so, and the phone's mobile data is turned on if it is off.
@@ -1310,14 +1323,23 @@ public partial class MainWindow
             if (cutOk) Log.Ok(cutLine); else Log.Warn(cutLine);
         }
 
+        // The lookups below wait on the network: a newer check (after a Change IP) can finish meanwhile, and this one then wrote the
+        // old IP over it. Read again after each wait, as above
         if (e != _egressPublic && e != null && !same)
         {
-            _egressInfo = await Net.Lookup(e, candidate?.Index ?? -1, candidate?.LocalIp);
+            var info = await Net.Lookup(e, candidate?.Index ?? -1, candidate?.LocalIp);
+            if (IpCheckStale(seq, _ipSeq, key, Guard.KeyOf(_last?.Candidate))) return;
+            _egressInfo = info;
             AddHistory(e, _egressInfo, "detetado");
         }
         if (h != null)
         {
-            if (LookUpHome(h, _homePublic, cached: false)) _homeInfo = await Net.Lookup(h, homeIf);
+            if (LookUpHome(h, _homePublic, cached: false))
+            {
+                var info = await Net.Lookup(h, homeIf);
+                if (IpCheckStale(seq, _ipSeq, key, Guard.KeyOf(_last?.Candidate))) return;
+                _homeInfo = info;
+            }
             _homeCached = false;
             // h is only ever measured through a home connection (HomeIf), never a phone's
             if (_s.LastHomeIp != h || !_s.LastHomeIpFromHome) { NoteHomeIps(); _s.LastHomeIp = h; _s.LastHomeIpFromHome = true; SaveSettings(); }

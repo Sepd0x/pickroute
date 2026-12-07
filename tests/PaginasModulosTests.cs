@@ -351,7 +351,7 @@ static class PaginasModulosTests
         check("Idle: a seta do Running now a 12, como na imagem", idle.Contains("x:Name=\"IdleFoldGlyph\" Text=\"&#xE70E;\" FontFamily=\"{StaticResource Icons}\" FontSize=\"12\""), "");
         check("Network test: as linhas de Earlier runs com 31 de altura", nt.Contains("<Border Style=\"{StaticResource NtRow}\" Padding=\"0,7,0,6\">"), "");
         check("Idle: Stop e Stop all dizem quando falham e redesenham", Regex.IsMatch(idleCode, @"try \{ await _games\.Stop\(r\.AppId\); \}\s*catch \(Exception ex\)[^\n]*Toast[^\n]*\n\s*finally \{ ShowIdle\(\); \}")
-            && Regex.IsMatch(idleCode, @"try \{ await _games\.StopAll\(""Stopped\.""\); \}\s*catch \(Exception ex\)[^\n]*Toast[^\n]*\n\s*finally \{ ShowIdle\(\); \}"), "");
+            && Regex.IsMatch(idleCode, @"try \{ await _games\.StopIdle\(""Stopped\.""\); \}\s*catch \(Exception ex\)[^\n]*Toast[^\n]*\n\s*finally \{ ShowIdle\(\); \}"), "");
         check("Remove: depois de apagar o ficheiro, a janela não volta a gravar o histórico antigo", Repo("src", "Views", "MainWindow.Tray.cs").Contains("_ntHistory = null;   // its file is gone"), "");
     }
 
@@ -635,7 +635,7 @@ static class PaginasModulosTests
         check("Motor: o relógio só corre com a página aberta e um jogo a correr", code.Contains("var want = PageIdle.IsVisible && _idleRunRows.Any(r => !r.Cs2 && !r.Starting);")
             && code.Contains("else if (!want && _idleClock.IsEnabled) _idleClock.Stop();") && page.Contains("IsVisibleChanged=\"PageIdle_VisibleChanged\""), "");
         check("Motor: arranca pelo StartIdle, o sim do reembolso pelo refundOk, para pelo Stop e StopAll", code.Contains("await g.StartIdle(a, cs2, refundOk)")
-            && code.Contains("await IdleStart(new List<uint> { r.AppId }, refundOk: true);") && code.Contains("await _games.Stop(r.AppId);") && code.Contains("await _games.StopAll(\"Stopped.\");"), "");
+            && code.Contains("await IdleStart(new List<uint> { r.AppId }, refundOk: true);") && code.Contains("await _games.Stop(r.AppId);") && code.Contains("await _games.StopIdle(\"Stopped.\");"), "");
         check("Motor: nada arranca sozinho ao abrir a página (só lê a biblioteca da conta)", Regex.Match(code, @"void ShowIdlePage\(bool force = false\)[\s\S]*?\n    \}").Value is var open
             && open.Contains("LibraryNow()") && open.Contains("RefreshLibrary(force)") && !open.Contains("StartIdle") && !open.Contains("Games is"), "");
     }

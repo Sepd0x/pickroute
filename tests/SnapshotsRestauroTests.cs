@@ -270,9 +270,10 @@ static class SnapshotsRestauroTests
 
         var src3 = Path.Combine(tmp, "origem3");
         Write(src3, "servers.json", "[{\"Ip\":\"198.51.100.20\",\"Port\":27015,\"Label\":\"A\"},{\"Ip\":\"198.51.100.20\",\"Port\":27015,\"Label\":\"B\"},{\"Ip\":\"192.168.1.10\",\"Port\":27015},{\"Ip\":\"198.51.100.21\",\"Port\":70000}]");
-        // Port 70000 doesn't pass the backup's own check: that list is damaged as before
-        var bad = SettingsBackup.Inspect(new MemoryStream(SettingsBackup.Build(src3, U(2026, 12, 6, 9), out _)));
-        check("Servidores: porto acima de 65535 continua a ser cópia estragada", !bad.Ok, "");
+        // Port 70000 doesn't pass the backup's own check: the backup the restore would refuse isn't made, and says why
+        Exception badEx = null;
+        try { SettingsBackup.Build(src3, U(2026, 12, 6, 9), out _); } catch (Exception e) { badEx = e; }
+        check("Servidores: porto acima de 65535 não faz uma cópia que o restauro recusa", badEx is IOException && badEx.Message.Contains("servers.json"), badEx?.Message ?? "fez-se");
         Write(src3, "servers.json", "[{\"Ip\":\"198.51.100.20\",\"Port\":27015,\"Label\":\"A\"},{\"Ip\":\"198.51.100.20\",\"Port\":27015,\"Label\":\"B\"},{\"Ip\":\"192.168.1.10\",\"Port\":27015},{\"Ip\":\"198.51.100.21\",\"Port\":27016}]");
         var plan3 = SettingsBackup.Inspect(new MemoryStream(SettingsBackup.Build(src3, U(2026, 12, 6, 9), out _)));
         var dst3 = Path.Combine(tmp, "aqui3");

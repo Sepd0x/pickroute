@@ -481,7 +481,7 @@ static class LimitesTests
         var ach = Src("Views", "MainWindow.Achievements.cs");
         check("Conquistas: Apply e Undo aceitam até 100 000 mudanças (o teto de um pedido continua 10 000), e Lock all não pára nas primeiras 10 000",
             HelperProtocol.MaxApply == 100_000 && HelperProtocol.MaxChanges == 10_000 && games.Contains("if (changes.Count > HelperProtocol.MaxApply) throw new ArgumentException(\"Too many changes at once.\");")
-            && games.Contains("await SetInParts(changes, part => c.Ask(HelperProtocol.OpSet, part), before.Items, progress)")
+            && games.Contains("await SetInParts(changes, part => c.Ask(HelperProtocol.OpSet, part, SetWait), before.Items, progress)")
             && ach.Contains("On = false }).Take(HelperProtocol.MaxApply).ToList();") && !ach.Contains("Take(HelperProtocol.MaxChanges)"), "");
         check("Conquistas: o botão Apply conta os lotes enquanto vão", ach.Contains("progress: parts);") && ach.Contains("AchApplyBtn.Content = _achProgress ?? AchApplyButton(n);")
             && MainWindow.AchApplyingText(10_000, 25_000).Contains("25"), MainWindow.AchApplyingText(10_000, 25_000));

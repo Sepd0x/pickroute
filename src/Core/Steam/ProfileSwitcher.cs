@@ -926,12 +926,23 @@ public sealed class ProfileApplier
             }
             catch (SteamWebException ex) when (!ex.Limited) { NotRead(Secrets.Clean(ex.Message)); }
         }
-        // The copy for undo comes before any change: name, fields, privacy and the picture as it is now.
-        if (!job.Restore) _snaps.Save(job.SteamId, info, privacy == null ? null : PrivacyPreset.From(privacy), avatarNow, nowDefault);
         string note = null;
-
         // Only what really changes: a template that keeps the name ({name}) and has no picture sends nothing.
         var form = ProfileForm.Changing(info, job);
+        var sendPicture = job.Fields.HasFlag(ProfileFields.Avatar) && job.Avatar != null && !SamePicture(avatarNow, job.Avatar);
+        // Steam's default picture ("?") uploaded back would be a custom picture that only looks like it.
+        if (sendPicture && (job.AvatarIsDefault || await IsDefaultPicture(job.Avatar, ct)))
+        {
+            sendPicture = false;
+            if (!nowDefault) note = DefaultPictureNote;
+        }
+        var setPrivacy = job.Fields.HasFlag(ProfileFields.Privacy) && job.Privacy?.Any == true && privacy != null && !SamePrivacy(job.Privacy.ApplyTo(privacy), privacy);
+
+        // The copy for undo comes before any change: name, fields, privacy and the picture as it is now. Only when something changes:
+        // a run that changed nothing saved the look as it already was over the copy of the last real change, and Undo did nothing
+        if (!job.Restore && WillChange(ProfileForm.NeedsForm(form), sendPicture, setPrivacy, job.ClearAliases))
+            _snaps.Save(job.SteamId, info, privacy == null ? null : PrivacyPreset.From(privacy), avatarNow, nowDefault);
+
         if (ProfileForm.NeedsForm(form))
         {
             step(Loc.T("saving the profile"));
@@ -940,13 +951,6 @@ public sealed class ProfileApplier
             if (form.HasFlag(ProfileFields.Name)) changed.Add(Loc.T("name"));
             if ((form & (ProfileFields.RealName | ProfileFields.Summary | ProfileFields.Country | ProfileFields.CustomUrl)) != 0) changed.Add(Loc.T("details"));
         }
-        var sendPicture = job.Fields.HasFlag(ProfileFields.Avatar) && job.Avatar != null && !SamePicture(avatarNow, job.Avatar);
-        // Steam's default picture ("?") uploaded back would be a custom picture that only looks like it.
-        if (sendPicture && (job.AvatarIsDefault || await IsDefaultPicture(job.Avatar, ct)))
-        {
-            sendPicture = false;
-            if (!nowDefault) note = DefaultPictureNote;
-        }
         if (sendPicture)
         {
             step(Loc.T("uploading the picture"));
@@ -954,7 +958,7 @@ public sealed class ProfileApplier
             await Retry(() => s.UploadAvatar(job.Avatar, ct), ct);
             changed.Add(Loc.T("picture"));
         }
-        if (job.Fields.HasFlag(ProfileFields.Privacy) && job.Privacy?.Any == true && privacy != null && !SamePrivacy(job.Privacy.ApplyTo(privacy), privacy))
+        if (setPrivacy)
         {
             step(Loc.T("setting privacy"));
             await _delay(StepGap, ct);
@@ -971,6 +975,9 @@ public sealed class ProfileApplier
         var msg = changed.Count == 0 ? Loc.T("Nothing to change.") : (job.Restore ? Loc.T("Restored: ") : Loc.T("Changed: ")) + string.Join(", ", changed) + ".";
         return new ProfileResult { SteamId = job.SteamId, Shown = job.Shown, Ok = true, Message = note == null ? msg : msg + " " + note };
     }
+
+    /// <summary>A profile run sends something: the form, the picture, the privacy or clearing the old names.</summary>
+    public static bool WillChange(bool form, bool picture, bool privacy, bool clearAliases) => form || picture || privacy || clearAliases;
 
     public static string DefaultPictureNote => Loc.T("Steam's default picture can't be set back by the app: pick it in Steam > Edit Profile > Avatar.");
 

@@ -18,4 +18,10 @@ public static class AppClock
 
     /// <summary>The clock follows Windows again.</summary>
     public static void Run() => _stopped = null;
+
+    /// <summary>
+    /// <paramref name="at"/> was less than <paramref name="span"/> before <paramref name="now"/>. A time after now (the clock was set
+    /// back) isn't: "a minute ago" checks held things up for as long as the clock went back.
+    /// </summary>
+    public static bool Within(DateTime at, DateTime now, TimeSpan span) => now >= at && now - at < span;
 }

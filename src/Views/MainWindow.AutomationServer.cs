@@ -70,7 +70,7 @@ public partial class MainWindow
         }
         var joinedOn = on.Contains(AutoTrigger.PlayerJoined);
         var every = WatchEvery(joinedOn);
-        if (DateTime.Now - _autoServerAt < every - TimeSpan.FromSeconds(3)) return;
+        if (AppClock.Within(_autoServerAt, DateTime.Now, every - TimeSpan.FromSeconds(3))) return;
         _autoServerAt = DateTime.Now;
         _autoServerBusy = true;
         try
@@ -218,7 +218,7 @@ public partial class MainWindow
             {
                 var chain = ChainServers(step);
                 // each server once, at most 12, 4 at a time, and the whole chain at most once a minute (answers under a minute old are used)
-                if (DateTime.Now - _chainAskedAt >= ChainEvery && AskEgress() is Adapter eg)
+                if (!AppClock.Within(_chainAskedAt, DateTime.Now, ChainEvery) && AskEgress() is Adapter eg)
                 {
                     _chainAskedAt = DateTime.Now;
                     var gate = new SemaphoreSlim(4);
@@ -398,6 +398,12 @@ public partial class MainWindow
     /// Asks the server every 15 s (the first time at once) and joins it as soon as it has a free slot, up to the step's minutes. Already
     /// there: done. No slot in time: the next steps run (the "or else").
     /// </summary>
+    /// <summary>
+    /// Wait for a slot sees a free one: the server says how many it takes and has fewer people. One that answers with no maximum (0)
+    /// isn't "not full": the join went at once to the server that had just turned you away as full.
+    /// </summary>
+    public static bool SlotFree(int players, int bots, int max) => max > 0 && !IsFull(players, bots, max);
+
     async Task<AutoDone> WaitSlot(AutoStep step, AutoSetup s, AutoEvent e)
     {
         var to = ListServer(e.Server ?? _s.LastServer);
@@ -409,7 +415,7 @@ public partial class MainWindow
             if (_restored) return new(false, Loc.T("The app is closing")) { Stop = true };
             if (!s.On) return new(false, Loc.T("You turned it off meanwhile")) { Stop = true };
             if (Steam.Cs2Running && _consoleServer == to.Key) return new(true, Loc.F("Already on {0}", to.Title)) { Finish = true };
-            if (AskEgress() is Adapter eg && await QueryOne(to, eg) && !IsFull(to.PlayerCount, to.Bots, to.MaxPlayers))
+            if (AskEgress() is Adapter eg && await QueryOne(to, eg) && SlotFree(to.PlayerCount, to.Bots, to.MaxPlayers))
             {
                 var joined = await AutoJoin(to, true, () => Loc.F("Joined {0} ({1})", to.Title, to.PlayersText));
                 return joined.Ok ? joined with { Finish = true } : joined;
@@ -496,6 +502,13 @@ public partial class MainWindow
     /// Asks the server you left once a minute until two answers in a row don't have the flagged players that came (a hidden list or no
     /// answer counts as neither), up to the step's minutes. Then the next step (join again) runs; past the time it stops, not as a failure.
     /// </summary>
+    /// <summary>
+    /// A flagged player that came is still on the server. CS2's console names them by the name on the server or by the profile name
+    /// (AutoConsoleSeen): compared with both, not only the one shown, or someone still there "left" after two reads.
+    /// </summary>
+    public static bool StillOn(IEnumerable<PlayerFlag> flagsOnServer, IReadOnlySet<string> names) =>
+        flagsOnServer.Any(f => f != null && new[] { f.Shown, f.Name, f.Persona }.Any(n => n != null && names.Contains(n)));
+
     async Task<AutoDone> WaitGone(AutoStep step, AutoSetup s, AutoEvent e)
     {
         var srv = ListServer(e.Server);
@@ -510,7 +523,7 @@ public partial class MainWindow
             if (_restored) return new(false, Loc.T("The app is closing")) { Stop = true };
             if (!s.On) return new(false, Loc.T("You turned it off meanwhile")) { Stop = true };
             if (AskEgress() is not Adapter eg || !await QueryOne(srv, eg) || srv.Players == null) continue;
-            var still = srv.Players.Any(p => p.Flag != null && names.Contains(p.Flag.Shown));
+            var still = StillOn(srv.Players.Select(p => p.Flag), names);
             gone = GoneCount(gone, still);
             if (gone >= PresenceGate.Reads)
                 return new(true, Loc.F("{0} left {1} after {2}", AutoEngine.Who(e.Who), srv.Title, Fmt.Left(DateTime.Now - start)));

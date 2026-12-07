@@ -137,6 +137,12 @@ public sealed class HelperLauncher : IHelperStarter, IDisposable
     /// <summary>The jobs the app holds, one per helper still running (those of helpers that left close at the next start).</summary>
     public int OpenJobs { get { lock (_lock) return _jobs.Count; } }
 
+    /// <summary>
+    /// Of <see cref="OpenJobs"/>, those with no process left: the next start closes them. Windows can count a helper that already
+    /// ended in its job for a moment longer, so the tests wait on this, not only on the process.
+    /// </summary>
+    public int EmptyJobs { get { lock (_lock) return _jobs.Count(j => Active(j) == 0); } }
+
     public HelperProcess Start(IReadOnlyList<string> args)
     {
         if (!File.Exists(_exe)) throw new FileNotFoundException("The app's exe isn't there", _exe);

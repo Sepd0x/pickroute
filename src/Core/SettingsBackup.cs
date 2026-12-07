@@ -222,19 +222,34 @@ public static class SettingsBackup
                 AddJson(SettingsFile, s);
                 parts.Add(new("settings", Loc.T("Settings"), 1));
             }
-            if (Store.PeekOrFail<List<ServerItem>>(Rel(dataDir, ServersFile)) is { Count: > 0 } servers)
+            // Each text is cut to what a restore takes (Inspect): a note, label or name past it made the whole part come back "damaged"
+            if (Store.PeekOrFail<List<ServerItem>>(Rel(dataDir, ServersFile)) is { } serverList && serverList.Where(x => x != null).ToList() is { Count: > 0 } servers)
             {
+                foreach (var x in servers) x.Label = PlainText.Cut(x.Label, 200);
                 AddJson(ServersFile, servers);
                 parts.Add(new("servers", Loc.T("Servers"), servers.Count));
             }
-            if (Store.PeekOrFail<List<PlayerFlag>>(Rel(dataDir, FlagsFile)) is { Count: > 0 } flags)
+            if (Store.PeekOrFail<List<PlayerFlag>>(Rel(dataDir, FlagsFile)) is { } flagList && flagList.Where(x => x != null && !string.IsNullOrWhiteSpace(x.Name)).ToList() is { Count: > 0 } flags)
             {
+                foreach (var x in flags)
+                {
+                    x.Name = PlainText.Cut(x.Name, 200);
+                    x.Label = PlainText.Cut(x.Label, 200);
+                    x.Note = PlainText.Cut(x.Note, PlayerFlag.MaxNote);
+                    foreach (var p in new[] { x.AddedOn, x.LastSeen }.Where(p => p != null)) p.Name = PlainText.Cut(p.Name, 200);
+                }
                 AddJson(FlagsFile, flags);
                 parts.Add(new("flags", Loc.T("Player flags"), flags.Count));
             }
             if (Store.PeekOrFail<Dictionary<string, AccountMeta>>(Rel(dataDir, AccountsFile)) is { Count: > 0 } accounts)
             {
-                foreach (var m in accounts.Values.Where(m => m != null)) ThisPcOnly(m);   // this PC's picture file and IPs; the public profile comes again
+                foreach (var k in accounts.Where(kv => kv.Value == null).Select(kv => kv.Key).ToList()) accounts.Remove(k);
+                foreach (var m in accounts.Values)
+                {
+                    ThisPcOnly(m);   // this PC's picture file and IPs; the public profile comes again
+                    m.Note = PlainText.Cut(m.Note, MaxAccountNote);
+                    m.Tags = PlainText.Cut(m.Tags, MaxAccountTags);
+                }
                 AddJson(AccountsFile, accounts);
                 parts.Add(new("accounts", Loc.T("Account notes and tags"), accounts.Count));
             }
@@ -257,7 +272,8 @@ public static class SettingsBackup
                 {
                     if (Paths.IsLink(d)) continue;
                     var meta = Store.PeekOrFail<CfgSnapshot>(Path.Combine(d, "snapshot.json"));
-                    if (meta?.Name == null) continue;
+                    if (string.IsNullOrWhiteSpace(meta?.Name)) continue;
+                    meta.Name = PlainText.Cut(meta.Name.Trim(), MaxSnapshotName).TrimEnd();
                     var files = new Dictionary<string, byte[]>();
                     foreach (var p in Enum.GetValues<CfgPart>())
                         if (ReadSmall(Path.Combine(d, Cs2Config.SnapshotFile(p)), MaxCfg) is byte[] b) files[Cs2Config.SnapshotFile(p)] = b;
@@ -270,9 +286,16 @@ public static class SettingsBackup
                 }
                 if (n > 0) parts.Add(new("snapshots", Loc.T("Config snapshots"), n));
             }
-            if (Store.PeekOrFail<List<ProfileTemplate>>(Rel(dataDir, TemplatesFile)) is { Count: > 0 } templates)
+            if (Store.PeekOrFail<List<ProfileTemplate>>(Rel(dataDir, TemplatesFile)) is { } templateList && templateList.Where(t => t != null && ProfileTemplate.GoodId(t.Id)).ToList() is { Count: > 0 } templates)
             {
-                foreach (var t in templates.Where(t => t?.Avatar != null))
+                if (templates.Count > MaxTemplates) throw new IOException(TemplatesFullText());
+                foreach (var t in templates)
+                {
+                    t.Title = PlainText.Cut(t.Title, 200);
+                    t.Name = PlainText.Cut(t.Name, 200);
+                    t.Summary = PlainText.Cut(t.Summary, 8000);
+                }
+                foreach (var t in templates.Where(t => t.Avatar != null))
                 {
                     var good = AvatarEntry.IsMatch(AvatarsDir + "/" + t.Avatar);
                     var jpg = good ? ReadSmall(Rel(dataDir, AvatarsDir + "/" + t.Avatar), MaxAvatar) : null;
@@ -291,8 +314,19 @@ public static class SettingsBackup
             });
         }
         if (ms.Length > MaxTotal) throw TooBig();
-        return ms.ToArray();
+        var bytes = ms.ToArray();
+        // A backup made is one the restore takes: anything the cuts above missed is said now, not when the backup is needed
+        // (one with nothing left once the restore drops what the app drops too, such as servers on port 0, is made as before)
+        if (parts.Count > 0 && Inspect(new MemoryStream(bytes)).Problems.FirstOrDefault(p => p != EmptyText) is string problem)
+            throw new IOException(Loc.F("This backup wouldn't restore, so it wasn't made: {0}", problem));
+        return bytes;
     }
+
+    /// <summary>The restore's limits for typed text and counts, which the places you type them in keep to as well.</summary>
+    public const int MaxAccountNote = 4000, MaxAccountTags = 500, MaxSnapshotName = 80, MaxFlagText = 200;
+    public static int TemplateLimit => MaxTemplates;
+    static string EmptyText => Loc.T("The backup is empty.");
+    public static string TemplatesFullText() => Loc.F("You have {0} profile templates, the most a backup holds. Delete some to add more.", MaxTemplates);
 
     /// <summary>
     /// Settings that came from outside this PC's admin-only data (a backup, the folder an install copies from): protection never comes
@@ -508,9 +542,9 @@ public static class SettingsBackup
             if (kept.Count > 0) { plan.Json[ServersFile] = kept; plan.Parts[at] = new("servers", Loc.T("Servers"), kept.Count); }
             else { plan.Json.Remove(ServersFile); plan.Parts.RemoveAt(at); }
         }
-        Typed<List<PlayerFlag>>(FlagsFile, "flags", Loc.T("Player flags"), l => l.Count <= MaxRows && l.All(x => x != null && Text(x.Name, 200, false) && Text(x.Label, 200) && (x.SteamId == null || SteamIds.IsId64(x.SteamId))
+        Typed<List<PlayerFlag>>(FlagsFile, "flags", Loc.T("Player flags"), l => l.Count <= MaxRows && l.All(x => x != null && Text(x.Name, MaxFlagText, false) && Text(x.Label, MaxFlagText) && (x.SteamId == null || SteamIds.IsId64(x.SteamId))
             && Text(x.Note, PlayerFlag.MaxNote) && FlagPlaceOk(x.AddedOn) && FlagPlaceOk(x.LastSeen)), l => l.Count);
-        Typed<Dictionary<string, AccountMeta>>(AccountsFile, "accounts", Loc.T("Account notes and tags"), d => d.Count <= MaxAccounts && d.All(kv => SteamIds.IsId64(kv.Key) && kv.Value != null && Text(kv.Value.Note, 4000) && Text(kv.Value.Tags, 500)), d =>
+        Typed<Dictionary<string, AccountMeta>>(AccountsFile, "accounts", Loc.T("Account notes and tags"), d => d.Count <= MaxAccounts && d.All(kv => SteamIds.IsId64(kv.Key) && kv.Value != null && Text(kv.Value.Note, MaxAccountNote) && Text(kv.Value.Tags, MaxAccountTags)), d =>
         {
             foreach (var m in d.Values) ThisPcOnly(m);
             return d.Count;
@@ -531,7 +565,7 @@ public static class SettingsBackup
         {
             var files = g.ToDictionary(m => m.Groups[2].Value, m => entries[m.Value]);
             if (!files.TryGetValue("snapshot.json", out var metaBytes) || !TryJson(metaBytes, out JsonObject _) || !Store.TryParse<CfgSnapshot>(Encoding.UTF8.GetString(metaBytes), out var meta)
-                || string.IsNullOrWhiteSpace(meta.Name) || meta.Name.Length > 80)
+                || string.IsNullOrWhiteSpace(meta.Name) || meta.Name.Length > MaxSnapshotName)
             { Damaged($"{SnapshotsDir}/{g.Key}"); continue; }
             var set = new Dictionary<CfgPart, string>();
             foreach (var (name, b) in files.Where(f => f.Key != "snapshot.json"))
@@ -556,7 +590,7 @@ public static class SettingsBackup
             plan.Avatars[AvatarEntry.Match(name).Groups[1].Value] = b;
         }
 
-        if (plan.Problems.Count == 0 && plan.Parts.Count == 0) plan.Problems.Add(Loc.T("The backup is empty."));
+        if (plan.Problems.Count == 0 && plan.Parts.Count == 0) plan.Problems.Add(EmptyText);
         return plan;
 
         void Typed<T>(string file, string id, string title, Func<T, bool> good, Func<T, int> count) where T : class
@@ -861,7 +895,7 @@ public static class SettingsBackup
             plan.Absent.Add(rel);
             plan.TakenAway.Add(title);
         }
-        if (plan.Parts.Count == 0 && plan.Absent.Count == 0 && plan.Problems.Count == 0) plan.Problems.Add(Loc.T("The backup is empty."));
+        if (plan.Parts.Count == 0 && plan.Absent.Count == 0 && plan.Problems.Count == 0) plan.Problems.Add(EmptyText);
         return plan;
     }
 

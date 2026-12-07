@@ -501,7 +501,8 @@ public sealed class PlayerFlag : Observable
     string _name;
     public string Name { get => _name; set => _name = PlayerMatch.CleanName(value); }   // the name seen on the server, or the profile name when added by link
     public string SteamId { get; set; }
-    public string Label { get => _label; set { if (Set(ref _label, PlayerMatch.CleanName(value))) { Raise(nameof(Title)); Raise(nameof(Info)); } } }
+    // Up to 200 characters, as a backup restores (SettingsBackup.Inspect): a longer label made the restore refuse every flag
+    public string Label { get => _label; set { if (Set(ref _label, PlainText.Cut(PlayerMatch.CleanName(value), 200))) { Raise(nameof(Title)); Raise(nameof(Info)); } } }
     public string Color { get => _color; set { if (Set(ref _color, value)) { Raise(nameof(Brush)); Raise(nameof(SoftBrush)); } } }
     public bool Follow { get => _follow; set => Set(ref _follow, value); }
     public string Persona { get => _persona; set { if (Set(ref _persona, PlayerMatch.CleanName(value))) { Raise(nameof(Title)); Raise(nameof(Detail)); Raise(nameof(Info)); } } }   // current Steam name (from the profile)

@@ -735,7 +735,10 @@ public sealed class Guard
         }
         if (step == PcOffPhoneStep.Undo)
         {
+            // A give-back that failed waits a minute, as Apply does: it ran PowerShell again on every sync
+            if (MetricBackWaits(_metricBackFailedAt, DateTime.Now)) return;
             await RestoreMetric();
+            _metricBackFailedAt = _metricAppliedTo >= 0 ? DateTime.Now : default;
             if (s.KeepPcOffPhone && phone != null && !other) Log.Info("No home connection: the rest of the PC goes through the phone again.");
             return;
         }
@@ -888,6 +891,11 @@ public sealed class Guard
         _metricAppliedTo = -1;
         SaveOwned();
     }
+
+    DateTime _metricBackFailedAt;
+
+    /// <summary>Giving the phone's adapter its default route back failed less than a minute ago (a clock set back doesn't hold it up).</summary>
+    public static bool MetricBackWaits(DateTime failedAt, DateTime now) => failedAt != default && now >= failedAt && (now - failedAt).TotalSeconds < 60;
 
     /// <summary>Save mobile data is marked on an adapter Windows no longer lists (the phone was unplugged): nothing is left to give back.</summary>
     public static bool MetricGone(int appliedTo, IEnumerable<Adapter> adapters) => appliedTo >= 0 && !adapters.Any(a => a.Index == appliedTo);
@@ -1084,8 +1092,16 @@ public sealed class Guard
         var routes = await _routes.List();
         DisownGone(SplitPrefixes, routes);
         await DeleteOurs(routes, adapters, rt => SplitPrefixes.Contains(rt.Prefix), NoServers);
-        Log.Info("The rest of the PC goes back to the home network.");
+        // Said once the routes are really gone: with the table unreadable or a delete refused it said so on every sync, routes still on
+        var left = OwnedKeys().Count(k => SplitPrefixes.Contains(k.Prefix));
+        if (left == 0) { _warned.Remove("split-left"); Log.Info(SplitRoutesLine(0)); }
+        else if (_warned.Add("split-left")) Log.Warn(SplitRoutesLine(left));
     }
+
+    /// <summary>The Log line after taking Whole PC's two routes off, by how many of them are still the app's.</summary>
+    public static string SplitRoutesLine(int stillOwned) => stillOwned == 0
+        ? "The rest of the PC goes back to the home network."
+        : "Whole PC's routes couldn't all be removed yet; the app tries again on the next check.";
 
     /// <summary>Removes routes for servers that left the list (only the app's own or those on the phone's side).</summary>
     public Task RemoveIps(IEnumerable<string> ips, Settings s) => Task.Run(async () =>

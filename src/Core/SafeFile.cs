@@ -38,8 +38,29 @@ public static class SafeFile
         var dir = Path.GetDirectoryName(Path.GetFullPath(path))!;
         using var hd = OpenDir(dir);
         var real = FinalPath(hd) ?? throw new IOException("can't read the folder's real path");
-        if (!Same(real, dir)) throw new IOException(ExportLinked);
+        if (!Same(real, dir) && !SameOnMappedDrive(real, dir, IsNetworkDrive(dir))) throw new IOException(ExportLinked);
         Write(real, Path.GetFileName(path), data);
+    }
+
+    /// <summary>
+    /// A folder on a mapped network drive ("Z:\Backups") really is "\\server\share\Backups": the same folder, with the rest of the path
+    /// the same. Refused before as "goes through a link". A junction inside the share changes the rest of the path, so it still isn't.
+    /// </summary>
+    public static bool SameOnMappedDrive(string real, string dir, bool networkDrive)
+    {
+        if (!networkDrive || real == null || dir == null || !real.StartsWith(@"\\", StringComparison.Ordinal)) return false;
+        var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir));
+        var root = Path.GetPathRoot(full);
+        if (string.IsNullOrEmpty(root) || root.StartsWith(@"\\", StringComparison.Ordinal)) return false;
+        var tail = full[root.Length..];
+        var r = Path.TrimEndingDirectorySeparator(real);
+        return tail.Length == 0 ? r.Count(c => c == '\\') >= 3 : r.EndsWith(@"\" + tail, StringComparison.OrdinalIgnoreCase);
+    }
+
+    static bool IsNetworkDrive(string dir)
+    {
+        try { return Path.GetPathRoot(Path.GetFullPath(dir)) is { Length: > 0 } root && !root.StartsWith(@"\\", StringComparison.Ordinal) && new DriveInfo(root).DriveType == DriveType.Network; }
+        catch { return false; }
     }
 
     public const string ExportLinked = "that folder goes through a link or junction; pick another folder";

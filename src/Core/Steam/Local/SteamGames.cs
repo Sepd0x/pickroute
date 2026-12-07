@@ -19,6 +19,8 @@ public sealed class GameSession
     public bool Idle { get; internal set; }
     /// <summary>When the account first bought the game, Unix seconds, as Steam said when the helper connected (0 = not known).</summary>
     public uint Purchased { get; internal set; }
+    /// <summary>Free to play, as Steam said when the helper connected: no refund window to keep.</summary>
+    public bool Free { get; internal set; }
     internal HelperConnection Conn { get; set; }
     public TimeSpan Elapsed(DateTime nowUtc) => (StoppedUtc ?? nowUtc) - StartedUtc;
 }
@@ -112,6 +114,13 @@ public sealed class SteamGames : IDisposable
     /// the day it was added to the library).</summary>
     public static bool AsksForRefund(uint purchasedUnix, bool free, DateTime nowUtc) => !free && InRefundWindow(purchasedUnix, nowUtc);
 
+    /// <summary>
+    /// Idle asked for a game already open for Achievements: the refund question first, as when it starts. Not for one already idling,
+    /// not with the OK given, and not while it is still starting (its purchase date isn't known yet).
+    /// </summary>
+    public static bool IdleNeedsRefundOk(bool idle, bool idlingAlready, bool refundOk, bool running, uint purchasedUnix, bool free, DateTime nowUtc) =>
+        idle && !idlingAlready && !refundOk && running && AsksForRefund(purchasedUnix, free, nowUtc);
+
     /// <summary>Achievements the app never changes. CS2: the account is worth too much to touch its stats.</summary>
     public static bool AchievementsBlocked(uint appId) => appId == Cs2AppId;
 
@@ -137,6 +146,10 @@ public sealed class SteamGames : IDisposable
                 return (StartResult.Refused, no);
             if (live)
             {
+                // Open for Achievements (no refund question there, it closes at once): idling it asks as a new start does, or Steam's
+                // 2 hours for a refund went with no word
+                if (IdleNeedsRefundOk(idle, have.Idle, refundOk, have.State == GameRunState.Running, have.Purchased, have.Free, DateTime.UtcNow))
+                    return (StartResult.NeedsRefundOk, "Bought less than 14 days ago: idling can use up Steam's 2 hours for a refund.");
                 if (idle) have.Idle = true;
                 return (StartResult.AlreadyRunning, null);
             }
@@ -153,6 +166,7 @@ public sealed class SteamGames : IDisposable
             if (hello.AppId != appId) throw new InvalidOperationException($"Steam took the helper as game {hello.AppId}, not {appId}.");
             if (!hello.Owned) throw new InvalidOperationException("This Steam account doesn't own the game.");
             g.Purchased = hello.Purchased;
+            g.Free = hello.Free;
             if (idle && !refundOk && AsksForRefund(hello.Purchased, hello.Free, DateTime.UtcNow))
             {
                 await c.Stop("Waiting for your answer about the refund window.").ConfigureAwait(false);
@@ -220,6 +234,21 @@ public sealed class SteamGames : IDisposable
         lock (_lock) ids = _games.Values.Where(g => g.State is GameRunState.Running or GameRunState.Starting).Select(g => g.AppId).ToList();
         await Task.WhenAll(ids.Select(id => Stop(id, why))).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// Idle's Stop all (the page, an automation): only the games idling. A game open for Achievements (reading or applying) was stopped
+    /// too, and its Apply cut half-way.
+    /// </summary>
+    public async Task StopIdle(string why)
+    {
+        List<uint> ids;
+        lock (_lock) ids = IdleIds(_games.Values.Select(g => (g.AppId, g.Idle, g.State)));
+        await Task.WhenAll(ids.Select(id => Stop(id, why))).ConfigureAwait(false);
+    }
+
+    /// <summary>The games Idle's Stop all stops: running or starting, and started for the idle.</summary>
+    public static List<uint> IdleIds(IEnumerable<(uint AppId, bool Idle, GameRunState State)> games) =>
+        games.Where(g => g.Idle && g.State is GameRunState.Running or GameRunState.Starting).Select(g => g.AppId).ToList();
 
     /// <summary>
     /// What the app's tick must stop, from what it sees: CS2 open stops CS2's idle; Steam on another account (or closed) stops
@@ -341,13 +370,18 @@ public sealed class SteamGames : IDisposable
             if (onlyAccount != null && UndoAccountProblem(onlyAccount, Get(appId)?.SteamId) is string other) throw new InvalidOperationException(other);
             var before = await c.Ask(HelperProtocol.OpAchievements).ConfigureAwait(false);
             if (!before.Ok) throw new InvalidOperationException(OneLine(before.Error) ?? "Steam didn't give the achievements.");
-            var (after, failed, why) = await SetInParts(changes, part => c.Ask(HelperProtocol.OpSet, part), before.Items, progress).ConfigureAwait(false);
+            // Each part with its own wait (SetWait): on the 30 s of a plain question a slow store ended the helper after Steam had taken
+            // the first part, and nothing went in the history to undo it
+            var (after, failed, why) = await SetInParts(changes, part => c.Ask(HelperProtocol.OpSet, part, SetWait), before.Items, progress).ConfigureAwait(false);
             // one entry for the whole Apply, whatever parts went through (Undo takes back all of it)
             var entry = history?.Add(appId, Get(appId)?.SteamId, gameName, action, before.Items ?? new(), after ?? new(), DateTime.UtcNow, changes.Select(x => x?.Id));
             if (why != null) throw new InvalidOperationException(why + (entry != null ? " (What did change is in the history.)" : ""));
             return (after, failed, entry);
         }).ConfigureAwait(false);
     }
+
+    /// <summary>One "set" part may take Steam longer than a plain question (it stores the stats): its own wait, not the 30 s of the others.</summary>
+    public static readonly TimeSpan SetWait = TimeSpan.FromSeconds(90);
 
     /// <summary>
     /// Sends the changes <see cref="HelperProtocol.MaxChanges"/> at a time (a game with more achievements than one "set" takes), saying

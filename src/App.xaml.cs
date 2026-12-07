@@ -9,6 +9,13 @@ public partial class App : Application
     static Mutex _single;
     const string InstanceName = AppIds.InstanceLock;
 
+    /// <summary>
+    /// The start's own tidying (the Installed apps entry, the Start menu shortcut, the move from the older folder), running in the
+    /// background. Remove everything waits for it: started meanwhile, the entry and the shortcut were written again after Remove took
+    /// them away.
+    /// </summary>
+    public static Task StartTidy { get; private set; } = Task.CompletedTask;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         Loc.Init(Store.Peek<Settings>(Paths.File(AppIds.Files.Settings))?.Language);   // before any window
@@ -61,7 +68,7 @@ public partial class App : Application
         ApplySetup(setup, setupFile, settingsFile);
         // This copy holds the lock, so no other copy runs from the older unpacked folders (the demo touches nothing).
         // The installed copy keeps its entry in Windows Settings > Installed apps (after an Install or an update: the version)
-        if (!AppIds.Args.IsDemo(args)) Task.Run(async () =>
+        if (!AppIds.Args.IsDemo(args)) StartTidy = Task.Run(async () =>
         {
             // 1.1.2: not right after an update, while the old copy may still be closing from its folder: the next start does it
             if (!updated) Program.CleanOldUnpacked();
@@ -189,7 +196,9 @@ public partial class App : Application
         _released = false;
         try
         {
-            var m = new Mutex(true, InstanceName, out var first);
+            // As at the start (InstanceLock.Take): a lock that only exists (the new copy that failed still has a handle) is taken, not
+            // given up. "Created" alone left this copy running without it, and a second copy could then start beside it
+            var (m, first) = InstanceLock.Take(InstanceName);
             if (first) _single = m; else m.Dispose();   // another copy got it meanwhile: nothing else changes
         }
         catch (Exception ex) { Log.Warn("Could not take the single-instance lock back: " + ex.Message); }

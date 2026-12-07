@@ -4728,5 +4728,8 @@
  "An update is installing: try Remove again once Pickroute has restarted.": "Устанавливается обновление: попробуйте удалить снова после перезапуска Pickroute.",
  "If Steam shows a \"Game Info\" window for {0} instead, close it and type the connect command in CS2's console (the ~ key).": "Если Steam вместо этого покажет окно «Информация об игре» для {0}, закройте его и введите команду connect в консоли CS2 (клавиша ~).",
  " It is copied: paste it there.": " Она скопирована: вставьте её туда.",
- " Protection is off: turn it on first, or the server sees your home IP.": " Защита выключена: сначала включите её, иначе сервер увидит ваш домашний IP."
+ " Protection is off: turn it on first, or the server sees your home IP.": " Защита выключена: сначала включите её, иначе сервер увидит ваш домашний IP.",
+ "This backup wouldn't restore, so it wasn't made: {0}": "Эту копию нельзя было бы восстановить, поэтому она не создана: {0}",
+ "You have {0} profile templates, the most a backup holds. Delete some to add more.": "У вас {0} шаблонов профиля: это максимум для резервной копии. Удалите часть, чтобы добавить новые.",
+ "Games are still starting. Try again in a moment.": "Игры ещё запускаются. Попробуйте чуть позже."
 }
