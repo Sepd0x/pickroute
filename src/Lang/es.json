@@ -4454,7 +4454,6 @@
  "The phone stopped answering while its data was off (or airplane mode on). The app turns it back on as soon as the phone answers again; if it doesn't, turn it on by hand on the phone.": "El teléfono dejó de responder mientras sus datos estaban apagados (o el modo avión activado). La app los vuelve a encender en cuanto el teléfono responda; si no, enciéndelos a mano en el teléfono.",
  "The phone answers again: airplane mode is off.": "El teléfono vuelve a responder: el modo avión está desactivado.",
  "The phone answers again: its mobile data is on.": "El teléfono vuelve a responder: los datos móviles están activados.",
- "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. CS2 offers Reconnect by itself.": "Sin reentrar: CS2 está en un servidor de Valve, y a las partidas de Valve no se puede reentrar por dirección. CS2 ofrece volver a conectarse por sí solo.",
  "No rejoin: CS2 is on {0} now, not on the last server.": "Sin reentrar: CS2 está ahora en {0}, no en el último servidor.",
  "new IP, no rejoin (CS2 is on a Valve server)": "nueva IP, sin reentrar (CS2 está en un servidor de Valve)",
  "new IP, no rejoin (CS2 is on another server)": "nueva IP, sin reentrar (CS2 está en otro servidor)",
@@ -4551,5 +4550,9 @@
  "You turned it off meanwhile": "La desactivaste mientras tanto",
  "{0} left {1} after {2}": "{0} salió de {1} tras {2}",
  "{0} still on {1} after {2} min": "{0} sigue en {1} tras {2} min",
- "a player you flagged": "un jugador que marcaste"
+ "a player you flagged": "un jugador que marcaste",
+ "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. In {0}, CS2 offers Reconnect by itself.": "Sin reentrar: CS2 está en un servidor de Valve, y a las partidas de Valve no se puede reentrar por dirección. En el modo {0}, CS2 ofrece volver a conectarse por sí solo.",
+ "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. {0} has no Reconnect: find a new match from the menu.": "Sin reentrar: CS2 está en un servidor de Valve, y a las partidas de Valve no se puede reentrar por dirección. El modo {0} no tiene reconexión: busca una partida nueva desde el menú.",
+ "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. Competitive, Premier and Wingman offer Reconnect; Deathmatch and Casual don't.": "Sin reentrar: CS2 está en un servidor de Valve, y a las partidas de Valve no se puede reentrar por dirección. Competitive, Premier y Wingman ofrecen reconexión; Deathmatch y Casual no.",
+ "If the app is minimized or in the notification area, it doesn't run: it needs your yes on screen.": "Si la app está minimizada o en el área de notificaciones, no se ejecuta: requiere tu confirmación en pantalla."
 }

@@ -7727,6 +7727,11 @@
                                                 <TextBlock Text="A step cuts the connection: when you save or turn it on, the app says what it will do and asks you once."
                                                            FontSize="12" Foreground="{StaticResource Warn}" TextWrapping="Wrap" MaxWidth="760"/>
                                             </DockPanel>
+                                            <!-- started by a kick or a match end CS2's files said, with a step on the network: with the app hidden it doesn't run -->
+                                            <DockPanel x:Name="AutoEdHiddenBox" Margin="0,8,0,0" HorizontalAlignment="Left" Visibility="Collapsed">
+                                                <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Warn}" Margin="0,2,8,0"/>
+                                                <TextBlock x:Name="AutoEdHidden" FontSize="12" Foreground="{StaticResource Warn}" TextWrapping="Wrap" MaxWidth="760"/>
+                                            </DockPanel>
                                             <!-- off: the yes when it is turned on is enough; on: every run asks first -->
                                             <CheckBox x:Name="AutoEdAskEach" Style="{StaticResource Check}" Content="Ask me each time" Margin="20,6,0,0" HorizontalAlignment="Left"
                                                       Click="AutoEdAskEach_Click" ToolTip="Each run asks you on screen before it changes your IP or the account. With the app hidden it doesn't run, and What happened says why."/>

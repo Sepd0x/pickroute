@@ -83,6 +83,49 @@ static class AutomacoesTests
         Pagina(check);
         Livres(check).GetAwaiter().GetResult();
         EsperaEPartida(check).GetAwaiter().GetResult();
+        NaBandeja(check).GetAwaiter().GetResult();
+    }
+
+    // Teste real: "A match ends > Change IP" com a app na bandeja nunca corria ("needs your yes on screen, and the app was hidden") e
+    // nada o dizia antes. A regra fica igual; a linha, o Edit e o "Turn on …?" passam a dizê-lo.
+    static async Task NaBandeja(Action<string, bool, string> check)
+    {
+        static AutoSetup Uma(string id, AutoTrigger t, params string[] passos) => new() { Id = id, On = true, Agreed = true, Trigger = t, Steps = passos.Select(a => new AutoStepSetup { Action = a }).ToList() };
+        var fimIp = AutoCatalog.Of(Uma("b1", AutoTrigger.MatchEnded, AutoCatalog.ChangeIp));
+        var fimPreset = AutoCatalog.Of(Uma("b2", AutoTrigger.MatchEnded, AutoCatalog.Preset));
+        var abreIp = AutoCatalog.Of(Uma("b3", AutoTrigger.Cs2Opened, AutoCatalog.ChangeIp));
+        var fimAviso = AutoCatalog.Of(Uma("b4", AutoTrigger.MatchEnded, AutoCatalog.Notify));
+        var comecaIp = AutoCatalog.Of(Uma("b5", AutoTrigger.MatchStarted, AutoCatalog.ChangeIp));
+        check("Bandeja: pede a janela quem começa num fim de partida ou num ban e mexe na rede (IP, conta, preset); o resto não",
+            AutoCatalog.NeedsWindow(fimIp) && AutoCatalog.NeedsWindow(fimPreset) && AutoCatalog.NeedsWindow(AutoCatalog.Find("ban"))
+            && !AutoCatalog.NeedsWindow(abreIp) && !AutoCatalog.NeedsWindow(fimAviso) && !AutoCatalog.NeedsWindow(comecaIp) && !AutoCatalog.NeedsWindow(null), "");
+        var nota = AutoCatalog.HiddenNote;
+        check("Bandeja: a frase é curta e diz minimizada, bandeja e o sim no ecrã",
+            nota.Length < 110 && nota.Contains("minimized") && nota.Contains("notification area") && nota.Contains("yes on screen") && !nota.Contains("account"), nota);
+        foreach (var lang in new[] { "de", "es", "pl", "pt-BR", "ru", "tr" })
+            check($"Bandeja: {lang} tem a frase", Loc.Load(lang).TryGetValue("If the app is minimized or in the notification area, it doesn't run: it needs your yes on screen.", out var v) && v.Length > 0, lang);
+        check("Bandeja: o \"Turn on …?\" diz-o no fim só a quem precisa da janela",
+            MainWindow.AutoWhatItDoes(fimIp, new AutoSetup()).EndsWith(nota) && MainWindow.AutoWhatItDoes(AutoCatalog.Find("ban"), new AutoSetup()).EndsWith(nota)
+            && !MainWindow.AutoWhatItDoes(abreIp, new AutoSetup()).Contains(nota), MainWindow.AutoWhatItDoes(fimIp, new AutoSetup()));
+        var linha = string.Concat(MainWindow.RowParts(fimIp, new AutoSetup(), _ => null).Select(x => x.Text));
+        check("Bandeja: a linha da automação diz-o depois da frase; a frase do Log fica igual",
+            linha.EndsWith(". " + nota) && !string.Concat(AutoCatalog.Describe(fimIp, new AutoSetup(), _ => null).Select(x => x.Text)).Contains(nota)
+            && !string.Concat(MainWindow.RowParts(abreIp, new AutoSetup(), _ => null).Select(x => x.Text)).Contains(nota), linha);
+        var x = Src("MainWindow.xaml");
+        var ed = Src("Views", "MainWindow.AutomationEdit.cs");
+        check("Bandeja: o Edit mostra-o numa linha de aviso, como a do corte da ligação",
+            x.Contains("x:Name=\"AutoEdHiddenBox\"") && x.Contains("x:Name=\"AutoEdHidden\"")
+            && x.IndexOf("x:Name=\"AutoEdAsks\"", StringComparison.Ordinal) < x.IndexOf("x:Name=\"AutoEdHiddenBox\"", StringComparison.Ordinal)
+            && ed.Contains("AutoEdHiddenBox.Visibility = AutoCatalog.NeedsWindow(t) ? Visibility.Visible : Visibility.Collapsed;")
+            && ed.Contains("Parts = RowParts(t, s, PresetName, AccountName),"), "");
+
+        // A regra não mudou: escondida, sem nada que confirme o fim, a mudança de IP não corre nem pergunta
+        var r = new Relogio();
+        var w = new Mundo { ConsolaCala = true, Janela = false };
+        var e = new AutoEngine(w, r.Now);
+        var runs = await e.Raise(new AutoEvent(AutoTrigger.MatchEnded, r.Agora) { Unverified = true }, [Uma("b6", AutoTrigger.MatchEnded, AutoCatalog.ChangeIp)]);
+        check("Bandeja: a regra fica: escondida, o fim de partida só do GSI não muda o IP nem pergunta",
+            w.Feitos.Count == 0 && w.Perguntas == 0 && runs.Single().Plain.Contains("the app was hidden"), runs.FirstOrDefault()?.Plain);
     }
 
     // Uma corrida que espera não sobrevive à automação apagada; a partida lê-se outra vez antes de cortar; o orçamento de IP conta

@@ -4454,7 +4454,6 @@
  "The phone stopped answering while its data was off (or airplane mode on). The app turns it back on as soon as the phone answers again; if it doesn't, turn it on by hand on the phone.": "Veri kapalıyken (ya da uçak modu açıkken) telefon yanıt vermeyi bıraktı. Telefon yeniden yanıt verir vermez uygulama veriyi yeniden açar; açmazsa telefondan elle aç.",
  "The phone answers again: airplane mode is off.": "Telefon yeniden yanıt veriyor: uçak modu kapalı.",
  "The phone answers again: its mobile data is on.": "Telefon yeniden yanıt veriyor: mobil veri açık.",
- "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. CS2 offers Reconnect by itself.": "Yeniden katılma yok: CS2 bir Valve sunucusunda ve Valve maçlarına adresle yeniden katılınamaz. CS2 yeniden bağlanmayı kendisi önerir.",
  "No rejoin: CS2 is on {0} now, not on the last server.": "Yeniden katılma yok: CS2 şu an {0} üzerinde, son sunucuda değil.",
  "new IP, no rejoin (CS2 is on a Valve server)": "yeni IP, yeniden katılma yok (CS2 bir Valve sunucusunda)",
  "new IP, no rejoin (CS2 is on another server)": "yeni IP, yeniden katılma yok (CS2 başka bir sunucuda)",
@@ -4551,5 +4550,9 @@
  "You turned it off meanwhile": "Bu arada kapattın",
  "{0} left {1} after {2}": "{0}, {2} sonra {1} sunucusundan çıktı",
  "{0} still on {1} after {2} min": "{0}, {2} dk sonra hâlâ {1} sunucusunda",
- "a player you flagged": "işaretlediğin bir oyuncu"
+ "a player you flagged": "işaretlediğin bir oyuncu",
+ "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. In {0}, CS2 offers Reconnect by itself.": "Yeniden katılma yok: CS2 bir Valve sunucusunda ve Valve maçlarına adresle yeniden katılınamaz. {0} modunda CS2 yeniden bağlanmayı kendisi önerir.",
+ "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. {0} has no Reconnect: find a new match from the menu.": "Yeniden katılma yok: CS2 bir Valve sunucusunda ve Valve maçlarına adresle yeniden katılınamaz. {0} modunda yeniden bağlanma yok: menüden yeni bir maç bul.",
+ "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. Competitive, Premier and Wingman offer Reconnect; Deathmatch and Casual don't.": "Yeniden katılma yok: CS2 bir Valve sunucusunda ve Valve maçlarına adresle yeniden katılınamaz. Competitive, Premier ve Wingman yeniden bağlanmayı önerir; Deathmatch ve Casual önermez.",
+ "If the app is minimized or in the notification area, it doesn't run: it needs your yes on screen.": "Uygulama simge durumundaysa veya bildirim alanındaysa çalışmaz: ekranda onayın gerekir."
 }

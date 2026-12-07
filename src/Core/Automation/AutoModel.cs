@@ -254,6 +254,16 @@ public static class AutoCatalog
     /// <summary>Changes the IP, the account or the firewall (a region preset writes the firewall rule): never on an unverified event alone.</summary>
     public static bool TouchesNetwork(string action) => ChangesIp(action) || action == Preset;
 
+    /// <summary>
+    /// Started by something any program on the PC can write (a kick read from CS2's console.log, a match end only CS2's match info
+    /// said) with a step that touches the network: the engine asks on screen first, so with the window minimized or in the
+    /// notification area that step doesn't run (AutoEngine.Execute). The row, the editor and "Turn on …?" say so with <see cref="HiddenNote"/>.
+    /// </summary>
+    public static bool NeedsWindow(AutoTemplate t) => t?.Trigger is AutoTrigger.Kicked or AutoTrigger.MatchEnded
+        && t.Steps.Any(x => TouchesNetwork(x.Action) || x.Level >= AutoLevel.CutsConnection);
+
+    public static string HiddenNote => Loc.T("If the app is minimized or in the notification area, it doesn't run: it needs your yes on screen.");
+
     // conditions
     public const string Cs2Open = "cs2-open", Cs2Closed = "cs2-closed", ServerInList = "server-in-list", IdleReady = "idle-ready";
     /// <summary>The conditions with a value after the colon: time of day ("time:2000-0200"), days ("days:0,6", Sunday 0), the account logged in.</summary>
