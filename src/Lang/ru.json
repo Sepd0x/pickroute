@@ -4723,5 +4723,14 @@
  "Didn't join {0}: \"{1}\" had no answer in {2}": "Не зашли на {0}: на «{1}» не ответили за {2}",
  "Didn't join {0}: {1}": "Не зашли на {0}: {1}",
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "Не зашли на {0}: вход остановлен (вы отказались, или его отменили)",
- "Above max: reserved slots, often staff or VIP": "Больше максимума: зарезервированные места, часто для персонала или VIP"
+ "Above max: reserved slots, often staff or VIP": "Больше максимума: зарезервированные места, часто для персонала или VIP",
+ "Name only": "Только ник",
+ "Player flags ({0})": "Метки игроков ({0})",
+ "Flag as Cheater": "Пометить как Cheater",
+ "{0} flagged as Cheater. Anyone with this name matches: add the Steam profile in Edit flag to be sure.": "{0} помечен как Cheater. Совпадёт любой игрок с этим ником: добавьте профиль Steam в «Изменить пометку», чтобы быть уверенным.",
+ "Right-click a player to flag them.": "Щёлкните игрока правой кнопкой, чтобы пометить его.",
+ "A flag without a Steam profile matches anyone with that name.": "Метка без профиля Steam совпадёт с любым игроком с этим ником.",
+ "Servers only show player names. With the player's Steam profile the flag stays on them after a name change, and it can show which server they are on if their game details are public. A Steam Web API key makes this check faster.": "Серверы показывают только ники игроков. С профилем Steam игрока метка остаётся на нём после смены ника и может показать, на каком он сервере, если данные об игре открыты. Ключ Steam Web API ускоряет эту проверку.",
+ "Change label…": "Сменить подпись…",
+ "The players you flagged: search, Follow, edit and remove": "Игроки, которых вы пометили: поиск, слежка, изменение и удаление"
 }

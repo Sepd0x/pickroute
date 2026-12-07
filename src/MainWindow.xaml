@@ -439,12 +439,15 @@
         </Style>
 
         <!-- One player under an open server row: a 24 px line, no box; the flag in a small rounded tag, the name,
-             the score in mono Muted and the time in mono Faint on the right; 22 px to the next column -->
+             the score in mono Muted and the time in mono Faint on the right; 22 px to the next column. Tab stops on it and
+             Shift+F10 or the menu key opens its menu, so a player can be flagged without a mouse -->
         <DataTemplate x:Key="PlayerChip">
-            <Border Margin="0,0,22,0" Height="24" Background="Transparent" ToolTip="{Binding Tip}" TextElement.FontSize="12">
+            <Border Margin="0,0,22,0" Height="24" Background="Transparent" ToolTip="{Binding Tip}" TextElement.FontSize="12"
+                    Focusable="True" FocusVisualStyle="{StaticResource FocusRing}" AutomationProperties.Name="{Binding Name}">
                 <Border.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="Flag as Staff" Tag="&#xF8B0;" Click="PlayerStaff_Click"/>
+                        <MenuItem Header="Flag as Cheater" Tag="&#xF8B0;" Click="PlayerCheater_Click"/>
                         <MenuItem Header="{Binding FlagMenuText}" Tag="&#xE70F;" Click="PlayerFlag_Click"/>
                         <MenuItem Header="{Binding FollowMenuText}" Tag="&#xE7B3;" Click="PlayerFollow_Click"/>
                         <MenuItem Header="Note…" Tag="&#xE70F;" Click="PlayerNote_Click"/>
@@ -605,7 +608,7 @@
                             <ItemsPanelTemplate><UniformGrid VerticalAlignment="Top" SizeChanged="PlayerGrid_SizeChanged"/></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                     </ItemsControl>
-                    <TextBlock Text="Right-click a player to flag them. Servers only share names, so a flag matches anyone with that name. Add their Steam profile to the flag to keep it after a name change."
+                    <TextBlock Text="Right-click a player to flag them."
                                Foreground="{StaticResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
                 </StackPanel>
             </Border>
@@ -1622,6 +1625,19 @@
                                 <TextBlock Text="Servers" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
                                 <Button Style="{StaticResource PageSettingsLink}" Tag="servers" Content="Page settings" Click="PageSettingsLink_Click"
                                         ToolTip="Protection, player flags, the programs that open with CS2, and kicks and bans"/>
+                                <!-- the same panel, scrolled to Player flags (its group stays second, after Protection); the count from
+                                     MainWindow.FlagsLinkText, the player's flag icon in place of the gear -->
+                                <Button x:Name="FlagsLink" Style="{StaticResource PageSettingsLink}" Content="Player flags" Click="FlagsLink_Click"
+                                        ToolTip="The players you flagged: search, Follow, edit and remove">
+                                    <Button.ContentTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xF8B0;" FontFamily="{StaticResource Icons}" FontSize="12" VerticalAlignment="Center" Margin="0,1,6,0"/>
+                                                <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </Button.ContentTemplate>
+                                </Button>
                             </StackPanel>
                             <TextBlock x:Name="ServerCount" FontSize="12.5" Foreground="{StaticResource Muted}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
@@ -6668,15 +6684,35 @@
                                 <HeaderedContentControl Style="{StaticResource Group}" Header="Player flags">
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource SetDesc}" Background="Transparent"
-                                                   ToolTip="Servers only show player names. A flag with only a name marks anyone who uses that name. With the player's Steam profile the flag stays on them after a name change, and it can show which server they are on if their game details are public. A Steam Web API key makes this check faster."
-                                                   Text="A flag with only a name marks anyone who uses that name. Add their Steam profile to keep it after a name change."/>
+                                                   ToolTip="Servers only show player names. With the player's Steam profile the flag stays on them after a name change, and it can show which server they are on if their game details are public. A Steam Web API key makes this check faster."
+                                                   Text="A flag without a Steam profile matches anyone with that name."/>
                                         <Border Style="{StaticResource SetRow}" Visibility="{Binding Visibility, ElementName=FlagsEmpty}">
                                             <TextBlock x:Name="FlagsEmpty" Text="No flags yet. Right-click a player in Servers, or add one by profile link." Style="{StaticResource OptSub}" Margin="0"/>
                                         </Border>
                                         <!-- From 2 flags: the order, a label, Followed only, Select and how many there are; from 12 the search
-                                             too (MainWindow.FlagToolsFrom, FlagSearchFrom) -->
-                                        <DockPanel x:Name="FlagSearchRow" Margin="0,0,0,8" Visibility="Collapsed">
-                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                             too (MainWindow.FlagToolsFrom, FlagSearchFrom). Always the same two lines: the search alone, the whole
+                                             width; under it the order and the label, the count and ⋯ on the right (side by side they broke into
+                                             two or three lines as the count grew) -->
+                                        <StackPanel x:Name="FlagSearchRow" Margin="0,0,0,8" Visibility="Collapsed">
+                                            <TextBox x:Name="FlagSearch" Style="{StaticResource FieldBox}" Tag="Search flags" Margin="0,0,0,8" TextChanged="FlagSearch_Changed"
+                                                     ToolTip="Name, Steam name, label, SteamID or note"/>
+                                            <!-- the two boxes 128 wide while there is room, narrower before the count and ⋯ would wrap -->
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" MaxWidth="136"/>
+                                                    <ColumnDefinition Width="*" MaxWidth="128"/>
+                                                    <ColumnDefinition Width="0.0001*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <ComboBox x:Name="FlagSortBox" Style="{StaticResource FieldCombo}" Margin="0,0,8,0" SelectionChanged="FlagView_Changed" ToolTip="Order">
+                                                    <ComboBoxItem Content="Newest first" Tag="Newest" IsSelected="True"/>
+                                                    <ComboBoxItem Content="Oldest first" Tag="Oldest"/>
+                                                    <ComboBoxItem Content="Name" Tag="Name"/>
+                                                    <ComboBoxItem Content="Label" Tag="Label"/>
+                                                    <ComboBoxItem Content="Last seen" Tag="LastSeen" ToolTip="Seen on a server in your list most recently first"/>
+                                                </ComboBox>
+                                                <ComboBox x:Name="FlagLabelFilter" Grid.Column="1" Style="{StaticResource FieldCombo}" Margin="0" SelectionChanged="FlagView_Changed" ToolTip="All, only the followed ones, or one label"/>
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
                                                 <TextBlock x:Name="FlagCount" Style="{StaticResource OptSub}" VerticalAlignment="Center" Margin="0"/>
                                                 <!-- ⋯: Select (a box on each flag), the ticked ones' label, Export and Import -->
                                                 <Button x:Name="FlagMoreBtn" Style="{StaticResource Pill}" Width="28" Padding="0" Margin="8,0,0,0" Click="FlagMore_Click" ToolTip="More"
@@ -6686,7 +6722,7 @@
                                                             <MenuItem x:Name="FlagSelectItem" Header="Select several" Tag="&#xE73E;" Click="FlagSelect_Click"
                                                                       ToolTip="Tick several flags to change their label or remove them at once"/>
                                                             <MenuItem x:Name="FlagPickAllItem" Header="Select all shown" Tag="&#xE73E;" Click="FlagPickAll_Click"/>
-                                                            <MenuItem x:Name="FlagPickLabelItem" Header="Change label of the ticked…" Tag="&#xE70F;" Click="FlagPickLabel_Click"/>
+                                                            <MenuItem x:Name="FlagPickLabelItem" Header="Change label…" Tag="&#xE70F;" Click="FlagPickLabel_Click"/>
                                                             <Separator/>
                                                             <MenuItem Header="Export…" Tag="&#xEDE1;" Click="FlagExport_Click" ToolTip="Saves only the player flags to a file, for another PC or to keep"/>
                                                             <MenuItem Header="Import…" Tag="&#xE8B5;" Click="FlagImport_Click" ToolTip="Adds the flags of a file to yours: the ones you have already stay as they are"/>
@@ -6695,19 +6731,8 @@
                                                     <TextBlock Text="&#xE712;" FontFamily="{StaticResource Icons}" FontSize="13"/>
                                                 </Button>
                                             </StackPanel>
-                                            <WrapPanel Orientation="Horizontal">
-                                                <TextBox x:Name="FlagSearch" Style="{StaticResource FieldBox}" Tag="Search flags" Width="200" Margin="0,0,8,0" TextChanged="FlagSearch_Changed"
-                                                         ToolTip="Name, Steam name, label, SteamID or note"/>
-                                                <ComboBox x:Name="FlagSortBox" Style="{StaticResource FieldCombo}" Width="128" Margin="0,0,8,0" SelectionChanged="FlagView_Changed" ToolTip="Order">
-                                                    <ComboBoxItem Content="Newest first" Tag="Newest" IsSelected="True"/>
-                                                    <ComboBoxItem Content="Oldest first" Tag="Oldest"/>
-                                                    <ComboBoxItem Content="Name" Tag="Name"/>
-                                                    <ComboBoxItem Content="Label" Tag="Label"/>
-                                                    <ComboBoxItem Content="Last seen" Tag="LastSeen" ToolTip="Seen on a server in your list most recently first"/>
-                                                </ComboBox>
-                                                <ComboBox x:Name="FlagLabelFilter" Style="{StaticResource FieldCombo}" Width="128" Margin="0" SelectionChanged="FlagView_Changed" ToolTip="All, only the followed ones, or one label"/>
-                                            </WrapPanel>
-                                        </DockPanel>
+                                            </Grid>
+                                        </StackPanel>
                                         <!-- Select several on: how many are ticked and Remove; the rest is in ⋯ (a group keeps to 7 controls) -->
                                         <Border x:Name="FlagPickBar" Style="{StaticResource SetRow}" Visibility="Collapsed">
                                             <DockPanel>
@@ -6716,10 +6741,12 @@
                                             </DockPanel>
                                         </Border>
                                         <!-- a flag: the name SemiBold and its label in Muted, how it is matched under it; the colour (click to change it),
-                                             Follow, edit and remove on the right. The list makes only the rows on the screen: up to 10 flags it
-                                             shows them all, past that it scrolls inside itself (the wheel goes on to the page at its ends). With
-                                             20 000 flags it made every row, and Settings took 38 s and 2 GB to open -->
-                                        <ItemsControl x:Name="FlagList" MaxHeight="540" local:Look.WheelOut="True" Focusable="False"
+                                             Follow, edit and remove on the right. The list makes only the rows on the screen, so it needs a
+                                             height limit: with none, 20 000 flags made every row, and Settings took 38 s and 2 GB to open. The
+                                             limit follows the panel (MainWindow.FitFlagList): its visible height less the title and the bar, so
+                                             with Player flags at the top the list fills the rest, never a small box; few flags show all, with no
+                                             scroll of their own. 400 only until the panel is first measured -->
+                                        <ItemsControl x:Name="FlagList" MaxHeight="400" local:Look.WheelOut="True" Focusable="False"
                                                       VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
                                                       ScrollViewer.CanContentScroll="True">
                                             <ItemsControl.Template>

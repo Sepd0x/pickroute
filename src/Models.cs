@@ -494,7 +494,7 @@ public sealed class PlayerFlag : Observable
     /// <summary>The most flags the app keeps (as many as a backup restores): past it, a new flag is refused with <see cref="FullText"/>.</summary>
     public const int Max = 50_000;
     public static bool Full(int count) => count >= Max;
-    public static string FullText() => Loc.F("You have {0} player flags, the most the app keeps. Remove some in Servers > Page settings > Player flags to add more.", Max.ToString("N0", System.Globalization.CultureInfo.CurrentCulture));
+    public static string FullText() => Loc.F("You have {0} player flags, the most the app keeps. Remove some in Servers > Page settings > Player flags to add more.", Max.ToString("N0", Loc.Culture));
 
     // Name, Label and Persona come from servers, Steam profiles, files and typing: kept without the characters that turn text around
     // or hide it (PlayerMatch.CleanName), on the way in, so the Log and every toast and row show them as they look
@@ -572,11 +572,11 @@ public sealed class PlayerRow : Observable
     public string FlagLabel => Flag?.Label;
     public string TimeText => ShortTime(Time);
     /// <summary>
-    /// Time on the server in the player chip, always with its unit: "&lt;1m", "38m", "1h 05m". It was "0:38" and "1:05" (hours and
-    /// minutes), which read as minutes and seconds. From 100 h it is "99h+" (only servers that send made-up times for
-    /// bots get there), so it always fits its 56 px column.
+    /// Time on the server in the player chip, hours and minutes like Idle's clocks: "0:38", "1:05" (the tooltip says it in words).
+    /// From 100 h it is "99h+" (only servers that send made-up times for bots get there), so it always fits its 56 px column.
     /// </summary>
-    public static string ShortTime(TimeSpan t) => t.TotalMinutes < 1 ? "<1m" : t.TotalHours < 1 ? $"{(int)t.TotalMinutes}m" : t.TotalHours >= 100 ? "99h+" : $"{(int)t.TotalHours}h {t.Minutes:00}m";
+    public static string ShortTime(TimeSpan t) => t.TotalHours >= 100 ? "99h+" : t < TimeSpan.Zero ? "0:00"
+        : ((int)t.TotalHours).ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + t.Minutes.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
     /// <summary>Time on the server in the tooltip, in words like the rest of the app: "38 min", "1 h 05 min".</summary>
     public static string LongTime(TimeSpan t) => t.TotalMinutes < 1 ? Loc.T("under 1 min") : t.TotalHours < 1 ? Loc.F("{0} min", (int)t.TotalMinutes)
         : t.Minutes == 0 ? Loc.F("{0} h", (int)t.TotalHours) : Loc.F("{0} h {1} min", (int)t.TotalHours, t.Minutes.ToString("00"));

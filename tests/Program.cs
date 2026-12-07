@@ -1120,6 +1120,8 @@ RetoquesTests.Run(Check);
 await TrocaIpConflitosTests.Run(Check);
 // Change IP cortado pelo cabo com os dados desligados: o toast vermelho sai quando o telemóvel volta, e o Log diz como acabou e o IP com que voltou (TrocaIpCaboForaTests.cs)
 await TrocaIpCaboForaTests.Run(Check);
+// Player flags e Servers: barra em duas linhas, linha curta, jogador com teclado, Label, números da app, tempo como no Idle, link "Player flags (N)", lista da altura do painel, cor da etiqueta e Flag as Cheater (UiFlagsServersTests.cs)
+UiFlagsServersTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

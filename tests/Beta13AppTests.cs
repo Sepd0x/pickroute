@@ -278,9 +278,9 @@ static class Beta13AppTests
         var enorme = Seguro(1e30f, out var e);
         check("Jogadores: um tempo absurdo do servidor não deita a lista fora", enorme && e > TimeSpan.Zero, enorme ? e.ToString() : "exceção");
 
-        // No cartão do jogador: curto, sempre com unidade, nunca "0:38" (lia-se 38 segundos) nem "1:05" (lia-se 1 minuto)
-        var curtos = new (double s, string want)[] { (0, "<1m"), (59, "<1m"), (59.9, "<1m"), (60, "1m"), (2280.7, "38m"), (3599, "59m"), (3600, "1h 00m"), (3900, "1h 05m"), (45000, "12h 30m"),
-            (99 * 3600 + 59 * 60, "99h 59m"), (100 * 3600, "99h+"), (365 * 86400, "99h+") };
+        // No cartão do jogador (1.2.0): horas e minutos como os relógios do Idle, "0:38" e "1:05"; a dica diz por extenso
+        var curtos = new (double s, string want)[] { (0, "0:00"), (59, "0:00"), (59.9, "0:00"), (60, "0:01"), (2280.7, "0:38"), (3599, "0:59"), (3600, "1:00"), (3900, "1:05"), (45000, "12:30"),
+            (99 * 3600 + 59 * 60, "99:59"), (100 * 3600, "99h+"), (365 * 86400, "99h+") };
         foreach (var (s, want) in curtos)
             check($"Jogadores: {s} s no cartão é \"{want}\"", PlayerRow.ShortTime(S(s)) == want, PlayerRow.ShortTime(S(s)));
 
@@ -289,8 +289,8 @@ static class Beta13AppTests
         foreach (var (s, want) in longos)
             check($"Jogadores: {s} s na dica é \"{want}\"", PlayerRow.LongTime(S(s)) == want, PlayerRow.LongTime(S(s)));
 
-        var todos = curtos.Select(x => PlayerRow.ShortTime(S(x.s))).Concat(longos.Select(x => PlayerRow.LongTime(S(x.s)))).ToList();
-        check("Jogadores: nenhum tempo é só um número", todos.All(t => Regex.IsMatch(t, "[a-z]")), string.Join(" | ", todos));
+        var todos = longos.Select(x => PlayerRow.LongTime(S(x.s))).ToList();
+        check("Jogadores: na dica nenhum tempo é só um número", todos.All(t => Regex.IsMatch(t, "[a-z]")), string.Join(" | ", todos));
 
         // O cartão tem uma coluna fixa para o tempo: o texto mais comprido que pode sair (até o ano do PlayerTime; Cascadia Mono a 11 px,
         // 0,6 em cada letra) cabe sem tocar nos pontos
@@ -304,7 +304,7 @@ static class Beta13AppTests
         check("Jogadores: o tempo mais comprido cabe no cartão", largura >= maisComprido.Length * 11 * 0.6 + 8, $"\"{maisComprido}\": coluna {largura}, precisa {maisComprido.Length * 6.6 + 8:0.#}");
 
         var row = new PlayerRow { Name = "ana", Score = 12, Time = S(3900) };
-        check("Jogadores: a dica diz o tempo por extenso", row.Tip.Contains("1 h 05 min on the server") && row.TimeText == "1h 05m", row.Tip.Replace("\n", " / ") + " · " + row.TimeText);
+        check("Jogadores: a dica diz o tempo por extenso", row.Tip.Contains("1 h 05 min on the server") && row.TimeText == "1:05", row.Tip.Replace("\n", " / ") + " · " + row.TimeText);
     }
 
     // ------------------------------------------------------------ 2. Miras em Configs

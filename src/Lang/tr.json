@@ -4726,5 +4726,14 @@
  "Didn't join {0}: \"{1}\" had no answer in {2}": "{0} sunucusuna girilmedi: \"{1}\" {2} içinde yanıtlanmadı",
  "Didn't join {0}: {1}": "{0} sunucusuna girilmedi: {1}",
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "{0} sunucusuna girilmedi: giriş durdu (hayır dedin ya da iptal edildi)",
- "Above max: reserved slots, often staff or VIP": "Maksimumun üstünde: ayrılmış yerler, çoğu zaman yetkililer veya VIP"
+ "Above max: reserved slots, often staff or VIP": "Maksimumun üstünde: ayrılmış yerler, çoğu zaman yetkililer veya VIP",
+ "Name only": "Yalnızca isim",
+ "Player flags ({0})": "Oyuncu işaretleri ({0})",
+ "Flag as Cheater": "Cheater olarak işaretle",
+ "{0} flagged as Cheater. Anyone with this name matches: add the Steam profile in Edit flag to be sure.": "{0} Cheater olarak işaretlendi. Bu isimdeki herkes eşleşir: emin olmak için İşareti düzenle'den Steam profilini ekle.",
+ "Right-click a player to flag them.": "İşaretlemek için bir oyuncuya sağ tıkla.",
+ "A flag without a Steam profile matches anyone with that name.": "Steam profili olmayan bir işaret, bu isimdeki herkesle eşleşir.",
+ "Servers only show player names. With the player's Steam profile the flag stays on them after a name change, and it can show which server they are on if their game details are public. A Steam Web API key makes this check faster.": "Sunucular sadece oyuncu adlarını gösterir. Oyuncunun Steam profiliyle işaret ad değişse bile onda kalır ve oyun ayrıntıları herkese açıksa hangi sunucuda olduğunu gösterebilir. Steam Web API anahtarı bu kontrolü hızlandırır.",
+ "Change label…": "Etiketi değiştir…",
+ "The players you flagged: search, Follow, edit and remove": "İşaretlediğin oyuncular: ara, takip et, düzenle ve kaldır"
 }

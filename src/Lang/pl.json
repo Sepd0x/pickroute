@@ -4726,5 +4726,14 @@
  "Didn't join {0}: \"{1}\" had no answer in {2}": "Nie wszedł na {0}: \"{1}\" bez odpowiedzi przez {2}",
  "Didn't join {0}: {1}": "Nie wszedł na {0}: {1}",
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "Nie wszedł na {0}: wejście zatrzymane (odpowiedziałeś nie albo je anulowano)",
- "Above max: reserved slots, often staff or VIP": "Ponad maksimum: zarezerwowane miejsca, często dla administracji lub VIP"
+ "Above max: reserved slots, often staff or VIP": "Ponad maksimum: zarezerwowane miejsca, często dla administracji lub VIP",
+ "Name only": "Tylko nazwa",
+ "Player flags ({0})": "Oznaczenia graczy ({0})",
+ "Flag as Cheater": "Oznacz jako Cheater",
+ "{0} flagged as Cheater. Anyone with this name matches: add the Steam profile in Edit flag to be sure.": "Oznaczono {0} jako Cheater. Pasuje każdy o tej nazwie: dla pewności dodaj profil Steam w Edytuj oznaczenie.",
+ "Right-click a player to flag them.": "Kliknij gracza prawym przyciskiem, aby go oznaczyć.",
+ "A flag without a Steam profile matches anyone with that name.": "Oznaczenie bez profilu Steam pasuje do każdego o tej nazwie.",
+ "Servers only show player names. With the player's Steam profile the flag stays on them after a name change, and it can show which server they are on if their game details are public. A Steam Web API key makes this check faster.": "Serwery pokazują tylko nazwy graczy. Z profilem Steam gracza oznaczenie zostaje przy nim po zmianie nazwy i może pokazać, na jakim jest serwerze, jeśli szczegóły jego gry są publiczne. Klucz Steam Web API przyspiesza to sprawdzanie.",
+ "Change label…": "Zmień etykietę…",
+ "The players you flagged: search, Follow, edit and remove": "Gracze, których oznaczyłeś: szukaj, obserwuj, edytuj i usuwaj"
 }

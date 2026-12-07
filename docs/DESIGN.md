@@ -842,15 +842,22 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 ### Settings, option by option
 
 Every named option in Settings (a switch, a box, a list to pick from) is in this table, in its group. The lists (flags,
-programs) and the buttons are not named here. From 2 flags, Player flags has a line over the list (`FlagSearchRow`): the
-order and the filter (two `FieldCombo` 128 wide; the filter is All labels, Followed only, then each label), and on the right
-the count in `OptSub` and More (a 28 px `Pill` with the icon, its menu: Select several, Select all shown, Change label of the
-ticked…, Export…, Import…); from 12 flags a search (`FlagSearch`, a `FieldBox` 200 wide) comes first on that line. Select
+programs) and the buttons are not named here. From 2 flags, Player flags has a bar over the list (`FlagSearchRow`), always
+the same two lines: from 12 flags the search alone on the first (`FlagSearch`, a `FieldBox` the whole width); then the order
+and the filter (two `FieldCombo` up to 128 wide, narrower before anything wraps; the filter is All labels, Followed only,
+then each label), and on the right the count in `OptSub` (numbers in the app's language: "20,003 flags") and More (a 28 px
+`Pill` with the icon, its menu: Select several, Select all shown, Change label…, Export…, Import…). Select
 several puts a `Check` on the left of each row and a `SetRow` bar over the list: how many are ticked, and Remove (`Danger`,
-the only button, so the group keeps to 7 controls). A row's note is a third line in `OptSub` with `Faint`; its tooltip has
-every line in full and its right-click menu the copy and profile actions. The list
-(`FlagList`) makes only the rows on the screen: up to 10 rows it shows them all (`MaxHeight` 540), past that it scrolls
-inside itself and the wheel goes on to the panel at its ends (`Look.WheelOut`), like Profiles.
+the only button, so the group keeps to 7 controls). A row's second line is short, "Steam profile · Added 6 Dec" or "Name
+only · Added 6 Dec" (and "· Seen …"); the SteamID is in the tooltip and Copy SteamID64. A row's note is a third line in
+`OptSub` with `Faint`; its tooltip has every line in full and its right-click menu the copy and profile actions. The list
+(`FlagList`) makes only the rows on the screen, so its `MaxHeight` is always a number: it follows the panel (the visible
+height less the group's title, line and bar, 12 px over and 8 under, at least 200), so with Player flags at the top of the
+panel the list fills the rest; few flags show whole, more scroll inside it and the wheel goes on to the panel at its ends
+(`Look.WheelOut`). Words: a flag is the mark on a player, its label the word (Staff, Cheater, your own); the dialogs' field
+says Label. A new flag takes the colour of the newest flag with its label (a new label: red, or the dialog's pick); flags
+you have keep theirs. Servers has the way in: Player flags (N) beside Page settings in its title, `PageSettingsLink` with the
+player's flag (F8B0) in place of the gear, which opens the same panel scrolled to Player flags (Protection stays first).
 
 | Group | Options |
 |---|---|
