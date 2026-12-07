@@ -50,6 +50,7 @@ const UI = {
     { id: 'servers', name: 'Servers', img: 'ui/servers.png', icon: 'server',
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [213,58,104,24] },
+        { id: 'FlagsLink', label: 'Player flags (N)', r: [327,58,111,24], note: '7 dez.: abre o painel já em Player flags' },
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
         { id: 'NoticeBell', label: 'Notifications (bell)', r: [529,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
         { id: 'AddServers', label: 'Add', r: [945,117,53,28] },

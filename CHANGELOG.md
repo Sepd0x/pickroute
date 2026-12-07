@@ -4,6 +4,23 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+- Servers: a "Player flags (N)" link next to Page settings opens the panel right at your flags. "Flag as Cheater" sits next to "Flag as Staff" in a player's menu.
+- Kicks and bans: the notice names the server when it is in your list, and has a Change IP & rejoin button when that would get you back in. A ban now shows in red.
+- Regions: a line on the page says when your last Valve match was in a region you blocked, until you change your regions or play elsewhere.
+- Ctrl+F jumps to the search of the page you are on.
+
+### Changed
+- Player flags: the list uses the panel's height instead of a small box, the bar above it stays on two lines, and each flag says "Steam profile" or "Name only" with the day it was added. The dialog's field is now "Label". A new flag takes the color of the last flag with the same label (your flags keep theirs).
+- Players on a server show their time as 1:14, like Idle, and flag counts use the app's number format (20,003).
+- Accounts: the 9 cooldown times are in one "Cooldown" submenu, so the account menu fits the screen. Long tags end in "…" with the full text on hover.
+- Idle: hours line up on the right. Achievements: the column is now "Status". Feature ideas: the ideas already done go last, under "Done".
+- The monthly data plan warning turns red at 100% ("Configured mobile data limit reached") and uses one name everywhere: Monthly data plan.
+- The notice for a Valve match in a blocked region says "blocked", gives the ping to set in CS2, and no longer tells you to queue again in the middle of a match.
+- Installer: the same height on every step, nothing moves under the mouse, "Choose your modules" with "6 of 9 selected", and the usage stats note in short blocks with titles (same text, same defaults).
+- Crash report and Feature ideas: shorter, clearer lines on what is sent and what is kept.
+- Keyboard and screen readers: player chips take the focus (Shift+F10 opens their menu), rows and text boxes say what they are, group titles are headings, the focused text box and some small texts have more contrast, and Tab now stops once in the Accounts, Player flags, Idle and Achievements lists (the arrow keys move between rows).
+
 ### Fixed
 - Automations: A player I flagged joins my server could miss a staff who came and banned within about a minute, and said nothing. Now it runs as soon as one answer of your server has them (it waited for two in a row, 30 seconds apart), the server you are on is asked every 5 seconds while one of these is on (only that server), and when the server writes someone's join in CS2's console (many plugins do), a player you flagged runs it at once. Reading Steam profiles no longer holds the watch up. The Log now says why when it can't watch your server (a Valve server, a server not in your Servers list, no answer, a server that hides its players), and when a player you flagged is seen there.
 - With a question, Phone setup, Ideas, the feedback form or the first start's pages open, the top bar (search, notifications bell, the state chip, the running command's pill, Next account and its menu) no longer acts underneath. Before, picking a notification opened its page behind the question, which then stayed open over the wrong page. Minimize, maximize, close and moving the window still work, and so does Cancel for a running command. Ctrl+K and Ctrl+F wait too.
