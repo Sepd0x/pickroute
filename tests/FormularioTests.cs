@@ -138,7 +138,22 @@ static class FormularioTests
             var note = new StreamReader(z.GetEntry("steam/logs-left-out.txt")?.Open() ?? Stream.Null).ReadToEnd();
             check("Formulário: a pasta logs da Steam feita junção não leva para o .zip os ficheiros de outra pasta, e o .zip diz porquê",
                 !names.Contains("steam/connection_log.txt") && note.Contains("link or junction") && !Encoding.UTF8.GetString(zip).Contains("OUTRA PASTA"), string.Join(", ", names));
+            // A pasta mudada para junção depois da verificação (entre o IsLink e a leitura): cada ficheiro aberto confere a pasta real
+            var esperada = Report.SteamLogsReal(steam);
+            var recusou = false;
+            try { using var s = SafeFile.OpenRead(Path.Combine(logs, "connection_log.txt"), esperada); }
+            catch (IOException) { recusou = true; }
+            check("Formulário: a pasta logs feita junção depois da verificação também não é lida (a pasta real do ficheiro aberto não é a da Steam)",
+                esperada != null && esperada.EndsWith(@"\logs", StringComparison.OrdinalIgnoreCase) && recusou, esperada ?? "sem pasta");
             Directory.Delete(logs);   // só a junção
+            Directory.CreateDirectory(logs);
+            File.WriteAllText(Path.Combine(logs, "connection_log.txt"), "da steam");
+            using (var s = SafeFile.OpenRead(Path.Combine(logs, "connection_log.txt"), Report.SteamLogsReal(steam)))
+                check("Formulário: a pasta logs que é mesmo da Steam lê-se com a mesma verificação", new StreamReader(s).ReadToEnd() == "da steam", "");
+            var rep = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Report.cs"));
+            check("Formulário: o .zip lê cada registo da Steam com a pasta real esperada",
+                rep.Contains("AddTail(\"steam/\" + Path.GetFileName(f), f, true, outside: true, realDir: real);") && rep.Contains("SafeFile.OpenRead(file, realDir)"), "");
+            Directory.Delete(logs, true);
         }
         else Console.WriteLine("SALTO Formulário: a pasta logs da Steam em junção (mklink /J não correu)");
 

@@ -919,19 +919,19 @@ public static class SettingsBackup
         var path = Path.Combine(dir, AutoName(now));
         Export(dataDir, path, now, out var leftOut);
         if (leftOut.Count > 0) Log.WarnOnce("auto-backup-snapshots", "Automatic backup: " + LeftOutLog(leftOut));
-        AutoPrune(dir, AutoKeep);
+        AutoPrune(dir, AutoKeep, path);
         return path;
     }
 
     /// <summary>
     /// The automatic backups of <paramref name="dir"/> past the newest <paramref name="keep"/> are deleted (only files named as one,
-    /// never a link or anything else in the folder). Returns the names deleted.
+    /// never a link or anything else in the folder), never <paramref name="justMade"/>, the one written right before. Returns the names deleted.
     /// </summary>
-    public static List<string> AutoPrune(string dir, int keep)
+    public static List<string> AutoPrune(string dir, int keep, string justMade = null)
     {
         var gone = new List<string>();
         if (!Directory.Exists(dir) || Paths.IsLink(dir)) return gone;
-        var autos = Paths.NewestFirst(Directory.GetFiles(dir).Where(f => AutoFile.IsMatch(Path.GetFileName(f)) && !Paths.IsLink(f)));
+        var autos = Paths.NewestFirst(Directory.GetFiles(dir).Where(f => AutoFile.IsMatch(Path.GetFileName(f)) && !Paths.IsLink(f)), justMade: justMade);
         foreach (var f in autos.Skip(Math.Max(0, keep)))
             try { File.Delete(f); gone.Add(Path.GetFileName(f)); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         return gone;

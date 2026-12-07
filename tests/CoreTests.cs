@@ -209,8 +209,8 @@ static class CoreTests
                     var n2 = Steam.BackupName("loginusers.vdf", new DateTime(2026, 12, 5, 20, 0, 0));
                     check("Contas: o nome da cópia datada não se adivinha (hora e 8 caracteres ao acaso)", n1 != n2
                         && System.Text.RegularExpressions.Regex.IsMatch(n1, @"^loginusers\.vdf\.srt-backup-20261205-200000-[0-9a-f]{8}$"));
-                    check("Contas: a cópia datada usa CreateNew", File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Steam", "SteamAccounts.cs"))
-                        .Contains("folder.Open(BackupName(name, DateTime.Now), FileMode.CreateNew, FileAccess.Write)"));
+                    check("Contas: a cópia datada usa CreateNew", File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Steam", "SteamAccounts.cs")).Replace("\r\n", "\n")
+                        .Contains("var copy = BackupName(name, DateTime.Now);\n        using var f = folder.Open(copy, FileMode.CreateNew, FileAccess.Write);"));
                     // Ataque: o próprio loginusers.vdf trocado por um hard link para um ficheiro só de admins: a app reescrevia-o como admin
                     var alvo2 = Path.Combine(root, "so-admins-2.txt");
                     File.WriteAllText(alvo2, "original");

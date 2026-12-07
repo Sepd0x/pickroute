@@ -92,11 +92,15 @@ public static class Paths
     /// Windows' regional format (2569 in Thai, 1448 in Arabic) and its clock, so after a change the clean-ups kept the old copies and
     /// deleted the new ones. One made in the future (more than a day after <paramref name="nowUtc"/>: the clock was set ahead then, and
     /// put right since) counts as older than every other, or after the clock was put right it stayed "newest" and the new ones went.
+    /// <paramref name="justMade"/>, the copy written right before a clean-up, is always first: a clock put back a little (2 hours, under
+    /// that day) dates it before the others, and the clean-up deleted the copy it had just made.
     /// </summary>
-    public static List<string> NewestFirst(IEnumerable<string> paths, DateTime? nowUtc = null)
+    public static List<string> NewestFirst(IEnumerable<string> paths, DateTime? nowUtc = null, string justMade = null)
     {
         var limit = (nowUtc ?? DateTime.UtcNow).AddDays(1);
-        return paths.Select(p => (Path: p, At: Made(p))).OrderBy(x => x.At > limit).ThenByDescending(x => x.At)
+        var made = justMade == null ? null : Path.TrimEndingDirectorySeparator(Path.GetFullPath(justMade));
+        bool Just(string p) => made != null && string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(p)), made, StringComparison.OrdinalIgnoreCase);
+        return paths.Select(p => (Path: p, At: Made(p))).OrderBy(x => !Just(x.Path)).ThenBy(x => x.At > limit).ThenByDescending(x => x.At)
             .ThenByDescending(x => Path.GetFileName(x.Path), StringComparer.Ordinal).Select(x => x.Path).ToList();
     }
 
@@ -294,13 +298,14 @@ public static class Store
         // no clean-up there, as admin. Else the copy is never written through a link put in its place.
         if (!Paths.ReadOnly)
         {
+            var copy = $"{path}{AppIds.Files.BrokenMark}{Paths.Stamp(DateTime.UtcNow, "yyyyMMdd-HHmmss")}";
             try
             {
                 var dir = Path.GetDirectoryName(Path.GetFullPath(path))!;
-                System.IO.File.Copy(path, Paths.NoLink($"{path}{AppIds.Files.BrokenMark}{Paths.Stamp(DateTime.UtcNow, "yyyyMMdd-HHmmss")}", dir), true);
+                System.IO.File.Copy(path, Paths.NoLink(copy, dir), true);
             }
             catch { }
-            PruneBroken(path);
+            PruneBroken(path, copy);
         }
         try
         {
@@ -319,13 +324,14 @@ public static class Store
     /// writing it) left one more copy each time.</summary>
     public const int MaxBroken = 5;
 
-    /// <summary>The damaged copies of <paramref name="path"/> past the newest <see cref="MaxBroken"/> go (never through a link).</summary>
-    public static void PruneBroken(string path)
+    /// <summary>The damaged copies of <paramref name="path"/> past the newest <see cref="MaxBroken"/> go (never through a link), never
+    /// <paramref name="justMade"/>, the copy written right before.</summary>
+    public static void PruneBroken(string path, string justMade = null)
     {
         try
         {
             var dir = Path.GetDirectoryName(Path.GetFullPath(path));
-            var old = Paths.NewestFirst(Directory.GetFiles(dir, Path.GetFileName(path) + AppIds.Files.BrokenMark + "*")).Skip(MaxBroken);
+            var old = Paths.NewestFirst(Directory.GetFiles(dir, Path.GetFileName(path) + AppIds.Files.BrokenMark + "*"), justMade: justMade).Skip(MaxBroken);
             foreach (var f in old)
                 try { System.IO.File.Delete(Paths.NoLink(f, dir)); } catch { }
         }

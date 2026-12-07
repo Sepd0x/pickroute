@@ -395,7 +395,7 @@ public partial class MainWindow
         var order = AutoSetups.Where(s => s != null).ToList();
         var mine = order.FindIndex(s => s.Key == d.Key);
         var clash = PresetClash(d, mine < 0 ? order.Count : mine, AutoName(d),
-            order.Select((s, i) => (s, i)).Where(x => ClashCounts(x.s, d.Key)).Select(x => (AutoName(x.s), AutoCatalog.Of(x.s), x.i)),
+            order.Select((s, i) => (s, i)).Where(x => ClashCounts(x.s, d.Key)).Select(x => (AutoName(x.s), AutoCatalog.Of(x.s), x.i, x.s.WaitMinutes)),
             RegionPresets.OnStart(_s.RegionPresets, _s.RegionPresetOnStart) != null ? Loc.T(BuiltinName("startpreset")) : null);
         AutoEdClash.Text = clash ?? "";
         AutoEdClashBox.Visibility = clash == null ? Visibility.Collapsed : Visibility.Visible;
@@ -410,16 +410,17 @@ public partial class MainWindow
     /// <summary>
     /// Others that change the region preset at the same moment (the same trigger), and which preset stays: yours run in the order of
     /// the list, so the lowest one's. When CS2 opens, Regions' preset is applied too, and which of the two comes last isn't fixed:
-    /// the editor says so and how to avoid it. Null: none.
+    /// the editor says so and how to avoid it. Null: none. Each other's WaitMinutes is the length of its Wait steps with no minutes of
+    /// their own, as the draft's is.
     /// </summary>
-    public static string PresetClash(AutoSetup d, int draftOrder, string draftName, IEnumerable<(string Name, AutoTemplate T, int Order)> others, string startPreset)
+    public static string PresetClash(AutoSetup d, int draftOrder, string draftName, IEnumerable<(string Name, AutoTemplate T, int Order, int WaitMinutes)> others, string startPreset)
     {
         if (d.Steps?.Any(x => x?.Action == AutoCatalog.Preset) != true) return null;
         var same = others.Where(o => o.T != null && o.T.Trigger == d.Trigger && o.T.Steps.Any(x => x.Action == AutoCatalog.Preset)).ToList();
         var says = new List<string>();
         if (same.Count > 0)
         {
-            var all = same.Select(o => (o.Name, o.Order, Wait: PresetWait(o.T, 2))).Append((Name: draftName, Order: draftOrder, Wait: PresetWait(AutoCatalog.Of(d), d.WaitMinutes))).ToList();
+            var all = same.Select(o => (o.Name, o.Order, Wait: PresetWait(o.T, o.WaitMinutes))).Append((Name: draftName, Order: draftOrder, Wait: PresetWait(AutoCatalog.Of(d), d.WaitMinutes))).ToList();
             var names = string.Join(", ", same.Select(o => o.Name));
             // one that waits for the match to end applies its preset then, or right away when there's no match: next to one that doesn't,
             // the last can vary (all of them waiting go on in the list's order)

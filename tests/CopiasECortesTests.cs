@@ -28,6 +28,7 @@ static class CopiasECortesTests
             LoginUsers(check, tmp);
             Restauro(check, tmp);
             RelogioAcertado(check, tmp);
+            RelogioAtrasado(check, tmp);
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
         Codigo(check);
@@ -141,6 +142,58 @@ static class CopiasECortesTests
         check("Cópias: uma feita no futuro conta como a mais velha", first == certas[^1], first ?? "");
     }
 
+    /// <summary>
+    /// O relógio recuou 2 horas (menos de um dia, por isso a regra do futuro não vale): a cópia acabada de gravar fica com a hora mais
+    /// velha de todas. A limpeza que vem logo a seguir nunca a apaga.
+    /// </summary>
+    static void RelogioAtrasado(Action<string, bool, string> check, string tmp)
+    {
+        var now = DateTime.UtcNow;
+        // Automáticas: 5 feitas há minutos, a nova com a hora de 2 h atrás
+        var dir = Path.Combine(tmp, "atrasado-auto");
+        Directory.CreateDirectory(dir);
+        var antes = Enumerable.Range(1, 5).Select(d => $"Pickroute-auto-2026-12-0{d}_1200.zip").ToList();
+        Make(dir, antes, now.AddMinutes(-30));
+        var nova = Path.Combine(dir, "Pickroute-auto-2026-12-07_1000.zip");
+        Make(dir, [Path.GetFileName(nova)], now.AddHours(-2));
+        check("Cópias: sem dizer qual é a nova, um recuo de 2 h põe-na atrás (o caso que a limpeza apagava)",
+            Paths.NewestFirst(Directory.GetFiles(dir), now).Last() == nova, "");
+        check("Cópias: a acabada de gravar vem primeiro, diga o relógio o que disser",
+            Paths.NewestFirst(Directory.GetFiles(dir), now, justMade: nova).First() == nova, "");
+        var gone = SettingsBackup.AutoPrune(dir, SettingsBackup.AutoKeep, nova);
+        check("Cópias automáticas: com o relógio 2 h atrás a nova fica e sai a mais velha das outras",
+            File.Exists(nova) && gone.Count == 1 && gone[0] == antes[0], string.Join(", ", gone));
+
+        // loginusers.vdf: 10 de antes, a nova com a hora de 2 h atrás
+        var cfg = Path.Combine(tmp, "atrasado-config");
+        Directory.CreateDirectory(cfg);
+        var velhas = Enumerable.Range(10, 10).Select(i => $"loginusers.vdf.srt-backup-202612{i}-120000-aaaaaaaa").ToList();
+        Make(cfg, velhas, now.AddMinutes(-30));
+        var copia = "loginusers.vdf.srt-backup-20261207-100000-bbbbbbbb";
+        Make(cfg, [copia], now.AddHours(-2));
+        using (var folder = new Steam.PinnedFolder(cfg)) Steam.TidyBackups(folder, "loginusers.vdf", copia);
+        var left = Directory.GetFiles(cfg).Select(Path.GetFileName).ToHashSet();
+        check("Cópias do loginusers.vdf: com o relógio 2 h atrás a nova fica", left.Count == 10 && left.Contains(copia) && !left.Contains(velhas[0]), string.Join(", ", left));
+
+        // .broken: 5 de antes, a nova com a hora de 2 h atrás
+        var bdir = Path.Combine(tmp, "atrasado-broken");
+        Directory.CreateDirectory(bdir);
+        var file = Path.Combine(bdir, "accounts.json");
+        Make(bdir, Enumerable.Range(1, 5).Select(i => $"accounts.json.broken-2026120{i}-120000"), now.AddMinutes(-30));
+        var partida = file + ".broken-20261207-100000";
+        Make(bdir, [Path.GetFileName(partida)], now.AddHours(-2));
+        Store.PruneBroken(file, partida);
+        check("Cópias .broken: com o relógio 2 h atrás a nova fica", File.Exists(partida) && Directory.GetFiles(bdir).Length == Store.MaxBroken, "");
+
+        // Cada limpeza recebe a cópia que acabou de gravar
+        var util = Src("Core", "Util.cs");
+        var backup = Src("Core", "SettingsBackup.cs");
+        var steam = Src("Core", "Steam", "SteamAccounts.cs");
+        check("Cópias: cada limpeza sabe qual é a cópia que acabou de gravar",
+            util.Contains("PruneBroken(path, copy);", StringComparison.Ordinal) && backup.Contains("AutoPrune(dir, AutoKeep, path);", StringComparison.Ordinal)
+            && steam.Contains("var copy = BackupLoginUsers(folder, name, bytes);", StringComparison.Ordinal) && steam.Contains("TidyBackups(folder, name, copy);", StringComparison.Ordinal), "");
+    }
+
     /// <summary>"svc data" em falta: o recurso ao modo de avião manda o "on" pelo mesmo caminho que o primeiro (o que vai também com o Phone desligado).</summary>
     static void AviaoPeloCaminhoDoOn(Action<string, bool, string> check)
     {
@@ -218,7 +271,7 @@ static class CopiasECortesTests
         var cfg = Src("Core", "Steam", "Cs2Configs.cs");
         check("Cópias das configs do CS2: nome gregoriano e limpeza pela data em que foram feitas",
             cfg.Contains("Paths.Stamp(b.At, \"yyyyMMdd-HHmmss-fff\")", StringComparison.Ordinal)
-            && cfg.Contains("Paths.NewestFirst(Directory.GetDirectories(Path.GetDirectoryName(bdir)!))", StringComparison.Ordinal)
+            && cfg.Contains("Paths.NewestFirst(Directory.GetDirectories(Path.GetDirectoryName(bdir)!), justMade: bdir)", StringComparison.Ordinal)
             && !cfg.Contains("{b.At:yyyyMMdd", StringComparison.Ordinal), "");
         var util = Src("Core", "Util.cs");
         check("Cópias .broken: nome gregoriano", util.Contains("BrokenMark}{Paths.Stamp(DateTime.UtcNow, \"yyyyMMdd-HHmmss\")}", StringComparison.Ordinal), "");

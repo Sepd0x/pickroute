@@ -222,14 +222,23 @@ static class AutomacoesCombinadasTests
                 .Append(new AutoStepSetup { Action = AutoCatalog.Preset, Preset = Guid.NewGuid(), AfterMatch = depoisDaPartida }).ToList(),
         };
         // a de cima espera 5 min, a de baixo não: corre a de baixo primeiro e fica o preset da de cima
-        var espera5 = MainWindow.PresetClash(ComEspera("e1", 5), 0, "Waits", [("Now", AutoCatalog.Of(ComEspera("e2", null)), 1)], null);
+        var espera5 = MainWindow.PresetClash(ComEspera("e1", 5), 0, "Waits", [("Now", AutoCatalog.Of(ComEspera("e2", null)), 1, 2)], null);
         check("Combinadas: no aviso de presets, a que espera mais (um passo Wait) é a que fica, mesmo acima na lista",
             espera5 == "Now also changes the region preset at the same moment. Waits waits longest before its preset, so its preset stays.", espera5);
-        var semEspera = MainWindow.PresetClash(ComEspera("e3", null), 0, "Mine", [("Other", AutoCatalog.Of(ComEspera("e4", null)), 1)], null);
+        // a outra tem um Wait sem minutos próprios e WaitMinutes 10: espera 10 min (não os 2 fixos), mais do que os 5 desta
+        var outraDez = new AutoSetup
+        {
+            Id = "e2b", On = true, Trigger = AutoTrigger.Cs2Opened, WaitMinutes = 10,
+            Steps = [new AutoStepSetup { Action = AutoCatalog.Wait }, new AutoStepSetup { Action = AutoCatalog.Preset, Preset = Guid.NewGuid() }],
+        };
+        var esperaDela = MainWindow.PresetClash(ComEspera("e1b", 5), 0, "Waits", [("Ten", AutoCatalog.Of(outraDez), 1, outraDez.WaitMinutes)], null);
+        check("Combinadas: no aviso de presets, o Wait sem minutos da outra conta com o WaitMinutes dela (10), não com 2",
+            esperaDela == "Ten also changes the region preset at the same moment. Ten waits longest before its preset, so its preset stays.", esperaDela);
+        var semEspera = MainWindow.PresetClash(ComEspera("e3", null), 0, "Mine", [("Other", AutoCatalog.Of(ComEspera("e4", null)), 1, 2)], null);
         check("Combinadas: no aviso de presets, sem esperas fica a mais abaixo na lista (como antes)",
             semEspera?.EndsWith("Yours run in the order of this list, so the preset of Other stays.") == true, semEspera);
-        var misturadas = MainWindow.PresetClash(ComEspera("e5", null, depoisDaPartida: true), 0, "After", [("Now", AutoCatalog.Of(ComEspera("e6", null)), 1)], null);
-        var todasDepois = MainWindow.PresetClash(ComEspera("e7", null, true), 0, "A", [("B", AutoCatalog.Of(ComEspera("e8", null, true)), 1)], null);
+        var misturadas = MainWindow.PresetClash(ComEspera("e5", null, depoisDaPartida: true), 0, "After", [("Now", AutoCatalog.Of(ComEspera("e6", null)), 1, 2)], null);
+        var todasDepois = MainWindow.PresetClash(ComEspera("e7", null, true), 0, "A", [("B", AutoCatalog.Of(ComEspera("e8", null, true)), 1, 2)], null);
         check("Combinadas: no aviso de presets, uma depois da partida e outra não: diz que pode variar; todas depois da partida: a ordem da lista",
             misturadas?.Contains("waits for the match to end, so which preset stays can vary") == true && todasDepois?.EndsWith("so the preset of B stays.") == true, misturadas);
         check("Combinadas: a espera antes do preset soma os Wait antes do último preset (sem minutos, os da automação)",
