@@ -245,3 +245,48 @@ test('queue: the 90-day cleanup alone still has the whole of the cleanup writes 
   assert.equal(used.prune, 3 * (10 * 3 + 10 * 2 + 2 * 2 + 3));
   assert.ok(typeof prune === 'function');
 });
+
+// ------------------------------------------------------------------ a report under an ID that is being deleted
+const report = (id, over = {}) => worker.fetch(new Request('https://stats.example.workers.dev/v1', { method: 'POST',
+  headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.50' },
+  body: JSON.stringify({ v: 1, id, app: '1.2.0', minutes: 5, clicks: { ChangeIp_Click: 2 }, counts: { ip_changed: 1 }, errors: [{ type: 'IOException', at: 'Store.Save', n: 1 }], ...over }) }), { DB: over.DB });
+
+test('queue: a report under an ID that waits to be deleted is refused, so none lands between two of the cron\'s deletes', async () => {
+  const DB = fakeD1();
+  seed(DB, ID(1), dayAgo(1), 1, 3);
+  assert.equal((await forget({ DB }, ID(1))).status, 204);
+  // the cron deletes the clicks; right before it deletes the reports, a report of the same ID arrives (one that was on its way)
+  let hit = null;
+  const mid = { ...DB, prepare: (sql) => {
+    const st = DB.prepare(sql);
+    if (!/^DELETE FROM pings /.test(sql)) return st;
+    return { bind: (...a) => { const b = st.bind(...a); return { run: async () => { hit = await report(ID(1), { DB }); return b.run(); } }; } };
+  } };
+  const out = await drainForget(mid);
+  assert.equal(hit.status, 429, 'the report in the middle is refused');
+  assert.equal(out.done, 1);
+  for (const t of ['pings', 'clicks', 'counts', 'errors', 'forget_queue']) assert.equal(count(DB, t, ID(1)), 0, `${t}: nothing left behind`);
+  // another install's report at the same moment is kept as always
+  assert.equal((await report(ID(2), { DB })).status, 204);
+  assert.equal(count(DB, 'clicks', ID(2)), 1);
+});
+
+test('queue: once its rows are gone and it left the queue, the same ID can report again (a new start)', async () => {
+  const DB = fakeD1();
+  seed(DB, ID(1), dayAgo(1), 1, 3);
+  await forget({ DB }, ID(1));
+  assert.equal((await report(ID(1), { DB })).status, 429, 'while it waits');
+  assert.equal(count(DB, 'clicks', ID(1)), 3, 'and nothing of the refused report was written');
+  await drainForget(DB);
+  assert.equal(count(DB, 'forget_queue', ID(1)), 0);
+  assert.equal((await report(ID(1), { DB })).status, 204);
+  assert.equal(count(DB, 'pings', ID(1)), 1);
+});
+
+test('queue: a database without the queue\'s table still takes reports (the Worker makes it)', async () => {
+  const DB = fakeD1();
+  DB.raw.exec('DROP TABLE forget_queue');
+  assert.equal((await report(ID(3), { DB })).status, 204);
+  assert.equal(count(DB, 'pings', ID(3)), 1);
+  assert.equal(DB.raw.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name = 'forget_queue'").get().n, 1);
+});

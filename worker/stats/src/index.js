@@ -660,11 +660,14 @@ export default {
     if ((recent ? recent.n : 0) >= PER_HOUR + (b.exit === true ? 1 : 0)) return new Response('later', { status: 429 });
 
     // The same limit again inside the batch (one transaction), so reports sent at the same moment can't all pass on the reading
-    // above: past it the day is NULL, the NOT NULL of pings.day refuses the row and the whole batch writes nothing (perHourRefused)
+    // above: past it the day is NULL, the NOT NULL of pings.day refuses the row and the whole batch writes nothing (perHourRefused).
+    // The same for an ID whose Delete my stats was asked and whose rows the cron is still deleting (forget_queue, src/forget.js):
+    // a report under it landing between two of the cron's deletes left rows behind that nothing could find any more. The app
+    // takes a new ID once Delete my stats is answered, so only a report already on its way meets this.
     const stmts = [
       env.DB.prepare(`INSERT INTO pings (rowid, day, ts, id, app, os, mode, link, minutes, country, dev) VALUES (${ANY_ROWID}, `
-        + 'CASE WHEN (SELECT COUNT(*) FROM pings WHERE id = ? AND ts = ?) < ? THEN ? END, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(b.id, hour, PER_HOUR + (b.exit === true ? 1 : 0), day, hour, b.id, b.app, word(b.os), word(b.mode), word(b.link), int(b.minutes, MAX_MINUTES), cc, dev),
+        + 'CASE WHEN (SELECT COUNT(*) FROM pings WHERE id = ? AND ts = ?) < ? AND NOT EXISTS (SELECT 1 FROM forget_queue WHERE id = ?) THEN ? END, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(b.id, hour, PER_HOUR + (b.exit === true ? 1 : 0), b.id, day, hour, b.id, b.app, word(b.os), word(b.mode), word(b.link), int(b.minutes, MAX_MINUTES), cc, dev),
     ];
     // Caps a little above what the app sends (it stops at 140 buttons and 90 counters with their bands, 30 errors). The good
     // names are picked before the cap, so junk first in the body can't push real counters out.
