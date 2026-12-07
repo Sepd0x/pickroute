@@ -226,7 +226,8 @@ public partial class MainWindow
 
     async void Update_Click(object sender, RoutedEventArgs e)
     {
-        if (_updating) return;
+        // Remove everything running: an update installed under it put back the Installed apps entry and the Start menu link
+        if (_updating || _removing) return;
         if (_demo) { Toast(Loc.T("Demo: update."), true); return; }
         _updating = true;
         // the sidebar's button or the band's: the one pressed says so (the steps are on Connection's progress line)
@@ -260,6 +261,7 @@ public partial class MainWindow
             Telemetry.Count("upd_accepted");
             ShowProgress(Loc.T("Downloading the update…"));
             var sha = await Updater.Download(r, new Progress<string>(t => ProgressText.Text = t));
+            if (_removing) { Log.Info($"Update {r.Version} not installed: Remove everything started while it downloaded."); return; }
             Log.Ok($"Update {r.Version} downloaded, SHA-256 matches ({sha[..12]}…). Restarting.");
             ProgressText.Text = Loc.T("Restarting…");
             Telemetry.BeforeRestart();   // beta.13: the stats go and are saved before the new copy reads them (they arrived twice)

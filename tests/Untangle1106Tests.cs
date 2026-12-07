@@ -36,7 +36,7 @@ static class Untangle1106Tests
         check("Servidor cheio: entrar noutro servidor para a nova tentativa", MainWindow.FullRetryStops("1.2.3.4:27015", "5.6.7.8:27015"), "");
         check("Servidor cheio: entrar no mesmo não para", !MainWindow.FullRetryStops("1.2.3.4:27015", "1.2.3.4:27015"), "");
         check("Servidor cheio: sem tentativa ou sem servidor, nada muda", !MainWindow.FullRetryStops(null, "5.6.7.8:27015") && !MainWindow.FullRetryStops("1.2.3.4:27015", null), "");
-        check("Servidor cheio: ligado onde o CS2 diz que entrou", Src("Views", "MainWindow.Kick.cs").Contains("if (FullRetryStops(_fullServer, _consoleServer)) _fullServer = null;"), "");
+        check("Servidor cheio: ligado onde o CS2 diz que entrou", Src("Views", "MainWindow.Kick.cs").Contains("if (FullRetryStops(_fullServer, _consoleServer) || (_fullServer != null && _kicks.OnValve)) _fullServer = null;"), "");
 
         // Uma release retirada nunca é oferecida. Com os canais (tests/CanaisTests.cs) a retirada é um draft e a
         // pre-release é o canal de teste: fica de fora só sem Get test versions.

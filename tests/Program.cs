@@ -1116,6 +1116,8 @@ RetoquesTests.Run(Check);
 await TrocaIpConflitosTests.Run(Check);
 // Change IP cortado pelo cabo com os dados desligados: o toast vermelho sai quando o telemóvel volta, e o Log diz como acabou e o IP com que voltou (TrocaIpCaboForaTests.cs)
 await TrocaIpCaboForaTests.Run(Check);
+// Bugs lógicos do uso real e da varredura por áreas, um teste por correção (BugsLogicosTests.cs)
+BugsLogicosTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

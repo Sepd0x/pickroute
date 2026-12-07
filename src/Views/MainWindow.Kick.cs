@@ -77,7 +77,8 @@ public partial class MainWindow
                 WarnBannedIpJoin(_consoleServer);
                 if (_consoleServer != null) RejoinBack(_consoleServer);
                 // You went to another server yourself: the retry on the full one stops, or it would pull you out of this one
-                if (FullRetryStops(_fullServer, _consoleServer)) _fullServer = null;
+                // A Valve match has no server key (null): it stops the retry too, or 15 s later the app pulled you out of it
+                if (FullRetryStops(_fullServer, _consoleServer) || (_fullServer != null && _kicks.OnValve)) _fullServer = null;
                 // Game only kept CS2 away from a server not on the list: Connection says so (MainWindow.Blocked.cs), not "you joined"
                 if (!NoteBlocked(_consoleServer))
                 {
@@ -599,10 +600,27 @@ public partial class MainWindow
     }
 
     /// <summary>On each server row: whether the account you're logged in with is banned there (or on that server's network). Ended timed bans go.</summary>
+    /// <summary>
+    /// Gives a ban mark with no server name the name its server answered with. Without it, <see cref="ServerNetwork.Same"/> took any
+    /// server on the same IP (another community on that host too) as the banned one: "Banned on this network", skipped by Next account
+    /// and blocked with the banned IP. How many marks got a name.
+    /// </summary>
+    public static int FillBanNames(Dictionary<string, ServerBan> bans, IEnumerable<(string Key, string Name)> answered)
+    {
+        if (bans == null || answered == null) return 0;
+        var n = 0;
+        foreach (var (key, name) in answered)
+            if (key != null && !string.IsNullOrWhiteSpace(name) && bans.TryGetValue(key, out var b) && b != null && string.IsNullOrWhiteSpace(b.Name)) { b.Name = name; n++; }
+        return n;
+    }
+
     void ApplyServerBans()
     {
         var dropped = false;
         foreach (var a in _accounts) dropped |= a.DropEndedBans();
+        // A ban marked before its server answered (or before you added it) has no name: it counted on every server of that IP for good
+        var answered = _servers.Where(s => !string.IsNullOrWhiteSpace(s.ServerName)).Select(s => (s.Key, s.ServerName)).ToList();
+        foreach (var a in _accounts) dropped |= FillBanNames(a.Meta.ServerBans, answered) > 0;
         if (dropped) SaveAccounts();
         var acc = ActiveAccount();
         foreach (var s in _servers)
@@ -1015,7 +1033,7 @@ public partial class MainWindow
         await Task.Delay(15000);
         // Another command or a question open: wait another round instead of being refused or closing the question
         for (var i = 0; i < FullTries && !SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible); i++) await Task.Delay(15000);
-        if (_fullServer == s.Key && Steam.Cs2Running && _servers.Contains(s) && SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible)) await Join(s, fromSlotWait: true);
+        if (_fullServer == s.Key && !_kicks.OnValve && Steam.Cs2Running && _servers.Contains(s) && SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible)) await Join(s, fromSlotWait: true);
     }
 
     /// <summary>CS2 connected to a server: the retry on the full one goes on only if it is that same server (or CS2 says no server).</summary>

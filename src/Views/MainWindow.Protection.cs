@@ -178,6 +178,9 @@ public partial class MainWindow
         await SyncNow(force: true);
         // "On" only once Windows Firewall took the rules: never "Protection turned on" or "servers stay blocked" over nothing blocked
         if (await ProtectionRefused()) return false;
+        // Turned off (the button, the tray) while the rules were written: Turn on stops here, or it said "on", turned on tethering and
+        // opened Phone setup over protection that was off
+        if (!_protOn) { Log.Info("Turn on protection stopped: protection was turned off meanwhile."); return false; }
         Log.Ok("Protection turned on.");
         _ = RefreshPublicIps();
         await ConnectPhoneAfterTurnOn(openSetup: ask);
@@ -298,13 +301,14 @@ public partial class MainWindow
                 {
                     if (next == TurnOnStep.WifiThenTether) { await TurnPhoneWifiOff(); await Task.Delay(2000); }
                     var (adapter, why) = await TurnOnTethering(t => ProgressText.Text = t);
-                    if (CommandCancelled) return;   // Cancel at the top: protection stays on, the phone part stops here
+                    if (CommandCancelled || !_protOn) return;   // Cancel at the top (protection stays on), or protection turned off meanwhile
                     if (adapter != null) { Toast(Loc.F("Phone connected ({0}). The app checks its IP, then servers see it.", adapter.Name), true); return; }
                     Log.Warn("Turn on protection: the phone didn't connect by itself. " + why);
                 }
                 finally { HideProgress(); }
             }
             // Protection is on and blocks servers until the phone is there: say it, and show the steps instead of leaving it silent.
+            if (!_protOn) return;
             ToastKind(NoticeKind.Protection, Loc.F("Protection is on, but the phone isn't connected yet: {0} stay blocked. Phone setup shows what's missing.", Blocked(_last, lower: true)), Tone.Warn);
             if (openSetup && SetupPane.Visibility != Visibility.Visible) await RunPhoneSetup();
         }

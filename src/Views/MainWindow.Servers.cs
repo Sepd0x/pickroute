@@ -34,6 +34,8 @@ public partial class MainWindow
         // Lists from before beta.6 could hold local addresses; they go, and the Log says so
         // Only private, carrier NAT and link-local are "local"; the rest that isn't a public IPv4, the ports out of range
         // and the repeats get their own line
+        // A null entry (servers.json edited by hand, cut short) stopped the app from opening at the counts below
+        list = list.Where(s => s != null).ToList();
         var bad = list.Where(s => !ValidIp(s.Ip)).ToList();
         var local = bad.Count(s => IsLocalNet(s.Ip));
         if (local > 0) Log.Warn($"Removed {Fmt.CountEn(local, "address", "addresses")} from the server list: local network addresses can't be game servers.");
@@ -624,7 +626,17 @@ public partial class MainWindow
         Toast(Loc.F("Opening {0} in Steam…", s.Title), true);
         _appJoin.Joined(s.Key, DateTime.UtcNow);   // Discord's "where" when console.log can't say (MainWindow.Extras.cs, PresenceNow)
         MarkLast(s);
+        // You went to another server (or into this one) while waiting for a slot: the wait ends, or a slot freeing up later
+        // joined the server you were waiting for and took you out of the game you were in
+        if (SlotWaitEnds(_slotServer?.Key, s.Key) is string waited)
+        {
+            Log.Info(waited == s.Key ? $"Stopped waiting for a slot on {waited}: joined it." : $"Stopped waiting for a slot on {waited}: you joined {s.Key}.");
+            StopSlotWait();
+        }
     }
+
+    /// <summary>The server whose slot wait a join ends: any join does (the one waited for, or another you chose instead). Null with no wait.</summary>
+    public static string SlotWaitEnds(string waiting, string joined) => waiting != null && joined != null ? waiting : null;
 
     /// <summary>The Log line of a join: which connection it went on (with no other network the "home" one is the phone).</summary>
     public static string JoinLogText(string key, bool noPhone, bool onHome, bool homeIsPhone)
@@ -751,6 +763,12 @@ public partial class MainWindow
     /// </summary>
     public static bool SlotAutoJoins(bool autoOn, bool busy, bool dialogOpen) => autoOn && !busy && !dialogOpen;
 
+    /// <summary>
+    /// A free slot found while a command runs (no question open): the wait goes on and joins at the next check once the command ends.
+    /// A question stays yours to answer: then the app tells you and stops, as before.
+    /// </summary>
+    public static bool SlotKeepsWaiting(bool autoOn, bool busy, bool dialogOpen) => autoOn && busy && !dialogOpen;
+
     /// <summary>A command, an IP change, an account switch or a rejoin is running: a new command would be refused or take over.</summary>
     bool CommandBusy => _command != null || IpChanging || _switching || _rejoining;
 
@@ -784,8 +802,15 @@ public partial class MainWindow
             // Cancel (or another wait) while the server was being asked: this answer no longer belongs to a wait, so nothing joins
             if (!ReferenceEquals(_slotServer, s)) return;
             if (IsFull(s.PlayerCount, s.Bots, s.MaxPlayers)) { SlotText.Text = Loc.F("Waiting for a slot on {0} ({1}).", s.Title, s.PlayersText); return; }
-            NeedsYou(Tones.Kind.Notice);
             var auto = SlotAutoBox.IsChecked == true;
+            // A command running (a join elsewhere, Change IP, a rejoin) ends by itself: the wait goes on and the next check joins,
+            // instead of giving up for good 5 s after the kick's rejoin had started it
+            if (SlotKeepsWaiting(auto, CommandBusy, Dialog.Visibility == Visibility.Visible))
+            {
+                SlotText.Text = Loc.F("A slot is free on {0} ({1}). Joining once the app is free…", s.Title, s.PlayersText);
+                return;
+            }
+            NeedsYou(Tones.Kind.Notice);
             if (SlotAutoJoins(auto, CommandBusy, Dialog.Visibility == Visibility.Visible))
             {
                 StopSlotWait();

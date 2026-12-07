@@ -6,6 +6,17 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ### Fixed
 - Automations: A player I flagged joins my server could miss a staff who came and banned within about a minute, and said nothing. Now it runs as soon as one answer of your server has them (it waited for two in a row, 30 seconds apart), the server you are on is asked every 5 seconds while one of these is on (only that server), and when the server writes someone's join in CS2's console (many plugins do), a player you flagged runs it at once. Reading Steam profiles no longer holds the watch up. The Log now says why when it can't watch your server (a Valve server, a server not in your Servers list, no answer, a server that hides its players), and when a player you flagged is seen there.
+- Remove everything could make the app close with an error (DllNotFoundException) when you quit afterwards: it deleted, one by one, files the open app still needed. Each version's unpacked files now go all together once nothing uses them, or wait until the app has closed.
+- Remove everything and Update no longer run at the same time (an update installed during a removal put the Installed apps entry and the Start menu link back).
+- Waiting for a slot: joining another server (or the same one) yourself now ends the wait; before, a slot freeing up later could pull you out of the game you were in. When the slot opens while the app is busy with something else (a rejoin after a kick, Change IP), it now keeps waiting and joins once the app is free, instead of giving up.
+- Change IP no longer says "Same range as" the new IP itself after the phone came back (the cable, the data on again).
+- Change IP: Cancel during a later attempt no longer reports the IP of an earlier attempt as the new one. Turn off phone Wi-Fi waits until Change IP is done (it turned the phone's data back on in the middle of the change).
+- Turn on protection stops if you turn protection off while it is still turning on (it said "Protection turned on", turned on USB tethering and opened Phone setup anyway).
+- A ban marked before its server answered (or before you added it) counted on every server with the same IP, another community on the same host too. It now takes the server's name as soon as the server answers.
+- Retrying a full server stops when you join a Valve match (15 seconds later it could pull you out of it).
+- Automations: a chat line in a plugin's format ("[VIP] Bob: is Admin connected?") no longer counts as a flagged player joining.
+- Accounts: a Steam account list read while Steam was still writing it no longer shows accounts as "No longer in Steam" (Clean up then deleted their notes, cooldowns and bans) and then as new ones.
+- A server list (servers.json) with an empty entry no longer stops the app from opening.
 
 ## [1.2.0] - 2026-12-07
 

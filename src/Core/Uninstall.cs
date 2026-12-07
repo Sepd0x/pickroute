@@ -33,20 +33,60 @@ public static class Uninstall
     {
         if (!Directory.Exists(root)) return true;
         if (Paths.IsLink(root) || (Adb.Elevated && (programData ? !Adb.AdminOnly(root) : Adb.UsersCanWrite(root)))) return false;
-        Empty(root, left, 0);
+        Empty(root, left, 0, programData ? UnpackedInUse(root, left) : null);
         return true;
     }
 
-    static void Empty(string dir, Leftovers left, int depth)
+    /// <summary>
+    /// The unpacked folders of each version (net\app\version) go whole or not at all, as at the start (<see cref="Program.DeleteTreeIfFree"/>):
+    /// file by file, the DLLs this copy (or a copy closing after an update) hadn't loaded yet were deleted while it was open, and on closing
+    /// WPF looked for one and the app crashed with DllNotFoundException. A folder in use goes to Left whole, for the step after the app closes.
+    /// </summary>
+    public static HashSet<string> UnpackedInUse(string root, Leftovers left)
+    {
+        var keep = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var net = Path.Combine(root, "net");
+        try
+        {
+            if (!Directory.Exists(net) || Paths.IsLink(net)) return keep;
+            foreach (var app in Directory.GetDirectories(net))
+            {
+                if (Paths.IsLink(app)) continue;
+                foreach (var v in Directory.GetDirectories(app))
+                {
+                    if (Paths.IsLink(v) || Program.DeleteTreeIfFree(v)) continue;
+                    keep.Add(Path.TrimEndingDirectorySeparator(Path.GetFullPath(v)));
+                    LeaveWhole(v, left, 0);
+                }
+            }
+        }
+        catch { }
+        return keep;
+    }
+
+    static void LeaveWhole(string dir, Leftovers left, int depth)
+    {
+        if (depth >= 32) return;
+        try
+        {
+            left.Files.AddRange(Directory.GetFiles(dir));
+            foreach (var d in Directory.GetDirectories(dir)) if (!Paths.IsLink(d)) LeaveWhole(d, left, depth + 1);
+        }
+        catch { }
+        left.Dirs.Add(dir);   // after what is inside it (the deepest first)
+    }
+
+    static void Empty(string dir, Leftovers left, int depth, HashSet<string> keep = null)
     {
         if (depth > 0 && Paths.IsLink(dir)) { Gone(() => Directory.Delete(dir), dir, left.Dirs); return; }   // only the link itself
+        if (keep != null && keep.Contains(Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir)))) return;   // left whole (UnpackedInUse)
         if (depth < 32)
         {
             string[] files = [], dirs = [];
             try { files = Directory.GetFiles(dir); dirs = Directory.GetDirectories(dir); } catch { }
             foreach (var f in files)
                 Gone(() => { if (!Paths.IsLink(f)) File.SetAttributes(f, FileAttributes.Normal); File.Delete(f); }, f, left.Files);
-            foreach (var d in dirs) Empty(d, left, depth + 1);
+            foreach (var d in dirs) Empty(d, left, depth + 1, keep);
         }
         Gone(() => Directory.Delete(dir), dir, left.Dirs);   // after what is inside it
     }

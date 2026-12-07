@@ -76,6 +76,8 @@ public static class IpChangeRun
             afterBadLink = false;
             ops.Progress(how != o.Method ? Loc.F("Attempt {0}/{1}: airplane mode for {2} s, so the phone looks for another cell…", attempt, of, o.OffSeconds)
                 : Loc.F("Attempt {0}/{1}: phone data off for {2} s…", attempt, of, o.OffSeconds));
+            // A new cycle makes the last attempt's IP void: a Cancel during it reported that IP, which the phone no longer has, as the new one
+            got = null;
             var (err, used) = await ops.Cycle(how, ct);
             // A phone that refuses airplane mode was left as it was: the retry goes the usual way
             if (err != null && how != o.Method && err.StartsWith(Adb.Refused, StringComparison.Ordinal) && !ct.IsCancellationRequested)

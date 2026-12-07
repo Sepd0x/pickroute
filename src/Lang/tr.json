@@ -4726,5 +4726,7 @@
  "Didn't join {0}: \"{1}\" had no answer in {2}": "{0} sunucusuna girilmedi: \"{1}\" {2} içinde yanıtlanmadı",
  "Didn't join {0}: {1}": "{0} sunucusuna girilmedi: {1}",
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "{0} sunucusuna girilmedi: giriş durdu (hayır dedin ya da iptal edildi)",
- "Above max: reserved slots, often staff or VIP": "Maksimumun üstünde: ayrılmış yerler, çoğu zaman yetkililer veya VIP"
+ "Above max: reserved slots, often staff or VIP": "Maksimumun üstünde: ayrılmış yerler, çoğu zaman yetkililer veya VIP",
+ "A slot is free on {0} ({1}). Joining once the app is free…": "{0} sunucusunda boş yer var ({1}). Uygulama boşalınca katılınıyor…",
+ "An update is installing: try Remove again once Pickroute has restarted.": "Bir güncelleme yükleniyor: Pickroute yeniden başladıktan sonra Kaldır'ı tekrar deneyin."
 }

@@ -4726,5 +4726,7 @@
  "Didn't join {0}: \"{1}\" had no answer in {2}": "Não entrou em {0}: \"{1}\" ficou sem resposta durante {2}",
  "Didn't join {0}: {1}": "Não entrou em {0}: {1}",
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "Não entrou em {0}: a entrada parou (você disse não, ou foi cancelada)",
- "Above max: reserved slots, often staff or VIP": "Acima do máximo: vagas reservadas, muitas vezes staff ou VIP"
+ "Above max: reserved slots, often staff or VIP": "Acima do máximo: vagas reservadas, muitas vezes staff ou VIP",
+ "A slot is free on {0} ({1}). Joining once the app is free…": "Há uma vaga livre em {0} ({1}). Entrando assim que o app ficar livre…",
+ "An update is installing: try Remove again once Pickroute has restarted.": "Uma atualização está sendo instalada: tente Remover de novo quando o Pickroute reiniciar."
 }
