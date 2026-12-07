@@ -31,9 +31,14 @@ public static class Motion
     public const int Restack = 120;
     /// <summary>A dialog and the notice center's list going away: shorter than a toast's exit, you are already on to the next thing.</summary>
     public const int DialogOut = 120, BellOut = 100;
+    /// <summary>A toast's ×2 fading in once its box has made the whole room for it.</summary>
+    public const int CountIn = 80;
 
     /// <summary>Windows' Animation effects (off with "Reduce animations" and in most remote sessions).</summary>
-    public static bool On => SystemParameters.ClientAreaAnimation;
+    public static bool On => Forced ?? SystemParameters.ClientAreaAnimation;
+
+    /// <summary>Only for the tests: animations on or off whatever Windows says (null: as Windows says).</summary>
+    public static bool? Forced { get; set; }
 
     /// <summary>A time as the app uses it: zero when animations are off, so the end state comes at once.</summary>
     public static TimeSpan Time(int ms, bool on) => on ? TimeSpan.FromMilliseconds(ms) : TimeSpan.Zero;
@@ -79,15 +84,36 @@ public static class Motion
 
     /// <summary>
     /// An element that grows wider (a toast making room for its ×2) eases from <paramref name="from"/> to <paramref name="to"/> px
-    /// in <paramref name="ms"/>, then takes its own width again. With animations off it is just there.
+    /// in <paramref name="ms"/>, then takes its own width again and <paramref name="then"/> runs (what waits for the room). With
+    /// animations off it is just there and <paramref name="then"/> runs at once.
     /// </summary>
-    public static void Widen(FrameworkElement el, double from, double to, int ms = Restack)
+    public static void Widen(FrameworkElement el, double from, double to, int ms = Restack, Action then = null)
     {
         var t = Time(ms, On);
-        if (t == TimeSpan.Zero) { el.BeginAnimation(FrameworkElement.WidthProperty, null); return; }
+        if (t == TimeSpan.Zero) { el.BeginAnimation(FrameworkElement.WidthProperty, null); then?.Invoke(); return; }
         var a = new DoubleAnimation(from, to, t) { EasingFunction = Out };
-        a.Completed += (_, _) => el.BeginAnimation(FrameworkElement.WidthProperty, null);   // back to its own width (a new text may differ)
+        a.Completed += (_, _) => { el.BeginAnimation(FrameworkElement.WidthProperty, null); then?.Invoke(); };   // back to its own width (a new text may differ)
         el.BeginAnimation(FrameworkElement.WidthProperty, a);
+    }
+
+    /// <summary>
+    /// <paramref name="box"/> grows from <paramref name="from"/> to <paramref name="to"/> px (<see cref="Widen"/>) to make room for
+    /// <paramref name="waits"/>, which stays unseen on the way (it showed cut in half) and fades in once the room is whole, unless
+    /// <paramref name="still"/> says something else took the box meanwhile. With animations off both are just there.
+    /// </summary>
+    public static void MakeRoom(FrameworkElement box, UIElement waits, double from, double to, Func<bool> still = null)
+    {
+        if (!On) { Widen(box, from, to); Show(waits); return; }
+        waits.BeginAnimation(UIElement.OpacityProperty, null);
+        waits.Opacity = 0;
+        Widen(box, from, to, then: () => { if (still?.Invoke() != false) FadeIn(waits, CountIn); });
+    }
+
+    /// <summary>An element just there at full opacity, whatever was fading it.</summary>
+    public static void Show(UIElement el)
+    {
+        el.BeginAnimation(UIElement.OpacityProperty, null);
+        el.Opacity = 1;
     }
 
     /// <summary>Fades an element out, then <paramref name="done"/> (at once with animations off).</summary>

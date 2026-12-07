@@ -2955,6 +2955,9 @@
                                     <Button Style="{StaticResource PageSettingsLink}" Tag="configs" Content="Page settings" Click="PageSettingsLink_Click"
                                             ToolTip="CS2's launch options and the programs that open with CS2"/>
                                 </StackPanel>
+                                <!-- The first read of the files, only when it takes over 250 ms (MainWindow.Configs.cs CfgBodyWaits): the page
+                                     isn't blank under the title meanwhile. Gone once what is under the title fades in -->
+                                <TextBlock x:Name="CfgLoadingText" Text="Loading configs…" FontSize="12" Foreground="{StaticResource Faint}" Margin="0,8,0,0" Visibility="Collapsed"/>
                                 <!-- The old line under the title ("8 accounts · sync from main account nightfall"): the Sync line and the count
                                      above the list say both now, so it stays filled in but out of view -->
                                 <TextBlock x:Name="CfgSummary" Visibility="Collapsed"/>

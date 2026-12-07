@@ -1087,6 +1087,8 @@ JanelaLugarTests.Run(Check);
 PilulaToastTests.Run(Check);
 // A troca de IP não diz "All good" nos Checks, a Configs entra pronta, o diálogo e o sino saem em 120 e 100 ms, e o nome do comando na pílula fica inteiro (TransicoesTests.cs)
 TransicoesTests.Run(Check);
+// O ×2 só aparece com o lugar inteiro, a Configs diz "Loading configs…" numa leitura lenta, nada mexe sem as animações do Windows e o stress de toasts e páginas (RetoquesTests.cs)
+RetoquesTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

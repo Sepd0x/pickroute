@@ -4447,5 +4447,6 @@
  "Rotation": "Rotação",
  "The new IP is checked through the phone before your servers use it.": "O IP novo é verificado pelo celular antes de os seus servidores o usarem.",
  "Close Pickroute first": "Feche o Pickroute primeiro",
- "Pickroute is already open, maybe only as an icon in the notification area. Right-click that icon, pick Quit, then click Continue.": "O Pickroute já está aberto, talvez só como ícone na área de notificação. Clique com o botão direito nesse ícone, escolha Sair e depois clique em Continuar."
+ "Pickroute is already open, maybe only as an icon in the notification area. Right-click that icon, pick Quit, then click Continue.": "O Pickroute já está aberto, talvez só como ícone na área de notificação. Clique com o botão direito nesse ícone, escolha Sair e depois clique em Continuar.",
+ "Loading configs…": "Carregando configs…"
 }
