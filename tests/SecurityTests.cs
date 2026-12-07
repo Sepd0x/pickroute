@@ -328,6 +328,12 @@ static class SecurityTests
                         && node["DiscordLook"].ToJsonString() == System.Text.Json.JsonSerializer.Serialize(new SRT.Core.DiscordLook()), node["DiscordLook"].ToJsonString());
                     check("Bug report: as definições a sério ficam como estavam", mine.DiscordLook == look && mine.DiscordLook.Buttons.Count == 2 && mine.DiscordProfiles.Count == 1
                         && mine.LastHomeIp == "198.51.100.7" && mine.SteamApiKey == "CHAVEDOZIP123" && mine.LastBackupFile != null);
+                    // O nome do hotspot do telemóvel: com acentos o JSON escreve-o escapado (é) e as palavras tapadas não o apanhavam
+                    var hotspot = new Settings { EgressAdapterId = "{4D36E972-E325-11CE-BFC1-08002BE10318}", EgressSsid = "Hotspot do Zé Café" };
+                    var hjson = SRT.Core.Report.SettingsJson(hotspot);
+                    check("Bug report: o settings.json do .zip não leva o nome do hotspot (nem escapado), as definições a sério guardam-no",
+                        System.Text.Json.Nodes.JsonNode.Parse(hjson)["EgressSsid"] == null && !hjson.Contains("Hotspot") && !hjson.Contains("Caf")
+                        && hotspot.EgressSsid == "Hotspot do Zé Café" && hjson.Contains("4D36E972"), hjson.Length > 400 ? hjson[..400] : hjson);
                     var views = File.ReadAllText(Path.Combine(Repo(), "src", "Views", "MainWindow.Report.cs"));
                     check("Bug report: Save bug report e o formulário usam essa cópia", views.Contains("var json = Report.SettingsJson(_s);") && !views.Contains("JsonSerializer.Serialize(_s)"));
 

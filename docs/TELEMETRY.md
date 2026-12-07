@@ -285,12 +285,13 @@ each log when needed so it stays under 1 MB, and the same things left out. Its f
 
 - `now.txt`: the versions, the app's options, where Steam, CS2 and ADB are (your Windows user hidden), the Checks, the network
   adapters with their local IPs and gateways (on Wi-Fi or not, never the network's name), the app's routes and the phone's public IP
-- `settings.json`: the app's settings without the API key, the last home IP and what you wrote on the Discord page; it keeps the
-  list of the phone's last IPs
+- `settings.json`: the app's settings without the API key, the last home IP, the phone's hotspot name and what you wrote on the
+  Discord page; it keeps the list of the phone's last IPs
 - `app/registo.log` and `app/registo.log.old`: this log, which holds the phone's IPs and servers' too
 - `app/crash.txt`: the app's errors, as kept for crash reports
 - `app/servers.json` and `app/owned.json`: your servers list, with your labels, and the routes and rules the app added
-- `steam/connection_log*.txt`: Steam's connection logs, with Steam's external address hidden
+- `steam/connection_log*.txt`: Steam's connection logs (the 8 written last), with Steam's external address hidden. When Steam's
+  logs folder is a link or junction to another folder, none go and `steam/logs-left-out.txt` says why
 - `cs2/console.log`: only CS2's network lines (connecting, leaving and why), never chat or other players' names; its first line
   says how many lines were left out
 
