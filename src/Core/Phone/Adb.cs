@@ -580,8 +580,31 @@ public static class Adb
     /// </summary>
     public static void SendPendingOn()
     {
-        if (_pendingOn is not { } p) return;
-        try { Task.Run(() => Run(p.Adb, $"-s {p.Serial} shell {p.On}", 5000, always: true)).Wait(6000); } catch { }
+        // The data first, then USB tethering a reset had turned off (ResetUsbTether)
+        foreach (var p in new[] { _pendingOn, _pendingTether })
+        {
+            if (p == null) continue;
+            try { Task.Run(() => Run(p.Adb, $"-s {p.Serial} shell {p.On}", 5000, always: true)).Wait(6000); } catch { }
+        }
+    }
+
+    /// <summary>USB tethering turned off by a reset (ResetUsbTether) and not asked for again yet. Null otherwise.</summary>
+    static volatile PendingCommand _pendingTether;
+    public static PendingCommand PendingTether => _pendingTether;
+
+    /// <summary>
+    /// The phone is back on ADB after the cable dropped while Change IP had its data off (or airplane mode on) and the "on" never got
+    /// through: it is sent now. True when it went through (nothing is pending any more). Only for the same phone.
+    /// </summary>
+    /// <param name="shell">Runs one "adb shell" command on the phone (the tests pass their own).</param>
+    public static async Task<bool> ResendPendingOn(string serial, Func<string, Task<ProcResult>> shell = null)
+    {
+        if (_pendingOn is not { } p || p.Serial != serial) return false;
+        shell ??= cmd => Run(p.Adb, $"-s {p.Serial} shell {cmd}", 6000, always: true);
+        var r = await shell(p.On);
+        if (!r.Ok) return false;
+        Interlocked.CompareExchange(ref _pendingOn, null, p);
+        return true;
     }
 
     /// <summary>Remove everything: the adb server of the app's own copy stops, also one left from an earlier start (it holds that folder).</summary>
@@ -821,8 +844,10 @@ public static class Adb
             if (method == Method.MobileData && allowAirplane) return await Cycle(adb, serial, Method.Airplane, offSeconds, shell: shell, ct: ct, shellOn: shellOn);
             return (Refused + r1.Output, method);
         }
-        // Until "on" goes through, closing the app sends it on the way out (SendPendingOn)
-        _pendingOn = new PendingCommand(adb, serial, on);
+        // Until "on" goes through, closing the app sends it on the way out (SendPendingOn), and so does the phone coming back (ResendPendingOn)
+        var mine = new PendingCommand(adb, serial, on);
+        _pendingOn = mine;
+        var sent = false;
         try
         {
             try { await Task.Delay(TimeSpan.FromSeconds(offSeconds), ct); } catch (OperationCanceledException) { }
@@ -834,9 +859,12 @@ public static class Adb
                 r2 = await shellOn(on);
             }
             if (!r2.Ok) return ("Turned data off but could not turn it back on: " + r2.Output + " (turn it on manually on the phone)", method);
+            sent = true;
             return (null, method);
         }
-        finally { _pendingOn = null; }
+        // The cable out for longer than the 20 s: "on" stays pending, or airplane mode (which leaves mobile_data at 1, so nothing
+        // else turns it off) stayed on for good
+        finally { if (sent) Interlocked.CompareExchange(ref _pendingOn, null, mine); }
     }
 
     /// <summary>Turns off the phone's Wi-Fi so tethering uses mobile data.</summary>
@@ -892,13 +920,22 @@ public static class Adb
         wait ??= ms => Task.Delay(ms);
         var off = await shell("svc usb setFunctions");
         if (!off.Ok && IsGone(off.Output)) return off;
-        await wait(2000);
-        var on = await shell("svc usb setFunctions rndis");
-        for (var i = 0; i < 4 && !on.Ok; i++)
+        // Until tethering is asked for again, closing the app asks for it on the way out (SendPendingOn): a Quit in these seconds
+        // left the phone on charging only
+        var mine = new PendingCommand(adb, serial, "svc usb setFunctions rndis");
+        _pendingTether = mine;
+        ProcResult on = null;
+        try
         {
-            await wait(5000);
+            await wait(2000);
             on = await shell("svc usb setFunctions rndis");
+            for (var i = 0; i < 4 && !on.Ok; i++)
+            {
+                await wait(5000);
+                on = await shell("svc usb setFunctions rndis");
+            }
+            return on;
         }
-        return on;
+        finally { if (on?.Ok == true) Interlocked.CompareExchange(ref _pendingTether, null, mine); }
     }
 }

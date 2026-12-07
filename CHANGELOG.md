@@ -121,6 +121,12 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - The first start's tour has a stop for Automations, and its Accounts stop says what Next account does: changes the IP (with the phone), logs in to the next account and rejoins your last server.
 
 ### Fixed
+- Change IP with the cable pulled out while the phone's data was off (or airplane mode on) for longer than 20 seconds: the phone could stay in airplane mode, with no data or calls, until you turned it off by hand. The app now turns it back on as soon as the phone is back on the cable, or on its way out when you close it.
+- Closing the app in the few seconds the app turns USB tethering off and on (after the cable came back with nothing going through) no longer leaves the phone on charging only: tethering is asked for again on the way out.
+- A Change IP started by an automation now shows in the top bar with Cancel, like Next account, and a hotkey meanwhile says the app is still busy instead of being ignored.
+- While Change IP still checks the new IP, the button stays off and a second change, a command or an automation waits. Before, one could start in those seconds and the first change's new IP showed as "not confirmed".
+- Answering Cancel to "Turn off protection?" (from the tray or the command line) while Change IP runs no longer hides how the change ended: a change that didn't get a new IP says "didn't finish" again.
+- Turn on USB tethering (on Connection or in Phone setup) during a Change IP now says the app is busy with it. Before, it asked the phone a second time, which reset its USB link again and hid the change's progress.
 - Change IP no longer turns USB tethering off and on when the phone was fine: when the check for the new IP went out another way (a missing route, a VPN) and the route came back to the phone right after, the app took it for "nothing comes through the phone" and reset the cable. It now decides on the way that check really went.
 - Configs: Compare shows the configs as they are now after a Copy or a sync, instead of the ones from before until you picked another account.
 - Backups after the PC's clock went back an hour or two (a time zone or daylight saving fix): the clean-up right after a new backup could delete that new one, as it looked older than the rest. The copy just made is now always kept. This covers the weekly automatic backups, the CS2 config backups, the loginusers.vdf copies and the copies of a damaged settings file.

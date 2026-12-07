@@ -130,10 +130,10 @@ public partial class MainWindow
     /// <summary>False (with a sound and the reason) when another command is still running.</summary>
     bool BeginCommand(string name, string step)
     {
-        if (_command != null || _changingIp || _switching || _rejoining)
+        if (_command != null || IpChanging || _switching || _rejoining)
         {
             Sound(Tones.Kind.Busy);
-            var what = _command ?? (_changingIp ? Loc.T("Change IP") : Loc.T("the account switch"));
+            var what = _command ?? (IpChanging ? Loc.T("Change IP") : Loc.T("the account switch"));
             Toast(_commandStep != null ? Loc.F("Still busy with {0} ({1}). {2} didn't start.", what, _commandStep.TrimEnd('…', '.'), name)
                 : Loc.F("Still busy with {0}. {1} didn't start.", what, name), Tone.Warn);
             Log.Info($"{Loc.En(name)} ignored: still busy with {Loc.En(what)}.");

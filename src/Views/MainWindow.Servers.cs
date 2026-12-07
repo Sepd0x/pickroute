@@ -751,7 +751,13 @@ public partial class MainWindow
     public static bool SlotAutoJoins(bool autoOn, bool busy, bool dialogOpen) => autoOn && !busy && !dialogOpen;
 
     /// <summary>A command, an IP change, an account switch or a rejoin is running: a new command would be refused or take over.</summary>
-    bool CommandBusy => _command != null || _changingIp || _switching || _rejoining;
+    bool CommandBusy => _command != null || IpChanging || _switching || _rejoining;
+
+    /// <summary>
+    /// Change IP is running, or still checking the new IP after its steps (the guided iPhone change too): a second change or an
+    /// automation started then made the first one's new IP "not confirmed".
+    /// </summary>
+    bool IpChanging => _changingIp || _ipChangeQuiet;
 
     void StopSlotWait()
     {

@@ -67,6 +67,9 @@ public partial class MainWindow
         var info = Adb.SteadyWifi(read, _phone, ref _wifiOnReads);
         _phone = info;   // SetPhone below redraws the buttons for it (PhoneFirstRun)
         if (info?.Ready == true) NotePhoneKind(false);
+        // Back after the cable dropped while Change IP had the data off or airplane mode on, and its "on" never got through
+        if (info?.Ready == true && !_changingIp && Adb.PendingOn?.Serial == info.Serial && Adb.PendingOn is { } pending && await Adb.ResendPendingOn(info.Serial))
+            Log.Ok($"The phone is back: sent \"{pending.On}\", which Change IP couldn't send while the cable was out.");
         Telemetry.Phone(info);
         DiagPhone(info);
         if (info == null) SetPhone(Ui.Bad, Loc.T("ADB failed to start"), Loc.T("Try reinstalling ADB."));
@@ -161,7 +164,7 @@ public partial class MainWindow
         PhoneFirstRun();
         // Change IP only makes sense with the phone ready on ADB, or an iPhone connected (and not in the no phone mode).
         var iphone = _iphone && _phone?.Ready != true;
-        ChangeIpBtn.IsEnabled = !_changingIp && ChangeIpReady;
+        ChangeIpBtn.IsEnabled = !IpChanging && ChangeIpReady;
         var drop = IpChangeDrops ? " " + Loc.T("If you are on a server, you will drop.") : "";
         ChangeIpBtn.ToolTip = _s.NoPhone ? Loc.T("Off in the no phone mode: pick another option under What goes through the phone.")
             : iphone ? Loc.T("Tells you when to turn Airplane Mode on and off on the iPhone, then shows the new IP.") + drop
@@ -429,10 +432,14 @@ public partial class MainWindow
     string _adbFailed;
     double? _setupPercent;
 
+    static string TetherBusyText => Loc.F("Still busy with {0}. {1} didn't start.", Loc.T("Change IP"), Loc.T("USB tethering"));
+
     async void Tether_Click(object sender, RoutedEventArgs e)
     {
         if (_phone?.Ready != true) { Toast(Loc.T("The phone has to be ready on ADB first."), false); return; }
         if (_demo) { Toast(Loc.F("USB tethering is on: Windows sees the phone as {0}.", "Ethernet 2"), true); return; }
+        // Change IP asks for tethering itself: a second request resets the phone's USB link again and hid its progress
+        if (IpChanging) { Toast(TetherBusyText, Tone.Warn); return; }
         TetherBtn.IsEnabled = false;
         ShowProgress(Loc.T("Turning on USB tethering…"));
         try
@@ -751,6 +758,9 @@ public partial class MainWindow
                     await UseOffer(offer);
                     await Task.Delay(1500);
                     break;
+                case PhoneStep.TetherOff when IpChanging:
+                    why = TetherBusyText;
+                    break;
                 case PhoneStep.TetherOff:
                     Busy(Loc.T("Turning on USB tethering…"));
                     var (adapter, w) = await TurnOnTethering(t => Busy(t));
@@ -956,7 +966,7 @@ public partial class MainWindow
     /// <summary>Cycles the phone's data until the carrier gives a new IP. True if the IP really changed (and isn't the home IP).</summary>
     async Task<bool> ChangeIp(bool confirm)
     {
-        if (_changingIp) return false;
+        if (IpChanging) return false;
         if (_demo) { Toast("Demo: IP changed.", true); return false; }   // demo only: stays in English
         PartWanted(AppPart.Phone, "Change IP");   // from the tray or a hotkey with the phone part off
         if (_s.NoPhone) { Toast(Loc.T("No phone mode: there is no IP to change. Pick another option under What goes through the phone."), false); return false; }
@@ -1007,7 +1017,7 @@ public partial class MainWindow
             Diag.Write("change-ip", new { from = first });
             // On the hotspot the phone's Wi-Fi is left alone: on some phones turning it off also stops the hotspot.
             // Not PhoneLink.WifiOn on purpose: Wi-Fi on with no network also goes off, or the phone may join the home Wi-Fi while its data is off.
-            if (_phone.WifiOn && !hotspot)
+            if (_phone?.WifiOn == true && !hotspot)   // the phone can be gone by now (a read after the awaits above)
             {
                 ShowProgress(Loc.T("The phone's Wi-Fi is on: turning it off to use mobile data…"));
                 await TurnPhoneWifiOff();
@@ -1102,6 +1112,7 @@ public partial class MainWindow
             finally
             {
                 _ipChangeQuiet = false;
+                UpdatePhoneCheck();   // the button comes back once the new IP is checked, not before (IpChanging)
                 if (newIp is var (ip, range, sameRange))
                 {
                     HideProgress();

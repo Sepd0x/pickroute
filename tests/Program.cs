@@ -1087,6 +1087,8 @@ JanelaLugarTests.Run(Check);
 PilulaToastTests.Run(Check);
 // A troca de IP não diz "All good" nos Checks, a Configs entra pronta, o diálogo e o sino saem em 120 e 100 ms, e o nome do comando na pílula fica inteiro (TransicoesTests.cs)
 TransicoesTests.Run(Check);
+// Change IP com o cabo a cair, o Quit a meio do reset do tethering, automações e o botão do tethering durante a troca (TrocaIpConflitosTests.cs)
+await TrocaIpConflitosTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
