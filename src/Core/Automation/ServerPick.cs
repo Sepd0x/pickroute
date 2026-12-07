@@ -64,8 +64,8 @@ public sealed class PresenceGate
     }
 }
 
-/// <summary>A server of a chain as it answered just now (or didn't). Players: without the bots.</summary>
-public sealed record ChainServer(string Key, string Title, bool Answered, int Players, int Bots, int Max, bool Banned = false, bool FlaggedThere = false)
+/// <summary>A server of a chain as it answered just now (or didn't). Players: without the bots. Map: as its answer says it (null: not known).</summary>
+public sealed record ChainServer(string Key, string Title, bool Answered, int Players, int Bots, int Max, bool Banned = false, bool FlaggedThere = false, string Map = null)
 {
     /// <summary>Free slots: bots make room for a player, so they don't take one (as the Servers list counts a full server).</summary>
     public int Free => Math.Max(0, Max - Players);
@@ -89,20 +89,26 @@ public static class ServerPick
     /// The first server of <paramref name="chain"/> (or the one with the most players with <paramref name="fullest"/>) that answered,
     /// has at least <paramref name="minPlayers"/> players and <paramref name="minSlots"/> free slots, didn't ban this account, has none
     /// of the flagged players, isn't the one you are on nor one in <paramref name="avoid"/> (left a moment ago). Null: none fits; each
-    /// line of <paramref name="why"/> says why one didn't, in the chain's order.
+    /// line of <paramref name="why"/> says why one didn't, in the chain's order. With <paramref name="maps"/>, only a server whose answer
+    /// says one of them (one whose map isn't known doesn't fit).
     /// </summary>
-    public static ChainServer Next(IReadOnlyList<ChainServer> chain, string current, IReadOnlyCollection<string> avoid, int minPlayers, int minSlots, bool fullest, out List<string> why)
+    public static ChainServer Next(IReadOnlyList<ChainServer> chain, string current, IReadOnlyCollection<string> avoid, int minPlayers, int minSlots, bool fullest, out List<string> why,
+        IReadOnlyCollection<string> maps = null)
     {
         why = new();
         var ok = new List<ChainServer>();
+        var want = maps is { Count: > 0 } ? maps.Select(m => m.ToLowerInvariant()).ToHashSet(StringComparer.Ordinal) : null;
         foreach (var s in chain ?? [])
         {
             if (s == null) continue;
+            var map = AutoCatalog.MapName(s.Map?.Trim().ToLowerInvariant()) ? s.Map.Trim().ToLowerInvariant() : null;
             var no = s.Key == current ? Loc.T("you are on it")
                 : avoid?.Contains(s.Key) == true ? Loc.T("you left it a moment ago")
                 : s.Banned ? Loc.T("it banned this account")
                 : !s.Answered ? Loc.T("it didn't answer")
                 : s.FlaggedThere ? Loc.T("a player you flagged is there")
+                : want != null && map == null ? Loc.T("its map isn't known")
+                : want != null && !want.Contains(map) ? Loc.F("on {0}, not one of its maps", map)
                 : s.Players < minPlayers ? Loc.F("{0} players, fewer than {1}", s.Players, minPlayers)
                 : s.Free < Math.Max(1, minSlots) ? (s.Free > 0 ? Loc.F("{0} free slots, fewer than {1}", s.Free, minSlots)
                     : AboveMax.Is(s.Players, s.Max) ? Loc.T("full") + ". " + AboveMax.Text : Loc.T("full"))

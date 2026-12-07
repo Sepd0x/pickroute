@@ -26,7 +26,17 @@ public partial class MainWindow
     /// is seen within about 5 s; the console line of their join, when the server writes one, at once). Only that one server: an answer
     /// is 3 small packets, 36 a minute, well under what a server browser sends. With only "few players", every 30 s.
     /// </summary>
-    public static TimeSpan WatchEvery(bool playerJoinedOn) => playerJoinedOn ? TimeSpan.FromSeconds(5) : AskEvery;
+    /// "Your server lags" asks every 5 s too: its ping and the answers lost are counted from those asks.
+    public static TimeSpan WatchEvery(bool playerJoinedOn, bool lagOn = false) => playerJoinedOn || lagOn ? TimeSpan.FromSeconds(5) : AskEvery;
+
+    /// <summary>
+    /// One ask of the watch, for "your server lags": the ping of a new answer, -1 for an ask that got none, null when there is nothing
+    /// new to count (no ask was sent and the answer is one already counted, or none was sent at all).
+    /// </summary>
+    public static int? LagSample(bool asked, bool answered, int pingMs, DateTime answeredAt, DateTime countedAt) =>
+        asked && !answered ? -1 : answered && answeredAt != countedAt && pingMs >= 0 ? pingMs : null;
+
+    DateTime _lagCountedAt;
 
     /// <summary>
     /// Why the server you are on isn't read for the automations, with CS2 open and one of them on (said once in the Log for each
@@ -69,13 +79,24 @@ public partial class MainWindow
             return;
         }
         var joinedOn = on.Contains(AutoTrigger.PlayerJoined);
-        var every = WatchEvery(joinedOn);
+        var lagOn = on.Contains(AutoTrigger.ServerLag);
+        var every = WatchEvery(joinedOn, lagOn);
         if (AppClock.Within(_autoServerAt, DateTime.Now, every - TimeSpan.FromSeconds(3))) return;
         _autoServerAt = DateTime.Now;
         _autoServerBusy = true;
         try
         {
-            if (DateTime.Now - srv.AnsweredAt >= every && AskEgress() is Adapter eg) await QueryOne(srv, eg);
+            var asked = false;
+            var answered = false;
+            // a server not routed through the phone yet isn't asked at all (QueryOne): that is no lost answer
+            if (DateTime.Now - srv.AnsweredAt >= every && AskEgress() is Adapter eg) { asked = OnHome || Routed(srv); answered = await QueryOne(srv, eg); }
+            else answered = srv.Answered == true;
+            // the server's own lag: each ask counts once (its ping, or no answer), through the phone as CS2's own traffic goes
+            if (lagOn && LagSample(asked, answered, srv.PingMs, srv.AnsweredAt, _lagCountedAt) is int ms)
+            {
+                if (ms >= 0) _lagCountedAt = srv.AnsweredAt;
+                AutoRaise(new AutoEvent(AutoTrigger.ServerLag, DateTime.Now) { Server = key, PingMs = ms });
+            }
             // no answer is not "nobody there": nothing is raised
             if (srv.Answered != true || DateTime.Now - srv.AnsweredAt > every + TimeSpan.FromSeconds(15))
             {
@@ -165,7 +186,8 @@ public partial class MainWindow
     /// <summary>A server of the chain as the app knows it now. A flagged player counts only for a run a flagged player started.</summary>
     ChainServer ChainOf(ServerItem x, AutoSetup s, AutoEvent e) => new(x.Key, x.Title, x.Answered == true, Math.Max(0, x.PlayerCount - x.Bots), x.Bots, x.MaxPlayers,
         Banned: ActiveAccount()?.BanFor(x.Key, x.ServerName, x.Network) != null,
-        FlaggedThere: e.Trigger == AutoTrigger.PlayerJoined && x.Players?.Any(p => p.Flag != null && s.LabelCounts(p.Flag.Label)) == true);
+        FlaggedThere: e.Trigger == AutoTrigger.PlayerJoined && x.Players?.Any(p => p.Flag != null && s.LabelCounts(p.Flag.Label)) == true,
+        Map: x.Answered == true ? x.Map : null);
 
     List<string> RecentlyLeft()
     {
@@ -185,7 +207,7 @@ public partial class MainWindow
                 if ((step.Chain?.Count ?? 0) == 0) return new(false, Loc.T("no servers picked for the chain"));
                 if (chain.Count == 0) return new(false, Loc.T("the chain's servers aren't in your Servers list any more"));
                 // by their last answers (the run asks them again)
-                var pick = ServerPick.Next(chain.Select(x => ChainOf(x, s, e)).ToList(), e.Server ?? _consoleServer, RecentlyLeft(), step.MinPlayers, step.MinSlots, step.Fullest, out _);
+                var pick = ServerPick.Next(chain.Select(x => ChainOf(x, s, e)).ToList(), e.Server ?? _consoleServer, RecentlyLeft(), step.MinPlayers, step.MinSlots, step.Fullest, out _, step.Maps);
                 return new(true, pick == null ? Loc.F("{0}; by their last answers none fits now", AutoCatalog.ChainText(step))
                     : Loc.F("{0}; by their last answers: {1}", AutoCatalog.ChainText(step), pick.Title));
             }
@@ -230,7 +252,7 @@ public partial class MainWindow
                     }));
                 }
                 var current = e.Server ?? _consoleServer;
-                var pick = ServerPick.Next(chain.Select(x => ChainOf(x, s, e)).ToList(), current, RecentlyLeft(), step.MinPlayers, step.MinSlots, step.Fullest, out var why);
+                var pick = ServerPick.Next(chain.Select(x => ChainOf(x, s, e)).ToList(), current, RecentlyLeft(), step.MinPlayers, step.MinSlots, step.Fullest, out var why, step.Maps);
                 if (pick == null) return new(true, Loc.F("No server of the chain fits ({0})", string.Join("; ", why))) { Else = true };
                 if (e.Trigger == AutoTrigger.PlayerJoined && current != null) _autoLeft[current] = DateTime.Now;
                 var to = ListServer(pick.Key);
@@ -439,6 +461,53 @@ public partial class MainWindow
         return new(true, Loc.F("No slot opened on {0} in {1} min", to.Title, minutes)) { Else = true };
     }
 
+    // ------------------------------------------------------------ A full server you watch has a free slot
+
+    readonly SlotGate _slotGate = new();
+    DateTime _slotsAt;
+    bool _slotsBusy;
+
+    /// <summary>The servers the slot watch asks: those of the automations that are on, each once, at most 12 in all.</summary>
+    public static List<string> WatchedServers(IEnumerable<AutoSetup> setups) => (setups ?? [])
+        .Where(s => s is { On: true, Paused: false } && AutoCatalog.Of(s)?.Trigger == AutoTrigger.SlotOpened)
+        .SelectMany(s => s.Servers ?? []).Distinct().Take(AutoStepSetup.MaxChain).ToList();
+
+    /// <summary>
+    /// "A full server you watch has a free slot": the servers it watches asked every 15 s (as Wait for a slot asks one), 4 at a time,
+    /// through the phone as the Servers page asks them, never the one CS2 is on. A server that answered full and now has a slot raises
+    /// SlotOpened for it; a join it leads to counts in the server budget all automations share.
+    /// </summary>
+    async Task AutoWatchSlots()
+    {
+        if (_demo || _restored || _slotsBusy) return;
+        var watched = WatchedServers(AutoSetups);
+        _slotGate.Keep(watched);
+        if (watched.Count == 0 || !ServersAsked(_s.Parts) || AppClock.Within(_slotsAt, DateTime.Now, SlotEvery - TimeSpan.FromSeconds(1))) return;
+        if (AskEgress() is not Adapter eg) return;
+        _slotsAt = DateTime.Now;
+        _slotsBusy = true;
+        try
+        {
+            var servers = watched.Select(ListServer).Where(x => x != null && !(Steam.Cs2Running && x.Key == _consoleServer)).ToList();
+            var gate = new SemaphoreSlim(4);
+            await Task.WhenAll(servers.Select(async x =>
+            {
+                await gate.WaitAsync();
+                try { await QueryOne(x, eg); }
+                finally { gate.Release(); }
+            }));
+            foreach (var x in servers)
+            {
+                bool? full = x.Answered == true && x.MaxPlayers > 0 ? !SlotFree(x.PlayerCount, x.Bots, x.MaxPlayers) : null;
+                if (!_slotGate.Feed(x.Key, full, DateTime.Now)) continue;
+                var humans = Math.Max(0, x.PlayerCount - x.Bots);
+                AutoRaise(new AutoEvent(AutoTrigger.SlotOpened, DateTime.Now) { Server = x.Key, Players = humans, Free = Math.Max(0, x.MaxPlayers - humans) });
+            }
+        }
+        catch (Exception ex) { Log.WarnOnce("auto-slots|" + ex.GetType().Name, "Automations: asking the servers you watch failed: " + ex.Message); }
+        finally { _slotsBusy = false; }
+    }
+
     // ------------------------------------------------------------ Phase 2: who is there by their Steam profile, the map, the server's conditions
 
     DateTime _autoProfilesAt;
@@ -558,6 +627,9 @@ public partial class MainWindow
             // a player you follow on the first server of your list that isn't yours
             AutoTrigger.FollowedSeen => new AutoEvent(t.Trigger, DateTime.Now) { Server = _servers.FirstOrDefault(x => x.Key != _consoleServer)?.Key ?? server, Who = [who] },
             AutoTrigger.MapLoaded => new AutoEvent(t.Trigger, DateTime.Now) { Server = server, Map = _consoleMap ?? ListServer(server)?.Map },
+            // the ping at its limit; a full server it watches with one slot now (its first one, else your last server)
+            AutoTrigger.ServerLag => new AutoEvent(t.Trigger, DateTime.Now) { Server = server, PingMs = s.PingMs, LossPct = s.LossPct ?? 0 },
+            AutoTrigger.SlotOpened => new AutoEvent(t.Trigger, DateTime.Now) { Server = s.Servers?.FirstOrDefault() ?? server, Free = 1 },
             _ => new AutoEvent(t.Trigger, DateTime.Now) { Server = server, Players = Math.Max(0, s.FewUnder - 1) },
         };
     }
