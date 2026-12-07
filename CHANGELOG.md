@@ -120,6 +120,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - The first start's tour has a stop for Automations, and its Accounts stop says what Next account does: changes the IP (with the phone), logs in to the next account and rejoins your last server.
 
 ### Fixed
+- Report a problem: a report with diagnostic files close to 1 MB was refused by the server as too big, after the form had said it fits. The files now go in a shorter form, so anything the form accepts is taken. Making the .zip smaller to fit is quicker too: sizes that can't fit are no longer built just to be thrown away.
 - The top bar's activity pill can be read again during Change IP, Leak test and Turn on protection. In the default 1240 px window it was cut to "Ch… Cancel" (only "Cancel" while the phone reconnected), and in a smaller window it didn't show at all. It now says just the command ("Change IP") while Connection or the state chip next to it says the step, and the search field gets narrower while the pill shows, or steps aside in a small window together with "Pickroute /" (Ctrl+K still opens the search).
 - Connection no longer shows two moving progress lines at once during Change IP, Leak test or Turn on protection: the thin line under the top bar now stays off while the page shows its own, and comes back if you open another page while the command runs.
 - With two notifications on screen, closing the lower one no longer shows the upper one twice for a moment while it moves down.
@@ -317,6 +318,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - When USB tethering comes back, the status line says so at the same moment as the Log, instead of staying on "waiting for Windows to see the phone" for a few more seconds.
 
 ### Security
+- Save bug report and the .zip of Report a problem leave out the name of your phone's hotspot. A name with accents could get past the words the app hides.
+- Save bug report and the .zip of Report a problem no longer take Steam's connection logs when Steam's logs folder is a link or junction to another folder; a note in the .zip says so. They take the 8 written last at most.
+- Discord > Upload image: a JPEG now goes without the small preview picture some cameras and editors keep inside it, which can show the photo as it was before you cropped it.
 - Save bug report and the .zip of Report a problem keep only CS2's network lines from its console (connecting, leaving and why), so chat and other players' names stay out; the first line says how many lines were left out. Global IPv6 addresses are hidden too, and so are, as in crash reports, a company's name in a OneDrive folder, a network share's server, this PC's and its network's names, Windows account IDs and passwords in links. The adapters list says whether you are on Wi-Fi without the network's name. The form now also says that other IPs a bug report needs (the phone's, servers') stay.
 - The usage stats question now names the short signal sent every 5 minutes while the app is open, with the stats on, next to the report every 30 minutes. What is sent is the same, so nobody is asked again.
 - Settings > Delete my stats is answered at once, as before, and the stats server now deletes your rows in small steps in the minutes after it (a long history, months of daily use, can take a few days). Before, one request deleted everything in one go, and a few large ones could use up the server's free daily limit and stop the stats, ideas and reports for everyone until the next day.

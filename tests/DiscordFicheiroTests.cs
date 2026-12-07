@@ -87,6 +87,19 @@ static class DiscordFicheiroTests
         var j = DiscordUpload.Stripped(Jpeg())!;
         check("Discord ficheiro: o JPEG perde o EXIF (o sítio da foto) e os comentários, a imagem fica",
             j != null && !Has(j, "Exif") && !Has(j, "GPS") && !Has(j, "someone") && Has(j, "JFIF") && Has(j, "quant") && Has(j, "scandata") && DiscordUpload.KindOf(j) == "jpg", "");
+        // O APP0 JFIF com miniatura (uma cópia pequena da foto antes de recortada) e um APP0 JFXX só com miniatura: o JFIF fica sem ela
+        {
+            byte[] Seg(int m, byte[] data) => B(0xFF, m, (data.Length + 2) >> 8, (data.Length + 2) & 0xFF, data);
+            var thumb = B("THUMBTHUMBTHUMB");   // 2 x ... = 5 pixels RGB
+            var jfif = Seg(0xE0, B("JFIF\0", 1, 2, 1, 0, 72, 0, 72, 5, 1, thumb));
+            var jfxx = Seg(0xE0, B("JFXX\0", 0x13, 1, 1, "XTHUMB"));
+            var withThumb = B(0xFF, 0xD8, jfif, jfxx, Seg(0xDB, B("quant")), 0xFF, 0xDA, 0x00, 0x04, 0x01, 0x00, "scandata", 0xFF, 0xD9);
+            var t = DiscordUpload.Stripped(withThumb)!;
+            var app0 = t == null ? Array.Empty<byte>() : t[2..20];
+            check("Discord ficheiro: o JPEG perde a miniatura do JFIF e do JFXX (a foto antes de recortada), o cabeçalho JFIF fica sem ela",
+                t != null && !Has(t, "THUMB") && !Has(t, "JFXX") && app0.SequenceEqual(B(0xFF, 0xE0, 0, 16, "JFIF\0", 1, 2, 1, 0, 72, 0, 72, 0, 0))
+                && Has(t, "quant") && Has(t, "scandata") && t.Length == withThumb.Length - thumb.Length - jfxx.Length, t == null ? "null" : Convert.ToHexString(t));
+        }
         var p = DiscordUpload.Stripped(Png())!;
         check("Discord ficheiro: o PNG perde os textos e o EXIF, a imagem fica", p != null && !Has(p, "GPS") && !Has(p, "tEXt") && Has(p, "IHDR") && Has(p, "IDAT") && Has(p, "IEND"), "");
         var w = DiscordUpload.Stripped(Webp())!;

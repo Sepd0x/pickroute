@@ -99,11 +99,15 @@ public static class Feedback
     public static string Windows => $"{Environment.OSVersion.Version.Major}.{Environment.OSVersion.Version.Minor}.{Environment.OSVersion.Version.Build}";
     static string App => Updater.Clean(AppInfo.Version.Split('+')[0]);
 
-    /// <summary>The request's body: the form's ID, the app's and Windows' versions, the kind, the text and the .zip in base64 (when ticked).</summary>
+    /// <summary>
+    /// The request's body: the form's ID, the app's and Windows' versions, the kind, the text and the .zip in base64 (when ticked). The
+    /// .zip goes as bytes, which the serializer writes as plain base64: as a string its every plus sign became six characters (u002B
+    /// escaped), and a .zip near <see cref="MaxZip"/> made a body over the server's FEEDBACK_BODY.
+    /// </summary>
     public static string Body(string id, string app, string kind, string text, string win, byte[] zip)
     {
         var b = new Dictionary<string, object> { ["v"] = 1, ["id"] = id, ["app"] = app, ["kind"] = kind, ["text"] = text, ["win"] = win };
-        if (zip != null) b["zip"] = Convert.ToBase64String(zip);
+        if (zip != null) b["zip"] = zip;
         return JsonSerializer.Serialize(b);
     }
 
@@ -112,14 +116,21 @@ public static class Feedback
 
     /// <summary>
     /// The .zip built with the most of each log that fits <see cref="MaxZip"/> (<see cref="Tails"/>, the largest first). Null when
-    /// even the smallest doesn't fit.
+    /// even the smallest doesn't fit. Each try builds the whole .zip, so a .zip too big says which tails can't fit either and those
+    /// are not built: with less of each log the .zip shrinks at most in step (what isn't a log stays), so at tail t it is still about
+    /// its size × t / the tail tried. The smallest is always tried.
     /// </summary>
     public static Attachment Fit(Func<long, byte[]> build)
     {
-        foreach (var tail in Tails)
+        var fits = long.MaxValue;
+        for (var k = 0; k < Tails.Length; k++)
         {
+            var tail = Tails[k];
+            if (tail > fits && k < Tails.Length - 1) continue;
             var bytes = build(tail);
-            if (bytes != null && bytes.Length <= MaxZip) return new Attachment(bytes, Entries(bytes), tail);
+            if (bytes == null) continue;
+            if (bytes.Length <= MaxZip) return new Attachment(bytes, Entries(bytes), tail);
+            fits = (long)((double)MaxZip * tail / bytes.Length);
         }
         return null;
     }

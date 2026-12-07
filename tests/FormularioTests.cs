@@ -24,6 +24,7 @@ static class FormularioTests
             Feedback.File_ = Path.Combine(tmp, "feedback.json");
             Texto(check);
             Zip(check, tmp);
+            SteamLogs(check, tmp);
             Pedidos(check).GetAwaiter().GetResult();
             Copias(check, tmp);
             Local(check).GetAwaiter().GetResult();
@@ -47,6 +48,21 @@ static class FormularioTests
         var js = Read("worker", "stats", "src", "feedback.js");
         check("Formulário: os limites são os do servidor (texto, mínimo, .zip)",
             js.Contains($"FEEDBACK_TEXT = {Feedback.MaxText};") && js.Contains($"FEEDBACK_MIN = {Feedback.Min};") && js.Contains("FEEDBACK_ZIP = 1_000_000;") && Feedback.MaxZip == 1_000_000, "");
+
+        // O corpo com o maior .zip e o texto mais comprido que o JSON mais alonga (cada carácter fora do ASCII escrito como \uXXXX) cabe no
+        // FEEDBACK_BODY do servidor: o base64 escrito como string trocava cada sinal de mais por seis caracteres (u002B escapado) e um .zip de 1 000 000 bytes dava
+        // 1 437 366 bytes
+        var m = System.Text.RegularExpressions.Regex.Match(js, @"FEEDBACK_BODY = ([\d_]+);");
+        var limit = m.Success ? long.Parse(m.Groups[1].Value.Replace("_", "")) : 0;
+        var zip = new byte[Feedback.MaxZip];
+        for (var i = 0; i + 2 < zip.Length; i += 3) { zip[i] = 0xFB; zip[i + 1] = 0xEF; zip[i + 2] = 0xBE; }   // base64 "++++" de ponta a ponta
+        var longest = Feedback.Clean(string.Concat(Enumerable.Repeat("é\"😀<", Feedback.MaxText))).Text;
+        var body = Feedback.Body(Guid.NewGuid().ToString("N"), "1.2.0-beta.99", "problem", longest, "10.0.26100", zip);
+        var bytes = Encoding.UTF8.GetByteCount(body);
+        bool same;
+        using (var d = JsonDocument.Parse(body)) same = d.RootElement.GetProperty("zip").GetBytesFromBase64().SequenceEqual(zip) && d.RootElement.GetProperty("text").GetString() == longest;
+        check("Formulário: o pedido com o maior .zip e o texto mais comprido cabe no FEEDBACK_BODY do servidor (o base64 vai sem escapes)",
+            limit > 0 && longest.Length == Feedback.MaxText && bytes <= limit && !body.Contains("\\u002B") && body.Contains("++++") && same, $"{bytes} de {limit}");
     }
 
     static void Zip(Action<string, bool, string> check, string tmp)
@@ -77,10 +93,67 @@ static class FormularioTests
         check("Formulário: a lista do 2.º passo tem cada ficheiro do .zip com o seu tamanho",
             fit.Files.Any(f => f.Name == "steam/connection_log.txt" && f.Size <= fit.Tail) && fit.Files.Any(f => f.Name == "now.txt"), string.Join(", ", fit.Files.Select(f => f.Name)));
         check("Formulário: sem nada que caiba, não há .zip", Feedback.Fit(_ => new byte[Feedback.MaxZip + 1]) == null, "");
+
+        // Cada tentativa monta o .zip inteiro: um .zip 3 vezes maior que o registo diz que 1 MB e 512 KB também não cabem, e não se montam
+        byte[] small;
+        using (var ms = new MemoryStream())
+        {
+            using (var z = new ZipArchive(ms, ZipArchiveMode.Create, true)) using (var w = new StreamWriter(z.CreateEntry("now.txt").Open())) w.Write("x");
+            small = ms.ToArray();
+        }
+        var tried = new List<long>();
+        var fit3 = Feedback.Fit(t => { tried.Add(t); return t * 3 <= Feedback.MaxZip ? small : new byte[t * 3]; });
+        check("Formulário: o encolher não monta o .zip com registos que o tamanho anterior já diz que não cabem",
+            fit3 != null && fit3.Tail == 256 << 10 && tried.SequenceEqual(new long[] { 2 << 20, 256 << 10 }), string.Join(",", tried));
+        tried.Clear();
+        var none = Feedback.Fit(t => { tried.Add(t); return new byte[Feedback.MaxZip * 50]; });
+        check("Formulário: o mais pequeno tenta-se sempre, mesmo quando o anterior diz que não cabe",
+            none == null && tried.SequenceEqual(new long[] { 2 << 20, 32 << 10 }), string.Join(",", tried));
         var preview = Feedback.Preview("problem", "the text", "10.0.26100", fit);
         check("Formulário: o 2.º passo mostra cada campo e cada ficheiro", preview.Contains("Kind: Problem") && preview.Contains("Windows: 10.0.26100") && preview.Contains("the text")
             && preview.Contains("steam/connection_log.txt") && preview.Contains("random ID"), preview);
         check("Formulário: sem .zip o 2.º passo diz que não vai nenhum", Feedback.Preview("idea", "x", "10.0.1", null).Contains("No .zip."), "");
+    }
+
+    // Os registos da Steam no .zip: a pasta logs feita junção para outra pasta não leva os ficheiros de lá, e de uma pasta com muitos só
+    // vão os 8 escritos por último
+    static void SteamLogs(Action<string, bool, string> check, string tmp)
+    {
+        List<string> Names(byte[] zip) { using var z = new ZipArchive(new MemoryStream(zip)); return z.Entries.Select(e => e.FullName).ToList(); }
+
+        var steam = Path.Combine(tmp, "steam-juncao");
+        var other = Path.Combine(tmp, "outra-pasta");
+        Directory.CreateDirectory(steam);
+        Directory.CreateDirectory(other);
+        File.WriteAllText(Path.Combine(other, "connection_log.txt"), "FICHEIRO DE OUTRA PASTA");
+        var logs = Path.Combine(steam, "logs");
+        using (var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), $"/c mklink /J \"{logs}\" \"{other}\"")
+            { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true })!)
+            p.WaitForExit(10000);
+        if (Directory.Exists(logs) && File.GetAttributes(logs).HasFlag(FileAttributes.ReparsePoint))
+        {
+            var zip = Report.Build("now", "{ }", steam, null, null);
+            var names = Names(zip);
+            using var z = new ZipArchive(new MemoryStream(zip));
+            var note = new StreamReader(z.GetEntry("steam/logs-left-out.txt")?.Open() ?? Stream.Null).ReadToEnd();
+            check("Formulário: a pasta logs da Steam feita junção não leva para o .zip os ficheiros de outra pasta, e o .zip diz porquê",
+                !names.Contains("steam/connection_log.txt") && note.Contains("link or junction") && !Encoding.UTF8.GetString(zip).Contains("OUTRA PASTA"), string.Join(", ", names));
+            Directory.Delete(logs);   // só a junção
+        }
+        else Console.WriteLine("SALTO Formulário: a pasta logs da Steam em junção (mklink /J não correu)");
+
+        var many = Path.Combine(tmp, "steam-muitos");
+        Directory.CreateDirectory(Path.Combine(many, "logs"));
+        var start = DateTime.UtcNow.AddHours(-1);
+        for (var i = 0; i < 30; i++)
+        {
+            var f = Path.Combine(many, "logs", $"connection_log_{i:00}.txt");
+            File.WriteAllText(f, "log " + i);
+            File.SetLastWriteTimeUtc(f, start.AddMinutes(i));
+        }
+        var got = Names(Report.Build("now", "{ }", many, null, null)).Where(n => n.StartsWith("steam/")).ToList();
+        check("Formulário: de uma pasta logs com 30 registos da Steam só vão os 8 escritos por último",
+            Report.MaxSteamLogs == 8 && got.SequenceEqual(Enumerable.Range(22, 8).Select(i => $"steam/connection_log_{i:00}.txt")), string.Join(", ", got));
     }
 
     static async Task Pedidos(Action<string, bool, string> check)
