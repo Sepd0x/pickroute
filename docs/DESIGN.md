@@ -272,8 +272,9 @@ there.
   sidebar is the list, which has the name beside it), 24 px after it the
   search (a 250 x 26 field in `Field` with a 1 px `Line`, rounded 6: a 12 px magnifier, "Search pages and actions" in
   12.5 px `Faint` and Ctrl+K in a 10.5 px mono key box; in a narrow window (the 1020 px minimum, a laptop at 125 to 200 %)
-  it gives up width so the bell keeps its place by it, down to the magnifier's 28 px, and drops the key box under 170
-  (`SearchWidth` in `MainWindow.TopBar.cs`: at a fixed 250 it ran under the state chip with the bell hidden); a click or Ctrl+K opens it under the field, 420 wide like the
+  it has three states only, so the bell keeps its place by it: whole at 250 when that fits, else the magnifier alone at
+  28 px, never a width in between (a field cut to "Sea…" read as broken), and beside the activity pill it steps aside when
+  not even the magnifier fits (`SearchWidth` in `MainWindow.TopBar.cs`: at a fixed 250 it ran under the state chip with the bell hidden); a click or Ctrl+K opens it under the field, 420 wide like the
   Quick actions menu: a box to type in, then up to eight results, each its icon, its name and, on the right in `Faint`,
   where and what it is ("Network · Page", "Protection · Setting"); the arrows pick, Enter opens, Esc closes. Empty, it
   lists the pages and the Quick actions; the settings come with a word), 8 px after it the notice center's bell (a 26 px
@@ -296,7 +297,10 @@ there.
   own (never two at once; `TopLineShown`). The pill always reads whole: while it shows, the search gives it the width it
   needs (down to the magnifier, and only narrowing while the command runs, so the row doesn't move at each step), and steps
   aside when not even the magnifier fits, then "Pickroute /" too (1020 px, 1366x768 at 125 %); Ctrl+K still opens it
-  (`FitTopBar` in `MainWindow.TopBar.cs`).
+  (`FitTopBar` in `MainWindow.TopBar.cs`). What steps aside stays aside until the command ends, and during a Change IP it is
+  decided against the chip at its widest step ("Reconnecting phone… attempt 3/3", `ChipGrows`), so the bell and the pill
+  keep their place through every step. With too little room for the step, the command's name stays whole and only the
+  step is shortened ("Turn on protection · turning on…", never "Turn on pro…"; `PillFloor`).
   Then on the right the state chip (24 px, rounded, a 10 % wash of the state's colour, its
   `StatusMark`, the state SemiBold and the IP in mono; a click goes to Connection), Quick actions (26 px, one pill in two
   halves on a 1 px `LineStrong`: a lightning mark in `Muted`, the main command SemiBold in `Text` (Next account, then the
@@ -504,7 +508,9 @@ there.
   text in its tooltip; the one picked in `Field` with a 1 px `Accent` outline, so it stands out from the three others. Under them Steam through the phone too and a
   line with a Page settings link to Mobile data. Right: Checks first (only the rows that need you, unless Show all, with Network test before it: it opens the Network test page; a
   row that can be fixed from there has its button under the detail, a `LinkBtn` at 20 px and 12 px: Kicks and bans, amber
-  while CS2 runs without its console log, has Close and reopen CS2), then Leak protection with no outline, a 1 px `Line` over
+  while CS2 runs without its console log, has Close and reopen CS2; while an IP change runs the summary line says "IP change
+  in progress: the checks update when it's done." with a `Faint` mark instead of "All good" or amber, since the phone drops on
+  purpose; a red row still counts), then Leak protection with no outline, a 1 px `Line` over
   it like Phone: the shield, its name in 14 px Display, a `ModeHelp` "?" with what it is, its state on the right (On for CS2
   in `Good`, Off in `Muted`, Off: no phone in `Warn`), CS2 only through the phone and Advanced › to the panel's Protection;
   then Phone (its buttons on the title's line), Previous IPs, How it works (it folds). Text that answers a click has the
@@ -941,9 +947,11 @@ with a cubic ease-out and go with an ease-in; nothing waits for an animation, it
 
 | What | Time | How |
 |---|---|---|
-| A toast | 180 ms in, 140 ms out | fades in rising 8 px; two at most on screen, the newest at the bottom and the one before 8 px above it; the same words again only count up (×2); an OK or a note stays 3 s or more, a warning 6 s or more, an error until its X or until it is solved; an OK never pushes out a protection warning |
-| Toasts moving | 120 ms | the one on screen slides up when a new one comes under it, and down when the one under it goes |
-| A dialog | 120 ms shade, 160 ms box | the shade fades in, the box fades in rising 6 px; a question that replaces another is just there |
+| A toast | 180 ms in, 140 ms out | fades in rising 8 px; two at most on screen, the newest at the bottom and the one before 8 px above it; the same words again only count up (×2: the box makes room for the count in 120 ms, eased out, and from then on keeps the room of "×99", so ×3 and on never move the words; a toast without a count is as before); an OK or a note stays 3 s or more, a warning 6 s or more, an error until its X or until it is solved; an OK never pushes out a protection warning |
+| Toasts moving | 120 ms | the one on screen slides up when a new one comes under it, and down when the one under it goes; a third one pushes the oldest out: a picture of it fades out in 120 ms where it was, under the one sliding up (never the same toast twice) |
+| A dialog | 120 ms shade, 160 ms box, 120 ms out | the shade fades in, the box fades in rising 6 px; a question that replaces another is just there. It closes at once (the click and anything that asks whether a dialog is open don't wait) and a picture of it, which takes no clicks, fades out in 120 ms; a new dialog takes that picture away at once |
+| The notice center's list | 100 ms out | opens at once; however it closes (a click outside, Esc, a row, another page) a picture of it fades out in 100 ms where it was |
+| Configs, the first time | 100 ms | what is under the title waits for the accounts to be read and then fades in from 0, so the list never shows empty first |
 | A page | 100 ms | fades up from 0.75 (never looks disabled), no movement (it happens on every click of the sidebar) |
 | The new IP on Connection | 180 ms in, 2 s green | fades in rising 4 px, holds `Good` for 1.4 s, then eases back to `Text` over 0.6 s |
 | Find a setting | 1.2 s | two eased pulses, never under 0.4 |
@@ -951,7 +959,7 @@ with a cubic ease-out and go with an ease-in; nothing waits for an animation, it
 
 With Windows' Animation effects off (in Windows' own Accessibility settings, under Visual effects, and in most remote sessions) nothing moves:
 every time is 0, the arrows of the activity pill stand still and Find a setting doesn't pulse. Hover colours change at once,
-like Windows' own controls. The bell has no animation.
+like Windows' own controls. The bell itself has no animation.
 
 The sounds are made by `tools/tones.mjs` (no recordings from anyone else; `tools/tones.test.mjs` checks the files are its
 output): a soft mallet, every note in A major, mono 16-bit 44.1 kHz, at most 0.7 s. Up means done (Done, a fifth up), down

@@ -1,6 +1,8 @@
 using System.Windows;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 
 namespace SRT;
 
@@ -27,6 +29,8 @@ public static class Motion
     public const int Spin = 900;
     /// <summary>A toast moving to its new place when another comes or goes (two can be on screen).</summary>
     public const int Restack = 120;
+    /// <summary>A dialog and the notice center's list going away: shorter than a toast's exit, you are already on to the next thing.</summary>
+    public const int DialogOut = 120, BellOut = 100;
 
     /// <summary>Windows' Animation effects (off with "Reduce animations" and in most remote sessions).</summary>
     public static bool On => SystemParameters.ClientAreaAnimation;
@@ -73,6 +77,19 @@ public static class Motion
         move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(fromY, 0, t) { EasingFunction = Out });
     }
 
+    /// <summary>
+    /// An element that grows wider (a toast making room for its ×2) eases from <paramref name="from"/> to <paramref name="to"/> px
+    /// in <paramref name="ms"/>, then takes its own width again. With animations off it is just there.
+    /// </summary>
+    public static void Widen(FrameworkElement el, double from, double to, int ms = Restack)
+    {
+        var t = Time(ms, On);
+        if (t == TimeSpan.Zero) { el.BeginAnimation(FrameworkElement.WidthProperty, null); return; }
+        var a = new DoubleAnimation(from, to, t) { EasingFunction = Out };
+        a.Completed += (_, _) => el.BeginAnimation(FrameworkElement.WidthProperty, null);   // back to its own width (a new text may differ)
+        el.BeginAnimation(FrameworkElement.WidthProperty, a);
+    }
+
     /// <summary>Fades an element out, then <paramref name="done"/> (at once with animations off).</summary>
     public static void FadeOut(UIElement el, Action done, int ms = Exit)
     {
@@ -87,6 +104,77 @@ public static class Motion
         var a = new DoubleAnimation(0, t) { EasingFunction = In };
         a.Completed += (_, _) => done();
         el.BeginAnimation(UIElement.OpacityProperty, a);
+    }
+
+    /// <summary>
+    /// A picture of <paramref name="what"/> as it is now, drawn over <paramref name="root"/> at <paramref name="at"/> (root's
+    /// coordinates) and faded out in <paramref name="ms"/>: a dialog or a popup that is already gone (closed at once, so nothing
+    /// that asks "is it open?" waits) still leaves softly. It takes no clicks. Returns what takes it away at once (a new dialog
+    /// coming in), or null with animations off or nothing to draw.
+    /// </summary>
+    public static Action Ghost(UIElement root, FrameworkElement what, Rect at, int ms)
+    {
+        if (!On || root == null || what == null || AdornerLayer.GetAdornerLayer(root) is not { } layer || Picture(what) is not { } bmp) return null;
+        var ghost = new GhostAdorner(root, bmp, at);
+        layer.Add(ghost);
+        var gone = false;
+        void Remove() { if (gone) return; gone = true; ghost.BeginAnimation(UIElement.OpacityProperty, null); layer.Remove(ghost); }
+        FadeOut(ghost, Remove, ms);
+        return Remove;
+    }
+
+    /// <summary>
+    /// The same picture, but put in <paramref name="what"/>'s own panel just under it (and under what comes after it there): a toast
+    /// leaving where another one slides in fades under the one coming, not over it.
+    /// </summary>
+    public static void GhostUnder(FrameworkElement what, int ms)
+    {
+        if (!On || what == null || VisualTreeHelper.GetParent(what) is not System.Windows.Controls.Panel panel || Picture(what) is not { } bmp) return;
+        // the same size, alignment, margin and slide as the element: the picture lands exactly where it is
+        var move = what.RenderTransform is TranslateTransform t ? new TranslateTransform(t.X, t.Y) : null;
+        var img = new System.Windows.Controls.Image
+        {
+            Source = bmp, Width = what.ActualWidth, Height = what.ActualHeight, Stretch = Stretch.Fill, IsHitTestVisible = false, Focusable = false,
+            HorizontalAlignment = what.HorizontalAlignment, VerticalAlignment = what.VerticalAlignment, Margin = what.Margin, RenderTransform = move ?? Transform.Identity,
+        };
+        System.Windows.Controls.Grid.SetRow(img, System.Windows.Controls.Grid.GetRow(what));
+        System.Windows.Controls.Grid.SetRowSpan(img, System.Windows.Controls.Grid.GetRowSpan(what));
+        System.Windows.Controls.Grid.SetColumn(img, System.Windows.Controls.Grid.GetColumn(what));
+        System.Windows.Controls.Grid.SetColumnSpan(img, System.Windows.Controls.Grid.GetColumnSpan(what));
+        panel.Children.Insert(panel.Children.IndexOf(what), img);
+        FadeOut(img, () => panel.Children.Remove(img), ms);
+    }
+
+    /// <summary>A picture of the element as it is drawn now, at the screen's scale; null when it has no size.</summary>
+    static RenderTargetBitmap Picture(FrameworkElement what)
+    {
+        var w = what.ActualWidth; var h = what.ActualHeight;
+        if (w < 1 || h < 1) return null;
+        var dpi = VisualTreeHelper.GetDpi(what);
+        var bmp = new RenderTargetBitmap((int)Math.Ceiling(w * dpi.DpiScaleX), (int)Math.Ceiling(h * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+        // the brush draws the element where it sits in its parent (its margin and place included): the box starts at that offset
+        var o = VisualTreeHelper.GetOffset(what);
+        var dv = new DrawingVisual();
+        using (var dc = dv.RenderOpen())
+            dc.DrawRectangle(new VisualBrush(what) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(o.X, o.Y, w, h), Stretch = Stretch.Fill }, null, new Rect(0, 0, w, h));
+        bmp.Render(dv);
+        bmp.Freeze();
+        return bmp;
+    }
+
+    sealed class GhostAdorner : Adorner
+    {
+        readonly ImageSource _picture;
+        readonly Rect _at;
+
+        public GhostAdorner(UIElement root, ImageSource picture, Rect at) : base(root)
+        {
+            _picture = picture;
+            _at = at;
+            IsHitTestVisible = false;
+        }
+
+        protected override void OnRender(DrawingContext dc) => dc.DrawImage(_picture, _at);
     }
 
     /// <summary>

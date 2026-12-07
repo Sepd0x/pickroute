@@ -158,6 +158,7 @@
  "All (*.*)": "Все (*.*)",
  "All allowed": "Разрешены все",
  "All good: nothing needs you.": "Всё хорошо: ничего делать не нужно.",
+ "IP change in progress: the checks update when it's done.": "Идёт смена IP: проверки обновятся, когда она закончится.",
  "All groups": "Все группы",
  "All your accounts are hidden.\nShow hidden, next to Refresh, shows them again.": "Все ваши аккаунты скрыты.\nКнопка «Показать скрытые» рядом с «Обновить» вернёт их.",
  "All {0} allowed": "Разрешены все {0}",

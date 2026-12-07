@@ -306,8 +306,13 @@ public static class ChecksView
 {
     public static bool Shows(bool attention, bool showAll) => showAll || attention;
 
-    public static string Summary(int total, int ok, int attention, bool protOn = true) =>
-        attention == 1 ? Loc.T("1 check needs you.") : attention > 1 ? Loc.F("{0} checks need you.", attention)
+    /// <summary>
+    /// The one line over the rows. While an IP change runs (<paramref name="changing"/>) the drop is on purpose: the line says so
+    /// instead of "All good" or "2 checks need you" over a phone that is reconnecting; a red row still counts.
+    /// </summary>
+    public static string Summary(int total, int ok, int attention, bool protOn = true, bool changing = false, int red = 0) =>
+        changing && red == 0 ? Loc.T("IP change in progress: the checks update when it's done.")
+        : attention == 1 ? Loc.T("1 check needs you.") : attention > 1 ? Loc.F("{0} checks need you.", attention)
         : !protOn ? Loc.T("Protection is off, so there is little to check yet.")
         : ok == total ? Loc.F("All {0} checks OK.", total) : Loc.T("All good: nothing needs you.");
 

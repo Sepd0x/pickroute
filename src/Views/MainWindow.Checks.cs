@@ -55,11 +55,15 @@ public partial class MainWindow
         {
             var all = _s?.ChecksShowAll == true;
             foreach (var c in _checks) c.Shown = ChecksView.Shows(c.Attention, all);
-            ChecksSummary.Text = ChecksView.Summary(_checks.Count, _checks.Count(c => c.Ok == true && !c.Waiting), _checks.Count(c => c.Attention), _protOn || _s?.NoPhone == true);
+            // an IP change in progress (the Status title says which step): the phone drops on purpose, so neither "All good" nor amber
+            var changing = _changingTitle != null;
+            var red = _checks.Count(c => c.Ok == false && !c.Waiting);
+            ChecksSummary.Text = ChecksView.Summary(_checks.Count, _checks.Count(c => c.Ok == true && !c.Waiting), _checks.Count(c => c.Attention), _protOn || _s?.NoPhone == true, changing, red);
             // the mark before the line: the colour of the first row that needs you (red before amber), green when
-            // nothing does, grey while protection is off
+            // nothing does, grey while protection is off or an IP change runs
             var need = _checks.Where(c => c.Attention).Select(c => c.Brush).ToList();
-            ChecksMark.Brush = need.FirstOrDefault(b => StatusMark.KindOf(b) == StatusMark.Kind.Bad) ?? need.FirstOrDefault()
+            ChecksMark.Brush = changing && red == 0 ? Ui.Faint
+                : need.FirstOrDefault(b => StatusMark.KindOf(b) == StatusMark.Kind.Bad) ?? need.FirstOrDefault()
                 ?? (_protOn || _s?.NoPhone == true ? Ui.Good : Ui.Faint);
             ChecksToggle.Content = ChecksView.Toggle(all);
             ChecksToggle.ToolTip = ChecksView.ToggleTip(all);
