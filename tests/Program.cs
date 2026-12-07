@@ -1079,6 +1079,8 @@ PolimentoUiTests.Run(Check);
 await FecharDuranteTrocaTests.Run(Check);
 // Next account só volta a um servidor recente; quando o CS2 não abre, o Log diz porquê (RejoinRecenteTests.cs)
 RejoinRecenteTests.Run(Check);
+// Um rejoin nunca leva para outro servidor: numa partida da Valve só muda o IP, e com o CS2 noutro servidor não volta ao antigo (RejoinOndeEstasTests.cs)
+RejoinOndeEstasTests.Run(Check);
 // Contagens com singular e plural certos no Log e nos textos (PluraisTests.cs)
 PluraisTests.Run(Check);
 // Os ícones: a nossa fonte à frente da Segoe, igual ao desenho, com todos os caracteres que a app usa e a mesma tinta na barra (IconesTests.cs)

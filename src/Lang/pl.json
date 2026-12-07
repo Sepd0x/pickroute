@@ -4452,5 +4452,9 @@
  "Protection stays off: Windows Firewall didn't take the app's rules ({0}). Check that the Windows Defender Firewall service is running and isn't managed by your work or school, then turn protection on again.": "Ochrona zostaje wyłączona: Zapora systemu Windows nie przyjęła reguł aplikacji ({0}). Sprawdź, czy usługa Zapora Windows Defender działa i nie jest zarządzana przez twoją pracę lub szkołę, a potem włącz ochronę ponownie.",
  "The phone stopped answering while its data was off (or airplane mode on). The app turns it back on as soon as the phone answers again; if it doesn't, turn it on by hand on the phone.": "Telefon przestał odpowiadać, gdy dane były wyłączone (lub włączony był tryb samolotowy). Aplikacja włączy je ponownie, gdy tylko telefon znów odpowie; jeśli nie, włącz je ręcznie w telefonie.",
  "The phone answers again: airplane mode is off.": "Telefon znów odpowiada: tryb samolotowy jest wyłączony.",
- "The phone answers again: its mobile data is on.": "Telefon znów odpowiada: dane komórkowe są włączone."
+ "The phone answers again: its mobile data is on.": "Telefon znów odpowiada: dane komórkowe są włączone.",
+ "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. CS2 offers Reconnect by itself.": "Bez ponownego dołączania: CS2 jest na serwerze Valve, a do meczów Valve nie da się dołączyć ponownie po adresie. CS2 sam proponuje ponowne połączenie.",
+ "No rejoin: CS2 is on {0} now, not on the last server.": "Bez ponownego dołączania: CS2 jest teraz na {0}, nie na ostatnim serwerze.",
+ "new IP, no rejoin (CS2 is on a Valve server)": "nowe IP, bez ponownego dołączania (CS2 jest na serwerze Valve)",
+ "new IP, no rejoin (CS2 is on another server)": "nowe IP, bez ponownego dołączania (CS2 jest na innym serwerze)"
 }

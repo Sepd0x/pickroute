@@ -806,6 +806,29 @@ public partial class MainWindow
         Loc.F("No recent server to rejoin: {0} is from {1}. Next account only rejoins a server from the game open now or the last hour.",
             last, lastAt == null ? Loc.T("an earlier game") : Fmt.When(lastAt));
 
+    /// <summary>Why a rejoin doesn't go to the last server, by where CS2 is now (<see cref="RejoinElsewhere"/>).</summary>
+    public enum NoRejoin { None, Valve, OtherServer }
+
+    /// <summary>
+    /// A rejoin never takes you to a server other than the one you are on. With CS2 on a Valve server (matchmaking, through Valve's
+    /// relays) there is no address to go back to: the last server is an older community game, and CS2 offers Reconnect by itself.
+    /// With CS2's console on another server than the last one, the last one is an older game too. In the menu, or with CS2 closed,
+    /// the last server is where you were.
+    /// </summary>
+    public static NoRejoin RejoinElsewhere(string last, string consoleServer, bool onValve, bool cs2Running) =>
+        !cs2Running ? NoRejoin.None
+        : onValve ? NoRejoin.Valve
+        : consoleServer != null && consoleServer != last ? NoRejoin.OtherServer
+        : NoRejoin.None;
+
+    /// <summary><see cref="RejoinElsewhere"/> now (the demo has no CS2 to read).</summary>
+    NoRejoin RejoinElsewhereNow => _demo ? NoRejoin.None : RejoinElsewhere(_s.LastServer, _consoleServer, _kicks.OnValve, Steam.Cs2Running);
+
+    /// <summary>The toast when a rejoin is left out because CS2 is somewhere else.</summary>
+    public static string NoRejoinText(NoRejoin why, string now) => why == NoRejoin.Valve
+        ? Loc.T("No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. CS2 offers Reconnect by itself.")
+        : Loc.F("No rejoin: CS2 is on {0} now, not on the last server.", now);
+
 
     /// <summary>What a switch does. Switch (button and hotkey) takes the steps from Settings; the rejoin hotkey is new IP, same account, rejoin.</summary>
     /// <summary><paramref name="Ban"/>: the rejoin after a ban or a VPN block, where the home IP is the one the server refused.</summary>
@@ -840,6 +863,15 @@ public partial class MainWindow
         if (ipLeftOut != null) Log.Info($"{from}: {ipLeftOut}, so the IP stays the same.");
         ServerItem s = null;
         var serverOld = false;
+        // CS2 on a Valve server or on another server: the rejoin is left out, never a jump to the last server (the other steps still run)
+        if (steps.Rejoin && RejoinElsewhereNow is var away && away != NoRejoin.None)
+        {
+            var why = NoRejoinText(away, _consoleServer);
+            Log.Info($"{from}: not rejoining {_s.LastServer ?? "the last server"}. {Loc.En(why)}");
+            Toast(why, Tone.Info);
+            if (!steps.Ip && !steps.Account) return false;
+            steps = steps with { Rejoin = false };
+        }
         if (steps.Rejoin && (s = _servers.FirstOrDefault(x => x.Key == _s.LastServer)) == null)
         {
             var why = NoRejoinWhy(_s.LastServer);
@@ -990,7 +1022,8 @@ public partial class MainWindow
         }
         Telemetry.Rejoin("try");
         (_rejoinTarget, _rejoinAt) = (_s.LastServer, DateTime.Now);
-        if (!BannedOnLast()) return RunCommand(Loc.T(RejoinName(_s.NoPhone, _protOn, _s.UseWithProtectionOff)), Loc.T("starting…"), () => RunSwitch(new SwitchSteps(true, false, true, true), from));
+        // CS2 on a Valve server or on another server: only the new IP, with no ban check on the last server (RunSwitch leaves the rejoin out and says why)
+        if (RejoinElsewhereNow != NoRejoin.None || !BannedOnLast()) return RunCommand(Loc.T(RejoinName(_s.NoPhone, _protOn, _s.UseWithProtectionOff)), Loc.T("starting…"), () => RunSwitch(new SwitchSteps(true, false, true, true), from));
         Log.Info($"{from}: {ActiveAccount()?.Name} is banned on {_s.LastServer}, so the rejoin also switches account.");
         return RejoinAfterBan(from);
     }

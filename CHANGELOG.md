@@ -107,6 +107,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - The first start's tour has a stop for Automations, and its Accounts stop says what Next account does: changes the IP (with the phone), logs in to the next account and rejoins your last server.
 
 ### Fixed
+- Change IP & rejoin (its key in game too), Next account and the automations that rejoin no longer take you to an older server. In a Valve match Change IP & rejoin only changes the IP and says why: Valve matches can't be rejoined by address, and CS2 offers Reconnect by itself. On a server other than your last one, it doesn't rejoin the last one either.
 - Change IP's progress line and the Log now say the same thing: "turning USB tethering off and on" only shows when the app really does it.
 - Cancel in the top bar can be reached with Tab and pressed with Enter or Space, and screen readers read it as Cancel.
 - When the phone stops answering while Change IP has its data off, the message no longer shows the phone tool's raw output: it says the app turns the data back on when the phone answers, and a second message says when it did.

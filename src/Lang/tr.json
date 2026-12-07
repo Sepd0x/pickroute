@@ -4452,5 +4452,9 @@
  "Protection stays off: Windows Firewall didn't take the app's rules ({0}). Check that the Windows Defender Firewall service is running and isn't managed by your work or school, then turn protection on again.": "Koruma kapalı kalıyor: Windows Güvenlik Duvarı uygulamanın kurallarını kabul etmedi ({0}). Windows Defender Güvenlik Duvarı hizmetinin çalıştığını ve iş yerin ya da okulun tarafından yönetilmediğini kontrol et, sonra korumayı yeniden aç.",
  "The phone stopped answering while its data was off (or airplane mode on). The app turns it back on as soon as the phone answers again; if it doesn't, turn it on by hand on the phone.": "Veri kapalıyken (ya da uçak modu açıkken) telefon yanıt vermeyi bıraktı. Telefon yeniden yanıt verir vermez uygulama veriyi yeniden açar; açmazsa telefondan elle aç.",
  "The phone answers again: airplane mode is off.": "Telefon yeniden yanıt veriyor: uçak modu kapalı.",
- "The phone answers again: its mobile data is on.": "Telefon yeniden yanıt veriyor: mobil veri açık."
+ "The phone answers again: its mobile data is on.": "Telefon yeniden yanıt veriyor: mobil veri açık.",
+ "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. CS2 offers Reconnect by itself.": "Yeniden katılma yok: CS2 bir Valve sunucusunda ve Valve maçlarına adresle yeniden katılınamaz. CS2 yeniden bağlanmayı kendisi önerir.",
+ "No rejoin: CS2 is on {0} now, not on the last server.": "Yeniden katılma yok: CS2 şu an {0} üzerinde, son sunucuda değil.",
+ "new IP, no rejoin (CS2 is on a Valve server)": "yeni IP, yeniden katılma yok (CS2 bir Valve sunucusunda)",
+ "new IP, no rejoin (CS2 is on another server)": "yeni IP, yeniden katılma yok (CS2 başka bir sunucuda)"
 }

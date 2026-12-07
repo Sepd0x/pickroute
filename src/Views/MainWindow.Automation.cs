@@ -244,13 +244,17 @@ public partial class MainWindow
     {
         var line = RejoinLineNow();
         if (line.Blocked) return new(false, line.Plain);
-        var banned = BannedOnLast();
+        // CS2 on a Valve server or on another server: the run changes the IP only (RunSwitch leaves the rejoin out), never the last server
+        var away = RejoinElsewhereNow;
+        var banned = away == NoRejoin.None && BannedOnLast();
         if (RejoinHotkeyRefused(IphoneByHand, _s.NoPhone, _protOn, _s.UseWithProtectionOff, banned)) return new(false, Loc.T("an iPhone changes its IP by hand in the app"));
         var next = banned ? NextQuick(_servers.FirstOrDefault(x => x.Key == _s.LastServer)) : null;
         if (banned && next == null) return new(false, Loc.T("no other account to rejoin with"));
         var asks = IpStep(_protOn, _s.UseWithProtectionOff, afterBan: banned) == IpWhenOff.AskTurnOn;
         if (asks && !(IsVisible && WindowState != WindowState.Minimized) && !e.Pretend) return new(false, Loc.T("protection is off, so it would ask you to turn it on, and the app is hidden"));
-        var what = banned ? Loc.F("new IP, log in to {0}, rejoin {1}", next.Name, _s.LastServer) : Loc.F("new IP, rejoin {0}", _s.LastServer);
+        var what = away == NoRejoin.Valve ? Loc.T("new IP, no rejoin (CS2 is on a Valve server)")
+            : away == NoRejoin.OtherServer ? Loc.T("new IP, no rejoin (CS2 is on another server)")
+            : banned ? Loc.F("new IP, log in to {0}, rejoin {1}", next.Name, _s.LastServer) : Loc.F("new IP, rejoin {0}", _s.LastServer);
         return new(true, asks ? Loc.F("{0} (asks you to turn protection on first)", what) : what);
     }
 
