@@ -97,8 +97,17 @@ public partial class App : Application
             Telemetry.Fatal(a.ExceptionObject as Exception);
         };
         if (!AppIds.Args.IsDemo(args)) Crash.Started();
+        // Windows signing out, restarting or shutting down is a normal end. WPF closes the app after this, but Windows can end the
+        // process before Exit runs, and the marker left behind made the next start say the session didn't close normally. Set before
+        // the window's own handler, which can take 2 s for the Firewall rules.
+        SessionEnding += (_, _) => Crash.Ended();
         Exit += (_, _) => { Crash.Ended(); Adb.SendPendingOn(); Adb.KillOwnServer(); };
-        TaskScheduler.UnobservedTaskException += (_, a) => { Log.Error("Task: " + a.Exception?.GetBaseException().Message); Crash.Write(a.Exception, "task"); Telemetry.Error(a.Exception); a.SetObserved(); };
+        // On the finalizer thread, where an error ends the app: observed first, and what writes it down can't throw out of here
+        TaskScheduler.UnobservedTaskException += (_, a) =>
+        {
+            a.SetObserved();
+            try { Log.Error("Task: " + a.Exception?.GetBaseException().Message); Crash.Write(a.Exception, "task"); Telemetry.Error(a.Exception); } catch { }
+        };
         base.OnStartup(e);
         // M4 (1.1.2): an error while the window is made used to be swallowed by OnUiError, leaving a process with no window that held the
         // single-instance lock (every later start said the app was already open). Now it is said, written for the next start's crash
@@ -390,12 +399,16 @@ public partial class App : Application
 
     static void OnUiError(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        // An error never closes the app: it goes to the log and the window carries on.
-        Log.Error(e.Exception.GetBaseException().Message);
-        Crash.Write(e.Exception, "ui");
-        Telemetry.Error(e.Exception);
+        // An error never closes the app: it goes to the log and the window carries on. Handled first: an error while writing it down
+        // must not turn it into one that closes the app.
         e.Handled = true;
-        (Current?.MainWindow as MainWindow)?.SayError(e.Exception.GetBaseException().Message);   // a click that failed says so
-
+        try
+        {
+            Log.Error(e.Exception.GetBaseException().Message);
+            Crash.Write(e.Exception, "ui");
+            Telemetry.Error(e.Exception);
+            (Current?.MainWindow as MainWindow)?.SayError(e.Exception.GetBaseException().Message);   // a click that failed says so
+        }
+        catch { }
     }
 }

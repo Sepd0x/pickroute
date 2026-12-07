@@ -516,16 +516,62 @@ public static class Crash
             if (LastUnclean)
             {
                 try { Last = ReadMarker(System.IO.File.ReadAllText(Paths.NoLink(Marker))); } catch { Last = new Session(null, null, null, null); }
-                Log.Warn("The last session didn't close normally (a crash, a forced close or a power loss). If something looks wrong, Save bug report on the Log page has the details.");
+                // The copy that wrote it is still closing (an update or a restore handed over and its delete was held up): it didn't end
+                if (StillOpen(Last)) { LastUnclean = false; Last = null; }
+                else Log.Warn("The last session didn't close normally (a crash, a forced close or a power loss). If something looks wrong, Save bug report on the Log page has the details.");
             }
             _start = DateTime.Now;
-            System.IO.File.WriteAllText(Paths.NoLink(Marker), MarkerText(_start, Environment.ProcessId, AppInfo.Version, null));
+            WriteMarker(Marker, MarkerText(_start, Environment.ProcessId, AppInfo.Version, null));
             _marked = true;
         }
         catch { }
     }
 
     static bool _marked;
+
+    /// <summary>
+    /// The marker is written whole or not at all: to a .tmp first, on the disk, then put in its place. One cut in the middle (a power loss
+    /// while the screen changed) read as a marker with no start and no process, and the next start looked for a crash of any copy of the
+    /// app in the last two days.
+    /// </summary>
+    public static void WriteMarker(string marker, string text)
+    {
+        var path = Paths.NoLink(marker);
+        var tmp = Paths.NoLink(path + AppIds.Files.TmpSuffix);
+        var bytes = Encoding.UTF8.GetBytes(text);
+        using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            fs.Write(bytes, 0, bytes.Length);
+            fs.Flush(true);
+        }
+        System.IO.File.Move(tmp, path, true);
+    }
+
+    /// <summary>
+    /// The marker's copy of the app is still running: one that handed over for an update or a restore and is still closing, whose
+    /// delete of the marker was held up (an antivirus reading it). That session hasn't ended, so it isn't one that closed by itself.
+    /// Only this app's exe, and only a process that started before the marker was written: a process ID used again by another program,
+    /// or by a copy started later (after a restart), doesn't count. <paramref name="look"/> gives a process's name and start time (tests).
+    /// </summary>
+    public static bool StillOpen(Session last, Func<int, (string Name, DateTime Start)?> look = null)
+    {
+        if (last?.Pid is not int pid || last.Start is not DateTime written || pid == Environment.ProcessId) return false;
+        look ??= Running;
+        if (look(pid) is not var (name, started)) return false;
+        string me;
+        try { using var self = System.Diagnostics.Process.GetCurrentProcess(); me = self.ProcessName; } catch { me = null; }
+        return AppIds.ProcessNames(me).Contains(name, StringComparer.OrdinalIgnoreCase) && started <= written.AddSeconds(2);
+    }
+
+    static (string Name, DateTime Start)? Running(int pid)
+    {
+        try
+        {
+            using var p = System.Diagnostics.Process.GetProcessById(pid);
+            return p.HasExited ? null : (p.ProcessName, p.StartTime);
+        }
+        catch { return null; }
+    }
 
     /// <summary>
     /// 1.1.2: the window's state changed (screen, CS2, protection): written into the marker, so a crash that leaves nothing else still
@@ -535,7 +581,7 @@ public static class Crash
     {
         if (!_marked || c == null || c == _written) return;
         _written = c;
-        try { System.IO.File.WriteAllText(Paths.NoLink(Marker), MarkerText(_start, Environment.ProcessId, AppInfo.Version, c)); } catch { }
+        try { WriteMarker(Marker, MarkerText(_start, Environment.ProcessId, AppInfo.Version, c)); } catch { }
     }
 
     /// <summary>The marker: the start time (round-trip format, as before 1.1.2), then the process ID, the version and the window's state.</summary>
@@ -590,7 +636,13 @@ public static class Crash
             var path = Paths.NoLink(marker);
             if (System.IO.File.Exists(path) && ReadMarker(System.IO.File.ReadAllText(path)).Pid is int other && other != pid) return;
             _marked = false;   // no state change writes it back while the app closes
-            System.IO.File.Delete(path);
+            // An antivirus or a backup reading it for a moment: tried again for about half a second, or the next start says this one
+            // didn't close normally
+            for (var i = 0; ; i++)
+            {
+                try { System.IO.File.Delete(path); return; }
+                catch (IOException) when (i < 5) { Thread.Sleep(100); }
+            }
         }
         catch { }
     }
@@ -599,7 +651,7 @@ public static class Crash
     public static void Resume()
     {
         if (_start == default) return;
-        try { System.IO.File.WriteAllText(Paths.NoLink(Marker), MarkerText(_start, Environment.ProcessId, AppInfo.Version, _written)); _marked = true; } catch { }
+        try { WriteMarker(Marker, MarkerText(_start, Environment.ProcessId, AppInfo.Version, _written)); _marked = true; } catch { }
     }
 }
 

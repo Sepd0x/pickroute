@@ -96,6 +96,8 @@ if (args is ["--funcionamento"]) { FuncionamentoPaginasTests.Run(Check); return 
 if (args is ["--partilhar"]) { PartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--marcadores": só a procura de marcadores de conflito deixados por um merge (MarcadoresConflitoTests.cs)
 if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--fecho-limpo": só os dos avisos de crash falsos e das gravações que um crash não estraga (FechoLimpoTests.cs)
+if (args is ["--fecho-limpo"]) { FechoLimpoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--config": só a configuração do projeto (ConfigRemotaTests.cs)
 if (args is ["--config"]) { await ConfigRemotaTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--atualizacao-111": só os de quem vem da 1.1.1 pela atualização automática (Atualizacao111Tests.cs, dados em tests/Dados111)
@@ -253,6 +255,8 @@ if (args is ["--revisao-e"]) { await RevisaoETests.Run(Check); return fails == 0
 // "--gsi": o Game State Integration do CS2 (GameStateTests.cs)
 if (args is ["--gsi"]) { await GameStateTests.Run(Check); return fails == 0 ? 0 : 1; }
 CrashReportTests.Run(Check);
+// Sem avisos de crash falsos (Windows a desligar, atualização, segunda cópia, PC a dormir, diálogos) e sem perder dados num crash (FechoLimpoTests.cs)
+FechoLimpoTests.Run(Check);
 // "--critico-112": só as correções da revisão crítica que entram na 1.1.2 (Critico112Tests.cs)
 if (args is ["--critico-112"]) { Critico112Tests.Run(Check); return fails == 0 ? 0 : 1; }
 Critico112Tests.Run(Check);

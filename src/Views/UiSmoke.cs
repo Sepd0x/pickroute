@@ -38,13 +38,20 @@ static class UiSmoke
         t.Start();
     }
 
-    static bool _planted;
+    static bool _planted, _fatal;
 
     /// <summary>Every window and popup of the app (menus and drop-downs are popups, not windows).</summary>
     static void Scan()
     {
         if (!_planted && Environment.GetEnvironmentVariable("SRT_UI_SMOKE_BREAK") == "1" && Application.Current?.MainWindow is MainWindow { IsLoaded: true } mw)
             _planted = Plant(mw);
+        // The crash test: an error nothing catches, on a thread of its own, 5 s after the window is up. The app must write
+        // crash-report.json before it ends, and the next start must ask about it.
+        if (!_fatal && Environment.GetEnvironmentVariable("SRT_UI_SMOKE_FATAL") == "1" && Application.Current?.MainWindow is MainWindow { IsLoaded: true })
+        {
+            _fatal = true;
+            new Thread(() => { Thread.Sleep(5000); throw new InvalidOperationException("ui-smoke: the fatal error planted by the crash test"); }) { IsBackground = true }.Start();
+        }
         var now = new HashSet<(TextBlock, string, double)>();
         foreach (var src in PresentationSource.CurrentSources.OfType<HwndSource>().ToList())
         {
