@@ -4766,5 +4766,16 @@
  "Links, emails, IPs and long numbers are taken out before it is sent.": "Los enlaces, correos, IP y números largos se quitan antes de enviarla.",
  "A link, email, IP or long number in it will be taken out.": "Se quitarán los enlaces, correos, IP o números largos que tenga.",
  "Works with usage stats off. Nothing is sent until you press a button. One vote per PC. No IP, name or account kept.": "Funciona con las estadísticas de uso desactivadas. No se envía nada hasta que pulses un botón. Un voto por PC. No se guarda ninguna IP, nombre ni cuenta.",
- "Send the report? It helps fix what went wrong. This is everything it sends. Your Windows user, accounts, Steam names and IPs are taken out. Nothing goes until you press Send.": "¿Enviar el informe? Ayuda a corregir lo que falló. Esto es todo lo que envía. Se quitaron tu usuario de Windows, las cuentas, los nombres de Steam y las IP. No sale nada hasta que pulses Enviar."
+ "Send the report? It helps fix what went wrong. This is everything it sends. Your Windows user, accounts, Steam names and IPs are taken out. Nothing goes until you press Send.": "¿Enviar el informe? Ayuda a corregir lo que falló. Esto es todo lo que envía. Se quitaron tu usuario de Windows, las cuentas, los nombres de Steam y las IP. No sale nada hasta que pulses Enviar.",
+ "A slot is free on {0} ({1}). Joining once the app is free…": "Hay un cupo libre en {0} ({1}). Entrando en cuanto la app quede libre…",
+ "An update is installing: try Remove again once Pickroute has restarted.": "Se está instalando una actualización: vuelve a intentar Quitar cuando Pickroute se haya reiniciado.",
+ "If Steam shows a \"Game Info\" window for {0} instead, close it and type the connect command in CS2's console (the ~ key).": "Si Steam muestra en su lugar una ventana \"Información del juego\" de {0}, ciérrala y escribe el comando connect en la consola de CS2 (la tecla ~).",
+ " It is copied: paste it there.": " Está copiado: pégalo allí.",
+ " Protection is off: turn it on first, or the server sees your home IP.": " La protección está desactivada: actívala primero o el servidor verá la IP de tu casa.",
+ "Banned from {0}{1}. No other account to rejoin with: the rest are out of rotation, on cooldown or banned there.": "Baneado de {0}{1}. No hay otra cuenta para volver a entrar: las demás están fuera de rotación, en tiempo de espera o baneadas ahí.",
+ "Banned from {0}{1}. This account isn't in Accounts, so {2} would rejoin with it: log in to another account first.": "Baneado de {0}{1}. Esta cuenta no está en Cuentas, así que {2} volvería a entrar con ella: inicia sesión en otra cuenta primero.",
+ "Banned from {0}{1}. Press {2} to rejoin as {3} (the IP stays the same).": "Baneado de {0}{1}. Pulsa {2} para volver a entrar como {3} (la IP sigue igual).",
+ "Banned from {0}{1}. Turn on protection in the app, then press {2} to rejoin with a new IP as {3}.": "Baneado de {0}{1}. Activa la protección en la app y pulsa {2} para volver a entrar con una IP nueva como {3}.",
+ "Banned from {0}{1}. Press {2} to rejoin with a new IP as {3}.": "Baneado de {0}{1}. Pulsa {2} para volver a entrar con una IP nueva como {3}.",
+ "You were kicked from {0}{1}. Not a ban: you can rejoin.": "Te expulsaron de {0}{1}. No es un baneo: puedes volver a entrar."
 }

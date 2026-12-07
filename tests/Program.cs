@@ -1130,6 +1130,10 @@ await TrocaIpCaboForaTests.Run(Check);
 UiFlagsServersTests.Run(Check);
 // Teclado e leitor de ecrã: nomes por linha, a dica da caixa como nome, títulos de grupo, contraste da borda com foco e do "Won't do", Ctrl+F na pesquisa da página e o Tab uma vez nas listas grandes (UiTecladoTests.cs)
 UiTecladoTests.Run(Check);
+// Bugs lógicos do uso real e da varredura por áreas, um teste por correção (BugsLogicosTests.cs)
+BugsLogicosTests.Run(Check);
+// Toast de ban e de kick: nome do servidor quando se sabe, botão Change IP & rejoin quando leva de volta, ban a vermelho (UiKickBanTests.cs)
+UiKickBanTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

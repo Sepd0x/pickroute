@@ -12,6 +12,18 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - An automation's question no longer replaces one you are answering (a note you are typing, Remove everything): it waits for yours, and counts as a no if yours stays open longer than an automation's question waits. The rejoin offer after a kick and the offer to join a player you follow no longer open while a command is running.
 - What's new and the first start's pages wait while the feedback form, Ideas, page settings or another window of the app (Steam sign-in, Edit pinned pages) is open.
 - A question that comes while the window is minimized now flashes its taskbar button. The window comes back maximized from the taskbar or the notification area when it was maximized. Quit pressed twice while Profiles were changing could hide the app in the notification area instead of closing it.
+- Remove everything could make the app close with an error (DllNotFoundException) when you quit afterwards: it deleted, one by one, files the open app still needed. Each version's unpacked files now go all together once nothing uses them, or wait until the app has closed.
+- Remove everything and Update no longer run at the same time (an update installed during a removal put the Installed apps entry and the Start menu link back).
+- Waiting for a slot: joining another server (or the same one) yourself now ends the wait; before, a slot freeing up later could pull you out of the game you were in. When the slot opens while the app is busy with something else (a rejoin after a kick, Change IP), it now keeps waiting and joins once the app is free, instead of giving up.
+- Change IP no longer says "Same range as" the new IP itself after the phone came back (the cable, the data on again).
+- Change IP: Cancel during a later attempt no longer reports the IP of an earlier attempt as the new one. Turn off phone Wi-Fi waits until Change IP is done (it turned the phone's data back on in the middle of the change).
+- Turn on protection stops if you turn protection off while it is still turning on (it said "Protection turned on", turned on USB tethering and opened Phone setup anyway).
+- A ban marked before its server answered (or before you added it) counted on every server with the same IP, another community on the same host too. It now takes the server's name as soon as the server answers.
+- Retrying a full server stops when you join a Valve match (15 seconds later it could pull you out of it).
+- Automations: a chat line in a plugin's format ("[VIP] Bob: is Admin connected?") no longer counts as a flagged player joining.
+- Accounts: a Steam account list read while Steam was still writing it no longer shows accounts as "No longer in Steam" (Clean up then deleted their notes, cooldowns and bans) and then as new ones.
+- A server list (servers.json) with an empty entry no longer stops the app from opening.
+- Join anyway on a server that shows full now reaches CS2: Steam kept the join in its own "Game Info" window and CS2 never tried. The retry 15 seconds after "server full" goes the same way. It still runs only after the same protection checks as any join. The connect command is also copied, with what to do if Steam shows that window anyway.
 
 ## [1.2.0] - 2026-12-07
 

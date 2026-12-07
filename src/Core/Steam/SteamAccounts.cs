@@ -44,7 +44,28 @@ public static partial class Steam
     {
         var path = LoginUsersPath;
         if (path == null || !File.Exists(path)) return new();
-        return ParseAccounts(File.ReadAllText(path));
+        var text = File.ReadAllText(path);
+        // Read while Steam was writing it, the file had only the first accounts: the rest showed as "No longer in Steam" (and Clean up
+        // deleted their notes, cooldowns and bans), then came back as "new" with a Steam restart for their launch options
+        if (!Complete(text)) throw new InvalidDataException("loginusers.vdf is being written by Steam");
+        return ParseAccounts(text);
+    }
+
+    /// <summary>A VDF text whose sections all close (braces outside quotes balance, and it ends with one): not cut short mid-write.</summary>
+    public static bool Complete(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        int depth = 0, opened = 0;
+        var quoted = false;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (quoted) { if (c == '\\') i++; else if (c == '"') quoted = false; continue; }
+            if (c == '"') quoted = true;
+            else if (c == '{') { depth++; opened++; }
+            else if (c == '}' && --depth < 0) return false;
+        }
+        return !quoted && depth == 0 && opened > 0 && text.TrimEnd().EndsWith('}');
     }
 
     /// <summary>

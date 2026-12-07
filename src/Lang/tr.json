@@ -4766,5 +4766,16 @@
  "Links, emails, IPs and long numbers are taken out before it is sent.": "Bağlantılar, e-postalar, IP'ler ve uzun sayılar gönderilmeden önce çıkarılır.",
  "A link, email, IP or long number in it will be taken out.": "İçindeki bağlantı, e-posta, IP veya uzun sayı çıkarılacak.",
  "Works with usage stats off. Nothing is sent until you press a button. One vote per PC. No IP, name or account kept.": "Kullanım istatistikleri kapalıyken de çalışır. Bir düğmeye basana kadar hiçbir şey gönderilmez. PC başına bir oy. IP, ad veya hesap saklanmaz.",
- "Send the report? It helps fix what went wrong. This is everything it sends. Your Windows user, accounts, Steam names and IPs are taken out. Nothing goes until you press Send.": "Rapor gönderilsin mi? Sorunun düzeltilmesine yardımcı olur. Gönderdiği her şey bu. Windows kullanıcı adın, hesaplar, Steam adları ve IP'ler çıkarıldı. Gönder'e basana kadar hiçbir şey gitmez."
+ "Send the report? It helps fix what went wrong. This is everything it sends. Your Windows user, accounts, Steam names and IPs are taken out. Nothing goes until you press Send.": "Rapor gönderilsin mi? Sorunun düzeltilmesine yardımcı olur. Gönderdiği her şey bu. Windows kullanıcı adın, hesaplar, Steam adları ve IP'ler çıkarıldı. Gönder'e basana kadar hiçbir şey gitmez.",
+ "A slot is free on {0} ({1}). Joining once the app is free…": "{0} sunucusunda boş yer var ({1}). Uygulama boşalınca katılınıyor…",
+ "An update is installing: try Remove again once Pickroute has restarted.": "Bir güncelleme yükleniyor: Pickroute yeniden başladıktan sonra Kaldır'ı tekrar deneyin.",
+ "If Steam shows a \"Game Info\" window for {0} instead, close it and type the connect command in CS2's console (the ~ key).": "Steam bunun yerine {0} için bir \"Oyun Bilgisi\" penceresi gösterirse, onu kapatın ve connect komutunu CS2 konsoluna yazın (~ tuşu).",
+ " It is copied: paste it there.": " Kopyalandı: oraya yapıştırın.",
+ " Protection is off: turn it on first, or the server sees your home IP.": " Koruma kapalı: önce açın, yoksa sunucu ev IP'nizi görür.",
+ "Banned from {0}{1}. No other account to rejoin with: the rest are out of rotation, on cooldown or banned there.": "{0} sunucusundan banlandın{1}. Yeniden katılacak başka hesap yok: kalanlar rotasyon dışı, cooldown'da veya orada banlı.",
+ "Banned from {0}{1}. This account isn't in Accounts, so {2} would rejoin with it: log in to another account first.": "{0} sunucusundan banlandın{1}. Bu hesap Hesaplar'da yok, bu yüzden {2} yine bu hesapla katılırdı: önce başka bir hesaba giriş yap.",
+ "Banned from {0}{1}. Press {2} to rejoin as {3} (the IP stays the same).": "{0} sunucusundan banlandın{1}. {3} hesabıyla yeniden katılmak için {2} tuşuna bas (IP aynı kalır).",
+ "Banned from {0}{1}. Turn on protection in the app, then press {2} to rejoin with a new IP as {3}.": "{0} sunucusundan banlandın{1}. Uygulamada korumayı aç, sonra {3} hesabıyla yeni IP ile yeniden katılmak için {2} tuşuna bas.",
+ "Banned from {0}{1}. Press {2} to rejoin with a new IP as {3}.": "{0} sunucusundan banlandın{1}. {3} hesabıyla yeni IP ile yeniden katılmak için {2} tuşuna bas.",
+ "You were kicked from {0}{1}. Not a ban: you can rejoin.": "{0} sunucusundan atıldın{1}. Ban değil: tekrar katılabilirsin."
 }

@@ -77,7 +77,8 @@ public partial class MainWindow
                 WarnBannedIpJoin(_consoleServer);
                 if (_consoleServer != null) RejoinBack(_consoleServer);
                 // You went to another server yourself: the retry on the full one stops, or it would pull you out of this one
-                if (FullRetryStops(_fullServer, _consoleServer)) _fullServer = null;
+                // A Valve match has no server key (null): it stops the retry too, or 15 s later the app pulled you out of it
+                if (FullRetryStops(_fullServer, _consoleServer) || (_fullServer != null && _kicks.OnValve)) _fullServer = null;
                 // Game only kept CS2 away from a server not on the list: Connection says so (MainWindow.Blocked.cs), not "you joined"
                 if (!NoteBlocked(_consoleServer))
                 {
@@ -433,17 +434,30 @@ public partial class MainWindow
         Diag.Write("kick", new { kind = what, line, server, reason = Loc.En(d.Reason), minutes = d.Minutes });
         // A ban or a VPN block is about the IP (and a ban about the account too): coming back needs both new, so the offer is
         // the switch. A kick is only a rejoin. The app only goes back to a server in your list: no promise for one that isn't.
+        // A ban in red (docs/DESIGN.md: red is for a ban), the rest in amber as before
+        var tone = Enum.Parse<Tone>(KickToastTone(kind));
         if (inList == null && server != null)
         {
             // beta.11: the button adds it here, instead of sending you to the Servers page
             _addOffered.Add(server);
-            Toast(Loc.F("You were {0} from the server{1}. It isn't in your list, so the app can't take you back. Add it for next time?", Loc.T(what), why), Tone.Warn, Loc.T("Add"), () => AddFromText(server));
+            KickNotice(Loc.F("You were {0} from the server{1}. It isn't in your list, so the app can't take you back. Add it for next time?", Loc.T(what), why), tone, Loc.T("Add"), () => AddFromText(server));
         }
-        else Toast(inList == null ? Loc.F("You were {0} from the server{1}.", Loc.T(what), why)
-            : kind == KickKind.Vpn ? VpnToast(OnHome, _s.NoPhone)
-            : kind == KickKind.Ban ? BanToast(d.For, _s.HotkeyRejoin, NextQuick(inList)?.Name, marked: acc != null, ipChanges: SwitchChangesIp,
-                asksProtection: SwitchChangesIp && IpStep(_protOn, _s.UseWithProtectionOff, afterBan: true) != IpWhenOff.Change)
-            : Loc.F("You were kicked from the server{0}. Not a ban: you can rejoin.", why), false);
+        else
+        {
+            // The server by its name on Servers (never its IP); one with no name yet is "the server", as before
+            var name = ToastServerName(inList);
+            var text = inList == null ? Loc.F("You were {0} from the server{1}.", Loc.T(what), why)
+                : kind == KickKind.Vpn ? VpnToast(OnHome, _s.NoPhone)
+                : kind == KickKind.Ban ? BanToast(d.For, _s.HotkeyRejoin, NextQuick(inList)?.Name, marked: acc != null, ipChanges: SwitchChangesIp,
+                    asksProtection: SwitchChangesIp && IpStep(_protOn, _s.UseWithProtectionOff, afterBan: true) != IpWhenOff.Change, server: name)
+                : KickToast(why, name);
+            // Change IP & rejoin on the toast: the same command and checks as the button on Connection, only when it would take you back
+            var lastInList = _s.LastServer != null && _servers.Any(x => x.Key == _s.LastServer);
+            var canRejoin = RejoinEnabled(_changingIp || _rejoining, lastInList, _s.NoPhone, ChangeIpReady, OnHome && !BannedOnLast());
+            if (ToastRejoins(kind, inList != null, canRejoin, acc != null, kind == KickKind.Ban && inList != null && NextQuick(inList) != null))
+                KickNotice(text, tone, Loc.T("Change IP & rejoin"), () => ChangeIpAndRejoin("Toast"));
+            else KickNotice(text, tone, null, null);
+        }
         UpdateRejoinBtn();
         // An automation of yours that takes this ban asks nothing (it says why it ran on the Automations page); one that can't run
         // now (a limit, the server not in your list) leaves the question as it always was
@@ -492,13 +506,58 @@ public partial class MainWindow
     /// With no account left it says so, instead of a key that can't help. It promises only what the key does now: <paramref name="marked"/>
     /// false (the account isn't in Accounts) rejoins as the same account; <paramref name="ipChanges"/> false (no phone mode, a phone not
     /// ready) keeps the IP; <paramref name="asksProtection"/> (protection off) asks in the app first, which can't be seen in game.
+    /// <paramref name="server"/> is the server's name on Servers (<see cref="ToastServerName"/>); without one the words are as before.
     /// </summary>
-    public static string BanToast(string forText, string hotkey, string next, bool marked = true, bool ipChanges = true, bool asksProtection = false) =>
-        next == null ? Loc.F("Banned{0}. No other account to rejoin with: the rest are out of rotation, on cooldown or banned there.", forText)
+    public static string BanToast(string forText, string hotkey, string next, bool marked = true, bool ipChanges = true, bool asksProtection = false, string server = null) =>
+        server != null ? (next == null ? Loc.F("Banned from {0}{1}. No other account to rejoin with: the rest are out of rotation, on cooldown or banned there.", server, forText)
+            : !marked ? Loc.F("Banned from {0}{1}. This account isn't in Accounts, so {2} would rejoin with it: log in to another account first.", server, forText, hotkey)
+            : !ipChanges ? Loc.F("Banned from {0}{1}. Press {2} to rejoin as {3} (the IP stays the same).", server, forText, hotkey, next)
+            : asksProtection ? Loc.F("Banned from {0}{1}. Turn on protection in the app, then press {2} to rejoin with a new IP as {3}.", server, forText, hotkey, next)
+            : Loc.F("Banned from {0}{1}. Press {2} to rejoin with a new IP as {3}.", server, forText, hotkey, next))
+        : next == null ? Loc.F("Banned{0}. No other account to rejoin with: the rest are out of rotation, on cooldown or banned there.", forText)
         : !marked ? Loc.F("Banned{0}. This account isn't in Accounts, so {1} would rejoin with it: log in to another account first.", forText, hotkey)
         : !ipChanges ? Loc.F("Banned{0}. Press {1} to rejoin as {2} (the IP stays the same).", forText, hotkey, next)
         : asksProtection ? Loc.F("Banned{0}. Turn on protection in the app, then press {1} to rejoin with a new IP as {2}.", forText, hotkey, next)
         : Loc.F("Banned{0}. Press {1} to rejoin with a new IP as {2}.", forText, hotkey, next);
+
+    /// <summary>The kick's toast for a server in your list: by its name when it has one, else "the server" as before.</summary>
+    public static string KickToast(string why, string server) => server != null
+        ? Loc.F("You were kicked from {0}{1}. Not a ban: you can rejoin.", server, why)
+        : Loc.F("You were kicked from the server{0}. Not a ban: you can rejoin.", why);
+
+    /// <summary>
+    /// The server's name in a kick's or a ban's toast, as the list on Servers shows it: your label, else its name. Never its IP:port
+    /// (<see cref="ServerItem.Title"/> falls back to it): with no name, or not in your list, null and the toast says "the server".
+    /// </summary>
+    public static string ToastServerName(ServerItem s) =>
+        s == null ? null : !string.IsNullOrWhiteSpace(s.Label) ? s.Label.Trim() : !string.IsNullOrWhiteSpace(s.ServerName) ? s.ServerName.Trim() : null;
+
+    /// <summary>The toast's tone after a disconnect: a ban in red ("Error", the app's red; docs/DESIGN.md keeps red for a ban), the rest in amber ("Warn").</summary>
+    public static string KickToastTone(KickKind kind) => kind == KickKind.Ban ? "Error" : "Warn";
+
+    /// <summary>
+    /// The kick's or the ban's toast has Change IP &amp; rejoin when the click would take you back, the same rule as the app's own offer
+    /// after it (OfferRejoin): only for a server in your list, only when Change IP &amp; rejoin can run now (<paramref name="canRejoin"/>, the
+    /// button's rule on Connection), and after a ban only when the account is in Accounts (<paramref name="marked"/>: else it would rejoin as
+    /// the banned account) and another account is left (<paramref name="nextAccount"/>). A full server, a refused join, a VPN block, a
+    /// timeout or a Steam refusal have none.
+    /// </summary>
+    public static bool ToastRejoins(KickKind kind, bool inList, bool canRejoin, bool marked, bool nextAccount) =>
+        inList && canRejoin && (kind == KickKind.Kick || (kind == KickKind.Ban && marked && nextAccount));
+
+    /// <summary>
+    /// A kick's or a ban's toast. The app's red tone is the error's, which stays until it is closed; a ban is red but goes in the time
+    /// of a warning (the same time: <see cref="ToastStack.Life"/> treats both alike), so its toast is not left on screen.
+    /// </summary>
+    void KickNotice(string text, Tone tone, string action, Func<Task> run)
+    {
+        if (action == null) Toast(text, tone); else Toast(text, tone, action, run);
+        if (tone != Tone.Error) return;
+        var shown = Screen(Loc.T(text));
+        if (_toasts.Shown.FirstOrDefault(t => t.Text == shown && t.Tone == "Error" && t.Kind == null) is not { } item) return;
+        item.Sticky = false;
+        ShowToasts();   // its X goes and the timer counts it
+    }
 
     /// <summary>
     /// Whether the IP changes in a switch that also logs in to the next account: only with the phone ready on ADB (an iPhone changes its IP
@@ -524,8 +583,8 @@ public partial class MainWindow
         var title = d.Kind == KickKind.Vpn ? Loc.T("VPN or proxy blocked") : Loc.T("You were banned");
         if (next == null)
         {
-            Toast(d.Kind == KickKind.Vpn ? Loc.F("Blocked on {0}. No other account to rejoin with: the rest are out of rotation, on cooldown or banned there.", _s.LastServer)
-                : Loc.F("Banned from {0}. No other account to rejoin with: the rest are out of rotation, on cooldown or banned there.", _s.LastServer), false);
+            KickNotice(d.Kind == KickKind.Vpn ? Loc.F("Blocked on {0}. No other account to rejoin with: the rest are out of rotation, on cooldown or banned there.", _s.LastServer)
+                : Loc.F("Banned from {0}. No other account to rejoin with: the rest are out of rotation, on cooldown or banned there.", _s.LastServer), Enum.Parse<Tone>(KickToastTone(d.Kind)), null, null);
             return;
         }
         var text = BanQuestion(d.Kind == KickKind.Vpn, _s.LastServer, d.BanCode, d.For, next.Name, OnHome, SwitchChangesIp);
@@ -599,10 +658,27 @@ public partial class MainWindow
     }
 
     /// <summary>On each server row: whether the account you're logged in with is banned there (or on that server's network). Ended timed bans go.</summary>
+    /// <summary>
+    /// Gives a ban mark with no server name the name its server answered with. Without it, <see cref="ServerNetwork.Same"/> took any
+    /// server on the same IP (another community on that host too) as the banned one: "Banned on this network", skipped by Next account
+    /// and blocked with the banned IP. How many marks got a name.
+    /// </summary>
+    public static int FillBanNames(Dictionary<string, ServerBan> bans, IEnumerable<(string Key, string Name)> answered)
+    {
+        if (bans == null || answered == null) return 0;
+        var n = 0;
+        foreach (var (key, name) in answered)
+            if (key != null && !string.IsNullOrWhiteSpace(name) && bans.TryGetValue(key, out var b) && b != null && string.IsNullOrWhiteSpace(b.Name)) { b.Name = name; n++; }
+        return n;
+    }
+
     void ApplyServerBans()
     {
         var dropped = false;
         foreach (var a in _accounts) dropped |= a.DropEndedBans();
+        // A ban marked before its server answered (or before you added it) has no name: it counted on every server of that IP for good
+        var answered = _servers.Where(s => !string.IsNullOrWhiteSpace(s.ServerName)).Select(s => (s.Key, s.ServerName)).ToList();
+        foreach (var a in _accounts) dropped |= FillBanNames(a.Meta.ServerBans, answered) > 0;
         if (dropped) SaveAccounts();
         var acc = ActiveAccount();
         foreach (var s in _servers)
@@ -1015,7 +1091,7 @@ public partial class MainWindow
         await Task.Delay(15000);
         // Another command or a question open: wait another round instead of being refused or closing the question
         for (var i = 0; i < FullTries && !SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible); i++) await Task.Delay(15000);
-        if (_fullServer == s.Key && Steam.Cs2Running && _servers.Contains(s) && SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible)) await Join(s, fromSlotWait: true);
+        if (_fullServer == s.Key && !_kicks.OnValve && Steam.Cs2Running && _servers.Contains(s) && SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible)) await Join(s, fromSlotWait: true, full: true);
     }
 
     /// <summary>CS2 connected to a server: the retry on the full one goes on only if it is that same server (or CS2 says no server).</summary>
