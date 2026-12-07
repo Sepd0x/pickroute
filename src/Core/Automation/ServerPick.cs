@@ -32,7 +32,7 @@ public sealed class PresenceGate
         }
         _last = at;
         var now = (present ?? []).Where(p => !string.IsNullOrWhiteSpace(p?.Name)).GroupBy(p => p.Name.Trim(), StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(p => p.ById).First(), StringComparer.OrdinalIgnoreCase);
         foreach (var name in _seen.Keys.Concat(_fired).Distinct(StringComparer.OrdinalIgnoreCase).Where(n => !now.ContainsKey(n)).ToList())
         {
             _seen.Remove(name);
@@ -43,7 +43,8 @@ public sealed class PresenceGate
         foreach (var (name, p) in now)
         {
             _gone.Remove(name);
-            _seen[name] = _seen.GetValueOrDefault(name) + 1;
+            // their Steam profile says it (their SteamID, not a name anyone can pick): one answer is enough
+            _seen[name] = p.ById ? Reads : _seen.GetValueOrDefault(name) + 1;
             if (_seen[name] >= Reads && _fired.Add(name)) arrived.Add(p);
         }
         return arrived;

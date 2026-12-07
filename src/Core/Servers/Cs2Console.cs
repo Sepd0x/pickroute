@@ -300,6 +300,15 @@ public static class Cs2Console
     // Codes that already say why it was a game rule (a vote, AFK, team kills): a VPN notice said before doesn't change them
     static readonly Regex GameReasonCode = new(@"NETWORK_DISCONNECT_KICKED_(VOTEDOFF|IDLE|TEAMKILLING|TK_START|TEAMHURTING|HOSTAGEKILLING|SUICIDE)\b", O);
 
+    static readonly Regex IdleCode = new(@"NETWORK_DISCONNECT_KICKED_IDLE\b", O);
+    static readonly Regex AfkWords = new(@"\b(afk|idle|inactiv\w*|away from keyboard)\b", O);
+
+    /// <summary>
+    /// A kick for being AFK: the engine's own idle code on one of CS2's lines, or the server's reason saying AFK or idle (a plugin's
+    /// words: weaker, but the reason only ever comes from the server's own disconnect, never from chat).
+    /// </summary>
+    public static bool IsAfk(string line, string reason) => EngineCode(line) is string c && IdleCode.IsMatch(c) || AfkWords.IsMatch(reason ?? "");
+
     /// <summary>The kick's code says it was a game rule (a vote, AFK, team kills, hostages, suicides).</summary>
     public static bool IsGameReason(string line) => GameReasonCode.IsMatch(line ?? "");
 

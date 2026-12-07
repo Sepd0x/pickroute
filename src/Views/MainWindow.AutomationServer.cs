@@ -37,11 +37,14 @@ public partial class MainWindow
             if (DateTime.Now - srv.AnsweredAt >= AskEvery && AskEgress() is Adapter eg) await QueryOne(srv, eg);
             // no answer is not "nobody there": nothing is raised
             if (srv.Answered != true || DateTime.Now - srv.AnsweredAt > AskEvery + TimeSpan.FromSeconds(15)) return;
-            var present = srv.Players?.Where(p => p.Flag != null).Select(p => new SeenPlayer(p.Flag.Shown, p.Flag.Label)).ToList();
+            // the second source: flags with a SteamID whose public Steam profile says they are on this server
+            if (on.Contains(AutoTrigger.PlayerJoined)) await RefreshAutoProfiles();
+            var byId = ByProfileOn(key);
+            var present = Flagged(srv);
             var players = Math.Max(0, srv.PlayerCount - srv.Bots);
-            // a server that hides its player list says nothing about who came
-            if (on.Contains(AutoTrigger.PlayerJoined) && present != null)
-                AutoRaise(new AutoEvent(AutoTrigger.PlayerJoined, DateTime.Now) { Server = key, Present = present, Players = players });
+            // a server that hides its player list says nothing about who came (only the profiles can)
+            if (on.Contains(AutoTrigger.PlayerJoined) && (present != null || byId.Count > 0))
+                AutoRaise(new AutoEvent(AutoTrigger.PlayerJoined, DateTime.Now) { Server = key, Present = (present ?? []).Concat(byId).ToList(), Players = players });
             if (on.Contains(AutoTrigger.FewPlayers))
                 AutoRaise(new AutoEvent(AutoTrigger.FewPlayers, DateTime.Now) { Server = key, Present = present, Players = players });
         }
@@ -94,7 +97,11 @@ public partial class MainWindow
                 return new(true, Loc.F("wait up to {0} min for {1} to leave {2}", step.Minutes ?? 30, AutoEngine.Who(e.Who), srv.Title));
             }
             case AutoCatalog.Rejoin:
-                return ListServer(e.Server ?? _s.LastServer) is { } back ? new(true, Loc.F("join {0} again", back.Title))
+                return ListServer(e.Server ?? _s.LastServer) is { } back ? new(true, Loc.F("join {0}", back.Title))
+                    : new(false, Loc.T("the server isn't in your Servers list"));
+            case AutoCatalog.WaitSlot:
+                if (!ServersAsked(_s.Parts)) return new(false, Loc.T("Servers is off in Settings > Modules"));
+                return ListServer(e.Server ?? _s.LastServer) is { } to ? new(true, Loc.F("wait up to {0} min for a free slot on {1} and join", step.Minutes ?? 10, to.Title))
                     : new(false, Loc.T("the server isn't in your Servers list"));
         }
         return null;
@@ -142,10 +149,106 @@ public partial class MainWindow
                 if (ListServer(e.Server ?? _s.LastServer) is not { } back) return new(false, Loc.T("The server isn't in your Servers list"));
                 _autoLeft.Remove(back.Key);
                 var ok = await RunCommand(Loc.T("Join"), Loc.F("joining {0}…", back.Title), () => Connect(back));
-                return ok ? new(true, Loc.F("Joined {0} again", back.Title)) : new(false, Loc.F("Didn't join {0} (the Log says why)", back.Title));
+                return ok ? new(true, Loc.F("Joined {0}", back.Title)) : new(false, Loc.F("Didn't join {0} (the Log says why)", back.Title));
             }
+            case AutoCatalog.WaitSlot:
+                return await WaitSlot(step, s, e);
         }
         return null;
+    }
+
+    public static readonly TimeSpan SlotEvery = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// Asks the server every 15 s (the first time at once) and joins it as soon as it has a free slot, up to the step's minutes. Already
+    /// there: done. No slot in time: the next steps run (the "or else").
+    /// </summary>
+    async Task<AutoDone> WaitSlot(AutoStep step, AutoSetup s, AutoEvent e)
+    {
+        var to = ListServer(e.Server ?? _s.LastServer);
+        if (to == null) return new(false, Loc.T("The server isn't in your Servers list"));
+        var minutes = step.Minutes ?? 10;
+        var start = DateTime.Now;
+        while (true)
+        {
+            if (_restored) return new(false, Loc.T("The app is closing")) { Stop = true };
+            if (!s.On) return new(false, Loc.T("You turned it off meanwhile")) { Stop = true };
+            if (Steam.Cs2Running && _consoleServer == to.Key) return new(true, Loc.F("Already on {0}", to.Title)) { Finish = true };
+            if (AskEgress() is Adapter eg && await QueryOne(to, eg) && !IsFull(to.PlayerCount, to.Bots, to.MaxPlayers))
+            {
+                var ok = await RunCommand(Loc.T("Join"), Loc.F("joining {0}…", to.Title), () => Connect(to, fromSlotWait: true));
+                return ok ? new(true, Loc.F("Joined {0} ({1})", to.Title, to.PlayersText)) { Finish = true } : new(false, Loc.F("Didn't join {0} (the Log says why)", to.Title));
+            }
+            if (DateTime.Now - start >= TimeSpan.FromMinutes(minutes)) break;
+            await Task.Delay(SlotEvery);
+        }
+        return new(true, Loc.F("No slot opened on {0} in {1} min", to.Title, minutes)) { Else = true };
+    }
+
+    // ------------------------------------------------------------ Phase 2: who is there by their Steam profile, the map, the server's conditions
+
+    DateTime _autoProfilesAt;
+
+    /// <summary>At most this many flags' profiles are read for the automations: 100 with a Steam Web API key (one call), 10 without (one page each).</summary>
+    public static int ProfilesCap(bool key) => key ? 100 : 10;
+
+    /// <summary>
+    /// The profiles of the flags with a SteamID whose label an automation that is on counts, on the same clock as Follow (every 25 s with
+    /// a key, 120 s without): their public game details say which server they are on.
+    /// </summary>
+    async Task RefreshAutoProfiles()
+    {
+        var key = !string.IsNullOrWhiteSpace(_s.SteamApiKey);
+        if ((DateTime.Now - _autoProfilesAt).TotalSeconds < (key ? 25 : 120)) return;
+        _autoProfilesAt = DateTime.Now;
+        var autos = AutoSetups.Where(s => s is { On: true, Paused: false } && AutoCatalog.Of(s)?.Trigger == AutoTrigger.PlayerJoined).ToList();
+        var flags = _flags.Where(f => f.SteamId != null && autos.Any(a => a.LabelCounts(f.Label))).Take(ProfilesCap(key)).ToList();
+        if (flags.Count > 0) await RefreshProfiles(flags);
+    }
+
+    /// <summary>The flags whose Steam profile says they are on <paramref name="key"/> (by their SteamID).</summary>
+    List<SeenPlayer> ByProfileOn(string key) => key == null ? [] : _flags.Where(f => f.SteamId != null && f.ProfileServer == key).Select(f => new SeenPlayer(f.Shown, f.Label, ById: true)).ToList();
+
+    /// <summary>The flagged players a server's name list has now; null when it doesn't share its list.</summary>
+    static List<SeenPlayer> Flagged(ServerItem srv) => srv?.Players?.Where(p => p.Flag != null).Select(p => new SeenPlayer(p.Flag.Shown, p.Flag.Label)).ToList();
+
+    /// <summary>The map CS2's console said for the community server it is on (never the match info, which another program could send).</summary>
+    string _consoleMap, _consoleMapServer;
+
+    /// <summary>CS2's console said a map (on joining a community server, and at each change): MapLoaded for the automations that read it.</summary>
+    void OnAutoMap(string key, string map)
+    {
+        _consoleMap = map;
+        _consoleMapServer = key;
+        if (_demo || _kicks.OnValve || !AutoSetups.Any(s => s is { On: true, Paused: false } && AutoCatalog.Of(s)?.Trigger == AutoTrigger.MapLoaded)) return;
+        AutoRaise(new AutoEvent(AutoTrigger.MapLoaded, DateTime.Now) { Server = key, Map = map });
+    }
+
+    /// <summary>
+    /// A server as the conditions read it: its last answer if under 90 s old, the map (CS2's console on the server you are on, else the
+    /// server's own answer), and the flagged players its list and the profiles have.
+    /// </summary>
+    AutoCatalog.ServerNow ServerNowOf(string key)
+    {
+        var srv = ListServer(key);
+        var fresh = srv is { Answered: true } && DateTime.Now - srv.AnsweredAt < TimeSpan.FromSeconds(90);
+        var humans = fresh ? Math.Max(0, srv.PlayerCount - srv.Bots) : (int?)null;
+        var map = key != null && key == _consoleMapServer && key == _consoleServer ? _consoleMap : srv?.Map;
+        var flagged = fresh && Flagged(srv) is { } names ? names.Concat(ByProfileOn(key)).ToList() : ByProfileOn(key) is { Count: > 0 } ids ? ids : null;
+        return new(srv?.Title ?? key, humans, fresh ? Math.Max(0, srv.MaxPlayers - humans.Value) : null, map, flagged);
+    }
+
+    /// <summary>
+    /// A player you follow showed up on another server of your list: FollowedSeen. True when an automation of yours takes it (it joins
+    /// them), so the app's own join question isn't asked as well.
+    /// </summary>
+    bool AutoFollowed(PlayerFlag f, ServerItem at, bool byProfile)
+    {
+        if (_demo || _kicks.OnValve && Steam.Cs2Running) return false;
+        var e = new AutoEvent(AutoTrigger.FollowedSeen, DateTime.Now) { Server = at.Key, Who = [new SeenPlayer(f.Shown, f.Label, byProfile)] };
+        var taken = AutoTakes(e);
+        AutoRaise(e);
+        return taken;
     }
 
     /// <summary>
@@ -182,8 +285,13 @@ public partial class MainWindow
     {
         var server = _consoleServer ?? _s.LastServer;
         var who = new SeenPlayer(Loc.T("a player you flagged"), s.Labels?.FirstOrDefault() ?? _flags.FirstOrDefault()?.Label);
-        return t.Trigger == AutoTrigger.PlayerJoined
-            ? new AutoEvent(t.Trigger, DateTime.Now) { Server = server, Present = [who], Who = [who] }
-            : new AutoEvent(t.Trigger, DateTime.Now) { Server = server, Players = Math.Max(0, s.FewUnder - 1) };
+        return t.Trigger switch
+        {
+            AutoTrigger.PlayerJoined => new AutoEvent(t.Trigger, DateTime.Now) { Server = server, Present = [who], Who = [who] },
+            // a player you follow on the first server of your list that isn't yours
+            AutoTrigger.FollowedSeen => new AutoEvent(t.Trigger, DateTime.Now) { Server = _servers.FirstOrDefault(x => x.Key != _consoleServer)?.Key ?? server, Who = [who] },
+            AutoTrigger.MapLoaded => new AutoEvent(t.Trigger, DateTime.Now) { Server = server, Map = _consoleMap ?? ListServer(server)?.Map },
+            _ => new AutoEvent(t.Trigger, DateTime.Now) { Server = server, Players = Math.Max(0, s.FewUnder - 1) },
+        };
     }
 }

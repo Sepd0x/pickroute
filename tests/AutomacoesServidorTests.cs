@@ -58,6 +58,127 @@ static class AutomacoesServidorTests
         Escolha(check);
         Cadeias(check);
         Janela(check);
+        Condicoes(check);
+        Fase2Motor(check).GetAwaiter().GetResult();
+        Fase2Janela(check);
+    }
+
+    // ---- Fase 2: condições do servidor, mapa, seguidos, kick por AFK, servidor cheio, esperar lugar, perfil Steam
+
+    static void Condicoes(Action<string, bool, string> check)
+    {
+        check("Condições: cada condição do servidor lê-se e volta igual",
+            AutoCatalog.ServerCond("players-min:4") is { Kind: AutoCatalog.PlayersMin, Number: 4 } && AutoCatalog.ServerCond("players-max:0") is { Number: 0 }
+            && AutoCatalog.ServerCond("slots-min:2") is { Number: 2 } && AutoCatalog.ServerCond("map-is:de_mirage,DE_Inferno")?.Maps.SequenceEqual(["de_mirage", "de_inferno"]) == true
+            && AutoCatalog.ServerCond("flag-on:Staff|Admin")?.Labels.SequenceEqual(["Staff", "Admin"]) == true && AutoCatalog.ServerCond("flag-off:")?.Labels.Count == 0, "");
+        check("Condições: valores fora do sítio não se leem (64 jogadores, 0 lugares, mapa com espaço, número com sinal, 11 mapas)",
+            AutoCatalog.ServerCond("players-min:64") == null && AutoCatalog.ServerCond("slots-min:0") == null && AutoCatalog.ServerCond("map-is:de mirage") == null
+            && AutoCatalog.ServerCond("players-min:+4") == null && AutoCatalog.ServerCond("map-is:" + string.Join(",", Enumerable.Range(1, 11).Select(i => "de_m" + i))) == null
+            && AutoCatalog.ServerCond("flag-on:Ad\u0007min")?.Labels.SequenceEqual(["Admin"]) == true && AutoCatalog.ServerCond("flag-on:Staff||") == null, "");
+        var s = new AutoSetup { Conditions = ["players-min:4", "map-not:de_dust2", "players-min:99", "flag-on:Staff", "nada:1"] }.Clamp();
+        check("Condições: o Clamp guarda as que se leem e deita fora as outras", s.Conditions.SequenceEqual(["players-min:4", "map-not:de_dust2", "flag-on:Staff"]), string.Join("|", s.Conditions));
+        var now = new AutoCatalog.ServerNow("Retakes #2", 6, 3, "de_mirage", [new("Bob", "Staff"), new("Ana", "Friend")]);
+        bool Ok(string c, AutoCatalog.ServerNow n = null) => AutoCatalog.CheckServer(c, n ?? now)?.Ok == true;
+        check("Condições: jogadores e lugares pela última resposta",
+            Ok("players-min:6") && !Ok("players-min:7") && Ok("players-max:6") && !Ok("players-max:5") && Ok("slots-min:3") && !Ok("slots-min:4"), "");
+        check("Condições: sem resposta recente, as de jogadores e lugares não passam",
+            !Ok("players-min:0", now with { Players = null, Free = null }) && !Ok("slots-min:1", now with { Free = null })
+            && AutoCatalog.CheckServer("players-min:0", now with { Players = null })?.Text.Contains("hasn't answered") == true, "");
+        check("Condições: o mapa é / não é, sem ligar a maiúsculas; mapa desconhecido não passa",
+            Ok("map-is:de_mirage,de_nuke") && !Ok("map-not:de_mirage") && Ok("map-not:de_dust2") && Ok("map-is:de_mirage", now with { Map = "DE_Mirage" })
+            && !Ok("map-is:de_mirage", now with { Map = null }) && !Ok("map-not:de_mirage", now with { Map = null }), "");
+        check("Condições: uma bandeira com estas etiquetas está / não está",
+            Ok("flag-on:Staff") && Ok("flag-on:") && !Ok("flag-on:Admin") && Ok("flag-off:Admin") && !Ok("flag-off:staff") && !Ok("flag-off:"), "");
+        check("Condições: um servidor que esconde a lista não diz que a bandeira não está",
+            !Ok("flag-off:Staff", now with { Flagged = null }) && !Ok("flag-on:Staff", now with { Flagged = null }), "");
+        check("Condições: as frases dizem o que pedem",
+            AutoCatalog.CondText("players-min:4").Contains("at least 4 players") && AutoCatalog.CondText("slots-min:1").Contains("free slot")
+            && AutoCatalog.CondText("map-not:de_dust2").Contains("isn't de_dust2") && AutoCatalog.CondText("flag-on:Staff").Contains("Staff")
+            && AutoCatalog.CondPhrase("players-max:10").StartsWith("if ", StringComparison.Ordinal), "");
+        check("Condições: as horas e os dias continuam a valer para os gatilhos do servidor",
+            AutoCatalog.KnownCondition(AutoCatalog.TimeCondition(20 * 60, 2 * 60)) && AutoCatalog.KnownCondition("players-min:1"), "");
+    }
+
+    static async Task Fase2Motor(Action<string, bool, string> check)
+    {
+        var afk = new AutoTemplate("x", "x", AutoTrigger.Kicked, [], [new(AutoCatalog.Rejoin, AutoLevel.MovesServer)], TimeSpan.Zero, 5) { Only = KickOnly.Afk };
+        var full = afk with { Only = KickOnly.Full };
+        var normal = afk with { Only = null };
+        AutoEvent K(KickKind k, bool a = false) => new(AutoTrigger.Kicked, DateTime.Now) { Kick = k, Afk = a, Server = Aqui };
+        check("Fase 2: só AFK apanha um kick por AFK, e não um kick qualquer nem um ban",
+            AutoCatalog.Matches(afk, K(KickKind.Kick, true)) && !AutoCatalog.Matches(afk, K(KickKind.Kick)) && !AutoCatalog.Matches(afk, K(KickKind.Ban)), "");
+        check("Fase 2: só cheio apanha o servidor cheio; as de ban continuam sem o apanhar",
+            AutoCatalog.Matches(full, K(KickKind.Full)) && !AutoCatalog.Matches(full, K(KickKind.Kick)) && !AutoCatalog.Matches(normal, K(KickKind.Full)) && AutoCatalog.Matches(normal, K(KickKind.Ban)), "");
+        check("Fase 2: o código de AFK do motor e a razão do servidor com AFK contam; o chat não",
+            Cs2Console.IsAfk("12/07 21:00:00 [Client] Disconnected from server: NETWORK_DISCONNECT_KICKED_IDLE", null)
+            && Cs2Console.IsAfk("12/07 21:00:00 [Client] Disconnected from server: NETWORK_DISCONNECT_KICKED", "Kicked for being AFK")
+            && !Cs2Console.IsAfk("12/07 21:00:00 [ALL] Bob: NETWORK_DISCONNECT_KICKED_IDLE", null) && !Cs2Console.IsAfk("x", "Vote kick"), "");
+        check("Fase 2: as quatro ideias novas vêm desligadas, não mudam o IP e a do AFK corre no máximo 3 vezes por hora",
+            AutoCatalog.Ideas.Where(i => i.Trigger is AutoTrigger.MapLoaded or AutoTrigger.FollowedSeen || i.Only != null).ToList() is { Count: 4 } novas
+            && novas.All(i => !i.On && AutoCatalog.Of(i) is { ChangesIp: false, Level: AutoLevel.MovesServer })
+            && novas.Single(i => i.Only == KickOnly.Afk).PerHour == 3, "");
+        check("Fase 2: esperar lugar tem o seu tempo (5 a 60 min) e tem o \"senão\"",
+            new AutoStepSetup { Action = AutoCatalog.WaitSlot, Minutes = 500 }.Clamp().Minutes == 60 && new AutoStepSetup { Action = AutoCatalog.WaitSlot, Minutes = 1 }.Clamp().Minutes == 5
+            && AutoCatalog.HasElse(AutoCatalog.WaitSlot) && AutoCatalog.MovesServer(AutoCatalog.WaitSlot) && AutoCatalog.Waits(AutoCatalog.WaitSlot), "");
+        var cheio = AutoCatalog.Ideas.Single(i => i.Only == KickOnly.Full);
+        var frase = string.Concat(AutoCatalog.Describe(AutoCatalog.Of(cheio), cheio, _ => null).Select(x => x.Text));
+        check("Fase 2: a frase do servidor cheio diz \"senão\" antes da cadeia", frase.Contains("and join, or else go to the next server"), frase);
+        check("Fase 2: o perfil Steam (SteamID) conta numa só resposta",
+            new PresenceGate().Feed(Aqui, [new SeenPlayer("Bob", "Staff", ById: true)], DateTime.Now).Count == 1, "");
+        // seguidos: só as etiquetas escolhidas
+        {
+            var w = new Mundo();
+            var m = new AutoEngine(w, () => new DateTime(2026, 12, 7, 21, 0, 0));
+            var s = new AutoSetup { Id = "seg", On = true, Agreed = true, Trigger = AutoTrigger.FollowedSeen, Labels = ["Friend"], Steps = [new() { Action = AutoCatalog.WaitSlot, Minutes = 5 }] };
+            await m.Raise(new AutoEvent(AutoTrigger.FollowedSeen, new DateTime(2026, 12, 7, 21, 0, 0)) { Server = Outro, Who = [Bob] }, [s]);
+            var antes = w.Feitos.Count;
+            await m.Raise(new AutoEvent(AutoTrigger.FollowedSeen, new DateTime(2026, 12, 7, 21, 5, 0)) { Server = Outro, Who = [Ana] }, [s]);
+            check("Fase 2: um seguido de outra etiqueta não dispara; o da etiqueta escolhida sim", antes == 0 && w.Feitos.SequenceEqual([AutoCatalog.WaitSlot]), "");
+        }
+        // esperar lugar sem lugar: correm os passos seguintes (a cadeia); com lugar, acaba aí
+        foreach (var abriu in new[] { false, true })
+        {
+            var w = new Mundo();
+            w.Devolve[AutoCatalog.WaitSlot] = abriu ? new AutoDone(true, "Joined") { Finish = true } : new AutoDone(true, "No slot") { Else = true };
+            var m = new AutoEngine(w, () => new DateTime(2026, 12, 7, 21, 0, 0));
+            var s = new AutoSetup { Id = "cheio", On = true, Agreed = true, Trigger = AutoTrigger.Kicked, Only = KickOnly.Full,
+                Steps = [new() { Action = AutoCatalog.WaitSlot, Minutes = 5 }, new() { Action = AutoCatalog.NextServer, Chain = [Outro] }] };
+            var run = (await m.Raise(new AutoEvent(AutoTrigger.Kicked, new DateTime(2026, 12, 7, 21, 0, 0)) { Kick = KickKind.Full, Server = Aqui, NeedsYes = true }, [s])).Single();
+            check(abriu ? "Fase 2: abriu lugar: entra e a cadeia não corre" : "Fase 2: sem lugar a tempo: vai para a cadeia",
+                abriu ? w.Feitos.SequenceEqual([AutoCatalog.WaitSlot]) && run.End == RunEnd.Done : w.Feitos.SequenceEqual([AutoCatalog.WaitSlot, AutoCatalog.NextServer]) && run.End == RunEnd.Done,
+                string.Join(",", w.Feitos) + " " + run.Result);
+            check(abriu ? "Fase 2: um kick lido do console.log não pede o sim no ecrã para entrar num servidor da lista" : "Fase 2: nem para a cadeia", w.Perguntas == 0, w.Perguntas.ToString());
+        }
+        // a pergunta da app (Rejoin?) não corre por cima de uma automação que volta a entrar depois do AFK
+        {
+            var w = new Mundo();
+            var m = new AutoEngine(w, () => new DateTime(2026, 12, 7, 21, 0, 0));
+            var s = new AutoSetup { Id = "afk", On = true, Agreed = true, Trigger = AutoTrigger.Kicked, Only = KickOnly.Afk, Steps = [new() { Action = AutoCatalog.Wait, Minutes = 1 }, new() { Action = AutoCatalog.Rejoin }] };
+            var e = new AutoEvent(AutoTrigger.Kicked, new DateTime(2026, 12, 7, 21, 0, 0)) { Kick = KickKind.Kick, Afk = true, Server = Aqui, NeedsYes = true };
+            check("Fase 2: uma automação que volta a entrar fica com o kick, e a app não pergunta também", m.WouldTake(e, [s]) && !m.WouldTake(e with { Afk = false }, [s]), "");
+            var aviso = new AutoSetup { Id = "av", On = true, Trigger = AutoTrigger.Kicked, Only = KickOnly.Afk, Steps = [new() { Action = AutoCatalog.Notify }] };
+            check("Fase 2: uma que só avisa deixa a pergunta da app", !m.WouldTake(e, [aviso]), "");
+        }
+    }
+
+    static void Fase2Janela(Action<string, bool, string> check)
+    {
+        var srv = Src("Views", "MainWindow.AutomationServer.cs");
+        check("Fase 2 janela: o perfil Steam usa o relógio do Seguir e no máximo 100 perfis com chave, 10 sem",
+            MainWindow.ProfilesCap(true) == 100 && MainWindow.ProfilesCap(false) == 10 && srv.Contains("(key ? 25 : 120)") && srv.Contains(".Take(ProfilesCap(key))"), "");
+        check("Fase 2 janela: esperar lugar pergunta de 15 em 15 s", MainWindow.SlotEvery == TimeSpan.FromSeconds(15) && srv.Contains("await Task.Delay(SlotEvery)"), "");
+        check("Fase 2 janela: o mapa vem da consola do CS2 (não da informação da partida) e nunca na Valve",
+            Src("Views", "MainWindow.Blocked.cs").Contains("else OnAutoMap(key, map);") && srv.Contains("if (_demo || _kicks.OnValve") && !srv.Contains("gsiMap"), "");
+        check("Fase 2 janela: as condições do servidor leem a última resposta, sem perguntar outra vez",
+            Src("Views", "MainWindow.Automation.cs").Contains("AutoCatalog.CheckServer(condition, w.ServerNowOf(e.Server ?? w._consoleServer))")
+            && srv.Contains("DateTime.Now - srv.AnsweredAt < TimeSpan.FromSeconds(90)"), "");
+        var kick = Src("Views", "MainWindow.Kick.cs");
+        check("Fase 2 janela: o kick diz se foi por AFK; o servidor cheio vai às automações antes do tentar de 15 em 15 s",
+            kick.Contains("Afk = kind == KickKind.Kick && Cs2Console.IsAfk(line, d.Reason)")
+            && kick.IndexOf("var fullTaken = inList != null && AutoTakes(full);", StringComparison.Ordinal) is var a && a > 0 && a < kick.IndexOf("_ = RetryFull(inList);", StringComparison.Ordinal), "");
+        check("Fase 2 janela: um seguido vai às automações antes da pergunta de entrar da app",
+            Src("Views", "MainWindow.Players.cs").Contains("if (AutoFollowed(f, at, byProfile)) return;"), "");
+        check("Fase 2 janela: continua sem firewall e sem sites", !srv.Contains("Firewall") && !srv.Contains("http"), "");
     }
 
     static void Catalogo(Action<string, bool, string> check)

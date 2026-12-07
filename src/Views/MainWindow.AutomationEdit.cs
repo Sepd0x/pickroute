@@ -253,6 +253,7 @@ public partial class MainWindow
         {
             var x = t.Steps[i];
             if (x.Action == AutoCatalog.WaitGone) c.Steps[i].Minutes = x.Minutes ?? 30;
+            if (x.Action == AutoCatalog.WaitSlot) c.Steps[i].Minutes = x.Minutes ?? 10;
             if (x.Action != AutoCatalog.NextServer) continue;
             c.Steps[i].Chain = x.Chain?.ToList() ?? new();
             c.Steps[i].MinPlayers = x.MinPlayers;
@@ -398,7 +399,8 @@ public partial class MainWindow
             AutoEdPingMs.SelectedValue = new[] { 60, 80, 100, 150, 200 }.OrderBy(v => Math.Abs(v - d.PingMs)).First();
             AutoEdPingFor.ItemsSource = new[] { 60, 120, 180, 300, 600 }.Select(v => new Choice<int>(v, Fmt.Left(TimeSpan.FromSeconds(v)))).ToList();
             AutoEdPingFor.SelectedValue = new[] { 60, 120, 180, 300, 600 }.OrderBy(v => Math.Abs(v - d.ForSeconds)).First();
-            AutoEdAnyKick.Visibility = trig == AutoTrigger.Kicked ? Visibility.Visible : Visibility.Collapsed;
+            // which kicks count is a box of choices now (FillAutoServer), the "Also when it only kicks me" tick among them
+            AutoEdAnyKick.Visibility = Visibility.Collapsed;
             AutoEdAnyKick.IsChecked = d.AnyKick;
             AutoEdCloses.Visibility = trig == AutoTrigger.Cs2Closed ? Visibility.Visible : Visibility.Collapsed;
             AutoEdCloses.ItemsSource = new[] { new Choice<CloseKind>(CloseKind.Any, Loc.T("either way")), new(CloseKind.Normal, Loc.T("with no error")), new(CloseKind.Crash, Loc.T("with an error (a crash)")) };
@@ -497,6 +499,8 @@ public partial class MainWindow
         new(AutoTrigger.LinkSample, Loc.T("The phone's ping is high")),
         new(AutoTrigger.PlayerJoined, Loc.T("A player I flagged joins my server")),
         new(AutoTrigger.FewPlayers, Loc.T("My server has few players")),
+        new(AutoTrigger.MapLoaded, Loc.T("A map loads on my server")),
+        new(AutoTrigger.FollowedSeen, Loc.T("A player I follow is on another server")),
     ];
 
     void AutoEdWhen_Changed(object sender, SelectionChangedEventArgs e)
@@ -591,6 +595,60 @@ public partial class MainWindow
             b.SelectionChanged += (_, _) => { if (b.SelectedValue is string v) _autoDraft.Conditions[i] = AutoCatalog.AccountOf + v; };
             inner.Children.Add(b);
         }
+        else if (AutoCatalog.ServerCond(c) is { } k)
+        {
+            switch (k.Kind)
+            {
+                case AutoCatalog.PlayersMin or AutoCatalog.PlayersMax or AutoCatalog.SlotsMin:
+                {
+                    var slots = k.Kind == AutoCatalog.SlotsMin;
+                    inner.Children.Add(Word(k.Kind == AutoCatalog.PlayersMin ? Loc.T("The server has at least") : k.Kind == AutoCatalog.PlayersMax ? Loc.T("The server has at most") : Loc.T("The server has at least")));
+                    var counts = (slots ? new[] { 1, 2, 3, 4, 5 } : new[] { 0, 1, 2, 4, 6, 8, 10, 12, 16, 20, 24, 32 }).Select(v => new Choice<int>(v, v.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToList();
+                    var b = new ComboBox { Style = (Style)FindResource("FieldCombo"), Width = 64, ItemsSource = counts, SelectedValuePath = "Value", Margin = new Thickness(0, 2, 6, 2) };
+                    b.SelectedValue = counts.OrderBy(x => Math.Abs(x.Value - k.Number)).First().Value;
+                    System.Windows.Automation.AutomationProperties.SetName(b, slots ? Loc.T("At least this many free slots") : Loc.T("How many players"));
+                    b.SelectionChanged += (_, _) => { if (b.SelectedValue is int v) _autoDraft.Conditions[i] = AutoCatalog.PlayersCond(k.Kind, v); };
+                    inner.Children.Add(b);
+                    inner.Children.Add(Word(slots ? Loc.T("free slots") : Loc.T("players")));
+                    break;
+                }
+                case AutoCatalog.MapIs or AutoCatalog.MapNot:
+                {
+                    // the maps as CS2's console writes them, comma between them (de_mirage, cs_office): one that doesn't read is said, not kept
+                    inner.Children.Add(Word(k.Kind == AutoCatalog.MapIs ? Loc.T("The map is") : Loc.T("The map isn't")));
+                    var box = new TextBox { Style = (Style)FindResource("FieldBox"), Width = 220, Text = string.Join(", ", k.Maps), Margin = new Thickness(0, 2, 6, 2), VerticalContentAlignment = VerticalAlignment.Center,
+                        ToolTip = Loc.T("Map names as CS2 writes them, with a comma between them: de_mirage, de_inferno") };
+                    System.Windows.Automation.AutomationProperties.SetName(box, Loc.T("Maps"));
+                    box.LostFocus += (_, _) =>
+                    {
+                        var next = AutoCatalog.MapsCond(k.Kind, box.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+                        if (AutoCatalog.ServerCond(next) == null) { box.Text = string.Join(", ", AutoCatalog.ServerCond(_autoDraft.Conditions[i])?.Maps ?? []); Mark(box, "Write a map as CS2 does, like de_mirage", ok: false); return; }
+                        _autoDraft.Conditions[i] = next;
+                        box.Text = string.Join(", ", AutoCatalog.ServerCond(next).Maps);
+                    };
+                    inner.Children.Add(box);
+                    break;
+                }
+                default:
+                {
+                    inner.Children.Add(Word(k.Kind == AutoCatalog.FlagOn ? Loc.T("A player I flagged is on the server") : Loc.T("No player I flagged is on the server")));
+                    var labels = _flags.Select(f => f.Label).Concat(k.Labels).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Take(6).ToList();
+                    foreach (var label in labels)
+                    {
+                        var box = new CheckBox { Style = (Style)FindResource("Check"), Content = label, IsChecked = k.Labels.Contains(label, StringComparer.OrdinalIgnoreCase), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center,
+                            ToolTip = Loc.T("None ticked: any flag.") };
+                        box.Click += (_, _) =>
+                        {
+                            var now = (AutoCatalog.ServerCond(_autoDraft.Conditions[i])?.Labels ?? []).ToList();
+                            if (box.IsChecked == true) now.Add(label); else now.RemoveAll(x => string.Equals(x, label, StringComparison.OrdinalIgnoreCase));
+                            _autoDraft.Conditions[i] = AutoCatalog.FlagCond(k.Kind, now);
+                        };
+                        inner.Children.Add(box);
+                    }
+                    break;
+                }
+            }
+        }
         else inner.Children.Add(Word(Cap(AutoCatalog.CondText(c) ?? c)));
         var x = new Button { Style = (Style)FindResource("LinkBtn"), Width = 24, Height = 24, MinHeight = 24, Padding = new Thickness(0), ToolTip = Loc.T("Take it out"), Content = new TextBlock { Text = "\uE711", Style = (Style)FindResource("Icon"), FontSize = 9 } };
         System.Windows.Automation.AutomationProperties.SetName(x, Loc.T("Take it out"));
@@ -623,6 +681,16 @@ public partial class MainWindow
         Line(Loc.T("The server is in my list"), AutoCatalog.ServerInList, d.Trigger == AutoTrigger.Kicked);
         Line(Loc.T("CS2 is open"), AutoCatalog.Cs2Open, !d.Conditions.Contains(AutoCatalog.Cs2Closed));
         Line(Loc.T("CS2 is closed"), AutoCatalog.Cs2Closed, !d.Conditions.Contains(AutoCatalog.Cs2Open));
+        // the server's own: one of each kind, read from its last answer
+        bool None(params string[] kinds) => !d.Conditions.Any(c => kinds.Any(k => c.StartsWith(k, StringComparison.Ordinal)));
+        Line(Loc.T("The server has at least … players"), AutoCatalog.PlayersCond(AutoCatalog.PlayersMin, 4), None(AutoCatalog.PlayersMin));
+        Line(Loc.T("The server has at most … players"), AutoCatalog.PlayersCond(AutoCatalog.PlayersMax, 10), None(AutoCatalog.PlayersMax));
+        Line(Loc.T("The server has free slots"), AutoCatalog.PlayersCond(AutoCatalog.SlotsMin, 1), None(AutoCatalog.SlotsMin));
+        var map = _consoleMap ?? "de_mirage";
+        Line(Loc.T("The map is …"), AutoCatalog.MapsCond(AutoCatalog.MapIs, [map]), None(AutoCatalog.MapIs, AutoCatalog.MapNot));
+        Line(Loc.T("The map isn't …"), AutoCatalog.MapsCond(AutoCatalog.MapNot, [map]), None(AutoCatalog.MapIs, AutoCatalog.MapNot));
+        Line(Loc.T("A player I flagged is on the server"), AutoCatalog.FlagCond(AutoCatalog.FlagOn, []), None(AutoCatalog.FlagOn));
+        Line(Loc.T("No player I flagged is on the server"), AutoCatalog.FlagCond(AutoCatalog.FlagOff, []), None(AutoCatalog.FlagOff));
         if (lines.Count > 0) ListMenu(sender as UIElement, lines).IsOpen = true;
     }
 
@@ -639,7 +707,8 @@ public partial class MainWindow
         new(AutoCatalog.WaitGone, Loc.T("Wait for them to leave")),
         new(AutoCatalog.NextServer, Loc.T("Next server of a chain (asks once)")),
         new(AutoCatalog.CloseCs2, Loc.T("Close CS2 (asks once)")),
-        new(AutoCatalog.Rejoin, Loc.T("Join that server again (asks once)")),
+        new(AutoCatalog.Rejoin, Loc.T("Join that server (asks once)")),
+        new(AutoCatalog.WaitSlot, Loc.T("Wait for a free slot and join (asks once)")),
         new(AutoCatalog.ChangeIp, Loc.T("Change IP (asks once)")),
         new(AutoCatalog.ChangeIpRejoin, Loc.T("Change IP & rejoin (asks once)")),
         new(AutoCatalog.NextAccount, Loc.T("Next account (asks once)")),
@@ -723,11 +792,12 @@ public partial class MainWindow
                 row.Children.Add(b);
                 break;
             }
-            case AutoCatalog.WaitGone:
+            case AutoCatalog.WaitGone or AutoCatalog.WaitSlot:
             {
-                var mins = new[] { 5, 10, 15, 30, 60, 90, 120 }.Select(v => new Choice<int>(v, Loc.F("up to {0} min", v))).ToList();
+                var slot = step.Action == AutoCatalog.WaitSlot;
+                var mins = (slot ? new[] { 5, 10, 15, 30, 60 } : new[] { 5, 10, 15, 30, 60, 90, 120 }).Select(v => new Choice<int>(v, Loc.F("up to {0} min", v))).ToList();
                 var b = new ComboBox { Style = (Style)FindResource("FieldCombo"), Width = 130, ItemsSource = mins, SelectedValuePath = "Value", Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-                b.SelectedValue = mins.OrderBy(m => Math.Abs(m.Value - (step.Minutes ?? 30))).First().Value;
+                b.SelectedValue = mins.OrderBy(m => Math.Abs(m.Value - (step.Minutes ?? (slot ? 10 : 30)))).First().Value;
                 step.Minutes = (int)b.SelectedValue;
                 System.Windows.Automation.AutomationProperties.SetName(b, Loc.T("How long"));
                 b.SelectionChanged += (_, _) => { if (b.SelectedValue is int m) step.Minutes = m; };
@@ -840,14 +910,46 @@ public partial class MainWindow
     {
         AutoEdServer.Children.Clear();
         var trig = d.Trigger ?? AutoTrigger.Cs2Opened;
-        AutoEdServer.Visibility = AutoCatalog.FromServer(trig) ? Visibility.Visible : Visibility.Collapsed;
+        AutoEdServer.Visibility = AutoCatalog.FromServer(trig) || trig is AutoTrigger.Kicked or AutoTrigger.MapLoaded or AutoTrigger.FollowedSeen ? Visibility.Visible : Visibility.Collapsed;
         TextBlock Word(string t) => new() { Text = t, Style = (Style)AutoEdServer.FindResource("AutoEdWord") };
-        if (trig == AutoTrigger.PlayerJoined)
+        if (trig == AutoTrigger.Kicked)
         {
-            // the labels of your flags (and the ones it already has), in the order they were made
-            var labels = _flags.Select(f => f.Label).Concat(d.Labels ?? []).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim())
+            // which kicks count: a ban or a VPN block (as it was), any kick too (the old tick), only for being AFK, only a full server
+            var kinds = new[]
+            {
+                new Choice<int>(0, Loc.T("a ban or a VPN block")), new(1, Loc.T("any kick, ban or VPN block")),
+                new(2, Loc.T("a kick for being AFK")), new(3, Loc.T("the server is full")),
+            };
+            var k = new ComboBox { Style = (Style)FindResource("FieldCombo"), Width = 220, ItemsSource = kinds, SelectedValuePath = "Value", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+            k.SelectedValue = d.Only switch { KickOnly.Afk => 2, KickOnly.Full => 3, _ => d.AnyKick ? 1 : 0 };
+            System.Windows.Automation.AutomationProperties.SetName(k, Loc.T("Which kicks count"));
+            k.SelectionChanged += (_, _) =>
+            {
+                if (k.SelectedValue is not int v) return;
+                d.AnyKick = v == 1;
+                d.Only = v switch { 2 => KickOnly.Afk, 3 => KickOnly.Full, _ => null };
+                FillAutoEditor();
+            };
+            AutoEdServer.Children.Add(k);
+            if (d.Only == KickOnly.Afk) AutoEdServer.Children.Add(Hint(Loc.T("By CS2's own idle code, or the server's reason saying AFK or idle.")));
+            return;
+        }
+        if (trig == AutoTrigger.MapLoaded)
+        {
+            AutoEdServer.Children.Add(Hint(Loc.T("When you join a community server and at each map change. Pick maps under Only if.")));
+            return;
+        }
+        if (trig is AutoTrigger.PlayerJoined or AutoTrigger.FollowedSeen)
+        {
+            // the labels of your flags (and the ones it already has), in the order they were made; a player you follow, of the followed ones
+            var labels = _flags.Where(f => trig == AutoTrigger.PlayerJoined || f.Follow).Select(f => f.Label).Concat(d.Labels ?? []).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim())
                 .Distinct(StringComparer.OrdinalIgnoreCase).Take(8).ToList();
-            if (labels.Count == 0) { AutoEdServer.Children.Add(Hint(Loc.T("Flag players first: right-click a player on Servers."))); return; }
+            if (labels.Count == 0)
+            {
+                AutoEdServer.Children.Add(Hint(trig == AutoTrigger.PlayerJoined ? Loc.T("Flag players first: right-click a player on Servers.")
+                    : Loc.T("Follow a player first: right-click a player on Servers, then Follow.")));
+                return;
+            }
             AutoEdServer.Children.Add(Word(Loc.T("flagged")));
             foreach (var label in labels)
             {
@@ -860,7 +962,7 @@ public partial class MainWindow
                 };
                 AutoEdServer.Children.Add(box);
             }
-            AutoEdServer.Children.Add(Hint(Loc.T("None ticked: any flag. Each community has its own rules.")));
+            AutoEdServer.Children.Add(Hint(trig == AutoTrigger.PlayerJoined ? Loc.T("None ticked: any flag. Each community has its own rules.") : Loc.T("None ticked: anyone you follow.")));
             return;
         }
         if (trig != AutoTrigger.FewPlayers) return;
@@ -887,7 +989,7 @@ public partial class MainWindow
     static AutoStepSetup NewStep(string action) => new()
     {
         Action = action,
-        Minutes = action == AutoCatalog.Wait ? 2 : action == AutoCatalog.WaitGone ? 30 : null,
+        Minutes = action switch { AutoCatalog.Wait => 2, AutoCatalog.WaitGone => 30, AutoCatalog.WaitSlot => 10, _ => null },
         AfterMatch = action == AutoCatalog.Preset,
         Games = action == AutoCatalog.Idle ? new() : null,
         Chain = action == AutoCatalog.NextServer ? new() : null,

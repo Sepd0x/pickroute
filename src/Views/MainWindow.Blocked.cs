@@ -41,7 +41,7 @@ public partial class MainWindow
     void OnCs2JoinedServer(string key) => NoteBlocked(key);
 
     /// <summary>The join event: the join itself (map null) can be a block; the map said later on the same server is not a new one.</summary>
-    void OnCs2Joined(string key, string map) { if (map == null) OnCs2JoinedServer(key); }
+    void OnCs2Joined(string key, string map) { if (map == null) OnCs2JoinedServer(key); else OnAutoMap(key, map); }
 
     /// <summary>The last server noted as blocked and when, kept after Not now so the same attempt doesn't bring the strip back.</summary>
     (string Server, DateTime At) _blockNoted;

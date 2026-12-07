@@ -713,6 +713,8 @@ public partial class MainWindow
         FollowBar.Visibility = Visibility.Visible;
         NeedsYou(Tones.Kind.Notice);
         Log.Info($"Followed player {f.Shown} is on {at.Key} ({at.Title})" + (byProfile ? ", from the Steam profile." : ", by name."));
+        // an automation of yours that joins them takes it: the app's own join question isn't asked as well
+        if (AutoFollowed(f, at, byProfile)) return;
         if (FollowAutoJoins(_s.AutoJoinFollowed, moved, _demo || Steam.Cs2Running)) _ = AutoJoinFollowed(f, at);
         else if (!PageServers.IsVisible) Toast(Loc.F("{0} is on {1}. Join from Servers.", f.Shown, at.Title), Tone.Info);   // on Servers the bar says it
     }

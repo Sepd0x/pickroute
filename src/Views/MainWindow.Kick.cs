@@ -380,6 +380,11 @@ public partial class MainWindow
         {
             Log.Info($"{server ?? "The server"}: {Loc.En(d.Reason)}. Console: " + Cut(line));
             Diag.Write("kick", new { kind = "full", line, server });
+            // An automation of yours for a full server (wait for a slot, the next server of a chain) takes it: the app doesn't also retry
+            var full = new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Kick = KickKind.Full, Server = server, NeedsYes = true };
+            var fullTaken = inList != null && AutoTakes(full);
+            AutoRaise(full);
+            if (fullTaken) { Log.Info("An automation of yours takes this full server, so the app doesn't retry it."); return; }
             // Turned away right after a Join or Rejoin from the app: the list's count can be old or count spectators (kicked
             // as a spectator for AFK, two left, Rejoin said full). So the app tries again every 15 s, 8 times (2 minutes).
             if (inList != null && byApp && d.Why != KickReason.ReservedSlot)
@@ -436,7 +441,7 @@ public partial class MainWindow
         // An automation of yours that takes this ban asks nothing (it says why it ran on the Automations page); one that can't run
         // now (a limit, the server not in your list) leaves the question as it always was
         // Read from CS2's console.log, a file any program can write: a step that changes the IP asks on screen first
-        var auto = new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Kick = kind, Server = server, NeedsYes = true };
+        var auto = new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Kick = kind, Server = server, NeedsYes = true, Afk = kind == KickKind.Kick && Cs2Console.IsAfk(line, d.Reason) };
         var taken = AutoTakes(auto);
         if (taken) Log.Info("An automation of yours takes this one, so the app doesn't ask.");
         if (!taken && inList != null && Dialog.Visibility != Visibility.Visible && !_changingIp && !_rejoining) _ = OfferRejoin(d);

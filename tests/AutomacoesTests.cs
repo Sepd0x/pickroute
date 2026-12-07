@@ -797,7 +797,8 @@ static class AutomacoesTests
         w = new Mundo(); e = new AutoEngine(w, r.Now);
         await e.Raise(Banido(r.Agora) with { NeedsYes = true }, [Ban()]);
         check("console.log: com o sim no ecrã, muda o IP uma vez (uma pergunta só)", w.Feitos.SequenceEqual(new[] { AutoCatalog.ChangeIpRejoin }) && w.Perguntas == 1, string.Join(",", w.Feitos));
-        check("console.log: o kick que a app lê do ficheiro vai marcado", Src("Views", "MainWindow.Kick.cs").Contains("{ Kick = kind, Server = server, NeedsYes = true }"), "");
+        check("console.log: o kick que a app lê do ficheiro vai marcado", Src("Views", "MainWindow.Kick.cs").Contains("{ Kick = kind, Server = server, NeedsYes = true, Afk = ")
+            && Src("Views", "MainWindow.Kick.cs").Contains("{ Kick = KickKind.Full, Server = server, NeedsYes = true }"), "");
 
         // O Change IP & rejoin da automação dizia sempre que correu bem: as falhas nunca contavam e as 3 seguidas nunca a paravam
         var auto = Src("Views", "MainWindow.Automation.cs");
