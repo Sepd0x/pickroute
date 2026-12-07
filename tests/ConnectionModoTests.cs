@@ -97,9 +97,10 @@ static class ConnectionModoTests
             && !MainWindow.SameBlock("203.0.113.40:27015", null, null, t0), "");
         // The console's join event is hooked up: the join (map null) checks the block, the map said later doesn't count again
         var win = Src("MainWindow.xaml.cs");
+        // o mapa (map != null) vai só às automações (OnAutoMap): o bloqueio continua a ver só a entrada
         check("Bloqueado: o Cs2Console.Joined está ligado ao OnCs2JoinedServer (só a entrada, sem o mapa) e solto ao fechar",
             win.Contains("Cs2Console.Joined += OnCs2Joined;") && Src("Views", "MainWindow.Window.cs").Contains("Cs2Console.Joined -= OnCs2Joined;")
-            && blocked.Contains("void OnCs2Joined(string key, string map) { if (map == null) OnCs2JoinedServer(key); }"), "");
+            && blocked.Contains("void OnCs2Joined(string key, string map) { if (map == null) OnCs2JoinedServer(key); else OnAutoMap(key, map); }"), "");
         // A block may stop CS2 before "Connected to '…'": the try ("Connecting to", then the Steam connection closing) counts too.
         // The "Closing Steam Net Connection" line has the format of a real console.log; the others are the likely shape. A documentation IP.
         string[] blockedTry =

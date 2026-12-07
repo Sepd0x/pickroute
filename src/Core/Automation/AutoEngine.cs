@@ -214,9 +214,10 @@ public sealed class AutoEngine
     public bool WouldTake(AutoEvent e, IReadOnlyList<AutoSetup> setups)
     {
         e = Stamp(e);
-        // Only one that changes the IP or the account does what the question offers (rejoin, the next account): one that only warns,
-        // waits or picks regions leaves the question as it was, and a switch never runs twice for one ban
-        return Decide(e, setups, commit: false, null).Any(x => x.Item2.Steps.Any(step => AutoCatalog.ChangesIp(step.Action)) && x.Item2.Steps.All(step =>
+        // Only one that changes the IP or the account, or joins a server (after a kick, a full server), does what the question offers
+        // (rejoin, the next account): one that only warns, waits or picks regions leaves the question as it was, and a switch never
+        // runs twice for one ban
+        return Decide(e, setups, commit: false, null).Any(x => x.Item2.Steps.Any(step => AutoCatalog.ChangesIp(step.Action) || AutoCatalog.MovesServer(step.Action)) && x.Item2.Steps.All(step =>
         {
             var plan = _w.Plan(step, x.Item1, e);
             var level = Max(step.Level, plan.Level);
@@ -339,6 +340,8 @@ public sealed class AutoEngine
                 if (arrived.Count == 0) continue;
                 e = e with { Who = arrived };
             }
+            // a player you follow, with one of its labels (none: any)
+            if (t.Trigger == AutoTrigger.FollowedSeen && !(e.Who ?? []).Any(p => s.LabelCounts(p.Label))) continue;
             var run = new AutoRun { Id = t.Id, Name = t.Name, At = e.At, When = When(e, s) };
             var held = Held(s, t, e, test: false);
             if (held != null)
@@ -706,8 +709,12 @@ public sealed class AutoEngine
         {
             KickKind.Ban => Loc.F("Banned from {0}", e.Server ?? Loc.T("a server")),
             KickKind.Vpn => Loc.F("VPN-blocked on {0}", e.Server ?? Loc.T("a server")),
+            KickKind.Full => Loc.F("{0} turned you away as full", e.Server ?? Loc.T("a server")),
+            _ when e.Afk => Loc.F("Kicked from {0} for being AFK", e.Server ?? Loc.T("a server")),
             _ => Loc.F("Kicked from {0}", e.Server ?? Loc.T("a server")),
         },
+        AutoTrigger.MapLoaded => Loc.F("{0} loaded on {1}", e.Map ?? Loc.T("a map"), e.Server ?? Loc.T("your server")),
+        AutoTrigger.FollowedSeen => Loc.F("{0} is on {1}", Who(e.Who), e.Server ?? Loc.T("a server")),
         AutoTrigger.LinkSample => Loc.F("The phone's ping was {0} ms or more for {1}", s?.PingMs ?? e.PingMs, Fmt.Left(TimeSpan.FromSeconds(s?.ForSeconds ?? 60))),
         AutoTrigger.PlayerJoined => Loc.F("{0} joined {1}", Who(e.Who), e.Server ?? Loc.T("your server")),
         AutoTrigger.FewPlayers => Loc.F("{0} had fewer than {1} players for {2}", e.Server ?? Loc.T("your server"), s?.FewUnder ?? 4, Fmt.Left(TimeSpan.FromSeconds(s?.ForSeconds ?? 60))),

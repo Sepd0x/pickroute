@@ -10,10 +10,18 @@ namespace SRT.Core;
 /// FewPlayers come from the server you are on, asked every 30 s (its name list and its player count, A2S) while CS2 is on a community
 /// server of your Servers list: never on Valve's servers.
 /// </summary>
-public enum AutoTrigger { Cs2Opened, Cs2Closed, MatchStarted, MatchEnded, Kicked, LinkSample, PlayerJoined, FewPlayers }
+/// MapLoaded: CS2's console says the map of the community server you are on (when you join and at each change). FollowedSeen: a player
+/// you follow shows up on another server of your list (the Follow the Servers page already has).
+public enum AutoTrigger { Cs2Opened, Cs2Closed, MatchStarted, MatchEnded, Kicked, LinkSample, PlayerJoined, FewPlayers, MapLoaded, FollowedSeen }
 
-/// <summary>A player you flagged, seen on the server you are on: the flag's name and its label ("Staff", "Friend", yours).</summary>
-public sealed record SeenPlayer(string Name, string Label);
+/// <summary>
+/// A player you flagged, seen on a server: the flag's name and its label ("Staff", "Friend", yours). <paramref name="ById"/>: their
+/// public Steam profile says they are on it (their SteamID, not only a name anyone can pick).
+/// </summary>
+public sealed record SeenPlayer(string Name, string Label, bool ById = false);
+
+/// <summary>"A server kicks me": only a kick for being AFK, or only a server that turns you away as full (null: bans, VPN blocks, and plain kicks with AnyKick).</summary>
+public enum KickOnly { Afk, Full }
 
 /// <summary>How CS2 closed: by itself with no error, with an error (a crash), or closed by the app (an account switch).</summary>
 public enum Cs2Exit { Normal, Crash, ByApp }
@@ -58,6 +66,10 @@ public sealed record AutoEvent(AutoTrigger Trigger, DateTime At)
     public IReadOnlyList<SeenPlayer> Present { get; init; }
     /// <summary>Its players without the bots.</summary>
     public int Players { get; init; }
+    /// <summary>A kick for being AFK: the engine's own idle code, or the server's reason saying AFK or idle.</summary>
+    public bool Afk { get; init; }
+    /// <summary>MapLoaded: the map CS2 loaded.</summary>
+    public string Map { get; init; }
     /// <summary>The flagged players whose arrival started this run (set by the engine, after two answers in a row saw them).</summary>
     public IReadOnlyList<SeenPlayer> Who { get; init; }
 }
@@ -88,6 +100,8 @@ public sealed class AutoSetup
     public List<string> Labels { get; set; }
     /// <summary>"Your server has fewer than N players" (bots don't count).</summary>
     public int FewUnder { get; set; } = 4;
+    /// <summary>"A server kicks me": only for being AFK, or only full (null: as <see cref="AnyKick"/> says).</summary>
+    public KickOnly? Only { get; set; }
 
     // ---- Your own version of it (null: as the template has it). A template is only where it starts: each of these can change.
 
@@ -126,6 +140,7 @@ public sealed class AutoSetup
         if (Id != null && (Id.Length > 40 || !Id.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))) Id = null;
         if (Trigger is { } t && !Enum.IsDefined(t)) Trigger = null;
         if (Closes is { } k && !Enum.IsDefined(k)) Closes = null;
+        if (Only is { } o && !Enum.IsDefined(o)) Only = null;
         // an action or a condition this version doesn't know is left out (never run as something else)
         Steps = Steps?.Where(s => s?.Action != null && AutoCatalog.Actions.ContainsKey(s.Action)).Take(MaxSteps).Select(s => s.Clamp()).ToList();
         Conditions = Conditions?.Where(AutoCatalog.KnownCondition).Distinct().Take(MaxConditions).ToList();
@@ -175,7 +190,12 @@ public sealed class AutoStepSetup
     public AutoStepSetup Clamp()
     {
         // Wait until they leave waits longer than a plain Wait (up to 2 h, asking the server once a minute)
-        if (Minutes is { } m) Minutes = Action == AutoCatalog.WaitGone ? Math.Clamp(m, 5, 120) : Math.Clamp(m, 1, 30);
+        if (Minutes is { } m) Minutes = Action switch
+        {
+            AutoCatalog.WaitGone => Math.Clamp(m, 5, 120),
+            AutoCatalog.WaitSlot => Math.Clamp(m, 5, 60),
+            _ => Math.Clamp(m, 1, 30),
+        };
         Games = Games?.Where(g => g != 0).Distinct().Take(32).ToList();
         // only plain addresses: a chain never sends the game anywhere but a server written as IP:port
         Chain = Chain?.Select(ServerAddress.Key).Where(k => k != null).Distinct().Take(MaxChain).ToList();
@@ -208,6 +228,8 @@ public sealed record AutoTemplate(string Id, string Name, AutoTrigger Trigger, s
     /// <summary>A plain kick counts, not only a ban or a VPN block.</summary>
     public bool AnyKick { get; init; }
     public CloseKind Closes { get; init; }
+    /// <summary>Only a kick for being AFK, or only a full server (null: bans and VPN blocks, and plain kicks with <see cref="AnyKick"/>).</summary>
+    public KickOnly? Only { get; init; }
 }
 
 /// <summary>The actions an automation can take and the templates of the first part. Nothing that can't be put right is in it.</summary>
@@ -219,9 +241,10 @@ public static class AutoCatalog
     /// <summary>
     /// The server steps. NextServer: the first server of your chain that fits (or else the next step). CloseCs2: leaves the server by
     /// closing CS2, the one way out the game gives an app. WaitGone: asks the server you left once a minute until the flagged players are
-    /// gone. Rejoin: joins the server you left (or the last one) again.
+    /// gone. Rejoin: joins the server the event is about (the one you left, the one that kicked you, the one a player you follow is on;
+    /// else the last one). WaitSlot: asks that server every 15 s and joins it as soon as it has a free slot (or else the next steps).
     /// </summary>
-    public const string NextServer = "next-server", CloseCs2 = "close-cs2", WaitGone = "wait-gone", Rejoin = "rejoin";
+    public const string NextServer = "next-server", CloseCs2 = "close-cs2", WaitGone = "wait-gone", Rejoin = "rejoin", WaitSlot = "wait-slot";
 
     /// <summary>Each action and its level. Sign out, removing accounts or the app, keys and tokens are not actions at all.</summary>
     public static readonly IReadOnlyDictionary<string, AutoLevel> Actions = new Dictionary<string, AutoLevel>
@@ -235,16 +258,20 @@ public static class AutoCatalog
         [NextServer] = AutoLevel.MovesServer,
         [CloseCs2] = AutoLevel.MovesServer,
         [Rejoin] = AutoLevel.MovesServer,
+        [WaitSlot] = AutoLevel.MovesServer,
         [ChangeIp] = AutoLevel.CutsConnection,
         [ChangeIpRejoin] = AutoLevel.CutsConnection,
         [NextAccount] = AutoLevel.CutsConnection,
     };
 
     /// <summary>A step that takes you off the server you are on: it counts in the server budget all automations share.</summary>
-    public static bool MovesServer(string action) => action is NextServer or CloseCs2 or Rejoin;
+    public static bool MovesServer(string action) => action is NextServer or CloseCs2 or Rejoin or WaitSlot;
 
     /// <summary>A step that only waits: the next automation of the same event can start meanwhile.</summary>
-    public static bool Waits(string action) => action is Wait or WaitGone;
+    public static bool Waits(string action) => action is Wait or WaitGone or WaitSlot;
+
+    /// <summary>A step whose "nothing to do" lets the next steps run (the "or else"): no server of the chain fits, no slot opened.</summary>
+    public static bool HasElse(string action) => action is NextServer or WaitSlot;
 
     /// <summary>The triggers read from the server you are on.</summary>
     public static bool FromServer(AutoTrigger t) => t is AutoTrigger.PlayerJoined or AutoTrigger.FewPlayers;
@@ -272,7 +299,82 @@ public static class AutoCatalog
     public static bool KnownCondition(string c) => c is Cs2Open or Cs2Closed or ServerInList or IdleReady
         || c != null && (c.StartsWith(TimeOf, StringComparison.Ordinal) && TimeRange(c) != null
             || c.StartsWith(DaysOf, StringComparison.Ordinal) && Days(c) is { Count: > 0 }
-            || c.StartsWith(AccountOf, StringComparison.Ordinal) && c.Length > AccountOf.Length && c.Length <= AccountOf.Length + 64);
+            || c.StartsWith(AccountOf, StringComparison.Ordinal) && c.Length > AccountOf.Length && c.Length <= AccountOf.Length + 64
+            || ServerCond(c) != null);
+
+    // ---- The server's conditions: read from its last answer (A2S) and CS2's console, never by asking it again
+
+    /// <summary>
+    /// "players-min:4", "players-max:10", "slots-min:2", "map-is:de_mirage,de_inferno", "map-not:…", "flag-on:Staff|Admin",
+    /// "flag-off:Staff" (no labels after the colon: any flag).
+    /// </summary>
+    public const string PlayersMin = "players-min:", PlayersMax = "players-max:", SlotsMin = "slots-min:", MapIs = "map-is:", MapNot = "map-not:",
+        FlagOn = "flag-on:", FlagOff = "flag-off:";
+
+    static readonly string[] ServerConds = [PlayersMin, PlayersMax, SlotsMin, MapIs, MapNot, FlagOn, FlagOff];
+
+    /// <summary>A server condition read: its kind (one of the constants), its number, its maps or its labels. Null: not one, or it doesn't read.</summary>
+    public sealed record ServerCondition(string Kind, int Number, IReadOnlyList<string> Maps, IReadOnlyList<string> Labels);
+
+    public const int MaxMaps = 10;
+
+    static bool MapName(string m) => m is { Length: >= 2 and <= 40 } && m.All(ch => char.IsAsciiLetterLower(ch) || char.IsAsciiDigit(ch) || ch == '_');
+
+    public static ServerCondition ServerCond(string c)
+    {
+        var kind = ServerConds.FirstOrDefault(k => c?.StartsWith(k, StringComparison.Ordinal) == true);
+        if (kind == null) return null;
+        var v = c[kind.Length..];
+        if (kind is PlayersMin or PlayersMax or SlotsMin)
+            return int.TryParse(v, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) && n is >= 0 and <= 63
+                && (kind != SlotsMin || n >= 1) ? new(kind, n, null, null) : null;
+        if (kind is MapIs or MapNot)
+        {
+            var maps = v.Split(',').Select(m => m.Trim().ToLowerInvariant()).ToList();
+            return maps.Count is >= 1 and <= MaxMaps && maps.All(MapName) ? new(kind, 0, maps.Distinct().ToList(), null) : null;
+        }
+        var labels = v.Length == 0 ? [] : v.Split('|').ToList();
+        var clean = AutoSetup.CleanLabels(labels) ?? [];
+        return clean.Count == labels.Count ? new(kind, 0, null, clean) : null;
+    }
+
+    public static string PlayersCond(string kind, int n) => kind + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public static string MapsCond(string kind, IEnumerable<string> maps) => kind + string.Join(",", maps.Select(m => m.Trim().ToLowerInvariant()).Where(MapName).Distinct().Take(MaxMaps));
+    public static string FlagCond(string kind, IEnumerable<string> labels) => kind + string.Join("|", AutoSetup.CleanLabels(labels) ?? []);
+
+    /// <summary>
+    /// A server as the conditions read it: its last answer (null players and slots: it hasn't answered, or not lately), its map
+    /// (CS2's console), and the flagged players its name list (or their Steam profiles) has.
+    /// </summary>
+    public sealed record ServerNow(string Title, int? Players, int? Free, string Map, IReadOnlyList<SeenPlayer> Flagged);
+
+    /// <summary>A server condition, true or false with what was read; null for the others.</summary>
+    public static (bool Ok, string Text)? CheckServer(string c, ServerNow s)
+    {
+        if (ServerCond(c) is not { } k) return null;
+        var title = s?.Title ?? Loc.T("the server");
+        switch (k.Kind)
+        {
+            case PlayersMin or PlayersMax:
+                if (s?.Players is not int p) return (false, Loc.F("{0} hasn't answered lately", title));
+                var ok = k.Kind == PlayersMin ? p >= k.Number : p <= k.Number;
+                return (ok, Loc.F("{0} has {1} players", title, p));
+            case SlotsMin:
+                if (s?.Free is not int f) return (false, Loc.F("{0} hasn't answered lately", title));
+                return (f >= k.Number, f == 1 ? Loc.F("{0} has 1 free slot", title) : Loc.F("{0} has {1} free slots", title, f));
+            case MapIs or MapNot:
+                if (string.IsNullOrEmpty(s?.Map)) return (false, Loc.F("the map on {0} isn't known yet", title));
+                var on = k.Maps.Contains(s.Map.ToLowerInvariant());
+                return (k.Kind == MapIs ? on : !on, Loc.F("{0} is on {1}", title, s.Map));
+            default:
+            {
+                var here = (s?.Flagged ?? []).Where(x => k.Labels.Count == 0 || k.Labels.Any(l => string.Equals(l, x.Label?.Trim(), StringComparison.OrdinalIgnoreCase))).ToList();
+                if (s?.Flagged == null) return (false, Loc.F("{0} doesn't share its players now", title));
+                return (k.Kind == FlagOn ? here.Count > 0 : here.Count == 0,
+                    here.Count == 0 ? Loc.F("no player you flagged is on {0}", title) : Loc.F("{0} is on {1}", AutoEngine.Who(here), title));
+            }
+        }
+    }
 
     /// <summary>"time:2000-0200": from 20:00 to 02:00, in minutes of the day; null when it doesn't read.</summary>
     public static (int From, int To)? TimeRange(string c)
@@ -353,6 +455,7 @@ public static class AutoCatalog
             t?.MinGap ?? TimeSpan.FromMinutes(1), s.PerHour ?? t?.MaxPerHour ?? 6)
         {
             AnyKick = s.AnyKick,
+            Only = trigger == AutoTrigger.Kicked ? s.Only : null,
             Closes = s.Closes ?? (sameTrigger ? t.Closes : CloseKind.Any),
         };
     }
@@ -390,6 +493,26 @@ public static class AutoCatalog
             Name = Loc.Key("My server empties: go to a fuller one"), Trigger = AutoTrigger.FewPlayers, FewUnder = 4, ForSeconds = 120, Conditions = [],
             Steps = [new() { Action = NextServer, Chain = [], MinPlayers = 6, MinSlots = 1, Fullest = true }],
         },
+        new()
+        {
+            Name = Loc.Key("Kicked for being AFK: join again"), Trigger = AutoTrigger.Kicked, Only = KickOnly.Afk, Conditions = [], PerHour = 3,
+            Steps = [new() { Action = Wait, Minutes = 1 }, new() { Action = Rejoin }],
+        },
+        new()
+        {
+            Name = Loc.Key("A friend I follow joins a server of my list: go there"), Trigger = AutoTrigger.FollowedSeen, Conditions = [],
+            Steps = [new() { Action = WaitSlot, Minutes = 5 }],
+        },
+        new()
+        {
+            Name = Loc.Key("Server full: wait for a slot, or else the next server of my chain"), Trigger = AutoTrigger.Kicked, Only = KickOnly.Full, Conditions = [],
+            Steps = [new() { Action = WaitSlot, Minutes = 5 }, new() { Action = NextServer, Chain = [], MinPlayers = 2, MinSlots = 1 }],
+        },
+        new()
+        {
+            Name = Loc.Key("A map I don't play: next server of my chain"), Trigger = AutoTrigger.MapLoaded, Conditions = [MapsCond(MapNot, ["de_mirage"])],
+            Steps = [new() { Action = NextServer, Chain = [], MinPlayers = 2, MinSlots = 1 }],
+        },
     ];
 
     public static AutoTemplate Find(string id) => Templates.FirstOrDefault(t => t.Id == id);
@@ -400,7 +523,12 @@ public static class AutoCatalog
     /// </summary>
     public static bool Matches(AutoTemplate t, AutoEvent e) => t.Trigger == e.Trigger && e.Trigger switch
     {
-        AutoTrigger.Kicked => e.Kick is KickKind.Ban or KickKind.Vpn || t.AnyKick && e.Kick == KickKind.Kick,
+        AutoTrigger.Kicked => t.Only switch
+        {
+            KickOnly.Afk => e.Kick == KickKind.Kick && e.Afk,
+            KickOnly.Full => e.Kick == KickKind.Full,
+            _ => e.Kick is KickKind.Ban or KickKind.Vpn || t.AnyKick && e.Kick == KickKind.Kick,
+        },
         AutoTrigger.Cs2Closed => e.Exit != Cs2Exit.ByApp && t.Closes switch
         {
             CloseKind.Normal => e.Exit == Cs2Exit.Normal,
@@ -444,7 +572,7 @@ public static class AutoCatalog
         {
             var step = t.Steps[i];
             // after the next server of the chain, the rest runs only when no server fits: "or else"
-            if (i > 0) o.Add((", " + (t.Steps[i - 1].Action == NextServer ? Loc.T("or else") : Loc.T("then")) + " ", false));
+            if (i > 0) o.Add((", " + (HasElse(t.Steps[i - 1].Action) ? Loc.T("or else") : Loc.T("then")) + " ", false));
             if (step.AfterMatch) o.Add((Loc.T("after the match") + " ", false));
             o.Add((StepText(step, s, preset), true));
         }
@@ -459,7 +587,15 @@ public static class AutoCatalog
         AutoTrigger.Cs2Closed => t.Closes switch { CloseKind.Normal => Loc.T("CS2 closes with no error"), CloseKind.Crash => Loc.T("CS2 crashes"), _ => Loc.T("CS2 closes") },
         AutoTrigger.MatchStarted => Loc.T("a match starts"),
         AutoTrigger.MatchEnded => Loc.T("a match ends"),
-        AutoTrigger.Kicked => t.AnyKick ? Loc.T("you're kicked, banned or blocked as a VPN") : Loc.T("you're banned or blocked as a VPN"),
+        AutoTrigger.Kicked => t.Only switch
+        {
+            KickOnly.Afk => Loc.T("a server kicks you for being AFK"),
+            KickOnly.Full => Loc.T("a server turns you away as full"),
+            _ => t.AnyKick ? Loc.T("you're kicked, banned or blocked as a VPN") : Loc.T("you're banned or blocked as a VPN"),
+        },
+        AutoTrigger.MapLoaded => Loc.T("a map loads on your server"),
+        AutoTrigger.FollowedSeen => s?.Labels is { Count: > 0 } fl ? Loc.F("a player you follow, flagged {0}, shows up on another server of your list", string.Join(" / ", fl))
+            : Loc.T("a player you follow shows up on another server of your list"),
         // "or more", as the engine counts it (a sample at the limit counts), and as the warning says it
         AutoTrigger.LinkSample => Loc.F("the phone's ping stays at {0} ms or more for {1}", s?.PingMs ?? 80, Fmt.Left(TimeSpan.FromSeconds(s?.ForSeconds ?? 60))),
         AutoTrigger.PlayerJoined => s?.Labels is { Count: > 0 } l ? Loc.F("a player you flagged {0} joins your server", string.Join(" / ", l))
@@ -469,11 +605,29 @@ public static class AutoCatalog
     };
 
     /// <summary>A condition in words ("CS2 is open", "from 20:00 to 02:00", "on Fri, Sat, Sun"); null: one this version doesn't know.</summary>
+    /// <summary>A server condition in words ("the server has at least 4 players", "the map is de_mirage or de_inferno"); null for the others.</summary>
+    public static string ServerCondText(string c)
+    {
+        if (ServerCond(c) is not { } k) return null;
+        string Labels(IReadOnlyList<string> l) => l.Count == 0 ? Loc.T("a player you flagged") : Loc.F("a player you flagged {0}", string.Join(" / ", l));
+        return k.Kind switch
+        {
+            PlayersMin => Loc.F("the server has at least {0} players", k.Number),
+            PlayersMax => Loc.F("the server has at most {0} players", k.Number),
+            SlotsMin => k.Number == 1 ? Loc.T("the server has a free slot") : Loc.F("the server has at least {0} free slots", k.Number),
+            MapIs => Loc.F("the map is {0}", string.Join(" / ", k.Maps)),
+            MapNot => Loc.F("the map isn't {0}", string.Join(" / ", k.Maps)),
+            FlagOn => Loc.F("{0} is on the server", Labels(k.Labels)),
+            _ => Loc.F("no {0} is on the server", k.Labels.Count == 0 ? Loc.T("player you flagged") : Loc.F("player you flagged {0}", string.Join(" / ", k.Labels))),
+        };
+    }
+
     public static string CondText(string c, Func<string, string> account = null)
     {
         if (TimeRange(c) is { } r) return r.From == r.To ? Loc.T("at any time") : Loc.F("from {0} to {1}", Hm(r.From), Hm(r.To));
         if (Days(c) is { } d) return d.Count == 7 ? Loc.T("every day") : Loc.F("on {0}", string.Join(", ", d.OrderBy(x => ((int)x + 6) % 7).Select(x => Loc.Culture.DateTimeFormat.GetAbbreviatedDayName(x))));
         if (c?.StartsWith(AccountOf, StringComparison.Ordinal) == true) return Loc.F("Steam is on {0}", account?.Invoke(c[AccountOf.Length..]) ?? Loc.T("an account that isn't saved any more"));
+        if (ServerCondText(c) is { } server) return server;
         return c switch
         {
             Cs2Open => Loc.T("CS2 is open"),
@@ -493,6 +647,7 @@ public static class AutoCatalog
         if (TimeRange(c) is { } r) return r.From == r.To ? null : Loc.F("between {0} and {1}", Hm(r.From), Hm(r.To));
         if (Days(c) is { } d) return d.Count == 7 ? null : Loc.F("on {0}", string.Join(", ", d.OrderBy(x => ((int)x + 6) % 7).Select(x => Loc.Culture.DateTimeFormat.GetAbbreviatedDayName(x))));
         if (c?.StartsWith(AccountOf, StringComparison.Ordinal) == true) return Loc.F("while Steam is on {0}", account?.Invoke(c[AccountOf.Length..]) ?? Loc.T("an account that isn't saved any more"));
+        if (ServerCondText(c) is { } server) return Loc.F("if {0}", server);
         return c switch
         {
             Cs2Open => Loc.T("while CS2 is open"),
@@ -519,7 +674,8 @@ public static class AutoCatalog
         NextServer => ChainText(step),
         CloseCs2 => Loc.T("close CS2"),
         WaitGone => Loc.F("wait up to {0} min for them to leave", step.Minutes ?? 30),
-        Rejoin => Loc.T("join that server again"),
+        Rejoin => Loc.T("join that server"),
+        WaitSlot => Loc.F("wait up to {0} min for a free slot there and join", step.Minutes ?? 10),
         _ => step.Action,
     };
 

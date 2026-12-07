@@ -103,6 +103,8 @@ public partial class MainWindow
                 : s.Games.Count == 0 ? (false, Loc.T("No games picked: Choose games in Idle"))
                 : (true, AutoCatalog.GamesPicked(s.Games.Count)),
             _ when condition?.StartsWith(AutoCatalog.AccountOf, StringComparison.Ordinal) == true => w.AutoAccountCheck(condition[AutoCatalog.AccountOf.Length..]),
+            // the server the event is about (yours, the one that kicked you, the one a player you follow is on): its last answer
+            _ when AutoCatalog.CheckServer(condition, w.ServerNowOf(e.Server ?? w._consoleServer)) is { } server => server,
             _ => (false, condition),
         };
 
@@ -575,10 +577,14 @@ public partial class MainWindow
     /// <summary>The event Test without doing pretends: a ban on the last server, the ping at the limit for its time, CS2 closed on its own.</summary>
     AutoEvent AutoPretend(AutoTemplate t, AutoSetup s) => t.Trigger switch
     {
-        AutoTrigger.Kicked => new(t.Trigger, DateTime.Now) { Kick = KickKind.Ban, Server = _s.LastServer },
+        AutoTrigger.Kicked => new(t.Trigger, DateTime.Now)
+        {
+            Kick = t.Only switch { KickOnly.Afk => KickKind.Kick, KickOnly.Full => KickKind.Full, _ => KickKind.Ban },
+            Afk = t.Only == KickOnly.Afk, Server = _s.LastServer,
+        },
         AutoTrigger.LinkSample => new(t.Trigger, DateTime.Now) { PingMs = s.PingMs },
         AutoTrigger.Cs2Closed => new(t.Trigger, DateTime.Now) { Exit = t.Closes == CloseKind.Crash ? Cs2Exit.Crash : Cs2Exit.Normal },
-        AutoTrigger.PlayerJoined or AutoTrigger.FewPlayers => ServerPretend(t, s),
+        AutoTrigger.PlayerJoined or AutoTrigger.FewPlayers or AutoTrigger.MapLoaded or AutoTrigger.FollowedSeen => ServerPretend(t, s),
         _ => new(t.Trigger, DateTime.Now),
     };
 
