@@ -350,7 +350,7 @@ static class RetoquesTests
             {
                 case 0: case 1:
                     var w = words[rnd.Next(words.Length)];
-                    var tone = w.StartsWith("The phone") ? "Warn" : "Ok";
+                    var tone = w.StartsWith("The phone", StringComparison.Ordinal) ? "Warn" : "Ok";
                     stack.Push(new ToastItem { Text = w, Tone = tone, Kind = tone == "Warn" ? "Protection" : null, Until = now + ToastStack.Life(tone, w.Length, false) }, now);
                     break;
                 case 2: stack.Close(stack.Newest); break;
