@@ -375,12 +375,14 @@ async function live(request, env) {
   const yes = (x) => (x === true ? 1 : x === false ? 0 : null);
   const screen = typeof b.screen === 'string' && SCREEN.test(b.screen) ? b.screen : null;
   // The gap again inside the batch (one transaction), so two signals of one install at the same moment can't both pass on the
-  // reading above: past it ts is NULL, the NOT NULL of live.ts refuses the row and the whole batch, budget included, writes nothing
+  // reading above: past it ts is NULL, the NOT NULL of live.ts refuses the row and the whole batch, budget included, writes nothing.
+  // The same for an ID whose Delete my stats was asked and is still being carried out (forget_queue, src/forget.js): the request
+  // deleted the live row, and a signal that was already on its way would have made it again
   const stmts = [env.DB.prepare('INSERT INTO live (id, ts, app, mode, link, screen, cs2, prot, tray, dev, real) VALUES (?, '
-    + 'CASE WHEN NOT EXISTS (SELECT 1 FROM live WHERE id = ? AND ts > ?) THEN ? END, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
+    + 'CASE WHEN NOT EXISTS (SELECT 1 FROM live WHERE id = ? AND ts > ?) AND NOT EXISTS (SELECT 1 FROM forget_queue WHERE id = ?) THEN ? END, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
     + 'ON CONFLICT (id) DO UPDATE SET ts = excluded.ts, app = excluded.app, mode = excluded.mode, link = excluded.link, screen = excluded.screen, '
     + 'cs2 = excluded.cs2, prot = excluded.prot, tray = excluded.tray, dev = excluded.dev, real = MAX(real, excluded.real)')
-    .bind(k, k, now - LIVE_GAP, now, b.app, word(b.mode), word(b.link), screen, yes(b.cs2), yes(b.prot), yes(b.tray), b.dev === true ? 1 : 0, real ? 1 : 0)];
+    .bind(k, k, now - LIVE_GAP, b.id, now, b.app, word(b.mode), word(b.link), screen, yes(b.cs2), yes(b.prot), yes(b.tray), b.dev === true ? 1 : 0, real ? 1 : 0)];
   // An install with a report before today spends LIVE_ROWS; any other (made today, or never reported) the new share (LIVE_NEW_ROWS)
   const before = await env.DB.prepare('SELECT 1 AS y FROM pings WHERE id = ? AND day < ? LIMIT 1').bind(b.id, day).first();
   return withinBudget(env, day, stmts, 3, before ? 'live' : 'live-new');

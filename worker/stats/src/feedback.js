@@ -228,11 +228,14 @@ export async function listFeedback(db, { limit = 100 } = {}) {
   } catch (e) { if (noTable(e)) return []; throw e; }
 }
 
-/** How many reports of each kind came in the last 30 days, all of them (the list above stops at its limit): { problem, idea }. */
+/**
+ * How many reports of each kind came in the last 30 days, all of them (the list above stops at its limit): { problem, idea }.
+ * The same 30 days as the page counts (30 times 24 hours back from now, by each report's hour), found through the index on the day.
+ */
 export async function countFeedback(db, now = Date.now()) {
   const out = Object.fromEntries(FEEDBACK_KINDS.map((k) => [k, 0]));
   try {
-    const rows = (await db.prepare('SELECT kind, COUNT(*) AS n FROM feedback WHERE day >= ? GROUP BY kind').bind(ymd(now - 30 * 864e5)).all()).results ?? [];
+    const rows = (await db.prepare('SELECT kind, COUNT(*) AS n FROM feedback WHERE day >= ? AND ts >= ? GROUP BY kind').bind(ymd(now - 30 * 864e5), now - 30 * 864e5).all()).results ?? [];
     for (const r of rows) if (Object.hasOwn(out, r.kind)) out[r.kind] = Number(r.n) || 0;
   } catch (e) { if (!noTable(e)) throw e; }
   return out;
