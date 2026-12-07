@@ -69,15 +69,18 @@
                 <MenuItem Header="{Binding DropMenuText}" Tag="&#xE73E;" Click="AccDrop_Click" Visibility="{Binding DropsShown, Converter={StaticResource Vis}}"/>
                 <MenuItem Header="{Binding DropRemindMenuText}" Tag="&#xEA8F;" Click="AccDropRemind_Click" Visibility="{Binding DropsShown, Converter={StaticResource Vis}}"/>
                 <Separator/>
-                <MenuItem Header="Cooldown: 21 hours" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="1260"/>
-                <MenuItem Header="Cooldown: 3 days (72 h)" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="4320"/>
-                <MenuItem Header="Cooldown: 7 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="10080"/>
-                <MenuItem Header="Cooldown: 14 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="20160"/>
-                <MenuItem Header="Cooldown: 31 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="44640"/>
-                <MenuItem Header="Cooldown: 45 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="64800"/>
-                <MenuItem Header="Cooldown: 181 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="260640"/>
-                <MenuItem Header="Custom cooldown…" Tag="&#xE70F;" Click="AccCooldown_Click" CommandParameter="-1"/>
-                <MenuItem Header="Clear cooldown" Tag="&#xE711;" Click="AccCooldown_Click" CommandParameter="0"/>
+                <!-- Its 9 lines open beside it: inline they made the menu taller than an 800 px screen -->
+                <MenuItem Header="Cooldown" Tag="&#xE916;">
+                    <MenuItem Header="Cooldown: 21 hours" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="1260"/>
+                    <MenuItem Header="Cooldown: 3 days (72 h)" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="4320"/>
+                    <MenuItem Header="Cooldown: 7 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="10080"/>
+                    <MenuItem Header="Cooldown: 14 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="20160"/>
+                    <MenuItem Header="Cooldown: 31 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="44640"/>
+                    <MenuItem Header="Cooldown: 45 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="64800"/>
+                    <MenuItem Header="Cooldown: 181 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="260640"/>
+                    <MenuItem Header="Custom cooldown…" Tag="&#xE70F;" Click="AccCooldown_Click" CommandParameter="-1"/>
+                    <MenuItem Header="Clear cooldown" Tag="&#xE711;" Click="AccCooldown_Click" CommandParameter="0"/>
+                </MenuItem>
                 <MenuItem Header="Clear server bans" Tag="&#xE711;" Click="AccClearBans_Click" IsEnabled="{Binding HasServerBans}"/>
                 <Separator/>
                 <MenuItem Header="{Binding QuickMenuText}" Tag="&#xE8AB;" Click="AccToggleQuick_Click" IsEnabled="{Binding RotationEditable}"/>
@@ -272,7 +275,7 @@
                         <TextBlock Text="{Binding DropHours}" FontSize="12" Foreground="{StaticResource Faint}" TextTrimming="CharacterEllipsis"
                                    Visibility="{Binding HasDropHours, Converter={StaticResource Vis}}"/>
                         <Border Style="{StaticResource AccChip}" HorizontalAlignment="Left" Margin="0,8,0,0"
-                                Visibility="{Binding HasTags, Converter={StaticResource Vis}}" ToolTip="Your tags (right-click > Note and tags)">
+                                Visibility="{Binding HasTags, Converter={StaticResource Vis}}" ToolTip="{Binding TagsTip}">
                             <TextBlock Text="{Binding Tags}" Foreground="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </Border>
                     </StackPanel>
@@ -339,9 +342,10 @@
                         <!-- The rows say "private" too, as the cards do -->
                         <TextBlock Style="{StaticResource Tag}" Text="private" Visibility="{Binding Private, Converter={StaticResource Vis}}"/>
                         <TextBlock Style="{StaticResource Tag}" Text="{Binding HoursText}" Visibility="{Binding HasHours, Converter={StaticResource Vis}}"/>
+                        <!-- Long tags stop at 240 px with "…", so they never run up to the icons; the tip has them in full -->
                         <Border BorderBrush="{StaticResource LineStrong}" BorderThickness="1" Padding="5,0,5,1" Margin="0,0,10,3"
-                                Visibility="{Binding HasTags, Converter={StaticResource Vis}}" ToolTip="Your tags (right-click > Note and tags)">
-                            <TextBlock Text="{Binding Tags}" Foreground="{StaticResource Info}" FontSize="11"/>
+                                Visibility="{Binding HasTags, Converter={StaticResource Vis}}" ToolTip="{Binding TagsTip}">
+                            <TextBlock Text="{Binding Tags}" Foreground="{StaticResource Info}" FontSize="11" MaxWidth="240" TextTrimming="CharacterEllipsis"/>
                         </Border>
                     </StackPanel>
                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">

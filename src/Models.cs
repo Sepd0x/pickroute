@@ -695,6 +695,9 @@ public sealed class AccountItem : Observable
     public bool HasNote => !string.IsNullOrWhiteSpace(Meta.Note);
     public string Tags => Meta.Tags;
     public bool HasTags => !string.IsNullOrWhiteSpace(Meta.Tags);
+    public string TagsTip => TagsTipFor(Meta.Tags);
+    /// <summary>A row cuts long tags with "…" before the icons: the tip has them in full, then where to change them.</summary>
+    public static string TagsTipFor(string tags) => string.IsNullOrWhiteSpace(tags) ? null : tags.Trim() + "\n" + Loc.T("Your tags (right-click > Note and tags)");
 
     public ImageSource Avatar { get => _avatar; private set => Set(ref _avatar, value); }
     public bool HasAvatar => Avatar != null;
@@ -830,7 +833,7 @@ public sealed class AccountItem : Observable
             nameof(Name), nameof(Initial), nameof(Checked), nameof(HasVac), nameof(HasGameBan), nameof(HasTradeBan), nameof(HasCommunityBan),
             nameof(Limited), nameof(Private), nameof(Clean), nameof(VacText), nameof(GameBanText), nameof(BanAgeText), nameof(LevelText),
             nameof(HoursText), nameof(HasLevel), nameof(HasHours), nameof(InCooldown), nameof(CooldownText), nameof(Tip), nameof(Note),
-            nameof(HasNote), nameof(Tags), nameof(HasTags), nameof(StarGlyph), nameof(Favorite), nameof(Excluded), nameof(InRotation), nameof(Usable), nameof(QuickGlyph), nameof(QuickBrush), nameof(QuickTip), nameof(QuickMenuText), nameof(RotationEditable), nameof(ListOpacity), nameof(HideMenuText),
+            nameof(HasNote), nameof(Tags), nameof(HasTags), nameof(TagsTip), nameof(StarGlyph), nameof(Favorite), nameof(Excluded), nameof(InRotation), nameof(Usable), nameof(QuickGlyph), nameof(QuickBrush), nameof(QuickTip), nameof(QuickMenuText), nameof(RotationEditable), nameof(ListOpacity), nameof(HideMenuText),
             nameof(HasLastServer), nameof(LastServerText), nameof(HasServerBans), nameof(ServerBansText), nameof(ServerBansTip),
         }) Raise(n);
     }

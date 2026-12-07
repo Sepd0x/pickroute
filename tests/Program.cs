@@ -1108,6 +1108,8 @@ PluraisTests.Run(Check);
 IconesTests.Run(Check);
 // Idle, Achievements, Feature ideas, Regions, o plano de dados e o crash: horas à direita, 700 px ao redimensionar, Status, Done no fim, textos curtos, 100 % a vermelho, Last match (UiPaginasTests.cs)
 UiPaginasTests.Run(Check);
+// Accounts: etiquetas compridas cortadas a 240 px com a dica inteira; os 9 Cooldown do menu da conta num submenu (UiAccountsTests.cs)
+UiAccountsTests.Run(Check);
 // Cópias datadas pela ordem em que foram feitas, não pelo nome (formato regional, relógio); o telemóvel depois de um crash a meio do Change IP; a escrita segura no disco (CopiasECortesTests.cs)
 CopiasECortesTests.Run(Check);
 // A janela abre onde ficou e volta ao centro sem o ecrã; os caminhos "Settings > X" dizem a secção; o tour diz o que o Next account faz (JanelaLugarTests.cs)

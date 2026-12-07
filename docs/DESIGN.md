@@ -98,7 +98,7 @@ One control, one look, in every page and window of the app (`tests/ConsistenciaV
 | One of many | a 14 px circle with the same ring; picked, the ring and a 6 px dot in the accent. Round everywhere: the notice, the questions in the app, the install | `Choice` |
 | A switch | 32 x 18, the accent with a dark knob when on (lighter under the mouse), a `RouteOff` ring when off | `Toggle`, `SwitchRow` (Settings' `Switch`, Discord's `DcSwitch`) |
 | A field | `Field`, 1 px `Line`, rounded 6, `LineStrong` under the mouse, the accent at 55 % with the keyboard; one line is 28 px. Every `TextBox`, `PasswordBox` and `ComboBox`, with no style or with `FieldBox`, `FieldPwd`, `FieldCombo` | the base styles |
-| A menu, or what drops down | `Surface`, 1 px `LineStrong`, rounded 10, its rows rounded 6 | `ContextMenu`, the `ComboBox`'s list, every `Popup` |
+| A menu, or what drops down | `Surface`, 1 px `LineStrong`, rounded 10, its rows rounded 6. A row with more under it has a 10 px `Faint` chevron on its right and opens its rows beside it in the same box (only Cooldown on Accounts) | `ContextMenu`, the `ComboBox`'s list, every `Popup` |
 | A button | a pill on every page and window (`Look.Round`): the window's own, the notice, Sign in to Steam, the install, What's new, Edit pinned pages; a dialog's title inside its box (`DialogGroup`, `DialogTitle`) | `Btn`, `Pill`, `Primary`, `PrimaryFill` |
 | A red button | a pill with the red at 45 % round it and a faint red wash under the mouse (stronger pressed); disabled, a grey button as any other | `Danger` |
 | A small square action | 28 px, rounded 6, white at 6 % under the mouse | `SqBtn` (`CfgSq`, `XhSq`, `AchSq`); in a form's row the framed `SetSq`, `TplSq` |
@@ -624,6 +624,8 @@ there.
   claimed (n) and Unmark shown (n), n the accounts each would change among all the search and filters show, off at 0 (the toast
   has Undo), and Drop history…, a
   window with the last 8 weeks ("This week: 2 of 8 marked (Ana, Rui)") and that a mark is not proof.
+  A row's tags stop at 240 px with "…" (a card's at its edge), and their tip has them in full. An account's right-click menu
+  stays one list; Cooldown is one line in it, and its 9 (the times, Custom cooldown…, Clear cooldown) open beside it.
 - **Configs:** the Sync line ("Sync: from main account nightfall · last run …") opens its menu (the four modes, When,
   What it copies, Sync now, Undo last sync); the bar with the search (from 8 accounts), the count, Compare and Copy
   config…; the table Account (up to 600, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Auto-sync (54 px rows, the crosshair in a 36 px box, … for more;
