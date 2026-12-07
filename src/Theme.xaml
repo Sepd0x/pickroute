@@ -1820,13 +1820,30 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="MenuItem">
-                    <Border x:Name="b" Background="Transparent" Padding="8,5" MinWidth="200" CornerRadius="6">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{TemplateBinding Tag}" Style="{StaticResource Icon}" FontSize="12" Width="22" Foreground="{StaticResource Faint}"/>
-                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
+                    <Grid>
+                        <Border x:Name="b" Background="Transparent" Padding="8,5" MinWidth="200" CornerRadius="6">
+                            <DockPanel>
+                                <!-- A line with more under it (Cooldown on Accounts): a chevron on its right, its lines open beside it -->
+                                <TextBlock x:Name="chev" DockPanel.Dock="Right" Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="10" Margin="12,0,0,0"
+                                           Foreground="{StaticResource Faint}" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{TemplateBinding Tag}" Style="{StaticResource Icon}" FontSize="12" Width="22" Foreground="{StaticResource Faint}"/>
+                                    <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <!-- The same box as the menu it comes from; the menu's Zoom reaches it through the menu -->
+                        <Popup x:Name="PART_Popup" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" Placement="Right"
+                               HorizontalOffset="2" VerticalOffset="-5" AllowsTransparency="True" Focusable="False">
+                            <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="10" Padding="4">
+                                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle"/>
+                            </Border>
+                        </Popup>
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="Role" Value="SubmenuHeader">
+                            <Setter TargetName="chev" Property="Visibility" Value="Visible"/>
+                        </Trigger>
                         <Trigger Property="IsHighlighted" Value="True">
                             <Setter TargetName="b" Property="Background" Value="{StaticResource Surface3}"/>
                             <Setter Property="Foreground" Value="{StaticResource Text}"/>

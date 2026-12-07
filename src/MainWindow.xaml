@@ -69,15 +69,18 @@
                 <MenuItem Header="{Binding DropMenuText}" Tag="&#xE73E;" Click="AccDrop_Click" Visibility="{Binding DropsShown, Converter={StaticResource Vis}}"/>
                 <MenuItem Header="{Binding DropRemindMenuText}" Tag="&#xEA8F;" Click="AccDropRemind_Click" Visibility="{Binding DropsShown, Converter={StaticResource Vis}}"/>
                 <Separator/>
-                <MenuItem Header="Cooldown: 21 hours" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="1260"/>
-                <MenuItem Header="Cooldown: 3 days (72 h)" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="4320"/>
-                <MenuItem Header="Cooldown: 7 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="10080"/>
-                <MenuItem Header="Cooldown: 14 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="20160"/>
-                <MenuItem Header="Cooldown: 31 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="44640"/>
-                <MenuItem Header="Cooldown: 45 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="64800"/>
-                <MenuItem Header="Cooldown: 181 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="260640"/>
-                <MenuItem Header="Custom cooldown…" Tag="&#xE70F;" Click="AccCooldown_Click" CommandParameter="-1"/>
-                <MenuItem Header="Clear cooldown" Tag="&#xE711;" Click="AccCooldown_Click" CommandParameter="0"/>
+                <!-- Its 9 lines open beside it: inline they made the menu taller than an 800 px screen -->
+                <MenuItem Header="Cooldown" Tag="&#xE916;">
+                    <MenuItem Header="Cooldown: 21 hours" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="1260"/>
+                    <MenuItem Header="Cooldown: 3 days (72 h)" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="4320"/>
+                    <MenuItem Header="Cooldown: 7 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="10080"/>
+                    <MenuItem Header="Cooldown: 14 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="20160"/>
+                    <MenuItem Header="Cooldown: 31 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="44640"/>
+                    <MenuItem Header="Cooldown: 45 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="64800"/>
+                    <MenuItem Header="Cooldown: 181 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="260640"/>
+                    <MenuItem Header="Custom cooldown…" Tag="&#xE70F;" Click="AccCooldown_Click" CommandParameter="-1"/>
+                    <MenuItem Header="Clear cooldown" Tag="&#xE711;" Click="AccCooldown_Click" CommandParameter="0"/>
+                </MenuItem>
                 <MenuItem Header="Clear server bans" Tag="&#xE711;" Click="AccClearBans_Click" IsEnabled="{Binding HasServerBans}"/>
                 <Separator/>
                 <MenuItem Header="{Binding QuickMenuText}" Tag="&#xE8AB;" Click="AccToggleQuick_Click" IsEnabled="{Binding RotationEditable}"/>
@@ -272,7 +275,7 @@
                         <TextBlock Text="{Binding DropHours}" FontSize="12" Foreground="{StaticResource Faint}" TextTrimming="CharacterEllipsis"
                                    Visibility="{Binding HasDropHours, Converter={StaticResource Vis}}"/>
                         <Border Style="{StaticResource AccChip}" HorizontalAlignment="Left" Margin="0,8,0,0"
-                                Visibility="{Binding HasTags, Converter={StaticResource Vis}}" ToolTip="Your tags (right-click > Note and tags)">
+                                Visibility="{Binding HasTags, Converter={StaticResource Vis}}" ToolTip="{Binding TagsTip}">
                             <TextBlock Text="{Binding Tags}" Foreground="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </Border>
                     </StackPanel>
@@ -339,9 +342,10 @@
                         <!-- The rows say "private" too, as the cards do -->
                         <TextBlock Style="{StaticResource Tag}" Text="private" Visibility="{Binding Private, Converter={StaticResource Vis}}"/>
                         <TextBlock Style="{StaticResource Tag}" Text="{Binding HoursText}" Visibility="{Binding HasHours, Converter={StaticResource Vis}}"/>
+                        <!-- Long tags stop at 240 px with "…", so they never run up to the icons; the tip has them in full -->
                         <Border BorderBrush="{StaticResource LineStrong}" BorderThickness="1" Padding="5,0,5,1" Margin="0,0,10,3"
-                                Visibility="{Binding HasTags, Converter={StaticResource Vis}}" ToolTip="Your tags (right-click > Note and tags)">
-                            <TextBlock Text="{Binding Tags}" Foreground="{StaticResource Info}" FontSize="11"/>
+                                Visibility="{Binding HasTags, Converter={StaticResource Vis}}" ToolTip="{Binding TagsTip}">
+                            <TextBlock Text="{Binding Tags}" Foreground="{StaticResource Info}" FontSize="11" MaxWidth="240" TextTrimming="CharacterEllipsis"/>
                         </Border>
                     </StackPanel>
                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
@@ -2072,7 +2076,7 @@
                                         <TextBlock FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap"><Run Text="Without it the block does nothing."/><Run Text=" "/><Hyperlink Click="OpenFirewall_Click" Foreground="{StaticResource Info}"><Run Text="Open Windows Firewall"/></Hyperlink></TextBlock>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Margin="0,0,16,0">
-                                        <TextBlock Text="Ping goes the way CS2 goes" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="Ping uses the same route as CS2" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                         <TextBlock FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap"><Run Text="As set on Connection:"/><Run Text=" "/><Hyperlink x:Name="RegionsInfoMode" Click="RegionsInfoMode_Click" Foreground="{StaticResource Info}"><Run Text="What goes through the phone"/></Hyperlink></TextBlock>
                                     </StackPanel>
                                     <Button Grid.Column="3" Style="{StaticResource LinkBtn}" Content="&#xE711;" FontFamily="{StaticResource Icons}" FontSize="10" VerticalAlignment="Top"
@@ -2367,6 +2371,16 @@
                                         </Expander.Header>
                                         <TextBlock x:Name="RegionsMaxPingHint" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed"/>
                                     </Expander>
+                                    <!-- The last Valve match landed in a region you blocked (the toast's words, kept here): the warning's mark, a line
+                                         under the tips; gone when the regions change or a next match is outside them (MainWindow.Regions.cs) -->
+                                    <DockPanel x:Name="RegionsLastMatch" Margin="8,7,8,5" Visibility="Collapsed">
+                                        <Grid Width="16" Height="16" VerticalAlignment="Top" Margin="0,0,10,0">
+                                            <Ellipse Stroke="{StaticResource Warn}" StrokeThickness="1.5"/>
+                                            <Path Data="M8,4.5 L8,8.75" Stroke="{StaticResource Warn}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                            <Path Fill="{StaticResource Warn}"><Path.Data><EllipseGeometry Center="8,11.4" RadiusX="1.05" RadiusY="1.05"/></Path.Data></Path>
+                                        </Grid>
+                                        <TextBlock x:Name="RegionsLastMatchText" FontSize="12.5" TextWrapping="Wrap"/>
+                                    </DockPanel>
                                 </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
@@ -4942,7 +4956,8 @@
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                            <!-- The Unlocked column: the date in mono Info, Locked in Faint, the change waiting in Accent or Warn -->
+                            <!-- The Status column: the date in mono Muted (the name stays what the eye reads first), Locked in Faint,
+                                 the change waiting in Accent or Warn -->
                             <Style x:Key="AchState" TargetType="TextBlock">
                                 <Setter Property="FontSize" Value="12.5"/>
                                 <Setter Property="Foreground" Value="{StaticResource Faint}"/>
@@ -4951,7 +4966,7 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Show}" Value="Date">
                                         <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
-                                        <Setter Property="Foreground" Value="{StaticResource Info}"/>
+                                        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Show}" Value="Unlocks">
                                         <Setter Property="FontSize" Value="12"/>
@@ -5181,7 +5196,7 @@
                                     </DockPanel>
                                 </Border>
 
-                                <!-- The columns: picture 44 | name and its line | Unlocked 190 | tick 40 -->
+                                <!-- The columns: picture 44 | name and its line | Status 190 (the date, Locked or the change waiting) | tick 40 -->
                                 <Border x:Name="AchHead" Height="26" Margin="0,14,0,0" Padding="8,0" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Visibility="Collapsed">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -5191,7 +5206,7 @@
                                             <ColumnDefinition Width="40"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="1" Text="Achievement" Style="{StaticResource AchColHead}"/>
-                                        <TextBlock x:Name="AchHeadUnlocked" Grid.Column="2" Text="Unlocked" Style="{StaticResource AchColHead}"/>
+                                        <TextBlock x:Name="AchHeadStatus" Grid.Column="2" Text="Status" Style="{StaticResource AchColHead}"/>
                                     </Grid>
                                 </Border>
                                 <!-- Tab stops in the list once; the arrows go from row to row -->
@@ -5372,7 +5387,7 @@
                          Steam's refund window, Idle anyway and Don't idle), Library (the search, All / Installed / Never played with counts,
                          the order, …; a tick per game). Steam closed: EmptyCentre. The helper can't start: ErrorBlock, the ticked rows say
                          Didn't start -->
-                    <Grid x:Name="PageIdle" Grid.Row="1" Visibility="Collapsed" local:Look.Round="True" IsVisibleChanged="PageIdle_VisibleChanged">
+                    <Grid x:Name="PageIdle" Grid.Row="1" Visibility="Collapsed" local:Look.Round="True" IsVisibleChanged="PageIdle_VisibleChanged" SizeChanged="PageIdle_SizeChanged">
                         <Grid.Resources>
                             <Style x:Key="IdleColHead" TargetType="TextBlock">
                                 <Setter Property="FontSize" Value="12"/>
@@ -5576,8 +5591,10 @@
                                                                 </TextBlock.Style>
                                                             </TextBlock>
                                                         </DockPanel>
-                                                        <TextBlock Grid.Column="3" Text="{Binding Total}" FontFamily="{StaticResource Mono}" FontSize="12.5" Foreground="{StaticResource Faint}"
-                                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                        <!-- "412.6 h in all": right-aligned, so the decimals line up; only the number in mono -->
+                                                        <TextBlock Grid.Column="3" FontSize="12.5" Foreground="{StaticResource Faint}" HorizontalAlignment="Right" Margin="0,0,16,0"
+                                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.Name="{Binding Total}"><Run Text="{Binding TotalLead, Mode=OneWay}"/><Run
+                                                                   Text="{Binding TotalNumber, Mode=OneWay}" FontFamily="{StaticResource Mono}"/><Run Text="{Binding TotalTail, Mode=OneWay}"/></TextBlock>
                                                         <Button Grid.Column="4" Content="Stop" Foreground="{StaticResource Text}" HorizontalAlignment="Right" Click="IdleStop_Click"
                                                                 ToolTip="Stops this game" AutomationProperties.Name="{Binding StopName}">
                                                             <Button.Style>
@@ -5714,7 +5731,8 @@
                                                 <ColumnDefinition Width="300"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Grid.Column="2" Text="Game" Style="{StaticResource IdleColHead}"/>
-                                            <TextBlock Grid.Column="3" Text="Hours" Style="{StaticResource IdleColHead}"/>
+                                            <!-- Hours right-aligned over its numbers (the decimals line up), 24 px before Last played -->
+                                            <TextBlock Grid.Column="3" Text="Hours" Style="{StaticResource IdleColHead}" HorizontalAlignment="Right" Margin="0,0,24,0"/>
                                             <TextBlock Grid.Column="4" Text="Last played" Style="{StaticResource IdleColHead}"/>
                                         </Grid>
                                     </Border>
@@ -5738,7 +5756,8 @@
                                                             <TextBlock Text="{Binding Initials}" Style="{StaticResource IdleGameLetters}"/>
                                                         </Border>
                                                         <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
-                                                        <TextBlock Grid.Column="3" Text="{Binding Hours}" FontFamily="{StaticResource Mono}" FontSize="12.5" Foreground="{StaticResource Info}" VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="3" Text="{Binding Hours}" FontFamily="{StaticResource Mono}" FontSize="12.5" Foreground="{StaticResource Info}" VerticalAlignment="Center"
+                                                                   HorizontalAlignment="Right" Margin="0,0,24,0"/>
                                                         <TextBlock Grid.Column="4" Text="{Binding Last}" FontSize="12.5" Foreground="{StaticResource Faint}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                                    Margin="0,0,8,0"/>
                                                         <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
@@ -8208,7 +8227,7 @@
                                 <Button x:Name="IdeaSendBtn" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Send idea" Click="IdeaSend_Click" Margin="10,0,0,0" IsEnabled="False"/>
                                 <TextBlock x:Name="IdeaCount" DockPanel.Dock="Right" Style="{StaticResource OptSub}" FontFamily="{StaticResource Mono}" VerticalAlignment="Center" Margin="10,0,0,0" Text="0/300"/>
                                 <TextBlock x:Name="IdeaHint" Style="{StaticResource OptSub}" VerticalAlignment="Center"
-                                           Text="Links, e-mails, IPs and long numbers are taken out before it is sent."/>
+                                           Text="Links, emails, IPs and long numbers are taken out before it is sent."/>
                             </DockPanel>
                         </StackPanel>
                         <Grid DockPanel.Dock="Bottom" Margin="0,12,0,0">
@@ -8218,7 +8237,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,12,0">
                                 <TextBlock Style="{StaticResource OptSub}"
-                                           Text="Works with usage stats off. The list is asked when this opens; an idea or a vote goes only when you press its button, with a random ID made for ideas (not the usage stats one), so each PC votes once. No IP, name or account is kept."/>
+                                           Text="Works with usage stats off. Nothing is sent until you press a button. One vote per PC. No IP, name or account kept."/>
                                 <Button Style="{StaticResource LinkBtn}" HorizontalAlignment="Left" Margin="-8,0,0,0" Content="Delete my votes" Click="IdeasForget_Click"
                                         ToolTip="Takes back every vote from this PC and removes it as the sender of its ideas. The ideas' text stays."/>
                             </StackPanel>
@@ -8229,6 +8248,10 @@
                             <ItemsControl x:Name="IdeasList" Focusable="False">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
+                                        <StackPanel>
+                                        <!-- The ideas done come last, under DONE (11 px SemiBold capitals in Faint, as a group's title) -->
+                                        <TextBlock Text="{Binding DoneTitle, Mode=OneWay}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Faint}" Margin="0,14,0,6"
+                                                   Visibility="{Binding DoneHead, Converter={StaticResource Vis}}"/>
                                         <!-- Done and Won't do are dimmed to 70 %, all but their state line: "Won't do" and "Yours" in Faint
                                              at 70 % were 3.5:1, under the 4.5:1 small text needs -->
                                         <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,9">
@@ -8256,6 +8279,7 @@
                                                 </StackPanel>
                                             </Grid>
                                         </Border>
+                                        </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

@@ -4753,5 +4753,18 @@
  "Unlock or lock Steam achievements. Use at your own risk.": "Desbloquea o bloquea logros de Steam. Úsalo bajo tu propia responsabilidad.",
  "What is sent": "Qué se envía",
  "Who keeps them": "Quién las guarda",
- "If you don't send": "Si no las envías"
+ "If you don't send": "Si no las envías",
+ "CS2 reached {0}, a region you blocked: the block isn't working. Open Regions to see why.": "CS2 llegó a {0}, una región que bloqueaste: el bloqueo no funciona. Abre Regiones para ver por qué.",
+ "This match is in {0}, a region you blocked. Before your next queue, set Max Acceptable Matchmaking Ping to {1} in CS2.": "Esta partida está en {0}, una región que bloqueaste. Antes de tu próxima búsqueda, pon el ping máximo aceptable de emparejamiento en {1} en CS2.",
+ "This match is in {0}, a region you blocked. Before your next queue, open Regions to see how to keep CS2 out of it.": "Esta partida está en {0}, una región que bloqueaste. Antes de tu próxima búsqueda, abre Regiones para ver cómo mantener a CS2 fuera de ella.",
+ "Last match: {0}, a region you blocked. The block isn't working: CS2 reached it anyway.": "Última partida: {0}, una región que bloqueaste. El bloqueo no funciona: CS2 llegó a ella de todos modos.",
+ "Last match: {0}, a region you blocked. Before your next queue, set Max Acceptable Matchmaking Ping to {1} in CS2.": "Última partida: {0}, una región que bloqueaste. Antes de tu próxima búsqueda, pon el ping máximo aceptable de emparejamiento en {1} en CS2.",
+ "Last match: {0}, a region you blocked. Before your next queue, follow the max ping tip above.": "Última partida: {0}, una región que bloqueaste. Antes de tu próxima búsqueda, sigue el consejo del ping máximo de arriba.",
+ "Ping uses the same route as CS2": "El ping usa la misma ruta que CS2",
+ "Mobile data: {0} of {1} GB of your monthly plan used on this PC ({2}%).": "Datos móviles: {0} de {1} GB de tu plan mensual usados en este PC ({2}%).",
+ "Configured mobile data limit reached.": "Se alcanzó el límite de datos móviles configurado.",
+ "Links, emails, IPs and long numbers are taken out before it is sent.": "Los enlaces, correos, IP y números largos se quitan antes de enviarla.",
+ "A link, email, IP or long number in it will be taken out.": "Se quitarán los enlaces, correos, IP o números largos que tenga.",
+ "Works with usage stats off. Nothing is sent until you press a button. One vote per PC. No IP, name or account kept.": "Funciona con las estadísticas de uso desactivadas. No se envía nada hasta que pulses un botón. Un voto por PC. No se guarda ninguna IP, nombre ni cuenta.",
+ "Send the report? It helps fix what went wrong. This is everything it sends. Your Windows user, accounts, Steam names and IPs are taken out. Nothing goes until you press Send.": "¿Enviar el informe? Ayuda a corregir lo que falló. Esto es todo lo que envía. Se quitaron tu usuario de Windows, las cuentas, los nombres de Steam y las IP. No sale nada hasta que pulses Enviar."
 }

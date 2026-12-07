@@ -150,12 +150,11 @@ public partial class MainWindow
         ShowAchievements();
     }
 
-    /// <summary>The words with a use of their own in es and pt-BR (the filter's All is of achievements; the column is a date).</summary>
+    /// <summary>The words with a use of their own in es and pt-BR (the filter's All is of achievements). The column is Status: a date, Locked or a change.</summary>
     void AchLabels()
     {
         AchFAllText.Text = Loc.In("All::achievements");
         System.Windows.Automation.AutomationProperties.SetName(AchFAll, AchFAllText.Text);
-        AchHeadUnlocked.Text = Loc.In("Unlocked::date column");
     }
 
     void AchFillRecent()

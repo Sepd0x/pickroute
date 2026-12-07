@@ -75,11 +75,31 @@ public partial class MainWindow
     /// <summary>Running now's right column: "412.6 h in all"; empty when Steam doesn't say.</summary>
     public static string IdleTotal(int? minutes) => minutes is int m ? Loc.F("{0} in all", IdleHoursText(m)) : "";
 
+    /// <summary>
+    /// <see cref="IdleTotal"/> in three pieces, so only the number is in mono: "" "412.6" " h in all" (in Russian "всего " "412,6" " ч").
+    /// The words go where the language puts them. All three empty when Steam doesn't say.
+    /// </summary>
+    public static (string Lead, string Number, string Tail) IdleTotalParts(int? minutes)
+    {
+        if (minutes is not int m) return ("", "", "");
+        var h = m / 60.0;
+        var (number, unit) = h >= 1000 ? (h.ToString("#,0", Loc.Culture), "{0} h")
+            : m >= 60 ? (h.ToString("0.0", Loc.Culture), "{0} h")
+            : (Math.Max(0, m).ToString(CultureInfo.InvariantCulture), "{0} min");
+        const string mark = "\u0001";
+        var whole = string.Format(CultureInfo.InvariantCulture, Loc.T("{0} in all"), string.Format(CultureInfo.InvariantCulture, Loc.T(unit), mark));
+        var at = whole.IndexOf(mark, StringComparison.Ordinal);
+        return at < 0 ? ("", number, " " + whole) : (whole[..at], number, whole[(at + 1)..]);
+    }
+
     /// <summary>Library's Hours column: "22.9"; "—" when Steam doesn't say.</summary>
     public static string IdleHoursCell(int? minutes) => minutes is int m ? (m / 60.0).ToString("0.0", Loc.Culture) : "—";
 
     /// <summary>Running now's rows shown before "Show all N": fewer when the page is short (150 % and 200 % scale), so Library stays in sight.</summary>
     public static int IdleRunCap(double pageHeight) => pageHeight > 0 && pageHeight < 700 ? 2 : 5;
+
+    /// <summary>A new page height that crosses 700 px changes the rows shown: Running now is cut again (a resize, a maximise, a scale change).</summary>
+    public static bool IdleRunRefit(int shownCap, double pageHeight) => IdleRunCap(pageHeight) != shownCap;
 
     /// <summary>Library's Last played: Today, Yesterday, 4 days ago, Last week, 3 weeks ago, then the month ("Oct 2026"); Never.</summary>
     public static string IdleLastPlayed(long unix, DateTime nowUtc)
@@ -242,19 +262,14 @@ public partial class MainWindow
         _idleRunRows = live.Select(s => new IdleRunRow
         {
             AppId = s.AppId, Name = IdleName(s.AppId), Initials = IdleInitials(IdleName(s.AppId)), Starting = s.State == GameRunState.Starting,
-            StartedUtc = s.StartedUtc, Total = IdleTotal(IdleGame(s.AppId)?.Minutes), Clock = IdleClock(s.Elapsed(nowUtc)),
+            StartedUtc = s.StartedUtc, Minutes = IdleGame(s.AppId)?.Minutes, Clock = IdleClock(s.Elapsed(nowUtc)),
         }).ToList();
         if (now.Cs2Open && live.All(s => s.AppId != SteamGames.Cs2AppId))
-            _idleRunRows.Add(new IdleRunRow { AppId = SteamGames.Cs2AppId, Name = IdleName(SteamGames.Cs2AppId), Initials = "CS", Cs2 = true, Total = IdleTotal(IdleGame(SteamGames.Cs2AppId)?.Minutes) });
+            _idleRunRows.Add(new IdleRunRow { AppId = SteamGames.Cs2AppId, Name = IdleName(SteamGames.Cs2AppId), Initials = "CS", Cs2 = true, Minutes = IdleGame(SteamGames.Cs2AppId)?.Minutes });
         IdleRunZone.Visibility = steam && _idleRunRows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         IdleRunCount.Text = live.Count.ToString(CultureInfo.InvariantCulture);
         IdleStopAllBtn.Visibility = live.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        // a few rows, then Show all N: at 150 % and 200 % scale Library stays in sight
-        var cap = IdleRunCap(PageIdle.ActualHeight);
-        IdleRunList.ItemsSource = _idleRunAll || _idleRunRows.Count <= cap ? _idleRunRows : _idleRunRows.Take(cap).ToList();
-        IdleRunList.Visibility = _idleRunFolded ? Visibility.Collapsed : Visibility.Visible;
-        IdleRunMoreBtn.Visibility = !_idleRunFolded && _idleRunRows.Count > cap ? Visibility.Visible : Visibility.Collapsed;
-        IdleRunMoreBtn.Content = _idleRunAll ? Loc.T("Show less") : Loc.F("Show all {0}", _idleRunRows.Count);
+        IdleRunFit();
         IdleFoldBtn.ToolTip = _idleRunFolded ? Loc.T("Show the games running") : Loc.T("Hide the games running");
         System.Windows.Automation.AutomationProperties.SetName(IdleFoldBtn, (string)IdleFoldBtn.ToolTip);
         IdleFoldGlyph.Text = _idleRunFolded ? "" : "";
@@ -275,6 +290,25 @@ public partial class MainWindow
         IdleClockFit();
         // a row that went (Stop, Idle anyway, Don't idle, a game that started) or Start N games hidden: the keyboard goes on in the bar
         FocusIfLost(PageIdle, IdleSortBtn, IdleMoreBtn, IdleRefreshEmptyBtn);
+    }
+
+    /// <summary>The rows Running now shows (the cap of <see cref="IdleRunCap"/>), last worked out for this page height.</summary>
+    int _idleRunCap = 5;
+
+    /// <summary>A few rows, then Show all N: at 150 % and 200 % scale Library stays in sight.</summary>
+    void IdleRunFit()
+    {
+        var cap = _idleRunCap = IdleRunCap(PageIdle.ActualHeight);
+        IdleRunList.ItemsSource = _idleRunAll || _idleRunRows.Count <= cap ? _idleRunRows : _idleRunRows.Take(cap).ToList();
+        IdleRunList.Visibility = _idleRunFolded ? Visibility.Collapsed : Visibility.Visible;
+        IdleRunMoreBtn.Visibility = !_idleRunFolded && _idleRunRows.Count > cap ? Visibility.Visible : Visibility.Collapsed;
+        IdleRunMoreBtn.Content = _idleRunAll ? Loc.T("Show less") : Loc.F("Show all {0}", _idleRunRows.Count);
+    }
+
+    /// <summary>The window got taller or shorter across 700 px (or the scale changed): Running now is cut again, not only when it fills.</summary>
+    void PageIdle_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.HeightChanged && PageIdle.IsVisible && IdleRunRefit(_idleRunCap, e.NewSize.Height)) IdleRunFit();
     }
 
     void IdleRunMore_Click(object sender, RoutedEventArgs e)
@@ -694,7 +728,13 @@ public sealed class IdleRunRow : Observable
     public bool Cs2 { get; init; }
     public bool Starting { get; init; }
     public DateTime StartedUtc { get; init; }
-    public string Total { get; init; }
+    /// <summary>Steam's minutes of the game (null when Steam doesn't say).</summary>
+    public int? Minutes { get; init; }
+    /// <summary>"412.6 h in all", for a screen reader; the screen has it in pieces, only the number in mono.</summary>
+    public string Total => MainWindow.IdleTotal(Minutes);
+    public string TotalLead => MainWindow.IdleTotalParts(Minutes).Lead;
+    public string TotalNumber => MainWindow.IdleTotalParts(Minutes).Number;
+    public string TotalTail => MainWindow.IdleTotalParts(Minutes).Tail;
     public string Clock { get => _clock; set => Set(ref _clock, value); }
     public string StateText => Cs2 ? Loc.T("Counted by CS2 itself") : Starting ? Loc.T("Starting…") : Loc.T("Running");
     public bool ShowClock => !Cs2 && !Starting;
