@@ -176,7 +176,7 @@ In the Automation group: what the app does by itself when something happens in C
 
 ### Accounts, sharing and backups
 
-**Weekly drops** on Accounts: how many accounts you marked this week and when CS2's weekly drop resets (about Wednesday 01:00 UTC; Valve doesn't publish the time). The app can't check Steam, so it says "marked", never "claimed".
+**Weekly drops** on Accounts: how many accounts you marked this week and when CS2's weekly drop resets (about Wednesday 01:00 UTC; Valve doesn't publish the time). The app can't check Steam, so you mark each drop yourself and it says "marked as claimed", never that the drop was claimed.
 
 **Share a regions preset or a crosshair** with a link that opens a page on the Pickroute site, read in your browser, so the code never reaches a server. Importing shows what changes before anything is saved.
 
@@ -195,7 +195,7 @@ In the Automation group: what the app does by itself when something happens in C
 - **Start with Windows**: a scheduled task named "Pickroute" opens the app in the notification area when you sign in, with its admin rights and without a UAC prompt each time. The task runs as the SYSTEM account and only starts the app in your session, without the variables of your Windows account that can load code into a .NET program (CORECLR_PROFILER, DOTNET_* and the like), so a program without admin rights can't use it to run as admin. Like any start, protection is off until you turn it on, unless Connection > Page settings > Protection > Turn on protection when the app starts is ticked. Only the copy in `C:\Program Files\Pickroute` can do this.
 - **Monthly data plan** (Connection > Page settings > Mobile data): the Phone box on Connection counts what went through the phone's adapter since the app opened and this month, and the app warns at 80% of the plan you put in and again at 100%, once each month of your plan (Plan renews on day sets the day it starts again), with a button that opens the box. While CS2 is open the warning waits until it closes. It counts everything on that adapter, not only CS2, and your carrier's count can differ a little.
 
-**Remove Pickroute.** At the bottom of Settings, or Uninstall in Windows Settings > Installed apps (the installed copy is listed there). Removes every rule and route the app made (the region block too), the Start with Windows task, `C:\ProgramData\Pickroute` and the app itself, and stops the phone tool. You pick: keep `SRT_Dados` (settings and accounts, so installing again brings them back) or delete it too. Files the app still uses go a few seconds after it closes; only a file Windows still holds waits for the next restart.
+**Remove Pickroute.** In Settings > Maintenance, or Uninstall in Windows Settings > Installed apps (the installed copy is listed there). Removes every rule and route the app made (the region block too), the Start with Windows task, `C:\ProgramData\Pickroute` and the app itself, and stops the phone tool. You pick: keep `SRT_Dados` (settings and accounts, so installing again brings them back) or delete it too. Files the app still uses go a few seconds after it closes; only a file Windows still holds waits for the next restart.
 
 **CS2 friend code.** Each account's menu on Accounts can copy its CS2 friend code, for Friends > Add a friend in CS2.
 

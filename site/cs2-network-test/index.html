@@ -161,7 +161,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
      "name": "How much data does the test use?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "A normal run sends only small checks. Test under load uses up to 16 MB on each connection, and only runs when you press it."
+      "text": "A normal run sends only small checks. Test under load uses up to 16 MB through the phone and up to 48 MB at home, and only runs when you press it."
      }
     }
    ]
@@ -964,7 +964,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
       <h2 id="what-to-do-in-order">What to do, in order</h2>
       <p>Under the answer, What to do is numbered: what to fix first, then what to watch. Each line has a button to where you fix it: Open Regions for a far region, Phone setup for the phone. A line the test found has a ? that explains it again. The Evidence line lists what is fine, so you can stop looking there.</p>
       <h2 id="phone-against-home-under-load">Phone against home, under load</h2>
-      <p>Lag that comes only when someone downloads is often the ping growing under load. Test under load measures how much the ping grows while the line downloads and uploads, through the phone and at home, and says which holds the ping better. It runs only when you press it, and uses up to 16 MB on each connection.</p>
+      <p>Lag that comes only when someone downloads is often the ping growing under load. Test under load measures how much the ping grows while the line downloads and uploads, through the phone and at home, and says which holds the ping better. It runs only when you press it, and uses up to 16 MB through the phone and up to 48 MB at home.</p>
       <h2 id="your-runs-stay-on-your-pc">Your runs stay on your PC</h2>
       <p>Earlier runs keeps the last 20, with the answer and what was found, but no IPs and no network or phone names. Remove Pickroute in Settings and <code>--restore</code> delete them. Hide usernames also hides your local IP and the hotspot's name in Show all.</p>
     </article>
@@ -973,7 +973,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
       <details><summary>Is my CS2 lag my connection or the server?</summary><p>Run the Network test: it checks your side (phone, DNS, firewall, the regions you allow) and Valve's (Steam and CS2 matchmaking). If only Valve is slow, it says a new IP won't help.</p></details>
       <details><summary>How do I test my connection for CS2?</summary><p>Open Network test in Pickroute and press Run test. In about 3 seconds it says Good, Playable with issues or Broken, with what to fix first. It is free, for Windows 10 and 11.</p></details>
       <details><summary>Does the Network test need a phone?</summary><p>No. Without a phone it tests your home connection, the one CS2 uses then.</p></details>
-      <details><summary>How much data does the test use?</summary><p>A normal run sends only small checks. Test under load uses up to 16 MB on each connection, and only runs when you press it.</p></details>
+      <details><summary>How much data does the test use?</summary><p>A normal run sends only small checks. Test under load uses up to 16 MB through the phone and up to 48 MB at home, and only runs when you press it.</p></details>
     </section>
     <nav class="gmore" aria-labelledby="more-h">
       <h2 id="more-h">Related guides</h2>
