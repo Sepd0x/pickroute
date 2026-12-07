@@ -4710,5 +4710,20 @@
  "That profile is private: only its name went into \"{0}\". The rest stays as it is on each account.": "Esse perfil é privado: só o nome foi para \"{0}\". O resto fica como está em cada conta.",
  "Copied the profile's look into \"{0}\", without the picture.": "O visual do perfil foi copiado para \"{0}\", sem a imagem.",
  "It has Steam's default picture, which isn't copied, so each account keeps its own.": "Ele tem a imagem padrão da Steam, que não é copiada, por isso cada conta fica com a sua.",
- "Its picture couldn't be read, so each account keeps its own.": "Não deu para ler a imagem dele, por isso cada conta fica com a sua."
+ "Its picture couldn't be read, so each account keeps its own.": "Não deu para ler a imagem dele, por isso cada conta fica com a sua.",
+ "The map {0} loaded on {1}": "O mapa {0} carregou em {1}",
+ "It asks you on screen each time before it moves you ({0}). Never on Valve's servers, and at most {1} times an hour, {2} apart.": "Ela pergunta na tela sempre antes de mudar você ({0}). Nunca em servidores da Valve, e no máximo {1} vezes por hora, com {2} de intervalo.",
+ "It can move you ({0}) without asking you each time. Never on Valve's servers, and at most {1} times an hour, {2} apart.": "Ela pode mudar você ({0}) sem perguntar a cada vez. Nunca em servidores da Valve, e no máximo {1} vezes por hora, com {2} de intervalo.",
+ "Didn't join {0}: it would ask \"{1}\", and the app was hidden": "Não entrou em {0}: perguntaria \"{1}\", e o app estava escondido",
+ "{0} (no name yet)": "{0} (ainda sem nome)",
+ "the next server of your chain": "o próximo servidor da sua cadeia",
+ "closing CS2": "fechando o CS2",
+ "joining that server": "entrando nesse servidor",
+ "joining when a slot opens": "entrando quando abrir uma vaga",
+ "or": "ou",
+ "Running now: {0}": "Rodando agora: {0}",
+ "An automation asks this. It waits {0} for your answer, then counts it as a no.": "Quem pergunta é uma automação. Ela espera {0} pela sua resposta e depois conta como não.",
+ "Didn't join {0}: \"{1}\" had no answer in {2}": "Não entrou em {0}: \"{1}\" ficou sem resposta durante {2}",
+ "Didn't join {0}: {1}": "Não entrou em {0}: {1}",
+ "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "Não entrou em {0}: a entrada parou (você disse não, ou foi cancelada)"
 }

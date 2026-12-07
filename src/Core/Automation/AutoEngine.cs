@@ -159,6 +159,13 @@ public sealed class AutoEngine
     readonly List<DateTime> _ipRuns = new();
     readonly Dictionary<string, int> _fails = new();
     readonly HashSet<string> _running = new();
+    /// <summary>The step each automation is on now (a wait of minutes, a join), so its row says it runs instead of "Never ran".</summary>
+    readonly Dictionary<string, string> _onStep = new();
+    /// <summary>An automation started or ended a step: the page shows it.</summary>
+    public event Action<string> Stepped;
+
+    /// <summary>What an automation is doing now ("wait 1 min", "join Retakes #2"), or null when it isn't running.</summary>
+    public string RunningStep(string id) => id != null && _onStep.TryGetValue(id, out var x) ? x : null;
     readonly Dictionary<string, SampleGate> _gates = new();
     /// <summary>The server each FewPlayers gate counts on: another server starts its time again.</summary>
     readonly Dictionary<string, string> _gateServer = new();
@@ -603,6 +610,7 @@ public sealed class AutoEngine
                 }
                 // what happens from here was made by this run (another one may have run while this one waited)
                 _cause = (t.Id, e.Depth, DateTime.MaxValue);
+                if (!e.Pretend) { _onStep[t.Id] = plan.Text; Stepped?.Invoke(t.Id); }
                 did = true;
                 if (AutoCatalog.Waits(step.Action)) waits?.Invoke();
                 AutoDone done;
@@ -621,6 +629,7 @@ public sealed class AutoEngine
         finally
         {
             _running.Remove(t.Id);
+            if (_onStep.Remove(t.Id)) Stepped?.Invoke(t.Id);
             if (did) _cause = (t.Id, e.Depth, _now() + CauseFor);
         }
         if (failed)
@@ -713,7 +722,8 @@ public sealed class AutoEngine
             _ when e.Afk => Loc.F("Kicked from {0} for being AFK", e.Server ?? Loc.T("a server")),
             _ => Loc.F("Kicked from {0}", e.Server ?? Loc.T("a server")),
         },
-        AutoTrigger.MapLoaded => Loc.F("{0} loaded on {1}", e.Map ?? Loc.T("a map"), e.Server ?? Loc.T("your server")),
+        // "The map …" first: a sentence starts with a capital, a map name doesn't (never "De_mirage")
+        AutoTrigger.MapLoaded => Loc.F("The map {0} loaded on {1}", e.Map ?? "?", e.Server ?? Loc.T("your server")),
         AutoTrigger.FollowedSeen => Loc.F("{0} is on {1}", Who(e.Who), e.Server ?? Loc.T("a server")),
         AutoTrigger.LinkSample => Loc.F("The phone's ping was {0} ms or more for {1}", s?.PingMs ?? e.PingMs, Fmt.Left(TimeSpan.FromSeconds(s?.ForSeconds ?? 60))),
         AutoTrigger.PlayerJoined => Loc.F("{0} joined {1}", Who(e.Who), e.Server ?? Loc.T("your server")),

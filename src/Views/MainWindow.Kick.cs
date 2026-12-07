@@ -383,8 +383,14 @@ public partial class MainWindow
             // An automation of yours for a full server (wait for a slot, the next server of a chain) takes it: the app doesn't also retry
             var full = new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Kick = KickKind.Full, Server = server, NeedsYes = true };
             var fullTaken = inList != null && AutoTakes(full);
+            if (fullTaken)
+            {
+                Log.Info("An automation of yours takes this full server, so the app doesn't retry it.");
+                // and if it doesn't get you in after all, the app says the server is full as it always did
+                _ = AutoTookThen(full, () => Toast(Loc.T("The server is full. Not a ban: try again in a moment or pick another server."), Tone.Info));
+                return;
+            }
             AutoRaise(full);
-            if (fullTaken) { Log.Info("An automation of yours takes this full server, so the app doesn't retry it."); return; }
             // Turned away right after a Join or Rejoin from the app: the list's count can be old or count spectators (kicked
             // as a spectator for AFK, two left, Rejoin said full). So the app tries again every 15 s, 8 times (2 minutes).
             if (inList != null && byApp && d.Why != KickReason.ReservedSlot)
@@ -445,7 +451,10 @@ public partial class MainWindow
         var taken = AutoTakes(auto);
         if (taken) Log.Info("An automation of yours takes this one, so the app doesn't ask.");
         if (!taken && inList != null && Dialog.Visibility != Visibility.Visible && !_changingIp && !_rejoining) _ = OfferRejoin(d);
-        AutoRaise(auto);
+        // Taken: if it doesn't get you back after all (a limit, a question it can't ask with the app hidden, a step that failed), the
+        // app's own question comes as it always did: never swallowed
+        if (taken) _ = AutoTookThen(auto, () => { if (inList != null && Dialog.Visibility != Visibility.Visible && !_changingIp && !_rejoining) _ = OfferRejoin(d); });
+        else AutoRaise(auto);
     }
 
     /// <summary>The account Steam is on, also one it logged in to a moment ago (the list is read again for it).</summary>

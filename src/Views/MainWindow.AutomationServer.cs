@@ -132,9 +132,9 @@ public partial class MainWindow
                 if (pick == null) return new(true, Loc.F("No server of the chain fits ({0})", string.Join("; ", why))) { Else = true };
                 if (e.Trigger == AutoTrigger.PlayerJoined && current != null) _autoLeft[current] = DateTime.Now;
                 var to = ListServer(pick.Key);
-                var ok = to != null && await RunCommand(Loc.T("Join"), Loc.F("joining {0}…", to.Title), () => Connect(to));
-                return ok ? new(true, Loc.F("Joined {0} ({1}/{2})", pick.Title, pick.Players, pick.Max)) { Finish = true }
-                    : new(false, Loc.F("Didn't join {0} (the Log says why)", pick.Title));
+                if (to == null) return new(false, Loc.F("Didn't join {0} (the Log says why)", pick.Title));
+                var joined = await AutoJoin(to, false, () => Loc.F("Joined {0} ({1}/{2})", pick.Title, pick.Players, pick.Max));
+                return joined.Ok ? joined with { Finish = true } : joined;
             }
             case AutoCatalog.CloseCs2:
             {
@@ -148,14 +148,147 @@ public partial class MainWindow
             {
                 if (ListServer(e.Server ?? _s.LastServer) is not { } back) return new(false, Loc.T("The server isn't in your Servers list"));
                 _autoLeft.Remove(back.Key);
-                var ok = await RunCommand(Loc.T("Join"), Loc.F("joining {0}…", back.Title), () => Connect(back));
-                return ok ? new(true, Loc.F("Joined {0}", back.Title)) : new(false, Loc.F("Didn't join {0} (the Log says why)", back.Title));
+                return await AutoJoin(back, false, () => Loc.F("Joined {0}", back.Title));
             }
             case AutoCatalog.WaitSlot:
                 return await WaitSlot(step, s, e);
         }
         return null;
     }
+
+    /// <summary>An automation's join is on (Ask then never waits on a question nobody sees) and the question it skipped, if one.</summary>
+    bool _autoJoining;
+    string _autoAsked, _autoToast, _autoTimedOut;
+
+    /// <summary>The engine's own yes on screen (Ask me each time, a kick read from a file) is being asked.</summary>
+    bool _askingForAuto;
+
+    /// <summary>The automation's question on screen now: another question waits for its answer instead of closing it.</summary>
+    TaskCompletionSource<bool> _autoQuestion;
+
+    /// <summary>How long an automation's question waits for an answer on screen, said in it, before it counts as a no.</summary>
+    public static readonly TimeSpan AutoQuestionWait = TimeSpan.FromMinutes(2);
+
+    public static string AutoQuestionNote() => Loc.F("An automation asks this. It waits {0} for your answer, then counts it as a no.", Fmt.Left(AutoQuestionWait));
+
+    /// <summary>The time is up and the automation's question is still open: it closes as a no, and the Log says so.</summary>
+    async Task AutoQuestionTimeout(TaskCompletionSource<bool> q, string title)
+    {
+        await Task.Delay(AutoQuestionWait);
+        if (q.Task.IsCompleted || !ReferenceEquals(_dialogTcs, q)) return;
+        _autoTimedOut = title;
+        Log.Info($"Automation question \"{Loc.En(title)}\" had no answer in {AutoQuestionWait.TotalMinutes:0} min: counted as a no.");
+        CloseDialog();
+        q.TrySetResult(false);
+    }
+
+    /// <summary>The engine's yes on screen, as an automation's question (it waits its time and isn't closed by another question).</summary>
+    Task<bool> AskForAutomation(string title, string text)
+    {
+        _askingForAuto = true;
+        try { return Ask(title, text, Loc.T("Do it"), Loc.T("Not now"), danger: true); }
+        finally { _askingForAuto = false; }
+    }
+
+    /// <summary>A join from an automation skips a question only when nobody can see it (the app minimized or in the tray).</summary>
+    public static bool AutoJoinSkipsAsk(bool autoJoining, bool windowShown) => autoJoining && !windowShown;
+
+    /// <summary>
+    /// The normal Join (its checks, the protection, the full server), from an automation: a question it would ask with the app hidden
+    /// is a "no", so the run never hangs on it, and the record says which question it was.
+    /// </summary>
+    async Task<AutoDone> AutoJoin(ServerItem to, bool fromSlotWait, Func<string> joined)
+    {
+        _autoAsked = _autoToast = _autoTimedOut = null;
+        _autoJoining = true;
+        bool ok;
+        try { ok = await RunCommand(Loc.T("Join"), Loc.F("joining {0}…", to.Title), () => Connect(to, fromSlotWait)); }
+        finally { _autoJoining = false; }
+        if (ok) return new(true, joined());
+        return new(false, JoinFailedText(to.Title, _autoAsked, _autoTimedOut, _autoToast));
+    }
+
+    /// <summary>
+    /// Why an automation's join didn't happen, always said (the record and the Log carry it): the question it couldn't ask with the
+    /// app hidden, the one that got no answer in time, what the app said, or that the join stopped with nothing said.
+    /// </summary>
+    public static string JoinFailedText(string title, string skipped, string timedOut, string said) =>
+        skipped != null ? Loc.F("Didn't join {0}: it would ask \"{1}\", and the app was hidden", title, Loc.T(skipped))
+        : timedOut != null ? Loc.F("Didn't join {0}: \"{1}\" had no answer in {2}", title, Loc.T(timedOut), Fmt.Left(AutoQuestionWait))
+        : said != null ? Loc.F("Didn't join {0}: {1}", title, said.TrimEnd('.'))
+        : Loc.F("Didn't join {0}: the join stopped (you said no, or it was cancelled)", title);
+
+    /// <summary>
+    /// An event an automation of yours took (a kick, a full server): runs them, and when none got you back (held by a limit, a question
+    /// it couldn't ask with the app hidden, a step that failed) and you haven't joined a server since, the app's own reply runs after
+    /// all (<paramref name="fallback"/>). Why is in What happened and the Log.
+    /// </summary>
+    async Task AutoTookThen(AutoEvent e, Action fallback)
+    {
+        List<AutoRun> runs;
+        try { runs = _demo || _restored ? [] : await Auto.Raise(e, AutoSetups.Where(x => x != null).ToList()); }
+        catch (Exception ex) { Log.Warn("Automation: " + ex.Message); runs = []; }
+        if (_restored || TookYouBack(runs, AutoSetups) || _joinedAt > e.At) return;
+        var why = runs.Select(AutoWhy).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? "it didn't run";
+        Log.Info($"Your automation didn't get you back ({Loc.En(why)}), so the app answers as it always does.");
+        fallback();
+    }
+
+    /// <summary>A run that got you somewhere: done, by an automation that moves you or changes the IP or the account (one that only warns doesn't count).</summary>
+    public static bool TookYouBack(IEnumerable<AutoRun> runs, IEnumerable<AutoSetup> setups) => runs.Any(r => r.End == RunEnd.Done
+        && setups.FirstOrDefault(s => s?.Key == r.Id) is { } s && AutoCatalog.Of(s) is { } t && t.Steps.Any(x => AutoCatalog.MovesServer(x.Action) || AutoCatalog.ChangesIp(x.Action)));
+
+    /// <summary>A server in "+ Add a server": "Retakes #2 · 203.0.113.1:27002"; with no name yet, its address once.</summary>
+    public static string ChainServerText(string label, string name, string key)
+    {
+        var title = !string.IsNullOrWhiteSpace(label) ? label : !string.IsNullOrWhiteSpace(name) ? name : null;
+        return title == null ? Loc.F("{0} (no name yet)", key) : $"{title} · {key}";
+    }
+
+    /// <summary>The servers for "+ Add a server": named ones by community and number, then the rest by address. Returns the keys.</summary>
+    public static List<string> ChainMenuOrder(IEnumerable<(string Key, string Name, string Label)> servers) => servers
+        .OrderBy(x => string.IsNullOrWhiteSpace(x.Label ?? x.Name) ? 1 : 0)
+        .ThenBy(x => ServerNetwork.Tag(x.Name) ?? "", StringComparer.OrdinalIgnoreCase)
+        .ThenBy(x => ServerChains.Mode(x.Name, ServerNetwork.Tag(x.Name)) ?? "", StringComparer.OrdinalIgnoreCase)
+        .ThenBy(x => ServerChains.Order(x.Name))
+        .ThenBy(x => x.Label ?? x.Name ?? "", StringComparer.OrdinalIgnoreCase)
+        .ThenBy(x => x.Key, StringComparer.Ordinal)
+        .Select(x => x.Key).ToList();
+
+    /// <summary>
+    /// What its steps do to your server, only those it has, for the question before it is on: "joining that server again", "the next
+    /// server of your chain or closing CS2".
+    /// </summary>
+    public static string MovesSaid(AutoTemplate t)
+    {
+        var said = (t?.Steps ?? []).Select(x => x.Action switch
+        {
+            AutoCatalog.NextServer => Loc.T("the next server of your chain"),
+            AutoCatalog.CloseCs2 => Loc.T("closing CS2"),
+            AutoCatalog.Rejoin => Loc.T("joining that server"),
+            AutoCatalog.WaitSlot => Loc.T("joining when a slot opens"),
+            _ => null,
+        }).Where(x => x != null).Distinct().ToList();
+        return said.Count <= 1 ? said.FirstOrDefault() ?? "" : string.Join(", ", said.Take(said.Count - 1)) + " " + Loc.T("or") + " " + said[^1];
+    }
+
+    DateTime _chainNamesAt;
+
+    /// <summary>
+    /// The chain editor with servers that have no name yet (the Servers page asks them only while it is open): the list is asked once,
+    /// as its own refresh does, at most once a minute, and the editor shows the names that came.
+    /// </summary>
+    async Task AskNamesForChain()
+    {
+        if (_demo || DateTime.Now - _chainNamesAt < ChainEvery) return;
+        _chainNamesAt = DateTime.Now;
+        var before = _servers.Count(x => !string.IsNullOrWhiteSpace(x.ServerName));
+        await QueryServers(true);
+        if (_autoDraft != null && _servers.Count(x => !string.IsNullOrWhiteSpace(x.ServerName)) != before) FillAutoEditor();
+    }
+
+    /// <summary>A row's line while it runs: "Running now: wait 1 min".</summary>
+    public static string RunningText(string step) => Loc.F("Running now: {0}", step);
 
     public static readonly TimeSpan SlotEvery = TimeSpan.FromSeconds(15);
 
@@ -176,8 +309,8 @@ public partial class MainWindow
             if (Steam.Cs2Running && _consoleServer == to.Key) return new(true, Loc.F("Already on {0}", to.Title)) { Finish = true };
             if (AskEgress() is Adapter eg && await QueryOne(to, eg) && !IsFull(to.PlayerCount, to.Bots, to.MaxPlayers))
             {
-                var ok = await RunCommand(Loc.T("Join"), Loc.F("joining {0}…", to.Title), () => Connect(to, fromSlotWait: true));
-                return ok ? new(true, Loc.F("Joined {0} ({1})", to.Title, to.PlayersText)) { Finish = true } : new(false, Loc.F("Didn't join {0} (the Log says why)", to.Title));
+                var joined = await AutoJoin(to, true, () => Loc.F("Joined {0} ({1})", to.Title, to.PlayersText));
+                return joined.Ok ? joined with { Finish = true } : joined;
             }
             if (DateTime.Now - start >= TimeSpan.FromMinutes(minutes)) break;
             await Task.Delay(SlotEvery);

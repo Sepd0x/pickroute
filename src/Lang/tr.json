@@ -4710,5 +4710,20 @@
  "That profile is private: only its name went into \"{0}\". The rest stays as it is on each account.": "Bu profil gizli: \"{0}\" şablonuna yalnızca adı geçti. Gerisi her hesapta olduğu gibi kalır.",
  "Copied the profile's look into \"{0}\", without the picture.": "Profilin görünümü \"{0}\" şablonuna kopyalandı, resim olmadan.",
  "It has Steam's default picture, which isn't copied, so each account keeps its own.": "Steam'in varsayılan resmine sahip; bu resim kopyalanmaz, bu yüzden her hesap kendi resmini korur.",
- "Its picture couldn't be read, so each account keeps its own.": "Resmi okunamadı, bu yüzden her hesap kendi resmini korur."
+ "Its picture couldn't be read, so each account keeps its own.": "Resmi okunamadı, bu yüzden her hesap kendi resmini korur.",
+ "The map {0} loaded on {1}": "{1} sunucusunda {0} haritası yüklendi",
+ "It asks you on screen each time before it moves you ({0}). Never on Valve's servers, and at most {1} times an hour, {2} apart.": "Seni taşımadan önce her seferinde ekranda sorar ({0}). Valve sunucularında asla, saatte en fazla {1} kez ve aralarında {2} olacak şekilde.",
+ "It can move you ({0}) without asking you each time. Never on Valve's servers, and at most {1} times an hour, {2} apart.": "Her seferinde sormadan seni taşıyabilir ({0}). Valve sunucularında asla, saatte en fazla {1} kez ve aralarında {2} olacak şekilde.",
+ "Didn't join {0}: it would ask \"{1}\", and the app was hidden": "{0} sunucusuna girilmedi: \"{1}\" diye sorması gerekirdi ve uygulama gizliydi",
+ "{0} (no name yet)": "{0} (henüz adı yok)",
+ "the next server of your chain": "zincirindeki sonraki sunucu",
+ "closing CS2": "CS2'yi kapatarak",
+ "joining that server": "o sunucuya girerek",
+ "joining when a slot opens": "yer açılınca girerek",
+ "or": "ya da",
+ "Running now: {0}": "Şu an çalışıyor: {0}",
+ "An automation asks this. It waits {0} for your answer, then counts it as a no.": "Bunu bir otomasyon soruyor. Yanıtını {0} bekler, sonra hayır sayar.",
+ "Didn't join {0}: \"{1}\" had no answer in {2}": "{0} sunucusuna girilmedi: \"{1}\" {2} içinde yanıtlanmadı",
+ "Didn't join {0}: {1}": "{0} sunucusuna girilmedi: {1}",
+ "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "{0} sunucusuna girilmedi: giriş durdu (hayır dedin ya da iptal edildi)"
 }
