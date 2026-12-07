@@ -1299,6 +1299,12 @@ public partial class MainWindow
             }
             if (changed) _ = SyncNow(force: true);
         }
+        // A Change IP the cable cut: the first answer through the phone afterwards ends it in the Log (the IP it came back with)
+        if (ChangeCutBack(_changeCut, _changeCutFrom, e, same, _changingIp) is var (cutLine, cutOk))
+        {
+            (_changeCut, _changeCutFrom) = (false, null);
+            if (cutOk) Log.Ok(cutLine); else Log.Warn(cutLine);
+        }
 
         if (e != _egressPublic && e != null && !same)
         {

@@ -43,6 +43,12 @@ public static class NoticeKind
     /// Windows notification too, with the window in the notification area (Settings > General > Notifications can't turn them off).
     /// </summary>
     public const string Protection = "protection";
+
+    /// <summary>
+    /// The phone left while Change IP had its data off (or airplane mode on): resolved when the phone is back and the data is on
+    /// again (Adb.ResendPendingOn).
+    /// </summary>
+    public const string PhoneData = "phone-data";
 }
 
 /// <summary>The notices that ask something, and what their buttons say and do.</summary>

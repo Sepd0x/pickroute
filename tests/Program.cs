@@ -1099,6 +1099,8 @@ TransicoesTests.Run(Check);
 RetoquesTests.Run(Check);
 // Change IP com o cabo a cair, o Quit a meio do reset do tethering, automações e o botão do tethering durante a troca (TrocaIpConflitosTests.cs)
 await TrocaIpConflitosTests.Run(Check);
+// Change IP cortado pelo cabo com os dados desligados: o toast vermelho sai quando o telemóvel volta, e o Log diz como acabou e o IP com que voltou (TrocaIpCaboForaTests.cs)
+await TrocaIpCaboForaTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
