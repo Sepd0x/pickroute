@@ -39,6 +39,7 @@ The app also has keys with alpha (`AccentSoft`, `GoodSoft`, `WarnSoft`, `BadSoft
 | `AccentText` | `#06111d` | the text on the filled accent button |
 | `Field` | `#161617` | a field (`FieldBox`, `FieldCombo`, `FieldPwd`), the mode picked on Connection, a note |
 | `AccentLine` | `#595ba8f0` | the accent at 35 %: the outline of the mode picked and of the Servers bars |
+| `FieldFocus` | `#b35ba8f0` | the accent at 70 %: the edge of a text box with the keyboard in it (4.1:1 on `Field`; `AccentDim`, 55 %, was 3.0:1) |
 | `RouteMid`, `RouteOff`, `RouteDash` | `AccentColor`, `#6c6c72`, `#37373b` | the route on Connection: its middle dot; the grey rings and dashes while not protected (`RouteOff` also rings a tick or a switch that is off) |
 | `Lift` | `#1d1d1f` | the row or card under the mouse or picked, the letter box, the tags, the Settings group in view |
 | `LineSoft` | `#171719` | white at 4 %: the line between the rows of a table (Log, Profiles, Compare) |
@@ -97,7 +98,7 @@ One control, one look, in every page and window of the app (`tests/ConsistenciaV
 | A tick | a 14 px box rounded 3, a 1.5 px `RouteOff` ring (`Muted` under the mouse); on, the accent with a dark tick. On the first line of its name, 8 px to the text. The Regions list too: a round tick read as a choice of one, and the dial beside it already has the round points | `Check`, `Switch` (the same box) |
 | One of many | a 14 px circle with the same ring; picked, the ring and a 6 px dot in the accent. Round everywhere: the notice, the questions in the app, the install | `Choice` |
 | A switch | 32 x 18, the accent with a dark knob when on (lighter under the mouse), a `RouteOff` ring when off | `Toggle`, `SwitchRow` (Settings' `Switch`, Discord's `DcSwitch`) |
-| A field | `Field`, 1 px `Line`, rounded 6, `LineStrong` under the mouse, the accent at 55 % with the keyboard; one line is 28 px. Every `TextBox`, `PasswordBox` and `ComboBox`, with no style or with `FieldBox`, `FieldPwd`, `FieldCombo` | the base styles |
+| A field | `Field`, 1 px `Line`, rounded 6, `LineStrong` under the mouse, `FieldFocus` (the accent at 70 %, 4.1:1) with the keyboard in a text box (a list that drops down takes the focus ring); one line is 28 px. A text box with no name of its own takes its grey hint (`Tag`) as its name for a screen reader. Every `TextBox`, `PasswordBox` and `ComboBox`, with no style or with `FieldBox`, `FieldPwd`, `FieldCombo` | the base styles |
 | A menu, or what drops down | `Surface`, 1 px `LineStrong`, rounded 10, its rows rounded 6 | `ContextMenu`, the `ComboBox`'s list, every `Popup` |
 | A button | a pill on every page and window (`Look.Round`): the window's own, the notice, Sign in to Steam, the install, What's new, Edit pinned pages; a dialog's title inside its box (`DialogGroup`, `DialogTitle`) | `Btn`, `Pill`, `Primary`, `PrimaryFill` |
 | A red button | a pill with the red at 45 % round it and a faint red wash under the mouse (stronger pressed); disabled, a grey button as any other | `Danger` |
@@ -1245,5 +1246,15 @@ At every release the version changes, so the captures (the sidebar shows it) are
   in a narrow column goes onto two lines instead (Profiles > Privacy).
 - A button that shows only an icon has a name for screen readers: its tooltip (`IconNames`), or its own
   `AutomationProperties.Name`.
+- A control repeated on every row of a list says whose it is: its name is bound to the row ("Follow kestrel", "In rotation:
+  atlas", "Players 14/16", "Vote: …", "Game: Portal 2. Pick another"), and keeps the word it shows. A text box with no name
+  takes its hint (the style binds the name to the `Tag`). A group's title (`Group`) and a zone's (`ZoneTitle`) are headings
+  (`AutomationProperties.HeadingLevel`).
+- Contrast: text at least 4.5:1 on what it sits on, also dimmed (a row at 70 % keeps its state line whole); the edge that
+  shows where the keyboard is at least 3:1, with room (`FieldFocus`, 4.1:1). `tests/UiTecladoTests.cs` computes them from
+  `Theme.xaml`.
+- Keyboard: Ctrl+F puts the keyboard in the open page's search (`MainWindow.PageFindBox`), never over a layer or a page's
+  panel. A long list (Accounts, Player flags, Idle, Achievements) is one Tab stop: Tab goes in and out once, the arrows go
+  from row to row (`KeyboardNavigation.TabNavigation="Once"`, `DirectionalNavigation="Contained"`).
 - `tools/loc-keys.mjs` lists the keys, `tools/loc-merge.mjs` folds translations in, `tests/LocTests.cs` fails when a key is missing
   in a language or a Toast carries a raw literal.

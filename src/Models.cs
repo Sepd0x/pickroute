@@ -413,7 +413,10 @@ public sealed class ServerItem : Observable
     [JsonIgnore] public bool? Answered { get => _answered; set { if (Set(ref _answered, value)) Raise(nameof(RowTitle)); } }
     [JsonIgnore] public string ServerName { get => _name; set { if (Set(ref _name, value)) { Raise(nameof(Title)); Raise(nameof(RowTitle)); } } }
     [JsonIgnore] public string Map { get => _map; set => Set(ref _map, value); }
-    [JsonIgnore] public string PlayersText { get => _players; set => Set(ref _players, value); }
+    [JsonIgnore] public string PlayersText { get => _players; set { if (Set(ref _players, value)) Raise(nameof(PlayersName)); } }
+    /// <summary>The player count's button for a screen reader: "Players 14/16" (not only "14/16"), and whether its list is open.</summary>
+    [JsonIgnore] public string PlayersName => Loc.F("Players {0}", PlayersText);
+    [JsonIgnore] public string PlayersStatus => Loc.T(Expanded ? "open" : "closed");
     [JsonIgnore] public int PlayerCount { get => _playerCount; set { if (Set(ref _playerCount, value)) { Raise(nameof(Fill)); Raise(nameof(PlayersTip)); } } }
     [JsonIgnore] public int MaxPlayers { get => _max; set { if (Set(ref _max, value)) { Raise(nameof(Fill)); Raise(nameof(HasPlayers)); Raise(nameof(PlayersTip)); } } }
     int _bots;
@@ -455,7 +458,7 @@ public sealed class ServerItem : Observable
     /// <summary>"Banned: orbit": your accounts this server banned.</summary>
     [JsonIgnore] public string BannedText { get => _bannedText; set { if (Set(ref _bannedText, value)) Raise(nameof(HasBans)); } }
     [JsonIgnore] public bool HasBans => BannedText != null;
-    [JsonIgnore] public bool Expanded { get => _expanded; set { if (Set(ref _expanded, value)) Raise(nameof(ChevronGlyph)); } }
+    [JsonIgnore] public bool Expanded { get => _expanded; set { if (Set(ref _expanded, value)) { Raise(nameof(ChevronGlyph)); Raise(nameof(PlayersStatus)); } } }
     [JsonIgnore] public string ChevronGlyph => Expanded ? "" : "";
     [JsonIgnore] public PlayerRow FirstFlagged => Players?.FirstOrDefault(p => p.Flag != null);
     [JsonIgnore] public bool HasFlagged => FirstFlagged != null;
@@ -504,7 +507,8 @@ public sealed class PlayerFlag : Observable
     public string Label { get => _label; set { if (Set(ref _label, PlayerMatch.CleanName(value))) { Raise(nameof(Title)); Raise(nameof(Info)); } } }
     public string Color { get => _color; set { if (Set(ref _color, value)) { Raise(nameof(Brush)); Raise(nameof(SoftBrush)); } } }
     public bool Follow { get => _follow; set => Set(ref _follow, value); }
-    public string Persona { get => _persona; set { if (Set(ref _persona, PlayerMatch.CleanName(value))) { Raise(nameof(Title)); Raise(nameof(Detail)); Raise(nameof(Info)); } } }   // current Steam name (from the profile)
+    public string Persona { get => _persona; set { if (Set(ref _persona, PlayerMatch.CleanName(value))) { Raise(nameof(Title)); Raise(nameof(Detail)); Raise(nameof(Info)); RaiseNames(); } } }   // current Steam name (from the profile)
+    void RaiseNames() { foreach (var n in new[] { nameof(FollowName), nameof(EditName), nameof(RemoveName), nameof(SelectName), nameof(ColorName) }) Raise(n); }
     public DateTime Added { get; set; }
     /// <summary>Your own words about the player (up to <see cref="MaxNote"/> characters). Null in files from before 1.2.0.</summary>
     public string Note { get => _note; set { if (Set(ref _note, value)) { Raise(nameof(HasNote)); Raise(nameof(NoteLine)); Raise(nameof(Info)); } } }
@@ -525,6 +529,12 @@ public sealed class PlayerFlag : Observable
 
     [JsonIgnore] public string Shown => Persona ?? Name;
     [JsonIgnore] public string Title => $"{Shown} · {Label}";
+    // The row's controls in Player flags, for a screen reader: whose they are ("Follow kestrel"), not the same word on every row
+    [JsonIgnore] public string FollowName => Loc.F("Follow {0}", Shown);
+    [JsonIgnore] public string EditName => Loc.F("Edit {0}", Shown);
+    [JsonIgnore] public string RemoveName => Loc.F("Remove flag: {0}", Shown);
+    [JsonIgnore] public string SelectName => Loc.F("Select {0}", Shown);
+    [JsonIgnore] public string ColorName => Loc.F("Color of {0}", Shown);
     [JsonIgnore] public string Detail => PlayerFlags.Detail(this, AppClock.Now);
     /// <summary>The row's tooltip: how it is matched, when and where it was flagged and last seen, and the note.</summary>
     [JsonIgnore] public string Info => PlayerFlags.Info(this, AppClock.Now);
@@ -687,7 +697,7 @@ public sealed class AccountItem : Observable
     public bool Active { get => _active; set { if (Set(ref _active, value)) { Raise(nameof(CardBorder)); Raise(nameof(LoginText)); } } }
     /// <summary>The card's button: "In use" on the account Steam is on, "Log in" on the others.</summary>
     public string LoginText => Active ? Loc.T("In use") : Loc.T("Log in");
-    public bool Streamer { get => _streamer; set { if (Set(ref _streamer, value)) { Raise(nameof(LoginShown)); Raise(nameof(Name)); Raise(nameof(Initial)); Raise(nameof(Tip)); Raise(nameof(LastServerText)); Raise(nameof(ServerBansTip)); } } }
+    public bool Streamer { get => _streamer; set { if (Set(ref _streamer, value)) { Raise(nameof(LoginShown)); Raise(nameof(Name)); Raise(nameof(RotationName)); Raise(nameof(Initial)); Raise(nameof(Tip)); Raise(nameof(LastServerText)); Raise(nameof(ServerBansTip)); } } }
     public bool Busy { get => _busy; set => Set(ref _busy, value); }
     public bool Favorite { get => Meta.Favorite; set { Meta.Favorite = value; Raise(nameof(Favorite)); Raise(nameof(StarGlyph)); } }
     public string StarGlyph => Favorite ? "" : "";
@@ -743,6 +753,8 @@ public sealed class AccountItem : Observable
     public Brush QuickBrush => Excluded ? Ui.LineStrong : Ui.Muted;
     /// <summary>Next account can pick this account (the "In rotation" box on the card).</summary>
     public bool InRotation => !Excluded && !Meta.Hidden;   // a hidden account is never picked, even while Show hidden has it on the list
+    /// <summary>The box's name for a screen reader, with the account it is for (the row's box has no words of its own).</summary>
+    public string RotationName => Loc.F("In rotation: {0}", Name);
     public string QuickTip => Meta.Hidden ? Loc.T("Hidden: Next account never picks a hidden account. Right-click > Show in list to bring it back.")
         : Excluded
         ? Loc.T("Not in rotation: Next account never picks this account. Tick to put it back.")
@@ -827,7 +839,7 @@ public sealed class AccountItem : Observable
     {
         foreach (var n in new[]
         {
-            nameof(Name), nameof(Initial), nameof(Checked), nameof(HasVac), nameof(HasGameBan), nameof(HasTradeBan), nameof(HasCommunityBan),
+            nameof(Name), nameof(RotationName), nameof(Initial), nameof(Checked), nameof(HasVac), nameof(HasGameBan), nameof(HasTradeBan), nameof(HasCommunityBan),
             nameof(Limited), nameof(Private), nameof(Clean), nameof(VacText), nameof(GameBanText), nameof(BanAgeText), nameof(LevelText),
             nameof(HoursText), nameof(HasLevel), nameof(HasHours), nameof(InCooldown), nameof(CooldownText), nameof(Tip), nameof(Note),
             nameof(HasNote), nameof(Tags), nameof(HasTags), nameof(StarGlyph), nameof(Favorite), nameof(Excluded), nameof(InRotation), nameof(Usable), nameof(QuickGlyph), nameof(QuickBrush), nameof(QuickTip), nameof(QuickMenuText), nameof(RotationEditable), nameof(ListOpacity), nameof(HideMenuText),

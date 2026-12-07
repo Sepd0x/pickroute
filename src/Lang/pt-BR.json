@@ -4735,5 +4735,14 @@
  "A flag without a Steam profile matches anyone with that name.": "Uma marca sem perfil da Steam vale para qualquer um com esse nome.",
  "Servers only show player names. With the player's Steam profile the flag stays on them after a name change, and it can show which server they are on if their game details are public. A Steam Web API key makes this check faster.": "Os servidores só mostram nomes de jogadores. Com o perfil da Steam do jogador, a marca continua nele depois de uma troca de nome, e pode mostrar em que servidor ele está se os detalhes do jogo forem públicos. Uma chave da Steam Web API deixa essa verificação mais rápida.",
  "Change label…": "Mudar etiqueta…",
- "The players you flagged: search, Follow, edit and remove": "Os jogadores que você marcou: pesquisar, Seguir, editar e tirar"
+ "The players you flagged: search, Follow, edit and remove": "Os jogadores que você marcou: pesquisar, Seguir, editar e tirar",
+ "Follow {0}": "Seguir {0}",
+ "Remove flag: {0}": "Tirar marca: {0}",
+ "Select {0}": "Selecionar {0}",
+ "Color of {0}": "Cor de {0}",
+ "In rotation: {0}": "Na rotação: {0}",
+ "Players {0}": "Jogadores {0}",
+ "Vote: {0}": "Votar: {0}",
+ "Voted: {0}": "Votado: {0}",
+ "Game: {0}. Pick another": "Jogo: {0}. Escolher outro"
 }

@@ -65,6 +65,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         HookLayers();   // what may open over what (MainWindow.Layers.cs)
+        PreviewKeyDown += PageFindKey;   // Ctrl+F: the open page's search (MainWindow.Keys.cs)
         MovePageGroups();
         BuildNav();   // the sidebar from PageRegistry (the parts are applied once the settings are read: ApplyPartsUi)
         PageRegistry.Changed += () => { BuildNav(); if (!_navs.ContainsKey(_page) || PageOf(_page)?.Visibility != Visibility.Visible) ShowPage(_page); };

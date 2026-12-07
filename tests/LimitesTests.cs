@@ -69,7 +69,7 @@ static class LimitesTests
         var box = Regex.Match(xaml, @"<Style x:Key=""AchRowBox"" TargetType=""Border"">\s*<Setter Property=""Height"" Value=""(\d+)""/>");
         check("Conquistas: a altura usada nas contas é a da linha do desenho (AchRowBox)", box.Success && box.Groups[1].Value == MainWindow.AchRowHeight.ToString(), box.Groups[1].Value);
         check("Conquistas: a lista continua no scroll da página, sem painel nem scroll próprios (o desenho de hoje)",
-            Regex.IsMatch(xaml, @"<ScrollViewer x:Name=""AchScroll""[\s\S]*?<ItemsControl x:Name=""AchList"">\s*<ItemsControl.ItemTemplate>") && !Regex.IsMatch(xaml, @"x:Name=""AchList""[^>]*(MaxHeight|VirtualizingPanel)"), "");
+            Regex.IsMatch(xaml, @"<ScrollViewer x:Name=""AchScroll""[\s\S]*?<ItemsControl x:Name=""AchList""[^>]*>\s*<ItemsControl.ItemTemplate>") && !Regex.IsMatch(xaml, @"x:Name=""AchList""[^>]*(MaxHeight|VirtualizingPanel)"), "");
         var show = Regex.Match(ach, @"void ShowAchList\(bool loaded\)\n    \{\n([\s\S]*?)\n    \}\n").Groups[1].Value;
         check("Conquistas: a lista guarda todas as linhas e mostra só as que estão à volta da vista (já não é AchList.ItemsSource = todas)",
             show.Contains("_achShown = shown;") && show.Contains("AchRowsFit(reset: true);") && !ach.Contains("AchList.ItemsSource = shown")

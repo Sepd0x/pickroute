@@ -39,6 +39,9 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ Texts (static, so the tests read them without a window)
 
+    /// <summary>The game's button for a screen reader: "Game: Portal 2. Pick another" (it said "Pick a game" with a game open).</summary>
+    public static string AchGameButtonName(string game) => string.IsNullOrWhiteSpace(game) ? Loc.T("Pick a game") : Loc.F("Game: {0}. Pick another", game);
+
     /// <summary>"Steam: atlas", "31 of 51 unlocked", "1 set by the game's servers", then the changes waiting, if any.</summary>
     public static List<string> AchSummaryParts(string account, int total, int unlocked, int byServers, int toUnlock, int toLock)
     {
@@ -202,6 +205,7 @@ public partial class MainWindow
         // The line under the title: the game (its picker), then what Steam has and the changes waiting
         AchGameBtn.Visibility = game ? Visibility.Visible : Visibility.Collapsed;
         AchGameName.Text = _achGame ?? "";
+        System.Windows.Automation.AutomationProperties.SetName(AchGameBtn, AchGameButtonName(_achGame));
         int total = _achRows.Count, unlocked = _achRows.Count(r => r.Achieved), servers = _achRows.Count(r => r.Protected);
         int toUnlock = _achRows.Count(r => r.Changed && r.Target), toLock = _achRows.Count(r => r.Changed && !r.Target);
         var parts = !game ? new List<string> { Loc.T("No game picked") }

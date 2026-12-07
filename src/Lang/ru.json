@@ -4732,5 +4732,14 @@
  "A flag without a Steam profile matches anyone with that name.": "Метка без профиля Steam совпадёт с любым игроком с этим ником.",
  "Servers only show player names. With the player's Steam profile the flag stays on them after a name change, and it can show which server they are on if their game details are public. A Steam Web API key makes this check faster.": "Серверы показывают только ники игроков. С профилем Steam игрока метка остаётся на нём после смены ника и может показать, на каком он сервере, если данные об игре открыты. Ключ Steam Web API ускоряет эту проверку.",
  "Change label…": "Сменить подпись…",
- "The players you flagged: search, Follow, edit and remove": "Игроки, которых вы пометили: поиск, слежка, изменение и удаление"
+ "The players you flagged: search, Follow, edit and remove": "Игроки, которых вы пометили: поиск, слежка, изменение и удаление",
+ "Follow {0}": "Следить: {0}",
+ "Remove flag: {0}": "Снять пометку: {0}",
+ "Select {0}": "Выбрать: {0}",
+ "Color of {0}": "Цвет: {0}",
+ "In rotation: {0}": "В ротации: {0}",
+ "Players {0}": "Игроки {0}",
+ "Vote: {0}": "Голосовать: {0}",
+ "Voted: {0}": "Голос отдан: {0}",
+ "Game: {0}. Pick another": "Игра: {0}. Выбрать другую"
 }

@@ -4735,5 +4735,14 @@
  "A flag without a Steam profile matches anyone with that name.": "Steam profili olmayan bir işaret, bu isimdeki herkesle eşleşir.",
  "Servers only show player names. With the player's Steam profile the flag stays on them after a name change, and it can show which server they are on if their game details are public. A Steam Web API key makes this check faster.": "Sunucular sadece oyuncu adlarını gösterir. Oyuncunun Steam profiliyle işaret ad değişse bile onda kalır ve oyun ayrıntıları herkese açıksa hangi sunucuda olduğunu gösterebilir. Steam Web API anahtarı bu kontrolü hızlandırır.",
  "Change label…": "Etiketi değiştir…",
- "The players you flagged: search, Follow, edit and remove": "İşaretlediğin oyuncular: ara, takip et, düzenle ve kaldır"
+ "The players you flagged: search, Follow, edit and remove": "İşaretlediğin oyuncular: ara, takip et, düzenle ve kaldır",
+ "Follow {0}": "Takip et: {0}",
+ "Remove flag: {0}": "İşareti kaldır: {0}",
+ "Select {0}": "Seç: {0}",
+ "Color of {0}": "Renk: {0}",
+ "In rotation: {0}": "Rotasyonda: {0}",
+ "Players {0}": "Oyuncular {0}",
+ "Vote: {0}": "Oy ver: {0}",
+ "Voted: {0}": "Oy verildi: {0}",
+ "Game: {0}. Pick another": "Oyun: {0}. Başka birini seç"
 }

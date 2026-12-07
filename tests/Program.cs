@@ -1122,6 +1122,8 @@ await TrocaIpConflitosTests.Run(Check);
 await TrocaIpCaboForaTests.Run(Check);
 // Player flags e Servers: barra em duas linhas, linha curta, jogador com teclado, Label, números da app, tempo como no Idle, link "Player flags (N)", lista da altura do painel, cor da etiqueta e Flag as Cheater (UiFlagsServersTests.cs)
 UiFlagsServersTests.Run(Check);
+// Teclado e leitor de ecrã: nomes por linha, a dica da caixa como nome, títulos de grupo, contraste da borda com foco e do "Won't do", Ctrl+F na pesquisa da página e o Tab uma vez nas listas grandes (UiTecladoTests.cs)
+UiTecladoTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

@@ -28,9 +28,13 @@ public partial class MainWindow
         public string VoteText => Loc.T("Vote");
         public string VotedText => Loc.T("Voted");
         public string VoteTip => Loc.T(Voted ? "Take your vote back" : "Vote for this idea");
+        /// <summary>The buttons' names for a screen reader, with the idea they are for (six "Vote" in a row said nothing).</summary>
+        public string VoteName => Loc.F("Vote: {0}", Text);
+        public string VotedName => Loc.F("Voted: {0}", Text);
         public string StateText => Loc.T(StateName(State));
         public Brush StateBrush => State switch { "planned" => Ui.Accent, "done" => Ui.Good, "wont" => Ui.Faint, _ => Ui.Muted };
         public string Extra => Mine ? "  ·  " + Loc.T("Yours") : "";
+        /// <summary>Done and Won't do: the votes and the idea at 70 %; the state line stays whole, so "Won't do" keeps 4.5:1.</summary>
         public double Dim => CanVote ? 1 : 0.7;
     }
 

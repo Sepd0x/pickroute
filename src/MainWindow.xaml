@@ -289,7 +289,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <CheckBox Style="{StaticResource Check}" Content="In rotation" IsChecked="{Binding InRotation, Mode=OneWay}" Click="AccToggleQuick_Click" IsEnabled="{Binding RotationEditable}" ToolTipService.ShowOnDisabled="True"
-                                  VerticalAlignment="Center" ToolTip="{Binding QuickTip}"/>
+                                  VerticalAlignment="Center" ToolTip="{Binding QuickTip}" AutomationProperties.Name="{Binding RotationName}"/>
                         <Button Grid.Column="1" Style="{StaticResource AccLogin}" Margin="8,0,0,0" Click="AccSwitch_Click"/>
                     </Grid>
                 </Grid>
@@ -353,7 +353,7 @@
                         <Button Style="{StaticResource AccStar}" Content="{Binding StarGlyph}" Click="AccFav_Click"/>
                     </StackPanel>
                     <CheckBox Grid.Column="5" Style="{StaticResource Check}" IsChecked="{Binding InRotation, Mode=OneWay}" Click="AccToggleQuick_Click" IsEnabled="{Binding RotationEditable}" ToolTipService.ShowOnDisabled="True" Margin="10,0,0,0"
-                              VerticalAlignment="Center" ToolTip="{Binding QuickTip}"/>
+                              VerticalAlignment="Center" ToolTip="{Binding QuickTip}" AutomationProperties.Name="{Binding RotationName}"/>
                     <Button Grid.Column="6" Style="{StaticResource AccLogin}" Margin="10,0,0,0" Click="AccSwitch_Click"/>
                 </Grid>
             </Border>
@@ -540,7 +540,8 @@
                     </TextBlock.Style>
                 </TextBlock>
                 <Button Grid.Column="3" Style="{StaticResource Ghost}" Padding="0,4" HorizontalAlignment="Left" HorizontalContentAlignment="Left" VerticalAlignment="Center"
-                        Click="SrvPlayers_Click" IsEnabled="{Binding HasPlayerList}" ToolTip="{Binding PlayersTip}" ToolTipService.ShowOnDisabled="True">
+                        Click="SrvPlayers_Click" IsEnabled="{Binding HasPlayerList}" ToolTip="{Binding PlayersTip}" ToolTipService.ShowOnDisabled="True"
+                        AutomationProperties.Name="{Binding PlayersName}" AutomationProperties.ItemStatus="{Binding PlayersStatus}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="{Binding PlayersText}" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Text}" VerticalAlignment="Center"/>
                         <!-- the 36 px bar: Fill is on a 60 px scale -->
@@ -2610,8 +2611,10 @@
                                      order (MainWindow.ShowRows), so the offer that asked "Many accounts?" is gone. The list scrolls
                                      itself and makes only what is on the screen (rows, or rows of cards): inside a page's
                                      ScrollViewer it made every account, 4.8 s and 600 MB with 1 000. Each line is 12 px wider
-                                     than the list (ItemContainerStyle) so the gap after the last card on the right is cut, as before -->
+                                     than the list (ItemContainerStyle) so the gap after the last card on the right is cut, as before.
+                                     Tab stops in the list once and the arrows go from account to account (300 accounts were 1 200 Tabs) -->
                                 <ItemsControl x:Name="AccountsPanel" Grid.Row="1" ItemTemplate="{StaticResource AccountRow}" SizeChanged="AccountsPanel_SizeChanged" Focusable="False"
+                                              KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained"
                                               VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
                                               ScrollViewer.CanContentScroll="True">
                                     <ItemsControl.Template>
@@ -3529,7 +3532,7 @@
                                                     <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource LineStrong}"/>
                                                 </Trigger>
                                                 <Trigger Property="IsKeyboardFocused" Value="True">
-                                                    <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource AccentDim}"/>
+                                                    <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource FieldFocus}"/>
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -5191,7 +5194,8 @@
                                         <TextBlock x:Name="AchHeadUnlocked" Grid.Column="2" Text="Unlocked" Style="{StaticResource AchColHead}"/>
                                     </Grid>
                                 </Border>
-                                <ItemsControl x:Name="AchList">
+                                <!-- Tab stops in the list once; the arrows go from row to row -->
+                                <ItemsControl x:Name="AchList" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border Style="{StaticResource AchRowBox}">
@@ -5714,7 +5718,8 @@
                                             <TextBlock Grid.Column="4" Text="Last played" Style="{StaticResource IdleColHead}"/>
                                         </Grid>
                                     </Border>
-                                    <ItemsControl x:Name="IdleList">
+                                    <!-- Tab stops in the list once; the arrows go from row to row -->
+                                    <ItemsControl x:Name="IdleList" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <Border Style="{StaticResource IdleRowBox}" Height="40" ToolTip="{Binding Why}">
@@ -6745,8 +6750,10 @@
                                              height limit: with none, 20 000 flags made every row, and Settings took 38 s and 2 GB to open. The
                                              limit follows the panel (MainWindow.FitFlagList): its visible height less the title and the bar, so
                                              with Player flags at the top the list fills the rest, never a small box; few flags show all, with no
-                                             scroll of their own. 400 only until the panel is first measured -->
+                                             scroll of their own. 400 only until the panel is first measured. Tab stops in the list once
+                                             and the arrows go from row to row (20 000 flags were 80 000 Tabs) -->
                                         <ItemsControl x:Name="FlagList" MaxHeight="400" local:Look.WheelOut="True" Focusable="False"
+                                                      KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained"
                                                       VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
                                                       ScrollViewer.CanContentScroll="True">
                                             <ItemsControl.Template>
@@ -6779,10 +6786,13 @@
                                                     </Border.ContextMenu>
                                                     <DockPanel>
                                                         <!-- Select on (FlagList.Tag): a box on the left of each flag -->
+                                                        <!-- each control of the row says whose it is to a screen reader ("Follow kestrel"), not the same word 43 times -->
                                                         <CheckBox DockPanel.Dock="Left" Style="{StaticResource Check}" IsChecked="{Binding Picked}" Click="FlagPick_Click" VerticalAlignment="Center" Margin="0,0,4,0"
-                                                                  Visibility="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Vis}}"/>
+                                                                  Visibility="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Vis}}"
+                                                                  AutomationProperties.Name="{Binding SelectName}"/>
                                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="24,0,0,0">
-                                                            <Button Click="FlagEdit_Click" Cursor="Hand" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Color: click to change it">
+                                                            <Button Click="FlagEdit_Click" Cursor="Hand" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Color: click to change it"
+                                                                    AutomationProperties.Name="{Binding ColorName}">
                                                                 <Button.Template>
                                                                     <ControlTemplate TargetType="Button">
                                                                         <Border Background="Transparent" Padding="0,4">
@@ -6797,9 +6807,9 @@
                                                                 </Button.Template>
                                                             </Button>
                                                             <CheckBox Style="{StaticResource Check}" Content="Follow" IsChecked="{Binding Follow}" Click="FlagFollow_Click" VerticalAlignment="Center"
-                                                                      ToolTip="Tells you when this player shows up on another server in your list"/>
-                                                            <Button Style="{StaticResource SetSq}" Content="&#xE70F;" Click="FlagEdit_Click" ToolTip="Edit"/>
-                                                            <Button Style="{StaticResource SetSq}" Content="&#xE74D;" Click="FlagRemove_Click" ToolTip="Remove flag"/>
+                                                                      ToolTip="Tells you when this player shows up on another server in your list" AutomationProperties.Name="{Binding FollowName}"/>
+                                                            <Button Style="{StaticResource SetSq}" Content="&#xE70F;" Click="FlagEdit_Click" ToolTip="Edit" AutomationProperties.Name="{Binding EditName}"/>
+                                                            <Button Style="{StaticResource SetSq}" Content="&#xE74D;" Click="FlagRemove_Click" ToolTip="Remove flag" AutomationProperties.Name="{Binding RemoveName}"/>
                                                         </StackPanel>
                                                         <StackPanel>
                                                             <TextBlock TextTrimming="CharacterEllipsis"><Run FontWeight="SemiBold"><Run.Text><MultiBinding Converter="{StaticResource FlagName}" Mode="OneWay"><Binding Path="Title"/><Binding Path="Label"/></MultiBinding></Run.Text></Run><Run Text=" · " Foreground="{StaticResource Muted}"/><Run Text="{Binding Label, Mode=OneWay}" Foreground="{StaticResource Muted}"/></TextBlock>
@@ -8219,22 +8229,26 @@
                             <ItemsControl x:Name="IdeasList" Focusable="False">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,9" Opacity="{Binding Dim}">
+                                        <!-- Done and Won't do are dimmed to 70 %, all but their state line: "Won't do" and "Yours" in Faint
+                                             at 70 % were 3.5:1, under the 4.5:1 small text needs -->
+                                        <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,9">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="72"/>
                                                     <ColumnDefinition Width="*"/>
                                                 </Grid.ColumnDefinitions>
-                                                <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left" Width="62">
+                                                <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left" Width="62" Opacity="{Binding Dim}">
                                                     <TextBlock Text="{Binding Votes}" FontFamily="{StaticResource Numbers}" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center"
                                                                ToolTip="{Binding VotesTip}"/>
                                                     <Button Style="{StaticResource RowPrimary}" Content="{Binding VotedText}" Click="IdeaVote_Click" Margin="0,4,0,0" MinWidth="62"
-                                                            Visibility="{Binding ShowVoted, Converter={StaticResource Vis}}" IsEnabled="{Binding Idle}" ToolTip="{Binding VoteTip}"/>
+                                                            Visibility="{Binding ShowVoted, Converter={StaticResource Vis}}" IsEnabled="{Binding Idle}" ToolTip="{Binding VoteTip}"
+                                                            AutomationProperties.Name="{Binding VotedName}"/>
                                                     <Button Style="{StaticResource RowBtn}" Content="{Binding VoteText}" Click="IdeaVote_Click" Margin="0,4,0,0" MinWidth="62"
-                                                            Visibility="{Binding ShowVote, Converter={StaticResource Vis}}" IsEnabled="{Binding Idle}" ToolTip="{Binding VoteTip}"/>
+                                                            Visibility="{Binding ShowVote, Converter={StaticResource Vis}}" IsEnabled="{Binding Idle}" ToolTip="{Binding VoteTip}"
+                                                            AutomationProperties.Name="{Binding VoteName}"/>
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" LineHeight="18"/>
+                                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" LineHeight="18" Opacity="{Binding Dim}"/>
                                                     <TextBlock Margin="0,4,0,0" FontSize="11">
                                                         <Run Text="{Binding StateText, Mode=OneWay}" Foreground="{Binding StateBrush, Mode=OneWay}" FontWeight="SemiBold"/>
                                                         <Run Text="{Binding Extra, Mode=OneWay}" Foreground="{StaticResource Faint}"/>
