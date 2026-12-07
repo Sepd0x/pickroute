@@ -630,8 +630,9 @@ static class AutomacoesTests
         check("Proteção: o ban sem o sim do ecrã (Agreed) não corre, mesmo ligado no ficheiro", w.Feitos.Count == 0 && runs[0].Result.Contains("needs your yes"), runs[0].Result);
         var src = Src("Views", "MainWindow.Automation.cs");
         var liga = Src("Views", "MainWindow.AutomationEdit.cs");
-        check("Proteção: ligar uma automação que muda o IP passa por Ask com o que vai fazer", liga.Contains("t.Level >= AutoLevel.CutsConnection && !await Ask(Loc.F(\"Turn on {0}?\", AutoName(s)), AutoWhatItDoes(t, s)")
-            && liga.Contains("s.Agreed = t.Level >= AutoLevel.CutsConnection || s.Agreed"), "");
+        // MovesServer fica abaixo de CutsConnection: o mesmo sim cobre mudar de servidor e mudar o IP
+        check("Proteção: ligar uma automação que muda o IP passa por Ask com o que vai fazer", liga.Contains("t.Level >= AutoLevel.MovesServer && !await Ask(Loc.F(\"Turn on {0}?\", AutoName(s)), AutoWhatItDoes(t, s)")
+            && liga.Contains("s.Agreed = t.Level >= AutoLevel.MovesServer || s.Agreed") && AutoLevel.MovesServer < AutoLevel.CutsConnection, "");
         check("Proteção: com a proteção desligada e a janela escondida o Change IP & rejoin da automação não corre (pediria para ligar)",
             src.Contains("asks && !(IsVisible && WindowState != WindowState.Minimized) && !e.Pretend"), "");
         check("Proteção: o iPhone (IP à mão) fica de fora, como no atalho", src.Contains("RejoinHotkeyRefused(IphoneByHand"), "");
@@ -979,7 +980,7 @@ static class AutomacoesTests
         check("Página: mais ideias para começar, nenhuma muda o IP", AutoCatalog.Ideas.Length >= 2 && AutoCatalog.Ideas.All(i => AutoCatalog.Of(i) is { } t && !t.ChangesIp && t.Level < AutoLevel.CutsConnection), "");
         var edSrc = Src("Views", "MainWindow.AutomationEdit.cs");
         check("Página: guardar uma que passa a cortar a ligação volta a pedir o sim; Delete e Back to how it came perguntam antes",
-            edSrc.Contains("d.Agreed = t.Level >= AutoLevel.CutsConnection && sameCuts;") && edSrc.Contains("offNote = !await TurnOnAuto(d, t);")
+            edSrc.Contains("d.Agreed = t.Level >= AutoLevel.MovesServer && sameCuts;") && edSrc.Contains("offNote = !await TurnOnAuto(d, t);")
             && edSrc.Contains("if (!await Ask(Loc.F(\"Delete {0}?\"") && edSrc.Contains("if (!await Ask(Loc.F(\"Put {0} back as it came?\""), "");
         check("Página: os nomes das linhas batem com AutoTag", MainWindow.AutoTag("startpreset") == "StartPreset" && MainWindow.AutoTag("askafter") == "AskAfter" && MainWindow.AutoTag("qanext") == "QaNext", "");
         check("Página: a mesma pergunta antes de ligar diz o que não volta atrás", MainWindow.AutoWhatItDoes(AutoCatalog.Find("ban"), new AutoSetup()).Contains("Can't be undone")

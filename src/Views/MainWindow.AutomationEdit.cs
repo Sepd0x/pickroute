@@ -138,11 +138,11 @@ public partial class MainWindow
             Toast(Loc.T("Tick the games on Idle first, then turn this on."), Tone.Warn, Loc.T("Open Idle"), () => { ShowPage("Idle"); return Task.CompletedTask; });
             return false;
         }
-        if (t.Level >= AutoLevel.CutsConnection && !await Ask(Loc.F("Turn on {0}?", AutoName(s)), AutoWhatItDoes(t, s), Loc.T("Turn on"), Loc.T("Keep off")))
+        if (t.Level >= AutoLevel.MovesServer && !await Ask(Loc.F("Turn on {0}?", AutoName(s)), AutoWhatItDoes(t, s), Loc.T("Turn on"), Loc.T("Keep off")))
             return false;
         s.On = true;
-        s.Agreed = t.Level >= AutoLevel.CutsConnection || s.Agreed;
-        if (t.Level >= AutoLevel.CutsConnection) Auto.AgreedHere(s.Key);
+        s.Agreed = t.Level >= AutoLevel.MovesServer || s.Agreed;
+        if (t.Level >= AutoLevel.MovesServer) Auto.AgreedHere(s.Key);
         s.Paused = false;
         Auto.Reset(s.Key);
         Log.Info($"Automation \"{Loc.En(AutoName(s))}\" turned on.");
@@ -237,6 +237,17 @@ public partial class MainWindow
             Minutes = x.Action == AutoCatalog.Wait ? x.Minutes ?? s.WaitMinutes : null,
             Games = x.Action == AutoCatalog.Idle ? (x.Games ?? s.Games).ToList() : null,
         }).ToList();
+        // the server steps' own values (a ready-made one has none of them; one of yours keeps its chain)
+        for (var i = 0; i < c.Steps.Count; i++)
+        {
+            var x = t.Steps[i];
+            if (x.Action == AutoCatalog.WaitGone) c.Steps[i].Minutes = x.Minutes ?? 30;
+            if (x.Action != AutoCatalog.NextServer) continue;
+            c.Steps[i].Chain = x.Chain?.ToList() ?? new();
+            c.Steps[i].MinPlayers = x.MinPlayers;
+            c.Steps[i].MinSlots = x.MinSlots;
+            c.Steps[i].Fullest = x.Fullest;
+        }
         return c;
     }
 
@@ -385,10 +396,11 @@ public partial class MainWindow
             AutoEdPerHour.SelectedValue = new[] { 1, 2, 3, 6, 10, 20 }.OrderBy(v => Math.Abs(v - (d.PerHour ?? 6))).First();
         }
         finally { _autoFilling = false; }
+        FillAutoServer(d);
         FillAutoConds();
         FillAutoSteps();
         var t = AutoCatalog.Of(CloneAuto(d).Clamp());
-        AutoEdAsks.Visibility = t?.Level >= AutoLevel.CutsConnection ? Visibility.Visible : Visibility.Collapsed;
+        AutoEdAsks.Visibility = t?.Level >= AutoLevel.MovesServer ? Visibility.Visible : Visibility.Collapsed;
         AutoEdAskEach.Visibility = AutoEdAsks.Visibility;
         AutoEdAskEach.IsChecked = d.AskEachTime;
         // yours run in the order of the list: the draft's place is its own (a new one goes last)
@@ -470,6 +482,8 @@ public partial class MainWindow
         new(AutoTrigger.MatchEnded, Loc.T("A match ends")),
         new(AutoTrigger.Kicked, Loc.T("A server bans or VPN-blocks me")),
         new(AutoTrigger.LinkSample, Loc.T("The phone's ping is high")),
+        new(AutoTrigger.PlayerJoined, Loc.T("A player I flagged joins my server")),
+        new(AutoTrigger.FewPlayers, Loc.T("My server has few players")),
     ];
 
     void AutoEdWhen_Changed(object sender, SelectionChangedEventArgs e)
@@ -609,6 +623,10 @@ public partial class MainWindow
         new(AutoCatalog.Preset, Loc.T("Use a region preset")),
         new(AutoCatalog.Idle, Loc.T("Start Idle")),
         new(AutoCatalog.IdleStop, Loc.T("Stop Idle")),
+        new(AutoCatalog.WaitGone, Loc.T("Wait for them to leave")),
+        new(AutoCatalog.NextServer, Loc.T("Next server of a chain (asks once)")),
+        new(AutoCatalog.CloseCs2, Loc.T("Close CS2 (asks once)")),
+        new(AutoCatalog.Rejoin, Loc.T("Join that server again (asks once)")),
         new(AutoCatalog.ChangeIp, Loc.T("Change IP (asks once)")),
         new(AutoCatalog.ChangeIpRejoin, Loc.T("Change IP & rejoin (asks once)")),
         new(AutoCatalog.NextAccount, Loc.T("Next account (asks once)")),
@@ -692,8 +710,163 @@ public partial class MainWindow
                 row.Children.Add(b);
                 break;
             }
+            case AutoCatalog.WaitGone:
+            {
+                var mins = new[] { 5, 10, 15, 30, 60, 90, 120 }.Select(v => new Choice<int>(v, Loc.F("up to {0} min", v))).ToList();
+                var b = new ComboBox { Style = (Style)FindResource("FieldCombo"), Width = 130, ItemsSource = mins, SelectedValuePath = "Value", Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                b.SelectedValue = mins.OrderBy(m => Math.Abs(m.Value - (step.Minutes ?? 30))).First().Value;
+                step.Minutes = (int)b.SelectedValue;
+                System.Windows.Automation.AutomationProperties.SetName(b, Loc.T("How long"));
+                b.SelectionChanged += (_, _) => { if (b.SelectedValue is int m) step.Minutes = m; };
+                row.Children.Add(b);
+                break;
+            }
         }
-        return row;
+        if (step.Action != AutoCatalog.NextServer) return row;
+        var both = new StackPanel();
+        both.Children.Add(row);
+        both.Children.Add(ChainPanel(step));
+        return both;
+    }
+
+    // ---- Next server of a chain: the servers in order (from your Servers list), what makes one fit, and chains to start from
+
+    /// <summary>
+    /// Under the step: the chain's servers in order (move, take out), "+ Add a server" from your list, the chains the app suggests from
+    /// the names in your list (one click fills the chain; you change it after), and what a server needs: players and free slots.
+    /// </summary>
+    FrameworkElement ChainPanel(AutoStepSetup step)
+    {
+        step.Chain ??= new();
+        var panel = new StackPanel { Margin = new Thickness(18, 0, 0, 10) };
+        TextBlock Word(string t) => new() { Text = t, FontSize = 12.5, Foreground = Ui.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
+        Button Link(string text, string tip, Action click)
+        {
+            var b = new Button { Style = (Style)FindResource("LinkBtn"), Foreground = Ui.Accent, Content = text, ToolTip = tip, VerticalAlignment = VerticalAlignment.Center };
+            b.Click += (_, _) => { click(); FillAutoEditor(); };
+            return b;
+        }
+        Button Sq(string glyph, string tip, bool enabled, Action click)
+        {
+            var b = new Button { Style = (Style)FindResource("LinkBtn"), Width = 24, Height = 24, MinHeight = 24, Padding = new Thickness(0), ToolTip = tip, IsEnabled = enabled, Content = new TextBlock { Text = glyph, Style = (Style)FindResource("Icon"), FontSize = 9 } };
+            System.Windows.Automation.AutomationProperties.SetName(b, tip);
+            b.Click += (_, _) => { click(); FillAutoEditor(); };
+            return b;
+        }
+
+        // the servers, in order
+        var chain = step.Chain;
+        for (var k = 0; k < chain.Count; k++)
+        {
+            var at = k;
+            var srv = ListServer(chain[k]);
+            var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 2) };
+            line.Children.Add(new TextBlock { Text = $"{k + 1}.", Width = 22, FontFamily = (FontFamily)FindResource("Mono"), FontSize = 12, Foreground = Ui.Faint, VerticalAlignment = VerticalAlignment.Center });
+            line.Children.Add(new TextBlock { Text = srv?.Title ?? chain[k], FontSize = 12.5, Foreground = srv == null ? Ui.Faint : Ui.Text, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 380, TextTrimming = TextTrimming.CharacterEllipsis });
+            line.Children.Add(new TextBlock { Text = srv == null ? Loc.T("not in your list any more") : chain[k], FontSize = 11.5, FontFamily = (FontFamily)FindResource("Mono"), Foreground = Ui.Faint, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 6, 0) });
+            line.Children.Add(Sq("", Loc.F("Move server {0} up", k + 1), k > 0, () => (chain[at], chain[at - 1]) = (chain[at - 1], chain[at])));
+            line.Children.Add(Sq("", Loc.F("Move server {0} down", k + 1), k < chain.Count - 1, () => (chain[at], chain[at + 1]) = (chain[at + 1], chain[at])));
+            line.Children.Add(Sq("", Loc.F("Take out server {0}", k + 1), true, () => chain.RemoveAt(at)));
+            panel.Children.Add(line);
+        }
+        if (chain.Count == 0) panel.Children.Add(new TextBlock { Text = Loc.T("No servers in the chain yet: add them from your Servers list, or start from a suggestion."), FontSize = 12, Foreground = Ui.Faint, Margin = new Thickness(0, 0, 0, 4), TextWrapping = TextWrapping.Wrap });
+
+        var adds = new WrapPanel { Margin = new Thickness(0, 2, 0, 4) };
+        var others = _servers.Where(x => !chain.Contains(x.Key)).ToList();
+        if (chain.Count < AutoStepSetup.MaxChain && others.Count > 0)
+        {
+            var add = new Button { Style = (Style)FindResource("LinkBtn"), Foreground = Ui.Accent, Content = "+ " + Loc.T("Add a server"), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
+            add.Click += (_, _) => ListMenu(add, others.Select(x => (object)new MenuLine { Text = $"{x.Title} · {x.Key}", Pick = () => { if (chain.Count < AutoStepSetup.MaxChain && !chain.Contains(x.Key)) chain.Add(x.Key); FillAutoEditor(); } }).ToList()).IsOpen = true;
+            adds.Children.Add(add);
+        }
+        else if (_servers.Count == 0) adds.Children.Add(Word(Loc.T("Add servers on the Servers page first.")));
+        // chains from the names in your list: one community and one mode; you check and change them
+        var suggested = ServerChains.Suggest(_servers.Select(x => (x.Key, x.ServerName, x.Network))).Take(6).ToList();
+        if (suggested.Count > 0)
+        {
+            adds.Children.Add(Word(Loc.T("Start from:")));
+            foreach (var sg in suggested)
+                adds.Children.Add(Link(Loc.F("{0} ({1})", sg.Name, sg.Keys.Count), Loc.T("Puts these servers in the chain, in the order of their numbers. Check them and change what you want."),
+                    () => { chain.Clear(); chain.AddRange(sg.Keys); }));
+        }
+        panel.Children.Add(adds);
+
+        // what a server needs to be picked
+        var needs = new WrapPanel();
+        needs.Children.Add(Word(Loc.T("Pick one with at least")));
+        var players = new[] { 0, 1, 2, 4, 6, 8, 10, 15 }.Select(v => new Choice<int>(v, v.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToList();
+        var pb = new ComboBox { Style = (Style)FindResource("FieldCombo"), Width = 64, ItemsSource = players, SelectedValuePath = "Value", Margin = new Thickness(0, 2, 6, 2), VerticalAlignment = VerticalAlignment.Center };
+        pb.SelectedValue = players.OrderBy(p => Math.Abs(p.Value - (step.MinPlayers ?? 0))).First().Value;
+        step.MinPlayers = (int)pb.SelectedValue;
+        System.Windows.Automation.AutomationProperties.SetName(pb, Loc.T("At least this many players"));
+        pb.SelectionChanged += (_, _) => { if (pb.SelectedValue is int v) step.MinPlayers = v; };
+        needs.Children.Add(pb);
+        needs.Children.Add(Word(Loc.T("players and")));
+        var slots = new[] { 1, 2, 3, 4, 5 }.Select(v => new Choice<int>(v, v.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToList();
+        var sb = new ComboBox { Style = (Style)FindResource("FieldCombo"), Width = 64, ItemsSource = slots, SelectedValuePath = "Value", Margin = new Thickness(0, 2, 6, 2), VerticalAlignment = VerticalAlignment.Center };
+        sb.SelectedValue = slots.OrderBy(p => Math.Abs(p.Value - (step.MinSlots ?? 1))).First().Value;
+        step.MinSlots = (int)sb.SelectedValue;
+        System.Windows.Automation.AutomationProperties.SetName(sb, Loc.T("At least this many free slots"));
+        sb.SelectionChanged += (_, _) => { if (sb.SelectedValue is int v) step.MinSlots = v; };
+        needs.Children.Add(sb);
+        needs.Children.Add(Word(Loc.T("free slots")));
+        var fullest = new CheckBox { Style = (Style)FindResource("Check"), Content = Loc.T("fullest first"), IsChecked = step.Fullest, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+            ToolTip = Loc.T("Off: the first that fits, in the chain's order. On: the one with the most players.") };
+        fullest.Click += (_, _) => step.Fullest = fullest.IsChecked == true;
+        needs.Children.Add(fullest);
+        panel.Children.Add(needs);
+        panel.Children.Add(new TextBlock { Text = Loc.T("Never one that banned this account, one you are on or just left, or one where a player you flagged is. If none fits, the next steps run."),
+            FontSize = 12, Foreground = Ui.Faint, TextWrapping = TextWrapping.Wrap, MaxWidth = 720, Margin = new Thickness(0, 2, 0, 0) });
+        return panel;
+    }
+
+    // ---- When: the server triggers' values
+
+    /// <summary>A flagged player joins: which labels count (none ticked: any flag). Few players: how few, for how long.</summary>
+    void FillAutoServer(AutoSetup d)
+    {
+        AutoEdServer.Children.Clear();
+        var trig = d.Trigger ?? AutoTrigger.Cs2Opened;
+        AutoEdServer.Visibility = AutoCatalog.FromServer(trig) ? Visibility.Visible : Visibility.Collapsed;
+        TextBlock Word(string t) => new() { Text = t, Style = (Style)AutoEdServer.FindResource("AutoEdWord") };
+        if (trig == AutoTrigger.PlayerJoined)
+        {
+            // the labels of your flags (and the ones it already has), in the order they were made
+            var labels = _flags.Select(f => f.Label).Concat(d.Labels ?? []).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase).Take(8).ToList();
+            if (labels.Count == 0) { AutoEdServer.Children.Add(Hint(Loc.T("Flag players first: right-click a player on Servers."))); return; }
+            AutoEdServer.Children.Add(Word(Loc.T("flagged")));
+            foreach (var label in labels)
+            {
+                var box = new CheckBox { Style = (Style)FindResource("Check"), Content = label, IsChecked = d.Labels?.Contains(label, StringComparer.OrdinalIgnoreCase) == true, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+                box.Click += (_, _) =>
+                {
+                    var now = d.Labels ?? new();
+                    if (box.IsChecked == true) now.Add(label); else now.RemoveAll(x => string.Equals(x, label, StringComparison.OrdinalIgnoreCase));
+                    d.Labels = AutoSetup.CleanLabels(now);
+                };
+                AutoEdServer.Children.Add(box);
+            }
+            AutoEdServer.Children.Add(Hint(Loc.T("None ticked: any flag. Each community has its own rules.")));
+            return;
+        }
+        if (trig != AutoTrigger.FewPlayers) return;
+        AutoEdServer.Children.Add(Word(Loc.T("fewer than")));
+        var counts = new[] { 2, 3, 4, 5, 6, 8, 10 }.Select(v => new Choice<int>(v, v.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToList();
+        var n = new ComboBox { Style = (Style)FindResource("FieldCombo"), Width = 64, ItemsSource = counts, SelectedValuePath = "Value", VerticalAlignment = VerticalAlignment.Center };
+        n.SelectedValue = counts.OrderBy(c => Math.Abs(c.Value - d.FewUnder)).First().Value;
+        d.FewUnder = (int)n.SelectedValue;
+        System.Windows.Automation.AutomationProperties.SetName(n, Loc.T("Fewer than this many players"));
+        n.SelectionChanged += (_, _) => { if (n.SelectedValue is int v) d.FewUnder = v; };
+        AutoEdServer.Children.Add(n);
+        AutoEdServer.Children.Add(Word(Loc.T("players, for")));
+        var times = new[] { 60, 120, 180, 300, 600 }.Select(v => new Choice<int>(v, Fmt.Left(TimeSpan.FromSeconds(v)))).ToList();
+        var f = new ComboBox { Style = (Style)FindResource("FieldCombo"), Width = 90, ItemsSource = times, SelectedValuePath = "Value", VerticalAlignment = VerticalAlignment.Center };
+        f.SelectedValue = times.OrderBy(c => Math.Abs(c.Value - d.ForSeconds)).First().Value;
+        d.ForSeconds = (int)f.SelectedValue;
+        System.Windows.Automation.AutomationProperties.SetName(f, Loc.T("For how long"));
+        f.SelectionChanged += (_, _) => { if (f.SelectedValue is int v) d.ForSeconds = v; };
+        AutoEdServer.Children.Add(f);
     }
 
     static TextBlock Hint(string t) => new() { Text = t, FontSize = 12, Foreground = Ui.Faint, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
@@ -701,9 +874,12 @@ public partial class MainWindow
     static AutoStepSetup NewStep(string action) => new()
     {
         Action = action,
-        Minutes = action == AutoCatalog.Wait ? 2 : null,
+        Minutes = action == AutoCatalog.Wait ? 2 : action == AutoCatalog.WaitGone ? 30 : null,
         AfterMatch = action == AutoCatalog.Preset,
         Games = action == AutoCatalog.Idle ? new() : null,
+        Chain = action == AutoCatalog.NextServer ? new() : null,
+        MinPlayers = action == AutoCatalog.NextServer ? 2 : null,
+        MinSlots = action == AutoCatalog.NextServer ? 1 : null,
     };
 
     void AutoEdAddStep_Click(object sender, RoutedEventArgs e)
@@ -735,19 +911,20 @@ public partial class MainWindow
         d.Clamp();
         if (AutoCatalog.Of(d) is not { } t) { Toast(Loc.T("Add at least one step."), Tone.Warn); return; }
         if (t.Steps.Any(x => x.Action == AutoCatalog.Preset && x.Preset == null)) { Toast(Loc.T("Pick a preset for the step that uses one."), Tone.Warn); return; }
+        if (t.Steps.Any(x => x.Action == AutoCatalog.NextServer && (x.Chain?.Count ?? 0) == 0)) { Toast(Loc.T("Pick the servers of the chain for the step that uses one."), Tone.Warn); return; }
         var old = _autoEditKey == null ? null : AutoSetupByKey(_autoEditKey);
         var wasOn = old?.On == true;
         // the yes given before still counts only for the same steps that cut the connection
         var sameCuts = old is { Agreed: true } && AutoCatalog.Of(old) is { } ot && ot.Trigger == t.Trigger
-            && ot.Steps.Where(x => x.Level >= AutoLevel.CutsConnection).Select(x => x.Action).SequenceEqual(t.Steps.Where(x => x.Level >= AutoLevel.CutsConnection).Select(x => x.Action));
-        d.Agreed = t.Level >= AutoLevel.CutsConnection && sameCuts;
+            && ot.Steps.Where(x => x.Level >= AutoLevel.MovesServer).Select(x => x.Action).SequenceEqual(t.Steps.Where(x => x.Level >= AutoLevel.MovesServer).Select(x => x.Action));
+        d.Agreed = t.Level >= AutoLevel.MovesServer && sameCuts;
         d.Paused = false;
         d.On = false;
         var offNote = false;
         // New: Save and turn on. One that was on stays on; a step that cuts the connection and is new to it asks again first
         if (_autoEditNew || wasOn)
         {
-            if (wasOn && (sameCuts || t.Level < AutoLevel.CutsConnection) && !t.Steps.Any(x => x.Action == AutoCatalog.Idle && (x.Games?.Count ?? d.Games.Count) == 0)) d.On = true;
+            if (wasOn && (sameCuts || t.Level < AutoLevel.MovesServer) && !t.Steps.Any(x => x.Action == AutoCatalog.Idle && (x.Games?.Count ?? d.Games.Count) == 0)) d.On = true;
             else offNote = !await TurnOnAuto(d, t);
         }
         var i = old == null ? -1 : AutoSetups.IndexOf(old);

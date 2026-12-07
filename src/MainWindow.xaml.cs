@@ -181,6 +181,8 @@ public partial class MainWindow : Window
             if (PageLog.IsVisible) UpdateDiagInfo();
             // Following a player keeps the list fresh on every page, also with the window minimized.
             if ((AutoQueryBox.IsChecked == true && PageServers.IsVisible) || _flags.Any(f => f.Follow)) await QueryServers(true);
+            // the server you are on, for the server automations (it uses the answer above when it is fresh)
+            await AutoWatchServer();
         };
         _secondTimer.Tick += (_, _) =>
         {

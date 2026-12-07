@@ -72,8 +72,18 @@ public sealed class AutoTrace
 /// <summary>What a step would do now, without doing it. <see cref="Level"/>: higher than the step's when it is so now (a preset that allows every region).</summary>
 public sealed record AutoPlan(bool Can, string Text, AutoLevel? Level = null);
 
-/// <summary>What a step did.</summary>
-public sealed record AutoDone(bool Ok, string Text);
+/// <summary>
+/// What a step did. <see cref="Finish"/>: done, and the steps after it aren't needed (the chain found a server, so the "or else" steps
+/// don't run). <see cref="Stop"/>: it stopped without failing (they didn't leave in time): the run ends as not done, and it doesn't count
+/// towards the failures in a row. <see cref="Else"/>: it found nothing to do (no server of the chain fits), so the next steps (the "or
+/// else") run; as the last step, the run ends as not done.
+/// </summary>
+public sealed record AutoDone(bool Ok, string Text)
+{
+    public bool Finish { get; init; }
+    public bool Stop { get; init; }
+    public bool Else { get; init; }
+}
 
 /// <summary>The app as the engine sees it: reading never changes anything; <see cref="Run"/> is the only call that does.</summary>
 public interface IAutoWorld
@@ -97,6 +107,8 @@ public interface IAutoWorld
     bool? Confirms(AutoEvent e);
     /// <summary>CS2 joined a server or a match started after <paramref name="at"/> (a kick or a crash before it is no longer where you are).</summary>
     bool JoinedSince(DateTime at);
+    /// <summary>CS2 is on one of Valve's servers (matchmaking): a step that moves you never runs there (leaving costs a cooldown).</summary>
+    bool OnValve => false;
 }
 
 /// <summary>"For 1 min": the ping has to stay at or over the limit that long, and after firing it fires again only once it went under (no repeats while it stays bad).</summary>
@@ -107,12 +119,15 @@ public sealed class SampleGate
     DateTime? _since, _last;
     bool _armed = true;
 
-    public bool Feed(int ms, int limit, TimeSpan forTime, DateTime at)
+    public bool Feed(int ms, int limit, TimeSpan forTime, DateTime at) => FeedBad(ms >= limit, forTime, at);
+
+    /// <summary>The same for any reading: <paramref name="bad"/> (a server under its number of players) has to last <paramref name="forTime"/>.</summary>
+    public bool FeedBad(bool bad, TimeSpan forTime, DateTime at)
     {
         // a gap with no samples, or the clock gone back: the time over the limit counts again from this sample
         if (_last is { } last && (at - last > MaxGap || at < last)) _since = null;
         _last = at;
-        if (ms < limit) { _since = null; _armed = true; return false; }
+        if (!bad) { _since = null; _armed = true; return false; }
         _since ??= at;
         if (!_armed || at - _since.Value < forTime) return false;
         _armed = false;
@@ -129,7 +144,8 @@ public sealed class SampleGate
 /// </summary>
 public sealed class AutoEngine
 {
-    public const int MaxDepth = 3, IpBudget = 3, BreakAfter = 3;
+    /// <summary><see cref="ServerBudget"/>: server moves (another server, closing CS2, joining again) by all automations in <see cref="BudgetWindow"/>.</summary>
+    public const int MaxDepth = 3, IpBudget = 3, BreakAfter = 3, ServerBudget = 4;
     public static readonly TimeSpan BudgetWindow = TimeSpan.FromMinutes(10), AfterMatchFor = TimeSpan.FromHours(2),
         CauseFor = TimeSpan.FromSeconds(30), BusyWait = TimeSpan.FromSeconds(30);
 
@@ -144,6 +160,10 @@ public sealed class AutoEngine
     readonly Dictionary<string, int> _fails = new();
     readonly HashSet<string> _running = new();
     readonly Dictionary<string, SampleGate> _gates = new();
+    /// <summary>The server each FewPlayers gate counts on: another server starts its time again.</summary>
+    readonly Dictionary<string, string> _gateServer = new();
+    readonly Dictionary<string, PresenceGate> _presence = new();
+    readonly List<DateTime> _serverMoves = new();
     readonly List<Pending> _afterMatch = new();
     /// <summary>Each automation's version: <see cref="Reset"/> moves it on, so a run started before stops at its next step.</summary>
     readonly Dictionary<string, int> _gen = new();
@@ -202,7 +222,7 @@ public sealed class AutoEngine
             var level = Max(step.Level, plan.Level);
             var needsWindow = level == AutoLevel.LowersProtection
                 || e.NeedsYes && (AutoCatalog.TouchesNetwork(step.Action) || level >= AutoLevel.CutsConnection)
-                || x.Item1.AskEachTime && level >= AutoLevel.CutsConnection;
+                || x.Item1.AskEachTime && level >= AutoLevel.MovesServer;
             return plan.Can && (!needsWindow || _w.WindowShown);
         }));
     }
@@ -219,10 +239,10 @@ public sealed class AutoEngine
         // In the list's order, each one after the one before it is done, or once that one only waits (a Wait step): the 2 min before
         // Idle never holds back the others on the same event, nor reads their conditions minutes before their steps
         var started = new List<Task<AutoRun>>();
-        foreach (var (s, t, run) in Decide(e, setups, commit: true, runs))
+        foreach (var (s, t, run, mine) in Decide(e, setups, commit: true, runs))
         {
             var waits = new TaskCompletionSource();
-            var task = Execute(s, t, e, run, 0, () => waits.TrySetResult());
+            var task = Execute(s, t, mine, run, 0, () => waits.TrySetResult());
             await Task.WhenAny(task, waits.Task);
             started.Add(task);
         }
@@ -259,8 +279,9 @@ public sealed class AutoEngine
             var level = Max(step.Level, plan.Level);
             if (!plan.Can) { run.Lines.Add(new(false, Loc.F("Wouldn't: {0}", plan.Text))); ok = false; continue; }
             if (level >= AutoLevel.CutsConnection && _w.InMatch && !AfterKickOrCrash(e)) { run.Lines.Add(new(false, Loc.F("Wouldn't now: {0} (you're in a match)", plan.Text))); ok = false; continue; }
+            if (level == AutoLevel.MovesServer && _w.OnValve) { run.Lines.Add(new(false, Loc.F("Wouldn't now: {0} (you're on a Valve server)", plan.Text))); ok = false; continue; }
             if (step.AfterMatch && _w.InMatch) run.Lines.Add(new(null, Loc.T("Would wait for the match to end first.")));
-            if (s.AskEachTime && level >= AutoLevel.CutsConnection) run.Lines.Add(new(null, Loc.T("Would ask you on screen first (Ask me each time).")));
+            if (s.AskEachTime && level >= AutoLevel.MovesServer) run.Lines.Add(new(null, Loc.T("Would ask you on screen first (Ask me each time).")));
             if (level == AutoLevel.LowersProtection) run.Lines.Add(new(null, Loc.T("Would ask you on screen first: this preset lets every region through, so nothing would be blocked.")));
             // a ✓ is only for what was checked; a step is what it would do, so a dot, never a tick that reads as done
             run.Lines.Add(new(null, Loc.F("Would: {0}", plan.Text)));
@@ -280,20 +301,43 @@ public sealed class AutoEngine
         if (template != null) _gen[template] = _gen.GetValueOrDefault(template) + 1;
         _fails.Remove(template);
         _gates.Remove(template);
+        _gateServer.Remove(template);
+        _presence.Remove(template);
         _afterMatch.RemoveAll(p => p.T.Id == template);
     }
 
-    List<(AutoSetup, AutoTemplate, AutoRun)> Decide(AutoEvent e, IReadOnlyList<AutoSetup> setups, bool commit, List<AutoRun> notRun)
+    /// <summary>
+    /// The automations that run on <paramref name="e"/>, each with its own copy of it (a player who joined is "who" for the one whose
+    /// labels take them, not for one that counts other labels).
+    /// </summary>
+    List<(AutoSetup, AutoTemplate, AutoRun, AutoEvent)> Decide(AutoEvent e, IReadOnlyList<AutoSetup> setups, bool commit, List<AutoRun> notRun)
     {
-        var go = new List<(AutoSetup, AutoTemplate, AutoRun)>();
+        var go = new List<(AutoSetup, AutoTemplate, AutoRun, AutoEvent)>();
+        var original = e;
         foreach (var s in setups ?? [])
         {
+            e = original;
             if (s is not { On: true } || AutoCatalog.Of(s) is not { } t || !AutoCatalog.Matches(t, e)) continue;
             // a sample under the limit, or not long enough yet, is not news: no record
             if (t.Trigger == AutoTrigger.LinkSample && commit)
             {
                 if (!_gates.TryGetValue(t.Id, out var gate)) _gates[t.Id] = gate = new SampleGate();
                 if (!gate.Feed(e.PingMs, s.PingMs, TimeSpan.FromSeconds(s.ForSeconds), e.At)) continue;
+            }
+            // Valve's servers are never read (the window doesn't raise these there); a server under its number for long enough, on the
+            // same server (another one starts the time again)
+            if (t.Trigger == AutoTrigger.FewPlayers && commit)
+            {
+                if (!_gates.TryGetValue(t.Id, out var gate) || _gateServer.GetValueOrDefault(t.Id) != e.Server) { _gates[t.Id] = gate = new SampleGate(); _gateServer[t.Id] = e.Server; }
+                if (!gate.FeedBad(e.Players < s.FewUnder, TimeSpan.FromSeconds(s.ForSeconds), e.At)) continue;
+            }
+            // a flagged player with one of its labels, seen in two answers in a row; once per arrival
+            if (t.Trigger == AutoTrigger.PlayerJoined && commit)
+            {
+                if (!_presence.TryGetValue(t.Id, out var gate)) _presence[t.Id] = gate = new PresenceGate();
+                var arrived = gate.Feed(e.Server, (e.Present ?? []).Where(p => s.LabelCounts(p.Label)), e.At);
+                if (arrived.Count == 0) continue;
+                e = e with { Who = arrived };
             }
             var run = new AutoRun { Id = t.Id, Name = t.Name, At = e.At, When = When(e, s) };
             var held = Held(s, t, e, test: false);
@@ -326,7 +370,7 @@ public sealed class AutoEngine
                 // the IP budget counts each step that changes the IP, when it starts (Execute), not the run
                 _running.Add(t.Id);
             }
-            go.Add((s, t, run));
+            go.Add((s, t, run, e));
         }
         return go;
     }
@@ -339,6 +383,7 @@ public sealed class AutoEngine
         // A yes that came in a file someone else could write (a settings.json any program can change) isn't yours
         // Test reads the same yes as a real run, so "Would run now" is never said of one that would be held for it
         if (t.Level >= AutoLevel.CutsConnection && !YesCounts(s)) return Loc.T("it changes your IP and needs your yes on screen first. Turn it on again.");
+        if (t.Level >= AutoLevel.MovesServer && !YesCounts(s)) return Loc.T("it takes you off your server and needs your yes on screen first. Turn it on again.");
         if (t.Level >= AutoLevel.LowersProtection) return Loc.T("a template never lowers protection by itself.");
         if (!test && e.CausedBy == t.Id) return Loc.T("its own run made this happen.");
         if (!test && e.Depth >= MaxDepth) return Loc.F("{0} automations in a row already led here.", MaxDepth);
@@ -355,6 +400,10 @@ public sealed class AutoEngine
         NotAfter(_ipRuns, now);
         _ipRuns.RemoveAll(x => now - x > BudgetWindow);
         if (t.ChangesIp && _ipRuns.Count >= IpBudget) return Loc.F("automations already changed the IP {0} times in 10 min.", IpBudget);
+        NotAfter(_serverMoves, now);
+        _serverMoves.RemoveAll(x => now - x > BudgetWindow);
+        if (t.Steps.Any(x => AutoCatalog.MovesServer(x.Action)) && _serverMoves.Count >= ServerBudget)
+            return Loc.F("automations already moved you {0} times in 10 min.", ServerBudget);
         return null;
     }
 
@@ -437,6 +486,13 @@ public sealed class AutoEngine
                     stopped = Loc.T("you're in a match");
                     break;
                 }
+                // leaving one of Valve's matches costs a cooldown: a server step only moves you between community servers
+                if (level == AutoLevel.MovesServer && _w.OnValve)
+                {
+                    run.Lines.Add(new(false, Loc.F("Not done: {0} (you're on a Valve server)", plan.Text)));
+                    stopped = Loc.T("you're on a Valve server");
+                    break;
+                }
                 if (step.AfterMatch && _w.InMatch)
                 {
                     _afterMatch.RemoveAll(p => p.T.Id == t.Id);
@@ -449,7 +505,7 @@ public sealed class AutoEngine
                 }
                 // A kick read from console.log, or a match end only CS2's match info said: any program could have written it
                 // Ask me each time: a step that changes the IP or the account runs only after your click, at every run (one question per run)
-                if (s.AskEachTime && level >= AutoLevel.CutsConnection && !e.Pretend && !askedYes)
+                if (s.AskEachTime && level >= AutoLevel.MovesServer && !e.Pretend && !askedYes)
                 {
                     if (!_w.WindowShown)
                     {
@@ -491,19 +547,41 @@ public sealed class AutoEngine
                     if (!await _w.AskOnScreen(Loc.T(t.Name), Loc.F("This step lowers protection: {0}. Do it now?", plan.Text)))
                     { run.Lines.Add(new(false, Loc.T("Not done: you said no on screen."))); stopped = Loc.T("you said no"); break; }
                 }
-                if (level >= AutoLevel.CutsConnection)
+                if (level >= AutoLevel.MovesServer)
                 {
                     // a command of yours runs first: the automation waits its turn, and never stops yours
                     var waited = TimeSpan.Zero;
                     while (_w.Busy != null && waited < BusyWait) { await _w.Pause(TimeSpan.FromSeconds(1)); waited += TimeSpan.FromSeconds(1); }
                     if (_w.Busy is string busy) { run.Lines.Add(new(false, Loc.F("Not done: {0} was running.", busy))); stopped = Loc.F("{0} was running", busy); break; }
                     // read again after the questions and the wait for your command: a match may have started meanwhile
-                    if (_w.InMatch && !AfterKickOrCrash(e))
+                    if (level >= AutoLevel.CutsConnection && _w.InMatch && !AfterKickOrCrash(e))
                     {
                         run.Lines.Add(new(false, Loc.F("Not done: {0} (you're in a match)", plan.Text)));
                         stopped = Loc.T("you're in a match");
                         break;
                     }
+                    // or a Valve match
+                    if (level == AutoLevel.MovesServer && _w.OnValve)
+                    {
+                        run.Lines.Add(new(false, Loc.F("Not done: {0} (you're on a Valve server)", plan.Text)));
+                        stopped = Loc.T("you're on a Valve server");
+                        break;
+                    }
+                }
+                if (AutoCatalog.MovesServer(step.Action))
+                {
+                    // the server budget counts each step that moves you, read when it starts
+                    var at = _now();
+                    NotAfter(_serverMoves, at);
+                    _serverMoves.RemoveAll(x => at - x > BudgetWindow);
+                    if (_serverMoves.Count >= ServerBudget)
+                    {
+                        var full = Loc.F("automations already moved you {0} times in 10 min.", ServerBudget);
+                        run.Lines.Add(new(false, Loc.F("Not done: {0}", full)));
+                        stopped = full;
+                        break;
+                    }
+                    _serverMoves.Add(at);
                 }
                 if (AutoCatalog.ChangesIp(step.Action))
                 {
@@ -523,12 +601,18 @@ public sealed class AutoEngine
                 // what happens from here was made by this run (another one may have run while this one waited)
                 _cause = (t.Id, e.Depth, DateTime.MaxValue);
                 did = true;
-                if (step.Action == AutoCatalog.Wait) waits?.Invoke();
+                if (AutoCatalog.Waits(step.Action)) waits?.Invoke();
                 AutoDone done;
                 try { done = await _w.Run(step, s, e); }
                 catch (Exception ex) { done = new(false, ex.Message); }
                 run.Lines.Add(new(done.Ok, done.Text));
+                // stopped without failing (they didn't leave in time): not a failure in a row
+                if (done.Stop) { stopped = done.Text; break; }
+                // no server of the chain fits: the steps after it are the "or else"; with none, the run did nothing
+                if (done.Else && i == t.Steps.Length - 1) { stopped = done.Text; break; }
                 if (!done.Ok) failed = true;
+                // the chain found a server: the "or else" steps aren't needed
+                else if (done.Finish) break;
             }
         }
         finally
@@ -625,6 +709,16 @@ public sealed class AutoEngine
             _ => Loc.F("Kicked from {0}", e.Server ?? Loc.T("a server")),
         },
         AutoTrigger.LinkSample => Loc.F("The phone's ping was {0} ms or more for {1}", s?.PingMs ?? e.PingMs, Fmt.Left(TimeSpan.FromSeconds(s?.ForSeconds ?? 60))),
+        AutoTrigger.PlayerJoined => Loc.F("{0} joined {1}", Who(e.Who), e.Server ?? Loc.T("your server")),
+        AutoTrigger.FewPlayers => Loc.F("{0} had fewer than {1} players for {2}", e.Server ?? Loc.T("your server"), s?.FewUnder ?? 4, Fmt.Left(TimeSpan.FromSeconds(s?.ForSeconds ?? 60))),
         _ => e.Trigger.ToString(),
     };
+
+    /// <summary>"Bob (Staff), Ann (Friend)": who joined, at most 3 names and "+2".</summary>
+    public static string Who(IReadOnlyList<SeenPlayer> who)
+    {
+        if (who is not { Count: > 0 }) return Loc.T("A player you flagged");
+        var names = string.Join(", ", who.Take(3).Select(p => string.IsNullOrWhiteSpace(p.Label) ? p.Name : $"{p.Name} ({p.Label})"));
+        return who.Count > 3 ? $"{names} +{who.Count - 3}" : names;
+    }
 }

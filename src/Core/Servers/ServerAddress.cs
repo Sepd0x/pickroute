@@ -32,6 +32,16 @@ public static class ServerAddress
             || (a == 100 && b is >= 64 and <= 127) || (a == 169 && b == 254);            // carrier NAT, link-local
     }
 
+    /// <summary>"IP:port" as the list writes it (<see cref="ServerItem.Key"/>), or null when it isn't a server the list keeps.</summary>
+    public static string Key(string s)
+    {
+        var i = s?.LastIndexOf(':') ?? -1;
+        if (i <= 0) return null;
+        var port = s[(i + 1)..];
+        if (port.Length is < 1 or > 5 || !port.All(char.IsAsciiDigit) || port[0] == '0' || !ValidPort(int.Parse(port))) return null;
+        return ValidIp(s[..i]) ? $"{s[..i]}:{int.Parse(port)}" : null;
+    }
+
     /// <summary>A port a server can have.</summary>
     public static bool ValidPort(int port) => port is >= 1 and <= 65535;
 

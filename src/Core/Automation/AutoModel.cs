@@ -5,19 +5,28 @@ namespace SRT.Core;
 // window (Views/MainWindow.Automation.cs) raises the events where they already happen and runs each step with the same method its
 // button uses. Nothing here lowers protection without a yes on screen: see AutoLevel.
 
-/// <summary>What starts an automation. Each one is raised where the app already sees it happen (one line at each place).</summary>
-public enum AutoTrigger { Cs2Opened, Cs2Closed, MatchStarted, MatchEnded, Kicked, LinkSample }
+/// <summary>
+/// What starts an automation. Each one is raised where the app already sees it happen (one line at each place). PlayerJoined and
+/// FewPlayers come from the server you are on, asked every 30 s (its name list and its player count, A2S) while CS2 is on a community
+/// server of your Servers list: never on Valve's servers.
+/// </summary>
+public enum AutoTrigger { Cs2Opened, Cs2Closed, MatchStarted, MatchEnded, Kicked, LinkSample, PlayerJoined, FewPlayers }
+
+/// <summary>A player you flagged, seen on the server you are on: the flag's name and its label ("Staff", "Friend", yours).</summary>
+public sealed record SeenPlayer(string Name, string Label);
 
 /// <summary>How CS2 closed: by itself with no error, with an error (a crash), or closed by the app (an account switch).</summary>
 public enum Cs2Exit { Normal, Crash, ByApp }
 
 /// <summary>
 /// What a step can do to you. Notify: only tells. Undoable: changes something you can put back (a region preset, Idle).
+/// MovesServer: takes you off the server you are on (another server of your chain, closing CS2, joining again): yes once, when you
+/// turn the automation on; it runs in the middle of a game (that is what it is for), but never on Valve's servers.
 /// CutsConnection: changes the IP or the account (yes once, when you turn the automation on; never in the middle of a match).
 /// LowersProtection: lets traffic out that protection kept in (turning it off, allowing every region): asks on screen every time,
 /// and never runs while the window is hidden.
 /// </summary>
-public enum AutoLevel { Notify, Undoable, CutsConnection, LowersProtection }
+public enum AutoLevel { Notify, Undoable, MovesServer, CutsConnection, LowersProtection }
 
 /// <summary>Something that happened. <see cref="CausedBy"/>: the automation whose run made it (null: you or the world).</summary>
 public sealed record AutoEvent(AutoTrigger Trigger, DateTime At)
@@ -42,6 +51,15 @@ public sealed record AutoEvent(AutoTrigger Trigger, DateTime At)
     /// match info said. A step that touches the network or cuts the connection runs only after your yes on screen.
     /// </summary>
     public bool NeedsYes { get; init; }
+
+    // ---- The server you are on (PlayerJoined, FewPlayers): what it answered, never more
+
+    /// <summary>The players you flagged that its name list has now (by name: anyone can pick the same name).</summary>
+    public IReadOnlyList<SeenPlayer> Present { get; init; }
+    /// <summary>Its players without the bots.</summary>
+    public int Players { get; init; }
+    /// <summary>The flagged players whose arrival started this run (set by the engine, after two answers in a row saw them).</summary>
+    public IReadOnlyList<SeenPlayer> Who { get; init; }
 }
 
 /// <summary>
@@ -66,6 +84,10 @@ public sealed class AutoSetup
     public Guid? Preset { get; set; }
     public List<uint> Games { get; set; } = new();
     public int WaitMinutes { get; set; } = 2;
+    /// <summary>"A player you flagged joins": the flags' labels that count (empty: any flag).</summary>
+    public List<string> Labels { get; set; }
+    /// <summary>"Your server has fewer than N players" (bots don't count).</summary>
+    public int FewUnder { get; set; } = 4;
 
     // ---- Your own version of it (null: as the template has it). A template is only where it starts: each of these can change.
 
@@ -98,6 +120,8 @@ public sealed class AutoSetup
         ForSeconds = Math.Clamp(ForSeconds, 60, 600);
         WaitMinutes = Math.Clamp(WaitMinutes, 1, 30);
         Games = (Games ?? new()).Where(g => g != 0).Distinct().Take(32).ToList();
+        FewUnder = Math.Clamp(FewUnder, 1, 63);
+        Labels = CleanLabels(Labels);
         Name = string.IsNullOrWhiteSpace(Name) ? null : new string(Name.Trim().Where(c => !char.IsControl(c)).Take(MaxName).ToArray());
         if (Id != null && (Id.Length > 40 || !Id.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))) Id = null;
         if (Trigger is { } t && !Enum.IsDefined(t)) Trigger = null;
@@ -108,6 +132,20 @@ public sealed class AutoSetup
         if (PerHour is { } h) PerHour = Math.Clamp(h, 1, 20);
         return this;
     }
+
+    public const int MaxLabels = 10, MaxLabel = 40;
+
+    /// <summary>Labels as saved: trimmed, no control characters, at most 40 characters and 10 of them, each once (case ignored). Null: none.</summary>
+    public static List<string> CleanLabels(IEnumerable<string> labels)
+    {
+        var o = (labels ?? []).Where(l => !string.IsNullOrWhiteSpace(l))
+            .Select(l => new string(l.Trim().Where(c => !char.IsControl(c)).Take(MaxLabel).ToArray()).Trim()).Where(l => l.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxLabels).ToList();
+        return o.Count == 0 ? null : o;
+    }
+
+    /// <summary>A flag with this label counts for the automation (no labels: every flag does).</summary>
+    public bool LabelCounts(string label) => Labels is not { Count: > 0 } || Labels.Any(l => string.Equals(l, label?.Trim(), StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>Which closes of CS2 count: on its own with no error, with an error (a crash), or both.</summary>
@@ -124,11 +162,25 @@ public sealed class AutoStepSetup
     public int? Minutes { get; set; }
     /// <summary>Start Idle: the games.</summary>
     public List<uint> Games { get; set; }
+    /// <summary>Next server of the chain: the servers ("IP:port", from your Servers list) in the order they are tried.</summary>
+    public List<string> Chain { get; set; }
+    /// <summary>Next server of the chain: at least this many players (bots don't count) and this many free slots.</summary>
+    public int? MinPlayers { get; set; }
+    public int? MinSlots { get; set; }
+    /// <summary>Next server of the chain: the one with the most players first (off: the chain's order).</summary>
+    public bool Fullest { get; set; }
+
+    public const int MaxChain = 12;
 
     public AutoStepSetup Clamp()
     {
-        if (Minutes is { } m) Minutes = Math.Clamp(m, 1, 30);
+        // Wait until they leave waits longer than a plain Wait (up to 2 h, asking the server once a minute)
+        if (Minutes is { } m) Minutes = Action == AutoCatalog.WaitGone ? Math.Clamp(m, 5, 120) : Math.Clamp(m, 1, 30);
         Games = Games?.Where(g => g != 0).Distinct().Take(32).ToList();
+        // only plain addresses: a chain never sends the game anywhere but a server written as IP:port
+        Chain = Chain?.Select(ServerAddress.Key).Where(k => k != null).Distinct().Take(MaxChain).ToList();
+        if (MinPlayers is { } p) MinPlayers = Math.Clamp(p, 0, 63);
+        if (MinSlots is { } f) MinSlots = Math.Clamp(f, 1, 10);
         return this;
     }
 }
@@ -140,6 +192,10 @@ public sealed record AutoStep(string Action, AutoLevel Level, string Recheck = n
     public Guid? Preset { get; init; }
     public int? Minutes { get; init; }
     public IReadOnlyList<uint> Games { get; init; }
+    public IReadOnlyList<string> Chain { get; init; }
+    public int MinPlayers { get; init; }
+    public int MinSlots { get; init; } = 1;
+    public bool Fullest { get; init; }
 }
 
 /// <summary>A ready-made automation: its trigger, the conditions it reads, its steps and its limits.</summary>
@@ -160,18 +216,38 @@ public static class AutoCatalog
     public const string Notify = "notify", Preset = "preset", Idle = "idle", Wait = "wait", ChangeIpRejoin = "change-ip-rejoin",
         IdleStop = "idle-stop", ChangeIp = "change-ip", NextAccount = "next-account";
 
+    /// <summary>
+    /// The server steps. NextServer: the first server of your chain that fits (or else the next step). CloseCs2: leaves the server by
+    /// closing CS2, the one way out the game gives an app. WaitGone: asks the server you left once a minute until the flagged players are
+    /// gone. Rejoin: joins the server you left (or the last one) again.
+    /// </summary>
+    public const string NextServer = "next-server", CloseCs2 = "close-cs2", WaitGone = "wait-gone", Rejoin = "rejoin";
+
     /// <summary>Each action and its level. Sign out, removing accounts or the app, keys and tokens are not actions at all.</summary>
     public static readonly IReadOnlyDictionary<string, AutoLevel> Actions = new Dictionary<string, AutoLevel>
     {
         [Notify] = AutoLevel.Notify,
         [Wait] = AutoLevel.Notify,
+        [WaitGone] = AutoLevel.Notify,
         [Preset] = AutoLevel.Undoable,
         [Idle] = AutoLevel.Undoable,
         [IdleStop] = AutoLevel.Undoable,
+        [NextServer] = AutoLevel.MovesServer,
+        [CloseCs2] = AutoLevel.MovesServer,
+        [Rejoin] = AutoLevel.MovesServer,
         [ChangeIp] = AutoLevel.CutsConnection,
         [ChangeIpRejoin] = AutoLevel.CutsConnection,
         [NextAccount] = AutoLevel.CutsConnection,
     };
+
+    /// <summary>A step that takes you off the server you are on: it counts in the server budget all automations share.</summary>
+    public static bool MovesServer(string action) => action is NextServer or CloseCs2 or Rejoin;
+
+    /// <summary>A step that only waits: the next automation of the same event can start meanwhile.</summary>
+    public static bool Waits(string action) => action is Wait or WaitGone;
+
+    /// <summary>The triggers read from the server you are on.</summary>
+    public static bool FromServer(AutoTrigger t) => t is AutoTrigger.PlayerJoined or AutoTrigger.FewPlayers;
 
     public static bool ChangesIp(string action) => action is ChangeIpRejoin or ChangeIp or NextAccount;
 
@@ -256,7 +332,10 @@ public static class AutoCatalog
         var recheck = trigger switch { AutoTrigger.Cs2Closed => Cs2Closed, AutoTrigger.Cs2Opened or AutoTrigger.LinkSample => Cs2Open, _ => null };
         var steps = s.Steps == null ? t?.Steps ?? [] : s.Steps.Where(x => x?.Action != null && Actions.ContainsKey(x.Action)).Take(AutoSetup.MaxSteps)
             .Select((x, i) => new AutoStep(x.Action, Actions[x.Action], i > 0 && s.Steps[i - 1]?.Action == Wait ? recheck : null, x.AfterMatch)
-            { Preset = x.Preset, Minutes = x.Minutes, Games = x.Games }).ToArray();
+            {
+                Preset = x.Preset, Minutes = x.Minutes, Games = x.Games,
+                Chain = x.Chain, MinPlayers = x.MinPlayers ?? 0, MinSlots = x.MinSlots ?? 1, Fullest = x.Fullest,
+            }).ToArray();
         if (steps.Length == 0) return null;
         var sameTrigger = t != null && t.Trigger == trigger;
         return new AutoTemplate(s.Key, s.Name ?? t?.Name ?? Loc.Key("My automation"), trigger,
@@ -290,6 +369,17 @@ public static class AutoCatalog
     [
         new() { Name = Loc.Key("Evenings: regions near me"), Trigger = AutoTrigger.Cs2Opened, Conditions = [TimeCondition(20 * 60, 2 * 60)], Steps = [new() { Action = Preset }] },
         new() { Name = Loc.Key("Warn me when CS2 crashes"), Trigger = AutoTrigger.Cs2Closed, Closes = CloseKind.Crash, Conditions = [], Steps = [new() { Action = Notify }] },
+        // The way out is yours to pick: the chain alone, or closing CS2 alone (take the other steps out). Off until you save it.
+        new()
+        {
+            Name = Loc.Key("Staff joins my server: next server of my chain"), Trigger = AutoTrigger.PlayerJoined, Labels = ["Staff"], Conditions = [],
+            Steps = [new() { Action = NextServer, Chain = [], MinPlayers = 2, MinSlots = 1 }, new() { Action = CloseCs2 }, new() { Action = WaitGone, Minutes = 30 }, new() { Action = Rejoin }],
+        },
+        new()
+        {
+            Name = Loc.Key("My server empties: go to a fuller one"), Trigger = AutoTrigger.FewPlayers, FewUnder = 4, ForSeconds = 120, Conditions = [],
+            Steps = [new() { Action = NextServer, Chain = [], MinPlayers = 6, MinSlots = 1, Fullest = true }],
+        },
     ];
 
     public static AutoTemplate Find(string id) => Templates.FirstOrDefault(t => t.Id == id);
@@ -343,7 +433,8 @@ public static class AutoCatalog
         for (var i = 0; i < t.Steps.Length; i++)
         {
             var step = t.Steps[i];
-            if (i > 0) o.Add((", " + Loc.T("then") + " ", false));
+            // after the next server of the chain, the rest runs only when no server fits: "or else"
+            if (i > 0) o.Add((", " + (t.Steps[i - 1].Action == NextServer ? Loc.T("or else") : Loc.T("then")) + " ", false));
             if (step.AfterMatch) o.Add((Loc.T("after the match") + " ", false));
             o.Add((StepText(step, s, preset), true));
         }
@@ -361,6 +452,9 @@ public static class AutoCatalog
         AutoTrigger.Kicked => t.AnyKick ? Loc.T("you're kicked, banned or blocked as a VPN") : Loc.T("you're banned or blocked as a VPN"),
         // "or more", as the engine counts it (a sample at the limit counts), and as the warning says it
         AutoTrigger.LinkSample => Loc.F("the phone's ping stays at {0} ms or more for {1}", s?.PingMs ?? 80, Fmt.Left(TimeSpan.FromSeconds(s?.ForSeconds ?? 60))),
+        AutoTrigger.PlayerJoined => s?.Labels is { Count: > 0 } l ? Loc.F("a player you flagged {0} joins your server", string.Join(" / ", l))
+            : Loc.T("a player you flagged joins your server"),
+        AutoTrigger.FewPlayers => Loc.F("your server has fewer than {0} players for {1}", s?.FewUnder ?? 4, Fmt.Left(TimeSpan.FromSeconds(s?.ForSeconds ?? 60))),
         _ => t.Trigger.ToString(),
     };
 
@@ -412,8 +506,24 @@ public static class AutoCatalog
         ChangeIp => Loc.T("change IP"),
         ChangeIpRejoin => Loc.T("change IP & rejoin"),
         NextAccount => Loc.T("switch to the next account"),
+        NextServer => ChainText(step),
+        CloseCs2 => Loc.T("close CS2"),
+        WaitGone => Loc.F("wait up to {0} min for them to leave", step.Minutes ?? 30),
+        Rejoin => Loc.T("join that server again"),
         _ => step.Action,
     };
+
+    /// <summary>"go to the next server of your chain (4 servers, at least 6 players, 1 free slot)".</summary>
+    public static string ChainText(AutoStep step)
+    {
+        var n = step.Chain?.Count ?? 0;
+        if (n == 0) return Loc.T("go to the next server of your chain (no servers picked)");
+        var servers = n == 1 ? Loc.T("1 server") : Loc.F("{0} servers", n);
+        var players = step.MinPlayers <= 0 ? null : step.MinPlayers == 1 ? Loc.T("at least 1 player") : Loc.F("at least {0} players", step.MinPlayers);
+        var slots = step.MinSlots <= 1 ? Loc.T("1 free slot") : Loc.F("{0} free slots", step.MinSlots);
+        var parts = string.Join(", ", new[] { servers, players, slots, step.Fullest ? Loc.T("fullest first") : null }.Where(x => x != null));
+        return Loc.F("go to the next server of your chain ({0})", parts);
+    }
 
     /// <summary>The Idle condition's line: "1 game picked", "3 games picked".</summary>
     public static string GamesPicked(int n) => n == 1 ? Loc.T("1 game picked") : Loc.F("{0} games picked", n);

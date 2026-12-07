@@ -90,6 +90,7 @@ public partial class MainWindow
         public Task Pause(TimeSpan t) => Task.Delay(t);
         public bool? Confirms(AutoEvent e) => MatchConfirmed(e.Trigger, Steam.Cs2Running, w._consoleServer != null);
         public bool JoinedSince(DateTime at) => w._joinedAt > at;
+        public bool OnValve => Steam.Cs2Running && w._kicks.OnValve;
         public Task<bool> AskOnScreen(string title, string text) => w.Ask(title, text, Loc.T("Do it"), Loc.T("Not now"), danger: true);
 
         public (bool Ok, string Text) Check(string condition, AutoSetup s, AutoEvent e) => condition switch
@@ -109,6 +110,7 @@ public partial class MainWindow
         {
             // a step after a wait: the window may have closed meanwhile
             if (w._restored) return new(false, Loc.T("The app is closing."));
+            if (w.ServerPlan(step, s, e) is { } server) return server;
             switch (step.Action)
             {
                 case AutoCatalog.Notify:
@@ -152,6 +154,7 @@ public partial class MainWindow
 
         public async Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e)
         {
+            if (await w.ServerRun(step, s, e) is { } server) return server;
             switch (step.Action)
             {
                 case AutoCatalog.Notify:
@@ -458,10 +461,17 @@ public partial class MainWindow
     /// <summary>
     /// What one that changes the IP or the account will do, said before it is on: its sentence, its limits, what can't be undone.
     /// Only what its steps do: Change IP alone never logs in to another account (Change IP &amp; rejoin does after a ban, and Next
-    /// account does, with a new IP too when Next account is set so).
+    /// account does, with a new IP too when Next account is set so). One that only moves you between servers (or closes CS2) says
+    /// that, with no IP and no account, and a word on the communities' own rules.
     /// </summary>
     public static string AutoWhatItDoes(AutoTemplate t, AutoSetup s, Func<Guid?, string> preset = null)
     {
+        if (t.Level == AutoLevel.MovesServer)
+            return string.Concat(AutoCatalog.Describe(t, s, preset ?? (_ => null)).Select(x => x.Text)) + "\n\n"
+                + (s?.AskEachTime == true
+                    ? Loc.F("It asks you on screen each time before it takes you off your server. Never on Valve's servers, and at most {0} times an hour, {1} apart.", t.MaxPerHour, Fmt.Left(t.MinGap))
+                    : Loc.F("It can take you off your server (another server of your chain, or closing CS2) without asking you each time. Never on Valve's servers, and at most {0} times an hour, {1} apart.", t.MaxPerHour, Fmt.Left(t.MinGap)))
+                + "\n\n" + Loc.T("Each community has its own rules.");
         var account = AutoSwitchesAccount(t);
         var limits = (s?.AskEachTime == true, account) switch
         {
@@ -565,6 +575,7 @@ public partial class MainWindow
         AutoTrigger.Kicked => new(t.Trigger, DateTime.Now) { Kick = KickKind.Ban, Server = _s.LastServer },
         AutoTrigger.LinkSample => new(t.Trigger, DateTime.Now) { PingMs = s.PingMs },
         AutoTrigger.Cs2Closed => new(t.Trigger, DateTime.Now) { Exit = t.Closes == CloseKind.Crash ? Cs2Exit.Crash : Cs2Exit.Normal },
+        AutoTrigger.PlayerJoined or AutoTrigger.FewPlayers => ServerPretend(t, s),
         _ => new(t.Trigger, DateTime.Now),
     };
 

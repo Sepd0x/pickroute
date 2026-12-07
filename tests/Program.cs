@@ -220,8 +220,10 @@ DiscordFicheiroTests.Run(Check);
 if (args is ["--limpeza"]) { LimpezaSteamTests.Run(Check); return fails == 0 ? 0 : 1; }
 LimpezaSteamTests.Run(Check);
 // "--automacoes": só os das automações (motor com um mundo falso, limites, proteção, Testar sem fazer, as da app) (AutomacoesTests.cs)
-if (args is ["--automacoes"]) { AutomacoesTests.Run(Check); AutomacoesCombinadasTests.Run(Check); QuebraEProtecaoTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--automacoes"]) { AutomacoesTests.Run(Check); AutomacoesCombinadasTests.Run(Check); AutomacoesServidorTests.Run(Check); QuebraEProtecaoTests.Run(Check); return fails == 0 ? 0 : 1; }
 AutomacoesTests.Run(Check);
+// Automações do servidor: jogador marcado entra, poucos jogadores, cadeia de servidores, fechar o CS2, esperar que saia (AutomacoesServidorTests.cs)
+AutomacoesServidorTests.Run(Check);
 // Várias automações ao mesmo tempo, eventos repetidos e fora de ordem, meia-noite, hora mudada, suspensão, ciclos (AutomacoesCombinadasTests.cs)
 AutomacoesCombinadasTests.Run(Check);
 // A ligação fraca não tira o PC inteiro com o CS2 onde a app não vê; o sino espera pela regra do CS2 (QuebraEProtecaoTests.cs)
