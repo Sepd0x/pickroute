@@ -35,7 +35,7 @@ The firewall rules stay in place when you close the app, on purpose. Nothing wat
 
 - **In the app:** Turn off protection, on Connection or in the icon's menu next to the clock. It removes the routes and rules and checks that they're really gone. Protection stays off until you press Turn on protection. Regions you turned off stay off: Allow all on Regions lifts them.
 - **If the window won't open:** run `Pickroute.exe --restore` (in an installed copy, the one in `C:\Program Files\Pickroute`). It removes everything, the region block too.
-- **If you already deleted the app:** open [tools/restore.cmd](../tools/restore.cmd), click Download raw file, right-click the file and pick Run as administrator, then restart the PC.
+- **If you already deleted the app:** open [tools/restore.cmd](../tools/restore.cmd), click Download raw file, right-click the file and pick Run as administrator, then restart the PC. No internet to download it (websites can stop loading if the app was deleted while Whole PC was on)? Open Windows Security > Firewall & network protection > Advanced settings > Outbound Rules, delete every rule whose name starts with Pickroute, then restart the PC.
 
 Lag, or programs opened with CS2 losing their connection? Look at Connection quality in Checks. If it says Weak, the phone connection is the problem: see [Will my ping be worse?](FAQ.md#the-basics). In Whole PC mode, programs opened with CS2 go through the phone too, so a new IP cuts their connections: use Game only for them.
 

@@ -45,6 +45,13 @@ public partial class MainWindow
     /// <summary>CS2's console.log: next to the saved cs2.exe even if it is gone (CS2 may be updating), else next to the one found.</summary>
     string Cs2ConsoleLog() => Cs2Launch.ConsoleLog(_s.Cs2Path ?? Cs2Exe());
 
+    /// <summary>
+    /// The phone part of a sync. After Undo system changes nothing comes back by itself: protection off would write the IP check
+    /// rule, its route and Save mobile data again on the next sync, 5 s after the app said everything was gone. Turn on protection
+    /// clears <paramref name="systemUndone"/> and brings them back.
+    /// </summary>
+    public static bool PhonePartNow(bool partPhone, bool systemUndone) => partPhone && !systemUndone;
+
     /// <summary>Why the phone's connection isn't trusted now, from what the window knows (the Guard adds Unchecked itself).</summary>
     /// <paramref name="unconfirmed"/>: <see cref="MobileUnconfirmed"/>, blocked like the others until the phone's mobile
     /// data can be confirmed (USB debugging allowed, or a home IP measured once through a home connection).
@@ -97,7 +104,7 @@ public partial class MainWindow
             var rep = await _guard.Sync(_s, new SyncRequest(ips)
             {
                 Force = force, Distrust = DistrustNow(_distrust, PhoneWifiOn, _noHome, MobileUnconfirmedNow(_last)), Cs2Running = cs2Running, VerifiedKey = _verifiedKey, On = _protOn,
-                Phone = _s.PartPhone,   // with the phone off, protection off adds nothing on the phone
+                Phone = PhonePartNow(_s.PartPhone, _s.SystemUndone),   // with the phone off, protection off adds nothing on the phone
             });
             // Closing or Windows signing out: the Guard no longer writes, and its answer isn't shown
             if (!_restored && !_sessionEnding)

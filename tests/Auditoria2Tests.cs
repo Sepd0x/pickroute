@@ -89,7 +89,7 @@ static class Auditoria2Tests
         check("O SyncCore dá ao modo desligado e ao No phone o telemóvel só com a parte ligada; a proteção ligada não passa por aí",
             guard.Contains("if (mode is \"home\" or \"off\") return await HomeMode(s, ips, adapters, HomePhone(phonePart, candidate), fwProblem, force, mode, distrust);")
             && guard.Contains("r.VerifiedKey, r.On, r.Phone)") && Body(guard, "async Task<GuardReport> HomeMode(").Contains("if (off && phone != null) await EnsureRoutes(new List<string> { Net.EchoIp }, phone, adapters);"), "");
-        check("A janela diz ao Guard se a parte está ligada", Src("Views", "MainWindow.Protection.cs").Contains("Phone = _s.PartPhone,"), "");
+        check("A janela diz ao Guard se a parte está ligada", Src("Views", "MainWindow.Protection.cs").Contains("Phone = PhonePartNow(_s.PartPhone, _s.SystemUndone),"), "");
         // A proteção nunca fica ligada com a parte desligada: ligar liga a parte, e a parte não se desliga com a proteção ligada
         check("A proteção nunca fica ligada com o telemóvel desligado", MainWindow.PartOffHeld(AppPart.Phone, true) && !MainWindow.PartOffHeld(AppPart.Phone, false)
             && MainWindow.AfterDoor(Parts.All, Texts.Door.Regions, protOn: true).Phone
