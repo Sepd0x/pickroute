@@ -91,7 +91,7 @@ public static class IpChangeRun
             if (ct.IsCancellationRequested) return Stopped();
 
             ops.Progress(Loc.F("Attempt {0}/{1}: waiting for the mobile network…", attempt, of));
-            got = await ops.WaitIp(FirstWait, ct);
+            got = await ops.WaitIp(DataNow.Seconds(DataParam.IpChangeFirstWaitSeconds), ct);
             if (ct.IsCancellationRequested) return Stopped();
             // Nothing came through. Some phones drop USB tethering in airplane mode (Windows no longer sees the phone: asked for again),
             // and after a cable that dropped and came back the phone's adapter can be there with nothing through it (turned off and on).

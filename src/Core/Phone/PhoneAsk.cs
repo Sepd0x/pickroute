@@ -82,7 +82,7 @@ public static class PhoneAsk
         var a = (asked ?? Array.Empty<string>()).ToList();
         if (a.Contains(f.Key)) return false;
         if (a.Contains(f.Key + "|no")) return ready;
-        return ready || stuckSeconds >= StuckSeconds;
+        return ready || stuckSeconds >= DataNow.Value(DataParam.PhoneStuckSeconds);
     }
 
     /// <summary>The phone as the line names it: "Samsung SM-S918B", "iPhone", or the maker alone when the model isn't known.</summary>
