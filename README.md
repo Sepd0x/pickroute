@@ -97,6 +97,15 @@ Click a picture for the details of that page.
 
 **Configs.** Copy binds, crosshair, game settings and video between your accounts, with backups.
 
+**New in 1.2.0:**
+- **Network test.** One button checks the phone, the route, DNS, Steam and Valve's relays in about 3 seconds and says first whether you can play (Good, Playable with issues or Broken) and what to fix. Test under load shows how much the ping grows while the line is busy, through the phone and at home ([CS2 network test](https://sepd0x.github.io/pickroute/cs2-network-test/)).
+- **Crosshairs.** Keep your crosshairs by name and put one on any of your accounts at once, with a backup first. Old CSGO- codes are turned into today's CS codes ([CS2 crosshair code not working](https://sepd0x.github.io/pickroute/cs2-crosshair-code-not-working/)).
+- **Automations.** New IP and rejoin when a server bans you, a warning when the phone's ping stays high, Idle when you close CS2, or your own. All off until you turn them on, and none changes your IP in the middle of a match.
+- **Discord** (your CS2 status, written your way, off until you turn it on), **Steam cleanup**, **weekly drops** on Accounts, **backup and restore** in one file, and **share links** for a regions preset or a crosshair.
+- **Idle** and **Achievements**, hidden until you turn them on in Settings > Modules: Idle counts hours in Steam games on your PC, through the Steam already open, with no password ([idle Steam hours](https://sepd0x.github.io/pickroute/steam-idle-hours/)).
+
+Every page in detail: [docs/FEATURES.md](docs/FEATURES.md#new-in-120).
+
 The app is in English, Brazilian Portuguese, Spanish, Russian, Turkish, German and Polish, and follows the language of Windows the first time.
 
 <p align="center">

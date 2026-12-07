@@ -9,6 +9,7 @@ The short version is in the [README](../README.md#features). This page has the d
 - [Regions](#regions)
 - [CS2 config manager](#cs2-config-manager)
 - [Profiles](#profiles)
+- [New in 1.2.0](#new-in-120)
 - [Everything else](#everything-else)
 
 ## Protection
@@ -135,6 +136,51 @@ Changing a profile needs a Steam web session for that account, the same one your
 What the app keeps is Steam's sign-in token for that account, encrypted with Windows (DPAPI: only your Windows user can open it) in `SRT_Dados/profiles/sessions`, one file per account that only your Windows user can read. It's never in the Log, in Save bug report or in the usage stats. Steam lists the sign-in under Steam > Settings > Security > Authorized devices as "Pickroute", where you can end it at any time, and Sign out (per account) or Sign out of all deletes the files.
 
 For this the app only talks to Steam (steamcommunity.com, login.steampowered.com, api.steampowered.com and Steam's picture servers), over HTTPS. Signing in is off in the recording build, and the Profiles page there hides names and pictures like the Accounts page.
+
+## New in 1.2.0
+
+### Network test
+
+<picture>
+  <source srcset="assets/shots/network-test.webp" type="image/webp">
+  <img src="assets/shots/network-test.png" alt="Pickroute Network test: Playable with issues, what to do first, the evidence, earlier runs, and the phone against home under load" width="100%">
+</picture>
+
+In the Network group. One button checks the phone, the route, DNS, Steam and Valve's relays in about 3 seconds and says first whether you can play: Good, Playable with issues or Broken. Then what changed since the last run and what to do, each step with a button to where you fix it. Test under load shows how much the ping grows while the line is busy, through the phone and at home. A CS2 max ping line checks that CS2's Max Acceptable Matchmaking Ping fits the regions you turned off. On Connection, Run diagnosis opens it. It works without a phone, on your home connection. Share result makes a picture to paste in Discord or Reddit, without your IP, carrier, network name, accounts or the server.
+
+### Crosshairs
+
+<picture>
+  <source srcset="assets/shots/crosshairs.webp" type="image/webp">
+  <img src="assets/shots/crosshairs.png" alt="Pickroute Crosshairs: six crosshairs kept by name, each with a preview, its length, gap, thickness and color, its CS code and Apply" width="100%">
+</picture>
+
+In the CS2 group. Keep your crosshairs by name and put one on any of your accounts in one go, with a backup first and Undo last sync. Old CSGO- codes are turned into today's CS codes. Share a crosshair with a link.
+
+### Automations
+
+In the Automation group: what the app does by itself when something happens in CS2, each told in one sentence with when it last ran and why. Three ready-made ones, all off from the start: new IP and rejoin when a server bans you, a warning and closer regions when the phone's ping stays high, and Idle when you close CS2. Edit any of them, or make your own with New automation: what starts it, conditions (time of day, days, the Steam account) and up to 5 steps. Test shows what one would do now and changes nothing; What happened tells every real run. None of them turns protection off or changes your IP in the middle of a match, a step that cuts the connection asks you once, and limits keep them from running in loops.
+
+### Discord, Steam cleanup, Idle and Achievements
+
+**Discord** (Integrations group, off from the start): show on your Discord profile that you play CS2, written your way, with a preview. Your IP, carrier, region and Steam accounts never go to Discord, and the map and the server only when you turn them on.
+
+**Steam cleanup** (Steam group): measures Steam's cache, logs and crash dumps and sends what you tick to the Recycle Bin. Your games, saves, settings and screenshots are never touched.
+
+<picture>
+  <source srcset="assets/shots/idle.webp" type="image/webp">
+  <img src="assets/shots/idle.png" alt="Pickroute Idle: four Steam games counting hours through the Steam already open, a game bought 2 days ago waiting for an OK, and the library" width="100%">
+</picture>
+
+**Idle** and **Achievements** (Steam group) are hidden until you turn them on in Settings > Modules. Idle counts hours in games while you do something else, through the Steam already open, with no password, and waits for your OK on a game bought less than 14 days ago (Steam's refund time). Achievements shows a game's achievements with dates and changes only what you tick, with History and Undo. CS2's are never changed. Don't use it on multiplayer games.
+
+### Accounts, sharing and backups
+
+**Weekly drops** on Accounts: how many accounts you marked this week and when CS2's weekly drop resets (about Wednesday 01:00 UTC; Valve doesn't publish the time). The app can't check Steam, so it says "marked", never "claimed".
+
+**Share a regions preset or a crosshair** with a link that opens a page on the Pickroute site, read in your browser, so the code never reaches a server. Importing shows what changes before anything is saved.
+
+**Backup and restore** (Settings > Maintenance): settings, servers, player flags, presets, account notes and tags, configs and crosshairs in one ZIP, never Steam credentials or API keys.
 
 ## Everything else
 
