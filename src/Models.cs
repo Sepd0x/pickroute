@@ -488,12 +488,15 @@ public sealed class PlayerFlag : Observable
     public static bool Full(int count) => count >= Max;
     public static string FullText() => Loc.F("You have {0} player flags, the most the app keeps. Remove some in Servers > Page settings > Player flags to add more.", Max.ToString("N0", System.Globalization.CultureInfo.CurrentCulture));
 
-    public string Name { get; set; }                     // the name seen on the server, or the profile name when added by link
+    // Name, Label and Persona come from servers, Steam profiles, files and typing: kept without the characters that turn text around
+    // or hide it (PlayerMatch.CleanName), on the way in, so the Log and every toast and row show them as they look
+    string _name;
+    public string Name { get => _name; set => _name = PlayerMatch.CleanName(value); }   // the name seen on the server, or the profile name when added by link
     public string SteamId { get; set; }
-    public string Label { get => _label; set { if (Set(ref _label, value)) { Raise(nameof(Title)); Raise(nameof(Info)); } } }
+    public string Label { get => _label; set { if (Set(ref _label, PlayerMatch.CleanName(value))) { Raise(nameof(Title)); Raise(nameof(Info)); } } }
     public string Color { get => _color; set { if (Set(ref _color, value)) { Raise(nameof(Brush)); Raise(nameof(SoftBrush)); } } }
     public bool Follow { get => _follow; set => Set(ref _follow, value); }
-    public string Persona { get => _persona; set { if (Set(ref _persona, value)) { Raise(nameof(Title)); Raise(nameof(Detail)); Raise(nameof(Info)); } } }   // current Steam name (from the profile)
+    public string Persona { get => _persona; set { if (Set(ref _persona, PlayerMatch.CleanName(value))) { Raise(nameof(Title)); Raise(nameof(Detail)); Raise(nameof(Info)); } } }   // current Steam name (from the profile)
     public DateTime Added { get; set; }
     /// <summary>Your own words about the player (up to <see cref="MaxNote"/> characters). Null in files from before 1.2.0.</summary>
     public string Note { get => _note; set { if (Set(ref _note, value)) { Raise(nameof(HasNote)); Raise(nameof(NoteLine)); Raise(nameof(Info)); } } }
@@ -546,7 +549,9 @@ public sealed class PlayerFlag : Observable
 public sealed class PlayerRow : Observable
 {
     PlayerFlag _flag;
-    public string Name { get; init; }
+    readonly string _name;
+    /// <summary>The name the server sent, without the characters that turn text around or hide it (<see cref="PlayerMatch.CleanName"/>).</summary>
+    public string Name { get => _name; init => _name = PlayerMatch.CleanName(value); }
     public int Score { get; init; }
     public TimeSpan Time { get; init; }
     public ServerItem Server { get; init; }

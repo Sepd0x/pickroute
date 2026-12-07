@@ -4706,5 +4706,9 @@
  "Already on {0}": "Schon auf {0}",
  "Joined {0} ({1})": "{0} beigetreten ({1})",
  "No slot opened on {0} in {1} min": "Auf {0} ist in {1} Min. kein Platz frei geworden",
- "Write a map as CS2 does, like de_mirage": "Schreib die Map wie CS2, etwa de_mirage"
+ "Write a map as CS2 does, like de_mirage": "Schreib die Map wie CS2, etwa de_mirage",
+ "That profile is private: only its name went into \"{0}\". The rest stays as it is on each account.": "Dieses Profil ist privat: nur der Name kam in \"{0}\". Der Rest bleibt auf jedem Konto, wie er ist.",
+ "Copied the profile's look into \"{0}\", without the picture.": "Aussehen des Profils in \"{0}\" kopiert, ohne das Bild.",
+ "It has Steam's default picture, which isn't copied, so each account keeps its own.": "Es hat das Standardbild von Steam, das nicht kopiert wird, also behält jedes Konto sein eigenes.",
+ "Its picture couldn't be read, so each account keeps its own.": "Sein Bild ließ sich nicht lesen, also behält jedes Konto sein eigenes."
 }

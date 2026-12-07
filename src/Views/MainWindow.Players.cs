@@ -136,7 +136,9 @@ public partial class MainWindow
 
     List<PlayerRow> ToRows(ServerItem s, List<A2SPlayer> list)
     {
-        var rows = list?.Select(p => new PlayerRow { Name = p.Name, Score = p.Score, Time = p.Time, Server = s, Flag = FlagFor(p.Name) }).ToList();
+        // the name as the row shows it (hidden and direction marks out) is the one matched against the flags, which keep it the same way
+        var rows = list?.Select(p => new PlayerRow { Name = p.Name, Score = p.Score, Time = p.Time, Server = s }).ToList();
+        rows?.ForEach(r => r.Flag = FlagFor(r.Name));
         if (rows != null) NoteSeen(s, rows.Select(r => r.Flag));
         return rows;
     }
@@ -449,10 +451,12 @@ public partial class MainWindow
             foreach (var f in withId)
             {
                 if (!got.TryGetValue(f.SteamId, out var x)) continue;
-                if (!string.IsNullOrWhiteSpace(x.Persona) && x.Persona != f.Persona)
+                // compared as kept (PlayerMatch.CleanName): a name with hidden marks isn't "renamed" on every check, and the Log gets it clean
+                var persona = PlayerMatch.CleanName(x.Persona);
+                if (!string.IsNullOrWhiteSpace(persona) && persona != f.Persona)
                 {
-                    if (f.Persona != null) Log.Info($"Flagged player {f.Persona} is now called {x.Persona}.");
-                    f.Persona = x.Persona;
+                    if (f.Persona != null) Log.Info($"Flagged player {f.Persona} is now called {persona}.");
+                    f.Persona = persona;
                     renamed = true;
                 }
                 f.ProfileServer = PlayerMatch.ServerKey(x.GameServer);
@@ -635,7 +639,7 @@ public partial class MainWindow
             string persona = _demo ? "demo_player" : null;
             if (!_demo)
             {
-                try { (await Steam.FetchSummaries(new[] { id }, _s.SteamApiKey)).TryGetValue(id, out var x); persona = x?.Persona; }
+                try { (await Steam.FetchSummaries(new[] { id }, _s.SteamApiKey)).TryGetValue(id, out var x); persona = PlayerMatch.CleanName(x?.Persona); }
                 catch (Exception ex) { Log.Warn("Steam profile: " + ex.Message); }
             }
             if (string.IsNullOrWhiteSpace(persona)) { Toast(Loc.T("Couldn't read the name on that profile. Try again in a minute."), false); return; }

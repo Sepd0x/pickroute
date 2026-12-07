@@ -268,7 +268,7 @@ public partial class MainWindow
         lines.Add(new MenuLine
         {
             Text = Loc.T("From a Steam profile link…"), Glyph = "",
-            Pick = async () => { if (CurTemplate is ProfileTemplate t && await CopyLookFromLink(t)) { ShowAfterCopy(t); SaveTemplates(); Toast(LinkCopiedText(t.Title, _linkLook?.Private == true), true); } },
+            Pick = async () => { if (CurTemplate is ProfileTemplate t && await CopyLookFromLink(t)) { ShowAfterCopy(t); SaveTemplates(); Toast(LinkCopiedText(t), true); } },
         });
         ListMenu(TplCopyBtn, lines, System.Windows.Controls.Primitives.PlacementMode.MousePoint).IsOpen = true;
     }
@@ -748,12 +748,26 @@ public partial class MainWindow
     PublicLook _linkLook;
 
     /// <summary>
-    /// What a copy from a link says. A private (or friends only) profile shows Steam only its name and picture: it says so, instead of
-    /// "copied the look" with the real name, bio and country left as they are without a word.
+    /// What a copy from a link says, as it came out. A private (or friends only) profile shows Steam only its name and picture: it says
+    /// so, instead of "copied the look" with the real name, bio and country left as they are without a word. And the picture only when
+    /// it is in the template: Steam's default picture (the "?") is never copied (uploaded, it would be a picture that only looks like
+    /// the default), and one that couldn't be read isn't there either, so the preview shows none (it said "name and picture" then).
     /// </summary>
-    public static string LinkCopiedText(string template, bool isPrivate) => isPrivate
-        ? Loc.F("That profile is private: only its name and picture went into \"{0}\". The rest stays as it is on each account.", template)
-        : Loc.F("Copied the profile's look into \"{0}\".", template);
+    public static string LinkCopiedText(string template, bool isPrivate, bool picture, bool defaultPicture)
+    {
+        if (picture) return isPrivate
+            ? Loc.F("That profile is private: only its name and picture went into \"{0}\". The rest stays as it is on each account.", template)
+            : Loc.F("Copied the profile's look into \"{0}\".", template);
+        var why = defaultPicture ? Loc.T("It has Steam's default picture, which isn't copied, so each account keeps its own.")
+                                 : Loc.T("Its picture couldn't be read, so each account keeps its own.");
+        return (isPrivate
+            ? Loc.F("That profile is private: only its name went into \"{0}\". The rest stays as it is on each account.", template)
+            : Loc.F("Copied the profile's look into \"{0}\", without the picture.", template)) + " " + why;
+    }
+
+    /// <summary>The toast after a copy from a link into <paramref name="t"/>: what <see cref="_linkLook"/> was and what the template got.</summary>
+    string LinkCopiedText(ProfileTemplate t) => LinkCopiedText(t.Title, _linkLook?.Private == true, (t.Fields & ProfileFields.Avatar) != 0,
+        CommunitySession.IsDefaultAvatar(_linkLook?.AvatarUrl) || string.IsNullOrEmpty(_linkLook?.AvatarUrl));
 
     /// <summary>
     /// The look of any profile by its link into a new template, from the account menu (that account picked) or the top bar's search
@@ -773,7 +787,7 @@ public partial class MainWindow
         foreach (var r in _profRows) r.Selected = forSteamId != null && r.SteamId == forSteamId;
         SaveTemplates();
         UpdatePreview();
-        Toast(LinkCopiedText(t.Title, _linkLook?.Private == true) + " " + (forSteamId != null ? Loc.T("Check the preview, then click Apply.") : Loc.T("Tick the accounts, check the preview, then click Apply.")), Tone.Info);
+        Toast(LinkCopiedText(t) + " " + (forSteamId != null ? Loc.T("Check the preview, then click Apply.") : Loc.T("Tick the accounts, check the preview, then click Apply.")), Tone.Info);
     }
 
     async void AccLookFromLink_Click(object sender, RoutedEventArgs e) { if (Acc(sender) is AccountItem a) await LookFromLink(a.SteamId); }

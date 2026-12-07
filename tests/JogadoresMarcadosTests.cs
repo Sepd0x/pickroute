@@ -22,6 +22,41 @@ static class JogadoresMarcadosTests
         ExportarImportar(check);
         UndoEVarias(check);
         AspetoPorLink(check);
+        NomesLimpos(check);
+    }
+
+    // ---------------- prova real: nomes de perfis com carateres escondidos e de direção chegavam ao Log e à UI ("[Ok] <tag U+E0073><RLI><RLI> sepd: Friend.")
+    static void NomesLimpos(Action<string, bool, string> check)
+    {
+        const string Tag = "\U000E0073", Rli = "\u2067", Rlo = "\u202E", Zw = "\u200B";
+        var dirty = Tag + Rli + Rli + " sepd" + Zw;
+        check("Nomes: CleanName tira as marcas escondidas e de direção (também as tag acima de U+FFFF) e as quebras de linha",
+            PlayerMatch.CleanName(dirty) == "sepd" && PlayerMatch.CleanName("a" + Rlo + "gpj.exe") == "agpj.exe" && PlayerMatch.CleanName("um\ndois") == "um dois"
+            && PlayerMatch.CleanName(Rli + Tag) == "?" && PlayerMatch.CleanName(null!) == null && PlayerMatch.CleanName("") == "" && PlayerMatch.CleanName("Ação ★ 名前") == "Ação ★ 名前",
+            PlayerMatch.CleanName(dirty));
+        var f = new PlayerFlag { Name = dirty, Persona = Rlo + "nova" + Tag, Label = Rli + "Friend" };
+        check("Nomes: uma marca guarda nome, nome da Steam e etiqueta limpos, e a dica e o título mostram-nos assim",
+            f.Name == "sepd" && f.Persona == "nova" && f.Label == "Friend" && f.Title == "nova · Friend" && !f.Info.Any(c => c is '\u2067' or '\u202E' or '\u200B') && !f.Info.Contains(Tag), f.Title);
+        var row = new PlayerRow { Name = Rlo + "sepd" + Tag };
+        check("Nomes: o nome de um jogador vindo do servidor (A2S) fica limpo na linha e na dica", row.Name == "sepd" && !row.Tip.Contains(Rlo) && !row.Tip.Contains(Tag), row.Name);
+
+        var tmp = Path.Combine(Path.GetTempPath(), "srt-nomes-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(tmp);
+        try
+        {
+            var file = Path.Combine(tmp, "flags.json");
+            File.WriteAllText(file, "[{\"Name\":\"\\u2067\\u2067 sepd\",\"Persona\":\"\\uDB40\\uDC73x\",\"Label\":\"\\u202EFriend\"}]");
+            var read = Store.Load(file, () => new List<PlayerFlag>());
+            check("Nomes: um flags.json de antes com estes carateres lê-se limpo", read.Count == 1 && read[0].Name == "sepd" && read[0].Persona == "x" && read[0].Label == "Friend",
+                read.FirstOrDefault()?.Name ?? "");
+        }
+        finally { try { Directory.Delete(tmp, true); } catch { } }
+
+        var players = Src("Views", "MainWindow.Players.cs");
+        check("Nomes: o nome da Steam é limpo antes de comparar e de ir para o Log (não conta como novo nome a cada leitura)",
+            players.Contains("var persona = PlayerMatch.CleanName(x.Persona);") && players.Contains("Log.Info($\"Flagged player {f.Persona} is now called {persona}.\");")
+            && players.Contains("persona = PlayerMatch.CleanName(x?.Persona);") && !players.Contains("is now called {x.Persona}"), "");
+        check("Nomes: os jogadores de um servidor são comparados com as marcas pelo nome já limpo", players.Contains("rows?.ForEach(r => r.Flag = FlagFor(r.Name));"), "");
     }
 
     static string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo(), "src" }.Concat(p).ToArray()));
@@ -268,8 +303,18 @@ static class JogadoresMarcadosTests
         var none = CommunitySession.ParseLook("<profile><steamID>n</steamID></profile>");
         check("Aspeto por link: privado e só amigos contam como privados; público e sem estado não", priv.Private && !pub.Private && !none.Private, "");
         check("Aspeto por link: num perfil privado o aviso diz que só vieram o nome e a imagem",
-            MainWindow.LinkCopiedText("Look of n", true).StartsWith("That profile is private: only its name and picture", StringComparison.Ordinal)
-            && MainWindow.LinkCopiedText("T", false) == "Copied the profile's look into \"T\".", MainWindow.LinkCopiedText("T", true));
+            MainWindow.LinkCopiedText("Look of n", true, true, false).StartsWith("That profile is private: only its name and picture", StringComparison.Ordinal)
+            && MainWindow.LinkCopiedText("T", false, true, false) == "Copied the profile's look into \"T\".", MainWindow.LinkCopiedText("T", true, true, false));
+        // prova real: perfil privado com a imagem "?" do Steam; o aviso dizia "name and picture" e a prévia ficava sem imagem
+        var privDefault = MainWindow.LinkCopiedText("T", true, false, true);
+        var pubFailed = MainWindow.LinkCopiedText("T", false, false, false);
+        check("Aspeto por link: sem imagem no modelo o aviso nunca diz que a imagem veio, e diz porquê",
+            privDefault.StartsWith("That profile is private: only its name went into \"T\".", StringComparison.Ordinal) && privDefault.Contains("Steam's default picture")
+            && !privDefault.Contains("picture went") && pubFailed.StartsWith("Copied the profile's look into \"T\", without the picture.", StringComparison.Ordinal)
+            && pubFailed.Contains("couldn't be read"), privDefault + " | " + pubFailed);
+        var profSrc = Src("Views", "MainWindow.Profiles.cs");
+        check("Aspeto por link: o aviso vê se o modelo ficou com a imagem (o campo Avatar), não só se o perfil é privado",
+            profSrc.Contains("(t.Fields & ProfileFields.Avatar) != 0") && profSrc.Contains("Toast(LinkCopiedText(t), true);") && profSrc.Contains("Toast(LinkCopiedText(t) + \" \" +"), "");
         check("Aspeto por link: /id/ e /profiles/ continuam a servir", ProfileLink.Path("https://steamcommunity.com/id/nightfall/") == "/id/nightfall"
             && ProfileLink.Path("steamcommunity.com/profiles/" + A) == "/profiles/" + A, "");
         var search = Src("Views", "MainWindow.Search.cs");
