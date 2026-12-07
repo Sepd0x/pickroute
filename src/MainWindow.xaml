@@ -101,6 +101,23 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!-- ⋯ right of the star (card and row): the same menu as a right-click on the account, so its 30 actions are on screen,
+             not only behind a click nobody tries. 24 px, RouteOff like the star at rest, Text under the mouse -->
+        <Style x:Key="AccMore" TargetType="Button" BasedOn="{StaticResource IconBtn}">
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Content" Value="&#xE712;"/>
+            <Setter Property="Foreground" Value="{StaticResource RouteOff}"/>
+            <Setter Property="ToolTip" Value="More: the same as a right-click"/>
+            <Setter Property="AutomationProperties.Name" Value="More actions for this account"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <!-- The weekly drop mark, left of the star: a 14 px gift (Segoe has none) drawn in RouteOff, Good once this week's drop is
              marked as claimed, with a check in a Good circle on its corner then (not the colour alone); a click marks it. With the
              account's reminder on, a 5 px Accent dot on its top right -->
@@ -243,6 +260,7 @@
                                          IsHitTestVisible="False" Visibility="{Binding DropRemind, Converter={StaticResource Vis}}"/>
                             </Grid>
                             <Button Style="{StaticResource AccStar}" Content="{Binding StarGlyph}" Click="AccFav_Click"/>
+                            <Button Style="{StaticResource AccMore}" Click="AccMore_Click"/>
                         </StackPanel>
                     </Grid>
 
@@ -351,6 +369,7 @@
                                      IsHitTestVisible="False" Visibility="{Binding DropRemind, Converter={StaticResource Vis}}"/>
                         </Grid>
                         <Button Style="{StaticResource AccStar}" Content="{Binding StarGlyph}" Click="AccFav_Click"/>
+                        <Button Style="{StaticResource AccMore}" Click="AccMore_Click"/>
                     </StackPanel>
                     <CheckBox Grid.Column="5" Style="{StaticResource Check}" IsChecked="{Binding InRotation, Mode=OneWay}" Click="AccToggleQuick_Click" IsEnabled="{Binding RotationEditable}" ToolTipService.ShowOnDisabled="True" Margin="10,0,0,0"
                               VerticalAlignment="Center" ToolTip="{Binding QuickTip}"/>
@@ -1405,7 +1424,8 @@
                                                             </Border>
                                                             <TextBlock Text="Game only" Style="{StaticResource ModeTitle}"/>
                                                         </DockPanel>
-                                                        <TextBlock Text="Only servers on your list. Unlisted servers are blocked." Style="{StaticResource ModeSub}"/>
+                                                        <!-- says what is true: blocked only while CS2 only through the phone is on (GameOnlySub) -->
+                                                        <TextBlock x:Name="ModeServersSub" Text="Only servers on your list. Unlisted servers are blocked." Style="{StaticResource ModeSub}"/>
                                                         <TextBlock x:Name="ModeBlockedCount" Text="" Visibility="Collapsed" FontSize="12" Foreground="{StaticResource Warn}" Margin="0,2,0,0"/>
                                                     </StackPanel>
                                                 </RadioButton>
@@ -8098,7 +8118,8 @@
                          panel never runs past the window -->
                     <DockPanel LastChildFill="True">
                         <TextBlock x:Name="SetupSummary" DockPanel.Dock="Top" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                                   Text="Updates by itself. Do the red step and it turns green."/>
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Text="Updates by itself. Do the highlighted step: the list moves on when it's done."/>
                         <Grid DockPanel.Dock="Bottom" Margin="0,16,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -8118,7 +8139,10 @@
                         <ItemsControl x:Name="SetupSteps">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,8" Background="{Binding RowBack}">
+                                    <!-- The step to do now: an amber band (red only when the step failed) with a 2 px edge in its colour.
+                                         The title wraps 12 px short of the text (in Russian it ran into "Готово") -->
+                                    <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,8" Background="{Binding RowBack}"
+                                            AutomationProperties.Name="{Binding SpokenName}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="26"/>
@@ -8126,10 +8150,12 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <StackPanel VerticalAlignment="Top" Margin="4,4,0,0">
+                                            <Rectangle Width="2" HorizontalAlignment="Left" Margin="0,-8" Fill="{Binding Brush}" Visibility="{Binding EdgeVisibility}"/>
+                                            <StackPanel VerticalAlignment="Top" Margin="8,4,0,0">
                                                 <local:StatusMark Brush="{Binding Brush}" HorizontalAlignment="Left"/>
                                             </StackPanel>
-                                            <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="SemiBold" Foreground="{Binding TitleBrush}" VerticalAlignment="Top"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="SemiBold" Foreground="{Binding TitleBrush}" VerticalAlignment="Top"
+                                                       TextWrapping="Wrap" Margin="0,0,12,0"/>
                                             <StackPanel Grid.Column="2" Margin="0,0,10,0" VerticalAlignment="Top">
                                                 <TextBlock Text="{Binding Detail}" Foreground="{Binding DetailBrush}" FontSize="12" TextWrapping="Wrap"
                                                            Visibility="{Binding DetailVisibility}"/>
@@ -8320,6 +8346,7 @@
                             <StackPanel Grid.Column="1" Margin="12,0,0,0">
                                 <TextBlock Text="{x:Static local:Texts.SafeAdmin}" FontWeight="SemiBold"/>
                                 <TextBlock Text="{x:Static local:Texts.SafeAdminText}" Style="{StaticResource Sub}" FontSize="12" LineHeight="17" Margin="0,2,0,0"/>
+                                <TextBlock Text="{x:Static local:Texts.SafeVacText}" Style="{StaticResource Sub}" FontSize="12" LineHeight="17" Margin="0,6,0,0"/>
                             </StackPanel>
                         </Grid>
                         <Grid Margin="0,0,0,14">

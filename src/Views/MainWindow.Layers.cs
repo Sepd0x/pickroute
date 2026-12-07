@@ -74,8 +74,10 @@ public partial class MainWindow
         {
             var l = layer;
             visibility.AddValueChanged(l, (_, _) => { if (l.Visibility == Visibility.Visible) LayerOpened(l); });
-            // Tab stays in the layer: from the question's X it went to the sidebar under the shade (Space then changed the page)
-            if (l != TourPane) KeyboardNavigation.SetTabNavigation(l, KeyboardNavigationMode.Cycle);
+            // Tab stays in the layer: from the question's X it went to the sidebar under the shade (Space then changed the page).
+            // The tour too: its shade only stops the mouse, so Tab went on to the sidebar and Connection behind it
+            KeyboardNavigation.SetTabNavigation(l, KeyboardNavigationMode.Cycle);
+            KeyboardNavigation.SetControlTabNavigation(l, KeyboardNavigationMode.Cycle);
         }
         foreach (var bar in new UIElement[] { TopBarLeft, (UIElement)SideStatusChip.Parent })
         {

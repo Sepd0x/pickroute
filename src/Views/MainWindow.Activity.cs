@@ -24,10 +24,14 @@ public partial class MainWindow
         if (!BeginCommand(name, firstStep)) return false;
         var ok = false;
         try { ok = await work(); }
-        catch (Exception ex) { Log.Error($"{name}: {ex.Message}"); Toast(ex.Message, Tone.Error); }
+        catch (Exception ex) { Log.Error($"{name}: {ex.Message}"); Toast(CommandErrorText(name, ex.Message), Tone.Error); }
         finally { EndCommand(ok); }
         return ok;
     }
+
+    /// <summary>A command that threw: which one stopped and what to do (a bare "A task was canceled." said neither).</summary>
+    public static string CommandErrorText(string name, string error) =>
+        Loc.F("{0} stopped: {1} Try again. The Log has the details.", name, EndSentence(error));
 
     CancellationTokenSource _commandCts;
     /// <summary>More than 0: the running command is only waiting (your answer in the app, CS2's menu, Steam, the server after a crash).</summary>

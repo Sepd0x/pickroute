@@ -350,12 +350,19 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ Turning regions on and off
 
-    void RegionToggle_Click(object sender, RoutedEventArgs e)
+    async void RegionToggle_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is not RegionItem r) return;
         var set = _regionGame.Settings.BlockedRegions.ToHashSet();
         if (r.Allowed) set.Remove(r.Id); else set.Add(r.Id);
-        _ = SetBlocked(set, keepUnknown: true);
+        var blocking = !r.Allowed;
+        var applied = await SetBlocked(set, keepUnknown: true);
+        // After Pick my regions, the first region turned off is said by name (the click should show it did something)
+        if (RegionsFirstBlockText(_regionsFirstPick, blocking, applied, r.City) is string said)
+        {
+            _regionsFirstPick = false;
+            Toast(said, Tone.Ok);
+        }
     }
 
     /// <summary>A click on a spoke of the dial does what that region's switch does.</summary>

@@ -558,6 +558,27 @@ public partial class MainWindow
 
     static AccountItem Acc(object sender) => (sender as FrameworkElement)?.DataContext as AccountItem;
 
+    /// <summary>
+    /// ⋯ on an account (card or row): the account's own right-click menu (AccMenu, on the card's border), opened under the button.
+    /// The same menu and the same items, so the two ways never drift apart.
+    /// </summary>
+    void AccMore_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button b || MenuHolder(b) is not FrameworkElement holder || holder.ContextMenu is not ContextMenu m) return;
+        m.DataContext = b.DataContext;
+        m.PlacementTarget = b;
+        m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        m.IsOpen = true;
+    }
+
+    /// <summary>The nearest element above <paramref name="d"/> that has a right-click menu (the account's card or row).</summary>
+    static FrameworkElement MenuHolder(DependencyObject d)
+    {
+        for (var p = VisualTreeHelper.GetParent(d); p != null; p = VisualTreeHelper.GetParent(p))
+            if (p is FrameworkElement { ContextMenu: not null } f) return f;
+        return null;
+    }
+
     async void AccSwitch_Click(object sender, RoutedEventArgs e) { if (Acc(sender) is AccountItem a) await RunCommand(Loc.T("Log in"), Loc.F("logging in to {0}…", a.Name), () => SwitchTo(a, OptCs2.IsChecked == true)); }
     async void AccSwitchCs2_Click(object sender, RoutedEventArgs e) { if (Acc(sender) is AccountItem a) await RunCommand(Loc.T("Log in"), Loc.F("logging in to {0}…", a.Name), () => SwitchTo(a, true)); }
 

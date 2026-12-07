@@ -1124,6 +1124,8 @@ await TrocaIpCaboForaTests.Run(Check);
 BugsLogicosTests.Run(Check);
 // O caminho de um jogador novo: a visita pela ordem do que se usa sem telemóvel, sem paragens de páginas desligadas, e o "Pick one to go on" do instalador (TourPrimeiroCaminhoTests.cs)
 TourPrimeiroCaminhoTests.Run(Check);
+// A segunda parte: a visita abre as páginas, Pick my regions que se vê, o fim do Phone setup, o cabo sem depuração, promessas e erros (TourPontosAplicadosTests.cs)
+TourPontosAplicadosTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

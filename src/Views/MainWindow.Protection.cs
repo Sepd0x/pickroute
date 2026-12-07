@@ -361,9 +361,23 @@ public partial class MainWindow
     /// is 112 px and "Proteção desligada" ran under the Join pill on every row.</summary>
     public static string HomeRouteText(string effectiveMode) => Loc.T(effectiveMode == "off" ? "Off" : "Home IP");
 
+    /// <summary>
+    /// The top card when protection couldn't be put in place: what Windows said, then what to do (it was Windows' or .NET's words
+    /// alone, on the first card of Connection, with no way on).
+    /// </summary>
+    public static string ProtectionErrorText(string error) =>
+        Loc.F("{0} Turn protection off and on to try again. If it keeps failing, restart the app. The Log has the details.", EndSentence(error));
+
+    /// <summary>A message as one sentence that ends with a full stop, so a next step can follow it.</summary>
+    public static string EndSentence(string text)
+    {
+        var t = (text ?? "").Trim();
+        return t.Length == 0 || t.EndsWith('.') || t.EndsWith('!') || t.EndsWith('?') ? t : t + ".";
+    }
+
     void ApplyReport(GuardReport rep)
     {
-        if (rep.Error != null && rep.Adapters.Count == 0) { SetHero("bad", Loc.T("Error applying protection"), rep.Error); return; }
+        if (rep.Error != null && rep.Adapters.Count == 0) { SetHero("bad", Loc.T("Protection couldn't be applied"), ProtectionErrorText(rep.Error)); return; }
         var egressKey = Guard.KeyOf(rep.Egress);
         var egressChanged = egressKey != _lastEgressKey;
         var home = rep.Unprotected;   // No phone, or protection off: nothing is blocked, so a drop is no drop
