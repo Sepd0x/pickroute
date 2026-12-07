@@ -123,7 +123,9 @@ static class CartaoPartilharTests
             new("Madrid", new[] { "mad" }, true, 32),
             new("Paris", new[] { "par" }, false, 45),
         };
-        var range = MaxPing.Range(regions, null);
+        // Paris pela tabela do CS2 (32 de Madrid + 13): o ping direto da app já não conta para as desligadas
+        var table = MaxPing.ReadTable(new[] { "Measured RTT to 2 POPs.  mm_dedicated_search_maxping=150", "  mad: 32ms via direct route", "  par: 45ms via mad (front=32ms, back=13ms)" });
+        var range = MaxPing.Range(regions, table);
         check("Max ping: tudo ligado não verifica nada", Diagnosis.MaxPingLine(range, 150, 0).Level == DiagLevel.Skipped, "");
         check("Max ping: sem ping não verifica nada", Diagnosis.MaxPingLine(null, 150, 1).Level == DiagLevel.Skipped, "");
         check("Max ping: sem o valor do CS2 diz o que pôr, sem alarme", Diagnosis.MaxPingLine(range, null, 1) is { Level: DiagLevel.Skipped } s && s.Detail.Contains("between 32 and 44"), "");

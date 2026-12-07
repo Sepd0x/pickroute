@@ -961,17 +961,22 @@ public partial class MainWindow
         {
             if (Cs2ConsoleLog() is string log && File.Exists(log))
             {
-                logAt = File.GetLastWriteTime(log);
                 table = MaxPing.ReadTableFile(log, now, TimeSpan.FromHours(12));
+                logAt = table?.At ?? File.GetLastWriteTime(log);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
         try
         {
+            // CS2 keeps the max ping in cs2_machine_convars; cs2_user_convars leaves it out (it read 150 there with 65 set)
             if (Steam.InUseSteamId() is string id && Cfg.Dir(id) is string dir)
             {
-                fileMax = MaxPing.ReadConvars(Cfg.Read(id).Get(CfgPart.Convars));
-                if (fileMax != null) fileAt = File.GetLastWriteTime(Path.Combine(dir, Cs2Config.PathsOf(CfgPart.Convars).Local));
+                var set = Cfg.Read(id);
+                fileMax = MaxPing.ReadSaved(set.Get(CfgPart.Machine), set.Get(CfgPart.Convars));
+                // The time of the file the value came from (the machine file when it has the line)
+                var from = set.Get(CfgPart.Machine)?.Contains("mm_dedicated_search_maxping", StringComparison.OrdinalIgnoreCase) == true || set.Get(CfgPart.Convars) == null
+                    ? CfgPart.Machine : CfgPart.Convars;
+                if (fileMax != null) fileAt = File.GetLastWriteTime(Path.Combine(dir, Cs2Config.PathsOf(from).Local));
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }

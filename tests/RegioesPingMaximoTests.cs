@@ -83,8 +83,9 @@ static class RegioesPingMaximoTests
             $"{P(range, "Low")} {P(range, "High")} {P(range, "NearestOff")} {P(range, "Pick")}");
         object? noTable = null;
         try { noTable = M("Range", owner, null); } catch { }
-        check("Ping máximo: sem a tabela do CS2, a bloqueada mais perto pelo ping da própria app (Frankfurt, 44)",
-            P(noTable, "High") is 43 && P(noTable, "NearestOff") as string == "Frankfurt", $"{P(noTable, "High")} {P(noTable, "NearestOff")}");
+        // O ping direto da app não é o ping "via" do CS2 (Madrid: 56 para a app, 98 para o CS2 por Frankfurt): sem tabela não há teto
+        check("Ping máximo: sem a tabela do CS2 não usa o ping da própria app para as bloqueadas, fica por saber",
+            P(noTable, "NearestOff") == null && P(noTable, "Unsure") is true, $"{P(noTable, "High")} {P(noTable, "NearestOff")}");
         // A tabela é de antes de Madrid ser bloqueada: a volta por Madrid já não existe, conta o ping da app
         var madOff = Regions(("Madrid", new[] { "mad" }, false, -1), ("Paris", new[] { "par" }, true, 32), ("London", new[] { "lhr", "dlhr" }, false, 45));
         object? stale = null;
@@ -123,8 +124,9 @@ static class RegioesPingMaximoTests
             && (P(noFitAdv, "Detail") as string ?? "").Contains("To stay out of Lisbon, turn Paris off too."), Head(noFitAdv));
         // Um número só: Paris a 32 e Londres a 33
         var tight = Regions(("Paris", new[] { "par" }, true, 32), ("London", new[] { "lhr" }, false, 33));
-        object? one = null;
-        try { one = M("Range", tight, null); } catch { }
+        object? tightTable = null, one = null;
+        try { tightTable = M("ReadTable", new List<string> { "Measured RTT to 2 POPs.  mm_dedicated_search_maxping=150", "  par: 32ms via direct route", "  lhr: 33ms via par (front=32ms, back=1ms)" }); } catch { }
+        try { one = M("Range", tight, tightTable); } catch { }
         check("Ping máximo: quando o intervalo é um número só, diz esse número", Head(Adv(one, null)) == "In CS2, set Max Acceptable Matchmaking Ping to 32.", Head(Adv(one, null)));
 
         // Em pt-BR o intervalo entra na frase
@@ -148,7 +150,7 @@ static class RegioesPingMaximoTests
             && !page.Contains("Loc.F(\"In CS2, set Max Acceptable Matchmaking Ping to {0} or more.\", worst)"), "");
         var core = File.Exists(Path.Combine(SecurityTests.Repo(), "src", "Core", "Network", "MaxPing.cs")) ? Repo("src", "Core", "Network", "MaxPing.cs") : "";
         check("Ping máximo: os ficheiros do CS2 são só lidos (nada escreve o ping máximo)",
-            core.Length > 0 && !core.Contains("File.Write") && !core.Contains("FileAccess.Write") && !core.Contains("StreamWriter") && !page.Contains("mm_dedicated_search_maxping\" ") && page.Contains("Cfg.Read(id).Get(CfgPart.Convars)"), "");
+            core.Length > 0 && !core.Contains("File.Write") && !core.Contains("FileAccess.Write") && !core.Contains("StreamWriter") && !page.Contains("mm_dedicated_search_maxping\" ") && page.Contains("set.Get(CfgPart.Machine), set.Get(CfgPart.Convars)"), "");
     }
 
     static bool Try(Func<bool> f) { try { return f(); } catch { return false; } }

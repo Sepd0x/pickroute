@@ -154,7 +154,8 @@ public static class Diagnosis
         if (off <= 0) return new DiagItem("maxping", title, DiagLevel.Skipped, Loc.T("Every region is on: nothing to match."), "");
         var advice = MaxPing.Advice(range, current);
         if (advice == null) return new DiagItem("maxping", title, DiagLevel.Skipped, Loc.T("Measure the ping first: press Refresh."), "");
-        if (current == null) return new DiagItem("maxping", title, DiagLevel.Skipped, advice.Head, "");
+        // Not known how close the regions turned off are (CS2 hasn't measured them since): nothing to call fine yet
+        if (current == null || (!advice.Alert && range is { HasTop: false, Unsure: true })) return new DiagItem("maxping", title, DiagLevel.Skipped, advice.Head, "");
         if (advice.Alert) return new DiagItem("maxping", title, DiagLevel.Warn, advice.Head, Loc.T("In CS2: Settings > Game > Max Acceptable Matchmaking Ping."));
         return new DiagItem("maxping", title, DiagLevel.Ok, Loc.F("CS2's max ping ({0}) fits the regions you allow.", current.Value), "");
     }
