@@ -4728,5 +4728,8 @@
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "{0} sunucusuna girilmedi: giriş durdu (hayır dedin ya da iptal edildi)",
  "Above max: reserved slots, often staff or VIP": "Maksimumun üstünde: ayrılmış yerler, çoğu zaman yetkililer veya VIP",
  "A slot is free on {0} ({1}). Joining once the app is free…": "{0} sunucusunda boş yer var ({1}). Uygulama boşalınca katılınıyor…",
- "An update is installing: try Remove again once Pickroute has restarted.": "Bir güncelleme yükleniyor: Pickroute yeniden başladıktan sonra Kaldır'ı tekrar deneyin."
+ "An update is installing: try Remove again once Pickroute has restarted.": "Bir güncelleme yükleniyor: Pickroute yeniden başladıktan sonra Kaldır'ı tekrar deneyin.",
+ "If Steam shows a \"Game Info\" window for {0} instead, close it and type the connect command in CS2's console (the ~ key).": "Steam bunun yerine {0} için bir \"Oyun Bilgisi\" penceresi gösterirse, onu kapatın ve connect komutunu CS2 konsoluna yazın (~ tuşu).",
+ " It is copied: paste it there.": " Kopyalandı: oraya yapıştırın.",
+ " Protection is off: turn it on first, or the server sees your home IP.": " Koruma kapalı: önce açın, yoksa sunucu ev IP'nizi görür."
 }

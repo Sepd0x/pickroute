@@ -74,7 +74,7 @@ static class SegundaPassagem27Tests
         var servers = Src("Views", "MainWindow.Servers.cs");
         Case("Join: Join volta a ver Cancel e a proteção depois da última espera pelo menu", () =>
         {
-            var last = Between(servers, "if (ready) await Task.Delay(2000);", "Steam.OpenUrl($\"steam://connect/{s.Key}\");");
+            var last = Between(servers, "if (ready) await Task.Delay(2000);", "Steam.OpenUrl(ConnectUrl(s.Key, full));");
             return last.Contains("if (CommandCancelled) return false;") && last.Contains("(!_protOn || _distrust)");
         });
         Case("Join: a vaga consultada ainda pertence à espera ativa (Cancel durante a consulta não entra)", () =>

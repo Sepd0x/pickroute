@@ -4725,5 +4725,8 @@
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "Не зашли на {0}: вход остановлен (вы отказались, или его отменили)",
  "Above max: reserved slots, often staff or VIP": "Больше максимума: зарезервированные места, часто для персонала или VIP",
  "A slot is free on {0} ({1}). Joining once the app is free…": "На {0} есть свободное место ({1}). Подключение, как только приложение освободится…",
- "An update is installing: try Remove again once Pickroute has restarted.": "Устанавливается обновление: попробуйте удалить снова после перезапуска Pickroute."
+ "An update is installing: try Remove again once Pickroute has restarted.": "Устанавливается обновление: попробуйте удалить снова после перезапуска Pickroute.",
+ "If Steam shows a \"Game Info\" window for {0} instead, close it and type the connect command in CS2's console (the ~ key).": "Если Steam вместо этого покажет окно «Информация об игре» для {0}, закройте его и введите команду connect в консоли CS2 (клавиша ~).",
+ " It is copied: paste it there.": " Она скопирована: вставьте её туда.",
+ " Protection is off: turn it on first, or the server sees your home IP.": " Защита выключена: сначала включите её, иначе сервер увидит ваш домашний IP."
 }

@@ -1033,7 +1033,7 @@ public partial class MainWindow
         await Task.Delay(15000);
         // Another command or a question open: wait another round instead of being refused or closing the question
         for (var i = 0; i < FullTries && !SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible); i++) await Task.Delay(15000);
-        if (_fullServer == s.Key && !_kicks.OnValve && Steam.Cs2Running && _servers.Contains(s) && SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible)) await Join(s, fromSlotWait: true);
+        if (_fullServer == s.Key && !_kicks.OnValve && Steam.Cs2Running && _servers.Contains(s) && SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible)) await Join(s, fromSlotWait: true, full: true);
     }
 
     /// <summary>CS2 connected to a server: the retry on the full one goes on only if it is that same server (or CS2 says no server).</summary>

@@ -17,6 +17,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Automations: a chat line in a plugin's format ("[VIP] Bob: is Admin connected?") no longer counts as a flagged player joining.
 - Accounts: a Steam account list read while Steam was still writing it no longer shows accounts as "No longer in Steam" (Clean up then deleted their notes, cooldowns and bans) and then as new ones.
 - A server list (servers.json) with an empty entry no longer stops the app from opening.
+- Join anyway on a server that shows full now reaches CS2: Steam kept the join in its own "Game Info" window and CS2 never tried. The retry 15 seconds after "server full" goes the same way. It still runs only after the same protection checks as any join. The connect command is also copied, with what to do if Steam shows that window anyway.
 
 ## [1.2.0] - 2026-12-07
 

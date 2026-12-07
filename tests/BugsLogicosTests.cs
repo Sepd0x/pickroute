@@ -14,7 +14,7 @@ static class BugsLogicosTests
 
         // O IP novo, já gravado como "detected" pela verificação que corre quando o telemóvel volta, não conta como faixa repetida dele próprio
         check("A faixa não se compara com o próprio IP novo", MainWindow.RangeSeen("203.0.113.7", ["203.0.113.7"]) == null, MainWindow.RangeSeen("203.0.113.7", ["203.0.113.7"]) ?? "");
-        check("A faixa ainda apanha outro IP do mesmo /16", MainWindow.RangeSeen("203.0.113.7", ["203.0.113.7", "203.0.9.1"]) == "203.0.9.1", "");
+        check("A faixa ainda apanha outro IP do mesmo /16", MainWindow.RangeSeen("203.0.113.7", ["203.0.113.7", "203.0.113.200"]) == "203.0.113.200", "");
         check("Faixa nova continua nova", MainWindow.RangeSeen("203.0.113.7", ["198.51.100.4"]) == null && MainWindow.RangeSeen("203.0.113.7", null) == null, "");
         check("O RangeNote usa a regra sem o próprio IP", phone.Contains("var seen = RangeSeen(ip, _history.Select(h => h.Ip));"), "");
 
@@ -85,6 +85,23 @@ static class BugsLogicosTests
         check("Turn on pára se a proteção foi desligada a meio", prot.IndexOf("if (!_protOn) { Log.Info(\"Turn on protection stopped", StringComparison.Ordinal) is var t and > 0
             && t < prot.IndexOf("Log.Ok(\"Protection turned on.\");\n        _ = RefreshPublicIps();", StringComparison.Ordinal)
             && prot.Contains("if (CommandCancelled || !_protOn) return;"), "");
+
+        // Achado 23: Join anyway num servidor que aparece cheio vai como opção de arranque do CS2 (o steam://connect ficava no Game Info do Steam)
+        check("Cheio vai pelo rungame com +connect", MainWindow.ConnectUrl("198.51.100.1:27001", full: true) == "steam://rungame/730/76561202255233023/+connect%20198.51.100.1:27001", "");
+        check("Com lugar continua o steam://connect", MainWindow.ConnectUrl("198.51.100.1:27001", full: false) == "steam://connect/198.51.100.1:27001", "");
+        check("Nenhum steam://connect fica fora da regra", !servers.Contains("Steam.OpenUrl($\"steam://connect/{s.Key}\")"), "");
+        // Só depois das mesmas verificações de proteção e rede do caminho antigo (entrar sem proteção mostra o IP de casa e dá ban)
+        var open = servers.IndexOf("Steam.OpenUrl(ConnectUrl(s.Key, full));\n            JoinStarted(s);", StringComparison.Ordinal);
+        check("Com o CS2 aberto o rungame sai depois da proteção, do IP banido e da rota",
+            open > 0 && new[] { "if (!_protOn && !OnHome)", "if (!OnHome && (_distrust || _cDiff.Ok == false))", "if (!OnHome && s.Protected != true && !fullOk)",
+                "if (IpBanOn(s) is { } ib && !await LeaveBannedIp(s, ib)) return false;", "if (ProtectionChanged(OnHome, _protOn, _distrust))" }
+                .All(g => servers.IndexOf(g, StringComparison.Ordinal) is var i and > 0 && i < open), "");
+        var menuOpen = servers.LastIndexOf("Steam.OpenUrl(ConnectUrl(s.Key, full));", StringComparison.Ordinal);
+        check("Com o CS2 fechado o rungame sai depois de rever a proteção", menuOpen > open
+            && servers.LastIndexOf("if (!OnHome && (!_protOn || _distrust)) { Log.Warn($\"Not joining {s.Key}: protection changed while CS2 was opening.", menuOpen, StringComparison.Ordinal) > 0, "");
+        check("O tentar de 15 s passa pelo mesmo Join com as verificações", kick.Contains("await Join(s, fromSlotWait: true, full: true);"), "");
+        check("O connect copiado avisa com a proteção desligada", MainWindow.JoinAnywayTip("X", copied: true, protectionOff: true).Contains("Protection is off")
+            && !MainWindow.JoinAnywayTip("X", true, false).Contains("Protection is off") && MainWindow.Cs2ConsoleConnect("198.51.100.1:27001") == "connect 198.51.100.1:27001", "");
 
         check("O ReadAccounts recusa o ficheiro por acabar",Src("Core", "Steam", "SteamAccounts.cs").Contains("if (!Complete(text)) throw new InvalidDataException("), "");
     }
