@@ -21,6 +21,8 @@ public partial class MainWindow
             if (_auto != null) return _auto;
             _auto = new AutoEngine(new AutoWorld(this), () => DateTime.Now, _autoTrace, () => DataLock.Trusted);
             _auto.Changed += SaveSettings;
+            // a step started or ended: the row says what it is doing now
+            _auto.Stepped += _ => { if (PageAutomations?.IsVisible == true) ShowAutomationsPage(); };
             _autoTrace.Added += OnAutoRun;
             return _auto;
         }
@@ -91,7 +93,8 @@ public partial class MainWindow
         public bool? Confirms(AutoEvent e) => MatchConfirmed(e.Trigger, Steam.Cs2Running, w._consoleServer != null);
         public bool JoinedSince(DateTime at) => w._joinedAt > at;
         public bool OnValve => Steam.Cs2Running && w._kicks.OnValve;
-        public Task<bool> AskOnScreen(string title, string text) => w.Ask(title, text, Loc.T("Do it"), Loc.T("Not now"), danger: true);
+        // as an automation's question: it says how long it waits, and no other question closes it
+        public Task<bool> AskOnScreen(string title, string text) => w.AskForAutomation(title, text);
 
         public (bool Ok, string Text) Check(string condition, AutoSetup s, AutoEvent e) => condition switch
         {
@@ -472,8 +475,8 @@ public partial class MainWindow
         if (t.Level == AutoLevel.MovesServer)
             return string.Concat(AutoCatalog.Describe(t, s, preset ?? (_ => null)).Select(x => x.Text)) + "\n\n"
                 + (s?.AskEachTime == true
-                    ? Loc.F("It asks you on screen each time before it takes you off your server. Never on Valve's servers, and at most {0} times an hour, {1} apart.", t.MaxPerHour, Fmt.Left(t.MinGap))
-                    : Loc.F("It can take you off your server (another server of your chain, or closing CS2) without asking you each time. Never on Valve's servers, and at most {0} times an hour, {1} apart.", t.MaxPerHour, Fmt.Left(t.MinGap)))
+                    ? Loc.F("It asks you on screen each time before it moves you ({0}). Never on Valve's servers, and at most {1} times an hour, {2} apart.", MovesSaid(t), t.MaxPerHour, Fmt.Left(t.MinGap))
+                    : Loc.F("It can move you ({0}) without asking you each time. Never on Valve's servers, and at most {1} times an hour, {2} apart.", MovesSaid(t), t.MaxPerHour, Fmt.Left(t.MinGap)))
                 + "\n\n" + Loc.T("Each community has its own rules.")
                 + (AutoCatalog.NeedsWindow(t) ? "\n\n" + AutoCatalog.HiddenNote : "");
         var account = AutoSwitchesAccount(t);

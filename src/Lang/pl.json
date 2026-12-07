@@ -4706,5 +4706,20 @@
  "Already on {0}": "Już na {0}",
  "Joined {0} ({1})": "Wejście na {0} ({1})",
  "No slot opened on {0} in {1} min": "Na {0} nie zwolniło się miejsce w {1} min",
- "Write a map as CS2 does, like de_mirage": "Wpisz mapę tak jak CS2, np. de_mirage"
+ "Write a map as CS2 does, like de_mirage": "Wpisz mapę tak jak CS2, np. de_mirage",
+ "The map {0} loaded on {1}": "Mapa {0} wczytana na {1}",
+ "It asks you on screen each time before it moves you ({0}). Never on Valve's servers, and at most {1} times an hour, {2} apart.": "Za każdym razem pyta na ekranie, zanim cię przeniesie ({0}). Nigdy na serwerach Valve i najwyżej {1} razy na godzinę, w odstępach {2}.",
+ "It can move you ({0}) without asking you each time. Never on Valve's servers, and at most {1} times an hour, {2} apart.": "Może cię przenosić ({0}) bez pytania za każdym razem. Nigdy na serwerach Valve i najwyżej {1} razy na godzinę, w odstępach {2}.",
+ "Didn't join {0}: it would ask \"{1}\", and the app was hidden": "Nie wszedł na {0}: zapytałaby \"{1}\", a aplikacja była ukryta",
+ "{0} (no name yet)": "{0} (jeszcze bez nazwy)",
+ "the next server of your chain": "następny serwer z łańcucha",
+ "closing CS2": "zamykając CS2",
+ "joining that server": "wchodząc na ten serwer",
+ "joining when a slot opens": "wchodząc, gdy zwolni się miejsce",
+ "or": "lub",
+ "Running now: {0}": "Trwa teraz: {0}",
+ "An automation asks this. It waits {0} for your answer, then counts it as a no.": "Pyta automatyzacja. Czeka {0} na twoją odpowiedź, potem liczy to jako nie.",
+ "Didn't join {0}: \"{1}\" had no answer in {2}": "Nie wszedł na {0}: \"{1}\" bez odpowiedzi przez {2}",
+ "Didn't join {0}: {1}": "Nie wszedł na {0}: {1}",
+ "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "Nie wszedł na {0}: wejście zatrzymane (odpowiedziałeś nie albo je anulowano)"
 }

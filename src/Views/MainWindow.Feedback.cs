@@ -35,6 +35,7 @@ public partial class MainWindow
     void PushToast(string text, Tone tone, string action, Func<Task> run)
     {
         text = Loc.T(text);   // a text the caller already translated stays as it is
+        if (_autoJoining && tone != Tone.Ok) _autoToast = text;   // why an automation's join stopped, for its record
         // What the notification said stays in the Log after it fades (in English)
         Log.Notice(tone switch { Tone.Ok => LogLevel.Ok, Tone.Error => LogLevel.Error, Tone.Info => LogLevel.Info, _ => LogLevel.Warn }, Loc.En(text));
         NoteNotice(text, tone.ToString());   // the notice center (MainWindow.Extras.cs), only with the extras on
@@ -353,6 +354,19 @@ public partial class MainWindow
         if (!image) DialogImage.Source = null;
         // A command stopped with Cancel asks nothing more: its next question counts as a "no"
         if (_command != null && CommandCancelled) { _dialogCancelClicked = false; return Task.FromResult(false); }
+        // An automation's join never waits on a question nobody sees (minimized or in the tray): a "no", and the run says which one
+        if (AutoJoinSkipsAsk(_autoJoining, IsVisible && WindowState != WindowState.Minimized))
+        {
+            _autoAsked = title;
+            _dialogCancelClicked = false;
+            Log.Info($"Automation join: \"{Loc.En(title)}\" wasn't asked (the app is hidden), so it doesn't join.");
+            return Task.FromResult(false);
+        }
+        var forAuto = _autoJoining || _askingForAuto;
+        // An automation's question on screen is never closed by another one: the other waits for its answer, then comes
+        if (!forAuto && _autoQuestion is { Task.IsCompleted: false } pending)
+            return pending.Task.ContinueWith(_ => Ask(title, text, ok, cancel, inputs, danger, label1, label2, color, choices, image),
+                TaskScheduler.FromCurrentSynchronizationContext()).Unwrap();
         if (!IsVisible && _tray != null) ShowFromTray();   // a question from a tray command needs the window
         _dialogColor = color;
         DialogColorLabel.Visibility = DialogColors.Visibility = color != null ? Visibility.Visible : Visibility.Collapsed;
@@ -361,10 +375,13 @@ public partial class MainWindow
         _dialogTcs?.TrySetResult(false);
         _dialogTcs = new TaskCompletionSource<bool>();
         _dialogCancelClicked = false;
+        // An automation's question says how long it waits, and is a "no" when that time is up (never left open for good)
+        if (forAuto) { _autoQuestion = _dialogTcs; _ = AutoQuestionTimeout(_dialogTcs, title); }
         if (ToastBox.Visibility == Visibility.Visible) HideToast();   // the dialog says it already
         // in game only the sound gets through; short, so the pill reads whole at the default 1240 px ("Join · asking you")
         if (_command != null) { Sound(Tones.Kind.Ask); Step(Loc.T("asking you")); }
         DialogTitle.Text = Loc.T(title);
+        if (forAuto) text = Loc.T(text) + "\n\n" + AutoQuestionNote();   // how long it waits (a text already translated stays as it is)
         DialogText.Text = Screen(Loc.T(text));   // with Hide usernames on, no IP in it (a banned phone IP, a server)
         DialogOk.Content = Loc.T(ok);
         DialogOk.Style = (Style)FindResource(danger ? "DangerStrong" : "Primary");

@@ -62,8 +62,10 @@ public partial class MainWindow
             Key = s.Key, Name = name, On = s.On && !s.Paused, Mine = s.Id != null,
             Chip = chip, ChipBrush = look switch { AutoChip.On => Ui.Good, AutoChip.Warn => Ui.Warn, _ => Ui.Muted },
             Parts = RowParts(t, s, PresetName, AccountName),
-            Last = s.Paused ? Loc.F("Stopped after {0} failures in a row. Turn it on again.", AutoEngine.BreakAfter) : AutoLastText(r, now),
-            LastBrush = s.Paused ? Ui.Warn : AutoBrush(r?.End),
+            // running now (a wait of minutes, a join): said, so it never reads as "Never ran" while it works
+            Last = s.Paused ? Loc.F("Stopped after {0} failures in a row. Turn it on again.", AutoEngine.BreakAfter)
+                : Auto.RunningStep(s.Key) is { } step ? RunningText(step) : AutoLastText(r, now),
+            LastBrush = s.Paused ? Ui.Warn : Auto.RunningStep(s.Key) != null ? Ui.Info : AutoBrush(r?.End),
             Editing = _autoDraft != null && !_autoEditNew && _autoEditKey == s.Key,
             Test = _autoTests.TryGetValue(s.Key, out var test) ? test : null,
         };
@@ -821,6 +823,8 @@ public partial class MainWindow
     FrameworkElement ChainPanel(AutoStepSetup step)
     {
         step.Chain ??= new();
+        // Servers' own refresh runs only on its page: here, servers with no name yet are asked once a minute at most, for their names
+        if (_servers.Any(x => string.IsNullOrWhiteSpace(x.ServerName) && x.Answered != false)) _ = AskNamesForChain();
         var panel = new StackPanel { Margin = new Thickness(18, 0, 0, 10) };
         TextBlock Word(string t) => new() { Text = t, FontSize = 12.5, Foreground = Ui.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
         Button Link(string text, string tip, Action click)
@@ -845,7 +849,8 @@ public partial class MainWindow
             var srv = ListServer(chain[k]);
             var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 2) };
             line.Children.Add(new TextBlock { Text = $"{k + 1}.", Width = 22, FontFamily = (FontFamily)FindResource("Mono"), FontSize = 12, Foreground = Ui.Faint, VerticalAlignment = VerticalAlignment.Center });
-            line.Children.Add(new TextBlock { Text = srv?.Title ?? chain[k], FontSize = 12.5, Foreground = srv == null ? Ui.Faint : Ui.Text, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 380, TextTrimming = TextTrimming.CharacterEllipsis });
+            // a server with no name yet says so (its address follows), never the address twice
+            line.Children.Add(new TextBlock { Text = srv?.RowTitle ?? chain[k], FontSize = 12.5, Foreground = srv == null ? Ui.Faint : Ui.Text, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 380, TextTrimming = TextTrimming.CharacterEllipsis });
             line.Children.Add(new TextBlock { Text = srv == null ? Loc.T("not in your list any more") : chain[k], FontSize = 11.5, FontFamily = (FontFamily)FindResource("Mono"), Foreground = Ui.Faint, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 6, 0) });
             line.Children.Add(Sq("", Loc.F("Move server {0} up", k + 1), k > 0, () => (chain[at], chain[at - 1]) = (chain[at - 1], chain[at])));
             line.Children.Add(Sq("", Loc.F("Move server {0} down", k + 1), k < chain.Count - 1, () => (chain[at], chain[at + 1]) = (chain[at + 1], chain[at])));
@@ -855,11 +860,12 @@ public partial class MainWindow
         if (chain.Count == 0) panel.Children.Add(new TextBlock { Text = Loc.T("No servers in the chain yet: add them from your Servers list, or start from a suggestion."), FontSize = 12, Foreground = Ui.Faint, Margin = new Thickness(0, 0, 0, 4), TextWrapping = TextWrapping.Wrap });
 
         var adds = new WrapPanel { Margin = new Thickness(0, 2, 0, 4) };
-        var others = _servers.Where(x => !chain.Contains(x.Key)).ToList();
+        // the servers not in the chain yet, by community and number ("Retakes #2" before "#19"), so a long list reads in order (it scrolls past 20)
+        var others = ChainMenuOrder(_servers.Where(x => !chain.Contains(x.Key)).Select(x => (x.Key, Name: x.ServerName, x.Label))).Select(ListServer).ToList();
         if (chain.Count < AutoStepSetup.MaxChain && others.Count > 0)
         {
             var add = new Button { Style = (Style)FindResource("LinkBtn"), Foreground = Ui.Accent, Content = "+ " + Loc.T("Add a server"), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
-            add.Click += (_, _) => ListMenu(add, others.Select(x => (object)new MenuLine { Text = $"{x.Title} · {x.Key}", Pick = () => { if (chain.Count < AutoStepSetup.MaxChain && !chain.Contains(x.Key)) chain.Add(x.Key); FillAutoEditor(); } }).ToList()).IsOpen = true;
+            add.Click += (_, _) => ListMenu(add, others.Select(x => (object)new MenuLine { Text = ChainServerText(x.Label, x.ServerName, x.Key), Pick = () => { if (chain.Count < AutoStepSetup.MaxChain && !chain.Contains(x.Key)) chain.Add(x.Key); FillAutoEditor(); } }).ToList()).IsOpen = true;
             adds.Children.Add(add);
         }
         else if (_servers.Count == 0) adds.Children.Add(Word(Loc.T("Add servers on the Servers page first.")));

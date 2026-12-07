@@ -4703,5 +4703,20 @@
  "Already on {0}": "Уже на {0}",
  "Joined {0} ({1})": "Зашли на {0} ({1})",
  "No slot opened on {0} in {1} min": "За {1} мин на {0} не освободилось место",
- "Write a map as CS2 does, like de_mirage": "Пишите карту как CS2, например de_mirage"
+ "Write a map as CS2 does, like de_mirage": "Пишите карту как CS2, например de_mirage",
+ "The map {0} loaded on {1}": "Карта {0} загружена на {1}",
+ "It asks you on screen each time before it moves you ({0}). Never on Valve's servers, and at most {1} times an hour, {2} apart.": "Каждый раз спрашивает на экране, прежде чем перенести вас ({0}). Никогда на серверах Valve и не больше {1} раз в час, с перерывом {2}.",
+ "It can move you ({0}) without asking you each time. Never on Valve's servers, and at most {1} times an hour, {2} apart.": "Может переносить вас ({0}), не спрашивая каждый раз. Никогда на серверах Valve и не больше {1} раз в час, с перерывом {2}.",
+ "Didn't join {0}: it would ask \"{1}\", and the app was hidden": "Не зашли на {0}: нужно было спросить «{1}», а приложение было скрыто",
+ "{0} (no name yet)": "{0} (пока без имени)",
+ "the next server of your chain": "следующий сервер цепочки",
+ "closing CS2": "закрыв CS2",
+ "joining that server": "зайдя на этот сервер",
+ "joining when a slot opens": "зайдя, когда освободится место",
+ "or": "или",
+ "Running now: {0}": "Выполняется: {0}",
+ "An automation asks this. It waits {0} for your answer, then counts it as a no.": "Это спрашивает автоматизация. Она ждёт вашего ответа {0}, затем считает это отказом.",
+ "Didn't join {0}: \"{1}\" had no answer in {2}": "Не зашли на {0}: на «{1}» не ответили за {2}",
+ "Didn't join {0}: {1}": "Не зашли на {0}: {1}",
+ "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "Не зашли на {0}: вход остановлен (вы отказались, или его отменили)"
 }

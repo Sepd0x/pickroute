@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.RegularExpressions;
 using SRT;
 using SRT.Core;
 
@@ -61,6 +62,96 @@ static class AutomacoesServidorTests
         Condicoes(check);
         Fase2Motor(check).GetAwaiter().GetResult();
         Fase2Janela(check);
+        ProvaReal(check).GetAwaiter().GetResult();
+    }
+
+    // ---- A prova real na windoh: o "Kicked for being AFK: join again" tirou a pergunta da app e não fez nada (escondida, esperava
+    // por uma pergunta que ninguém via); e os baixos: menu de servidores, servidor sem nome, mapa com maiúscula, a pergunta ao ligar
+
+    sealed class MundoLento : IAutoWorld
+    {
+        public readonly TaskCompletionSource Solta = new();
+        public bool InMatch => false;
+        public bool WindowShown => false;
+        public string Busy => null;
+        public Task Pause(TimeSpan t) => Task.CompletedTask;
+        public Task<bool> AskOnScreen(string title, string text) => Task.FromResult(true);
+        public bool? Confirms(AutoEvent e) => true;
+        public bool JoinedSince(DateTime at) => false;
+        public (bool Ok, string Text) Check(string c, AutoSetup s, AutoEvent e) => (true, c);
+        public AutoPlan Plan(AutoStep step, AutoSetup s, AutoEvent e) => new(true, step.Action == AutoCatalog.Wait ? "wait 1 min" : "join Retakes #2");
+        public async Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e) { if (step.Action == AutoCatalog.Wait) await Solta.Task; return new(true, step.Action); }
+    }
+
+    static async Task ProvaReal(Action<string, bool, string> check)
+    {
+        check("Prova real: uma entrada de automação nunca espera por uma pergunta escondida (minimizada ou na bandeja); com a janela à vista pergunta",
+            MainWindow.AutoJoinSkipsAsk(true, false) && !MainWindow.AutoJoinSkipsAsk(true, true) && !MainWindow.AutoJoinSkipsAsk(false, false), "");
+        var ask = Src("Views", "MainWindow.Feedback.cs");
+        check("Prova real: o Ask diz não antes de abrir a janela da bandeja, e guarda qual pergunta era",
+            ask.IndexOf("AutoJoinSkipsAsk(_autoJoining", StringComparison.Ordinal) is var a && a > 0 && a < ask.IndexOf("ShowFromTray();", StringComparison.Ordinal)
+            && ask.Contains("_autoAsked = title;"), "");
+        var srv = Src("Views", "MainWindow.AutomationServer.cs");
+        check("Prova real: as três entradas das automações passam pelo AutoJoin (o registo diz a pergunta que não fez)",
+            Regex.Matches(srv, @"await AutoJoin\(").Count == 3 && !srv.Contains("await RunCommand(Loc.T(\"Join\"), Loc.F(\"joining {0}…\", back.Title)")
+            && srv.Contains("it would ask \\\"{1}\\\", and the app was hidden"), "");
+        var kick = Src("Views", "MainWindow.Kick.cs");
+        check("Prova real: kick tomado por uma automação que não te devolve: a pergunta da app vem a seguir; cheio: o aviso de cheio",
+            kick.Contains("if (taken) _ = AutoTookThen(auto, () =>") && kick.Contains("_ = OfferRejoin(d); });")
+            && kick.Contains("_ = AutoTookThen(full, () => Toast(Loc.T(\"The server is full."), "");
+        var afk = new AutoSetup { Id = "afk", Trigger = AutoTrigger.Kicked, Only = KickOnly.Afk, Steps = [new() { Action = AutoCatalog.Wait, Minutes = 1 }, new() { Action = AutoCatalog.Rejoin }] };
+        var aviso = new AutoSetup { Id = "av", Trigger = AutoTrigger.Kicked, Only = KickOnly.Afk, Steps = [new() { Action = AutoCatalog.Notify }] };
+        AutoRun R(string id, RunEnd end) => new() { Id = id, Name = id, End = end };
+        check("Prova real: só conta como \"devolveu\" uma que voltou a entrar (feita); uma que só avisa, ou que não correu, deixa a pergunta",
+            MainWindow.TookYouBack([R("afk", RunEnd.Done)], [afk, aviso]) && !MainWindow.TookYouBack([R("av", RunEnd.Done)], [afk, aviso])
+            && !MainWindow.TookYouBack([R("afk", RunEnd.NotRun)], [afk]) && !MainWindow.TookYouBack([R("afk", RunEnd.Failed)], [afk]) && !MainWindow.TookYouBack([], [afk]), "");
+        // enquanto espera (o minuto antes de voltar a entrar), a linha diz o que está a fazer, nunca "Never ran"
+        {
+            var w = new MundoLento();
+            var m = new AutoEngine(w, () => new DateTime(2026, 12, 7, 16, 22, 54));
+            var vezes = 0;
+            m.Stepped += _ => vezes++;
+            var s = new AutoSetup { Id = "afk", On = true, Agreed = true, Trigger = AutoTrigger.Kicked, Only = KickOnly.Afk,
+                Steps = [new() { Action = AutoCatalog.Wait, Minutes = 1 }, new() { Action = AutoCatalog.Rejoin }] };
+            var corre = m.Raise(new AutoEvent(AutoTrigger.Kicked, new DateTime(2026, 12, 7, 16, 22, 54)) { Kick = KickKind.Kick, Afk = true, Server = Aqui, NeedsYes = true }, [s]);
+            var aMeio = m.RunningStep("afk");
+            w.Solta.SetResult();
+            var runs = await corre;
+            check("Prova real: a meio da espera a automação diz o passo em que está; no fim deixa de dizer e o registo fica",
+                aMeio == "wait 1 min" && m.RunningStep("afk") == null && vezes >= 2 && runs.Single().End == RunEnd.Done, $"{aMeio} {vezes} {runs.FirstOrDefault()?.End}");
+            check("Prova real: com a app escondida, voltar a entrar depois de um kick lido do console.log corre sem pergunta", runs.Single().Lines.All(l => l.Ok != false), "");
+        }
+        check("Prova real (a): o menu de servidores vem pela comunidade e pelo número (#2 antes de #19), os sem nome no fim",
+            MainWindow.ChainMenuOrder([("203.0.113.9:1", null, null), ("203.0.113.1:19", "[PT] EXAMPLE.GG • Retakes #19", null), ("203.0.113.1:2", "[PT] EXAMPLE.GG • Retakes #2", null)])
+                .SequenceEqual(["203.0.113.1:2", "203.0.113.1:19", "203.0.113.9:1"]), "");
+        check("Prova real (b): um servidor sem nome diz o endereço uma vez, nunca \"IP · IP\"",
+            MainWindow.ChainServerText(null, null, "203.0.113.9:27015") == "203.0.113.9:27015 (no name yet)"
+            && MainWindow.ChainServerText(null, "Retakes #2", "203.0.113.9:27015") == "Retakes #2 · 203.0.113.9:27015"
+            && Src("Views", "MainWindow.AutomationEdit.cs").Contains("Text = srv?.RowTitle ?? chain[k]"), "");
+        var mapa = AutoEngine.When(new AutoEvent(AutoTrigger.MapLoaded, DateTime.Now) { Map = "de_mirage", Server = Aqui }, null);
+        check("Prova real (c): o mapa nunca abre a frase (\"The map de_mirage loaded\"), assim não fica \"De_mirage\"",
+            mapa.StartsWith("The map de_mirage loaded", StringComparison.Ordinal) && AutoRunRow.Prose(new AutoRun { When = mapa, Result = "Completed." }).StartsWith("The map de_mirage", StringComparison.Ordinal), mapa);
+        var afkIdea = AutoCatalog.Ideas.Single(i => i.Only == KickOnly.Afk);
+        var diz = MainWindow.AutoWhatItDoes(AutoCatalog.Of(afkIdea), afkIdea);
+        check("Prova real (d): a pergunta ao ligar a do AFK diz só o que ela faz (voltar a entrar), sem cadeia nem fechar o CS2",
+            diz.Contains("joining that server") && !diz.Contains("chain") && !diz.Contains("closing CS2"), diz);
+        check("Prova real (d): uma com a cadeia e fechar o CS2 diz as duas",
+            MainWindow.MovesSaid(AutoCatalog.Of(Staff(AutoCatalog.NextServer, AutoCatalog.CloseCs2))) == "the next server of your chain or closing CS2", "");
+        check("Prova real: uma entrada que falha diz sempre porquê (a pergunta escondida, a sem resposta, o que a app disse, ou que parou)",
+            MainWindow.JoinFailedText("Retakes #2", "Server is full", null, null).Contains("\"Server is full\"")
+            && MainWindow.JoinFailedText("Retakes #2", null, "Server is full", null).Contains("had no answer in 2 min")
+            && MainWindow.JoinFailedText("Retakes #2", null, null, "Not joining Retakes #2: no connection.").EndsWith("no connection", StringComparison.Ordinal)
+            && MainWindow.JoinFailedText("Retakes #2", null, null, null).Contains("you said no, or it was cancelled")
+            && new[] { MainWindow.JoinFailedText("x", "q", null, null), MainWindow.JoinFailedText("x", null, null, null) }.All(t => !t.Contains("the Log says why")), "");
+        var fb = Src("Views", "MainWindow.Feedback.cs");
+        check("Prova real: uma pergunta de automação no ecrã não é fechada por outra (a outra espera pela resposta), diz quanto espera e fecha como não ao fim de 2 min",
+            fb.Contains("if (!forAuto && _autoQuestion is { Task.IsCompleted: false } pending)") && fb.Contains("pending.Task.ContinueWith(")
+            && fb.Contains("if (forAuto) { _autoQuestion = _dialogTcs; _ = AutoQuestionTimeout(_dialogTcs, title); }")
+            && MainWindow.AutoQuestionWait == TimeSpan.FromMinutes(2) && MainWindow.AutoQuestionNote().Contains("2 min")
+            && Src("Views", "MainWindow.Automation.cs").Contains("public Task<bool> AskOnScreen(string title, string text) => w.AskForAutomation(title, text);"), "");
+        check("Prova real: o que a app avisa durante a entrada de uma automação vai para o registo dela", fb.Contains("if (_autoJoining && tone != Tone.Ok) _autoToast = text;"), "");
+        check("Prova real (e): o editor da cadeia pede os nomes que faltam, no máximo uma vez por minuto (a página Servers só pergunta com ela aberta)",
+            srv.Contains("if (_demo || DateTime.Now - _chainNamesAt < ChainEvery) return;") && Src("Views", "MainWindow.AutomationEdit.cs").Contains("_ = AskNamesForChain();"), "");
     }
 
     // ---- Fase 2: condições do servidor, mapa, seguidos, kick por AFK, servidor cheio, esperar lugar, perfil Steam
@@ -466,7 +557,7 @@ static class AutomacoesServidorTests
             srv.Contains("ChainEvery = TimeSpan.FromSeconds(60)") && srv.Contains("new SemaphoreSlim(4)") && srv.Contains(".Take(AutoStepSetup.MaxChain)"), "");
         check("Janela: esperar que saia pergunta uma vez por minuto", srv.Contains("GoneEvery = TimeSpan.FromSeconds(60)") && srv.Contains("await Task.Delay(GoneEvery)"), "");
         check("Janela: mudar de servidor usa o Connect normal; fechar o CS2 marca-o como fechado pela app (não é um crash)",
-            srv.Contains("() => Connect(to)") && srv.Contains("await _cs2.Close(\"an automation\")"), "");
+            srv.Contains("() => Connect(to, fromSlotWait)") && srv.Contains("await _cs2.Close(\"an automation\")"), "");
         check("Janela: nada de regras de firewall nem sites para os passos do servidor",
             !srv.Contains("Firewall") && !srv.Contains("Broker") && !srv.Contains("http"), "");
         check("Janela: num servidor da Valve o motor sabe-o pela consola", Src("Views", "MainWindow.Automation.cs").Contains("public bool OnValve => Steam.Cs2Running && w._kicks.OnValve;"), "");
@@ -476,6 +567,6 @@ static class AutomacoesServidorTests
             ed.Contains("t.Level >= AutoLevel.MovesServer && !await Ask(Loc.F(\"Turn on {0}?\", AutoName(s)), AutoWhatItDoes(t, s)"), "");
         var diz = MainWindow.AutoWhatItDoes(AutoCatalog.Of(Staff(AutoCatalog.NextServer)), Staff());
         check("Janela: o que diz antes de ligar fala do servidor, da Valve e das regras de cada comunidade, não do IP",
-            diz.Contains("take you off your server") && diz.Contains("Valve") && diz.Contains("own rules") && !diz.Contains("change your IP"), diz);
+            diz.Contains("move you (the next server of your chain)") && diz.Contains("Valve") && diz.Contains("own rules") && !diz.Contains("change your IP"), diz);
     }
 }
