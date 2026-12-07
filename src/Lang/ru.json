@@ -4741,5 +4741,14 @@
  "Players {0}": "Игроки {0}",
  "Vote: {0}": "Голосовать: {0}",
  "Voted: {0}": "Голос отдан: {0}",
- "Game: {0}. Pick another": "Игра: {0}. Выбрать другую"
+ "Game: {0}. Pick another": "Игра: {0}. Выбрать другую",
+ "Choose your modules": "Выберите модули",
+ "Customize modules · {0} of {1} selected": "Настроить модули · выбрано {0} из {1}",
+ "Always included: Regions, Network test, Automations, Log and Settings.": "Всегда включены: «Регионы», «Проверка сети», «Автоматизации», «Журнал» и «Настройки».",
+ "Modules: {0}": "Модули: {0}",
+ "All modules, including Profiles, Idle and Achievements.": "Все модули, включая «Профили», «Idle» и «Достижения».",
+ "Unlock or lock Steam achievements. Use at your own risk.": "Открывайте или закрывайте достижения Steam. На ваш страх и риск.",
+ "What is sent": "Что отправляется",
+ "Who keeps them": "Кто её хранит",
+ "If you don't send": "Если не отправлять"
 }

@@ -4744,5 +4744,14 @@
  "Players {0}": "Oyuncular {0}",
  "Vote: {0}": "Oy ver: {0}",
  "Voted: {0}": "Oy verildi: {0}",
- "Game: {0}. Pick another": "Oyun: {0}. Başka birini seç"
+ "Game: {0}. Pick another": "Oyun: {0}. Başka birini seç",
+ "Choose your modules": "Modülleri seç",
+ "Customize modules · {0} of {1} selected": "Modülleri özelleştir · {1} modülden {0} seçili",
+ "Always included: Regions, Network test, Automations, Log and Settings.": "Her zaman dahil: Bölgeler, Ağ testi, Otomasyonlar, Günlük ve Ayarlar.",
+ "Modules: {0}": "Modüller: {0}",
+ "All modules, including Profiles, Idle and Achievements.": "Profiller, Idle ve Başarımlar dahil tüm modüller.",
+ "Unlock or lock Steam achievements. Use at your own risk.": "Steam başarımlarını aç veya kilitle. Risk sana ait.",
+ "What is sent": "Ne gönderilir",
+ "Who keeps them": "Kim saklar",
+ "If you don't send": "Göndermezsen"
 }

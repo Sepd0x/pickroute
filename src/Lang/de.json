@@ -4744,5 +4744,14 @@
  "Players {0}": "Spieler {0}",
  "Vote: {0}": "Abstimmen: {0}",
  "Voted: {0}": "Abgestimmt: {0}",
- "Game: {0}. Pick another": "Spiel: {0}. Anderes wählen"
+ "Game: {0}. Pick another": "Spiel: {0}. Anderes wählen",
+ "Choose your modules": "Module auswählen",
+ "Customize modules · {0} of {1} selected": "Module anpassen · {0} von {1} ausgewählt",
+ "Always included: Regions, Network test, Automations, Log and Settings.": "Immer dabei: Regionen, Netzwerktest, Automationen, Protokoll und Einstellungen.",
+ "Modules: {0}": "Module: {0}",
+ "All modules, including Profiles, Idle and Achievements.": "Alle Module, auch Profile, Idle und Erfolge.",
+ "Unlock or lock Steam achievements. Use at your own risk.": "Steam-Erfolge freischalten oder sperren. Auf eigenes Risiko.",
+ "What is sent": "Was gesendet wird",
+ "Who keeps them": "Wer sie speichert",
+ "If you don't send": "Wenn du nicht sendest"
 }
