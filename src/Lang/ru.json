@@ -2613,7 +2613,7 @@
  "The server sees your home IP: turn on protection to play through the phone.": "Сервер видит ваш домашний IP: включите защиту, чтобы играть через телефон.",
  "The server stayed full for 2 minutes. Try another server, or press Join on Servers: when it's full, Wait for a slot joins you as soon as one opens.": "Сервер был полон 2 минуты. Попробуйте другой сервер или нажмите «Зайти» на странице «Серверы»: если он полон, «Ждать место» зайдёт, как только оно освободится.",
  "The server's name. Empty unless Share the server's name is on": "Название сервера. Пусто, если не включено «Показывать название сервера»",
- "The short tour of the app from the first start: Status, Change IP, Regions, Accounts, Automations and Phone setup.": "Короткий тур по приложению с первого запуска: Статус, Сменить IP, Регионы, Аккаунты, Автоматизации и Настройка телефона.",
+ "The short tour of the app from the first start: Regions, Accounts, Status, Change IP, Automations and Phone setup.": "Короткий тур по приложению с первого запуска: Регионы, Аккаунты, Статус, Сменить IP, Автоматизации и Настройка телефона.",
  "The sign-in took too long. Start again.": "Вход занял слишком много времени. Начните заново.",
  "The speed test server asked to wait. Try again later.": "Сервер теста скорости попросил подождать. Попробуйте позже.",
  "The stats now also go out every 30 minutes while the app is open (and before the PC sleeps), not only when it opens and closes.": "Теперь статистика уходит ещё и каждые 30 минут, пока приложение открыто (и перед сном ПК), а не только при открытии и закрытии.",

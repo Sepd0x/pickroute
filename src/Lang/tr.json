@@ -2613,7 +2613,7 @@
  "The server sees your home IP: turn on protection to play through the phone.": "Sunucu ev IP'ni görüyor: telefondan oynamak için korumayı aç.",
  "The server stayed full for 2 minutes. Try another server, or press Join on Servers: when it's full, Wait for a slot joins you as soon as one opens.": "Sunucu 2 dakika boyunca dolu kaldı. Başka bir sunucu dene veya Sunucular'da Katıl'a bas: sunucu doluyken Yer açılmasını bekle, yer açılır açılmaz seni sokar.",
  "The server's name. Empty unless Share the server's name is on": "Sunucunun adı. Sunucunun adını paylaş açık değilse boş",
- "The short tour of the app from the first start: Status, Change IP, Regions, Accounts, Automations and Phone setup.": "Uygulamanın ilk açılıştaki kısa turu: Durum, IP değiştir, Bölgeler, Hesaplar, Otomasyonlar ve Telefon kurulumu.",
+ "The short tour of the app from the first start: Regions, Accounts, Status, Change IP, Automations and Phone setup.": "Uygulamanın ilk açılıştaki kısa turu: Bölgeler, Hesaplar, Durum, IP değiştir, Otomasyonlar ve Telefon kurulumu.",
  "The sign-in took too long. Start again.": "Giriş çok uzun sürdü. Baştan başla.",
  "The speed test server asked to wait. Try again later.": "Hız testi sunucusu beklemeni istedi. Daha sonra tekrar dene.",
  "The stats now also go out every 30 minutes while the app is open (and before the PC sleeps), not only when it opens and closes.": "İstatistikler artık sadece açılırken ve kapanırken değil, uygulama açıkken her 30 dakikada bir (ve PC uykuya geçmeden önce) de gönderiliyor.",

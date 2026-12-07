@@ -2609,7 +2609,7 @@
  "The server sees your home IP: turn on protection to play through the phone.": "El servidor ve tu IP de casa: activa la protección para jugar por el teléfono.",
  "The server stayed full for 2 minutes. Try another server, or press Join on Servers: when it's full, Wait for a slot joins you as soon as one opens.": "El servidor siguió lleno durante 2 minutos. Prueba otro servidor o pulsa Unirse en Servidores: si está lleno, Esperar un lugar te mete en cuanto se libere uno.",
  "The server's name. Empty unless Share the server's name is on": "El nombre del servidor. Vacío salvo que Compartir el nombre del servidor esté activado",
- "The short tour of the app from the first start: Status, Change IP, Regions, Accounts, Automations and Phone setup.": "La guía corta de la app del primer inicio: Estado, Cambiar IP, Regiones, Cuentas, Automatizaciones y Configurar el teléfono.",
+ "The short tour of the app from the first start: Regions, Accounts, Status, Change IP, Automations and Phone setup.": "La guía corta de la app del primer inicio: Regiones, Cuentas, Estado, Cambiar IP, Automatizaciones y Configurar el teléfono.",
  "The sign-in took too long. Start again.": "El inicio de sesión tardó demasiado. Empieza de nuevo.",
  "The speed test server asked to wait. Try again later.": "El servidor de la prueba de velocidad ha pedido que esperes. Inténtalo más tarde.",
  "The stats now also go out every 30 minutes while the app is open (and before the PC sleeps), not only when it opens and closes.": "Las estadísticas ahora también se envían cada 30 minutos mientras la app está abierta (y antes de que el PC se suspenda), no solo al abrir y cerrar.",

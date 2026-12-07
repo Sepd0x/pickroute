@@ -131,6 +131,6 @@ static class JanelaLugarTests
         var i = Array.FindIndex(Texts.Tour, s => s.Target == "NavAutomations");
         check("Tour: uma paragem das Automations, antes do Phone setup que fecha o tour", i >= 0 && i == Texts.Tour.Length - 2 && Texts.Tour[i].Title == "Automations"
             && Texts.Tour[i].Text.Contains("Test"), i.ToString());
-        check("Tour: a dica do Show the tour again diz as paragens todas", Texts.TourAgainTip.Contains("Accounts, Automations and Phone setup"), Texts.TourAgainTip);
+        check("Tour: a dica do Show the tour again diz as paragens todas", Texts.Tour.All(t => Texts.TourAgainTip.Contains(t.Title)), Texts.TourAgainTip);
     }
 }

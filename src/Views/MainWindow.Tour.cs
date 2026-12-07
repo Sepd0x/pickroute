@@ -52,7 +52,8 @@ public partial class MainWindow
             Telemetry.Count(auto ? "tour_shown" : "tour_again");
         }
         TourPane.Visibility = Visibility.Visible;
-        ShowTourStop(0);
+        _tourStops = TourStops(_s.Parts);
+        ShowTourStop(_tourStops[0]);
         TourNextBtn.Focus();
     }
 
@@ -62,19 +63,39 @@ public partial class MainWindow
     /// </summary>
     public sealed record TourView(string Title, string Count, string Text, bool Hint, bool Back, string Skip, string Next);
 
-    public static TourView TourViewAt(int i)
+    public static TourView TourViewAt(int i) => TourViewAt(i, Enumerable.Range(0, Texts.Tour.Length).ToArray());
+
+    /// <summary>
+    /// The box at stop <paramref name="i"/> when only <paramref name="stops"/> are shown (TourStops): the count is the place among
+    /// them, Back shows after the first, and the last one shown ends the tour. It ends with Open Phone setup only when that last one
+    /// is the Phone setup stop; with the phone's pages off it ends with Done.
+    /// </summary>
+    public static TourView TourViewAt(int i, int[] stops)
     {
         var stop = Texts.Tour[i];
-        var last = i == Texts.Tour.Length - 1;
-        return new(Loc.T(stop.Title), Texts.TourCount(i + 1, Texts.Tour.Length), Loc.T(stop.Text), last, i > 0,
-            Loc.T(last ? Texts.TourLater : Texts.TourSkip), Loc.T(last ? Texts.TourOpenSetup : Texts.TourNext));
+        var at = Array.IndexOf(stops, i);
+        var last = at == stops.Length - 1;
+        var setup = last && i == Texts.Tour.Length - 1;
+        return new(Loc.T(stop.Title), Texts.TourCount(at + 1, stops.Length), Loc.T(stop.Text), last, at > 0,
+            Loc.T(last ? Texts.TourLater : Texts.TourSkip), Loc.T(setup ? Texts.TourOpenSetup : last ? Texts.TourDone : Texts.TourNext));
     }
+
+    /// <summary>The page a stop is on: a sidebar stop its own page, the others (Status, Change IP, Phone setup) Connection.</summary>
+    public static string TourPage(Texts.TourStop stop) => PageRegistry.All.FirstOrDefault(p => p.AutomationId == stop.Target)?.Id ?? "Connection";
+
+    /// <summary>
+    /// The stops shown, in order: a page turned off (at the install or in Settings > Modules) has no stop, so the tour never talks
+    /// about a page that isn't there nor opens Connection while it is off. Regions is always on, so there is always one.
+    /// </summary>
+    public static int[] TourStops(Parts parts) => Enumerable.Range(0, Texts.Tour.Length).Where(i => NavShown(parts, TourPage(Texts.Tour[i]))).ToArray();
+
+    int[] _tourStops = [];
 
     void ShowTourStop(int i)
     {
         _tourAt = i;
         var stop = Texts.Tour[i];
-        var view = TourViewAt(i);
+        var view = TourViewAt(i, _tourStops);
         // The stops on Connection need it open; the sidebar ones point at the sidebar from wherever you are
         if (FindName(stop.Target) is FrameworkElement t && !IsNav(t)) NavNet.IsChecked = true;
         TourTitle.Text = view.Title;
@@ -140,16 +161,25 @@ public partial class MainWindow
         return (cx(hole.Left - gap - box.Width), cy(hole.Top));
     }
 
+    /// <summary>The stop shown <paramref name="by"/> places from this one (-1: none).</summary>
+    int TourStep(int by)
+    {
+        var at = Array.IndexOf(_tourStops, _tourAt) + by;
+        return at >= 0 && at < _tourStops.Length ? _tourStops[at] : -1;
+    }
+
     void TourNext_Click(object sender, RoutedEventArgs e)
     {
-        if (_tourAt < Texts.Tour.Length - 1) { ShowTourStop(_tourAt + 1); return; }
+        if (TourStep(1) is var next and >= 0) { ShowTourStop(next); return; }
+        // The last stop shown: Phone setup opens it; with the phone's pages off the tour ends with Done
+        if (_tourAt != Texts.Tour.Length - 1) { CloseTour(TourEnd.Later); return; }
         CloseTour(TourEnd.Setup);
         _ = RunPhoneSetup();
     }
 
-    void TourBack_Click(object sender, RoutedEventArgs e) { if (_tourAt > 0) ShowTourStop(_tourAt - 1); }
+    void TourBack_Click(object sender, RoutedEventArgs e) { if (TourStep(-1) is var back and >= 0) ShowTourStop(back); }
 
-    void TourSkip_Click(object sender, RoutedEventArgs e) => CloseTour(_tourAt == Texts.Tour.Length - 1 ? TourEnd.Later : TourEnd.Skip);
+    void TourSkip_Click(object sender, RoutedEventArgs e) => CloseTour(TourStep(1) < 0 ? TourEnd.Later : TourEnd.Skip);
 
     public enum TourEnd { Skip, Later, Setup }
 
@@ -168,7 +198,7 @@ public partial class MainWindow
     {
         if (_tourAt < 0) return;
         if (!_demo) foreach (var n in TourCounts(end, _tourAt)) Telemetry.Count(n);
-        Log.Info(end == TourEnd.Skip ? $"Tour skipped at {_tourAt + 1} of {Texts.Tour.Length}." : "Tour done.");
+        Log.Info(end == TourEnd.Skip ? $"Tour skipped at {Array.IndexOf(_tourStops, _tourAt) + 1} of {_tourStops.Length} ({Texts.Tour[_tourAt].Title})." : "Tour done.");
         _tourAt = -1;
         TourPane.Visibility = Visibility.Collapsed;
     }
@@ -216,7 +246,7 @@ public partial class MainWindow
     {
         if (_tourAt < 0) return false;
         if (key == Key.Escape) TourSkip_Click(this, null);
-        else if (key == Key.Right && _tourAt < Texts.Tour.Length - 1) ShowTourStop(_tourAt + 1);
+        else if (key == Key.Right && TourStep(1) is var next and >= 0) ShowTourStop(next);
         else if (key == Key.Left) TourBack_Click(this, null);
         else return false;
         return true;
