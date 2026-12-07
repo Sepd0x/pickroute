@@ -37,6 +37,12 @@ public partial class MainWindow
     CommandReply OnCommand(AppCommand c)
     {
         const string from = "Command line";
+        // closing or Remove everything under way: nothing new starts
+        if (!TakesCommands(_closingDone, _removing))
+        {
+            Log.Info($"{from}: {c.Kind} not run, the app is closing.");
+            return CommandReply.No(Loc.T("The app is closing."));
+        }
         switch (c.Kind)
         {
             case CommandKind.ChangeIp:

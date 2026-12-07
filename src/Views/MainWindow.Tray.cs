@@ -182,6 +182,12 @@ public partial class MainWindow
 
     void TrayCommand(string key)
     {
+        // closing (turning protection off, Keep) or Remove everything under way: nothing new starts, only Open and Quit still answer
+        if (!TakesCommands(_closingDone, _removing) && key is not ("open" or "quit"))
+        {
+            Log.Info($"Notification area: \"{key}\" ignored, the app is closing.");
+            return;
+        }
         key = TrayDoes(key, PhoneKnown);
         if (TrayChangesRegions(key))
         {

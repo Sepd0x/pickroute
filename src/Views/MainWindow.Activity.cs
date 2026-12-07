@@ -20,8 +20,13 @@ public partial class MainWindow
     /// </summary>
     async Task<bool> RunCommand(string name, string firstStep, Func<Task<bool>> work)
     {
+        // Your question on screen (a note being typed, Remove everything) is never closed by a command: an automation's step waits
+        // for your answer (its time at most), a hotkey or the notification area starts nothing and brings the question up
+        if (_autoStep.Value && !await AutoWaitsForQuestion(name)) return false;
+        if (UserQuestionOpen()) { AnswerFirst(name); return false; }
         await TakeOver(name);
         if (!BeginCommand(name, firstStep)) return false;
+        _commandFlow.Value = true;   // the questions the work asks are this command's
         var ok = false;
         try { ok = await work(); }
         catch (Exception ex) { Log.Error($"{name}: {ex.Message}"); Toast(ex.Message, Tone.Error); }
@@ -120,7 +125,7 @@ public partial class MainWindow
         Log.Info($"{Loc.En(_command)} cancelled while {StepForLog(_commandStep)}.");
         _commandDeclined = true;   // ends quietly, like a "no" in a dialog
         _commandCts?.Cancel();
-        if (Dialog.Visibility == Visibility.Visible) { CloseDialog(); _dialogTcs?.TrySetResult(false); }
+        if (Dialog.Visibility == Visibility.Visible && CommandClosesQuestion(_dialogKind)) { CloseDialog(); _dialogTcs?.TrySetResult(false); }
         ShowCancel();
         Toast(_changingIp ? Loc.T("Stopping Change IP: turning the phone's data back on first…") : Loc.T("Cancelled. Nothing else was started."), Tone.Info);
     }
@@ -139,7 +144,7 @@ public partial class MainWindow
         if (_command == null || _commandWaiting <= 0 || _changingIp || _switching) return;
         Log.Info($"{Loc.En(_command)} stopped while {StepForLog(_commandStep)}: {Loc.En(name)} takes over.");
         _commandCts?.Cancel();
-        if (Dialog.Visibility == Visibility.Visible) { CloseDialog(); _dialogTcs?.TrySetResult(false); }
+        if (Dialog.Visibility == Visibility.Visible && CommandClosesQuestion(_dialogKind)) { CloseDialog(); _dialogTcs?.TrySetResult(false); }
         for (var i = 0; i < 50 && (_command != null || _rejoining); i++) await Task.Delay(100);
     }
 
@@ -155,9 +160,14 @@ public partial class MainWindow
             Log.Info($"{Loc.En(name)} ignored: still busy with {Loc.En(what)}.");
             return false;
         }
-        // A question from before (rejoin offer after a kick, follow) answered by this command instead: close it,
-        // or clicking it later would change the IP or switch account mid-match.
-        if (Dialog.Visibility == Visibility.Visible) { CloseDialog(); _dialogTcs?.TrySetResult(false); }
+        // A question from before (rejoin offer after a kick, follow, an automation's) answered by this command instead: close it,
+        // or clicking it later would change the IP or switch account mid-match. Yours waits for you instead (RunCommand)
+        if (Dialog.Visibility == Visibility.Visible)
+        {
+            if (!CommandClosesQuestion(_dialogKind)) { AnswerFirst(name); return false; }
+            CloseDialog();
+            _dialogTcs?.TrySetResult(false);
+        }
         _command = name;
         _commandDeclined = false;
         _stopAfterStep = false;

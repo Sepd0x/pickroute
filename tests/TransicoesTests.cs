@@ -68,7 +68,8 @@ static class TransicoesTests
         var no = Src("Views", "MainWindow.Notices.cs");
         check("Saídas: o diálogo fecha logo (o OK, o Cancel, o Esc e o Cancel de cima) e só uma imagem dele sai",
             fb.Contains("void DialogOk_Click(object sender, RoutedEventArgs e) { CloseDialog();") && fb.Contains("_dialogCancelClicked = sender == DialogCancel; CloseDialog();")
-            && Regex.Matches(act, @"\{ CloseDialog\(\); _dialogTcs\?\.TrySetResult\(false\); \}").Count == 3
+            && Regex.Matches(act, @"\{ CloseDialog\(\); _dialogTcs\?\.TrySetResult\(false\); \}").Count == 2
+            && act.Contains("CloseDialog();\n            _dialogTcs?.TrySetResult(false);")   // BeginCommand: only a question that isn't yours
             && !Regex.IsMatch(fb + act, @"\{ Dialog\.Visibility = Visibility\.Collapsed;"), "");
         var ask = fb.IndexOf("Task<bool> Ask(", StringComparison.Ordinal);
         check("Saídas: um diálogo novo tira logo a imagem do anterior (nunca duas caixas)",

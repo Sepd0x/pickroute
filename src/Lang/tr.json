@@ -4731,5 +4731,8 @@
  "An update is installing: try Remove again once Pickroute has restarted.": "Bir güncelleme yükleniyor: Pickroute yeniden başladıktan sonra Kaldır'ı tekrar deneyin.",
  "If Steam shows a \"Game Info\" window for {0} instead, close it and type the connect command in CS2's console (the ~ key).": "Steam bunun yerine {0} için bir \"Oyun Bilgisi\" penceresi gösterirse, onu kapatın ve connect komutunu CS2 konsoluna yazın (~ tuşu).",
  " It is copied: paste it there.": " Kopyalandı: oraya yapıştırın.",
- " Protection is off: turn it on first, or the server sees your home IP.": " Koruma kapalı: önce açın, yoksa sunucu ev IP'nizi görür."
+ " Protection is off: turn it on first, or the server sees your home IP.": " Koruma kapalı: önce açın, yoksa sunucu ev IP'nizi görür.",
+ "Answer this first: {0} didn't start.": "Önce bunu yanıtla: {0} başlamadı.",
+ "Pickroute asks: {0}": "Pickroute soruyor: {0}",
+ "It waits {0} for your answer, then counts it as a no.": "Yanıtını {0} bekler, sonra hayır sayar."
 }

@@ -195,7 +195,7 @@ static class AutomacoesServidorTests
             MainWindow.AutoJoinSkipsAsk(true, false) && !MainWindow.AutoJoinSkipsAsk(true, true) && !MainWindow.AutoJoinSkipsAsk(false, false), "");
         var ask = Src("Views", "MainWindow.Feedback.cs");
         check("Prova real: o Ask diz não antes de abrir a janela da bandeja, e guarda qual pergunta era",
-            ask.IndexOf("AutoJoinSkipsAsk(_autoJoining", StringComparison.Ordinal) is var a && a > 0 && a < ask.IndexOf("ShowFromTray();", StringComparison.Ordinal)
+            ask.IndexOf("AutoJoinSkipsAsk(_autoJoining", StringComparison.Ordinal) is var a && a > 0 && a < ask.IndexOf("ShowQuestion(ShowFor(", StringComparison.Ordinal)
             && ask.Contains("_autoAsked = title;"), "");
         var srv = Src("Views", "MainWindow.AutomationServer.cs");
         check("Prova real: as três entradas das automações passam pelo AutoJoin (o registo diz a pergunta que não fez)",

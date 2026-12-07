@@ -4731,5 +4731,8 @@
  "An update is installing: try Remove again once Pickroute has restarted.": "Uma atualização está sendo instalada: tente Remover de novo quando o Pickroute reiniciar.",
  "If Steam shows a \"Game Info\" window for {0} instead, close it and type the connect command in CS2's console (the ~ key).": "Se a Steam mostrar uma janela \"Informações do jogo\" de {0}, feche-a e digite o comando connect no console do CS2 (a tecla ~).",
  " It is copied: paste it there.": " Ele já está copiado: cole lá.",
- " Protection is off: turn it on first, or the server sees your home IP.": " A proteção está desligada: ligue-a antes, ou o servidor vê o IP da sua casa."
+ " Protection is off: turn it on first, or the server sees your home IP.": " A proteção está desligada: ligue-a antes, ou o servidor vê o IP da sua casa.",
+ "Answer this first: {0} didn't start.": "Responda a isto primeiro: {0} não começou.",
+ "Pickroute asks: {0}": "O Pickroute pergunta: {0}",
+ "It waits {0} for your answer, then counts it as a no.": "Espera {0} pela sua resposta e depois conta como não."
 }

@@ -85,7 +85,40 @@ public partial class MainWindow
             bar.PreviewKeyDown += TopBarBlocked_Key;
         }
         StateChanged += (_, _) => { if (WindowState != WindowState.Minimized) _wasMaximized = WindowState == WindowState.Maximized; };
+        // Feature ideas and a page's panel take the keyboard as they open and give it back to what opened them as they close
+        // (Esc, Close, a click outside): before, the panel left it on the dimmed page and Tab went through the 12 servers behind it
+        KeyboardNavigation.SetTabNavigation(PagePanel, KeyboardNavigationMode.Cycle);
+        foreach (var pane in new FrameworkElement[] { IdeasPane, PagePanel })
+        {
+            var p = pane;
+            visibility.AddValueChanged(p, (_, _) => PaneFocus(p, p.Visibility == Visibility.Visible));
+        }
     }
+
+    /// <summary>What had the keyboard before Feature ideas or a page's panel opened: it gets it back when they close.</summary>
+    readonly Dictionary<FrameworkElement, IInputElement> _focusBeforePane = new();
+
+    void PaneFocus(FrameworkElement pane, bool open)
+    {
+        if (open)
+        {
+            var now = Keyboard.FocusedElement;
+            if (now is not DependencyObject d || !pane.IsAncestorOf(d)) _focusBeforePane[pane] = now;
+            // after layout: a control that was collapsed a moment ago can't take focus yet (Ideas puts it in its box itself)
+            if (pane == PagePanel)
+                Dispatcher.BeginInvoke(() => { if (pane.IsVisible && !pane.IsKeyboardFocusWithin) pane.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)); },
+                    System.Windows.Threading.DispatcherPriority.Input);
+            return;
+        }
+        _focusBeforePane.Remove(pane, out var back);
+        var focused = Keyboard.FocusedElement;
+        var lost = focused == null || focused == this || focused is UIElement { IsVisible: false } || focused is DependencyObject f && pane.IsAncestorOf(f);
+        if (GivesFocusBack(lost, back is UIElement { IsVisible: true, IsEnabled: true, Focusable: true } u && (TopLayer() is not { } top || top.IsAncestorOf(u))))
+            Keyboard.Focus(back);
+    }
+
+    /// <summary>A pane that closes gives the keyboard back only when it had it (nothing else took it meanwhile) and the control is still there.</summary>
+    public static bool GivesFocusBack(bool focusLost, bool backUsable) => focusLost && backUsable;
 
     /// <summary>A layer opened: over the ones before it (the question over all), and the top bar's menus close.</summary>
     void LayerOpened(FrameworkElement layer)
@@ -165,6 +198,145 @@ public partial class MainWindow
         if (back is { IsVisible: true, Focusable: true, IsEnabled: true } && (TopLayer() is not { } top || top.IsAncestorOf(back))) Keyboard.Focus(back);
         else FocusTopLayer();
     }
+
+    // ------------------------------------------------------------ Whose question it is
+
+    /// <summary>
+    /// Who asked the question on screen. Yours (a note being typed, Remove everything, closing the app) is never closed by a hotkey,
+    /// the notification area or an automation's step; an offer (rejoin after a kick, join the player you follow), an automation's
+    /// question and a running command's own question are, by the command that answers them instead.
+    /// </summary>
+    public enum AskKind { User, Offer, Auto, Command }
+
+    public static AskKind KindOf(bool forAuto, bool offer, bool commandAsks) =>
+        forAuto ? AskKind.Auto : offer ? AskKind.Offer : commandAsks ? AskKind.Command : AskKind.User;
+
+    /// <summary>A command that starts closes the question on screen (a "no") only when it isn't yours.</summary>
+    public static bool CommandClosesQuestion(AskKind kind) => kind != AskKind.User;
+
+    AskKind _dialogKind;
+
+    /// <summary>Your own question is on screen: a hotkey or an automation's step waits for it.</summary>
+    bool UserQuestionOpen() => Dialog.Visibility == Visibility.Visible && !CommandClosesQuestion(_dialogKind);
+
+    /// <summary>The code that runs inside a command (RunCommand's work): its questions are the command's.</summary>
+    readonly AsyncLocal<bool> _commandFlow = new();
+
+    /// <summary>The code that runs an automation's step: its command waits for your question instead of being refused.</summary>
+    readonly AsyncLocal<bool> _autoStep = new();
+
+    /// <summary>
+    /// A hotkey, the notification area or the Jump List while your question is open: nothing starts, the question comes to the
+    /// front (or flashes, with CS2 in front) and a line in it says what didn't start.
+    /// </summary>
+    void AnswerFirst(string name)
+    {
+        Sound(Tones.Kind.Busy);
+        var line = Loc.F("Answer this first: {0} didn't start.", name);
+        DialogFirst.Text = line;
+        DialogFirst.Visibility = Visibility.Visible;
+        Log.Info($"{Loc.En(name)} didn't start: \"{Loc.En(DialogTitle.Text)}\" is open in the app, answer it first.");
+        ShowQuestion(ShowFor(!IsVisible && _tray != null, WindowState == WindowState.Minimized, IsActive, Cs2Launch.InFront(), answerFirst: true), line);
+        FocusTopLayer();
+    }
+
+    /// <summary>
+    /// An automation's step while your question is open: it waits for your answer, as long as it would wait for its own question.
+    /// False when the time is up: the step doesn't run, and the Log and its record say why.
+    /// </summary>
+    async Task<bool> AutoWaitsForQuestion(string name)
+    {
+        if (!UserQuestionOpen()) return true;
+        var title = DialogTitle.Text;
+        Log.Info($"{Loc.En(name)} from an automation waits: \"{Loc.En(title)}\" is open in the app.");
+        var until = DateTime.Now + AutoQuestionWait;
+        while (UserQuestionOpen() && _dialogTcs is { Task.IsCompleted: false } open)
+        {
+            var left = until - DateTime.Now;
+            if (left <= TimeSpan.Zero || await Task.WhenAny(open.Task, Task.Delay(left)) != open.Task) break;
+            await Task.Yield();   // the answer's own code runs first (a question that follows it is yours too)
+        }
+        if (!UserQuestionOpen()) return true;
+        _autoTimedOut = title;
+        Log.Info($"{Loc.En(name)} from an automation didn't run: \"{Loc.En(title)}\" stayed open {AutoQuestionWait.TotalMinutes:0} min without an answer.");
+        return false;
+    }
+
+    /// <summary>How a question gets to you: as it is, the taskbar button flashing, the window brought up, or behind the game.</summary>
+    public enum QuestionShow { AsIs, Flash, Bring, BehindGame }
+
+    /// <summary>
+    /// A question that opens (or <paramref name="answerFirst"/>: one a hotkey ran into). With CS2 in front it never pulls the
+    /// window over the game: from the notification area the window comes back minimized, its taskbar button flashes and a Windows
+    /// notification says it; minimized, it flashes. Otherwise from the notification area the window comes back, and a hotkey
+    /// brings up the question it ran into.
+    /// </summary>
+    public static QuestionShow ShowFor(bool hidden, bool minimized, bool active, bool cs2InFront, bool answerFirst = false) =>
+        hidden ? (cs2InFront ? QuestionShow.BehindGame : QuestionShow.Bring)
+        : minimized ? (answerFirst && !cs2InFront ? QuestionShow.Bring : QuestionShow.Flash)
+        : answerFirst && !active ? (cs2InFront ? QuestionShow.Flash : QuestionShow.Bring)
+        : QuestionShow.AsIs;
+
+    void ShowQuestion(QuestionShow how, string notice)
+    {
+        switch (how)
+        {
+            case QuestionShow.Bring: ShowFromTray(); break;
+            case QuestionShow.Flash: FlashTaskbar(); break;
+            case QuestionShow.BehindGame:
+                // on the taskbar, minimized and not activated (SW_SHOWMINNOACTIVE): the game keeps the keyboard
+                var activated = ShowActivated;
+                ShowActivated = false;
+                WindowState = WindowState.Minimized;
+                Show();
+                ShowActivated = activated;
+                FlashTaskbar();
+                if (_tray != null && _balloons.Allow(notice, DateTime.Now)) _tray.Balloon("Pickroute", notice);
+                Log.Info("A question waits in the app: CS2 is in front, so the window stays minimized and its taskbar button flashes.");
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Your question waited behind an automation's: before it shows, is it still worth asking? Null: yes. Otherwise why not (for
+    /// the Log): the command that asked it ended or was stopped, an offer would now open inside a command, the app is closing.
+    /// </summary>
+    public static string QueuedAskDrops(bool offer, bool askedInCommand, bool sameCommandRuns, bool busy, bool closing) =>
+        closing ? "the app is closing"
+        : askedInCommand && !sameCommandRuns ? "the command that asked it isn't running any more"
+        : offer && busy ? "another command runs now"
+        : null;
+
+    Task<bool> QueuedAskDropped(string title, string why)
+    {
+        _dialogCancelClicked = false;
+        Log.Info($"\"{Loc.En(title)}\" wasn't asked after the automation's question: {why}.");
+        return Task.FromResult(false);
+    }
+
+    /// <summary>How long an offer (rejoin after a kick, join the player you follow) waits for an answer, on screen or minimized.</summary>
+    public static readonly TimeSpan OfferWait = AutoQuestionWait;
+
+    public static string OfferNote() => Loc.F("It waits {0} for your answer, then counts it as a no.", Fmt.Left(OfferWait));
+
+    /// <summary>The offer had no answer in its time: it closes as a no, and the Log says so.</summary>
+    async Task OfferTimeout(TaskCompletionSource<bool> q, string title)
+    {
+        await Task.Delay(OfferWait);
+        if (q.Task.IsCompleted || !ReferenceEquals(_dialogTcs, q)) return;
+        Log.Info($"\"{Loc.En(title)}\" had no answer in {OfferWait.TotalMinutes:0} min: counted as a no.");
+        CloseDialog();
+        q.TrySetResult(false);
+    }
+
+    /// <summary>Once the close is under way (or Remove runs) the notification area's commands and the hotkeys start nothing.</summary>
+    public static bool TakesCommands(bool closingDone, bool removing) => !closingDone && !removing;
+
+    /// <summary>
+    /// Quit (or the X) while an automation's join runs: the join stops first, then the close goes on as always. Once per close, and
+    /// never while Windows shuts down (nothing may hold that up).
+    /// </summary>
+    public static bool CloseStopsJoin(bool autoJoinRuns, bool stoppedAlready, bool sessionEnding) => autoJoinRuns && !stoppedAlready && !sessionEnding;
 
     /// <summary>
     /// The keys of the layer on top. True when one took the key. A question is handled by OnPreviewKeyDown before this; here the

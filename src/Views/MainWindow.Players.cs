@@ -728,7 +728,7 @@ public partial class MainWindow
         // not inside a running command either: the offer took its "asking you" and the next hotkey's take-over stopped the command
         if (_rejoining || _changingIp || _switching || Dialog.Visibility == Visibility.Visible || _command != null) return;
         // With CS2 open the app can't be sure you're not mid-match, so it always asks.
-        if (!_demo && !await Ask(Loc.T("Join the player you follow?"), Loc.F("{0} is on {1}. CS2 is open: if you're on a server, joining leaves it.", f.Shown, at.Title), Loc.T("Join"), Loc.T("Stay"))) return;
+        if (!_demo && !await Ask(Loc.T("Join the player you follow?"), Loc.F("{0} is on {1}. CS2 is open: if you're on a server, joining leaves it.", f.Shown, at.Title), Loc.T("Join"), Loc.T("Stay"), offer: true)) return;
         Log.Info($"Auto-join: following {f.Shown} to {at.Key}.");
         HideFollowBar();
         await Join(at);
