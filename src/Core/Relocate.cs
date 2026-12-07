@@ -466,7 +466,8 @@ public static class Relocate
         foreach (Match m in Regex.Matches(xml ?? "", @"<UserId>\s*([^<]*?)\s*</UserId>"))
         {
             var u = System.Net.WebUtility.HtmlDecode(m.Groups[1].Value);
-            if (Regex.IsMatch(u, @"^S-1-5-21(-\d+){4}$")) return u;
+            // The same SIDs Start with Windows takes (work or school accounts too)
+            if (LogonStart.AcceptedSid(u)) return u;
             try { return new NTAccount(u).Translate(typeof(SecurityIdentifier)).Value; } catch { }
         }
         return null;

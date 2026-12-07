@@ -2241,6 +2241,7 @@
  "Start with Windows": "Mit Windows starten",
  "Start with Windows didn't turn off: {0}": "Mit Windows starten ging nicht aus: {0}",
  "Start with Windows didn't turn on: {0}": "Mit Windows starten ging nicht an: {0}",
+ "Start with Windows works with local, Microsoft, domain and work or school accounts. This Windows account isn't one of them.": "Mit Windows starten funktioniert mit lokalen, Microsoft-, Domänen- sowie Geschäfts-, Schul- oder Unikonten. Dieses Windows-Konto gehört nicht dazu.",
  "Start with Windows: the scheduled task \"{0}\".": "Mit Windows starten: die geplante Aufgabe \"{0}\".",
  "Start with the others ticked": "Mit den anderen angehakten starten",
  "Start {0} games": "{0} Spiele starten",

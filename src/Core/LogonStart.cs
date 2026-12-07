@@ -30,12 +30,19 @@ public static class LogonStart
     /// <summary>How long it looks for your session (the task starts 15 s after you sign in, so it is there on the first look).</summary>
     public static readonly TimeSpan SessionWait = TimeSpan.FromSeconds(30);
 
-    static readonly Regex UserSid = new(@"\AS-1-5-21(-\d{1,10}){4}\z", RegexOptions.CultureInvariant);
+    static readonly Regex UserSid = new(@"\AS-1-(5-21|12-1)(-\d{1,10}){4}\z", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// A Windows user Start with Windows works for: a local, Microsoft or domain account (S-1-5-21-…) or a work or school one
+    /// (Microsoft Entra ID, S-1-12-1-…). The one rule for the three places that take the SID: turning it on (<see cref="Autostart.TurnOn"/>),
+    /// the task (<see cref="Autostart.TaskXml"/>) and this start (<see cref="SidIn"/>), so a task that would never start isn't made.
+    /// </summary>
+    public static bool AcceptedSid(string sid) => sid != null && UserSid.IsMatch(sid);
 
     public static bool Is(string[] args) => args is { Length: >= 1 } && args[0] == Arg;
 
-    /// <summary>The Windows user's SID from the command line: exactly the word and a local or domain account's SID. Null otherwise.</summary>
-    public static string SidIn(string[] args) => args is [Arg, var sid] && sid != null && UserSid.IsMatch(sid) ? sid : null;
+    /// <summary>The Windows user's SID from the command line: exactly the word and an accepted SID (<see cref="AcceptedSid"/>). Null otherwise.</summary>
+    public static string SidIn(string[] args) => args is [Arg, var sid] && AcceptedSid(sid) ? sid : null;
 
     /// <summary>What the task passes: the word and the SID.</summary>
     public static string ArgsFor(string sid) => Arg + " " + sid;
@@ -87,8 +94,9 @@ public static class LogonStart
         if (SidIn(args) is not string sid) return ExitArgs;
         // Started by anyone else (typed by hand, another program): nothing happens
         if (!system) return ExitNotSystem;
-        // Only the installed copy starts with Windows; a task left pointing at a copy somewhere else starts nothing
-        if (string.IsNullOrEmpty(exe) || !File.Exists(exe) || !Autostart.Allowed(exe)) return ExitFailed;
+        // Only the installed copy starts with Windows; a task left pointing at a copy somewhere else starts nothing, and neither does
+        // one whose exe, folder or the folder above can be changed or swapped by programs without admin rights
+        if (string.IsNullOrEmpty(exe) || !File.Exists(exe) || !Autostart.Allowed(exe) || Autostart.Swappable(exe)) return ExitFailed;
         try
         {
             EnablePrivileges();
@@ -96,14 +104,8 @@ public static class LogonStart
             if (user == null) return ExitNoSession;
             using var admin = AdminToken(user);
             if (admin == null) return ExitNotAdmin;
-            string unpack = null;
-            try
-            {
-                Adb.SafeDir(Path.GetDirectoryName(unpackBase)!);
-                Adb.SafeDir(unpackBase);
-                unpack = unpackBase;
-            }
-            catch { }   // the app checks the folder itself and moves there when it must
+            // Without its admin-only unpack folder the app would start as admin unpacking where your environment says: nothing starts
+            if (UnpackDir(unpackBase) is not string unpack) return ExitFailed;
             var env = CleanEnv(FromBlock(UserBlock(user)), unpack);
             Start(admin, exe, [AppIds.Args.Tray], HelperLauncher.Block(env), InteractiveDesktop).Dispose();
             return ExitOk;
@@ -113,6 +115,34 @@ public static class LogonStart
             return ExitFailed;
         }
     }
+
+    /// <summary>
+    /// The admin-only folder .NET unpacks the app's files to, <paramref name="unpackBase"/>, made so with the one above it
+    /// (<paramref name="safeDir"/>: <see cref="Adb.SafeDir"/>; the tests put theirs). Null when either can't be: then nothing starts.
+    /// </summary>
+    public static string UnpackDir(string unpackBase, Action<string> safeDir = null)
+    {
+        safeDir ??= Adb.SafeDir;
+        try
+        {
+            if (string.IsNullOrEmpty(unpackBase) || Path.GetDirectoryName(unpackBase) is not string above) return null;
+            safeDir(above);
+            safeDir(unpackBase);
+            return unpackBase;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>
+    /// The sessions to look in for <c>sid</c>'s token: only the ones in use at the screen (active). A disconnected session of the same
+    /// user (a remote one left open, a switched-away one) isn't where the user just signed in, so the app doesn't open there.
+    /// </summary>
+    public static List<int> Sessions(IEnumerable<(int Id, int State)> sessions) =>
+        (sessions ?? []).Where(s => s.State == WtsActive).Select(s => s.Id).ToList();
+
+    /// <summary>The session's token is the user's the task is for: an accepted SID (<see cref="AcceptedSid"/>), the same one.</summary>
+    public static bool SameUser(string tokenSid, string sid) =>
+        AcceptedSid(sid) && string.Equals(tokenSid, sid, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Where a window of the signed-in user goes.</summary>
     public const string InteractiveDesktop = @"winsta0\default";
@@ -144,22 +174,22 @@ public static class LogonStart
         }
     }
 
-    /// <summary>The token of a Windows session whose user is <paramref name="sid"/> (an active one first). Null: that user has no session.</summary>
+    /// <summary>The token of the active Windows session whose user is <paramref name="sid"/> (<see cref="Sessions"/>). Null: that user has none.</summary>
     static SafeAccessTokenHandle SessionToken(string sid)
     {
         if (!WTSEnumerateSessionsW(IntPtr.Zero, 0, 1, out var list, out var count)) return null;
         try
         {
             var size = Marshal.SizeOf<WTS_SESSION_INFO>();
-            var sessions = Enumerable.Range(0, count).Select(i => Marshal.PtrToStructure<WTS_SESSION_INFO>(list + i * size))
-                .OrderBy(s => s.State == WtsActive ? 0 : 1).ToList();
-            foreach (var s in sessions)
+            var sessions = Sessions(Enumerable.Range(0, count).Select(i => Marshal.PtrToStructure<WTS_SESSION_INFO>(list + i * size))
+                .Select(s => (s.SessionId, s.State)).ToList());
+            foreach (var session in sessions)
             {
-                if (!WTSQueryUserToken(s.SessionId, out var token)) continue;
+                if (!WTSQueryUserToken(session, out var token)) continue;
                 try
                 {
                     using var id = new WindowsIdentity(token.DangerousGetHandle());
-                    if (string.Equals(id.User?.Value, sid, StringComparison.OrdinalIgnoreCase)) return token;
+                    if (SameUser(id.User?.Value, sid)) return token;
                 }
                 catch (Exception ex) when (ex is ArgumentException or System.Security.SecurityException) { }
                 token.Dispose();

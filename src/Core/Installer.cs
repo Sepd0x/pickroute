@@ -91,14 +91,20 @@ public static class Installer
         catch { }
     }
 
-    /// <summary>Why the install folder can't be used (null = it can): it, or the folder it would be made in, can be changed by programs
-    /// without admin rights, or it is a link.</summary>
+    /// <summary>Why the install folder can't be used (null = it can): it, or the folder it is or would be made in, can be changed by
+    /// programs without admin rights, or it is a link. A folder that is already there is checked with the folder above it (which could
+    /// rename it away and put another in its place) and with the app's exe in it, which may have permissions of its own.</summary>
     public static string TargetProblem(string target)
     {
         var dir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(target));
-        if (Directory.Exists(dir))
-            return Paths.IsLink(dir) || Adb.UsersCanWrite(dir) ? Loc.F("{0} can be changed by programs without admin rights, so nothing was copied there.", dir) : null;
         var parent = Path.GetDirectoryName(dir);
+        if (Directory.Exists(dir))
+        {
+            if (Paths.IsLink(dir) || Adb.UsersCanWrite(dir)) return Loc.F("{0} can be changed by programs without admin rights, so nothing was copied there.", dir);
+            if (parent == null || Paths.IsLink(parent) || Adb.UsersCanWrite(parent)) return Loc.F("{0} can be changed by programs without admin rights, so nothing was copied there.", parent);
+            var exe = Path.Combine(dir, AppIds.ExeName);
+            return File.Exists(exe) && Adb.UsersCanWriteFile(exe) ? Loc.F("{0} can be changed by programs without admin rights, so nothing was copied there.", exe) : null;
+        }
         return parent == null || !Directory.Exists(parent) || Paths.IsLink(parent) || Adb.UsersCanWrite(parent)
             ? Loc.F("{0} can be changed by programs without admin rights, so nothing was copied there.", parent) : null;
     }
