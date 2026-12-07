@@ -57,7 +57,7 @@ static class CanaisTests
 
         // Settings > Updates > Get test versions (era App; as atualizações têm a sua secção desde a reorganização)
         var xaml = Src("MainWindow.xaml");
-        var app = xaml[xaml.IndexOf("Header=\"Updates\"")..xaml.IndexOf("Header=\"Maintenance\"")];
+        var app = xaml[xaml.IndexOf("Header=\"Updates\"")..xaml.IndexOf("Header=\"Data updates\"")];
         check("Canais: o interruptor está em Settings > Updates, depois de Check for updates",
             app.Contains("x:Name=\"TestVersionsBox\" Style=\"{StaticResource Switch}\" Click=\"TestVersions_Click\"") && app.IndexOf("TestVersionsBox") > app.IndexOf("CheckUpdatesBox"), "");
         check("Canais: o nome e a linha cinzenta", app.Contains("Text=\"Get test versions\"") && app.Contains("Text=\"Try new features before they come to everyone. Off: only stable versions.\""), "");

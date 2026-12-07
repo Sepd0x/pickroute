@@ -15,8 +15,10 @@ public sealed record PhoneUsbState(bool Seen, int? Problem, string Vendor)
 /// <summary>Reads the USB devices from the PnP manager (cfgmgr32, the same data Device Manager shows), no extra packages.</summary>
 public static class PhoneUsb
 {
-    // Vendors that make (almost) only phones and phone modems (USB-IF IDs): any device of theirs counts.
-    static readonly Dictionary<string, string> Vendors = new(StringComparer.OrdinalIgnoreCase)
+    // Vendors that make (almost) only phones and phone modems (USB-IF IDs): any device of theirs counts. A data update
+    // (Core/DataUpdates.cs) can add a maker without a new version.
+    static IReadOnlyDictionary<string, string> Vendors => DataNow.Merge("phoneVendors", BuiltInVendors, d => d.PhoneVendors);
+    static readonly Dictionary<string, string> BuiltInVendors = new(StringComparer.OrdinalIgnoreCase)
     {
         ["18D1"] = "Google", ["22B8"] = "Motorola", ["2717"] = "Xiaomi", ["12D1"] = "Huawei", ["2A70"] = "OnePlus", ["0FCE"] = "Sony",
         ["19D2"] = "ZTE", ["2D95"] = "vivo", ["22D9"] = "OPPO", ["2B0E"] = "Nothing", ["2AE5"] = "Fairphone",

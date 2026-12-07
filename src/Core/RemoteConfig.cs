@@ -12,7 +12,7 @@ namespace SRT.Core;
 /// on by the config (it only ever turns things off). Protection, the kill switch, routes, firewall rules, --restore and Remove are not on
 /// it and never will be: whoever has rules or routes in place always needs the app to take them away.
 /// </summary>
-public enum ProjectSwitch { Idle, Achievements, Discord, Ideas, CrashReports, Crosshairs, GameState }
+public enum ProjectSwitch { Idle, Achievements, Discord, Ideas, CrashReports, Crosshairs, GameState, Automations, ServerAutomations, SteamCleanup }
 
 /// <summary>Security notices show as a band in the window and can't be turned off; news go by the Project news switch.</summary>
 public enum ProjectNoticeKind { News, Security }
@@ -57,7 +57,8 @@ public sealed partial class RemoteConfig
     {
         ["idle"] = ProjectSwitch.Idle, ["achievements"] = ProjectSwitch.Achievements, ["discord"] = ProjectSwitch.Discord,
         ["ideas"] = ProjectSwitch.Ideas, ["crash-reports"] = ProjectSwitch.CrashReports, ["crosshairs"] = ProjectSwitch.Crosshairs,
-        ["game-state"] = ProjectSwitch.GameState,
+        ["game-state"] = ProjectSwitch.GameState, ["automations"] = ProjectSwitch.Automations, ["server-automations"] = ProjectSwitch.ServerAutomations,
+        ["steam-cleanup"] = ProjectSwitch.SteamCleanup,
     };
 
     /// <summary>How the Log names each part.</summary>
@@ -65,7 +66,8 @@ public sealed partial class RemoteConfig
     {
         ProjectSwitch.Idle => "Idle", ProjectSwitch.Achievements => "Achievements", ProjectSwitch.Discord => "Discord",
         ProjectSwitch.Ideas => "Feature ideas", ProjectSwitch.CrashReports => "Crash reports", ProjectSwitch.Crosshairs => "Crosshairs",
-        ProjectSwitch.GameState => "Game State Integration",
+        ProjectSwitch.GameState => "Game State Integration", ProjectSwitch.Automations => "Automations",
+        ProjectSwitch.ServerAutomations => "Automations about the server you are on", ProjectSwitch.SteamCleanup => "Steam cleanup",
         _ => s.ToString(),
     };
 
@@ -196,7 +198,7 @@ public sealed partial class RemoteConfig
         : DateTime.TryParse(t, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var d) && t.EndsWith('Z') ? d
         : throw new InvalidDataException(name + " isn't a UTC date");
 
-    static (string From, string To) Range(JsonElement e)
+    internal static (string From, string To) Range(JsonElement e)
     {
         var from = Str(e, "from");
         var to = Str(e, "to");
@@ -205,7 +207,7 @@ public sealed partial class RemoteConfig
     }
 
     /// <summary>Text in one language ("…", English) or several ({"en":"…","pt-BR":"…"}): one line each, no control characters. English is needed.</summary>
-    static IReadOnlyDictionary<string, string> Texts(JsonElement e, string name, int max)
+    internal static IReadOnlyDictionary<string, string> Texts(JsonElement e, string name, int max)
     {
         if (!e.TryGetProperty(name, out var v) || v.ValueKind == JsonValueKind.Null) return null;
         var d = new Dictionary<string, string>();
@@ -390,8 +392,11 @@ public static class ProjectSwitches
 {
     public static ProjectConfig Config { get; set; }
 
-    /// <summary>The entry that turns <paramref name="s"/> off now for this version, or null.</summary>
-    public static ProjectOff Off(ProjectSwitch s) => Config?.Active(DateTime.UtcNow)?.OffFor(s, AppInfo.Version, DateTime.UtcNow);
+    /// <summary>
+    /// The entry that turns <paramref name="s"/> off now for this version, or null: the project config's, else the data update's in
+    /// force (Core/DataUpdates.cs). Either only ever turns off.
+    /// </summary>
+    public static ProjectOff Off(ProjectSwitch s) => Config?.Active(DateTime.UtcNow)?.OffFor(s, AppInfo.Version, DateTime.UtcNow) ?? DataNow.Off(s, AppInfo.Version);
 
     /// <summary>"Turned off by the project: &lt;reason&gt;. It comes back with an update." in the app's language, or null when it is on.</summary>
     public static string Says(ProjectSwitch s) => Off(s) is { } o ? Text(o) : null;

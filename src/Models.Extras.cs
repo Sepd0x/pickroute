@@ -68,6 +68,12 @@ public sealed partial class Settings
     public bool ProjectNews { get; set; } = true;
 
     /// <summary>
+    /// Settings > Updates > Data updates (Core/DataUpdates.cs): the signed lists and settings for this version, once a day with Check for
+    /// updates on. On by default. Off: the app uses the data it came with.
+    /// </summary>
+    public bool DataUpdates { get; set; } = true;
+
+    /// <summary>
     /// Settings > About > Undo system changes was used: the app puts no rule back by itself (the block on servers that banned the
     /// IP), also at the next start, until protection is turned on again.
     /// </summary>
