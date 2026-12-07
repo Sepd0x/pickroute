@@ -7,7 +7,7 @@
   <a href="https://github.com/Sepd0x/pickroute/releases/latest"><img src="https://img.shields.io/github/v/release/Sepd0x/pickroute?label=stable&color=2b74c2" alt="Latest release"></a>
   <a href="https://github.com/Sepd0x/pickroute/releases"><img src="https://img.shields.io/github/downloads/Sepd0x/pickroute/total?label=downloads&color=2b74c2" alt="Total downloads"></a>
   <a href="#quick-start"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2b74c2" alt="Windows 10 and 11"></a>
-  <!--rel:vtbadge--><a href="https://www.virustotal.com/gui/file/c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c/detection"><img src="https://img.shields.io/badge/VirusTotal-0%2F66-2b74c2" alt="VirusTotal: flagged by 0 of 66 engines"></a><!--/rel-->
+  <!--rel:vtbadge--><a href="https://www.virustotal.com/gui/file/df892d0bd932291c23bb96a99c8240e6c19b1b4e49599bf09cbd489ce4114149/detection"><img src="https://img.shields.io/badge/VirusTotal-0%2F68-2b74c2" alt="VirusTotal: flagged by 0 of 68 engines"></a><!--/rel-->
   <a href="https://github.com/Sepd0x/pickroute/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Sepd0x/pickroute/ci.yml?branch=main&label=build" alt="Build and tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-personal%20use-2b74c2" alt="License: free for personal use, all rights reserved"></a>
 </p>
@@ -18,14 +18,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe">
+  <a href="https://github.com/Sepd0x/pickroute/releases/download/v1.2.0/Pickroute.exe">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/download-button-dark.svg">
       <img src="docs/assets/download-button-light.svg" alt="Download for Windows" width="284" height="56">
     </picture>
   </a>
   <br>
-  <sub><!--rel:line--><a href="https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe">Pickroute.exe</a> · v1.1.1 · 64.0 MB · 29 Nov 2026 · <a href="https://github.com/Sepd0x/pickroute/releases/tag/v1.1.1">release notes and checksums</a><!--/rel--></sub>
+  <sub><!--rel:line--><a href="https://github.com/Sepd0x/pickroute/releases/download/v1.2.0/Pickroute.exe">Pickroute.exe</a> · v1.2.0 · 61.5 MB · 7 Dec 2026 · <a href="https://github.com/Sepd0x/pickroute/releases/tag/v1.2.0">release notes and checksums</a><!--/rel--></sub>
   <br>
   <sub>Official downloads only here, on the website and on <a href="https://gamebanana.com/tools/25148">GameBanana</a>. <a href="#check-your-download">Check your download</a>.</sub>
 </p>
@@ -124,7 +124,7 @@ The app is in English, Brazilian Portuguese, Spanish, Russian, Turkish, German a
 
 Two ways to use it, and you can do both. Either way you need Windows 10 or 11 (64-bit), admin rights and Windows Firewall on.
 
-**Download** [`Pickroute.exe`](https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe) (<!--rel:size-->64.0 MB<!--/rel-->, from the [latest release](https://github.com/Sepd0x/pickroute/releases/tag/v1.1.1)). Put it in a folder only admins can change, like `C:\Program Files\Pickroute`. Started from Downloads or the Desktop, it installs itself there in four short steps, in one window: the language; your features (Network essentials, CS2 player or Everything, or one by one); setup options (a desktop shortcut, Start with Windows, usage stats with none picked for you, and the daily update count); and the install location (Program Files: on another disk only its own Program Files folder, and only when only admins can change it), with a summary before Install. Nothing is copied until you click Install, then Open Pickroute starts it. Installing over a copy you already have skips the steps and only asks to confirm. Close CS2 before installing or updating: in full screen it can hide Windows' admin prompt and the app's windows, so the app asks first if CS2 is open. After each update, What's new lists the new things once, each with a button to where it is, never with CS2 open, and Settings > About shows it again.
+**Download** [`Pickroute.exe`](https://github.com/Sepd0x/pickroute/releases/download/v1.2.0/Pickroute.exe) (<!--rel:size-->61.5 MB<!--/rel-->, from the [latest release](https://github.com/Sepd0x/pickroute/releases/tag/v1.2.0)). Put it in a folder only admins can change, like `C:\Program Files\Pickroute`. Started from Downloads or the Desktop, it installs itself there in four short steps, in one window: the language; your features (Network essentials, CS2 player or Everything, or one by one); setup options (a desktop shortcut, Start with Windows, usage stats with none picked for you, and the daily update count); and the install location (Program Files: on another disk only its own Program Files folder, and only when only admins can change it), with a summary before Install. Nothing is copied until you click Install, then Open Pickroute starts it. Installing over a copy you already have skips the steps and only asks to confirm. Close CS2 before installing or updating: in full screen it can hide Windows' admin prompt and the app's windows, so the app asks first if CS2 is open. After each update, What's new lists the new things once, each with a button to where it is, never with CS2 open, and Settings > About shows it again.
 
 ### Pick your CS2 regions (no phone)
 
@@ -207,7 +207,7 @@ gh attestation verify Pickroute.exe -R Sepd0x/pickroute --signer-workflow Sepd0x
 
 Official downloads are only on this page's [Releases](https://github.com/Sepd0x/pickroute/releases), on the [website](https://sepd0x.github.io/pickroute/) and on [GameBanana](https://gamebanana.com/tools/25148), where the file is the same exe. Releases built by GitHub Actions come with a [build attestation](https://github.com/Sepd0x/pickroute/attestations), which shows the exe was built from this repository's code.
 
-The SHA-256 of the exe the Download buttons give: <!--rel:sha-->`c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c`<!--/rel-->. The [website](https://sepd0x.github.io/pickroute/is-it-safe/#check-your-download) shows the same one. A `.sha256` file that comes with the exe proves nothing on its own: whoever makes a fake exe makes its `.sha256` too.
+The SHA-256 of the exe the Download buttons give: <!--rel:sha-->`df892d0bd932291c23bb96a99c8240e6c19b1b4e49599bf09cbd489ce4114149`<!--/rel-->. The [website](https://sepd0x.github.io/pickroute/is-it-safe/#check-your-download) shows the same one. A `.sha256` file that comes with the exe proves nothing on its own: whoever makes a fake exe makes its `.sha256` too.
 
 <details>
 <summary><b>How to check them</b></summary>
@@ -215,7 +215,7 @@ The SHA-256 of the exe the Download buttons give: <!--rel:sha-->`c46001d2a2476bb
 To check the hash, run this in PowerShell in the folder with the exe. It prints `True` only for that exact file:
 
 ```powershell
-(Get-FileHash .\Pickroute.exe).Hash -eq 'c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c'
+(Get-FileHash .\Pickroute.exe).Hash -eq 'df892d0bd932291c23bb96a99c8240e6c19b1b4e49599bf09cbd489ce4114149'
 ```
 
 To check the attestation, install the [GitHub CLI](https://cli.github.com/), sign in once with `gh auth login` and run this. It also checks that the exe came from the project's Release workflow:
@@ -225,7 +225,7 @@ gh attestation verify Pickroute.exe -R Sepd0x/pickroute --signer-workflow Sepd0x
 ```
 </details>
 
-Each release is also scanned on VirusTotal. <!--rel:vt-->1.1.1: flagged by [0 of 66 engines](https://www.virustotal.com/gui/file/c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c/detection)<!--/rel-->.
+Each release is also scanned on VirusTotal. <!--rel:vt-->1.2.0: flagged by [0 of 68 engines](https://www.virustotal.com/gui/file/df892d0bd932291c23bb96a99c8240e6c19b1b4e49599bf09cbd489ce4114149/detection)<!--/rel-->.
 
 <details>
 <summary><b>Why some engines flag it</b></summary>
@@ -499,7 +499,7 @@ Not affiliated with Valve. Counter-Strike and Steam are trademarks of Valve Corp
 </p>
 
 <p align="center">
-  <a href="https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe">
+  <a href="https://github.com/Sepd0x/pickroute/releases/download/v1.2.0/Pickroute.exe">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/download-button-dark.svg">
       <img src="docs/assets/download-button-light.svg" alt="Download for Windows" width="284" height="56">

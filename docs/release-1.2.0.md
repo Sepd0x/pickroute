@@ -81,3 +81,5 @@ A Network test that says whether you can play, Automations (also for the communi
 ### The download
 - This release has only `Pickroute.exe`, with its `.sha256` and signature. 1.0.0 and newer update themselves as before.
 - The Download buttons and links now point at this version, not at whatever GitHub marks Latest. To check the download, compare its SHA-256 with the one on the website or in the README (Check your download), or run `gh attestation verify Pickroute.exe -R Sepd0x/pickroute --signer-workflow Sepd0x/pickroute/.github/workflows/release.yml`.
+
+VirusTotal: flagged by [0 of 68 engines](https://www.virustotal.com/gui/file/df892d0bd932291c23bb96a99c8240e6c19b1b4e49599bf09cbd489ce4114149/detection).
