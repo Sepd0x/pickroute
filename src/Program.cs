@@ -380,7 +380,8 @@ public static class Program
         // An older copy updated itself and left its protection on, which stays until the installed app starts
         // A Firewall that couldn't be read says nothing here: the note is only shown for a block that was seen
         var blockLeft = Firewall.BlockLeft(Firewall.Remaining(), unreadableCounts: false);
-        return new NoticeWindow(Loc.T("Install Pickroute"), InstallText(from, target, keep, Installer.InstalledVersion(target), AppInfo.Version, blockLeft, legacyData), Loc.T("Install"), Loc.T("Close"), action: async w =>
+        return new NoticeWindow(Loc.T("Install Pickroute"), InstallText(from, target, keep, Installer.InstalledVersion(target), AppInfo.Version, blockLeft, legacyData,
+            () => Installer.SameAsSelf(Path.Combine(target, AppIds.ExeName))), Loc.T("Install"), Loc.T("Close"), action: async w =>
         {
             w.Working = true;
             w.Say(Loc.F("Copying to {0}…", target));
@@ -436,15 +437,18 @@ public static class Program
     public static string LegacyDataFor(string from, string target, string legacyDir) =>
         Directory.Exists(Path.Combine(from, AppIds.DataFolder)) && Installer.LegacyDataWins(target, legacyDir) ? legacyDir : null;
 
-    /// <summary>What the Install window says: why the app doesn't run from <paramref name="from"/> and exactly what Install does.</summary>
-    public static string InstallText(string from, string target, bool keepData, string installed = null, string version = null, bool blockLeft = false, string legacyData = null)
+    /// <summary>What the Install window says: why the app doesn't run from <paramref name="from"/> and exactly what Install does.
+    /// <paramref name="sameExe"/>: the exe already in <paramref name="target"/> is this very file (asked only when it is this same version).</summary>
+    public static string InstallText(string from, string target, bool keepData, string installed = null, string version = null, bool blockLeft = false, string legacyData = null, Func<bool> sameExe = null)
     {
-        var keepExe = Installer.KeepExe(installed, version);
-        if (blockLeft) return InstallText(from, target, keepData, installed, version, legacyData: legacyData) + "\n\n" + BlockLeftText(from);
+        if (blockLeft) return InstallText(from, target, keepData, installed, version, legacyData: legacyData, sameExe: sameExe) + "\n\n" + BlockLeftText(from);
+        var keepExe = Installer.KeepExe(installed, version, sameExe);
+        var otherBuild = !keepExe && Installer.SameVersion(installed, version);
         return Loc.F("Pickroute runs as admin, and programs without admin rights can change the folder it was started from:\n{0}", from) + "\n\n"
             + Loc.T("A file put next to the app there could run with admin rights, so the app doesn't run from it.") + "\n\n"
             + (installed == null ? Loc.F("Install copies {0} to {1}, where only admins can change files,", AppIds.ExeName, target)
                 : keepExe ? Loc.F("Version {0} is already in {1}, the same or newer than this one, so Install keeps it,", installed, target)
+                : otherBuild ? Loc.F("Version {0} in {1} is another build of this same version, so Install replaces it with this one (only admins can change files there),", installed, target)
                 : Loc.F("Install replaces version {0} in {1} (only admins can change files there) with this one,", installed, target))
             + " " + (keepData ? Loc.T("keeps the settings folder that is already there (the one in that folder isn't copied),")
                 : legacyData != null ? Loc.F("uses the settings of the copy already installed in {0}, not the settings folder next to this one,", legacyData)

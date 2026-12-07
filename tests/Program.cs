@@ -1081,6 +1081,8 @@ await FecharDuranteTrocaTests.Run(Check);
 RejoinRecenteTests.Run(Check);
 // Um rejoin nunca leva para outro servidor: numa partida da Valve só muda o IP, e com o CS2 noutro servidor não volta ao antigo (RejoinOndeEstasTests.cs)
 RejoinOndeEstasTests.Run(Check);
+// Install com a mesma versão: só fica o exe instalado quando é o mesmo ficheiro ou mais novo; outra build da mesma versão é substituída (InstalarMesmaVersaoTests.cs)
+InstalarMesmaVersaoTests.Run(Check);
 // Contagens com singular e plural certos no Log e nos textos (PluraisTests.cs)
 PluraisTests.Run(Check);
 // Os ícones: a nossa fonte à frente da Segoe, igual ao desenho, com todos os caracteres que a app usa e a mesma tinta na barra (IconesTests.cs)

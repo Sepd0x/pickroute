@@ -147,15 +147,34 @@ public partial class MainWindow
         p.Dispose();
         // No real code while the same CS2 is still listed: no exit yet (Windows said STILL_ACTIVE), so no line; CheckCs2Gone waits for it
         var listed = (code is null or Cs2Exits.StillActive) && Cs2Listed(pid, start);
-        var (report, real) = _cs2Exits.Exited(pid, start, code, listed);
+        // A second cs2.exe (opened by hand with CS2 already open) closes right away: CS2 is still open, so that isn't CS2 closing
+        var others = !listed && Cs2OtherListed(pid, start);
+        var (report, real) = _cs2Exits.Exited(pid, start, code, listed, others);
         if (report) Cs2Closed(pid, real, start);
+        else if (others) Diag.Write("cs2-exit-other", new { code, minutes = (int)(DateTime.Now - start).TotalMinutes });
     }
 
     /// <summary>The 5 s tick: a CS2 whose "exited" came while it still ran, gone from the list now, closed (one line, no code).</summary>
     void CheckCs2Gone()
     {
         if (!_cs2Exits.Waiting) return;
-        foreach (var (pid, start) in _cs2Exits.Gone(Cs2Listed)) Cs2Closed(pid, null, start);
+        foreach (var (pid, start) in _cs2Exits.Gone(Cs2Listed, Cs2OtherListed)) Cs2Closed(pid, null, start);
+    }
+
+    /// <summary>Another cs2.exe than this id and start time still runs (one Windows won't tell about counts as running).</summary>
+    static bool Cs2OtherListed(int pid, DateTime start)
+    {
+        var found = false;
+        foreach (var p in Cs2Launch.Processes())
+            using (p)
+            {
+                if (found) continue;
+                try { if (p.Id == pid && p.StartTime == start) continue; }
+                catch { if (p.Id == pid) continue; }
+                try { if (p.HasExited) continue; } catch { }
+                found = true;
+            }
+        return found;
     }
 
     /// <summary>A cs2.exe with this id and start time is in the list now.</summary>

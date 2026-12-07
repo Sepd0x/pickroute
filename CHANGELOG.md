@@ -107,6 +107,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - The first start's tour has a stop for Automations, and its Accounts stop says what Next account does: changes the IP (with the phone), logs in to the next account and rejoins your last server.
 
 ### Fixed
+- Install with a copy of the same version already installed now puts the new file in when the two files differ (a test build of a version, then the final one). Before, Install kept the old file because the version number was the same. It still keeps a newer version, or the very same file, and the Install window says which.
+- Opening a second cs2.exe while CS2 is already running (by hand, for example) no longer makes the Log say "CS2 closed normally after 0 min" or runs your CS2 closed automations. The app goes on watching the CS2 that is still open, and its own exit is the one that counts.
 - Change IP & rejoin (its key in game too), Next account and the automations that rejoin no longer take you to an older server. In a Valve match Change IP & rejoin only changes the IP and says why: Valve matches can't be rejoined by address, and CS2 offers Reconnect by itself. On a server other than your last one, it doesn't rejoin the last one either.
 - Change IP's progress line and the Log now say the same thing: "turning USB tethering off and on" only shows when the app really does it.
 - Cancel in the top bar can be reached with Tab and pressed with Enter or Space, and screen readers read it as Cancel.

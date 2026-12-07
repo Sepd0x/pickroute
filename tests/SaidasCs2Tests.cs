@@ -48,10 +48,32 @@ static class SaidasCs2Tests
         // O mesmo id com outra hora de início é outro CS2: é vigiado
         check("CS2: id reutilizado por outro CS2 é vigiado", x.ShouldWatch(1234, start.AddMinutes(10)), "");
 
+        // Um segundo cs2.exe aberto à mão com o CS2 já aberto sai logo (código 0): não é o CS2 a fechar. Sem linha "CS2 closed
+        // normally after 0 min" nem automação de CS2 fechado; o que ficou continua vigiado e a saída dele é a que conta
+        var two = new Cs2Exits();
+        var main = start;
+        var second = start.AddMinutes(20);
+        var quick = two.Exited(9001, second, 0, stillListed: false, othersListed: true);
+        check("CS2: um segundo cs2.exe que sai logo com o CS2 aberto não é fecho", !quick.Report && !two.ShouldWatch(9001, second) && !two.Waiting, $"{quick.Report}");
+        check("CS2: o que ficou continua vigiado", two.ShouldWatch(4242, main), "");
+        var mainExit = two.Exited(4242, main, 0, stillListed: false, othersListed: false);
+        check("CS2: o fecho do que ficou dá a sua linha", mainExit.Report && mainExit.Code == 0, "");
+        var twice = two.Exited(9001, second, 0, false, false);
+        check("CS2: o segundo não conta mais tarde", !twice.Report, "");
+        // O mesmo pelo tick: um 0x103 que sai da lista com outro cs2.exe vivo não é fecho; sem outro, é
+        var w = new Cs2Exits();
+        w.Exited(9002, second, Cs2Exits.StillActive, stillListed: true);
+        w.Exited(4243, main, Cs2Exits.StillActive, stillListed: true);
+        var tickGone = w.Gone((pid, _) => pid == 4243, (pid, _) => pid != 4243);
+        check("CS2: pelo tick, o segundo que sai com o CS2 aberto não é fecho", tickGone.Count == 0 && w.Waiting && !w.ShouldWatch(9002, second), $"{tickGone.Count}");
+        var lastGone = w.Gone((_, _) => false, (_, _) => false);
+        check("CS2: pelo tick, o último a sair é o fecho", lastGone.Count == 1 && lastGone[0].Pid == 4243 && !w.Waiting, $"{lastGone.Count}");
+
         // A janela usa isto: vigia só o que deve, decide pelo Cs2Exits, e o tick procura os que saíram
         var watch = Src("Views", "MainWindow.SteamWatch.cs");
         var prot = Src("Views", "MainWindow.Protection.cs");
-        check("CS2: a janela passa as saídas pelo Cs2Exits", watch.Contains("_cs2Exits.ShouldWatch(p.Id, start)") && watch.Contains("_cs2Exits.Exited(pid, start, code, listed)")
+        check("CS2: a janela passa as saídas pelo Cs2Exits", watch.Contains("_cs2Exits.ShouldWatch(p.Id, start)") && watch.Contains("_cs2Exits.Exited(pid, start, code, listed, others)")
+            && watch.Contains("var others = !listed && Cs2OtherListed(pid, start);") && watch.Contains("_cs2Exits.Gone(Cs2Listed, Cs2OtherListed)")
             && watch.Contains("(Windows didn't give its exit code)") && prot.Contains("CheckCs2Gone();"), "");
     }
 }

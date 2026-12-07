@@ -120,7 +120,7 @@ public static class Installer
         catch { return null; }
     }
 
-    /// <summary>Exe: the installed app. ExeKept: the version there was the same or newer, so it stayed. DataKept: an SRT_Dados was
+    /// <summary>Exe: the installed app. ExeKept: the exe there was newer or this very file, so it stayed. DataKept: an SRT_Dados was
     /// there already, so the old folder's wasn't copied. DataError: why SRT_Dados wasn't copied (the exe is installed anyway).</summary>
     public sealed record Result(string Exe, string ExeKept, int Files, int Skipped, bool DataKept, string DataError = null);
 
@@ -135,7 +135,7 @@ public static class Installer
     }
 
     /// <summary>
-    /// Step 2: copies this running exe (unless the same or a newer version is installed) and, when the install folder has none yet,
+    /// Step 2: copies this running exe (unless a newer version or this very file is installed) and, when the install folder has none yet,
     /// SRT_Dados from <paramref name="fromDir"/>. SRT_Dados is copied to a ".partial" folder first, so a copy cut short is never taken
     /// for a finished one.
     /// </summary>
@@ -148,9 +148,15 @@ public static class Installer
         if (TargetProblem(target) is string after) throw new IOException(after);
         var exe = Path.Combine(target, AppIds.ExeName);
         var installed = InstalledVersion(target);
-        var keepExe = KeepExe(installed, version);
-        if (!keepExe)
-            using (var self = OpenSelf()) CopyExe(self, exe);
+        // The same version is compared with the held, checked exe: only the very same file stays
+        FileStream self = null;
+        bool keepExe;
+        try
+        {
+            keepExe = KeepExe(installed, version, () => SameExe(self ??= OpenSelf(), exe));
+            if (!keepExe) CopyExe(self ??= OpenSelf(), exe);
+        }
+        finally { self?.Dispose(); }
         // A copy installed in the older folder has the settings that count: they move here at the installed copy's first start
         // (Relocate.Adopt), so the ones next to this exe are not copied, as when the install folder has its own already
         if (LegacyDataWins(target, legacyDir)) return new Result(exe, keepExe ? installed : null, 0, 0, true);
@@ -170,9 +176,49 @@ public static class Installer
     public static bool LegacyDataWins(string target, string legacyDir) =>
         legacyDir != null && !SameDir(target, legacyDir) && Relocate.HasData(legacyDir) && !Relocate.HasData(target);
 
-    /// <summary>The version already installed is the same or newer: it stays (Install never takes it back to an older one).</summary>
-    public static bool KeepExe(string installed, string version) =>
-        installed != null && version != null && Updater.IsValid(installed) && Updater.Compare(installed, version) >= 0;
+    /// <summary>
+    /// The exe already installed stays: a newer version (Install never takes it back to an older one), or this same version and the
+    /// very same file (<paramref name="sameFile"/>, asked only then). The same version from another build (a test copy of a version,
+    /// then the final one) is replaced, or it would stay installed for good.
+    /// </summary>
+    public static bool KeepExe(string installed, string version, Func<bool> sameFile)
+    {
+        if (installed == null || version == null || !Updater.IsValid(installed)) return false;
+        var c = Updater.Compare(installed, version);
+        return c > 0 || (c == 0 && sameFile != null && sameFile());
+    }
+
+    /// <summary>The installed exe says it is this same version (build metadata after "+" doesn't count).</summary>
+    public static bool SameVersion(string installed, string version) =>
+        installed != null && version != null && Updater.IsValid(installed) && Updater.Compare(installed, version) == 0;
+
+    /// <summary><paramref name="path"/> has the same size and SHA-256 as <paramref name="self"/>. False when either can't be read.</summary>
+    public static bool SameExe(Stream self, string path)
+    {
+        try
+        {
+            var file = new FileInfo(path);
+            if (!file.Exists || file.Length != self.Length) return false;
+            self.Position = 0;
+            var want = SHA256.HashData(self);
+            using var other = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return SHA256.HashData(other).AsSpan().SequenceEqual(want);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>The exe at <paramref name="path"/> is the same file as the one this process runs from (<see cref="SameExe(Stream, string)"/>).</summary>
+    public static bool SameAsSelf(string path)
+    {
+        try
+        {
+            var me = Environment.ProcessPath;
+            if (me == null) return false;
+            using var self = new FileStream(me, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return SameExe(self, path);
+        }
+        catch { return false; }
+    }
 
     /// <summary>
     /// SRT_Dados from <paramref name="fromDir"/> into <paramref name="target"/>, only when the target has none (Kept = it had one and the

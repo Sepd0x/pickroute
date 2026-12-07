@@ -23,9 +23,11 @@ public sealed class Cs2Exits
 
     /// <summary>
     /// The "exited" event came for this CS2. Report: write its line, with Code (null: unknown, never STILL_ACTIVE). No report when its
-    /// exit was already written, or when it is still listed with no real code (it waits for <see cref="Gone"/>).
+    /// exit was already written, or when it is still listed with no real code (it waits for <see cref="Gone"/>), or when another
+    /// cs2.exe still runs (<paramref name="othersListed"/>): a second cs2.exe started by hand with CS2 open closes right away, and
+    /// that isn't CS2 closing. The one still running is watched, and its own exit is the one that counts.
     /// </summary>
-    public (bool Report, int? Code) Exited(int pid, DateTime start, int? code, bool stillListed)
+    public (bool Report, int? Code) Exited(int pid, DateTime start, int? code, bool stillListed, bool othersListed = false)
     {
         if (_reported.Contains((pid, start))) return (false, null);
         var noCode = code is null or StillActive;
@@ -36,11 +38,12 @@ public sealed class Cs2Exits
         }
         if (_waiting.TryGetValue(pid, out var s) && s == start) _waiting.Remove(pid);
         _reported.Add((pid, start));
-        return (true, noCode ? null : code);
+        return othersListed ? (false, null) : (true, noCode ? null : code);
     }
 
-    /// <summary>The waiting CS2s no longer listed: they closed now, each counted once (with no code).</summary>
-    public List<(int Pid, DateTime Start)> Gone(Func<int, DateTime, bool> listed)
+    /// <summary>The waiting CS2s no longer listed: they closed now, each counted once (with no code). One that left while another
+    /// cs2.exe still runs (<paramref name="othersListed"/>) is done with but not returned: that wasn't CS2 closing.</summary>
+    public List<(int Pid, DateTime Start)> Gone(Func<int, DateTime, bool> listed, Func<int, DateTime, bool> othersListed = null)
     {
         var gone = _waiting.Where(w => !listed(w.Key, w.Value)).Select(w => (w.Key, w.Value)).ToList();
         foreach (var g in gone)
@@ -48,6 +51,6 @@ public sealed class Cs2Exits
             _waiting.Remove(g.Item1);
             _reported.Add(g);
         }
-        return gone;
+        return othersListed == null ? gone : gone.Where(g => !othersListed(g.Item1, g.Item2)).ToList();
     }
 }
