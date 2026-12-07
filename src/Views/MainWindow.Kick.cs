@@ -574,7 +574,7 @@ public partial class MainWindow
         if (!d.WantsSwitch)
         {
             // A kick is not about the IP or the account: the same account joins again, no new IP
-            var rejoin = await Ask(Loc.T("You were kicked"), Loc.F("CS2 says you were kicked from {0}{1}. Rejoin?", _s.LastServer, why), Loc.T("Rejoin"), Loc.T("Not now"));
+            var rejoin = await Ask(Loc.T("You were kicked"), Loc.F("CS2 says you were kicked from {0}{1}. Rejoin?", _s.LastServer, why), Loc.T("Rejoin"), Loc.T("Not now"), offer: true);
             AutoBuiltin("askafter", Loc.F("Kicked from {0}", _s.LastServer), rejoin ? Loc.T("Asked whether to rejoin: you said yes") : Loc.T("Asked whether to rejoin: you said not now"));
             if (rejoin) await RunCommand(Loc.T("Rejoin"), Loc.T("starting…"), () => RunSwitch(new SwitchSteps(false, false, true, true), "After the kick"));
             return;
@@ -588,7 +588,7 @@ public partial class MainWindow
             return;
         }
         var text = BanQuestion(d.Kind == KickKind.Vpn, _s.LastServer, d.BanCode, d.For, next.Name, OnHome, SwitchChangesIp);
-        var yes = await Ask(title, text, Loc.T("Next account"), Loc.T("Not now"));
+        var yes = await Ask(title, text, Loc.T("Next account"), Loc.T("Not now"), offer: true);
         AutoBuiltin("askafter", d.Kind == KickKind.Vpn ? Loc.F("VPN-blocked on {0}", _s.LastServer) : Loc.F("Banned from {0}", _s.LastServer),
             yes ? Loc.T("Asked whether to go to the next account: you said yes") : Loc.T("Asked whether to go to the next account: you said not now"));
         if (yes) await RejoinAfterBan(d.Kind == KickKind.Vpn ? "After the VPN block" : "After the ban");

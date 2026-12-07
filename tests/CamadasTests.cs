@@ -91,7 +91,8 @@ static class CamadasTests
 
         // 5. A janela: minimizada a pergunta pisca na barra de tarefas; volta maximizada; Quit duas vezes não esconde a app
         check("Camadas: com a janela minimizada uma pergunta faz piscar o botão da barra de tarefas (antes ficava invisível)",
-            fb.Contains("else if (WindowState == WindowState.Minimized) FlashTaskbar();"), "");
+            MainWindow.ShowFor(false, true, false, false) == MainWindow.QuestionShow.Flash
+            && fb.Contains("ShowQuestion(ShowFor(!IsVisible && _tray != null, WindowState == WindowState.Minimized, IsActive, Cs2Launch.InFront())"), "");
         check("Camadas: da bandeja ou da barra de tarefas a janela volta maximizada se estava maximizada",
             MainWindow.RestoreTo(true) == WindowState.Maximized && MainWindow.RestoreTo(false) == WindowState.Normal
             && Read("src", "Views", "MainWindow.Tray.cs").Contains("WindowState = RestoreTo(_wasMaximized);"), "");

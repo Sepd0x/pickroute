@@ -159,6 +159,8 @@ public partial class MainWindow
 
         public async Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e)
         {
+            // a command this step starts waits for your question on screen instead of closing it (RunCommand)
+            w._autoStep.Value = true;
             if (await w.ServerRun(step, s, e) is { } server) return server;
             switch (step.Action)
             {

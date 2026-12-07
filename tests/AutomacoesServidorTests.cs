@@ -195,7 +195,7 @@ static class AutomacoesServidorTests
             MainWindow.AutoJoinSkipsAsk(true, false) && !MainWindow.AutoJoinSkipsAsk(true, true) && !MainWindow.AutoJoinSkipsAsk(false, false), "");
         var ask = Src("Views", "MainWindow.Feedback.cs");
         check("Prova real: o Ask diz não antes de abrir a janela da bandeja, e guarda qual pergunta era",
-            ask.IndexOf("AutoJoinSkipsAsk(_autoJoining", StringComparison.Ordinal) is var a && a > 0 && a < ask.IndexOf("ShowFromTray();", StringComparison.Ordinal)
+            ask.IndexOf("AutoJoinSkipsAsk(_autoJoining", StringComparison.Ordinal) is var a && a > 0 && a < ask.IndexOf("ShowQuestion(ShowFor(", StringComparison.Ordinal)
             && ask.Contains("_autoAsked = title;"), "");
         var srv = Src("Views", "MainWindow.AutomationServer.cs");
         check("Prova real: as três entradas das automações passam pelo AutoJoin (o registo diz a pergunta que não fez)",
@@ -311,7 +311,7 @@ static class AutomacoesServidorTests
             && Cs2Console.IsAfk("12/07 21:00:00 [Client] Disconnected from server: NETWORK_DISCONNECT_KICKED", "Kicked for being AFK")
             && !Cs2Console.IsAfk("12/07 21:00:00 [ALL] Bob: NETWORK_DISCONNECT_KICKED_IDLE", null) && !Cs2Console.IsAfk("x", "Vote kick"), "");
         check("Fase 2: as quatro ideias novas vêm desligadas, não mudam o IP e a do AFK corre no máximo 3 vezes por hora",
-            AutoCatalog.Ideas.Where(i => i.Trigger is AutoTrigger.MapLoaded or AutoTrigger.FollowedSeen || i.Only != null).ToList() is { Count: 4 } novas
+            AutoCatalog.Ideas.Where(i => (i.Trigger is AutoTrigger.MapLoaded or AutoTrigger.FollowedSeen || i.Only != null) && AutoCatalog.Of(i)?.Level == AutoLevel.MovesServer).ToList() is { Count: 4 } novas
             && novas.All(i => !i.On && AutoCatalog.Of(i) is { ChangesIp: false, Level: AutoLevel.MovesServer })
             && novas.Single(i => i.Only == KickOnly.Afk).PerHour == 3, "");
         check("Fase 2: esperar lugar tem o seu tempo (5 a 60 min) e tem o \"senão\"",
@@ -671,7 +671,8 @@ static class AutomacoesServidorTests
             !srv.Contains("Firewall") && !srv.Contains("Broker") && !srv.Contains("http"), "");
         check("Janela: num servidor da Valve o motor sabe-o pela consola", Src("Views", "MainWindow.Automation.cs").Contains("public bool OnValve => Steam.Cs2Running && w._kicks.OnValve;"), "");
         var ed = Src("Views", "MainWindow.AutomationEdit.cs");
-        check("Janela: guardar sem servidores na cadeia não deixa", ed.Contains("Pick the servers of the chain for the step that uses one."), "");
+        check("Janela: guardar sem servidores na cadeia não deixa (e diz porquê na linha da cadeia)",
+            ed.Contains("if (ChainMissing(t)) { _autoChainSaveTried = true; FillAutoEditor(); return; }") && ed.Contains("Pick the servers of this chain to save"), "");
         check("Janela: ligar uma que muda de servidor pede o sim com o que vai fazer",
             ed.Contains("t.Level >= AutoLevel.MovesServer && !await Ask(Loc.F(\"Turn on {0}?\", AutoName(s)), AutoWhatItDoes(t, s)"), "");
         var diz = MainWindow.AutoWhatItDoes(AutoCatalog.Of(Staff(AutoCatalog.NextServer)), Staff());

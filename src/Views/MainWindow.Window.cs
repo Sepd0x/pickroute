@@ -269,6 +269,13 @@ public partial class MainWindow
 
     IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        // closing or Remove everything under way: a hotkey starts nothing (a switch mid-close cut it off halfway)
+        if (msg == WM_HOTKEY && !TakesCommands(_closingDone, _removing))
+        {
+            handled = true;
+            Log.Info("Hotkey ignored: the app is closing.");
+            return IntPtr.Zero;
+        }
         if (msg == WM_HOTKEY && wParam.ToInt32() == HotkeyId)
         {
             handled = true;
@@ -657,6 +664,18 @@ public partial class MainWindow
         {
             e.Cancel = true;
             HideToTray();
+            return;
+        }
+        // Quit while an automation joins a server: the join stops (its question, if one is open, is a no), then the close goes on
+        if (CloseStopsJoin(_autoJoinsRunning > 0, _joinStoppedForClose, _sessionEnding))
+        {
+            e.Cancel = true;
+            _joinStoppedForClose = true;
+            Log.Info("Closing: the automation's join is stopped first.");
+            _commandCts?.Cancel();
+            if (Dialog.Visibility == Visibility.Visible && CommandClosesQuestion(_dialogKind)) { CloseDialog(); _dialogTcs?.TrySetResult(false); }
+            for (var i = 0; i < 50 && _command != null; i++) await Task.Delay(100);
+            Close();
             return;
         }
         // An account switch (or Restart Steam, Add account...) with Steam closed finishes first (Steam opens again), then the close

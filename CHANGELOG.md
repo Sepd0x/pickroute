@@ -9,6 +9,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Kicks and bans: the notice names the server when it is in your list, and has a Change IP & rejoin button when that would get you back in. A ban now shows in red.
 - Regions: a line on the page says when your last Valve match was in a region you blocked, until you change your regions or play elsewhere.
 - Ctrl+F jumps to the search of the page you are on.
+- Automations: make one by telling your AI chat what you want. Text for your AI (top of the Automations page) copies a guide with your servers, flag labels and region presets (never your accounts or players' names): paste it into the chat, say something like "if an admin joins my server, switch server", copy the answer and press Paste automation. Pickroute checks every part against what it knows (no commands, file paths or web addresses, and servers only from your Servers list), shows what the automation will do and adds it only after your yes. It comes in off: turn it on with its switch, which still asks first for one that moves you or changes the IP. When something is wrong nothing is added, the problems are listed in plain words, and Copy for my AI puts them in a message for the chat. Each automation's … menu has Copy as text too, and the guide is on the website and in docs/AUTOMATIONS-FOR-AI.md.
+- Automations: three more to start from in New automation: CS2 crashes: join my last server again; CS2 opens: join the fullest in my chain; Player I follow on my servers: warn me.
+- Automations: one with Next server of a chain and no servers picked yet doesn't turn on until you pick them (Edit, then + Add a server).
 
 ### Changed
 - Player flags: the list uses the panel's height instead of a small box, the bar above it stays on two lines, and each flag says "Steam profile" or "Name only" with the day it was added. The dialog's field is now "Label". A new flag takes the color of the last flag with the same label (your flags keep theirs).
@@ -20,6 +23,12 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Installer: the same height on every step, nothing moves under the mouse, "Choose your modules" with "6 of 9 selected", and the usage stats note in short blocks with titles (same text, same defaults).
 - Crash report and Feature ideas: shorter, clearer lines on what is sent and what is kept.
 - Keyboard and screen readers: player chips take the focus (Shift+F10 opens their menu), rows and text boxes say what they are, group titles are headings, the focused text box and some small texts have more contrast, and Tab now stops once in the Accounts, Player flags, Idle and Achievements lists (the arrow keys move between rows).
+- The tour (Show me around, or Settings > General > Show the tour again) now starts with what works without a phone: Regions and Accounts first, then Status, Change IP, Automations and Phone setup. Pages you turned off at the install or in Settings > Modules are left out of it, and with the phone's pages off it ends with Done instead of opening Phone setup.
+- Install, Setup options: "Pick one to go on" goes away once you pick an answer for usage stats.
+- German: the first start's Show me around now reads "Kurze Tour".
+- Automations editor: the steps that run only when no server of the chain fits sit under "If no server fits:", the editor keeps one width (Save no longer jumps), the template you picked folds into one line ("Template: … · Change"), and Name and Save stay in view at the bottom. Templates are named "Situation: action". Esc cancels, Enter in Name saves, and after moving or changing a step the keyboard stays where it was.
+- Automations editor: "Ask me before every run" replaces the "(asks once)" on each step, with one line that says which steps close CS2 or change your IP. "A server kicks or blocks me" is the trigger's new name, "1 free slot" reads right, and an empty chain says so on its own line when you press Save.
+- Automations: a chain can start from "My favorites (★)", and a map condition takes * (de_*) and Workshop maps by name (surf_mesa).
 
 ### Fixed
 - Automations: A player I flagged joins my server could miss a staff who came and banned within about a minute, and said nothing. Now it runs as soon as one answer of your server has them (it waited for two in a row, 30 seconds apart), the server you are on is asked every 5 seconds while one of these is on (only that server), and when the server writes someone's join in CS2's console (many plugins do), a player you flagged runs it at once. Reading Steam profiles no longer holds the watch up. The Log now says why when it can't watch your server (a Valve server, a server not in your Servers list, no answer, a server that hides its players), and when a player you flagged is seen there.
@@ -41,6 +50,15 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Accounts: a Steam account list read while Steam was still writing it no longer shows accounts as "No longer in Steam" (Clean up then deleted their notes, cooldowns and bans) and then as new ones.
 - A server list (servers.json) with an empty entry no longer stops the app from opening.
 - Join anyway on a server that shows full now reaches CS2: Steam kept the join in its own "Game Info" window and CS2 never tried. The retry 15 seconds after "server full" goes the same way. It still runs only after the same protection checks as any join. The connect command is also copied, with what to do if Steam shows that window anyway.
+- A hotkey, the notification area menu or the Jump List no longer closes a question you are answering (a note you are typing, Remove everything, closing the app). Nothing starts: the question comes up with a line "Answer this first: … didn't start." An automation's step waits for your answer (at most as long as an automation's question waits) and, if you don't answer, the Log says why it didn't run.
+- While you play, a question no longer pulls the window over CS2: with the app in the notification area and CS2 in front, the window stays minimized, its taskbar button flashes and a Windows notification says what Pickroute asks. The rejoin offer after a kick or ban and the offer to join a player you follow wait 2 minutes for an answer, on screen or minimized, then count as a no.
+- Quit while an automation was joining a server could leave the app open (the closing question was answered "no" at once). Now Quit stops the join and closes as usual.
+- A question that waited behind an automation's question checks again before it shows: it is dropped (with a line in the Log) when the command that asked it has ended, when it is an offer and another command runs now, or when the app is closing.
+- The first start's tour no longer covers the window's minimize, maximize and close buttons.
+- The notification area menu, the hotkeys and the Jump List start nothing while the app is closing or removing everything.
+- Screen readers now read the app's notifications as they appear (a kick, a ban, the data plan warning): warnings and errors at once, the rest in turn.
+- Feature ideas and Page settings take the keyboard when they open (Tab stays inside Page settings) and give it back to the button that opened them when they close.
+- The buttons in the notifications list and in notifications (Star on GitHub, Dismiss, Mobile data settings) are rounded like the rest of the app. The crash report question shows the report in a monospace box, so it reads as an attachment.
 
 ## [1.2.0] - 2026-12-07
 

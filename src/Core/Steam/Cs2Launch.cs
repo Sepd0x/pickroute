@@ -32,6 +32,25 @@ public sealed class Cs2Launch
     /// <summary>cs2.exe runs in this Windows session (inside SessionProcesses.Reuse() it shares the moment's one look).</summary>
     public static bool Running => SessionProcesses.Any(ProcessName);
 
+    /// <summary>
+    /// CS2's window is the one in front (you are in game): a question or an offer then stays behind it, with the taskbar button
+    /// flashing, instead of pulling the app over the game.
+    /// </summary>
+    public static bool InFront()
+    {
+        try
+        {
+            var h = GetForegroundWindow();
+            if (h == IntPtr.Zero || GetWindowThreadProcessId(h, out var pid) == 0 || pid == 0) return false;
+            using var p = Process.GetProcessById((int)pid);
+            return string.Equals(p.ProcessName, ProcessName, StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }   // the process went between the two calls
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern IntPtr GetForegroundWindow();
+
     /// <summary>When the running CS2 started (null: not running, or Windows won't say).</summary>
     public static DateTime? StartedAt()
     {

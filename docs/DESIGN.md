@@ -319,7 +319,9 @@ there.
   read), under it where and when in 11.5 px `Muted` ("Connection · 14:02", "Pickroute" for what came while the window was in
   the notification area, "yesterday 09:30", "· ×3" when it repeated), and a 6 px `Accent` dot while unread; a row opens its
   page, and its right-click has Mark as read or unread, Dismiss and Copy message. The arrows move from row to row, Enter opens
-  one, Esc closes the list. At most 480 tall, then it scrolls. Empty: "No notifications." No coloured backgrounds, no
+  one, Esc closes the list. Its buttons (Star on GitHub, Dismiss) and a toast's button (Mobile data settings) are the
+  pages' pills, the one `Primary` filled (`Look.Round` on the list and the toasts). A toast is read out by a screen reader as it
+  comes (a live region: a warning or an error at once, the rest in turn). At most 480 tall, then it scrolls. Empty: "No notifications." No coloured backgrounds, no
   animation on the bell. A toast that says OK or tells something while the window is open comes in read; a warning, an
   error, what came while the window was in the notification area and the weekly drops' reminder count on the bell. Opening a
   page reads its notices. A notice the app sees the end of (the phone dropped, protection on without a phone) gets a line of
@@ -353,6 +355,10 @@ there.
   overlay has `Look.Round`, so its buttons are the pages' pills and its one `Primary` is filled (a title chip
   on the border and a square OK read as a Windows group box). The question box is 480 px wide; with a picture in it (the share
   card's preview, `DialogImage` in a 1 px `LineStrong` frame under the text) it is 640 px.
+  When a hotkey, the notification area or the Jump List runs into your own question (a note being typed), nothing starts and
+  a `Warn` line over its text says what didn't (`DialogFirst`, 8 px over the text: "Answer this first: Change IP didn't start.").
+  With CS2 in front a question never comes over the game: from the notification area the window comes back minimized, its
+  taskbar button flashes and a Windows notification says "Pickroute asks: …".
 - The project's notice band (`MainWindow.ProjectConfig.cs`, only while the project config has a notice to show; otherwise the
   window is as without it): a row of its own under the top bar, over the page, never covering it. `Surface`, a 1 px `Line`
   under it, 16 px in and 10 px over and under: a 3 px strip on the left (`Warn` for a security notice, `Info` for news), 12 px
@@ -399,8 +405,8 @@ there.
   Send stats and Don't send are both the grey `Btn` and Enter presses neither, so no answer is picked for you
   (`NoticeWindow.OkLook`, `even`); Esc and closing it are Don't send. The crash report question (1.2.0, "Pickroute closed
   by itself last time") is the other one, for the same reason: Send and Don't send the same grey `Btn`, Esc and closing are
-  Don't send, and the report is in view from the start in the window's scrolling box (`moreShown`: up to 300 px high, the
-  same `Muted` text as See the full list, no button to hide it).
+  Don't send, and the report is in view from the start in a read-only `Mono` box (`moreShown`: `MoreCode`, 12 px, up to
+  300 px high, the bug form's technical details box, no button to hide it), so it reads as something attached.
 - **See the full list** (the usage stats notice and the install's step 3) is a `LinkBtn` with no padding, in `Info` in the
   notice and in `Accent` in the install's step 3 (as + Add a condition in a step), so it reads as something to click, not as
   grey text or a heading over the two answers.
@@ -756,13 +762,20 @@ there.
   ran). On the right, `LinkBtn`s in `Text`: Test, then for yours Edit and a … (Duplicate; Back to how it came for a
   ready-made one, Delete for yours, both asked first), for the built-in ones the place it is changed in `Muted`.
   Edit opens the editor under its row (the row loses its line; Edit becomes Close): `AutoEditFrame` (`Surface`, 1 px `Line`,
-  radius 8, 16,14 in, 30 px from the left, at most 900 wide). Its blocks under 12 px SemiBold `Muted` capitals, 20 px apart: CHOOSE A TEMPLATE
-  (New automation only: `Pill`s, Start from scratch, the three and the ideas), WHEN (a `FieldCombo` 250 wide and the trigger's own
+  radius 8, 16,14 in, 30 px from the left, as wide as the page lets it up to 900, whatever it holds, so Save never moves when
+  the template changes). Its blocks under 12 px SemiBold `Muted` capitals (headings for a screen reader), 20 px apart: CHOOSE A TEMPLATE
+  (New automation only: `Pill`s, Start from scratch, the three and the ideas, one Tab stop with the arrows between them; the one
+  picked in the chosen look, `Surface3` under it as a `Seg`; once picked they close to "Template: name · Change"), WHEN (a `FieldCombo` 280 wide and the trigger's own
   values: the ping and for how long, Also when it only kicks me, how CS2 closes), ONLY IF (each condition a chip: `Lift`,
   1 px `LineStrong`, radius 14, its words or boxes and an X; + Add a condition in `Accent` opens the list menu), DO (each
-  step numbered in 12 px `Faint` mono, 18 px wide, as Settings > Quick actions and keys > Next account: the action's `FieldCombo` 250 wide, its
-  values, and up, down and X on the right; + Add a step; a `Warn` line with the warning icon when another changes the region preset at the same moment, saying which preset stays), a `Warn` line when a step cuts the connection (it asks once), and
-  under a `Line` Name, Runs at most … times an hour, Cancel and Save (`Primary`; Save and turn on for a new one). New automation
+  step numbered in 12 px `Faint` mono, 18 px wide, as Settings > Quick actions and keys > Next account: the action's `FieldCombo` 280 wide, its
+  values, and up, down and X on the right; a step after the next server of a chain (or a wait for a slot) runs only when it found
+  nothing, so "If no server fits:" (or "If no slot opens:") in 12 px SemiBold `Muted` goes before it; a chain with no servers is a
+  `Warn` line with the warning icon, where Save says it can't save so; the line of what a chain skips sits on the left under its
+  boxes; + Add a step; a `Warn` line with the warning icon when another changes the region preset at the same moment, saying which preset stays), a `Warn` line when a step closes CS2 or changes the IP (it asks once; no "(asks once)" in the steps' names), and
+  under a `Line` Name, Runs at most … times an hour, Cancel and Save (`Primary`; Save and turn on for a new one). That last line
+  has `Surface` under it and stays at the bottom of the page, over the steps, while the editor goes past it (the window at its
+  smallest). Esc cancels the editor and Enter in Name saves it, when nothing is open over the page. New automation
   opens the same editor at the end of Your automations, under "New automation". Test opens a box under the row (`AutoTestFrame`:
   `Surface2`, 1 px `Line`, radius 8, 12 px in; 12.5 px) and becomes Hide test: first the verdict in SemiBold, "Would run now." in `Good` or "Wouldn't run now: why." in `Muted` (the app's own:
   "Only a test, nothing changed." in `Info`), then "If … now:", a ✓ or ✗ per thing checked and a ›
@@ -925,7 +938,8 @@ Ctrl+K find both levels and open the setting where it lives. A section keeps 7 t
 
 - **Texts.** Every new visible text lives in `src/Texts.cs`, and the XAML reads it with
   `{x:Static local:Texts.Name}`, so the app can be translated in one place. `tests/OrganizacaoTests.cs` reads them the same way.
-- **The tour** (`TourPane`, `src/Views/MainWindow.Tour.cs`): the window under a `#B0000000` shade (the same as the dialogs)
+- **The tour** (`TourPane`, `src/Views/MainWindow.Tour.cs`): the window under a `#B0000000` shade (the same as the dialogs),
+  40 px from the top like them, so the top bar and the window buttons (minimize, maximize, close) stay in sight and clickable,
   with a hole 6 px larger than the real control it points at, a 1 px `Accent` ring round the hole, and a `DialogGroup` box
   360 px wide, 14 px from the control (right, else below, else above, else left) and at least 12 px inside the window.
   4 to 6 stops; the buttons are Skip tour, Back and Next, the last stop's are Later and Open Phone setup. Nothing in it

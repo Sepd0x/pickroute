@@ -481,9 +481,12 @@ public sealed class SetupWindow : Window
         _body.Children.Add(more);
         _body.Children.Add(list);
         // Two answers of the same weight, none picked for you (the notice's even buttons)
-        _body.Children.Add(Choice("stats", Loc.T("Send usage stats"), null, Stats == true, () => { Stats = true; _next.IsEnabled = true; }));
-        _body.Children.Add(Choice("stats", Loc.T("Don't send usage stats"), null, Stats == false, () => { Stats = false; _next.IsEnabled = true; }));
-        if (Stats == null) _body.Children.Add(Para(Loc.T("Pick one to go on. Settings > Privacy changes it later."), "Faint", 12));
+        // "Pick one to go on" says why Next is grey: it goes once an answer is picked (it stayed under the answer until Back)
+        TextBlock pick = null;
+        void Picked(bool on) { Stats = on; _next.IsEnabled = true; if (pick != null) pick.Visibility = Visibility.Collapsed; }
+        _body.Children.Add(Choice("stats", Loc.T("Send usage stats"), null, Stats == true, () => Picked(true)));
+        _body.Children.Add(Choice("stats", Loc.T("Don't send usage stats"), null, Stats == false, () => Picked(false)));
+        if (Stats == null) _body.Children.Add(pick = Para(Loc.T("Pick one to go on. Settings > Privacy changes it later."), "Faint", 12));
         // Check for updates, on as the app sets it, with what it does: once a day, and nothing installs until you click Update.
         // The daily update check is counted apart, whatever the answer above: its own switch, here as in Settings > Updates,
         // and like there it waits while there is no check to count

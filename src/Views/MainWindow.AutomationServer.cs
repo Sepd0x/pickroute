@@ -258,8 +258,19 @@ public partial class MainWindow
         return null;
     }
 
-    /// <summary>An automation's join is on (Ask then never waits on a question nobody sees) and the question it skipped, if one.</summary>
-    bool _autoJoining;
+    /// <summary>
+    /// The code that runs an automation's join (Ask then never waits on a question nobody sees). Per join: a question asked
+    /// meanwhile from elsewhere (Quit's own, a note) is asked as always; before, the flag was the whole app's and Quit in the
+    /// notification area got a "no" and didn't close.
+    /// </summary>
+    readonly AsyncLocal<bool> _autoJoinFlow = new();
+    bool _autoJoining => _autoJoinFlow.Value;
+
+    /// <summary>Automation joins running now (Quit stops them first), and whether this close stopped them already.</summary>
+    int _autoJoinsRunning;
+    bool _joinStoppedForClose;
+
+    /// <summary>The question it skipped, if one.</summary>
     string _autoAsked, _autoToast, _autoTimedOut;
 
     /// <summary>The engine's own yes on screen (Ask me each time, a kick read from a file) is being asked.</summary>
@@ -302,10 +313,12 @@ public partial class MainWindow
     async Task<AutoDone> AutoJoin(ServerItem to, bool fromSlotWait, Func<string> joined)
     {
         _autoAsked = _autoToast = _autoTimedOut = null;
-        _autoJoining = true;
+        _autoJoinFlow.Value = true;   // this join's own code only (this method's flow)
+        _autoJoinsRunning++;
+        _joinStoppedForClose = false;
         bool ok;
         try { ok = await RunCommand(Loc.T("Join"), Loc.F("joining {0}…", to.Title), () => Connect(to, fromSlotWait)); }
-        finally { _autoJoining = false; }
+        finally { _autoJoinsRunning--; }
         if (ok) return new(true, joined());
         return new(false, JoinFailedText(to.Title, _autoAsked, _autoTimedOut, _autoToast));
     }
