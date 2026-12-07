@@ -414,10 +414,11 @@ public sealed class ServerItem : Observable
     [JsonIgnore] public string ServerName { get => _name; set { if (Set(ref _name, value)) { Raise(nameof(Title)); Raise(nameof(RowTitle)); } } }
     [JsonIgnore] public string Map { get => _map; set => Set(ref _map, value); }
     [JsonIgnore] public string PlayersText { get => _players; set => Set(ref _players, value); }
-    [JsonIgnore] public int PlayerCount { get => _playerCount; set { if (Set(ref _playerCount, value)) Raise(nameof(Fill)); } }
-    [JsonIgnore] public int MaxPlayers { get => _max; set { if (Set(ref _max, value)) { Raise(nameof(Fill)); Raise(nameof(HasPlayers)); } } }
+    [JsonIgnore] public int PlayerCount { get => _playerCount; set { if (Set(ref _playerCount, value)) { Raise(nameof(Fill)); Raise(nameof(PlayersTip)); } } }
+    [JsonIgnore] public int MaxPlayers { get => _max; set { if (Set(ref _max, value)) { Raise(nameof(Fill)); Raise(nameof(HasPlayers)); Raise(nameof(PlayersTip)); } } }
+    int _bots;
     /// <summary>Bots among <see cref="PlayerCount"/>: the server drops one to make room for a player, so they don't make it full.</summary>
-    [JsonIgnore] public int Bots { get; set; }
+    [JsonIgnore] public int Bots { get => _bots; set { if (Set(ref _bots, value)) Raise(nameof(PlayersTip)); } }
     [JsonIgnore] public bool HasPlayers => MaxPlayers > 0;
     [JsonIgnore] public double Fill => MaxPlayers > 0 ? Math.Min(1, (double)PlayerCount / MaxPlayers) * 60 : 0;
     [JsonIgnore] public string PingText { get => _ping; set => Set(ref _ping, value); }
@@ -440,9 +441,16 @@ public sealed class ServerItem : Observable
     bool _hidden;
     /// <summary>The server gives the player count but not the list (a server setting).</summary>
     [JsonIgnore] public bool PlayersHidden { get => _hidden; set { if (Set(ref _hidden, value)) Raise(nameof(PlayersTip)); } }
-    [JsonIgnore] public string PlayersTip => PlayersHidden
-        ? Loc.T("This server hides its player list (it only gives the count). Flags by name can't match here; a flag with a Steam profile still can.")
-        : Loc.T("Show who is on the server");
+    [JsonIgnore] public string PlayersTip => PlayersTipText(PlayersHidden, AboveMax.Is(PlayerCount - Bots, MaxPlayers));
+
+    /// <summary>The players count's tooltip; "11/10" (more than the max, reserved slots) says why first. The count stays as it is.</summary>
+    public static string PlayersTipText(bool hidden, bool aboveMax)
+    {
+        var tip = hidden
+            ? Loc.T("This server hides its player list (it only gives the count). Flags by name can't match here; a flag with a Steam profile still can.")
+            : Loc.T("Show who is on the server");
+        return aboveMax ? AboveMax.Text + "\n" + tip : tip;
+    }
     string _bannedText;
     /// <summary>"Banned: orbit": your accounts this server banned.</summary>
     [JsonIgnore] public string BannedText { get => _bannedText; set { if (Set(ref _bannedText, value)) Raise(nameof(HasBans)); } }
