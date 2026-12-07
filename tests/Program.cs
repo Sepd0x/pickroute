@@ -1132,6 +1132,8 @@ BugsLogicosTests.Run(Check);
 TourPrimeiroCaminhoTests.Run(Check);
 // Achados que ficaram da varredura por áreas, confirmados no código e corrigidos (CorrecoesPassagemTests.cs)
 CorrecoesPassagemTests.Run(Check);
+// A segunda parte: a visita abre as páginas, Pick my regions que se vê, o fim do Phone setup, o cabo sem depuração, promessas e erros (TourPontosAplicadosTests.cs)
+TourPontosAplicadosTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

@@ -619,6 +619,8 @@ there.
   so it is never the colour alone); a click marks or unmarks it and the toast has Undo. With its reminder on, a 5 px `Accent`
   dot on the gift's top right; the right-click menu has Mark weekly drop as claimed and Remind me each week; a card adds
   "2.5 h played this week" under the level and hours when the public profile has them (the table has it in the gift's tip).
+  Right of the star, on the card and the row, a ⋯ (`AccMore`, 24 px, the `Icons` More glyph in `RouteOff`, `Text` under the
+  mouse) opens the account's own right-click menu under it: the same items, so the two ways never differ.
   The page's panel (Weekly drops) has Show weekly drops (on; off hides the line, the gifts and the menu lines and stops the
   reminders) and the reminders' switch. After the weekly drops line, 10 px on, a 12 px `Info` link with what shows ("Show: all
   accounts ▾", gone with the line): its menu, under SHOW (10.5 px `Faint` capitals, not clickable), picks All accounts, Marked
@@ -940,6 +942,10 @@ Ctrl+K find both levels and open the setting where it lives. A section keeps 7 t
   (`PickStartPage`, in the constructor), and after that only a click changes it. Later on the doors closes them and leaves
   the page as it is.
 - **A second way in a Phone setup row** (Use the hotspot on the cable row) is a grey `Btn`; the row's main action stays `Primary`.
+- **Phone setup's step to do** is `Warn`: the `StatusMark` diamond, a `WarnSoft` band and a 2 px `Warn` edge on its left (the band
+  alone was 1.2:1). `Bad` (square, `BadSoft` band, `Bad` edge) only for a step that failed (`PhoneSetup.IsFailure`: the phone tool
+  failed, a driver error, the phone not answering). Done is `Good`, waiting `Faint`. The mark sits 8 px in, the 150 px title
+  column wraps 12 px short of the text. The words never say a colour ("Do the highlighted step").
 - **How Phone setup ends** (`SetupEnd`): one `Primary` button at most, on the right. A step still to do: Close
   alone, grey (`Btn`). Nothing left to do with protection off: Close grey and Turn on protection `Primary` (`SetupTurnOnBtn`),
   the step that comes next. Nothing left to do with protection on, or in No phone mode: Done alone, `Primary`.

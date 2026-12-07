@@ -67,9 +67,9 @@ public static class Texts
 
     // ------------------------------------------------------------ Phone setup: USB debugging, with the steps drawn per brand
 
-    public const string DebugTodo = "Needed for Change IP. Do the 3 steps below on the phone: this turns green by itself when it's on.";
+    public const string DebugTodo = "Needed for Change IP. Do the 3 steps below on the phone: this says On by itself when it's on.";
     public const string DebugSafe = "The app only switches mobile data, Wi-Fi and USB tethering on the phone, and installs nothing there. You can turn USB debugging off later.";
-    public const string DebugStillRed = "Done and still red? Unlock the phone, pull down the notifications, set USB to \"File transfer\", then unplug the cable and plug it back in.";
+    public const string DebugStillRed = "Done and still not On? Unlock the phone, pull down the notifications, set USB to \"File transfer\", then unplug the cable and plug it back in.";
     public const string DebugSeenToast = "USB debugging is on. Now tap Allow on the phone.";
     public const string GuideYourPhone = "Your phone";
     public const string GuideSeen = "seen on USB";
@@ -192,6 +192,20 @@ public static class Texts
     public const string HotspotMoved = "The PC's Wi-Fi moved to another network meanwhile. Check the name in the row and try again.";
     public const string HotspotReady = "The phone's hotspot is ready. Change IP needs the USB cable and USB debugging.";
 
+    /// <summary>Pick my regions: what to do on Regions, and the first region turned off said by name.</summary>
+    public const string RegionsDoorHint = "Untick the regions you don't want. CS2 stops matching you there, with or without the phone.";
+    public const string RegionsFirstBlocked = "{0} is blocked. CS2 won't match you there. Tick it again any time.";
+
+    /// <summary>Over the cable with USB tethering on and no phone tool: the ADB rows wait, as on the hotspot (PhoneSetup.CableWithoutAdb).</summary>
+    public const string CableOnlyChangeIp = "Only for Change IP. You can play now and set this up later.";
+    public const string CableReady = "Ready to play over the cable. Keep the phone's Wi-Fi off so it uses mobile data. Set up USB debugging when you want Change IP.";
+
+    /// <summary>Phone setup's foot once nothing is left to do: what to do next, so it doesn't end on "ready" with nowhere to go.</summary>
+    public const string SetupNextOn = "Next: open CS2 and join a server. It sees the phone's IP, not your home IP.";
+    public const string SetupNextOff = "Next: Turn on protection, then open CS2 and join a server. It sees the phone's IP, not your home IP.";
+    public const string SetupNextChangeIp = "For a new IP, press Change IP at the top.";
+    public const string SetupNextHotkey = "In game, {0} changes it and rejoins.";
+
     /// <summary>The network the PC's Wi-Fi joined after Use the hotspot, to confirm (the app can't tell a phone's hotspot from a router).</summary>
     public static string HotspotSeen(string ssid) => Loc.F("The PC's Wi-Fi is now on \"{0}\". Is that the phone's hotspot?", ssid);
 
@@ -206,7 +220,12 @@ public static class Texts
     public const string SafeAdminText = "Only an admin can add Windows firewall rules and routes. Pickroute uses them to block the regions you turn off and to send CS2 through your phone. Programs you add open without admin unless you tick As admin.";
     public const string SafeUndo = "You can undo it all";
     public const string SafeUndoText = "Settings > About shows every rule and route it made, and Undo system changes takes them all out. Uninstalling Pickroute removes them too.";
-    public const string SafeCheckText = "Checks that this file is the official release, signed on GitHub.";
+    // Right after Windows' admin prompt said "Publisher: Unknown": why (no Authenticode certificate), and what the check does
+    // instead (the SHA-256 against the release on GitHub). the old line (signed on GitHub) read as the signature Windows had just missed
+    public const string SafeCheckText = "Windows said Unknown publisher: there is no paid certificate. This checks the hash against the official release; VirusTotal and the GitHub attestation are on the website.";
+    // The VAC question, under Why it needs admin: what the code does (no read or write of CS2's memory, nothing injected; the only
+    // look at cs2.exe is its command line, with the right Task Manager uses) and what it does change for CS2, said plainly
+    public const string SafeVacText = "Pickroute never reads or changes CS2's memory or game code. For CS2 it changes your PC's network, Valve's own Game State Integration file and CS2's launch options, so there's nothing for VAC to detect.";
     public const string SafeContinue = "Continue";
 
     /// <summary>The usage counters of the doors (tour_*: the Worker keeps them per install, no deploy needed).</summary>

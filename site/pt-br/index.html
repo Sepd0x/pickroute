@@ -225,7 +225,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
           "name": "Posso levar VAC ban? Precisa da minha senha da Steam?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "O app nunca mexe no jogo: nem no cs2.exe, nem na memória, nem nos arquivos do jogo. Ele altera rotas e regras de firewall do Windows e a conta salva usada para entrar na Steam. A troca de contas usa os logins que a Steam já salvou e nunca pede sua senha. O app não esconde cheats do VAC nem de outros anti-cheats, e não podemos falar pela Valve nem pelos admins dos servidores, que definem as próprias regras."
+            "text": "O app nunca mexe no jogo: nem no cs2.exe, nem na memória do jogo. Na pasta do CS2 ele só adiciona o arquivo de Game State Integration que a Valve criou para apps assim, e o tira quando você remove o app. Ele altera rotas e regras de firewall do Windows e a conta salva usada para entrar na Steam. A troca de contas usa os logins que a Steam já salvou e nunca pede sua senha. O app não esconde cheats do VAC nem de outros anti-cheats, e não podemos falar pela Valve nem pelos admins dos servidores, que definem as próprias regras."
           }
         },
         {
@@ -1299,7 +1299,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         </div>
         <p class="rel nowrap-bits"><!--rel:line-->v1.2.0 · 61,5 MB · 7 de dez. de 2026 · <a href="https://github.com/Sepd0x/pickroute/releases/tag/v1.2.0">Notas da versão e checksums</a><!--/rel--></p>
         <p class="rel-ss">O Windows pode mostrar "O Windows protegeu seu computador": clique em Mais informações e depois em Executar assim mesmo. <a href="is-it-safe/">Por que é seguro</a></p>
-        <p class="rel-ss">Ele pede administrador só para adicionar as regras do firewall e as rotas que usa. Desfazer mudanças no sistema, no app,, ou desinstalar, tira todas.</p>
+        <p class="rel-ss">Ele roda como administrador porque as regras do firewall e as rotas que usa precisam disso. Desfazer mudanças no sistema, no app, ou desinstalar, tira todas.</p>
       </div>
       <div class="get-phone">
         <button class="btn" type="button" id="send-link" data-share data-copy="https://sepd0x.github.io/pickroute/pt-br/">Enviar ao PC</button>
@@ -1452,8 +1452,8 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         </li>
         <li class="rv" style="--i:1">
           <span class="rd" aria-hidden="true">cs2.exe<small> intacto</small></span>
-          <div class="chipl" aria-hidden="true"><span class="chip no">a memória do jogo</span><span class="chip no">os arquivos do jogo</span><span class="chip">rotas</span><span class="chip">regras de firewall</span><span class="chip">login na Steam</span></div>
-          <p><b>Sem mexer no jogo.</b> O app nunca mexe no cs2.exe, na memória nem nos arquivos do jogo. Ele altera rotas, regras de firewall e a conta salva usada para entrar na Steam. A troca de contas usa os logins que a Steam já salvou e nunca pede sua senha.</p>
+          <div class="chipl" aria-hidden="true"><span class="chip no">cs2.exe</span><span class="chip no">a memória do jogo</span><span class="chip">rotas</span><span class="chip">regras de firewall</span><span class="chip">login na Steam</span></div>
+          <p><b>Sem mexer no jogo.</b> O app nunca mexe no cs2.exe nem na memória do jogo. Na pasta do CS2 ele só adiciona o arquivo de Game State Integration que a Valve criou para apps assim, e o tira quando você remove o app. Ele altera rotas, regras de firewall e a conta salva usada para entrar na Steam. A troca de contas usa os logins que a Steam já salvou e nunca pede sua senha.</p>
         </li>
         <li class="rv" style="--i:2">
           <span class="rd sm" aria-hidden="true" id="ver-rd"><!--rel:ver-->v1.2.0<!--/rel--></span>
@@ -1526,7 +1526,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
       <p class="sub rv" style="--i:1">Windows 10 ou 11 (64 bits), permissões de administrador, Firewall do Windows ativado e um celular com dados móveis.</p>
       <figure class="still still-219 rv"><img src="../img/world-plug.webp" alt="" width="2100" height="900" loading="lazy" decoding="async"><figcaption>Um cabo USB conectando o PC ao celular, com a Ancoragem USB ativada (Acesso Pessoal no iPhone).</figcaption></figure>
       <ol class="steps4">
-        <li class="rv"><b>Baixe o <code>Pickroute.exe</code></b> na <a href="https://github.com/Sepd0x/pickroute/releases/tag/v1.2.0">última release</a>. Aberto pela pasta Downloads, ele se oferece para se instalar em <code>C:\Program Files\Pickroute</code> com um clique.</li>
+        <li class="rv"><b>Baixe o <code>Pickroute.exe</code></b> na <a href="https://github.com/Sepd0x/pickroute/releases/tag/v1.2.0">última release</a>. Aberto pela pasta Downloads, ele se oferece para se instalar em <code>C:\Program Files\Pickroute</code> em quatro passos curtos.</li>
         <li class="rv" style="--i:1"><b>Conecte o celular por USB,</b> ative a Ancoragem USB (Acesso Pessoal no iPhone) e desligue o Wi-Fi do celular. Usa uma VPN no PC? Desative antes.</li>
         <li class="rv" style="--i:2"><b>Execute o app</b> como administrador. A opção <b>Configurar o celular</b> mostra cada etapa em verde ou vermelho e indica o que falta. Na página Servidores, adicione os servidores em que você joga (o <code>IP:port</code> do console do CS2, <code>status</code>). Depois, clique em <b>Ligar a proteção</b>: a proteção fica desligada sempre que você abre o app.</li>
         <li class="rv" style="--i:3"><b>Abra a página Conexão.</b> Com o CS2 e a Steam abertos, todas as verificações devem ficar verdes, inclusive a que confirma que o IP do celular não é o seu IP de casa.</li>
@@ -1592,7 +1592,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         <details><summary>É uma VPN? Funciona em servidores que bloqueiam VPNs?</summary><p>Não é uma VPN. Uma VPN encaminha seu tráfego por um datacenter, e muitos servidores comunitários usam plugins anti-VPN que expulsam ou banem jogadores com IPs de datacenters ou VPNs. O Pickroute encaminha o CS2 e a Steam pelos dados móveis do seu próprio celular, então o servidor vê uma conexão móvel comum da sua operadora. Isso geralmente permite entrar em servidores que bloqueiam VPNs. Não há garantia: as operadoras compartilham IPs entre vários celulares, então um IP usado indevidamente por outra pessoa pode ser sinalizado. O botão Trocar IP permite obter outro. Não há um servidor de VPN intermediário nem assinatura.</p></details>
         <details><summary>O que eu preciso?</summary><p>Windows 10 ou 11 (64 bits), permissões de administrador, Firewall do Windows ativado e um celular Android ou iPhone com dados móveis. Conecte o celular por cabo USB (Ancoragem USB ou Acesso Pessoal no iPhone) ou pelo hotspot Wi-Fi. Para usar Trocar IP pelo PC, é necessário um Android com a Depuração USB ativada. No iPhone, você mesmo ativa e desativa o Modo Avião. O CS2 e a Steam passam a usar o plano de dados do celular (<a href="cs2-mobile-data/">quanto o CS2 consome de dados e qual ping esperar</a>; <a href="cs2-ping-test/">teste seu ping em cada região</a>).</p></details>
         <details><summary>Funciona com iPhone?</summary><p>Sim, a proteção funciona: o compartilhamento de internet por USB do iPhone (Acesso Pessoal) aparece no Windows da mesma forma que o de um Android. O mesmo vale para a conexão por hotspot Wi-Fi. Para usar Trocar IP pelo PC, é necessário o ADB, disponível apenas no Android. No iPhone, você consegue um novo IP ativando e desativando o Modo Avião.</p></details>
-        <details><summary>Posso levar VAC ban? Precisa da minha senha da Steam?</summary><p>O app nunca mexe no jogo: nem no cs2.exe, nem na memória, nem nos arquivos do jogo. Ele altera rotas e regras de firewall do Windows e a conta salva usada para entrar na Steam. A troca de contas usa os logins que a Steam já salvou e nunca pede sua senha. O app não esconde cheats do VAC nem de outros anti-cheats, e não podemos falar pela Valve nem pelos admins dos servidores, que definem as próprias regras.</p></details>
+        <details><summary>Posso levar VAC ban? Precisa da minha senha da Steam?</summary><p>O app nunca mexe no jogo: nem no cs2.exe, nem na memória do jogo. Na pasta do CS2 ele só adiciona o arquivo de Game State Integration que a Valve criou para apps assim, e o tira quando você remove o app. Ele altera rotas e regras de firewall do Windows e a conta salva usada para entrar na Steam. A troca de contas usa os logins que a Steam já salvou e nunca pede sua senha. O app não esconde cheats do VAC nem de outros anti-cheats, e não podemos falar pela Valve nem pelos admins dos servidores, que definem as próprias regras.</p></details>
         <details><summary>Ele envia algo sobre mim?</summary><p>O app só envia estatísticas de uso se você aceitar: na primeira vez que você abre o app, ele oferece as opções Enviar estatísticas e Não enviar antes de enviar qualquer estatística (fechar a pergunta equivale a Não enviar). Em Configurações > Enviar estatísticas de uso, você pode desativar o envio a qualquer momento. Nenhuma estatística de uso será enviada, e o app continuará funcionando normalmente. As estatísticas são enviadas 20 segundos após a abertura do app, a cada 30 minutos enquanto ele estiver aberto e quando for fechado. A cada 15 minutos, o app também envia um breve sinal indicando quais recursos estão ativados. Os dados enviados incluem um ID aleatório e anônimo criado para esta instalação (não é derivado do seu PC nem dos seus dados pessoais; Configurações > Excluir minhas estatísticas apaga tudo), versões, seu país, o modo de conexão, como o celular está conectado, minutos de uso, frequência de uso de cada botão, alguns contadores, o tamanho das suas listas e erros. Nunca são enviados IPs, servidores, contas, nomes nem nada que você digitou, e o servidor não armazena IPs. A lista completa está no <a href="https://github.com/Sepd0x/pickroute#telemetry">README</a>.</p></details>
         </div>
         <aside class="more" aria-labelledby="more-h">
@@ -1630,7 +1630,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         </div>
         <p class="rel get-desk"><!--rel:line-->v1.2.0 · 61,5 MB · 7 de dez. de 2026 · <a href="https://github.com/Sepd0x/pickroute/releases/tag/v1.2.0">Notas da versão e checksums</a><!--/rel--></p>
         <p class="rel-ss get-desk">O Windows pode mostrar "O Windows protegeu seu computador": clique em Mais informações e depois em Executar assim mesmo. <a href="is-it-safe/">Por que é seguro</a></p>
-        <p class="rel-ss get-desk">Ele pede administrador só para adicionar as regras do firewall e as rotas que usa. Desfazer mudanças no sistema, no app,, ou desinstalar, tira todas.</p>
+        <p class="rel-ss get-desk">Ele roda como administrador porque as regras do firewall e as rotas que usa precisam disso. Desfazer mudanças no sistema, no app, ou desinstalar, tira todas.</p>
       </div>
     </div>
   </section>
