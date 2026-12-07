@@ -63,6 +63,39 @@ static class AutomacoesServidorTests
         Fase2Motor(check).GetAwaiter().GetResult();
         Fase2Janela(check);
         ProvaReal(check).GetAwaiter().GetResult();
+        AcimaDoMaximo(check);
+    }
+
+    // ---- "11/10" é real (staff, VIP em lugares reservados): mostra-se como está, mas conta 0 lugares livres, nunca negativo, e
+    // "X lugares livres" e "esperar lugar" não o tomam como tendo lugar
+
+    static void AcimaDoMaximo(Action<string, bool, string> check)
+    {
+        var onze = new ChainServer("x", "X", true, 11, 0, 10);
+        check("11/10: lugares livres 0, nunca negativo", onze.Free == 0 && new ChainServer("y", "Y", true, 30, 0, 10).Free == 0, onze.Free.ToString());
+        var nada = ServerPick.Next([onze], null, [], 0, 1, false, out var why);
+        check("11/10: a cadeia não o escolhe com 1 lugar livre e diz que está acima do máximo",
+            nada == null && why.Count == 1 && why[0].Contains("full") && why[0].Contains("Above max"), string.Join(" | ", why));
+        check("11/10: a cadeia passa ao seguinte, mesmo pelo mais cheio",
+            ServerPick.Next([onze, new ChainServer("z", "Z", true, 4, 0, 10)], null, [], 0, 1, true, out _)?.Key == "z", "");
+        check("11/10: esperar lugar toma-o como cheio (com bots que saem para dar lugar já não)",
+            MainWindow.IsFull(11, 0, 10) && !MainWindow.IsFull(11, 2, 10), "");
+        check("11/10: está acima do máximo; 10/10 e um servidor sem máximo não",
+            AboveMax.Is(11, 10) && !AboveMax.Is(10, 10) && !AboveMax.Is(5, 0), "");
+        var agora = new AutoCatalog.ServerNow("X", 11, 0, "de_mirage", []);
+        check("11/10: \"tem 1 lugar livre\" é falso e diz 0",
+            AutoCatalog.CheckServer("slots-min:1", agora) is { Ok: false } r && r.Text.Contains("0 free slots"), AutoCatalog.CheckServer("slots-min:1", agora)?.Text);
+        check("11/10: o servidor das condições conta os livres com Math.Max(0, …)",
+            Src("Views", "MainWindow.AutomationServer.cs").Contains("fresh ? Math.Max(0, srv.MaxPlayers - humans.Value) : null"), "");
+        var srv = new ServerItem { Ip = "203.0.113.40", Port = 27015, PlayerCount = 11, MaxPlayers = 10 };
+        check("11/10: a dica do número de jogadores diz porquê, e o número fica como está",
+            srv.PlayersTip.StartsWith("Above max: reserved slots, often staff or VIP\n", StringComparison.Ordinal) && srv.PlayersTip.EndsWith("Show who is on the server", StringComparison.Ordinal), srv.PlayersTip);
+        srv.Bots = 2;
+        check("11/10 com 2 bots: sem a dica (os bots saem para dar lugar)", srv.PlayersTip == "Show who is on the server", srv.PlayersTip);
+        check("Dica: a lista escondida também leva a frase do máximo",
+            ServerItem.PlayersTipText(true, true).StartsWith("Above max", StringComparison.Ordinal) && ServerItem.PlayersTipText(true, false).StartsWith("This server hides", StringComparison.Ordinal), "");
+        var servers = Src("Views", "MainWindow.Servers.cs");
+        check("11/10: o texto do número não é cortado ao máximo", servers.Contains("$\"{info.Players}/{info.MaxPlayers}\"") && !servers.Contains("Math.Min(info.Players"), "");
     }
 
     // ---- A prova real na windoh: o "Kicked for being AFK: join again" tirou a pergunta da app e não fez nada (escondida, esperava

@@ -58,6 +58,17 @@ public sealed record ChainServer(string Key, string Title, bool Answered, int Pl
     public int Free => Math.Max(0, Max - Players);
 }
 
+/// <summary>
+/// More players (without the bots) than the server's max, as "11/10": real, reserved slots (staff, VIP) let them in. The count is
+/// shown as it is; such a server has 0 free slots, never fewer, and is full for you.
+/// </summary>
+public static class AboveMax
+{
+    public static bool Is(int humans, int max) => max > 0 && humans > max;
+
+    public static string Text => Loc.T("Above max: reserved slots, often staff or VIP");
+}
+
 /// <summary>Which server of a chain the app moves you to, and why the others weren't.</summary>
 public static class ServerPick
 {
@@ -80,7 +91,8 @@ public static class ServerPick
                 : !s.Answered ? Loc.T("it didn't answer")
                 : s.FlaggedThere ? Loc.T("a player you flagged is there")
                 : s.Players < minPlayers ? Loc.F("{0} players, fewer than {1}", s.Players, minPlayers)
-                : s.Free < Math.Max(1, minSlots) ? (s.Free == 0 ? Loc.T("full") : Loc.F("{0} free slots, fewer than {1}", s.Free, minSlots))
+                : s.Free < Math.Max(1, minSlots) ? (s.Free > 0 ? Loc.F("{0} free slots, fewer than {1}", s.Free, minSlots)
+                    : AboveMax.Is(s.Players, s.Max) ? Loc.T("full") + ". " + AboveMax.Text : Loc.T("full"))
                 : null;
             if (no != null) why.Add(Loc.F("{0}: {1}", s.Title, no));
             else ok.Add(s);
