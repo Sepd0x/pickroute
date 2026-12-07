@@ -400,16 +400,22 @@ there.
   by itself last time") is the other one, for the same reason: Send and Don't send the same grey `Btn`, Esc and closing are
   Don't send, and the report is in view from the start in the window's scrolling box (`moreShown`: up to 300 px high, the
   same `Muted` text as See the full list, no button to hide it).
-- **See the full list** (the usage stats notice and the install's step 3) is a `LinkBtn` with no padding, in `Info`: it reads as
-  something to click, not as grey text or a heading over the two answers.
+- **See the full list** (the usage stats notice and the install's step 3) is a `LinkBtn` with no padding, in `Info` in the
+  notice and in `Accent` in the install's step 3 (as + Add a condition in a step), so it reads as something to click, not as
+  grey text or a heading over the two answers.
 - **The install's steps** (`SetupWindow`, `src/Views/SetupWindow.cs`, a new install only; an update keeps the one
   `NoticeWindow`): the same frame as `NoticeWindow` (3 px `TopLine`, one `DialogGroup`, 560 wide), a `Faint` "Step 2 of 4" line
   over the step, Back (`Ghost`) on the left, Cancel (`Btn`) and one `Primary` on the right (Next, Install on Where, Open
-  Pickroute at the end). Choices are the round `Choice` radios (one of many), ticks per page
+  Pickroute at the end). Steps 1 to 4 have one height (`StepBody`, 660, less on a small screen where the step scrolls), so
+  the window and its buttons stay put from step to step; only the copy and the end are as short as their text. The install
+  says modules, as Settings > Modules: Choose your modules, Customize modules · 6 of 9 selected (the real count), and under
+  the ticks two `Faint` lines, Always included: … and Change this anytime in Settings > Modules. Choices are the round `Choice` radios (one of many), ticks per page
   are the square `Check` (any of many), options are `Switch` (the same box). Every box sits on its name's line, not in the middle of the
   name and its grey line, and the names are 12 px on every step. Off, a radio or a box is ringed in `RouteOff`, as the
   app's ticks (`LineStrong` hardly showed on `Surface`). Ticks that match no mix pick a Custom radio that can't be
-  clicked. The usage stats answer is two round radios with none picked and Next off until one is: no answer is picked for
+  clicked; Custom is always in the list, greyed while one of the three mixes is picked, so the ticks never move down under
+  the pointer. Step 3 shows the usage stats notice word for word in blocks: its first paragraph, then What is sent, Who
+  keeps them and If you don't send, each title 12 px SemiBold `Text` over its part. The usage stats answer is two round radios with none picked and Next off until one is: no answer is picked for
   you, as in the notice. Under it Check for updates and Count my daily update check, both `Switch` and on, the second
   disabled while the first is off (as in Settings > Updates); Get test versions stays in Settings only. Install location
   has only the places offered as radios, never a field to type a folder, then Ready to install: one `Text` line per choice.

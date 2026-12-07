@@ -121,12 +121,19 @@ public static class Telemetry
         // 1.2: "If you choose to..." in place of "Pickroute sends usage stats...", which read as if they were sent already. The words
         // only: what is sent is the same, so NoticeVersion stays 5 and nobody who answered is asked again. 1.2.0: the live signal
         // (SendLive) is named here too, not only in the full list. 1.2.0: every 15 minutes, not 5; less goes out, so no new version
-        Loc.T("If you choose to send usage stats, Pickroute sends them when it opens and closes and every 30 minutes while it's open, with a short signal of what is on every 15 minutes, so bugs get found and fixed. You can turn them off here or any time in Settings.") + "\n\n"
-        + NoticeSent + "\n"
-        + Loc.T("Never sent: IPs, servers, accounts, Steam names or IDs, your carrier, anything you type.") + "\n"
-        + Loc.T("Kept by the author (Sepd0x on GitHub) on Cloudflare, only to fix bugs and improve the app, for 90 days. "
-        + "Delete them any time: Settings > Privacy > Delete my stats. Questions: GitHub issues. You can also complain to your data protection authority.") + "\n\n"
-        + Loc.T(NoticeDontSend);
+        NoticeIntro + "\n\n" + NoticeSent + "\n" + NoticeNever + "\n" + NoticeKept + "\n\n" + Loc.T(NoticeDontSend);
+
+    /// <summary>The short notice's first paragraph (the install's step 3 shows the notice in blocks, word for word).</summary>
+    public static string NoticeIntro =>
+        Loc.T("If you choose to send usage stats, Pickroute sends them when it opens and closes and every 30 minutes while it's open, with a short signal of what is on every 15 minutes, so bugs get found and fixed. You can turn them off here or any time in Settings.");
+
+    /// <summary>The short notice's "Never sent:" line.</summary>
+    public static string NoticeNever => Loc.T("Never sent: IPs, servers, accounts, Steam names or IDs, your carrier, anything you type.");
+
+    /// <summary>The short notice's "Kept by" line: who, what for, where, how long, and how to delete, ask or complain.</summary>
+    public static string NoticeKept =>
+        Loc.T("Kept by the author (Sepd0x on GitHub) on Cloudflare, only to fix bugs and improve the app, for 90 days. "
+        + "Delete them any time: Settings > Privacy > Delete my stats. Questions: GitHub issues. You can also complain to your data protection authority.");
 
     /// <summary>
     /// The notice's last line, in the short notice and the full list: Don't send turns the usage stats off, and the

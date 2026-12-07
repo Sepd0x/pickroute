@@ -4726,5 +4726,14 @@
  "Didn't join {0}: \"{1}\" had no answer in {2}": "{0} sunucusuna girilmedi: \"{1}\" {2} içinde yanıtlanmadı",
  "Didn't join {0}: {1}": "{0} sunucusuna girilmedi: {1}",
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "{0} sunucusuna girilmedi: giriş durdu (hayır dedin ya da iptal edildi)",
- "Above max: reserved slots, often staff or VIP": "Maksimumun üstünde: ayrılmış yerler, çoğu zaman yetkililer veya VIP"
+ "Above max: reserved slots, often staff or VIP": "Maksimumun üstünde: ayrılmış yerler, çoğu zaman yetkililer veya VIP",
+ "Choose your modules": "Modülleri seç",
+ "Customize modules · {0} of {1} selected": "Modülleri özelleştir · {1} modülden {0} seçili",
+ "Always included: Regions, Network test, Automations, Log and Settings.": "Her zaman dahil: Bölgeler, Ağ testi, Otomasyonlar, Günlük ve Ayarlar.",
+ "Modules: {0}": "Modüller: {0}",
+ "All modules, including Profiles, Idle and Achievements.": "Profiller, Idle ve Başarımlar dahil tüm modüller.",
+ "Unlock or lock Steam achievements. Use at your own risk.": "Steam başarımlarını aç veya kilitle. Risk sana ait.",
+ "What is sent": "Ne gönderilir",
+ "Who keeps them": "Kim saklar",
+ "If you don't send": "Göndermezsen"
 }

@@ -4723,5 +4723,14 @@
  "Didn't join {0}: \"{1}\" had no answer in {2}": "Не зашли на {0}: на «{1}» не ответили за {2}",
  "Didn't join {0}: {1}": "Не зашли на {0}: {1}",
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "Не зашли на {0}: вход остановлен (вы отказались, или его отменили)",
- "Above max: reserved slots, often staff or VIP": "Больше максимума: зарезервированные места, часто для персонала или VIP"
+ "Above max: reserved slots, often staff or VIP": "Больше максимума: зарезервированные места, часто для персонала или VIP",
+ "Choose your modules": "Выберите модули",
+ "Customize modules · {0} of {1} selected": "Настроить модули · выбрано {0} из {1}",
+ "Always included: Regions, Network test, Automations, Log and Settings.": "Всегда включены: «Регионы», «Проверка сети», «Автоматизации», «Журнал» и «Настройки».",
+ "Modules: {0}": "Модули: {0}",
+ "All modules, including Profiles, Idle and Achievements.": "Все модули, включая «Профили», «Idle» и «Достижения».",
+ "Unlock or lock Steam achievements. Use at your own risk.": "Открывайте или закрывайте достижения Steam. На ваш страх и риск.",
+ "What is sent": "Что отправляется",
+ "Who keeps them": "Кто её хранит",
+ "If you don't send": "Если не отправлять"
 }

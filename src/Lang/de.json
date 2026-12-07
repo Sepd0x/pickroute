@@ -4726,5 +4726,14 @@
  "Didn't join {0}: \"{1}\" had no answer in {2}": "{0} nicht beigetreten: \"{1}\" hatte in {2} keine Antwort",
  "Didn't join {0}: {1}": "{0} nicht beigetreten: {1}",
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "{0} nicht beigetreten: Der Beitritt wurde gestoppt (du hast Nein gesagt, oder er wurde abgebrochen)",
- "Above max: reserved slots, often staff or VIP": "Über dem Maximum: reservierte Plätze, oft Staff oder VIP"
+ "Above max: reserved slots, often staff or VIP": "Über dem Maximum: reservierte Plätze, oft Staff oder VIP",
+ "Choose your modules": "Module auswählen",
+ "Customize modules · {0} of {1} selected": "Module anpassen · {0} von {1} ausgewählt",
+ "Always included: Regions, Network test, Automations, Log and Settings.": "Immer dabei: Regionen, Netzwerktest, Automationen, Protokoll und Einstellungen.",
+ "Modules: {0}": "Module: {0}",
+ "All modules, including Profiles, Idle and Achievements.": "Alle Module, auch Profile, Idle und Erfolge.",
+ "Unlock or lock Steam achievements. Use at your own risk.": "Steam-Erfolge freischalten oder sperren. Auf eigenes Risiko.",
+ "What is sent": "Was gesendet wird",
+ "Who keeps them": "Wer sie speichert",
+ "If you don't send": "Wenn du nicht sendest"
 }

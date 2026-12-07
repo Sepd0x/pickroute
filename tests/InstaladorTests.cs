@@ -269,8 +269,8 @@ static class InstaladorTests
                     && !t0.Any(x => x.Contains(from)), ""));
                 w.Go(SetupWindow.Step.Parts);
                 var t1 = w.Texts();
-                results.Add(("Janela: Choose your features tem os 3 perfis e as 7 caixas por página", SetupWindow.ProfileRows().All(r => t1.Contains(r.Title)) && SetupWindow.PartRows.All(r => t1.Contains(r.Title)) && t1.Contains("Step 2 of 4") && t1.Contains("Choose your features"),
-                    string.Join(" | ", SetupWindow.ProfileRows().Select(r => r.Title).Concat(SetupWindow.PartRows.Select(r => r.Title)).Append("Step 2 of 4").Append("Choose your features").Where(x => !t1.Contains(x)))));
+                results.Add(("Janela: Choose your modules tem os 3 perfis e as 7 caixas por página", SetupWindow.ProfileRows().All(r => t1.Contains(r.Title)) && SetupWindow.PartRows.All(r => t1.Contains(r.Title)) && t1.Contains("Step 2 of 4") && t1.Contains("Choose your modules"),
+                    string.Join(" | ", SetupWindow.ProfileRows().Select(r => r.Title).Concat(SetupWindow.PartRows.Select(r => r.Title)).Append("Step 2 of 4").Append("Choose your modules").Where(x => !t1.Contains(x)))));
                 w.Parts = new Parts(true, false, true, false, false);
                 w.Go(SetupWindow.Step.Parts);
                 var custom = Walk(w).OfType<RadioButton>().Where(r => r.GroupName == "profile").ToList();
@@ -280,7 +280,7 @@ static class InstaladorTests
                 w.Go(SetupWindow.Step.Options);
                 results.Add(("Janela: Opções espera pela resposta das estatísticas (nenhuma escolhida à partida)", w.Stats == null && !w.NextEnabled && w.Texts().Contains("Send usage stats") && w.Texts().Contains("Don't send usage stats"), ""));
                 results.Add(("Janela: a contagem da atualização também se escolhe aqui, ligada como numa instalação nova", w.CountUpdates && w.Texts().Contains("Count my daily update check"), ""));
-                results.Add(("Janela: o texto das estatísticas é o do aviso de hoje", w.Texts().Contains(Telemetry.NoticeShort), ""));
+                results.Add(("Janela: o texto das estatísticas é o do aviso de hoje (em blocos)", SetupWindow.StatsBlocks().All(b => w.Texts().Contains(b.Text)), ""));
                 w.Stats = false;
                 w.Go(SetupWindow.Step.Options);
                 results.Add(("Janela: com uma resposta, Next deixa seguir", w.NextEnabled, ""));
@@ -288,7 +288,7 @@ static class InstaladorTests
                 var t3 = w.Texts();
                 results.Add(("Janela: Install location mostra os sítios, a razão do Program Files, o resumo e o botão Install",
                     t3.Contains(Installer.Target) && t3.Contains(other) && t3.Contains(SetupWindow.WhyProgramFiles) && t3.Contains("Install") && w.Target == Installer.Target
-                    && t3.Contains("Ready to install") && t3.Contains("Features: CS2 player") && t3.Contains("Usage stats: Off"), string.Join(" | ", t3)));
+                    && t3.Contains("Ready to install") && t3.Contains("Modules: CS2 player") && t3.Contains("Usage stats: Off"), string.Join(" | ", t3)));
                 results.Add(("Janela: as escolhas saem como a linha do ficheiro", w.Choices == new Setup.Choices("auto", Setup.PartsOf(Setup.Default), false, true, true), ""));
                 results.Add(("Janela: o resumo diz Check for updates antes da contagem", t3.Contains("Check for updates: Yes") && t3.IndexOf("Check for updates: Yes") < t3.IndexOf("Count my daily update check: Yes"), string.Join(" | ", t3)));
                 w.Go(SetupWindow.Step.Options);
@@ -322,8 +322,8 @@ static class InstaladorTests
         var sumNo = SetupWindow.Summary(new Parts(true, false, true, false, false), false, false, null, false);
         var sumYes = SetupWindow.Summary(Setup.PartsOf(SetupProfile.Everything), true, true, true, true);
         check("Janela: o resumo antes do Install diz o que foi escolhido",
-            sumNo.SequenceEqual(new[] { "Features: Custom", "Desktop shortcut: No", "Start with Windows: No", "Usage stats: Off", "Check for updates: Yes", "Count my daily update check: No" })
-            && sumYes.SequenceEqual(new[] { "Features: Everything", "Desktop shortcut: Yes", "Start with Windows: Yes", "Usage stats: On", "Check for updates: Yes", "Count my daily update check: Yes" }), string.Join(" | ", sumNo));
+            sumNo.SequenceEqual(new[] { "Modules: Custom", "Desktop shortcut: No", "Start with Windows: No", "Usage stats: Off", "Check for updates: Yes", "Count my daily update check: No" })
+            && sumYes.SequenceEqual(new[] { "Modules: Everything", "Desktop shortcut: Yes", "Start with Windows: Yes", "Usage stats: On", "Check for updates: Yes", "Count my daily update check: Yes" }), string.Join(" | ", sumNo));
         check("Janela: sem Check for updates o resumo diz No nos dois (sem verificação não há nada para contar)",
             SetupWindow.Summary(Setup.PartsOf(SetupProfile.Everything), true, true, true, true, checkUpdates: false).TakeLast(2)
                 .SequenceEqual(new[] { "Check for updates: No", "Count my daily update check: No" }), "");

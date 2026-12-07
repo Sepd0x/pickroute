@@ -39,6 +39,7 @@ public sealed class SetupWindow : Window
     readonly StackPanel _body = new();
     readonly ProgressBar _busy = new() { IsIndeterminate = true, Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Collapsed };
     readonly Button _back = new(), _cancel = new() { IsCancel = true }, _next = new() { IsDefault = true, Margin = new Thickness(0) };
+    readonly ScrollViewer _scroll;
     bool _working;
     bool _listOpen;
 
@@ -82,13 +83,15 @@ public sealed class SetupWindow : Window
         foot.Children.Add(buttons);
         var inner = new StackPanel();
         inner.Children.Add(_count);
-        // On a small screen at 150 % or 200 % the Options step is taller than the screen: the step scrolls, the buttons stay in view
-        inner.Children.Add(new ScrollViewer
+        // On a small screen at 150 % or 200 % the Options step is taller than the screen: the step scrolls, the buttons stay in view.
+        // Steps 1 to 4 have one height (Go sets it), so the window and Back, Cancel and Next don't move from step to step
+        _scroll = new ScrollViewer
         {
             Content = _body,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             MaxHeight = BodyRoom(SystemParameters.WorkArea.Height),
-        });
+        };
+        inner.Children.Add(_scroll);
         inner.Children.Add(_status);
         inner.Children.Add(_busy);
         inner.Children.Add(foot);
@@ -122,11 +125,18 @@ public sealed class SetupWindow : Window
     /// <summary>The step's height: the screen's work area less the frame, the title, the step line and the buttons (about 200), at least 240.</summary>
     public static double BodyRoom(double workHeight) => Math.Max(240, workHeight - 200);
 
+    /// <summary>The height of steps 1 to 4: room for the tallest (Setup options with its four blocks), so the window keeps its size.</summary>
+    public const double StepBody = 660;
+
+    /// <summary>The step's height: the same for steps 1 to 4 (less on a small screen, where the step scrolls); the copy and the
+    /// end take only what they need (NaN).</summary>
+    public static double StepHeight(Step s, double workHeight) => s == Step.Install ? double.NaN : Math.Min(StepBody, BodyRoom(workHeight));
+
     /// <summary>The step's title, in the app's language.</summary>
     public static string StepTitle(Step s) => s switch
     {
         Step.Language => Loc.T("Install Pickroute"),
-        Step.Parts => Loc.T("Choose your features"),
+        Step.Parts => Loc.T("Choose your modules"),
         Step.Options => Loc.T("Setup options"),
         Step.Where => Loc.T("Install location"),
         _ => Loc.T("Installing"),
@@ -150,7 +160,7 @@ public sealed class SetupWindow : Window
         string YesNo(bool b) => Loc.T(b ? "Yes" : "No");
         return
         [
-            Loc.F("Features: {0}", Loc.T(mix)),
+            Loc.F("Modules: {0}", Loc.T(mix)),
             Loc.F("Desktop shortcut: {0}", YesNo(desktop)),
             Loc.F("Start with Windows: {0}", YesNo(startWithWindows)),
             Loc.F("Usage stats: {0}", Loc.T(stats == true ? "On" : "Off")),
@@ -172,6 +182,8 @@ public sealed class SetupWindow : Window
         _heading.Text = StepTitle(s);
         _count.Text = StepCount(s);
         _count.Visibility = s == Step.Install ? Visibility.Collapsed : Visibility.Visible;
+        _scroll.Height = StepHeight(s, SystemParameters.WorkArea.Height);
+        _scroll.ScrollToTop();
         _body.Children.Clear();
         if (s != Step.Install) Say(null);
         switch (s)
@@ -344,7 +356,7 @@ public sealed class SetupWindow : Window
         (AppPart.Configs, "Configs", "Back up and copy CS2 configs between accounts."),
         (AppPart.Profiles, "Profiles", "Use the same profile look across Steam accounts."),
         (AppPart.SteamGames, "Idle", "Count Steam playtime hours. Use at your own risk."),
-        (AppPart.Achievements, "Achievements", "Unlock or reset Steam achievements. Use at your own risk."),
+        (AppPart.Achievements, "Achievements", "Unlock or lock Steam achievements. Use at your own risk."),
         (AppPart.Crosshairs, "Crosshairs", "Save crosshairs and put one on any of your accounts."),
         (AppPart.Discord, "Discord", "Show on your Discord profile that you play CS2 through Pickroute."),
     ];
@@ -354,10 +366,23 @@ public sealed class SetupWindow : Window
     [
         (SetupProfile.Network, "Network essentials", "Phone routing, region selection, servers and network tests."),
         (SetupProfile.Player, "CS2 player", "Recommended. Network tools, Steam account switching, cleanup, CS2 configs, crosshairs and Discord."),
-        (SetupProfile.Everything, "Everything", "All features, including Profiles, Idle and Achievements."),
+        (SetupProfile.Everything, "Everything", "All modules, including Profiles, Idle and Achievements."),
     ];
 
     RadioButton _custom;
+    TextBlock _customize;
+
+    /// <summary>The line over the ticks, with how many are ticked: "Customize modules · 6 of 9 selected".</summary>
+    public static string CustomizeTitle(Parts parts) =>
+        Loc.F("Customize modules · {0} of {1} selected", PartRows.Count(r => parts.Has(r.Part)), PartRows.Length);
+
+    /// <summary>The Custom row is always there, so the ticks never move under the pointer; it is on (and picked) only while the
+    /// ticks match no mix, and greyed while one of the three is picked.</summary>
+    public static bool CustomOn(Parts parts) => Setup.ProfileOf(parts) == null;
+
+    /// <summary>The note under the ticks: what is always in, then where to change it, one line each.</summary>
+    public static string PartsNote() =>
+        Loc.T("Always included: Regions, Network test, Automations, Log and Settings.") + "\n" + Loc.T("Change this anytime in Settings > Modules.");
 
     void BuildParts()
     {
@@ -371,12 +396,14 @@ public sealed class SetupWindow : Window
             _profileButtons.Add(rb);
             _body.Children.Add(rb);
         }
-        // Ticks changed by hand: Custom shows, picked, until they match a mix again (it can't be clicked: the ticks make it)
+        // Ticks changed by hand: Custom is picked until they match a mix again (it can't be clicked: the ticks make it). It is
+        // always in the list, greyed while a mix is picked, so the ticks under it never jump down under the pointer
         _custom = Choice("profile", Loc.T("Custom"), Loc.T("Your own mix, ticked below."), now == null, null);
         _custom.IsHitTestVisible = _custom.Focusable = false;
-        _custom.Visibility = now == null ? Visibility.Visible : Visibility.Collapsed;
+        _custom.IsEnabled = CustomOn(Parts);
         _body.Children.Add(_custom);
-        _body.Children.Add(Sub(Loc.T("Customize features")));
+        _customize = Sub(CustomizeTitle(Parts));
+        _body.Children.Add(_customize);
         foreach (var (part, title, sub) in PartRows)
         {
             var pt = part;
@@ -385,7 +412,7 @@ public sealed class SetupWindow : Window
             _partBoxes.Add(cb);
             _body.Children.Add(cb);
         }
-        _body.Children.Add(Para(Loc.T("Regions, Network test, Automations, Log and Settings are always available. Change your feature selection anytime in Settings > Modules."), "Faint", 0));
+        _body.Children.Add(Para(PartsNote(), "Faint", 0));
     }
 
     /// <summary>The ticks and the mix follow each other: a mix sets the ticks; ticks that match no mix pick Custom; a mix is
@@ -398,23 +425,49 @@ public sealed class SetupWindow : Window
         for (var i = 0; i < _profileButtons.Count; i++) _profileButtons[i].IsChecked = now == rows[i].Profile;
         if (_custom != null)
         {
-            _custom.Visibility = now == null ? Visibility.Visible : Visibility.Collapsed;
+            _custom.IsEnabled = CustomOn(Parts);
             _custom.IsChecked = now == null;
         }
+        if (_customize != null) _customize.Text = CustomizeTitle(Parts);
     }
 
     /// <summary>Settings > Updates > Count my daily update check, set here too: on for a new install, as the app sets it.</summary>
     public bool CountUpdates { get; set; } = true;
+
+    /// <summary>
+    /// The usage stats notice (Telemetry.NoticeShort) in blocks for step 3: the same words in the same order, only split, each
+    /// part after the first under a short title. Nothing is added to or taken from the notice.
+    /// </summary>
+    public static List<(string Title, string Text)> StatsBlocks() =>
+    [
+        (null, Telemetry.NoticeIntro),
+        (Loc.T("What is sent"), Telemetry.NoticeSent + "\n" + Telemetry.NoticeNever),
+        (Loc.T("Who keeps them"), Telemetry.NoticeKept),
+        (Loc.T("If you don't send"), Loc.T(Telemetry.NoticeDontSend)),
+    ];
 
     void BuildOptions()
     {
         _body.Children.Add(Check(Loc.T("Create a desktop shortcut"), Loc.T("Pickroute is always added to the Start menu."), Desktop, on => Desktop = on, "Switch"));
         _body.Children.Add(Check(Loc.T("Start with Windows"), Loc.T("Starts in the notification area when you sign in, without another administrator prompt."), StartWithWindows, on => StartWithWindows = on, "Switch"));
         _body.Children.Add(Sub(Loc.T(Telemetry.NoticeTitle)));
-        _body.Children.Add(Para(Loc.T(Telemetry.NoticeShort), null, 12));
-        // a link (LinkBtn, the info colour), so it reads as something to click and not as a heading over the two answers
+        // The notice word for word, in short blocks with a title each, easier to read than one wall of text
+        var blocks = StatsBlocks();
+        for (var i = 0; i < blocks.Count; i++)
+        {
+            if (blocks[i].Title != null)
+            {
+                var title = new TextBlock { Text = blocks[i].Title, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 2) };
+                title.SetResourceReference(TextBlock.ForegroundProperty, "Text");
+                _body.Children.Add(title);
+            }
+            _body.Children.Add(Para(blocks[i].Text, null, i == blocks.Count - 1 ? 12 : 10));
+        }
+        // a link in the accent, as the app's other words to click in a step (+ Add a condition), so it doesn't read as a heading
+        // over the two answers
         var more = new Button { Content = Loc.T(_listOpen ? "Hide the full list" : "See the full list"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(0) };
         more.SetResourceReference(StyleProperty, "LinkBtn");
+        more.SetResourceReference(ForegroundProperty, "Accent");
         var list = new ScrollViewer { MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 4, 0, 8), Visibility = _listOpen ? Visibility.Visible : Visibility.Collapsed };
         var listText = new TextBlock { Text = Loc.T(Telemetry.NoticeList), TextWrapping = TextWrapping.Wrap, LineHeight = 19 };
         listText.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
