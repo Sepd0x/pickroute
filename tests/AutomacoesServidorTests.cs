@@ -671,7 +671,8 @@ static class AutomacoesServidorTests
             !srv.Contains("Firewall") && !srv.Contains("Broker") && !srv.Contains("http"), "");
         check("Janela: num servidor da Valve o motor sabe-o pela consola", Src("Views", "MainWindow.Automation.cs").Contains("public bool OnValve => Steam.Cs2Running && w._kicks.OnValve;"), "");
         var ed = Src("Views", "MainWindow.AutomationEdit.cs");
-        check("Janela: guardar sem servidores na cadeia não deixa", ed.Contains("Pick the servers of the chain for the step that uses one."), "");
+        check("Janela: guardar sem servidores na cadeia não deixa (e diz porquê na linha da cadeia)",
+            ed.Contains("if (ChainMissing(t)) { _autoChainSaveTried = true; FillAutoEditor(); return; }") && ed.Contains("Pick the servers of this chain to save"), "");
         check("Janela: ligar uma que muda de servidor pede o sim com o que vai fazer",
             ed.Contains("t.Level >= AutoLevel.MovesServer && !await Ask(Loc.F(\"Turn on {0}?\", AutoName(s)), AutoWhatItDoes(t, s)"), "");
         var diz = MainWindow.AutoWhatItDoes(AutoCatalog.Of(Staff(AutoCatalog.NextServer)), Staff());

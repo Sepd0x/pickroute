@@ -7665,11 +7665,36 @@
                                 <Setter Property="MaxWidth" Value="900"/>
                                 <Setter Property="HorizontalAlignment" Value="Left"/>
                             </Style>
+                            <!-- WHEN, ONLY IF, DO: headings for a screen reader too (its H key goes from one to the next) -->
                             <Style x:Key="AutoEdLabel" TargetType="TextBlock">
                                 <Setter Property="FontSize" Value="12"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                                 <Setter Property="Foreground" Value="{StaticResource Muted}"/>
                                 <Setter Property="Margin" Value="0,0,0,8"/>
+                                <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
+                            </Style>
+                            <!-- The template picked in New automation: the Pill with the chosen look of a Seg (Surface3 under it) -->
+                            <Style x:Key="AutoPillOn" TargetType="Button" BasedOn="{StaticResource Pill}">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Grid>
+                                                <Border x:Name="b" Background="{StaticResource Surface3}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="14" Padding="{TemplateBinding Padding}">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                                                </Border>
+                                                <Border x:Name="hov" CornerRadius="14" Background="{StaticResource Text}" Opacity="0" IsHitTestVisible="False"/>
+                                            </Grid>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="hov" Property="Opacity" Value="0.06"/>
+                                                </Trigger>
+                                                <Trigger Property="IsPressed" Value="True">
+                                                    <Setter TargetName="hov" Property="Opacity" Value="0.11"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
                             </Style>
                             <Style x:Key="AutoEdWord" TargetType="TextBlock">
                                 <Setter Property="FontSize" Value="12.5"/>
@@ -7713,7 +7738,7 @@
                                 </Border>
                             </DataTemplate>
                         </Grid.Resources>
-                        <ScrollViewer x:Name="AutoScroll" Padding="0" VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer x:Name="AutoScroll" Padding="0" VerticalScrollBarVisibility="Auto" ScrollChanged="AutoScroll_ScrollChanged">
                             <StackPanel TextElement.FontSize="13" Margin="24,16,24,18">
                                 <Grid>
                                     <StackPanel>
@@ -7734,7 +7759,7 @@
                                                 <TextBlock Text="Paste automation"/>
                                             </StackPanel>
                                         </Button>
-                                        <Button Style="{StaticResource Primary}" Margin="0" Padding="13,0" Click="AutoNew_Click"
+                                        <Button x:Name="AutoNewBtn" Style="{StaticResource Primary}" Margin="0" Padding="13,0" Click="AutoNew_Click"
                                                 AutomationProperties.Name="New automation" ToolTip="Pick what starts it and what it does">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="&#xF8B1;" Style="{StaticResource Icon}" FontSize="11" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,1,7,0"/>
@@ -7758,17 +7783,32 @@
                                     </DockPanel>
                                 </Border>
                                 <ItemsControl x:Name="AutoMineAbove" ItemTemplate="{StaticResource AutoMineRowTpl}" Focusable="False"/>
-                                <StackPanel x:Name="AutoEditor" Visibility="Collapsed">
+                                <!-- Esc cancels it and Enter in Name saves it, with the keyboard in it and nothing open over it -->
+                                <StackPanel x:Name="AutoEditor" Visibility="Collapsed" PreviewKeyDown="AutoEditor_PreviewKeyDown">
                                     <TextBlock x:Name="AutoEdNewHead" Style="{StaticResource AutoName}" Text="New automation" Margin="30,12,0,6"/>
-                                    <Border Style="{StaticResource AutoEditFrame}">
+                                    <!-- as wide as the page lets it, 900 at most, whatever it holds: Save stays where it is when the template changes -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" MaxWidth="930"/>
+                                        </Grid.ColumnDefinitions>
+                                    <Border x:Name="AutoEdFrameBox" Style="{StaticResource AutoEditFrame}" HorizontalAlignment="Stretch">
                                         <StackPanel>
+                                            <!-- the templates are one Tab stop, the arrows go from one to the next; once one is picked they close to
+                                                 "Template: … · Change" -->
                                             <StackPanel x:Name="AutoEdFromBlock">
-                                                <TextBlock Text="CHOOSE A TEMPLATE" Style="{StaticResource AutoEdLabel}"/>
-                                                <WrapPanel x:Name="AutoEdFrom" Margin="0,0,0,12"/>
+                                                <TextBlock x:Name="AutoEdFromHead" Text="CHOOSE A TEMPLATE" Style="{StaticResource AutoEdLabel}"/>
+                                                <WrapPanel x:Name="AutoEdFrom" Margin="0,0,0,12" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                                                <StackPanel x:Name="AutoEdFromChosen" Orientation="Horizontal" Margin="0,0,0,14" Visibility="Collapsed">
+                                                    <TextBlock Text="Template:" Style="{StaticResource AutoEdWord}" Margin="0,0,6,0"/>
+                                                    <TextBlock x:Name="AutoEdFromName" FontSize="12.5" Foreground="{StaticResource Text}" VerticalAlignment="Center" MaxWidth="560" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="·" Style="{StaticResource AutoEdWord}" Margin="8,0,0,0"/>
+                                                    <Button x:Name="AutoEdFromChange" Style="{StaticResource LinkBtn}" Foreground="{StaticResource Accent}" Content="Change" Click="AutoEdFromChange_Click"
+                                                            AutomationProperties.Name="Change template"/>
+                                                </StackPanel>
                                             </StackPanel>
                                             <TextBlock Text="WHEN" Style="{StaticResource AutoEdLabel}"/>
                                             <WrapPanel Margin="0,0,0,20">
-                                                <ComboBox x:Name="AutoEdTrigger" Style="{StaticResource FieldCombo}" Width="250" SelectedValuePath="Value" SelectionChanged="AutoEdWhen_Changed"
+                                                <ComboBox x:Name="AutoEdTrigger" Style="{StaticResource FieldCombo}" Width="280" SelectedValuePath="Value" SelectionChanged="AutoEdWhen_Changed"
                                                           AutomationProperties.Name="When"/>
                                                 <StackPanel x:Name="AutoEdPing" Orientation="Horizontal">
                                                     <TextBlock Text="at" Style="{StaticResource AutoEdWord}"/>
@@ -7798,7 +7838,7 @@
                                             </DockPanel>
                                             <DockPanel x:Name="AutoEdAsks" Margin="0,8,0,0" HorizontalAlignment="Left">
                                                 <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Warn}" Margin="0,2,8,0"/>
-                                                <TextBlock Text="A step cuts the connection: when you save or turn it on, the app says what it will do and asks you once."
+                                                <TextBlock Text="Some steps close CS2 or change your IP. The app asks you once, when you save or turn this on."
                                                            FontSize="12" Foreground="{StaticResource Warn}" TextWrapping="Wrap" MaxWidth="760"/>
                                             </DockPanel>
                                             <!-- started by a kick or a match end CS2's files said, with a step on the network: with the app hidden it doesn't run -->
@@ -7807,9 +7847,11 @@
                                                 <TextBlock x:Name="AutoEdHidden" FontSize="12" Foreground="{StaticResource Warn}" TextWrapping="Wrap" MaxWidth="760"/>
                                             </DockPanel>
                                             <!-- off: the yes when it is turned on is enough; on: every run asks first -->
-                                            <CheckBox x:Name="AutoEdAskEach" Style="{StaticResource Check}" Content="Ask me each time" Margin="20,6,0,0" HorizontalAlignment="Left"
+                                            <CheckBox x:Name="AutoEdAskEach" Style="{StaticResource Check}" Content="Ask me before every run" Margin="20,6,0,0" HorizontalAlignment="Left"
                                                       Click="AutoEdAskEach_Click" ToolTip="Each run asks you on screen before it changes your IP or the account. With the app hidden it doesn't run, and What happened says why."/>
-                                            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,12,0,0">
+                                            <!-- Name and Save: when the editor goes past the bottom of the page (the window at its smallest), they stay at the
+                                                 bottom over the steps (AutoScroll_ScrollChanged), on Surface so nothing shows through -->
+                                            <Border x:Name="AutoEdFoot" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,12,0,0">
                                                 <DockPanel>
                                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                                         <Button Style="{StaticResource LinkBtn}" Content="Cancel" Click="AutoEdCancel_Click"/>
@@ -7827,6 +7869,7 @@
                                             </Border>
                                         </StackPanel>
                                     </Border>
+                                    </Grid>
                                 </StackPanel>
                                 <ItemsControl x:Name="AutoMineBelow" ItemTemplate="{StaticResource AutoMineRowTpl}" Focusable="False"/>
 

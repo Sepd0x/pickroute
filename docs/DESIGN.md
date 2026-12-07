@@ -747,13 +747,20 @@ there.
   ran). On the right, `LinkBtn`s in `Text`: Test, then for yours Edit and a … (Duplicate; Back to how it came for a
   ready-made one, Delete for yours, both asked first), for the built-in ones the place it is changed in `Muted`.
   Edit opens the editor under its row (the row loses its line; Edit becomes Close): `AutoEditFrame` (`Surface`, 1 px `Line`,
-  radius 8, 16,14 in, 30 px from the left, at most 900 wide). Its blocks under 12 px SemiBold `Muted` capitals, 20 px apart: CHOOSE A TEMPLATE
-  (New automation only: `Pill`s, Start from scratch, the three and the ideas), WHEN (a `FieldCombo` 250 wide and the trigger's own
+  radius 8, 16,14 in, 30 px from the left, as wide as the page lets it up to 900, whatever it holds, so Save never moves when
+  the template changes). Its blocks under 12 px SemiBold `Muted` capitals (headings for a screen reader), 20 px apart: CHOOSE A TEMPLATE
+  (New automation only: `Pill`s, Start from scratch, the three and the ideas, one Tab stop with the arrows between them; the one
+  picked in the chosen look, `Surface3` under it as a `Seg`; once picked they close to "Template: name · Change"), WHEN (a `FieldCombo` 280 wide and the trigger's own
   values: the ping and for how long, Also when it only kicks me, how CS2 closes), ONLY IF (each condition a chip: `Lift`,
   1 px `LineStrong`, radius 14, its words or boxes and an X; + Add a condition in `Accent` opens the list menu), DO (each
-  step numbered in 12 px `Faint` mono, 18 px wide, as Settings > Quick actions and keys > Next account: the action's `FieldCombo` 250 wide, its
-  values, and up, down and X on the right; + Add a step; a `Warn` line with the warning icon when another changes the region preset at the same moment, saying which preset stays), a `Warn` line when a step cuts the connection (it asks once), and
-  under a `Line` Name, Runs at most … times an hour, Cancel and Save (`Primary`; Save and turn on for a new one). New automation
+  step numbered in 12 px `Faint` mono, 18 px wide, as Settings > Quick actions and keys > Next account: the action's `FieldCombo` 280 wide, its
+  values, and up, down and X on the right; a step after the next server of a chain (or a wait for a slot) runs only when it found
+  nothing, so "If no server fits:" (or "If no slot opens:") in 12 px SemiBold `Muted` goes before it; a chain with no servers is a
+  `Warn` line with the warning icon, where Save says it can't save so; the line of what a chain skips sits on the left under its
+  boxes; + Add a step; a `Warn` line with the warning icon when another changes the region preset at the same moment, saying which preset stays), a `Warn` line when a step closes CS2 or changes the IP (it asks once; no "(asks once)" in the steps' names), and
+  under a `Line` Name, Runs at most … times an hour, Cancel and Save (`Primary`; Save and turn on for a new one). That last line
+  has `Surface` under it and stays at the bottom of the page, over the steps, while the editor goes past it (the window at its
+  smallest). Esc cancels the editor and Enter in Name saves it, when nothing is open over the page. New automation
   opens the same editor at the end of Your automations, under "New automation". Test opens a box under the row (`AutoTestFrame`:
   `Surface2`, 1 px `Line`, radius 8, 12 px in; 12.5 px) and becomes Hide test: first the verdict in SemiBold, "Would run now." in `Good` or "Wouldn't run now: why." in `Muted` (the app's own:
   "Only a test, nothing changed." in `Info`), then "If … now:", a ✓ or ✗ per thing checked and a ›
