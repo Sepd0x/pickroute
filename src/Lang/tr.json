@@ -4726,5 +4726,18 @@
  "Didn't join {0}: \"{1}\" had no answer in {2}": "{0} sunucusuna girilmedi: \"{1}\" {2} içinde yanıtlanmadı",
  "Didn't join {0}: {1}": "{0} sunucusuna girilmedi: {1}",
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "{0} sunucusuna girilmedi: giriş durdu (hayır dedin ya da iptal edildi)",
- "Above max: reserved slots, often staff or VIP": "Maksimumun üstünde: ayrılmış yerler, çoğu zaman yetkililer veya VIP"
+ "Above max: reserved slots, often staff or VIP": "Maksimumun üstünde: ayrılmış yerler, çoğu zaman yetkililer veya VIP",
+ "CS2 reached {0}, a region you blocked: the block isn't working. Open Regions to see why.": "CS2, engellediğin bir bölge olan {0} bölgesine ulaştı: engel çalışmıyor. Nedenini görmek için Bölgeler'i aç.",
+ "This match is in {0}, a region you blocked. Before your next queue, set Max Acceptable Matchmaking Ping to {1} in CS2.": "Bu maç, engellediğin bir bölge olan {0} içinde. Bir sonraki sıradan önce CS2'de kabul edilebilir en yüksek eşleştirme pingini {1} yap.",
+ "This match is in {0}, a region you blocked. Before your next queue, open Regions to see how to keep CS2 out of it.": "Bu maç, engellediğin bir bölge olan {0} içinde. Bir sonraki sıradan önce CS2'yi oradan uzak tutmanın yolunu görmek için Bölgeler'i aç.",
+ "Last match: {0}, a region you blocked. The block isn't working: CS2 reached it anyway.": "Son maç: {0}, engellediğin bir bölge. Engel çalışmıyor: CS2 yine de oraya ulaştı.",
+ "Last match: {0}, a region you blocked. Before your next queue, set Max Acceptable Matchmaking Ping to {1} in CS2.": "Son maç: {0}, engellediğin bir bölge. Bir sonraki sıradan önce CS2'de kabul edilebilir en yüksek eşleştirme pingini {1} yap.",
+ "Last match: {0}, a region you blocked. Before your next queue, follow the max ping tip above.": "Son maç: {0}, engellediğin bir bölge. Bir sonraki sıradan önce yukarıdaki en yüksek ping ipucunu uygula.",
+ "Ping uses the same route as CS2": "Ping, CS2 ile aynı yolu kullanır",
+ "Mobile data: {0} of {1} GB of your monthly plan used on this PC ({2}%).": "Mobil veri: aylık paketinin {1} GB'ının {0} GB'ı bu PC'de kullanıldı (%{2}).",
+ "Configured mobile data limit reached.": "Ayarlanan mobil veri sınırına ulaşıldı.",
+ "Links, emails, IPs and long numbers are taken out before it is sent.": "Bağlantılar, e-postalar, IP'ler ve uzun sayılar gönderilmeden önce çıkarılır.",
+ "A link, email, IP or long number in it will be taken out.": "İçindeki bağlantı, e-posta, IP veya uzun sayı çıkarılacak.",
+ "Works with usage stats off. Nothing is sent until you press a button. One vote per PC. No IP, name or account kept.": "Kullanım istatistikleri kapalıyken de çalışır. Bir düğmeye basana kadar hiçbir şey gönderilmez. PC başına bir oy. IP, ad veya hesap saklanmaz.",
+ "Send the report? It helps fix what went wrong. This is everything it sends. Your Windows user, accounts, Steam names and IPs are taken out. Nothing goes until you press Send.": "Rapor gönderilsin mi? Sorunun düzeltilmesine yardımcı olur. Gönderdiği her şey bu. Windows kullanıcı adın, hesaplar, Steam adları ve IP'ler çıkarıldı. Gönder'e basana kadar hiçbir şey gitmez."
 }

@@ -538,7 +538,9 @@ there.
   four modes as cards, two by two (`UniformGrid`, 8 px between them), rounded 8 with no outline (a 1 px `Line` one under the pointer), its name, one
   `Faint` 12 px line on what it means (No phone's in `Warn`) and a 16 px round "?" on the right (`ModeHelp`) with the long
   text in its tooltip; the one picked in `Field` with a 1 px `Accent` outline, so it stands out from the three others. Under them Steam through the phone too and a
-  line with a Page settings link to Mobile data. Right: Checks first (only the rows that need you, unless Show all, with Network test before it: it opens the Network test page; a
+  line with a Page settings link to Mobile data. The Monthly data plan (one name everywhere) warns in a toast with a Monthly data
+  plan button: at 80 % amber, at 100 % red (`Bad`, as the other red warnings, until closed) starting "Configured mobile data
+  limit reached.". Right: Checks first (only the rows that need you, unless Show all, with Network test before it: it opens the Network test page; a
   row that can be fixed from there has its button under the detail, a `LinkBtn` at 20 px and 12 px: Kicks and bans, amber
   while CS2 runs without its console log, has Close and reopen CS2; while an IP change runs the summary line says "IP change
   in progress: the checks update when it's done." with a `Faint` mark instead of "All good" or amber, since the phone drops on
@@ -567,7 +569,9 @@ there.
   pills Closest 3, Europe only and Allow all
   (block off); Ping under with Block slower; the regions by continent (a continent folds to one line), each with a round
   tick, its ping and a short bar; Only this region on the row under the mouse; the warning and the tip as one line each
-  that opens; the dial on the right (as tall as the room; in a wider window than 1240 x 800 it sits in the middle of what is
+  that opens; under them, only on CS2's tab after a Valve match landed in a region you blocked, the toast's words kept as
+  a line with the warning's `Warn` mark ("Last match: Madrid, a region you blocked. Before your next queue, set Max Acceptable
+  Matchmaking Ping to 52 in CS2."), gone when the regions blocked change or a next match is outside them; the dial on the right (as tall as the room; in a wider window than 1240 x 800 it sits in the middle of what is
   left, so maximised it is not by the list with the rest empty). On the dial a click on a spoke or its city turns that region
   on or off, a click on a continent's name the whole continent (the name goes `Text` and its spokes light under the pointer),
   and the white knob on the limit ring and its pill drag Ping under (the slider follows; nothing is blocked until Block
@@ -677,13 +681,15 @@ there.
   grey line as Achievements the first time. Then three zones (`Zone`), and each game is in one of them only: **Running
   now** (36 px rows: the game's two letters in a 24 px `Surface3` box rounded 4, its name, Running in `Good` with the time
   in 12 px mono `Info` right after it ("1:24", hours:minutes, a clock that runs only while the page is open and a game
-  idles), its hours in all in 12.5 px mono `Faint` and Stop; CS2 open is the last row, a hollow mark and "Counted by CS2
+  idles), its hours in all in 12.5 px `Faint` aligned right, 16 px before Stop, so the decimals line up (only the number in
+  mono: "412.6" mono, " h in all" in `UiFont`) and Stop; CS2 open is the last row, a hollow mark and "Counted by CS2
   itself" in `Muted`, no Stop; Stop all and an arrow that folds the zone on its right; 5 rows, 2 when the page is under 700 px high, then Show
-  all N, so Library stays in sight at 150 and 200 % scale), **Needs your OK** (44 px rows: a
+  all N, so Library stays in sight at 150 and 200 % scale; the rows shown are worked out again when the page's height
+  crosses 700 px (a resize, maximise, a scale change), not only when the zone fills), **Needs your OK** (44 px rows: a
   game still in Steam's refund window, its name over "Bought 2 days ago:" in `Warn` and "idling can use up Steam's 2 hours
   for a refund." in `Muted`, with Idle anyway (`Pill`) and Don't idle) and **Library** (the search, 200 px; All / Installed
   / Never played in a capsule with counts; the order (Last played, Most hours, Name) as a `Pill` with a chevron; … with
-  Refresh and Untick all; then 40 px rows: tick 28 | letters 34 | name | Hours 110 in mono `Info` | Last played 140 in
+  Refresh and Untick all; then 40 px rows: tick 28 | letters 34 | name | Hours 110 in mono `Info`, aligned right with its title, 24 px before the next column | Last played 140 in
   `Faint` ("Last week", "3 weeks ago", "Oct 2026") | 300 for a red mark and Didn't start, or a hollow mark and Stopped,
   the reason in the row's tooltip). Steam closed: the empty page, "Steam isn't running." with Open Steam and "Steam is
   open? Refresh". The helper can't start (UAC off): the ErrorBlock "Couldn't start the Steam helper" with Try again, How to
@@ -698,8 +704,8 @@ there.
   px), All / Unlocked / Locked in a capsule (`LineStrong`, rounded 14; the one picked in `Surface3`, SemiBold) with each count
   in 11 px mono, and … (Unlock all, Refresh, History, then Lock all… in `Bad` under a line). The table: the picture in a 32 px
   box rounded 4 (Steam's own picture; while it doesn't come, a flag: unlocked `Surface3` with the flag in `Text`, locked
-  `Field` with a `Line` round it and the flag in `#5D5F64`), the name over its line in 12 px `Muted`, Unlocked (190 px: the
-  date in 12.5 px mono `Info`, or Locked in `Faint`) and the tick (`Check`); 52 px rows, `Lift` under the pointer. A tick only
+  `Field` with a `Line` round it and the flag in `#5D5F64`), the name over its line in 12 px `Muted`, Status (190 px, so the
+  title fits every row: the date in 12.5 px mono `Muted`, so the name stays what the eye reads first, or Locked in `Faint`, or the change waiting) and the tick (`Check`); 52 px rows, `Lift` under the pointer. A tick only
   marks: its row says Unlocks on Apply (`Accent`) or Locks on Apply (`Warn`) and its picture follows. One the game's servers
   set has a lock in its box and "Set by the game's servers" with a lock, and no tick (its words take the tick's column too). Apply, Unlock all and
   Lock all change only the Steam account the list was read on; with Steam on another one they say so and change nothing. Unlock all only ticks; Lock all… asks on
@@ -771,6 +777,12 @@ there.
   the ID's line in `OptSub`, and Show technical details opening a read-only `Mono` box with every field and file as it goes.
   Review report and Send report are the filled buttons, Cancel and Back the plain ones, Use GitHub instead a word in
   `Accent` on the left.
+- **Feature ideas:** Log > Feature ideas opens a 600 px panel over the page (shade, `DialogGroup`): the box (300 characters,
+  count in `Mono`) with Send idea, the list (360 px at most, it scrolls), then the privacy line in `OptSub`, Delete my votes
+  and Close at the bottom. A row: the votes in 17 px `Numbers` over Vote (`RowBtn`) or Voted (`RowPrimary`), the idea, its
+  state in 11 px SemiBold (New `Muted`, Planned `Accent`, Done `Good`, Won't do `Faint`). The open ones (New, Planned) first by
+  votes, then Won't do, then the ones done last under DONE (11 px SemiBold `Faint` capitals, as a group's title), so the votes
+  read in order. Won't do and Done have no vote and are at 70 %.
 - **Settings:** see Four page shapes and the table below.
 
 ### Settings, or the page?

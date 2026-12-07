@@ -4726,5 +4726,18 @@
  "Didn't join {0}: \"{1}\" had no answer in {2}": "Nie wszedł na {0}: \"{1}\" bez odpowiedzi przez {2}",
  "Didn't join {0}: {1}": "Nie wszedł na {0}: {1}",
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "Nie wszedł na {0}: wejście zatrzymane (odpowiedziałeś nie albo je anulowano)",
- "Above max: reserved slots, often staff or VIP": "Ponad maksimum: zarezerwowane miejsca, często dla administracji lub VIP"
+ "Above max: reserved slots, often staff or VIP": "Ponad maksimum: zarezerwowane miejsca, często dla administracji lub VIP",
+ "CS2 reached {0}, a region you blocked: the block isn't working. Open Regions to see why.": "CS2 dotarło do {0}, regionu, który zablokowałeś: blokada nie działa. Otwórz Regiony, żeby zobaczyć dlaczego.",
+ "This match is in {0}, a region you blocked. Before your next queue, set Max Acceptable Matchmaking Ping to {1} in CS2.": "Ten mecz jest w {0}, regionie, który zablokowałeś. Przed następnym szukaniem ustaw w CS2 maksymalny akceptowalny ping matchmakingu na {1}.",
+ "This match is in {0}, a region you blocked. Before your next queue, open Regions to see how to keep CS2 out of it.": "Ten mecz jest w {0}, regionie, który zablokowałeś. Przed następnym szukaniem otwórz Regiony, żeby zobaczyć, jak trzymać CS2 z dala od niego.",
+ "Last match: {0}, a region you blocked. The block isn't working: CS2 reached it anyway.": "Ostatni mecz: {0}, region, który zablokowałeś. Blokada nie działa: CS2 i tak tam dotarło.",
+ "Last match: {0}, a region you blocked. Before your next queue, set Max Acceptable Matchmaking Ping to {1} in CS2.": "Ostatni mecz: {0}, region, który zablokowałeś. Przed następnym szukaniem ustaw w CS2 maksymalny akceptowalny ping matchmakingu na {1}.",
+ "Last match: {0}, a region you blocked. Before your next queue, follow the max ping tip above.": "Ostatni mecz: {0}, region, który zablokowałeś. Przed następnym szukaniem zrób to, co mówi wskazówka o maksymalnym pingu powyżej.",
+ "Ping uses the same route as CS2": "Ping korzysta z tej samej trasy co CS2",
+ "Mobile data: {0} of {1} GB of your monthly plan used on this PC ({2}%).": "Dane mobilne: zużyto {0} z {1} GB miesięcznego planu na tym komputerze ({2}%).",
+ "Configured mobile data limit reached.": "Osiągnięto ustawiony limit danych mobilnych.",
+ "Links, emails, IPs and long numbers are taken out before it is sent.": "Linki, e-maile, IP i długie liczby są usuwane przed wysłaniem.",
+ "A link, email, IP or long number in it will be taken out.": "Linki, e-maile, IP i długie numery zostaną z niej usunięte.",
+ "Works with usage stats off. Nothing is sent until you press a button. One vote per PC. No IP, name or account kept.": "Działa przy wyłączonych statystykach użycia. Nic nie jest wysyłane, dopóki nie klikniesz przycisku. Jeden głos na PC. Nie zapisujemy IP, nazwy ani konta.",
+ "Send the report? It helps fix what went wrong. This is everything it sends. Your Windows user, accounts, Steam names and IPs are taken out. Nothing goes until you press Send.": "Wysłać raport? Pomaga naprawić to, co poszło nie tak. To wszystko, co wysyła. Użytkownik Windows, konta, nazwy Steam i adresy IP są usunięte. Nic nie wyjdzie, dopóki nie naciśniesz Wyślij."
 }

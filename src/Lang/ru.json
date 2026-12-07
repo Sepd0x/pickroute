@@ -4723,5 +4723,18 @@
  "Didn't join {0}: \"{1}\" had no answer in {2}": "Не зашли на {0}: на «{1}» не ответили за {2}",
  "Didn't join {0}: {1}": "Не зашли на {0}: {1}",
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "Не зашли на {0}: вход остановлен (вы отказались, или его отменили)",
- "Above max: reserved slots, often staff or VIP": "Больше максимума: зарезервированные места, часто для персонала или VIP"
+ "Above max: reserved slots, often staff or VIP": "Больше максимума: зарезервированные места, часто для персонала или VIP",
+ "CS2 reached {0}, a region you blocked: the block isn't working. Open Regions to see why.": "CS2 подключился к региону {0}, который вы заблокировали: блокировка не работает. Откройте «Регионы», чтобы узнать причину.",
+ "This match is in {0}, a region you blocked. Before your next queue, set Max Acceptable Matchmaking Ping to {1} in CS2.": "Этот матч в регионе {0}, который вы заблокировали. Перед следующим поиском задайте в CS2 максимальный допустимый пинг матчмейкинга {1}.",
+ "This match is in {0}, a region you blocked. Before your next queue, open Regions to see how to keep CS2 out of it.": "Этот матч в регионе {0}, который вы заблокировали. Перед следующим поиском откройте «Регионы», чтобы узнать, как не пускать туда CS2.",
+ "Last match: {0}, a region you blocked. The block isn't working: CS2 reached it anyway.": "Последний матч: {0}, регион, который вы заблокировали. Блокировка не работает: CS2 всё равно туда подключился.",
+ "Last match: {0}, a region you blocked. Before your next queue, set Max Acceptable Matchmaking Ping to {1} in CS2.": "Последний матч: {0}, регион, который вы заблокировали. Перед следующим поиском задайте в CS2 максимальный допустимый пинг матчмейкинга {1}.",
+ "Last match: {0}, a region you blocked. Before your next queue, follow the max ping tip above.": "Последний матч: {0}, регион, который вы заблокировали. Перед следующим поиском сделайте, как сказано в подсказке о максимальном пинге выше.",
+ "Ping uses the same route as CS2": "Пинг идёт по тому же маршруту, что и CS2",
+ "Mobile data: {0} of {1} GB of your monthly plan used on this PC ({2}%).": "Мобильный интернет: использовано {0} из {1} ГБ месячного пакета на этом ПК ({2}%).",
+ "Configured mobile data limit reached.": "Заданный лимит мобильного трафика исчерпан.",
+ "Links, emails, IPs and long numbers are taken out before it is sent.": "Ссылки, e-mail, IP и длинные числа убираются перед отправкой.",
+ "A link, email, IP or long number in it will be taken out.": "Ссылка, e-mail, IP или длинное число в ней будут убраны.",
+ "Works with usage stats off. Nothing is sent until you press a button. One vote per PC. No IP, name or account kept.": "Работает и с выключенной статистикой. Ничего не отправляется, пока вы не нажмёте кнопку. Один голос с ПК. IP, имена и аккаунты не хранятся.",
+ "Send the report? It helps fix what went wrong. This is everything it sends. Your Windows user, accounts, Steam names and IPs are taken out. Nothing goes until you press Send.": "Отправить отчёт? Он поможет исправить ошибку. Это всё, что он отправляет. Пользователь Windows, аккаунты, имена в Steam и IP-адреса убраны. Ничего не уйдёт, пока вы не нажмёте «Отправить»."
 }

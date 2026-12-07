@@ -175,7 +175,7 @@ static class IdeasTests
     static void Painel(Action<string, bool, string> check)
     {
         var order = MainWindow.IdeasOrder(new[] { new Ideas.Idea(1, "a", "done", 50), new Ideas.Idea(2, "b", "new", 3), new Ideas.Idea(3, "c", "wont", 90), new Ideas.Idea(4, "d", "planned", 9), new Ideas.Idea(5, "e", "new", 9) });
-        check("Ideias: o painel põe as abertas por votos e depois as feitas e as que não vão", order.Select(i => i.N).SequenceEqual(new[] { 4, 5, 2, 1, 3 }), string.Join(",", order.Select(i => i.N)));
+        check("Ideias: o painel põe as abertas por votos, depois as que não vão e as feitas no fim", order.Select(i => i.N).SequenceEqual(new[] { 4, 5, 2, 3, 1 }), string.Join(",", order.Select(i => i.N)));
         check("Ideias: só se vota em Nova e Planeada", new MainWindow.IdeaRow { State = "planned" }.CanVote && !new MainWindow.IdeaRow { State = "done" }.CanVote && !new MainWindow.IdeaRow { State = "wont" }.CanVote, "");
         var xaml = Read("src", "MainWindow.xaml");
         var log = xaml[xaml.IndexOf("x:Name=\"PageLog\"", StringComparison.Ordinal)..xaml.IndexOf("x:Name=\"PageSettings\"", StringComparison.Ordinal)];

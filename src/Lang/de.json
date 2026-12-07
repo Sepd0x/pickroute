@@ -4726,5 +4726,18 @@
  "Didn't join {0}: \"{1}\" had no answer in {2}": "{0} nicht beigetreten: \"{1}\" hatte in {2} keine Antwort",
  "Didn't join {0}: {1}": "{0} nicht beigetreten: {1}",
  "Didn't join {0}: the join stopped (you said no, or it was cancelled)": "{0} nicht beigetreten: Der Beitritt wurde gestoppt (du hast Nein gesagt, oder er wurde abgebrochen)",
- "Above max: reserved slots, often staff or VIP": "Über dem Maximum: reservierte Plätze, oft Staff oder VIP"
+ "Above max: reserved slots, often staff or VIP": "Über dem Maximum: reservierte Plätze, oft Staff oder VIP",
+ "CS2 reached {0}, a region you blocked: the block isn't working. Open Regions to see why.": "CS2 hat {0} erreicht, eine Region, die du gesperrt hast: Die Sperre wirkt nicht. Öffne Regionen, um den Grund zu sehen.",
+ "This match is in {0}, a region you blocked. Before your next queue, set Max Acceptable Matchmaking Ping to {1} in CS2.": "Dieses Match ist in {0}, einer Region, die du gesperrt hast. Stelle vor deiner nächsten Suche in CS2 den maximal akzeptablen Matchmaking-Ping auf {1}.",
+ "This match is in {0}, a region you blocked. Before your next queue, open Regions to see how to keep CS2 out of it.": "Dieses Match ist in {0}, einer Region, die du gesperrt hast. Öffne vor deiner nächsten Suche Regionen, um zu sehen, wie du CS2 dort heraushältst.",
+ "Last match: {0}, a region you blocked. The block isn't working: CS2 reached it anyway.": "Letztes Match: {0}, eine Region, die du gesperrt hast. Die Sperre wirkt nicht: CS2 hat sie trotzdem erreicht.",
+ "Last match: {0}, a region you blocked. Before your next queue, set Max Acceptable Matchmaking Ping to {1} in CS2.": "Letztes Match: {0}, eine Region, die du gesperrt hast. Stelle vor deiner nächsten Suche in CS2 den maximal akzeptablen Matchmaking-Ping auf {1}.",
+ "Last match: {0}, a region you blocked. Before your next queue, follow the max ping tip above.": "Letztes Match: {0}, eine Region, die du gesperrt hast. Folge vor deiner nächsten Suche dem Tipp zum maximalen Ping oben.",
+ "Ping uses the same route as CS2": "Ping nutzt dieselbe Route wie CS2",
+ "Mobile data: {0} of {1} GB of your monthly plan used on this PC ({2}%).": "Mobile Daten: {0} von {1} GB deines monatlichen Tarifs auf diesem PC verbraucht ({2} %).",
+ "Configured mobile data limit reached.": "Eingestelltes Limit für mobile Daten erreicht.",
+ "Links, emails, IPs and long numbers are taken out before it is sent.": "Links, E-Mails, IPs und lange Zahlen werden vor dem Senden entfernt.",
+ "A link, email, IP or long number in it will be taken out.": "Links, E-Mails, IPs oder lange Zahlen darin werden entfernt.",
+ "Works with usage stats off. Nothing is sent until you press a button. One vote per PC. No IP, name or account kept.": "Geht auch mit ausgeschalteter Nutzungsstatistik. Nichts wird gesendet, bis du einen Button drückst. Eine Stimme pro PC. Keine IP, kein Name, kein Konto gespeichert.",
+ "Send the report? It helps fix what went wrong. This is everything it sends. Your Windows user, accounts, Steam names and IPs are taken out. Nothing goes until you press Send.": "Den Bericht senden? Er hilft zu beheben, was schiefging. Das ist alles, was er sendet. Dein Windows-Benutzer, Konten, Steam-Namen und IPs sind entfernt. Nichts geht raus, bis du Senden drückst."
 }
