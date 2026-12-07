@@ -4445,5 +4445,9 @@
  "The new IP is checked through the phone before your servers use it.": "Новый IP проверяется через телефон, прежде чем ваши серверы начнут его использовать.",
  "Close Pickroute first": "Сначала закройте Pickroute",
  "Pickroute is already open, maybe only as an icon in the notification area. Right-click that icon, pick Quit, then click Continue.": "Pickroute уже открыт, возможно, только как значок в области уведомлений. Нажмите на этот значок правой кнопкой, выберите «Выйти», затем нажмите «Продолжить».",
- "Loading configs…": "Загрузка конфигов…"
+ "Loading configs…": "Загрузка конфигов…",
+ "Protection stays off: Windows Firewall didn't take the app's rules ({0}). Check that the Windows Defender Firewall service is running and isn't managed by your work or school, then turn protection on again.": "Защита остаётся выключенной: брандмауэр Windows не принял правила приложения ({0}). Проверьте, что служба «Брандмауэр Защитника Windows» запущена и не управляется вашей работой или учебным заведением, затем включите защиту снова.",
+ "The phone stopped answering while its data was off (or airplane mode on). The app turns it back on as soon as the phone answers again; if it doesn't, turn it on by hand on the phone.": "Телефон перестал отвечать, пока мобильный интернет был выключен (или включён режим полёта). Приложение снова включит его, как только телефон ответит; если нет, включите его вручную на телефоне.",
+ "The phone answers again: airplane mode is off.": "Телефон снова отвечает: режим полёта выключен.",
+ "The phone answers again: its mobile data is on.": "Телефон снова отвечает: мобильный интернет включён."
 }

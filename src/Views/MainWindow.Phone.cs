@@ -69,7 +69,10 @@ public partial class MainWindow
         if (info?.Ready == true) NotePhoneKind(false);
         // Back after the cable dropped while Change IP had the data off or airplane mode on, and its "on" never got through
         if (info?.Ready == true && !_changingIp && Adb.PendingOn?.Serial == info.Serial && Adb.PendingOn is { } pending && await Adb.ResendPendingOn(info.Serial))
+        {
             Log.Ok($"The phone is back: sent \"{pending.On}\", which Change IP couldn't send while the cable was out.");
+            Toast(PhoneBackText(pending.On), true);
+        }
         Telemetry.Phone(info);
         DiagPhone(info);
         if (info == null) SetPhone(Ui.Bad, Loc.T("ADB failed to start"), Loc.T("Try reinstalling ADB."));
@@ -1031,7 +1034,7 @@ public partial class MainWindow
                     // On the hotspot airplane mode is never used, not even as the fallback where "svc data" is missing: it drops the hotspot
                     Cycle = (how, c) => Adb.Cycle(_adb, _phone?.Serial, how, off, allowAirplane: !hotspot, ct: c),
                     WaitIp = WaitForEgressIp,
-                    Tether = TetherForChangeIp,
+                    TetherAt = TetherForChangeIp,
                     Measure = MeasureNewLink,
                     Progress = ShowProgress,
                     Info = Log.Info,
@@ -1137,14 +1140,21 @@ public partial class MainWindow
         : Loc.F("New IP {0}, not confirmed through the phone yet: your servers stay blocked until it is.", ip);
 
     /// <summary>The English error of Adb.Cycle, in the app's language for the toast (the Log keeps the English).</summary>
-    static string CycleErrorText(string err)
+    public static string CycleErrorText(string err)
     {
         const string back = "Turned data off but could not turn it back on: ", hand = " (turn it on manually on the phone)";
         if (err == Adb.Gone) return Loc.T("The phone isn't connected any more (the cable or USB debugging dropped).");
         if (err.StartsWith(Adb.Refused, StringComparison.Ordinal)) return Loc.T("The phone refused the command:") + " " + err[Adb.Refused.Length..];
-        if (err.StartsWith(back, StringComparison.Ordinal) && err.EndsWith(hand, StringComparison.Ordinal)) return Loc.F("Turned data off but could not turn it back on: {0} (turn it on manually on the phone)", err[back.Length..^hand.Length]);
+        // Not adb's own words ("* daemon not running…"): what it means, and that the app finishes it when the phone is back (ResendPendingOn)
+        if (err.StartsWith(back, StringComparison.Ordinal) && err.EndsWith(hand, StringComparison.Ordinal)) return Loc.T(DataStillOffText);
         return err;
     }
+
+    public const string DataStillOffText = "The phone stopped answering while its data was off (or airplane mode on). The app turns it back on as soon as the phone answers again; if it doesn't, turn it on by hand on the phone.";
+
+    /// <summary>The toast once the "on" that was left went through: it follows the one that said the data was still off.</summary>
+    public static string PhoneBackText(string on) => on != null && on.Contains("airplane", StringComparison.Ordinal)
+        ? Loc.T("The phone answers again: airplane mode is off.") : Loc.T("The phone answers again: its mobile data is on.");
 
     /// <summary>Change IP came back with the home IP: the phone shares the home Wi-Fi. Only protection on blocks your servers then.</summary>
     public static string HomeBackText(bool protOn) => protOn
@@ -1241,12 +1251,14 @@ public partial class MainWindow
     public static (int Check, int? Phone) TetherSignal((int Check, int? Phone)? seenInAttempt, int checkNow, int? phoneNow) =>
         seenInAttempt ?? (checkNow, phoneNow);
 
-    async Task<bool> TetherForChangeIp(bool again, CancellationToken c)
+    async Task<bool> TetherForChangeIp(bool again, int attempt, int of, CancellationToken c)
     {
         var phone = Net.PickEgress(await Task.Run(Net.Scan), _s.EgressAdapterId, _s.EgressSsid);
         var (check, phoneIndex) = TetherSignal(_ipCheckSeen, Net.BestInterface(Net.EchoIp), phone?.Index);
         _ipCheckSeen = null;
         var reset = TetherResetHelps(again, check, phoneIndex);
+        // Said once it is decided: the progress and the Log say the same thing
+        if (reset) ShowProgress(Loc.F("Attempt {0}/{1}: nothing comes through the phone's USB tethering: turning it off and on again…", attempt, of));
         if (again && !reset && phoneIndex != null)
             Log.Info("Change IP: Windows doesn't send the IP check through the phone (another connection or a VPN takes it), so USB tethering is left as it is.");
         return (await TurnOnTethering(ShowProgress, reset, c)).Adapter != null;

@@ -61,7 +61,12 @@ static class Beta10Tests
         var offAt = protN.IndexOf("async Task<bool> TurnProtectionOff(bool ask)", StringComparison.Ordinal);
         var offEnd = offAt < 0 ? -1 : protN.IndexOf("\n    }\n", offAt, StringComparison.Ordinal);
         var outsideOff = offAt < 0 || offEnd < 0 ? protN : protN[..offAt] + protN[offEnd..];
-        check("Proteção: uma queda do telemóvel com ela ligada bloqueia, não a desliga", offAt > 0 && !outsideOff.Contains("_protOn = false"), "");
+        // E o ProtectionRefused: só logo ao ligar (TurnProtectionOn e o arranque), quando a Firewall recusou as regras, nunca numa queda
+        var refAt = outsideOff.IndexOf("async Task<bool> ProtectionRefused()", StringComparison.Ordinal);
+        var refEnd = refAt < 0 ? -1 : outsideOff.IndexOf("\n    }\n", refAt, StringComparison.Ordinal);
+        if (refAt > 0 && refEnd > 0) outsideOff = outsideOff[..refAt] + outsideOff[refEnd..];
+        var refCalls = System.Text.RegularExpressions.Regex.Matches(protN + File.ReadAllText(Path.Combine(repo, "src", "MainWindow.xaml.cs")), @"await ProtectionRefused\(\)").Count;
+        check("Proteção: uma queda do telemóvel com ela ligada bloqueia, não a desliga", offAt > 0 && !outsideOff.Contains("_protOn = false") && refCalls == 2, refCalls.ToString());
         check("Status: um só botão principal (Turn on quando desligada; depois o rejoin ou o Change IP)",
             SRT.MainWindow.StatusPrimary(false, false, true) == ("Btn", "Btn") && SRT.MainWindow.StatusPrimary(true, false, true) == ("Primary", "Btn")
             && SRT.MainWindow.StatusPrimary(true, false, false) == ("Btn", "Primary") && SRT.MainWindow.StatusPrimary(false, true, false) == ("Btn", "Primary"), "");

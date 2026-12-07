@@ -78,6 +78,80 @@ static class TrocaIpConflitosTests
         check("O Cancel do Turn off protection repõe o _commandDeclined do comando que corre",
             off.Contains("var declined = _commandDeclined;") && off.Contains("_commandDeclined = declined;\n            return false;")
             && off.IndexOf("var declined = _commandDeclined;") < off.IndexOf("await Ask(Loc.T(\"Turn off protection?\")"), "");
+        // ---- a Firewall recusa as regras: a proteção não diz que ligou, volta a desligar e diz o que fazer
+        var prot = Src("Views", "MainWindow.Protection.cs");
+        var on = Body(prot, "async Task<bool> TurnProtectionOn(bool ask)");
+        check("Firewall recusada: \"Protection turned on\" só depois de a Firewall aceitar as regras",
+            on.IndexOf("if (await ProtectionRefused()) return false;") is var refused && refused > on.IndexOf("await SyncNow(force: true);")
+            && on.IndexOf("Log.Ok(\"Protection turned on.\");\n        _ = RefreshPublicIps();") > refused, "");
+        var refusedBody = Body(prot, "async Task<bool> ProtectionRefused()");
+        check("Firewall recusada: a proteção fica desligada no estado antes da sync, com erro no Log e no toast",
+            refusedBody.Contains("_guard.FirewallWriteError is not string why") && refusedBody.IndexOf("_protOn = false;") < refusedBody.IndexOf("await SyncNow(force: true);")
+            && refusedBody.Contains("Log.Error(") && refusedBody.Contains("Toast(ProtectionRefusedText(why), Tone.Error);"), "");
+        check("Firewall recusada: o Guard diz o erro da última escrita", Src("Core", "Network", "Guard.cs").Contains("public string FirewallWriteError => _fwErrors;"), "");
+        var refusedText = MainWindow.ProtectionRefusedText("Access is denied");
+        check("Firewall recusada: o texto diz porquê e o que fazer, sem \"blocked\"",
+            refusedText.Contains("Access is denied") && refusedText.Contains("Windows Defender Firewall service") && !refusedText.Contains("blocked"), refusedText);
+        check("Firewall recusada: o Log não diz \"Servers blocked\" sem regras",
+            Guard.BlockedLine("The phone connection's public IP hasn't been checked yet. Servers blocked.", true) == "The phone connection's public IP hasn't been checked yet. Nothing is blocked: Windows Firewall refused the app's rules."
+            && Guard.BlockedLine("X. Servers blocked.", false) == "X. Servers blocked.", "");
+        var guardSrc = Src("Core", "Network", "Guard.cs");
+        check("Firewall recusada: a linha dos servidores bloqueados sai depois de escrever as regras",
+            guardSrc.IndexOf("if (blockedLine != null) Log.Warn(BlockedLine(blockedLine, _fwErrors != null));") > guardSrc.IndexOf("FirewallErrorLine(errors, ref _fwErrors) is string line")
+            && !guardSrc.Contains("is string blocked) Log.Warn(blocked);"), "");
+        var start = Src("MainWindow.xaml.cs");
+        check("Ao abrir: a proteção ligada sozinha passa pela mesma verificação, e a Firewall desligada é avisada",
+            start.Contains("if (_protOn && !leftOn && !_justUpdated) await ProtectionRefused();") && start.Contains("if (_last?.FirewallProblem is string fwOff) FirewallOffAtStart(fwOff);")
+            && start.IndexOf("FirewallOffAtStart(fwOff)") > start.IndexOf("await SyncNow(force: true);"), "");
+
+        // ---- o progresso e o Log dizem o mesmo: o texto do reset só depois de o TetherForChangeIp decidir
+        var said = new List<string>();
+        var asked = new List<(int, int)>();
+        var calls = 0;
+        await IpChangeRun.Run(new IpChangeRun.Options(Adb.Method.MobileData, 2, 1, false, "198.51.100.1", new List<string>(), false, false, StaleTether: true),
+            new IpChangeRun.Ops
+            {
+                Cycle = (how, _) => Task.FromResult<(string, Adb.Method)>((null, how)),
+                WaitIp = (_, _) => Task.FromResult<string>(++calls > 2 ? "198.51.100.2" : null),
+                Tether = (_, _) => throw new InvalidOperationException("Tether sem tentativa"),
+                TetherAt = (_, a, of, _) => { asked.Add((a, of)); return Task.FromResult(true); },
+                Measure = (_, _, _, _) => Task.FromResult<LinkQuality>(null),
+                Progress = said.Add,
+            }, CancellationToken.None);
+        check("Progresso: com TetherAt o Run não escreve o \"turning it off and on\" por ele", !said.Any(t => t.Contains("turning it off and on")), string.Join(" | ", said));
+        check("Progresso: o TetherAt recebe a tentativa e o total (o início, depois a tentativa 1)", asked.SequenceEqual(new[] { (1, 2), (1, 2) }), string.Join(" ", asked));
+        var tetherFor = Body(phone, "async Task<bool> TetherForChangeIp(");
+        check("Progresso: o TetherForChangeIp escreve o reset só quando o faz",
+            tetherFor.Contains("if (reset) ShowProgress(Loc.F(\"Attempt {0}/{1}: nothing comes through the phone's USB tethering: turning it off and on again…\", attempt, of));")
+            && tetherFor.IndexOf("if (reset) ShowProgress") > tetherFor.IndexOf("var reset = TetherResetHelps("), "");
+
+        // ---- o Cancel da barra de cima por teclado e leitor de ecrã, com o mesmo aspeto
+        var xaml = Src("MainWindow.xaml");
+        var cancel = xaml[xaml.IndexOf("x:Name=\"ActivityCancel\"")..];
+        cancel = cancel[..cancel.IndexOf("/>")];
+        check("Cancel da pílula: chega-se por Tab, com o anel de foco e o nome para o leitor de ecrã",
+            cancel.Contains("Focusable=\"True\"") && cancel.Contains("KeyboardNavigation.IsTabStop=\"True\"") && cancel.Contains("FocusVisualStyle=\"{StaticResource FocusRing}\"")
+            && cancel.Contains("KeyDown=\"ActivityCancel_Key\"") && cancel.Contains("AutomationProperties.Name=\"Cancel\"") && cancel.Contains("MouseLeftButtonUp=\"ActivityCancel_Click\""), "");
+        var act = Src("Views", "MainWindow.Activity.cs");
+        check("Cancel da pílula: Enter e Espaço fazem o mesmo que o clique",
+            Body(act, "void ActivityCancel_Key(").Contains("if (e.Key is not (Key.Enter or Key.Space)) return;") && Body(act, "void ActivityCancel_Key(").Contains("CancelFromPill();")
+            && Body(act, "void ActivityCancel_Click(").Contains("CancelFromPill();"), "");
+
+        // ---- reticências sem ponto a mais no Log
+        check("Log: o passo sem o \"…\" antes do ponto", MainWindow.StepForLog("attempt 3/3: waiting for the mobile network…") == "attempt 3/3: waiting for the mobile network"
+            && MainWindow.StepForLog(null) == "waiting" && MainWindow.StepForLog("…") == "waiting", MainWindow.StepForLog("attempt 3/3: waiting for the mobile network…"));
+        check("Log: nenhuma linha de Cancel usa o passo cru", !act.Contains("{Loc.En(_commandStep) ?? "), "");
+
+        // ---- o toast do adb sem a saída crua, e corrigido quando o "on" passa
+        var raw = MainWindow.CycleErrorText("Turned data off but could not turn it back on: * daemon not running; starting now at tcp:5037\nadb.exe: write failure (turn it on manually on the phone)");
+        check("Toast: sem a saída do adb, diz que a app volta a ligar", !raw.Contains("daemon") && !raw.Contains("adb") && raw == Loc.T(MainWindow.DataStillOffText), raw);
+        check("Toast: quando o telemóvel volta diz o que ficou ligado",
+            MainWindow.PhoneBackText("cmd connectivity airplane-mode disable") == Loc.T("The phone answers again: airplane mode is off.")
+            && MainWindow.PhoneBackText("svc data enable") == Loc.T("The phone answers again: its mobile data is on.")
+            && core.Contains("Toast(PhoneBackText(pending.On), true);"), "");
+        var novos = new[] { "Protection stays off: Windows Firewall didn't take the app's rules ({0}). Check that the Windows Defender Firewall service is running and isn't managed by your work or school, then turn protection on again.",
+            MainWindow.DataStillOffText, "The phone answers again: airplane mode is off.", "The phone answers again: its mobile data is on." };
+        check("Os textos novos estão nas 6 línguas", LocTests.Translated.All(c => Loc.Load(c) is var l && novos.All(l.ContainsKey)), "");
         check("O texto já está traduzido", LocTests.Translated.All(c => Loc.Load(c) is var l && l.ContainsKey("Still busy with {0}. {1} didn't start.") && l.ContainsKey("USB tethering")), "");
     }
 }

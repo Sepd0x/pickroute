@@ -4448,5 +4448,9 @@
  "The new IP is checked through the phone before your servers use it.": "O IP novo é verificado pelo celular antes de os seus servidores o usarem.",
  "Close Pickroute first": "Feche o Pickroute primeiro",
  "Pickroute is already open, maybe only as an icon in the notification area. Right-click that icon, pick Quit, then click Continue.": "O Pickroute já está aberto, talvez só como ícone na área de notificação. Clique com o botão direito nesse ícone, escolha Sair e depois clique em Continuar.",
- "Loading configs…": "Carregando configs…"
+ "Loading configs…": "Carregando configs…",
+ "Protection stays off: Windows Firewall didn't take the app's rules ({0}). Check that the Windows Defender Firewall service is running and isn't managed by your work or school, then turn protection on again.": "A proteção continua desligada: o Firewall do Windows não aceitou as regras do app ({0}). Verifique se o serviço Firewall do Windows Defender está rodando e não é gerenciado pelo seu trabalho ou escola, e ligue a proteção de novo.",
+ "The phone stopped answering while its data was off (or airplane mode on). The app turns it back on as soon as the phone answers again; if it doesn't, turn it on by hand on the phone.": "O celular parou de responder enquanto os dados estavam desligados (ou o modo avião ligado). O app liga de novo assim que o celular responder; se não ligar, ligue manualmente no celular.",
+ "The phone answers again: airplane mode is off.": "O celular voltou a responder: o modo avião está desligado.",
+ "The phone answers again: its mobile data is on.": "O celular voltou a responder: os dados móveis estão ligados."
 }

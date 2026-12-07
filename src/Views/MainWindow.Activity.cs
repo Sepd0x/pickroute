@@ -90,13 +90,26 @@ public partial class MainWindow
         FitSearch();   // Cancel in or out changes what the pill needs
     }
 
+    /// <summary>The pill's Cancel by keyboard (Tab to it, then Enter or Space), as the click: also for screen readers.</summary>
+    void ActivityCancel_Key(object sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Enter or Key.Space)) return;
+        e.Handled = true;
+        CancelFromPill();
+    }
+
     void ActivityCancel_Click(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;   // the pill itself opens the Log
+        CancelFromPill();
+    }
+
+    void CancelFromPill()
+    {
         var kind = CancelNow;
         if (kind == CancelKind.AfterStep)
         {
-            Log.Info($"{Loc.En(_command)}: Cancel pressed while {Loc.En(_commandStep) ?? "running"}; it stops after this step.");
+            Log.Info($"{Loc.En(_command)}: Cancel pressed while {StepForLog(_commandStep)}; it stops after this step.");
             _stopAfterStep = true;
             _commandDeclined = true;   // ends quietly
             ShowCancel();
@@ -104,13 +117,16 @@ public partial class MainWindow
             return;
         }
         if (kind != CancelKind.Now) return;
-        Log.Info($"{Loc.En(_command)} cancelled while {Loc.En(_commandStep) ?? "waiting"}.");
+        Log.Info($"{Loc.En(_command)} cancelled while {StepForLog(_commandStep)}.");
         _commandDeclined = true;   // ends quietly, like a "no" in a dialog
         _commandCts?.Cancel();
         if (Dialog.Visibility == Visibility.Visible) { CloseDialog(); _dialogTcs?.TrySetResult(false); }
         ShowCancel();
         Toast(_changingIp ? Loc.T("Stopping Change IP: turning the phone's data back on first…") : Loc.T("Cancelled. Nothing else was started."), Tone.Info);
     }
+
+    /// <summary>The step in a Log line that ends with its own full stop: in English, without the step's "…" ("waiting…." read twice).</summary>
+    public static string StepForLog(string step) => Loc.En(step)?.TrimEnd('…', '.', ' ') is { Length: > 0 } s ? s : "waiting";
 
     sealed class Scope(Action end) : IDisposable { public void Dispose() => end(); }
 
@@ -121,7 +137,7 @@ public partial class MainWindow
     async Task TakeOver(string name)
     {
         if (_command == null || _commandWaiting <= 0 || _changingIp || _switching) return;
-        Log.Info($"{Loc.En(_command)} stopped while {Loc.En(_commandStep) ?? "waiting"}: {Loc.En(name)} takes over.");
+        Log.Info($"{Loc.En(_command)} stopped while {StepForLog(_commandStep)}: {Loc.En(name)} takes over.");
         _commandCts?.Cancel();
         if (Dialog.Visibility == Visibility.Visible) { CloseDialog(); _dialogTcs?.TrySetResult(false); }
         for (var i = 0; i < 50 && (_command != null || _rejoining); i++) await Task.Delay(100);

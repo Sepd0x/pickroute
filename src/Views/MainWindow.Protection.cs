@@ -174,14 +174,43 @@ public partial class MainWindow
         PartWanted(AppPart.Phone, "protection turned on");   // protection uses the phone (the tray's Turn on, too)
         _protOn = true;
         if (_s.SystemUndone) { _s.SystemUndone = false; SaveSettings(); }   // turned on by you: the app's rules come back
-        Log.Ok("Protection turned on.");
-        if (_demo) { DemoProtection(true); return true; }
+        if (_demo) { Log.Ok("Protection turned on."); DemoProtection(true); return true; }
         await SyncNow(force: true);
+        // "On" only once Windows Firewall took the rules: never "Protection turned on" or "servers stay blocked" over nothing blocked
+        if (await ProtectionRefused()) return false;
+        Log.Ok("Protection turned on.");
         _ = RefreshPublicIps();
         await ConnectPhoneAfterTurnOn(openSetup: ask);
         if (_protOn) WentWell();   // 1.2.0: the star request may follow (Core/StarAsk.cs)
         return true;
     }
+
+    /// <summary>
+    /// Windows Firewall refused the rules protection needs, right as it was turned on (or turned itself on at start): protection
+    /// goes back off, in the app's state and on screen, with what to do. True when that happened. Not later on: rules written before
+    /// are still there, and taking them off for one failed rewrite would let your home IP through.
+    /// </summary>
+    async Task<bool> ProtectionRefused()
+    {
+        if (!_protOn || _demo || _guard.FirewallWriteError is not string why) return false;
+        _protOn = false;
+        await SyncNow(force: true);
+        Log.Error($"Protection stays off: Windows Firewall didn't take the app's rules ({why}).");
+        Toast(ProtectionRefusedText(why), Tone.Error);
+        return true;
+    }
+
+    /// <summary>At the start: Windows Firewall is off for the network in use (or couldn't be read), with what to do. Once per start.</summary>
+    void FirewallOffAtStart(string problem)
+    {
+        var text = problem.TrimEnd('.') + ". " + FirewallHint(Loc.T("nothing is blocked if the phone drops"));
+        Log.Warn("At the start: " + problem.TrimEnd('.') + ". Nothing is blocked if the phone drops until Windows Firewall is on.");
+        Toast(text, Tone.Warn);
+    }
+
+    /// <summary>What the toast says when Windows Firewall refused the rules: why, and what to check before turning protection on again.</summary>
+    public static string ProtectionRefusedText(string why) =>
+        Loc.F("Protection stays off: Windows Firewall didn't take the app's rules ({0}). Check that the Windows Defender Firewall service is running and isn't managed by your work or school, then turn protection on again.", why);
 
     public enum OffStep { Nothing, Ask, Go }
 

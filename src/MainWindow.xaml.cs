@@ -247,6 +247,10 @@ public partial class MainWindow : Window
             InitLaunchOptions();
             WatchSteamLog();
             await SyncNow(force: true);
+            // Turned on by itself (not a block left from the last run, nor kept over an update): the same check as Turn on protection
+            if (_protOn && !leftOn && !_justUpdated) await ProtectionRefused();
+            // Windows Firewall off for the network in use: said at the start, before anyone counts on the block
+            if (_last?.FirewallProblem is string fwOff) FirewallOffAtStart(fwOff);
             _ = RefreshPhone();
             _ = RefreshPublicIps();
             _tick.Start();

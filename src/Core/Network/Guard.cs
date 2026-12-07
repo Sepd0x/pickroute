@@ -174,6 +174,18 @@ public sealed class Guard
     readonly HashSet<string> _warned = new();
     /// <summary>The Firewall errors of the last rewrite, so the same failure on every sync is logged once.</summary>
     string _fwErrors;
+    /// <summary>
+    /// What Windows Firewall said when the last rewrite of the rules failed (no admin rights, its service stopped, a policy), or null
+    /// when they were written: turning protection on goes back off with it (MainWindow.ProtectionRefused).
+    /// </summary>
+    public string FirewallWriteError => _fwErrors;
+
+    /// <summary>ProblemLog's "... Servers blocked." line, unless Windows Firewall refused the rules: then it says nothing is blocked.</summary>
+    public static string BlockedLine(string line, bool firewallRefused)
+    {
+        const string blocked = " Servers blocked.";
+        return firewallRefused && line.EndsWith(blocked, StringComparison.Ordinal) ? line[..^blocked.Length] + " Nothing is blocked: Windows Firewall refused the app's rules." : line;
+    }
     /// <summary>The app is closing with the block kept, or Windows is signing out: from then on no sync writes anything.</summary>
     volatile bool _released;
 
@@ -544,7 +556,8 @@ public sealed class Guard
         if (distrust != Distrust.None && candidate != null) problem = DistrustText.Of(distrust);
         var mode = PhoneLink.EffectiveMode(on, s.Mode, s.GameMode, cs2Running);
         // Off and No phone block nothing, so "Servers blocked" would be false there; back on protection the problem is said again.
-        if (Problems.Next(mode is "home" or "off", problem, distrust) is string blocked) Log.Warn(blocked);
+        // Said once the rules are written (below): with Windows Firewall refusing them nothing is blocked, and the line says so
+        var blockedLine = Problems.Next(mode is "home" or "off", problem, distrust);
         if (mode is "home" or "off") _killLine = null;   // back on protection the kill switch line is said again
         var fwProblem = _fw.CheckEnabled();
         if (mode is "home" or "off") return await HomeMode(s, ips, adapters, HomePhone(phonePart, candidate), fwProblem, force, mode, distrust);
@@ -668,6 +681,7 @@ public sealed class Guard
         var pc = adapters.FirstOrDefault(a => a.Index == pcIdx);
         var steam = Net.ReadSteamLink();
         bool? steamOnEgress = !steam.Connected || egress == null ? null : steam.LocalIps.All(ip => ip == egress.LocalIp);
+        if (blockedLine != null) Log.Warn(BlockedLine(blockedLine, _fwErrors != null));
         return new GuardReport
         {
             Adapters = adapters,
