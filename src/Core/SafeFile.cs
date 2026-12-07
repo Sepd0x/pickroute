@@ -118,11 +118,15 @@ public static class SafeFile
     /// folder moved to another drive), then the file must really be in that folder, not be a link and have only one name. Otherwise a
     /// file only admins can read could be put behind that name and end up somewhere you can read it (a bug report on the Desktop).
     /// </summary>
-    public static FileStream OpenRead(string path)
+    /// <param name="realDir">When given, the real path the folder must still have now (read once by the caller): a folder made a
+    /// link or junction after the caller's check is refused, not read through.</param>
+    public static FileStream OpenRead(string path, string realDir = null)
     {
         var dir = Path.GetDirectoryName(Path.GetFullPath(path))!;
         using var hd = OpenDir(dir);
-        var p = Path.Combine(FinalPath(hd) ?? throw new IOException("can't read the folder's real path"), Path.GetFileName(path));
+        var real = FinalPath(hd) ?? throw new IOException("can't read the folder's real path");
+        if (realDir != null && !Same(real, realDir)) throw new IOException(Path.GetFileName(path) + " was not read: its folder was changed into a link");
+        var p = Path.Combine(real, Path.GetFileName(path));
         var h = CreateFileW(p, GenericRead, 7, IntPtr.Zero, OpenExisting, OpenReparsePoint, IntPtr.Zero);
         if (h.IsInvalid) { h.Dispose(); throw new FileNotFoundException("not found: " + Path.GetFileName(path)); }
         if (!Same(FinalPath(h), p) || !GetFileInformationByHandle(h, out var info) || (info.Attributes & ReparsePointAttr) != 0 || (info.Attributes & DirectoryAttr) != 0 || info.Links != 1)

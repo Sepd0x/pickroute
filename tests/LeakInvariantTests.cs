@@ -191,6 +191,7 @@ static class LeakInvariantTests
         {
             await Fixed(check, cs2);
             await Undone(check, cs2);
+            await ClosedOracle(check, cs2);
             foreach (var seed in new[] { 1, 7, 2026 }) await Random(check, cs2, seed, steps: 150);
         }
         finally { Steam.TestSigned = null; try { Directory.Delete(dir, true); } catch { } }
@@ -331,6 +332,28 @@ static class LeakInvariantTests
         check("Undo: (a razão) com a parte do telemóvel, desligada escreve a regra do teste do IP", before.Fw.Snapshot().Any(r => r.Name == Firewall.EchoRuleName));
     }
 
+    /// <summary>
+    /// Com a app fechada (Keep ou crash): falha quando havia regras antes de fechar, a Firewall deixou escrever e alguma coisa foge.
+    /// Conta as regras de antes de fechar: contadas depois, um fecho que as tirasse todas passava (sem regras não havia o que culpar).
+    /// </summary>
+    static bool ClosedLeak(string? fwOff, bool refused, int rulesBefore, int open) => fwOff == null && !refused && rulesBefore > 0 && open > 0;
+
+    // O oráculo da app fechada apanha um fecho que tira todas as regras (o teste ao acaso não falhava nesse caso)
+    static async Task ClosedOracle(CheckFn check, string cs2)
+    {
+        var pc = new Pc(cs2);
+        pc.Measure();
+        await pc.Sync();
+        var before = pc.Fw.Snapshot().Count;
+        lock (pc.Fw.Rules) pc.Fw.Rules.Clear();   // um fecho estragado que tira tudo
+        var open = pc.Leaks(evenPhone: true);
+        check("Fugas: com a app fechada, um fecho que tira todas as regras conta como fuga",
+            before > 0 && open.Count > 0 && ClosedLeak(pc.Fw.Off, pc.Fw.Refused, before, open.Count) && !ClosedLeak(pc.Fw.Off, pc.Fw.Refused, 0, open.Count),
+            $"antes {before}, fogem {open.Count}");
+        check("Fugas: com a Firewall desligada ou a recusar, a app fechada fica desculpada",
+            !ClosedLeak("off", false, before, open.Count) && !ClosedLeak(null, true, before, open.Count), "");
+    }
+
     // Sequências ao acaso de semente fixa. Depois de cada passo e de uma sync: ou nada foge, ou o relatório não diz que está protegido.
     static async Task Random(CheckFn check, string cs2, int seed, int steps)
     {
@@ -341,6 +364,7 @@ static class LeakInvariantTests
         for (var i = 0; i < steps && fail == null; i++)
         {
             var closed = false;
+            var rulesBefore = pc.Fw.Snapshot().Count;   // as regras antes de fechar: as de depois escondiam um fecho que as tirasse todas
             var ev = rnd.Next(18);
             switch (ev)
             {
@@ -389,7 +413,7 @@ static class LeakInvariantTests
             {
                 // Com a app fechada ninguém vigia: se a Firewall deixou escrever, nem o telemóvel passa
                 var open = pc.Leaks(evenPhone: true);
-                if (pc.Fw.Off == null && !pc.Fw.Refused && pc.Fw.Snapshot().Count > 0 && open.Count > 0) fail = $"passo {i}, app fechada: {open[0]}";
+                if (ClosedLeak(pc.Fw.Off, pc.Fw.Refused, rulesBefore, open.Count)) fail = $"passo {i}, app fechada: {open[0]}";
                 pc.G = pc.NewGuard();
                 pc.VerifiedKey = null;
                 pc.SameAsHome = false;

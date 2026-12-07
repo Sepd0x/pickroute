@@ -500,7 +500,8 @@ public partial class MainWindow
             CfgSyncMode.Text = CfgSyncModeText(_s.ConfigMode, mainName);
         }
         catch (Exception ex) { Log.Warn("Configs page: " + Cs2ConfigStore.Why(ex)); }
-        finally { _cfgLoading = false; CfgBodyShown(); }
+        // Compare is read again on every fill (after a copy or a sync too), not only the first: else it shows the configs from before
+        finally { _cfgLoading = false; CfgBodyShown(); UpdateCompare(); }
     }
 
     /// <summary>The page was filled once: from then on a new fill keeps what it showed until the files are read.</summary>
@@ -539,7 +540,6 @@ public partial class MainWindow
         CfgLoadingText.BeginAnimation(OpacityProperty, null);
         CfgLoadingText.Visibility = Visibility.Collapsed;
         foreach (UIElement el in CfgBody(body)) Motion.FadeIn(el, Motion.Page, el.Opacity);
-        UpdateCompare();
     }
 
     /// <summary>What is under the Configs title and waits for the first read (not the "Loading configs…" line).</summary>

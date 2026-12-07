@@ -136,15 +136,21 @@ public static class Motion
     /// A picture of <paramref name="what"/> as it is now, drawn over <paramref name="root"/> at <paramref name="at"/> (root's
     /// coordinates) and faded out in <paramref name="ms"/>: a dialog or a popup that is already gone (closed at once, so nothing
     /// that asks "is it open?" waits) still leaves softly. It takes no clicks. Returns what takes it away at once (a new dialog
-    /// coming in), or null with animations off or nothing to draw.
+    /// coming in), or null with animations off or nothing to draw. Once gone (faded out or taken away) the returned action no longer
+    /// holds the picture: a caller that keeps it until the next dialog doesn't keep the last dialog's image in memory.
     /// </summary>
     public static Action Ghost(UIElement root, FrameworkElement what, Rect at, int ms)
     {
         if (!On || root == null || what == null || AdornerLayer.GetAdornerLayer(root) is not { } layer || Picture(what) is not { } bmp) return null;
         var ghost = new GhostAdorner(root, bmp, at);
         layer.Add(ghost);
-        var gone = false;
-        void Remove() { if (gone) return; gone = true; ghost.BeginAnimation(UIElement.OpacityProperty, null); layer.Remove(ghost); }
+        void Remove()
+        {
+            if (ghost is not { } g) return;
+            ghost = null;   // the picture goes with the adorner: nothing here holds it any more
+            g.BeginAnimation(UIElement.OpacityProperty, null);
+            layer.Remove(g);
+        }
         FadeOut(ghost, Remove, ms);
         return Remove;
     }
