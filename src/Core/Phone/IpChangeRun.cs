@@ -24,6 +24,11 @@ public static class IpChangeRun
         public Func<TimeSpan, CancellationToken, Task<string>> WaitIp;
         /// <summary>Asks for USB tethering (true: also when Windows sees it, since nothing came through). True when Windows sees the phone after.</summary>
         public Func<bool, CancellationToken, Task<bool>> Tether;
+        /// <summary>
+        /// As <see cref="Tether"/>, with the attempt and the number of attempts: it says itself what it does, once it has decided
+        /// (turned off and on, or left as it is), so the progress and the Log never say two things. Used instead of Tether when set.
+        /// </summary>
+        public Func<bool, int, int, CancellationToken, Task<bool>> TetherAt;
         /// <summary>The connection on the new IP (attempt, of), or null when it can't be measured now.</summary>
         public Func<string, int, int, CancellationToken, Task<LinkQuality>> Measure;
         public Action<string> Progress = _ => { };
@@ -47,11 +52,18 @@ public static class IpChangeRun
         var max = Math.Max(1, o.MaxAttempts);
         if (ct.IsCancellationRequested) return Stopped();
         // Started on a connection that came back from a drop with nothing through it: the data cycle alone doesn't bring it back
+        // USB tethering asked for again because nothing came through: the decision's own words when it says them (TetherAt)
+        async Task<bool> TetherAgain(int attempt, int of, bool say)
+        {
+            if (ops.TetherAt != null) return await ops.TetherAt(true, attempt, of, ct);
+            if (say) ops.Progress(Loc.F("Attempt {0}/{1}: nothing comes through the phone's USB tethering: turning it off and on again…", attempt, of));
+            return await ops.Tether(true, ct);
+        }
         if (o.StaleTether && !o.Hotspot)
         {
-            ops.Info("Change IP: nothing came through the phone since the connection came back, so USB tethering is turned off and on first.");
-            ops.Progress(Loc.F("Attempt {0}/{1}: nothing comes through the phone's USB tethering: turning it off and on again…", 1, max));
-            await ops.Tether(true, ct);
+            ops.Info(ops.TetherAt != null ? "Change IP: nothing came through the phone since the connection came back, so USB tethering is checked first."
+                : "Change IP: nothing came through the phone since the connection came back, so USB tethering is turned off and on first.");
+            await TetherAgain(1, max, true);
             if (ct.IsCancellationRequested) return Stopped();
         }
         // A connection too jittery to keep adds an attempt (Quality.GoodRetries at most), so it never uses up the attempts for a new IP
@@ -83,8 +95,7 @@ public static class IpChangeRun
             // and after a cable that dropped and came back the phone's adapter can be there with nothing through it (turned off and on).
             if (got == null && !o.Hotspot)
             {
-                if (how != Adb.Method.Airplane) ops.Progress(Loc.F("Attempt {0}/{1}: nothing comes through the phone's USB tethering: turning it off and on again…", attempt, of));
-                var back = await ops.Tether(true, ct);
+                var back = await TetherAgain(attempt, of, how != Adb.Method.Airplane);
                 if (ct.IsCancellationRequested) return Stopped();
                 if (back) got = await ops.WaitIp(AfterTether, ct);
                 if (ct.IsCancellationRequested) return Stopped();

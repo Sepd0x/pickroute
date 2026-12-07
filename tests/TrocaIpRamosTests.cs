@@ -133,7 +133,7 @@ static class TrocaIpRamosTests
             MainWindow.TetherResetHelps(true, pelaTentativa.Check, pelaTentativa.Phone), pelaTentativa.ToString());
         check("Tethering: sem teste nesta troca (o reset antes da 1.ª tentativa), lê-se a rota de agora",
             MainWindow.TetherSignal(null, 9901, 9901) == (9901, 9901) && MainWindow.TetherSignal(null, 9902, null) == (9902, null), "");
-        var paraTroca = tel.IndexOf("async Task<bool> TetherForChangeIp(bool again, CancellationToken c)", StringComparison.Ordinal);
+        var paraTroca = tel.IndexOf("async Task<bool> TetherForChangeIp(bool again, int attempt, int of, CancellationToken c)", StringComparison.Ordinal);
         var espera2 = tel.IndexOf("async Task<string> WaitForEgressIp(TimeSpan max, CancellationToken ct)", StringComparison.Ordinal);
         var guarda = espera2 < 0 ? -1 : tel.IndexOf("_ipCheckSeen = (Net.BestInterface(Net.EchoIp), egress.Index);", espera2, StringComparison.Ordinal);
         var pergunta = guarda < 0 ? -1 : tel.IndexOf("await Net.EgressPublicIp(egress, cts.Token);", guarda, StringComparison.Ordinal);
@@ -141,7 +141,7 @@ static class TrocaIpRamosTests
             && espera2 > 0 && guarda > espera2 && pergunta > guarda && tel.Contains("_ipCheckSeen = null;   // no IP check of this change yet")
             && tel.IndexOf("var (check, phoneIndex) = TetherSignal(_ipCheckSeen, Net.BestInterface(Net.EchoIp), phone?.Index);", paraTroca, StringComparison.Ordinal) > paraTroca
             && tel.IndexOf("var reset = TetherResetHelps(again, check, phoneIndex);", paraTroca, StringComparison.Ordinal) > paraTroca
-            && tel.IndexOf("so USB tethering is left as it is.", paraTroca, StringComparison.Ordinal) > paraTroca && tel.Contains("Tether = TetherForChangeIp,"), $"{espera2} {guarda} {pergunta}");
+            && tel.IndexOf("so USB tethering is left as it is.", paraTroca, StringComparison.Ordinal) > paraTroca && tel.Contains("TetherAt = TetherForChangeIp,"), $"{espera2} {guarda} {pergunta}");
 
         // ---- Uma placa que não se lê fica dita no Log, com o tipo do erro
         var linha = Net.ScanSkipped("Ethernet 7", new InvalidOperationException("boom"));

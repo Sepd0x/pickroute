@@ -216,7 +216,8 @@ static class Beta13AppTests
         var guardSrc = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Network", "Guard.cs"));
         var protSrc = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Protection.cs"));
         check("Zip: o SyncCore escreve o motivo pelo ProblemLog",
-            Regex.IsMatch(guardSrc, @"Problems\.Next\(mode is ""home"" or ""off"", problem, distrust\) is string (\w+)\) Log\.Warn\(\1\)")
+            guardSrc.Contains("var blockedLine = Problems.Next(mode is \"home\" or \"off\", problem, distrust);")
+            && guardSrc.Contains("if (blockedLine != null) Log.Warn(BlockedLine(blockedLine, _fwErrors != null));")
             && !guardSrc.Contains("Log.Warn(problem"), "");
         check("Zip: o Error do IP de casa avisa o Guard logo a seguir",
             Regex.IsMatch(protSrc, @"Log\.Error\(SameIpText\(e, unprotected: false\)\);\s*if \(Steam\.Cs2Running\) NeedsYou\(Tones\.Kind\.Alert\);\s*_guard\.Problems\.SameIpWritten\(\);"), "");

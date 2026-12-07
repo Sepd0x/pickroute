@@ -4448,5 +4448,9 @@
  "The new IP is checked through the phone before your servers use it.": "Yeni IP, sunucuların onu kullanmasından önce telefon üzerinden denetlenir.",
  "Close Pickroute first": "Önce Pickroute'u kapat",
  "Pickroute is already open, maybe only as an icon in the notification area. Right-click that icon, pick Quit, then click Continue.": "Pickroute zaten açık, belki yalnızca bildirim alanında bir simge olarak. O simgeye sağ tıkla, Çık'ı seç, sonra Devam'a tıkla.",
- "Loading configs…": "Config'ler yükleniyor…"
+ "Loading configs…": "Config'ler yükleniyor…",
+ "Protection stays off: Windows Firewall didn't take the app's rules ({0}). Check that the Windows Defender Firewall service is running and isn't managed by your work or school, then turn protection on again.": "Koruma kapalı kalıyor: Windows Güvenlik Duvarı uygulamanın kurallarını kabul etmedi ({0}). Windows Defender Güvenlik Duvarı hizmetinin çalıştığını ve iş yerin ya da okulun tarafından yönetilmediğini kontrol et, sonra korumayı yeniden aç.",
+ "The phone stopped answering while its data was off (or airplane mode on). The app turns it back on as soon as the phone answers again; if it doesn't, turn it on by hand on the phone.": "Veri kapalıyken (ya da uçak modu açıkken) telefon yanıt vermeyi bıraktı. Telefon yeniden yanıt verir vermez uygulama veriyi yeniden açar; açmazsa telefondan elle aç.",
+ "The phone answers again: airplane mode is off.": "Telefon yeniden yanıt veriyor: uçak modu kapalı.",
+ "The phone answers again: its mobile data is on.": "Telefon yeniden yanıt veriyor: mobil veri açık."
 }

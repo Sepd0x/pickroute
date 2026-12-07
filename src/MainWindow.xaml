@@ -811,6 +811,8 @@
                                     <!-- while the command only waits (CS2's menu, Steam, an answer): stop it without starting another -->
                                     <TextBlock x:Name="ActivityCancel" DockPanel.Dock="Right" Text="Cancel" Margin="10,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold"
                                                Foreground="{StaticResource Accent}" Visibility="Collapsed" Cursor="Hand" MouseLeftButtonUp="ActivityCancel_Click"
+                                               Focusable="True" KeyboardNavigation.IsTabStop="True" FocusVisualStyle="{StaticResource FocusRing}" KeyDown="ActivityCancel_Key"
+                                               AutomationProperties.Name="Cancel" AutomationProperties.AcceleratorKey="Enter"
                                                ToolTip="Stops what the app is waiting for. Nothing that already happened is undone."/>
                                     <TextBlock x:Name="ActivityIcon" DockPanel.Dock="Left" Style="{StaticResource Icon}" Text="&#xE895;" FontSize="12" Foreground="{StaticResource Accent}"
                                                VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
