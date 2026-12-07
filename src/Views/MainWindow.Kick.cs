@@ -61,6 +61,7 @@ public partial class MainWindow
             }
             // A try that a block may stop before "Connected to": the same check, told once per try (SameBlock)
             if (Cs2Console.TriedServer(line) is string tried) NoteBlocked(tried);
+            if (MatchRegion.Primary(line) is SdrPrimary route) CheckMatchRegion(route);
             if (Cs2Console.IsNoSteamLogon(line)) { OnNoSteamLogon(line); continue; }
             var valveBefore = _kicks.OnValve;
             _kicks.Feed(line, DateTime.Now);

@@ -981,6 +981,32 @@ public partial class MainWindow
     }
 
     int _regionListVersion;
+
+    // ------------------------------------------------------------ Where the match went
+
+    readonly HashSet<string> _matchPlaced = new();
+
+    /// <summary>
+    /// CS2 picked the relay for a Valve match (MatchRegion.Primary): once per connection, the Log says where the server is, and with
+    /// regions turned off, a match in one of them or through a blocked relay is said on screen too.
+    /// </summary>
+    void CheckMatchRegion(SdrPrimary route)
+    {
+        if (_demo || route == null || !_matchPlaced.Add(route.Connection)) return;
+        var state = _cs2Regions;
+        if (state?.Infos == null) return;
+        Cs2PingTable table = null;
+        try { if (Cs2ConsoleLog() is string log) table = MaxPing.ReadTableFile(log, DateTime.Now, TimeSpan.FromHours(12)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+        var anyOff = state.Settings.BlockedRegions.Count > 0;
+        var place = MatchRegion.Place(route, table, state.Infos, state.Settings.BlockedRegions);
+        var line = MatchRegion.LogLine(route, place, anyOff);
+        if (anyOff && (place.RelayOff || place.InOff == true)) Log.Warn(line);
+        else if (anyOff && place.InOff == false) Log.Ok(line);
+        else Log.Info(line);
+        if (MatchRegion.Notice(place, anyOff) is string say)
+            Toast(say, Tone.Warn, Loc.T("Open Regions"), () => { ShowPage("Regions"); return Task.CompletedTask; });
+    }
 }
 
 /// <summary>The name of a group in the language of the app (the continents of the Regions list: the header binds to the name, which Loc does not reach).</summary>

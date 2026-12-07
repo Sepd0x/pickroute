@@ -4551,5 +4551,7 @@
  "You turned it off meanwhile": "Du hast sie inzwischen ausgeschaltet",
  "{0} left {1} after {2}": "{0} hat {1} nach {2} verlassen",
  "{0} still on {1} after {2} min": "{0} ist nach {2} Min. noch auf {1}",
- "a player you flagged": "ein Spieler, den du markiert hast"
+ "a player you flagged": "ein Spieler, den du markiert hast",
+ "CS2 reached a Valve relay in {0}, a region you turned off: the Firewall rule isn't stopping it. Open Regions to see why.": "CS2 hat ein Valve-Relay in {0} erreicht, einer Region, die du ausgeschaltet hast: Die Firewall-Regel hält es nicht auf. Öffne Regionen, um den Grund zu sehen.",
+ "This match is in {0}, a region you turned off: CS2 reached it through {1}. Lower Max Acceptable Matchmaking Ping in CS2 (Regions says to what), then queue again.": "Dieses Match ist in {0}, einer Region, die du ausgeschaltet hast: CS2 hat sie über {1} erreicht. Senke in CS2 den maximal akzeptablen Matchmaking-Ping (Regionen sagt, auf welchen Wert) und such dann erneut."
 }

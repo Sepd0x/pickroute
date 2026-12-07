@@ -136,6 +136,8 @@ if (args is ["--mapa-calor"]) { MapaCalorTests.Run(Check); return fails == 0 ? 0
 if (args is ["--atualizacoes"]) { AtualizacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--ping-maximo": só os testes do ping máximo do CS2 na Regions (RegioesPingMaximoTests.cs)
 if (args is ["--ping-maximo"]) { RegioesPingMaximoTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--confirma-partida": só os testes da região onde a partida ficou (RegioesConfirmaPartidaTests.cs)
+if (args is ["--confirma-partida"]) { RegioesConfirmaPartidaTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--settings-atualizacoes": só os testes de Settings e atualizações (SettingsAtualizacoesTests.cs)
 if (args is ["--settings-atualizacoes"]) { SettingsAtualizacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--dotnet10": só os testes da passagem para o .NET 10 (Dotnet10Tests.cs)
@@ -1005,6 +1007,8 @@ MapaCalorTests.Run(Check);
 AtualizacoesTests.Run(Check);
 // O ping máximo do CS2 entre a permitida mais lenta e a bloqueada mais perto (RegioesPingMaximoTests.cs)
 RegioesPingMaximoTests.Run(Check);
+// A partida ficou nas regiões ligadas, pelo relay e pela tabela do console do CS2 (RegioesConfirmaPartidaTests.cs)
+RegioesConfirmaPartidaTests.Run(Check);
 // Regions: presets, leitura de hora a hora, bandeja e o aviso de dados (RegioesAtalhosTests.cs)
 RegioesAtalhosTests.Run(Check);
 // O plafond de dados móveis: avisos a 80 % e 100 %, nunca com o CS2 aberto (PlafondTests.cs)
