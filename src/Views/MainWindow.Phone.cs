@@ -67,10 +67,15 @@ public partial class MainWindow
         var info = Adb.SteadyWifi(read, _phone, ref _wifiOnReads);
         _phone = info;   // SetPhone below redraws the buttons for it (PhoneFirstRun)
         if (info?.Ready == true) NotePhoneKind(false);
+        // The phone left ADB after it was there (the cable out): when it is back with no connection, tethering goes on by itself once
+        if (info?.Ready == true) _adbSeenReady = true;
+        else if (info != null && _adbSeenReady) _phoneLeftAdb = true;
         // Back after the cable dropped while Change IP had the data off or airplane mode on, and its "on" never got through
         if (info?.Ready == true && !_changingIp && Adb.PendingOn?.Serial == info.Serial && Adb.PendingOn is { } pending && await Adb.ResendPendingOn(info.Serial))
         {
             Log.Ok($"The phone is back: sent \"{pending.On}\", which Change IP couldn't send while the cable was out.");
+            // The red "turn it on by hand" toast is solved now: it goes, so it doesn't stay over this one (it was sticky)
+            try { ResolveToasts(NoticeKind.PhoneData); Notices.Resolve(NoticeKind.PhoneData); } catch (Exception ex) { Log.WarnOnce("notices-resolve-data", "The notice center missed a resolve (" + ex.Message + ")."); }
             Toast(PhoneBackText(pending.On), true);
         }
         Telemetry.Phone(info);
@@ -125,6 +130,20 @@ public partial class MainWindow
             }
         }
         else { _tetherHinted = false; _tetherMissingSince = null; }
+
+        // Back on the cable after it was pulled out, with protection on and no connection: the phone often comes back in file transfer
+        // or charging mode. USB tethering is turned on as Turn on USB tethering does, once per time the phone left (no loop)
+        if (info?.Ready == true && _last != null)
+        {
+            if (_last.Candidate != null || (_last.Adapters?.Any(a => a.IsPhone && a.Up && a.LocalIp != null) ?? false)) _phoneLeftAdb = false;
+            else if (TetherAfterCable(_phoneLeftAdb, _protOn, _s.NoPhone, PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi), PhoneWifiOn,
+                         IpChanging || _command != null || _setupBusy != null || SetupPane.Visibility == Visibility.Visible)
+                     && !await Adb.TetheringOn(_adb, info.Serial))
+            {
+                _phoneLeftAdb = false;   // asked once: a phone that doesn't take it isn't asked again until it leaves and comes back
+                _ = TetherOnAfterCable();
+            }
+        }
 
         // Compared with the last change handled here, not with _phone before this read: Phone setup's own reads
         // (ReadSetupState) also write _phone, and when they saw the Wi-Fi first this never blocked or dropped the trust
@@ -452,6 +471,35 @@ public partial class MainWindow
             else Toast(why, false);
         }
         finally { HideProgress(); TetherBtn.IsEnabled = true; }
+    }
+
+    /// <summary>The phone was ready on ADB at least once in this session.</summary>
+    bool _adbSeenReady;
+    /// <summary>The phone left ADB since it last had a connection (the cable out): cleared once tethering is asked for, or it is connected.</summary>
+    bool _phoneLeftAdb;
+
+    /// <summary>
+    /// The phone is back on ADB after it left (the cable out), with no phone connection: USB tethering goes on by itself only with
+    /// protection on, not on the hotspot, not with the phone's Wi-Fi on (it would share the home Wi-Fi), and not while Change IP,
+    /// another command or Phone setup is busy (those ask for it themselves). The caller checks the phone's tethering is off too.
+    /// </summary>
+    public static bool TetherAfterCable(bool phoneLeft, bool protOn, bool noPhone, bool hotspot, bool phoneWifiOn, bool busy) =>
+        phoneLeft && protOn && !noPhone && !hotspot && !phoneWifiOn && !busy;
+
+    /// <summary>What Turn on USB tethering does, started by the app once the phone is back on the cable (TetherAfterCable).</summary>
+    async Task TetherOnAfterCable()
+    {
+        TetherBtn.IsEnabled = false;
+        try
+        {
+            Log.Info("The phone is back on the cable without USB tethering: turning it on, as Turn on USB tethering does.");
+            ShowProgress(Loc.T("Turning on USB tethering…"));
+            var (adapter, why) = await TurnOnTethering(t => ProgressText.Text = t);
+            if (adapter != null) Toast(Loc.F("USB tethering is on: Windows sees the phone as {0}.", adapter.Name), true);
+            else Toast(why, false);
+        }
+        catch (Exception ex) { Log.Warn("Turning on USB tethering after the cable came back: " + ex.Message); }
+        finally { if (!IpChanging) HideProgress(); TetherBtn.IsEnabled = true; }   // a Change IP started meanwhile keeps its progress
     }
 
     /// <summary>
@@ -1003,6 +1051,7 @@ public partial class MainWindow
         {
             _ipChangeQuiet = true;   // until the new IP is checked and synced (finally): the drop is on purpose
             if (_command != null) Step(_commandStep ?? "");   // the pill says the command alone from here (PillText)
+            (_changeCut, _changeCutFrom) = (false, null);   // a new change says its own result
             // Protection off: the phone's IP changes all the same (servers see it once protection is on). The new IP isn't known yet: untrusted (servers and CS2 blocked) until it is measured again.
             _verifiedKey = null;
             await SyncNow(force: true);
@@ -1040,7 +1089,20 @@ public partial class MainWindow
                     Info = Log.Info,
                 }, ct);
             (got, tries, goodRetries, measured) = (run.Got, run.Tries, run.GoodRetries, run.Measured);
-            if (run.Error != null) { Log.Error(run.Error); Toast(CycleErrorText(run.Error), Tone.Error); return false; }
+            if (run.Error != null)
+            {
+                Log.Error(run.Error);
+                // The phone left while its data was off: the "on" waits for it (ResendPendingOn). The Log says how this change ended,
+                // and the first IP through the phone afterwards says what it came back with (RefreshPublicIpsCore)
+                if (Adb.PendingOn is { } left)
+                {
+                    (_changeCut, _changeCutFrom) = (true, first);
+                    Log.Warn(ChangeCutText(left.On));
+                    ToastKind(NoticeKind.PhoneData, CycleErrorText(run.Error), Tone.Error);
+                }
+                else Toast(CycleErrorText(run.Error), Tone.Error);
+                return false;
+            }
             // Cancelled before a new IP came: nothing else is done. A new IP that came all the same counts as changed, below.
             if (ChangeStopped(run.Cancelled, got, first))
             {
@@ -1151,6 +1213,27 @@ public partial class MainWindow
     }
 
     public const string DataStillOffText = "The phone stopped answering while its data was off (or airplane mode on). The app turns it back on as soon as the phone answers again; if it doesn't, turn it on by hand on the phone.";
+
+    /// <summary>A Change IP the cable cut while the phone's data was off: true until the IP it came back with is in the Log.</summary>
+    bool _changeCut;
+    /// <summary>The phone's IP before that change (null when it wasn't known).</summary>
+    string _changeCutFrom;
+
+    /// <summary>The Log's line for a Change IP that ended because the phone left with its data off (or airplane mode on).</summary>
+    public static string ChangeCutText(string on) => on != null && on.Contains("airplane", StringComparison.Ordinal)
+        ? "Change IP didn't finish: the phone left while airplane mode was on. The app turns it off as soon as the phone answers again."
+        : "Change IP didn't finish: the phone left while its mobile data was off. The app turns it back on as soon as the phone answers again.";
+
+    /// <summary>
+    /// After a Change IP the cable cut, the first IP through the phone: what the Log says (a new IP, the same one, or the home IP) and
+    /// whether it is good news. Null while there is nothing to say: no cut change, no answer yet, or another change running.
+    /// </summary>
+    public static (string Line, bool Ok)? ChangeCutBack(bool cut, string from, string ip, bool home, bool changing) =>
+        !cut || ip == null || changing ? null
+        : home ? ($"After the Change IP that didn't finish, the phone came back with your home IP ({ip}).", false)
+        : from == null ? ($"After the Change IP that didn't finish, the phone came back with the IP {ip}.", true)
+        : ip != from ? ($"After the Change IP that didn't finish, the phone came back with a new IP: {from} → {ip}.", true)
+        : ($"After the Change IP that didn't finish, the phone came back with the same IP: {ip}.", false);
 
     /// <summary>The toast once the "on" that was left went through: it follows the one that said the data was still off.</summary>
     public static string PhoneBackText(string on) => on != null && on.Contains("airplane", StringComparison.Ordinal)
