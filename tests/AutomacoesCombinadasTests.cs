@@ -200,7 +200,8 @@ static class AutomacoesCombinadasTests
             string.Join(" | ", runs.Select(x => x.Plain)));
         check("Combinadas: sem esperas, correm uma depois da outra, como antes (cada uma espera pela anterior)",
             Src("Core", "Automation", "AutoEngine.cs").Contains("await Task.WhenAny(task, waits.Task);")
-            && Src("Core", "Automation", "AutoEngine.cs").Contains("if (step.Action == AutoCatalog.Wait) waits?.Invoke();"), "");
+            // Wait e "esperar que saia" (AutoCatalog.Waits) deixam a seguinte começar
+            && Src("Core", "Automation", "AutoEngine.cs").Contains("if (AutoCatalog.Waits(step.Action)) waits?.Invoke();") && AutoCatalog.Waits(AutoCatalog.Wait), "");
 
         // Duas que mudam o preset em momentos diferentes que caem no fim da mesma partida: a que esperava pela partida corre primeiro,
         // as do fim da partida a seguir (a do fim da partida fica, mesmo acima na lista)

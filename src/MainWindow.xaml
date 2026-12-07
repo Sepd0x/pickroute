@@ -7708,6 +7708,8 @@
                                                           Click="AutoEdAnyKick_Click" ToolTip="A plain kick counts too, not only a ban or a VPN block"/>
                                                 <ComboBox x:Name="AutoEdCloses" Style="{StaticResource FieldCombo}" Width="200" Margin="8,0,0,0" SelectedValuePath="Value" SelectionChanged="AutoEdWhen_Changed"
                                                           AutomationProperties.Name="How it closes"/>
+                                                <!-- a flagged player joins (which labels) / the server has few players (how few, how long): filled in code -->
+                                                <WrapPanel x:Name="AutoEdServer" VerticalAlignment="Center"/>
                                             </WrapPanel>
                                             <TextBlock Text="ONLY IF" Style="{StaticResource AutoEdLabel}"/>
                                             <WrapPanel x:Name="AutoEdConds" Margin="0,0,0,14"/>

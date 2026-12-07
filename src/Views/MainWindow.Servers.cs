@@ -394,6 +394,7 @@ public partial class MainWindow
             else if (info.Players == 0 || DateTime.Now - srv.PlayersAt > TimeSpan.FromMinutes(2)) srv.Players = null;
             srv.PlayersHidden = info.Players > 0 && srv.Players == null;
             srv.Answered = true;
+            srv.AnsweredAt = DateTime.Now;
             Log.Again("servers-query|");
             return true;
         }

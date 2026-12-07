@@ -435,6 +435,8 @@ public sealed class ServerItem : Observable
     }
     [JsonIgnore] public bool HasPlayerList => Players is { Count: > 0 };
     [JsonIgnore] public DateTime PlayersAt { get; set; }
+    /// <summary>When it last answered (A2S): the server automations reuse an answer under 30 s old instead of asking again.</summary>
+    [JsonIgnore] public DateTime AnsweredAt { get; set; }
     bool _hidden;
     /// <summary>The server gives the player count but not the list (a server setting).</summary>
     [JsonIgnore] public bool PlayersHidden { get => _hidden; set { if (Set(ref _hidden, value)) Raise(nameof(PlayersTip)); } }

@@ -1,0 +1,360 @@
+using System.IO;
+using SRT;
+using SRT.Core;
+
+// Automações do servidor (src/Core/Automation/ServerPick.cs, AutoEngine.cs, src/Views/MainWindow.AutomationServer.cs): um jogador
+// marcado entra no servidor onde estás, o servidor fica com poucos jogadores, o próximo servidor de uma cadeia, fechar o CS2, esperar
+// que saia e voltar. Um teste por regra, com um mundo falso e um relógio virtual: nada de rede, CS2 nem janela.
+static class AutomacoesServidorTests
+{
+    static string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo(), "src" }.Concat(p).ToArray())).Replace("\r\n", "\n");
+
+    sealed class Relogio { public DateTime Agora = new(2026, 12, 7, 21, 0, 0); public DateTime Now() => Agora; }
+
+    /// <summary>A app como o motor a vê: cada passo corrido fica em Feitos; o que cada ação devolve escolhe-se por ação.</summary>
+    sealed class Mundo : IAutoWorld
+    {
+        public bool Partida, Valve, Janela = true;
+        public readonly List<string> Feitos = new();
+        public readonly Dictionary<string, AutoDone> Devolve = new();
+        public int Perguntas;
+        public bool InMatch => Partida;
+        public bool WindowShown => Janela;
+        public string Busy => null;
+        public bool OnValve => Valve;
+        public Task Pause(TimeSpan t) => Task.CompletedTask;
+        public Task<bool> AskOnScreen(string title, string text) { Perguntas++; return Task.FromResult(true); }
+        public bool? Confirms(AutoEvent e) => true;
+        public bool JoinedSince(DateTime at) => false;
+        public (bool Ok, string Text) Check(string c, AutoSetup s, AutoEvent e) => (true, c);
+        public AutoPlan Plan(AutoStep step, AutoSetup s, AutoEvent e) => new(true, step.Action);
+        public Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e)
+        {
+            Feitos.Add(step.Action);
+            return Task.FromResult(Devolve.GetValueOrDefault(step.Action) ?? new AutoDone(true, step.Action));
+        }
+        public int Conta(string action) => Feitos.Count(x => x == action);
+    }
+
+    const string Aqui = "192.0.2.10:27015", Outro = "192.0.2.11:27015";
+
+    static AutoSetup Staff(params string[] passos) => new()
+    {
+        Id = "staff1", On = true, Agreed = true, Trigger = AutoTrigger.PlayerJoined, Labels = ["Staff"], PerHour = 20,
+        Steps = passos.Select(a => new AutoStepSetup { Action = a, Chain = a == AutoCatalog.NextServer ? [Outro] : null, Minutes = a == AutoCatalog.WaitGone ? 10 : null }).ToList(),
+    };
+
+    static AutoEvent Leitura(DateTime at, string server = Aqui, params SeenPlayer[] quem) =>
+        new(AutoTrigger.PlayerJoined, at) { Server = server, Present = quem, Players = 8 };
+
+    static readonly SeenPlayer Bob = new("Bob", "Staff"), Ana = new("Ana", "Friend");
+
+    public static void Run(Action<string, bool, string> check)
+    {
+        Catalogo(check);
+        Limpeza(check);
+        Presenca(check);
+        Motor(check).GetAwaiter().GetResult();
+        Escolha(check);
+        Cadeias(check);
+        Janela(check);
+    }
+
+    static void Catalogo(Action<string, bool, string> check)
+    {
+        check("Servidor: próximo da cadeia, fechar o CS2 e voltar são MovesServer; esperar que saia só avisa",
+            new[] { AutoCatalog.NextServer, AutoCatalog.CloseCs2, AutoCatalog.Rejoin }.All(a => AutoCatalog.Actions[a] == AutoLevel.MovesServer && AutoCatalog.MovesServer(a) && !AutoCatalog.ChangesIp(a))
+            && AutoCatalog.Actions[AutoCatalog.WaitGone] == AutoLevel.Notify && AutoCatalog.Waits(AutoCatalog.WaitGone), "");
+        check("Servidor: MovesServer fica abaixo de cortar a ligação (nunca muda o IP nem baixa a proteção)",
+            AutoLevel.Undoable < AutoLevel.MovesServer && AutoLevel.MovesServer < AutoLevel.CutsConnection, "");
+        check("Servidor: os dois gatilhos novos vêm do servidor; os antigos não",
+            AutoCatalog.FromServer(AutoTrigger.PlayerJoined) && AutoCatalog.FromServer(AutoTrigger.FewPlayers) && !AutoCatalog.FromServer(AutoTrigger.Kicked), "");
+        var staff = AutoCatalog.Ideas.FirstOrDefault(i => i.Trigger == AutoTrigger.PlayerJoined);
+        var vazio = AutoCatalog.Ideas.FirstOrDefault(i => i.Trigger == AutoTrigger.FewPlayers);
+        check("Servidor: o modelo Staff vem desligado, pela etiqueta Staff, e a saída é a cadeia ou fechar o CS2",
+            staff is { On: false, Agreed: false } && staff.Labels.SequenceEqual(["Staff"]) && staff.Steps[0].Action == AutoCatalog.NextServer
+            && staff.Steps.Select(x => x.Action).Contains(AutoCatalog.CloseCs2) && AutoCatalog.Of(staff) is { Level: AutoLevel.MovesServer, ChangesIp: false }, "");
+        check("Servidor: o modelo do servidor a esvaziar só muda de servidor, o mais cheio primeiro",
+            vazio is { On: false } && vazio.Steps.Single() is { Action: AutoCatalog.NextServer, Fullest: true, MinPlayers: 6 }, "");
+        var t = AutoCatalog.Of(Staff(AutoCatalog.NextServer, AutoCatalog.CloseCs2));
+        var frase = string.Concat(AutoCatalog.Describe(t, Staff(), _ => null).Select(x => x.Text));
+        check("Servidor: a frase diz \"ou então\" depois do próximo servidor da cadeia", frase.Contains(", or else close CS2") && frase.Contains("flagged Staff joins your server"), frase);
+        check("Servidor: o texto do gatilho com poucos jogadores tem o número e o tempo",
+            AutoCatalog.TriggerText(new AutoTemplate("x", "x", AutoTrigger.FewPlayers, [], [], TimeSpan.Zero, 1), new AutoSetup { FewUnder = 5, ForSeconds = 120 }).Contains("fewer than 5 players"), "");
+    }
+
+    static void Limpeza(Action<string, bool, string> check)
+    {
+        var s = new AutoSetup
+        {
+            FewUnder = 500, Labels = ["  Staff ", "staff", "", "Ad\u0007min", new string('x', 90)],
+            Steps =
+            [
+                new() { Action = AutoCatalog.NextServer, Chain = ["198.51.100.7:27015", "198.51.100.7:27015", "10.0.0.5:27015", "203.0.113.9", "203.0.113.9:70000", "x:1", "203.0.113.9:027015"], MinPlayers = 99, MinSlots = 0 },
+                new() { Action = AutoCatalog.WaitGone, Minutes = 999 },
+                new() { Action = AutoCatalog.Wait, Minutes = 999 },
+            ],
+        }.Clamp();
+        check("Campos do servidor: etiquetas sem espaços, sem caracteres de controlo, até 40, cada uma uma vez",
+            s.Labels.SequenceEqual(["Staff", "Admin", new string('x', 40)]), string.Join("|", s.Labels));
+        check("Campos do servidor: poucos jogadores entre 1 e 63", s.FewUnder == 63 && new AutoSetup { FewUnder = -3 }.Clamp().FewUnder == 1, "");
+        check("Campos do servidor: a cadeia só guarda IP:porta públicos e válidos, cada um uma vez",
+            s.Steps[0].Chain.SequenceEqual(["198.51.100.7:27015"]), string.Join("|", s.Steps[0].Chain));
+        check("Campos do servidor: mínimo de jogadores até 63 e de lugares entre 1 e 10", s.Steps[0].MinPlayers == 63 && s.Steps[0].MinSlots == 1, "");
+        check("Campos do servidor: esperar que saia vai até 120 min; a espera simples continua até 30", s.Steps[1].Minutes == 120 && s.Steps[2].Minutes == 30, "");
+        check("Campos do servidor: no máximo 12 servidores na cadeia",
+            new AutoStepSetup { Action = AutoCatalog.NextServer, Chain = Enumerable.Range(1, 20).Select(i => $"203.0.113.{i}:27015").ToList() }.Clamp().Chain.Count == AutoStepSetup.MaxChain, "");
+        check("Campos do servidor: ServerAddress.Key aceita só IP:porta que a lista guarda",
+            ServerAddress.Key("203.0.113.5:27015") == "203.0.113.5:27015" && ServerAddress.Key("192.168.1.2:27015") == null && ServerAddress.Key("203.0.113.5:0") == null
+            && ServerAddress.Key("203.0.113.5") == null && ServerAddress.Key(null) == null, "");
+        check("Campos do servidor: sem etiquetas conta qualquer bandeira; com etiquetas, só essas (maiúsculas não contam)",
+            new AutoSetup().LabelCounts("Friend") && new AutoSetup { Labels = ["Staff"] }.LabelCounts("staff ") && !new AutoSetup { Labels = ["Staff"] }.LabelCounts("Friend"), "");
+    }
+
+    static void Presenca(Action<string, bool, string> check)
+    {
+        var g = new PresenceGate();
+        var t = new DateTime(2026, 12, 7, 21, 0, 0);
+        var a = g.Feed(Aqui, [Bob], t);
+        var b = g.Feed(Aqui, [Bob], t.AddSeconds(30));
+        var c = g.Feed(Aqui, [Bob], t.AddSeconds(60));
+        check("Presença: uma resposta não chega; duas seguidas disparam uma vez", a.Count == 0 && b.Single() == Bob && c.Count == 0, "");
+        g.Feed(Aqui, [], t.AddSeconds(90));
+        var d = g.Feed(Aqui, [Bob], t.AddSeconds(120));
+        var e = g.Feed(Aqui, [Bob], t.AddSeconds(150));
+        check("Presença: uma resposta sem ele não rearma (pode ser uma resposta má)", d.Count == 0 && e.Count == 0, "");
+        g.Feed(Aqui, [], t.AddSeconds(180));
+        g.Feed(Aqui, [], t.AddSeconds(210));
+        g.Feed(Aqui, [Bob], t.AddSeconds(240));
+        var f = g.Feed(Aqui, [Bob], t.AddSeconds(270));
+        check("Presença: duas respostas sem ele rearmam, e volta a disparar quando volta", f.Single() == Bob, "");
+        var h = new PresenceGate();
+        h.Feed(Aqui, [Bob], t);
+        var outro = h.Feed(Outro, [Bob], t.AddSeconds(30));
+        check("Presença: outro servidor começa a contagem", outro.Count == 0 && h.Feed(Outro, [Bob], t.AddSeconds(60)).Count == 1, "");
+        var k = new PresenceGate();
+        k.Feed(Aqui, [Bob], t);
+        check("Presença: respostas muito afastadas (PC a dormir) começam a contagem", k.Feed(Aqui, [Bob], t.AddMinutes(10)).Count == 0, "");
+        check("Presença: GoneCount conta seguidas e recomeça quando ele aparece",
+            MainWindow.GoneCount(1, false) == 2 && MainWindow.GoneCount(1, true) == 0, "");
+    }
+
+    static async Task Motor(Action<string, bool, string> check)
+    {
+        // a etiqueta escolhida: Friend não dispara uma de Staff
+        {
+            var r = new Relogio();
+            var w = new Mundo();
+            var m = new AutoEngine(w, r.Now);
+            var s = Staff(AutoCatalog.Notify);
+            await m.Raise(Leitura(r.Agora, Aqui, Ana), [s]);
+            r.Agora = r.Agora.AddSeconds(30);
+            await m.Raise(Leitura(r.Agora, Aqui, Ana), [s]);
+            check("Motor: uma bandeira com outra etiqueta não dispara", w.Feitos.Count == 0, "");
+            r.Agora = r.Agora.AddSeconds(30);
+            await m.Raise(Leitura(r.Agora, Aqui, Ana, Bob), [s]);
+            r.Agora = r.Agora.AddSeconds(30);
+            var runs = await m.Raise(Leitura(r.Agora, Aqui, Ana, Bob), [s]);
+            check("Motor: a de Staff dispara na segunda resposta e diz quem entrou",
+                w.Feitos.SequenceEqual([AutoCatalog.Notify]) && runs.Single().When.Contains("Bob (Staff)") && !runs.Single().When.Contains("Ana"), runs.FirstOrDefault()?.When);
+        }
+        // a meio do jogo num comunitário corre (é para isso); num servidor da Valve não
+        foreach (var valve in new[] { false, true })
+        {
+            var r = new Relogio();
+            var w = new Mundo { Partida = true, Valve = valve };
+            var m = new AutoEngine(w, r.Now);
+            var s = Staff(AutoCatalog.NextServer);
+            await m.Raise(Leitura(r.Agora, Aqui, Bob), [s]);
+            r.Agora = r.Agora.AddSeconds(30);
+            var run = (await m.Raise(Leitura(r.Agora, Aqui, Bob), [s])).Single();
+            check(valve ? "Motor: num servidor da Valve não sai (castigo de abandono)" : "Motor: a meio do jogo num comunitário muda de servidor",
+                valve ? w.Feitos.Count == 0 && run.End == RunEnd.NotRun && run.Result.Contains("Valve") : w.Feitos.SequenceEqual([AutoCatalog.NextServer]) && run.End == RunEnd.Done,
+                run.Result);
+        }
+        // sem o sim no ecrã não sai do servidor
+        {
+            var r = new Relogio();
+            var w = new Mundo();
+            var m = new AutoEngine(w, r.Now);
+            var s = Staff(AutoCatalog.CloseCs2);
+            s.Agreed = false;
+            await m.Raise(Leitura(r.Agora, Aqui, Bob), [s]);
+            r.Agora = r.Agora.AddSeconds(30);
+            var run = (await m.Raise(Leitura(r.Agora, Aqui, Bob), [s])).Single();
+            check("Motor: sem o sim ao ligar não fecha o CS2 nem muda de servidor", w.Feitos.Count == 0 && run.Result.Contains("takes you off your server"), run.Result);
+        }
+        // ou então: encontrou servidor (Finish) e os passos seguintes não correm; não encontrou (Else) e correm
+        {
+            var r = new Relogio();
+            var w = new Mundo();
+            w.Devolve[AutoCatalog.NextServer] = new AutoDone(true, "Joined") { Finish = true };
+            var m = new AutoEngine(w, r.Now);
+            var s = Staff(AutoCatalog.NextServer, AutoCatalog.CloseCs2, AutoCatalog.WaitGone, AutoCatalog.Rejoin);
+            await m.Raise(Leitura(r.Agora, Aqui, Bob), [s]);
+            r.Agora = r.Agora.AddSeconds(30);
+            var run = (await m.Raise(Leitura(r.Agora, Aqui, Bob), [s])).Single();
+            check("Motor: o servidor da cadeia chega; fechar o CS2 e esperar não correm", w.Feitos.SequenceEqual([AutoCatalog.NextServer]) && run.End == RunEnd.Done, string.Join(",", w.Feitos));
+        }
+        {
+            var r = new Relogio();
+            var w = new Mundo();
+            w.Devolve[AutoCatalog.NextServer] = new AutoDone(true, "No server of the chain fits") { Else = true };
+            var m = new AutoEngine(w, r.Now);
+            var s = Staff(AutoCatalog.NextServer, AutoCatalog.CloseCs2, AutoCatalog.WaitGone, AutoCatalog.Rejoin);
+            await m.Raise(Leitura(r.Agora, Aqui, Bob), [s]);
+            r.Agora = r.Agora.AddSeconds(30);
+            var run = (await m.Raise(Leitura(r.Agora, Aqui, Bob), [s])).Single();
+            check("Motor: nenhum servidor serve, então fecha o CS2, espera e volta",
+                w.Feitos.SequenceEqual([AutoCatalog.NextServer, AutoCatalog.CloseCs2, AutoCatalog.WaitGone, AutoCatalog.Rejoin]) && run.End == RunEnd.Done, string.Join(",", w.Feitos));
+        }
+        {
+            var r = new Relogio();
+            var w = new Mundo();
+            w.Devolve[AutoCatalog.NextServer] = new AutoDone(true, "No server of the chain fits") { Else = true };
+            var m = new AutoEngine(w, r.Now);
+            var s = Staff(AutoCatalog.NextServer);
+            await m.Raise(Leitura(r.Agora, Aqui, Bob), [s]);
+            r.Agora = r.Agora.AddSeconds(30);
+            var run = (await m.Raise(Leitura(r.Agora, Aqui, Bob), [s])).Single();
+            check("Motor: só a cadeia e nenhum serve: não fez nada, e não conta como falha", run.End == RunEnd.NotRun && !s.Paused, run.Result);
+        }
+        // esperar que saia: o tempo acaba, pára sem falha (três seguidas não a param)
+        {
+            var r = new Relogio();
+            var w = new Mundo();
+            w.Devolve[AutoCatalog.WaitGone] = new AutoDone(false, "Bob still there") { Stop = true };
+            var m = new AutoEngine(w, r.Now);
+            var s = Staff(AutoCatalog.CloseCs2, AutoCatalog.WaitGone, AutoCatalog.Rejoin);
+            s.PerHour = 20;
+            var ends = new List<RunEnd>();
+            for (var i = 0; i < 4; i++)
+            {
+                // ele sai e volta: cada volta é uma entrada nova
+                await m.Raise(Leitura(r.Agora, Aqui), [s]); r.Agora = r.Agora.AddSeconds(30);
+                await m.Raise(Leitura(r.Agora, Aqui), [s]); r.Agora = r.Agora.AddSeconds(30);
+                await m.Raise(Leitura(r.Agora, Aqui, Bob), [s]); r.Agora = r.Agora.AddSeconds(30);
+                ends.AddRange((await m.Raise(Leitura(r.Agora, Aqui, Bob), [s])).Select(x => x.End));
+                r.Agora = r.Agora.AddMinutes(3);
+            }
+            check("Motor: esperar que saia sem tempo pára sem falha; não volta a entrar e não fica parada",
+                ends.All(x => x == RunEnd.NotRun) && !s.Paused && !w.Feitos.Contains(AutoCatalog.Rejoin), string.Join(",", ends) + " " + string.Join(",", w.Feitos));
+        }
+        // orçamento de servidores: 4 em 10 min para todas
+        {
+            var r = new Relogio();
+            var w = new Mundo();
+            var m = new AutoEngine(w, r.Now);
+            var s = new AutoSetup { Id = "vazio", On = true, Agreed = true, Trigger = AutoTrigger.FewPlayers, FewUnder = 4, ForSeconds = 60, PerHour = 20,
+                Steps = [new() { Action = AutoCatalog.NextServer, Chain = [Outro] }] };
+            var runs = new List<AutoRun>();
+            for (var i = 0; i < 6; i++)
+            {
+                // fica vazio (dispara depois de 1 min), depois enche (rearma)
+                await m.Raise(new AutoEvent(AutoTrigger.FewPlayers, r.Agora) { Server = Aqui, Players = 1 }, [s]); r.Agora = r.Agora.AddSeconds(30);
+                await m.Raise(new AutoEvent(AutoTrigger.FewPlayers, r.Agora) { Server = Aqui, Players = 1 }, [s]); r.Agora = r.Agora.AddSeconds(30);
+                runs.AddRange(await m.Raise(new AutoEvent(AutoTrigger.FewPlayers, r.Agora) { Server = Aqui, Players = 1 }, [s])); r.Agora = r.Agora.AddSeconds(10);
+                await m.Raise(new AutoEvent(AutoTrigger.FewPlayers, r.Agora) { Server = Aqui, Players = 9 }, [s]); r.Agora = r.Agora.AddSeconds(10);
+            }
+            check("Motor: no máximo 4 mudanças de servidor em 10 min, as outras ficam com o motivo",
+                w.Conta(AutoCatalog.NextServer) == AutoEngine.ServerBudget && runs.Any(x => x.Result.Contains("moved you 4 times")), string.Join(" | ", runs.Select(x => x.Result)));
+        }
+        // poucos jogadores: tem de durar o tempo escolhido, no mesmo servidor
+        {
+            var r = new Relogio();
+            var w = new Mundo();
+            var m = new AutoEngine(w, r.Now);
+            var s = new AutoSetup { Id = "vazio", On = true, Agreed = true, Trigger = AutoTrigger.FewPlayers, FewUnder = 4, ForSeconds = 120, Steps = [new() { Action = AutoCatalog.Notify }] };
+            await m.Raise(new AutoEvent(AutoTrigger.FewPlayers, r.Agora) { Server = Aqui, Players = 2 }, [s]); r.Agora = r.Agora.AddSeconds(60);
+            await m.Raise(new AutoEvent(AutoTrigger.FewPlayers, r.Agora) { Server = Aqui, Players = 2 }, [s]); r.Agora = r.Agora.AddSeconds(30);
+            // outro servidor: o tempo começa outra vez
+            await m.Raise(new AutoEvent(AutoTrigger.FewPlayers, r.Agora) { Server = Outro, Players = 2 }, [s]); r.Agora = r.Agora.AddSeconds(60);
+            await m.Raise(new AutoEvent(AutoTrigger.FewPlayers, r.Agora) { Server = Outro, Players = 2 }, [s]);
+            var antes = w.Feitos.Count;
+            r.Agora = r.Agora.AddSeconds(60);
+            await m.Raise(new AutoEvent(AutoTrigger.FewPlayers, r.Agora) { Server = Outro, Players = 2 }, [s]);
+            check("Motor: poucos jogadores só dispara depois do tempo, e outro servidor recomeça o tempo", antes == 0 && w.Feitos.Count == 1, $"{antes} {w.Feitos.Count}");
+        }
+        // Testar sem fazer não corre nada
+        {
+            var w = new Mundo();
+            var m = new AutoEngine(w, () => new DateTime(2026, 12, 7, 21, 0, 0));
+            var run = m.Test(Staff(AutoCatalog.NextServer, AutoCatalog.CloseCs2), new AutoEvent(AutoTrigger.PlayerJoined, DateTime.Now) { Server = Aqui, Who = [Bob] });
+            check("Motor: Testar sem fazer não muda de servidor nem fecha o CS2", w.Feitos.Count == 0 && run.Result.Contains("No changes"), run.Result);
+        }
+    }
+
+    static void Escolha(Action<string, bool, string> check)
+    {
+        ChainServer S(string k, int p, int max = 10, bool ans = true, bool ban = false, bool flag = false, int bots = 0) => new(k, k, ans, p, bots, max, ban, flag);
+        var chain = new List<ChainServer>
+        {
+            S("a", 9, 10, flag: true), S("b", 9), S("c", 3, ban: true), S("d", 1), S("e", 10), S("f", 8, ans: false), S("g", 5), S("h", 7),
+        };
+        var pick = ServerPick.Next(chain, "b", ["h"], minPlayers: 4, minSlots: 1, fullest: false, out var why);
+        check("Escolha: salta onde está a staff, o atual, o banido, o que não respondeu, o cheio, com poucos e o deixado há pouco",
+            pick?.Key == "g" && why.Count == 7 && why.Any(x => x.Contains("flagged")) && why.Any(x => x.Contains("banned")) && why.Any(x => x.Contains("full"))
+            && why.Any(x => x.Contains("didn't answer")) && why.Any(x => x.Contains("fewer than 4")) && why.Any(x => x.Contains("left it")), string.Join(" | ", why));
+        var cheio = ServerPick.Next([S("x", 3), S("y", 7), S("z", 7)], null, [], 0, 1, fullest: true, out _);
+        check("Escolha: o mais cheio primeiro, e entre dois iguais a ordem da cadeia", cheio?.Key == "y", cheio?.Key);
+        check("Escolha: lugares livres pedidos (bots não ocupam lugar)",
+            ServerPick.Next([S("x", 8, 10)], null, [], 0, 3, false, out _) == null && ServerPick.Next([S("x", 7, 10, bots: 2)], null, [], 0, 3, false, out _)?.Key == "x", "");
+        check("Escolha: nenhum serve devolve null com o motivo de cada um", ServerPick.Next([S("x", 1)], null, [], 5, 1, false, out var w2) == null && w2.Count == 1, "");
+    }
+
+    static void Cadeias(Action<string, bool, string> check)
+    {
+        var list = new List<(string Key, string Name, string Network)>
+        {
+            ("203.0.113.1:27012", "[PT] EXAMPLE.GG • Retakes #12 [Only Mirage]", null),
+            ("203.0.113.1:27002", "[PT] EXAMPLE.GG • Retakes #2", null),
+            ("203.0.113.2:27001", "[PT] EXAMPLE.GG • Retakes #1", null),
+            ("203.0.113.1:27050", "[PT] EXAMPLE.GG • AWP #1", null),
+            ("203.0.113.1:27051", "[PT] EXAMPLE.GG • AWP #2", null),
+            // a mesma máquina, outra comunidade, o mesmo modo
+            ("203.0.113.1:60001", "[PT] OTHERS • Retakes #1", null),
+            ("203.0.113.1:60002", "Retakes #2", null),
+            ("203.0.113.1:60003", null, null),
+            // a comunidade que o utilizador pôs junta nomes sem etiqueta
+            ("198.51.100.1:27015", "Surf Beginner #1", "My clan"),
+            ("198.51.100.1:27016", "Surf Beginner #2", "My clan"),
+        };
+        var sg = ServerChains.Suggest(list);
+        var retakes = sg.FirstOrDefault(x => x.Name.StartsWith("EXAMPLE.GG · Retakes", StringComparison.Ordinal));
+        check("Cadeias: a mesma comunidade e o mesmo modo, pela ordem dos números",
+            retakes?.Keys.SequenceEqual(["203.0.113.2:27001", "203.0.113.1:27002", "203.0.113.1:27012"]) == true, string.Join(" | ", sg.Select(x => x.Name + ":" + string.Join(",", x.Keys))));
+        check("Cadeias: AWP fica noutra cadeia", sg.Any(x => x.Name.Contains("Awp", StringComparison.OrdinalIgnoreCase) && x.Keys.Count == 2), "");
+        check("Cadeias: outra comunidade no mesmo IP, nomes só com o modo ou sem nome não entram",
+            sg.All(x => !x.Keys.Any(k => k.StartsWith("203.0.113.1:6000", StringComparison.Ordinal))), "");
+        check("Cadeias: a comunidade que o utilizador pôs junta os servidores dela", sg.Any(x => x.Name.StartsWith("My clan", StringComparison.Ordinal) && x.Keys.Count == 2), "");
+        check("Cadeias: uma só servidor não é cadeia", ServerChains.Suggest([("203.0.113.9:1", "[PT] EXAMPLE.GG • FFA", null)]).Count == 0, "");
+    }
+
+    static void Janela(Action<string, bool, string> check)
+    {
+        check("Janela: só pergunta ao servidor com uma ligada, o CS2 num comunitário da tua lista e Servers ligado",
+            MainWindow.AsksServer(true, true, false, Aqui, true, true)
+            && !MainWindow.AsksServer(false, true, false, Aqui, true, true) && !MainWindow.AsksServer(true, false, false, Aqui, true, true)
+            && !MainWindow.AsksServer(true, true, true, Aqui, true, true) && !MainWindow.AsksServer(true, true, false, null, true, true)
+            && !MainWindow.AsksServer(true, true, false, Aqui, false, true) && !MainWindow.AsksServer(true, true, false, Aqui, true, false), "");
+        var srv = Src("Views", "MainWindow.AutomationServer.cs");
+        var xamlCs = Src("MainWindow.xaml.cs");
+        check("Janela: o servidor atual é perguntado no relógio de 30 s, no máximo uma vez em 30 s",
+            xamlCs.Contains("await AutoWatchServer();") && srv.Contains("AskEvery = TimeSpan.FromSeconds(30)") && srv.Contains("DateTime.Now - srv.AnsweredAt >= AskEvery"), "");
+        check("Janela: a cadeia é perguntada no máximo uma vez por minuto, 4 de cada vez, até 12",
+            srv.Contains("ChainEvery = TimeSpan.FromSeconds(60)") && srv.Contains("new SemaphoreSlim(4)") && srv.Contains(".Take(AutoStepSetup.MaxChain)"), "");
+        check("Janela: esperar que saia pergunta uma vez por minuto", srv.Contains("GoneEvery = TimeSpan.FromSeconds(60)") && srv.Contains("await Task.Delay(GoneEvery)"), "");
+        check("Janela: mudar de servidor usa o Connect normal; fechar o CS2 marca-o como fechado pela app (não é um crash)",
+            srv.Contains("() => Connect(to)") && srv.Contains("await _cs2.Close(\"an automation\")"), "");
+        check("Janela: nada de regras de firewall nem sites para os passos do servidor",
+            !srv.Contains("Firewall") && !srv.Contains("Broker") && !srv.Contains("http"), "");
+        check("Janela: num servidor da Valve o motor sabe-o pela consola", Src("Views", "MainWindow.Automation.cs").Contains("public bool OnValve => Steam.Cs2Running && w._kicks.OnValve;"), "");
+        var ed = Src("Views", "MainWindow.AutomationEdit.cs");
+        check("Janela: guardar sem servidores na cadeia não deixa", ed.Contains("Pick the servers of the chain for the step that uses one."), "");
+        check("Janela: ligar uma que muda de servidor pede o sim com o que vai fazer",
+            ed.Contains("t.Level >= AutoLevel.MovesServer && !await Ask(Loc.F(\"Turn on {0}?\", AutoName(s)), AutoWhatItDoes(t, s)"), "");
+        var diz = MainWindow.AutoWhatItDoes(AutoCatalog.Of(Staff(AutoCatalog.NextServer)), Staff());
+        check("Janela: o que diz antes de ligar fala do servidor, da Valve e das regras de cada comunidade, não do IP",
+            diz.Contains("take you off your server") && diz.Contains("Valve") && diz.Contains("own rules") && !diz.Contains("change your IP"), diz);
+    }
+}
