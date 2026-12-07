@@ -76,6 +76,8 @@
     <EmbeddedResource Include="Assets\Sounds\*.wav" LogicalName="Sounds.%(Filename).wav" />
     <!-- App languages (Loc.cs): English text -> translation, one file per language -->
     <EmbeddedResource Include="Lang\*.json" LogicalName="Lang.%(Filename).json" />
+    <!-- Automations > Text for your AI (AutoText.Guide): the same guide the repo and the site have -->
+    <EmbeddedResource Include="..\docs\AUTOMATIONS-FOR-AI.md" LogicalName="Docs.automations-for-ai.md" Link="Docs\AUTOMATIONS-FOR-AI.md" />
   </ItemGroup>
 
   <!-- Profiles page and the Steam Web API key: DPAPI (System.Security.Cryptography.ProtectedData) comes with .NET's Windows Desktop
