@@ -451,15 +451,31 @@ public partial class MainWindow
 
     bool _autoFilling;
 
-    /// <summary>What one that changes the IP or the account will do, said before it is on: its sentence, its limits, what can't be undone.</summary>
-    public static string AutoWhatItDoes(AutoTemplate t, AutoSetup s, Func<Guid?, string> preset = null) =>
-        string.Concat(AutoCatalog.Describe(t, s, preset ?? (_ => null)).Select(x => x.Text)) + "\n\n"
-        + (s?.AskEachTime == true
-            ? Loc.F("It asks you on screen each time before it changes your IP or logs in to another account. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.",
-                t.MaxPerHour, Fmt.Left(t.MinGap))
-            : Loc.F("It can change your IP and log in to another account without asking you each time. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.",
-                t.MaxPerHour, Fmt.Left(t.MinGap)))
-        + "\n\n" + Loc.T("Can't be undone: the new IP, the account switch.");
+    /// <summary>
+    /// What one that changes the IP or the account will do, said before it is on: its sentence, its limits, what can't be undone.
+    /// Only what its steps do: Change IP alone never logs in to another account (Change IP &amp; rejoin does after a ban, and Next
+    /// account does, with a new IP too when Next account is set so).
+    /// </summary>
+    public static string AutoWhatItDoes(AutoTemplate t, AutoSetup s, Func<Guid?, string> preset = null)
+    {
+        var account = AutoSwitchesAccount(t);
+        var limits = (s?.AskEachTime == true, account) switch
+        {
+            (true, true) => Loc.F("It asks you on screen each time before it changes your IP or logs in to another account. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.",
+                t.MaxPerHour, Fmt.Left(t.MinGap)),
+            (false, true) => Loc.F("It can change your IP and log in to another account without asking you each time. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.",
+                t.MaxPerHour, Fmt.Left(t.MinGap)),
+            (true, false) => Loc.F("It asks you on screen each time before it changes your IP. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.",
+                t.MaxPerHour, Fmt.Left(t.MinGap)),
+            _ => Loc.F("It can change your IP without asking you each time. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.",
+                t.MaxPerHour, Fmt.Left(t.MinGap)),
+        };
+        return string.Concat(AutoCatalog.Describe(t, s, preset ?? (_ => null)).Select(x => x.Text)) + "\n\n" + limits
+            + "\n\n" + (account ? Loc.T("Can't be undone: the new IP, the account switch.") : Loc.T("Can't be undone: the new IP."));
+    }
+
+    /// <summary>A step can log in to another account: Next account, or Change IP &amp; rejoin (after a ban it rejoins with the next account).</summary>
+    public static bool AutoSwitchesAccount(AutoTemplate t) => t?.Steps.Any(x => x.Action is AutoCatalog.NextAccount or AutoCatalog.ChangeIpRejoin) == true;
 
     void TakeIdleGames(AutoSetup s)
     {

@@ -422,7 +422,7 @@ public sealed class AutoEngine
                 if (!plan.Can) { run.Lines.Add(new(false, Loc.F("Not done: {0}", plan.Text))); stopped = plan.Text; break; }
                 var network = AutoCatalog.TouchesNetwork(step.Action) || level >= AutoLevel.CutsConnection;
                 // only CS2's match info said it and nothing else says either way: it needs your yes on screen, as a kick read from a file
-                var confirmed = e.Unverified && network ? _w.Confirms(e) : true;
+                var confirmed = e.Unverified && network ? await ConfirmsSoon(e) : true;
                 if (confirmed == false)
                 {
                     run.Lines.Add(new(false, Loc.F("Not done: {0} (only CS2's match info said so; CS2's console didn't confirm it)", plan.Text)));
@@ -559,7 +559,8 @@ public sealed class AutoEngine
     {
         // "the match ended" from CS2's match info alone could be made up by another program: the steps wait on until CS2's
         // console or its process agrees (or CS2 closes, which the app sees by itself)
-        var confirmed = end.Unverified ? _w.Confirms(end) : true;
+        if (_afterMatch.Count == 0) return;
+        var confirmed = end.Unverified ? await ConfirmsSoon(end) : true;
         if (confirmed == false) return;
         var due = _afterMatch.ToList();
         _afterMatch.Clear();
@@ -578,6 +579,30 @@ public sealed class AutoEngine
             // An end only CS2's match info said (the console may just not be on a server) frees the steps only with your yes on screen
             runs.Add(await Execute(p.Setup, p.T, p.E with { Pretend = false, NeedsYes = p.E.NeedsYes || end.Unverified }, run, p.Step));
         }
+    }
+
+    /// <summary>
+    /// CS2's console is read at the app's tick (every 5 s), and CS2 writes its disconnect and the menu a moment after its match info
+    /// says the match ended (4 s in a real game): for this long, a match end the console still says no to waits for it.
+    /// </summary>
+    public static readonly TimeSpan ConsoleCatchUp = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// A match end the console still says no to (still on the server) is read again a second later while the console may only be
+    /// behind; once <see cref="ConsoleCatchUp"/> has passed, the no counts. Anything else (a yes, nothing either way, another event) counts at once.
+    /// </summary>
+    public static bool ConsoleMayCatchUp(AutoTrigger t, bool? said, TimeSpan waited) => t == AutoTrigger.MatchEnded && said == false && waited < ConsoleCatchUp;
+
+    /// <summary><see cref="IAutoWorld.Confirms"/>, given the console its time to catch up with a match end.</summary>
+    async Task<bool?> ConfirmsSoon(AutoEvent e)
+    {
+        var said = _w.Confirms(e);
+        for (var waited = TimeSpan.Zero; ConsoleMayCatchUp(e.Trigger, said, waited); waited += TimeSpan.FromSeconds(1))
+        {
+            await _w.Pause(TimeSpan.FromSeconds(1));
+            said = _w.Confirms(e);
+        }
+        return said;
     }
 
     void Done(AutoRun run, List<AutoRun> runs)

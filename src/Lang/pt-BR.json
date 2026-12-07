@@ -4452,5 +4452,8 @@
  "Protection stays off: Windows Firewall didn't take the app's rules ({0}). Check that the Windows Defender Firewall service is running and isn't managed by your work or school, then turn protection on again.": "A proteção continua desligada: o Firewall do Windows não aceitou as regras do app ({0}). Verifique se o serviço Firewall do Windows Defender está rodando e não é gerenciado pelo seu trabalho ou escola, e ligue a proteção de novo.",
  "The phone stopped answering while its data was off (or airplane mode on). The app turns it back on as soon as the phone answers again; if it doesn't, turn it on by hand on the phone.": "O celular parou de responder enquanto os dados estavam desligados (ou o modo avião ligado). O app liga de novo assim que o celular responder; se não ligar, ligue manualmente no celular.",
  "The phone answers again: airplane mode is off.": "O celular voltou a responder: o modo avião está desligado.",
- "The phone answers again: its mobile data is on.": "O celular voltou a responder: os dados móveis estão ligados."
+ "The phone answers again: its mobile data is on.": "O celular voltou a responder: os dados móveis estão ligados.",
+ "It asks you on screen each time before it changes your IP. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.": "Ela pergunta na tela toda vez antes de trocar seu IP. Nunca no meio de uma partida, nunca desliga a proteção e roda no máximo {0} vezes por hora, com {1} de intervalo.",
+ "It can change your IP without asking you each time. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.": "Ela pode trocar seu IP sem perguntar toda vez. Nunca no meio de uma partida, nunca desliga a proteção e roda no máximo {0} vezes por hora, com {1} de intervalo.",
+ "Can't be undone: the new IP.": "Não dá para desfazer: o IP novo."
 }
