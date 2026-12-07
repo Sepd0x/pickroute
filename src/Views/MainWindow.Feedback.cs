@@ -367,7 +367,14 @@ public partial class MainWindow
         if (!forAuto && _autoQuestion is { Task.IsCompleted: false } pending)
             return pending.Task.ContinueWith(_ => Ask(title, text, ok, cancel, inputs, danger, label1, label2, color, choices, image),
                 TaskScheduler.FromCurrentSynchronizationContext()).Unwrap();
+        // ...and an automation's question never closes the one on screen either (a note being typed, Remove everything): it waits
+        // for its answer, as long as it would wait for its own, and is a no when that time is up
+        if (AutoAskWaits(forAuto, Dialog.Visibility == Visibility.Visible) && _dialogTcs is { Task.IsCompleted: false } open)
+            return AutoAskAfter(open.Task, title, () => Ask(title, text, ok, cancel, inputs, danger, label1, label2, color, choices, image));
         if (!IsVisible && _tray != null) ShowFromTray();   // a question from a tray command needs the window
+        // minimized: the window stays where it is (a hotkey in game), its taskbar button flashes until it is opened
+        else if (WindowState == WindowState.Minimized) FlashTaskbar();
+        if (Dialog.Visibility != Visibility.Visible) _focusBeforeDialog = Keyboard.FocusedElement;
         _dialogColor = color;
         DialogColorLabel.Visibility = DialogColors.Visibility = color != null ? Visibility.Visible : Visibility.Collapsed;
         if (color != null) BuildColorSwatches();
@@ -480,6 +487,7 @@ public partial class MainWindow
         try { _dialogGhost = Motion.Ghost(RootBorder, Dialog, new Rect(Dialog.TranslatePoint(new Point(0, 0), RootBorder), Dialog.RenderSize), Motion.DialogOut); }
         catch (Exception ex) { _dialogGhost = null; Log.WarnOnce("dialog-ghost", "The dialog's fade out was skipped (" + ex.Message + ")."); }
         Dialog.Visibility = Visibility.Collapsed;
+        FocusAfterDialog();   // the keyboard goes back where it was (Ideas and Feedback lost their Esc after a question over them)
     }
 
     /// <summary>The X: closes the question without picking either button, like Esc (a full server: neither wait nor join).</summary>
@@ -527,24 +535,29 @@ public partial class MainWindow
             base.OnPreviewKeyDown(e);
             return;
         }
-        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control && PageSettings.Visibility == Visibility.Visible && Dialog.Visibility != Visibility.Visible)
+        // the search and Quick actions keep their keys: Enter in the search answered yes to a question under it, Esc said no
+        if (MenuOwnsKeys(SearchPop.IsOpen, QuickMenu.IsOpen)) { base.OnPreviewKeyDown(e); return; }
+        // Ctrl+F and Ctrl+K act on the page: not with a layer over it (MainWindow.Layers.cs)
+        var layerOpen = LayerOpen();
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control && PageSettings.Visibility == Visibility.Visible && !layerOpen)
         {
             SetFind.Focus();
             SetFind.SelectAll();
             e.Handled = true;
         }
-        // Ctrl+K: the search in the top bar (pages, Quick actions, settings), from any page, not over a dialog
-        if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control && Dialog.Visibility != Visibility.Visible)
+        // Ctrl+K: the search in the top bar (pages, Quick actions, settings), from any page, not over a layer
+        if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control && !layerOpen)
         {
             OpenSearch();
             e.Handled = true;
         }
-        if (Dialog.Visibility != Visibility.Visible && RegionsInfoEsc(RegionsInfo.Visibility == Visibility.Visible, _page == "Regions", e.Key))
-        { RegionsInfo.Visibility = Visibility.Collapsed; e.Handled = true; }
-        else if (PagePanelEsc(PagePanel.Visibility == Visibility.Visible, Dialog.Visibility == Visibility.Visible, e.Key)) { ClosePagePanel(); e.Handled = true; }
-        else if (Dialog.Visibility != Visibility.Visible && (SafeKey(e.Key) || DoorsKey(e.Key) || TourKey(e.Key))) e.Handled = true;
-        else if (Dialog.Visibility == Visibility.Visible && e.Key == Key.Escape) { DialogCancel_Click(this, null); e.Handled = true; }
-        else if (Dialog.Visibility == Visibility.Visible && e.Key == Key.Enter && EnterConfirms(Keyboard.FocusedElement, DialogCancel, DialogClose)) { DialogOk_Click(this, null); e.Handled = true; }
+        if (TopLayer() == Dialog)
+        {
+            if (e.Key == Key.Escape) { DialogCancel_Click(this, null); e.Handled = true; }
+            else if (e.Key == Key.Enter && EnterConfirms(Keyboard.FocusedElement, DialogCancel, DialogClose, DialogBox.IsKeyboardFocusWithin || Dialog.IsKeyboardFocused))
+            { DialogOk_Click(this, null); e.Handled = true; }
+        }
+        else if (LayerKey(e)) e.Handled = true;   // the layer on top only, top first
         base.OnPreviewKeyDown(e);
     }
 
@@ -553,4 +566,10 @@ public partial class MainWindow
     /// Configs > Snapshots > Delete, Tab to the X and Enter deleted the snapshot).
     /// </summary>
     public static bool EnterConfirms(object focused, object cancel, object close) => focused != cancel && focused != close;
+
+    /// <summary>
+    /// The same, and only with the keyboard in the question: an Enter typed elsewhere (Ideas, the Log's search) as an automation's
+    /// question opened by itself answered it yes before its buttons had the keyboard.
+    /// </summary>
+    public static bool EnterConfirms(object focused, object cancel, object close, bool inQuestion) => inQuestion && EnterConfirms(focused, cancel, close);
 }

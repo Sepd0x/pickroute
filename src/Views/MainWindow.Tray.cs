@@ -212,7 +212,7 @@ public partial class MainWindow
     void ShowFromTray()
     {
         Show();
-        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        if (WindowState == WindowState.Minimized) WindowState = RestoreTo(_wasMaximized);   // maximized came back un-maximized
         if (_centerOnShow)
         {
             // Started with --tray the window was never on screen as Normal, so CenterScreen never placed it

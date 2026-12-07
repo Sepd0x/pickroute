@@ -671,8 +671,18 @@ public partial class MainWindow
         if (_profBusy && !_closingDone)
         {
             e.Cancel = true;
-            await AfterCancelledClose();
-            if (!await Ask(Loc.T("Profiles are still changing"), Loc.T("Stop after the current account and close?"), Loc.T("Stop and close"))) { _quitting = false; return; }
+            // a second Quit while the question is on screen: the first stays (it took the first's place, which then set _quitting back
+            // and the second's "Stop and close" hid the app in the tray instead of closing it)
+            if (_closeAsking) return;
+            _closeAsking = true;
+            bool stop;
+            try
+            {
+                await AfterCancelledClose();
+                stop = await Ask(Loc.T("Profiles are still changing"), Loc.T("Stop after the current account and close?"), Loc.T("Stop and close"));
+            }
+            finally { _closeAsking = false; }
+            if (!stop) { _quitting = false; return; }
             _profCts?.Cancel();
             if (_profBusy) ClosingShows(Loc.T("Closing after the current account…"));
             while (_profBusy) await Task.Delay(200);

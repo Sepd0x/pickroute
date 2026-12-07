@@ -14,8 +14,8 @@ static class ProcuraTests
             xaml.Contains("<Border x:Name=\"SearchOpen\" DockPanel.Dock=\"Left\" Width=\"250\" Height=\"26\"") && xaml.Contains("CornerRadius=\"6\" Background=\"{StaticResource Field}\"")
             && xaml.IndexOf("x:Name=\"SearchOpen\"") > xaml.IndexOf("x:Name=\"PageTitle\"") && xaml.Contains("Text=\"Search pages and actions\"") && xaml.Contains("Text=\"Ctrl+K\""), "");
         var keys = Src("Views", "MainWindow.Feedback.cs");
-        check("Procura: Ctrl+K abre-a em qualquer página, não por cima de um diálogo",
-            keys.Contains("if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control && Dialog.Visibility != Visibility.Visible)") && keys.Contains("OpenSearch();"), "");
+        check("Procura: Ctrl+K abre-a em qualquer página, não por cima de um diálogo nem de outra camada",
+            keys.Contains("if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control && !layerOpen)") && keys.Contains("var layerOpen = LayerOpen();") && keys.Contains("OpenSearch();"), "");
 
         void Nop() { }
         var all = new List<MainWindow.SearchHit>

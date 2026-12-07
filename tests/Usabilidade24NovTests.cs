@@ -52,7 +52,7 @@ static class Usabilidade24NovTests
         check("Portas: Esc é Later, só com as portas abertas, e mais nenhuma tecla é delas",
             MainWindow.DoorsEsc(true, System.Windows.Input.Key.Escape) && !MainWindow.DoorsEsc(false, System.Windows.Input.Key.Escape)
             && !MainWindow.DoorsEsc(true, System.Windows.Input.Key.Enter) && !MainWindow.DoorsEsc(true, System.Windows.Input.Key.Right)
-            && Src("Views", "MainWindow.Feedback.cs").Contains("DoorsKey(e.Key)"), "");
+            && Src("Views", "MainWindow.Layers.cs").Contains("DoorsKey(e.Key)"), "");
         // A página escolhe-se antes de a janela aparecer (Correcao25NovTests tem a ordem)
         check("Portas: a janela abre em Regions no arranque", start.Contains("if (StartOnRegions(_s.PhoneSeen, _s.StartDoor, _demo)) NavRegions.IsChecked = true;")
             && Src("MainWindow.xaml.cs").Contains("PickStartPage();"), "");

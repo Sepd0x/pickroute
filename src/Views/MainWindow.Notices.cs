@@ -40,6 +40,9 @@ public partial class MainWindow
 
     void NoticeBell_Click(object sender, RoutedEventArgs e)
     {
+        // not over a layer of the window (a screen reader's click, or the keyboard left on the bell): a notice opened its page
+        // under the question, which then stayed open over the wrong page (MainWindow.Layers.cs)
+        if (!TopBarActs(LayerOpen())) { FocusTopLayer(); return; }
         // one menu at a time
         QuickMenuBtn.IsChecked = false;
         SearchPop.IsOpen = false;

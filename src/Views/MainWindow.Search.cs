@@ -22,6 +22,7 @@ public partial class MainWindow
     /// <summary>Opens the search (Ctrl+K or a click on the field): the list of what can be found is made now, from the window as it is.</summary>
     void OpenSearch()
     {
+        if (!TopBarActs(LayerOpen())) { FocusTopLayer(); return; }   // a page or setting picked here opened under the layer
         // one menu at a time: the Quick actions menu closes (it stayed open under the search)
         QuickMenuBtn.IsChecked = false;
         CloseNoticePop();
