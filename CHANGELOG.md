@@ -4,6 +4,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Fixed
+- Automations: A player I flagged joins my server could miss a staff who came and banned within about a minute, and said nothing. Now it runs as soon as one answer of your server has them (it waited for two in a row, 30 seconds apart), the server you are on is asked every 5 seconds while one of these is on (only that server), and when the server writes someone's join in CS2's console (many plugins do), a player you flagged runs it at once. Reading Steam profiles no longer holds the watch up. The Log now says why when it can't watch your server (a Valve server, a server not in your Servers list, no answer, a server that hides its players), and when a player you flagged is seen there.
+
 ## [1.2.0] - 2026-12-07
 
 ### Added

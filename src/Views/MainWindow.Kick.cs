@@ -63,6 +63,7 @@ public partial class MainWindow
             if (Cs2Console.TriedServer(line) is string tried) NoteBlocked(tried);
             if (MatchRegion.Primary(line) is SdrPrimary route) CheckMatchRegion(route);
             if (Cs2Console.IsNoSteamLogon(line)) { OnNoSteamLogon(line); continue; }
+            AutoConsoleSeen(line);   // a flagged player joining, as the server says it in the console: the automations fire at once
             var valveBefore = _kicks.OnValve;
             _kicks.Feed(line, DateTime.Now);
             _appJoin.ConsoleSaid(line);   // the menu or another server: the server the app opened is no longer where CS2 is (Discord)
