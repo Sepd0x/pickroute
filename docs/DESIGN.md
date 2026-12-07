@@ -947,18 +947,18 @@ with a cubic ease-out and go with an ease-in; nothing waits for an animation, it
 
 | What | Time | How |
 |---|---|---|
-| A toast | 180 ms in, 140 ms out | fades in rising 8 px; two at most on screen, the newest at the bottom and the one before 8 px above it; the same words again only count up (×2: the box makes room for the count in 120 ms, eased out, and from then on keeps the room of "×99", so ×3 and on never move the words; a toast without a count is as before); an OK or a note stays 3 s or more, a warning 6 s or more, an error until its X or until it is solved; an OK never pushes out a protection warning |
-| Toasts moving | 120 ms | the one on screen slides up when a new one comes under it, and down when the one under it goes; a third one pushes the oldest out: a picture of it fades out in 120 ms where it was, under the one sliding up (never the same toast twice) |
+| A toast | 180 ms in, 140 ms out | fades in rising 8 px; two at most on screen, the newest at the bottom and the one before 8 px above it; the same words again only count up (×2: the box makes room for the count in 120 ms, eased out, and from then on keeps the room of "×99", so ×3 and on never move the words; the ×2 itself stays unseen while the box grows, never cut in half, and fades in over 80 ms once its room is whole; a toast without a count is as before); an OK or a note stays 3 s or more, a warning 6 s or more, an error until its X or until it is solved; an OK never pushes out a protection warning |
+| Toasts moving | 120 ms | the one on screen slides up when a new one comes under it, and down when the one under it goes (also when the one under it was still fading in: the one above comes down from where it is and as it is, never fading in under its own copy); a third one pushes the oldest out: a picture of it fades out in 120 ms where it was, under the one sliding up (never the same toast twice) |
 | A dialog | 120 ms shade, 160 ms box, 120 ms out | the shade fades in, the box fades in rising 6 px; a question that replaces another is just there. It closes at once (the click and anything that asks whether a dialog is open don't wait) and a picture of it, which takes no clicks, fades out in 120 ms; a new dialog takes that picture away at once |
 | The notice center's list | 100 ms out | opens at once; however it closes (a click outside, Esc, a row, another page) a picture of it fades out in 100 ms where it was |
-| Configs, the first time | 100 ms | what is under the title waits for the accounts to be read and then fades in from 0, so the list never shows empty first |
+| Configs, the first time | 100 ms | what is under the title waits for the accounts to be read and then fades in from 0, so the list never shows empty first; a read that takes over 250 ms says "Loading configs…" under the title meanwhile (12 px, `Faint`, fades in over 100 ms, gone at once when the page comes in) |
 | A page | 100 ms | fades up from 0.75 (never looks disabled), no movement (it happens on every click of the sidebar) |
 | The new IP on Connection | 180 ms in, 2 s green | fades in rising 4 px, holds `Good` for 1.4 s, then eases back to `Text` over 0.6 s |
 | Find a setting | 1.2 s | two eased pulses, never under 0.4 |
 | The activity pill | 0.9 s a turn | the only thing that turns while it runs |
 
 With Windows' Animation effects off (in Windows' own Accessibility settings, under Visual effects, and in most remote sessions) nothing moves:
-every time is 0, the arrows of the activity pill stand still and Find a setting doesn't pulse. Hover colours change at once,
+every time is 0 (a toast's ×2 is there with its box, the pictures that fade out are not made), the arrows of the activity pill stand still and Find a setting doesn't pulse. Hover colours change at once,
 like Windows' own controls. The bell itself has no animation.
 
 The sounds are made by `tools/tones.mjs` (no recordings from anyone else; `tools/tones.test.mjs` checks the files are its

@@ -514,7 +514,21 @@ public partial class MainWindow
     void CfgBodyWaits()
     {
         if (_cfgFilled || CfgScroll.Content is not Panel body) return;
-        foreach (UIElement el in body.Children.Cast<UIElement>().Skip(1)) { el.BeginAnimation(OpacityProperty, null); el.Opacity = 0; }
+        foreach (UIElement el in CfgBody(body)) { el.BeginAnimation(OpacityProperty, null); el.Opacity = 0; }
+        // A slow read (a slow disk, many accounts) says so under the title after 250 ms; a quick one never shows it
+        if (_cfgSlow == null)
+        {
+            _cfgSlow = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(CfgSlowMs) };
+            _cfgSlow.Tick += (_, _) =>
+            {
+                _cfgSlow.Stop();
+                if (_cfgFilled) return;   // read in time: never shown
+                CfgLoadingText.Visibility = Visibility.Visible;
+                Motion.FadeIn(CfgLoadingText, Motion.Page);
+            };
+        }
+        _cfgSlow.Stop();
+        _cfgSlow.Start();
     }
 
     /// <summary>The files are read (or couldn't be): what is under the title fades in, the same 100 ms as a page.</summary>
@@ -522,8 +536,19 @@ public partial class MainWindow
     {
         if (_cfgFilled || CfgScroll.Content is not Panel body) return;
         _cfgFilled = true;
-        foreach (UIElement el in body.Children.Cast<UIElement>().Skip(1)) Motion.FadeIn(el, Motion.Page, el.Opacity);
+        _cfgSlow?.Stop();
+        CfgLoadingText.BeginAnimation(OpacityProperty, null);
+        CfgLoadingText.Visibility = Visibility.Collapsed;
+        foreach (UIElement el in CfgBody(body)) Motion.FadeIn(el, Motion.Page, el.Opacity);
     }
+
+    /// <summary>What is under the Configs title and waits for the first read (not the "Loading configs…" line).</summary>
+    IEnumerable<UIElement> CfgBody(Panel body) => body.Children.Cast<UIElement>().Skip(1).Where(el => el != CfgLoadingText);
+
+    /// <summary>How long the first read can take before "Loading configs…" shows under the title.</summary>
+    public const int CfgSlowMs = 250;
+
+    System.Windows.Threading.DispatcherTimer _cfgSlow;
 
     /// <summary>
     /// An account's two lines on the Configs page. A CS2 folder that is a link or junction is neither read nor written (the app runs as

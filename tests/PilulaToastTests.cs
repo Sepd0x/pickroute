@@ -58,7 +58,8 @@ static class PilulaToastTests
             top.Contains("var need = pill.Visibility == Visibility.Visible ? PillNeed(pill) : 0;") && top.Contains("pill.MinWidth = Math.Max(0, Math.Max(PillFloor(pill, command, need), Math.Min(need,")
             && top.Contains("FitTopBar(TopBarLeft, CrumbApp, CrumbSep, PageTitle, NoticeBell, SearchOpen, SearchKey, ActivityPill, _command != null, !_listNow, _command,"), "");
         check("Toasts: o de cima que desce não deixa uma cópia a desvanecer no sítio antigo",
-            fb.Contains("if (cameDown && showing) { Motion.Slide(ToastBox, -_prevLift); slidDown = true; }")
+            fb.Contains("if (TakesOver(cameDown, showing, prevSeen))") && fb.Contains("                Motion.Slide(ToastBox, -_prevLift);\n                slidDown = true;")
+            && MainWindow.TakesOver(true, true, 0)
             && fb.Contains("if (ToastPrev.Visibility == Visibility.Visible && _toastPrevShown != null && slidDown)")
             && fb.IndexOf("ToastPrev.Visibility = Visibility.Collapsed;\n            }", StringComparison.Ordinal) > 0, "");
     }
