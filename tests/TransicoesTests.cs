@@ -220,8 +220,10 @@ static class TransicoesTests
             MainWindow.PushedOut(b, b, a, false) && !MainWindow.PushedOut(b, b, a, true) && !MainWindow.PushedOut(c, b, a, false) && !MainWindow.PushedOut(b, b, null, false) && !MainWindow.PushedOut(null, b, a, false), "");
         var fb = Src("Views", "MainWindow.Feedback.cs");
         check("Toasts: o ×2 desliza em 120 ms e o lugar dele vai até ×99; o toast sem contador fica igual",
-            fb.Contains("if (to - from >= 0.5) Motion.Widen(ToastBox, from, to);") && Src("Views", "Motion.cs").Contains("public static void Widen(FrameworkElement el, double from, double to, int ms = Restack)")
-            && fb.Contains("count.MinWidth = t.Count > 1 ? CountRoom(count) : 0;") && fb.Contains("if (newest != _toastShown) ToastBox.BeginAnimation(WidthProperty, null);"), "");
+            fb.Contains("if (to - from < 0.5) return;") && fb.Contains("Motion.MakeRoom(ToastBox, ToastCount, from, to,")
+            && Src("Views", "Motion.cs").Contains("public static void Widen(FrameworkElement el, double from, double to, int ms = Restack, Action then = null)")
+            && Src("Views", "Motion.cs").Contains("        Widen(box, from, to, then: ")
+            && fb.Contains("count.MinWidth = t.Count > 1 ? CountRoom(count) : 0;") && fb.Contains("if (newest != _toastShown) { ToastBox.BeginAnimation(WidthProperty, null); CountNow(); }"), "");
         check("Toasts: o mais antigo sai em 120 ms (uma imagem dele, a caixa a sério leva logo o que sobe)",
             fb.Contains("Motion.GhostUnder(ToastPrev, Motion.Restack);")
             && fb.IndexOf("Motion.GhostUnder(ToastPrev", StringComparison.Ordinal) < fb.IndexOf("FillToast(prev, ToastPrevStrip", StringComparison.Ordinal)

@@ -79,14 +79,22 @@ public partial class MainWindow
             // when the newest went slides into place (120 ms); a new one comes in under the old, which moves up
             var showing = ToastBox.Visibility == Visibility.Visible && ToastBox.Opacity > 0.99 && !_toastLeaving;
             var cameDown = newest == _toastPrevShown && newest != _toastShown;
+            var prevSeen = ToastPrev.Visibility == Visibility.Visible ? ToastPrev.Opacity : 0;
             var countWas = ToastCount.Visibility == Visibility.Visible;
             var widthWas = ToastBox.ActualWidth;
-            if (newest != _toastShown) ToastBox.BeginAnimation(WidthProperty, null);
+            if (newest != _toastShown) { ToastBox.BeginAnimation(WidthProperty, null); CountNow(); }
             FillToast(newest, ToastStrip, ToastIcon, ToastText, ToastActionBtn, ToastCount, ToastClose);
             if (CountCame(newest == _toastShown && showing, countWas, ToastCount.Visibility == Visibility.Visible)) GrowToast(widthWas);
             _toastLeaving = false;
             ToastBox.Visibility = Visibility.Visible;
-            if (cameDown && showing) { Motion.Slide(ToastBox, -_prevLift); slidDown = true; }
+            if (TakesOver(cameDown, showing, prevSeen))
+            {
+                // The box was still fading in (or out) with another toast: it takes the one above from where it is and as it is
+                // (the copy up there goes at once below), instead of fading the same words in under it while they fade out up there
+                if (!showing) { ToastBox.BeginAnimation(OpacityProperty, null); ToastBox.Opacity = prevSeen; Motion.FadeIn(ToastBox, Motion.Enter, prevSeen); showing = true; }
+                Motion.Slide(ToastBox, -_prevLift);
+                slidDown = true;
+            }
             else if (newest != _toastShown) { ToastBox.BeginAnimation(OpacityProperty, null); ToastBox.Opacity = 0; showing = false; }
             if (!showing) Motion.FadeIn(ToastBox, Motion.Enter, ToastBox.Opacity, Motion.Rise);
         }
@@ -126,19 +134,38 @@ public partial class MainWindow
         ArmToastTimer();
     }
 
+    /// <summary>
+    /// The toast above comes down into the box (the newest went, or it came again): the box carries it down from up there, also when
+    /// the box was still fading another toast in or out (then from the opacity the one above had), so it is never on screen twice.
+    /// </summary>
+    public static bool TakesOver(bool cameDown, bool showing, double prevSeen) => cameDown && (showing || prevSeen > 0.01);
+
     /// <summary>The same toast on screen counted up to ×2: its box makes room for the count now (×3 and on fit in that room).</summary>
     public static bool CountCame(bool sameToastOnScreen, bool countWas, bool countNow) => sameToastOnScreen && !countWas && countNow;
 
     /// <summary>
     /// The toast's box grows to the left for its ×2 in 120 ms from <paramref name="from"/> px, instead of the words jumping 23 px in
-    /// one frame. A toast without a count stays as it was.
+    /// one frame. A toast without a count stays as it was. The ×2 itself waits, unseen, until the box has made the whole room for
+    /// it and then fades in (on the way it showed cut in half).
     /// </summary>
     void GrowToast(double from)
     {
         if (!Motion.On || from < 1) return;
         ToastBox.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var to = ToastBox.DesiredSize.Width - ToastBox.Margin.Left - ToastBox.Margin.Right;
-        if (to - from >= 0.5) Motion.Widen(ToastBox, from, to);
+        if (to - from < 0.5) return;
+        var wait = ++_countWait;
+        Motion.MakeRoom(ToastBox, ToastCount, from, to, () => wait == _countWait);
+    }
+
+    /// <summary>The ×2 that waits for its room: a newer toast in the box ends the wait (its own count is just there).</summary>
+    int _countWait;
+
+    /// <summary>A new toast in the box: no room is being made for anything, so its count (if any) is just there.</summary>
+    void CountNow()
+    {
+        _countWait++;
+        Motion.Show(ToastCount);
     }
 
     /// <summary>The count's room, from ×2 on: as wide as "×99", so ×3 to ×99 never move the words again.</summary>
