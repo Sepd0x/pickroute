@@ -61,12 +61,23 @@ public partial class MainWindow
         {
             Key = s.Key, Name = name, On = s.On && !s.Paused, Mine = s.Id != null,
             Chip = chip, ChipBrush = look switch { AutoChip.On => Ui.Good, AutoChip.Warn => Ui.Warn, _ => Ui.Muted },
-            Parts = AutoCatalog.Describe(t, s, PresetName, AccountName),
+            Parts = RowParts(t, s, PresetName, AccountName),
             Last = s.Paused ? Loc.F("Stopped after {0} failures in a row. Turn it on again.", AutoEngine.BreakAfter) : AutoLastText(r, now),
             LastBrush = s.Paused ? Ui.Warn : AutoBrush(r?.End),
             Editing = _autoDraft != null && !_autoEditNew && _autoEditKey == s.Key,
             Test = _autoTests.TryGetValue(s.Key, out var test) ? test : null,
         };
+    }
+
+    /// <summary>
+    /// A row's sentence, and after it, for one that can't run with the window hidden (<see cref="AutoCatalog.NeedsWindow"/>, like A
+    /// match ends > Change IP), that it needs your yes on screen: whoever plays with the app in the notification area knows before.
+    /// </summary>
+    public static List<(string Text, bool Strong)> RowParts(AutoTemplate t, AutoSetup s, Func<Guid?, string> preset, Func<string, string> account = null)
+    {
+        var parts = AutoCatalog.Describe(t, s, preset, account);
+        if (AutoCatalog.NeedsWindow(t)) parts.Add((" " + AutoCatalog.HiddenNote, false));
+        return parts;
     }
 
     /// <summary>The name shown: yours, or the template's in the app's language.</summary>
@@ -403,6 +414,8 @@ public partial class MainWindow
         AutoEdAsks.Visibility = t?.Level >= AutoLevel.MovesServer ? Visibility.Visible : Visibility.Collapsed;
         AutoEdAskEach.Visibility = AutoEdAsks.Visibility;
         AutoEdAskEach.IsChecked = d.AskEachTime;
+        AutoEdHidden.Text = AutoCatalog.HiddenNote;
+        AutoEdHiddenBox.Visibility = AutoCatalog.NeedsWindow(t) ? Visibility.Visible : Visibility.Collapsed;
         // yours run in the order of the list: the draft's place is its own (a new one goes last)
         var order = AutoSetups.Where(s => s != null).ToList();
         var mine = order.FindIndex(s => s.Key == d.Key);

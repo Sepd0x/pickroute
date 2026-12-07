@@ -812,8 +812,8 @@ public partial class MainWindow
 
     /// <summary>
     /// A rejoin never takes you to a server other than the one you are on. With CS2 on a Valve server (matchmaking, through Valve's
-    /// relays) there is no address to go back to: the last server is an older community game, and CS2 offers Reconnect by itself.
-    /// With CS2's console on another server than the last one, the last one is an older game too. In the menu, or with CS2 closed,
+    /// relays) there is no address to go back to: the last server is an older community game (CS2 offers Reconnect by itself only in
+    /// some modes, <see cref="ValveReconnects"/>). With CS2's console on another server than the last one, the last one is an older game too. In the menu, or with CS2 closed,
     /// the last server is where you were.
     /// </summary>
     public static NoRejoin RejoinElsewhere(string last, string consoleServer, bool onValve, bool cs2Running) =>
@@ -825,10 +825,20 @@ public partial class MainWindow
     /// <summary><see cref="RejoinElsewhere"/> now (the demo has no CS2 to read).</summary>
     NoRejoin RejoinElsewhereNow => _demo ? NoRejoin.None : RejoinElsewhere(_s.LastServer, _consoleServer, _kicks.OnValve, Steam.Cs2Running);
 
-    /// <summary>The toast when a rejoin is left out because CS2 is somewhere else.</summary>
-    public static string NoRejoinText(NoRejoin why, string now) => why == NoRejoin.Valve
-        ? Loc.T("No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. CS2 offers Reconnect by itself.")
-        : Loc.F("No rejoin: CS2 is on {0} now, not on the last server.", now);
+    /// <summary>
+    /// The toast when a rejoin is left out because CS2 is somewhere else. On a Valve server, <paramref name="mode"/> (CS2's word from its
+    /// match info, "deathmatch") says whether CS2 offers Reconnect there; unknown (match info off or not heard yet), a line true for all.
+    /// </summary>
+    public static string NoRejoinText(NoRejoin why, string now, string mode = null) => why != NoRejoin.Valve
+        ? Loc.F("No rejoin: CS2 is on {0} now, not on the last server.", now)
+        : mode == null || Cs2GameState.ModeName(mode) is not { } name
+            ? Loc.T("No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. Competitive, Premier and Wingman offer Reconnect; Deathmatch and Casual don't.")
+        : ValveReconnects(mode)
+            ? Loc.F("No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. In {0}, CS2 offers Reconnect by itself.", name)
+            : Loc.F("No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. {0} has no Reconnect: find a new match from the menu.", name);
+
+    /// <summary>The Valve modes where CS2 offers Reconnect after a drop (the ones that punish leaving): Competitive, Premier, Wingman.</summary>
+    public static bool ValveReconnects(string mode) => mode is "competitive" or "premier" or "scrimcomp2v2";
 
 
     /// <summary>What a switch does. Switch (button and hotkey) takes the steps from Settings; the rejoin hotkey is new IP, same account, rejoin.</summary>
@@ -867,7 +877,7 @@ public partial class MainWindow
         // CS2 on a Valve server or on another server: the rejoin is left out, never a jump to the last server (the other steps still run)
         if (steps.Rejoin && RejoinElsewhereNow is var away && away != NoRejoin.None)
         {
-            var why = NoRejoinText(away, _consoleServer);
+            var why = NoRejoinText(away, _consoleServer, GameModeNow);
             Log.Info($"{from}: not rejoining {_s.LastServer ?? "the last server"}. {Loc.En(why)}");
             Toast(why, Tone.Info);
             if (!steps.Ip && !steps.Account) return false;

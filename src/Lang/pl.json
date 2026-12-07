@@ -4454,7 +4454,6 @@
  "The phone stopped answering while its data was off (or airplane mode on). The app turns it back on as soon as the phone answers again; if it doesn't, turn it on by hand on the phone.": "Telefon przestał odpowiadać, gdy dane były wyłączone (lub włączony był tryb samolotowy). Aplikacja włączy je ponownie, gdy tylko telefon znów odpowie; jeśli nie, włącz je ręcznie w telefonie.",
  "The phone answers again: airplane mode is off.": "Telefon znów odpowiada: tryb samolotowy jest wyłączony.",
  "The phone answers again: its mobile data is on.": "Telefon znów odpowiada: dane komórkowe są włączone.",
- "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. CS2 offers Reconnect by itself.": "Bez ponownego dołączania: CS2 jest na serwerze Valve, a do meczów Valve nie da się dołączyć ponownie po adresie. CS2 sam proponuje ponowne połączenie.",
  "No rejoin: CS2 is on {0} now, not on the last server.": "Bez ponownego dołączania: CS2 jest teraz na {0}, nie na ostatnim serwerze.",
  "new IP, no rejoin (CS2 is on a Valve server)": "nowe IP, bez ponownego dołączania (CS2 jest na serwerze Valve)",
  "new IP, no rejoin (CS2 is on another server)": "nowe IP, bez ponownego dołączania (CS2 jest na innym serwerze)",
@@ -4629,5 +4628,9 @@
  "Stop selecting": "Zakończ zaznaczanie",
  "Change label of the ticked…": "Zmień etykietę zaznaczonych…",
  "All, only the followed ones, or one label": "Wszystkie, tylko obserwowani albo jedna etykieta",
- "Change label, Select all shown and Stop selecting are in More, next to the count.": "Zmień etykietę, Zaznacz wszystkie widoczne i Zakończ zaznaczanie są w Więcej, obok liczby."
+ "Change label, Select all shown and Stop selecting are in More, next to the count.": "Zmień etykietę, Zaznacz wszystkie widoczne i Zakończ zaznaczanie są w Więcej, obok liczby.",
+ "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. In {0}, CS2 offers Reconnect by itself.": "Bez ponownego dołączania: CS2 jest na serwerze Valve, a do meczów Valve nie da się dołączyć ponownie po adresie. W trybie {0} CS2 sam proponuje ponowne połączenie.",
+ "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. {0} has no Reconnect: find a new match from the menu.": "Bez ponownego dołączania: CS2 jest na serwerze Valve, a do meczów Valve nie da się dołączyć ponownie po adresie. Tryb {0} nie ma ponownego połączenia: znajdź nowy mecz z menu.",
+ "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. Competitive, Premier and Wingman offer Reconnect; Deathmatch and Casual don't.": "Bez ponownego dołączania: CS2 jest na serwerze Valve, a do meczów Valve nie da się dołączyć ponownie po adresie. Competitive, Premier i Wingman proponują ponowne połączenie, Deathmatch i Casual nie.",
+ "If the app is minimized or in the notification area, it doesn't run: it needs your yes on screen.": "Gdy aplikacja jest zminimalizowana lub w obszarze powiadomień, nie działa: potrzebuje twojej zgody na ekranie."
 }

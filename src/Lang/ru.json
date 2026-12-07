@@ -4451,7 +4451,6 @@
  "The phone stopped answering while its data was off (or airplane mode on). The app turns it back on as soon as the phone answers again; if it doesn't, turn it on by hand on the phone.": "Телефон перестал отвечать, пока мобильный интернет был выключен (или включён режим полёта). Приложение снова включит его, как только телефон ответит; если нет, включите его вручную на телефоне.",
  "The phone answers again: airplane mode is off.": "Телефон снова отвечает: режим полёта выключен.",
  "The phone answers again: its mobile data is on.": "Телефон снова отвечает: мобильный интернет включён.",
- "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. CS2 offers Reconnect by itself.": "Без перезахода: CS2 на сервере Valve, а на матчи Valve нельзя перезайти по адресу. CS2 сам предлагает переподключиться.",
  "No rejoin: CS2 is on {0} now, not on the last server.": "Без перезахода: CS2 сейчас на {0}, а не на последнем сервере.",
  "new IP, no rejoin (CS2 is on a Valve server)": "новый IP, без перезахода (CS2 на сервере Valve)",
  "new IP, no rejoin (CS2 is on another server)": "новый IP, без перезахода (CS2 на другом сервере)",
@@ -4626,5 +4625,9 @@
  "Stop selecting": "Закончить выбор",
  "Change label of the ticked…": "Сменить подпись у отмеченных…",
  "All, only the followed ones, or one label": "Все, только отслеживаемые или одна подпись",
- "Change label, Select all shown and Stop selecting are in More, next to the count.": "«Сменить подпись», «Выбрать все показанные» и «Закончить выбор» в меню «Ещё» рядом с числом."
+ "Change label, Select all shown and Stop selecting are in More, next to the count.": "«Сменить подпись», «Выбрать все показанные» и «Закончить выбор» в меню «Ещё» рядом с числом.",
+ "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. In {0}, CS2 offers Reconnect by itself.": "Без перезахода: CS2 на сервере Valve, а на матчи Valve нельзя перезайти по адресу. В режиме {0} CS2 сам предлагает переподключиться.",
+ "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. {0} has no Reconnect: find a new match from the menu.": "Без перезахода: CS2 на сервере Valve, а на матчи Valve нельзя перезайти по адресу. В режиме {0} переподключения нет: найдите новый матч в меню.",
+ "No rejoin: CS2 is on a Valve server, and Valve matches can't be rejoined by address. Competitive, Premier and Wingman offer Reconnect; Deathmatch and Casual don't.": "Без перезахода: CS2 на сервере Valve, а на матчи Valve нельзя перезайти по адресу. Competitive, Premier и Wingman предлагают переподключение, Deathmatch и Casual нет.",
+ "If the app is minimized or in the notification area, it doesn't run: it needs your yes on screen.": "Если приложение свёрнуто или в области уведомлений, она не запускается: нужно ваше «да» на экране."
 }
