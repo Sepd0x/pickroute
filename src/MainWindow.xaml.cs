@@ -125,6 +125,7 @@ public partial class MainWindow : Window
         PickStartPage();
         TelemetryHook();
         StartProjectConfig();   // the kept project config, before anything it can turn off starts (the crash report's question)
+        StartDataUpdates();     // the kept data update (Core/DataUpdates.cs), the same way
         CrashReportHook();  // 1.1.2: after the stats are set up, so the last session's summary is counted
         // The day the notice was accepted: the dashboard's "new users" (also once for someone coming from beta.7, who sees it once;
         // not for an older notice accepted again, that's no first start)
@@ -324,6 +325,7 @@ public partial class MainWindow : Window
         WatchExtras();
         WatchStar();
         WatchProject();
+        WatchData();
         CountData();
         // With every part on, the same conditions as before (MainWindow.Parts.cs); with the phone off, none of the three
         // A2 (1.1.2): with protection on and no phone watched on adb, every tick with CS2 open

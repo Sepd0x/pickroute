@@ -446,6 +446,13 @@ there.
   shape as Language and Remove Pickroute: its name, one `OptSub` line under it that says what the last check found (not
   checked yet, the latest version and when, a newer one, or why it failed), and a plain `Button` on the right. Greyed while
   Check for updates is off or a check runs. No colour of its own.
+- **Settings > Updates, two parts**: the Updates group starts with a `CardTitle` line (11 px, `Faint`, the same small label
+  cards use), Application updates, over the update switches, Check now and Project news; then a group of its own, Data updates,
+  in the same section, so each keeps under its 7 things. Data updates is a `Switch` with one `OptSub` line,
+  the sentence of what it can never do ("can't install software, run scripts or change the Pickroute executable"), greyed while
+  Check for updates is off; then a `SetRow` Data in use: one `OptSub` line with the revision in use (or Built-in data), "Signature
+  verified", when it was last checked and what it found, and a View history link in `Info`; Check now and Reset to built-in data
+  as plain `Button`s on the right (Reset greyed while the built-in data is in use). No colour of its own.
 - **Settings > Modules**: a group of its own between Privacy and App (so App keeps
   its 7 things), with its row in the list. Seven `Switch` rows in the sidebar's order, Connection and Servers, Accounts,
   Steam cleanup, Configs, Profiles, Show Idle and Show Achievements (both off from the start), each with one `OptSub` line, then a `SetRow` with one `OptSub` line: Regions is always on, and a page
@@ -837,7 +844,7 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Automations | `PageAutomations` | list | `24,16,24,18` | `AutoHistory` | | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |
 | Log | `PageLog` | list | `24,16,24,18` | `LogList` | | |
-| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, CS2, Privacy, Pages, More pages, Appearance, General, Notifications, Updates, Maintenance, Backup and restore, Remove Pickroute, About, What's new, View, Weekly drops | |
+| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, CS2, Privacy, Pages, More pages, Appearance, General, Notifications, Updates, Data updates, Maintenance, Backup and restore, Remove Pickroute, About, What's new, View, Weekly drops | |
 
 ### Settings, option by option
 
@@ -870,6 +877,7 @@ inside itself and the wheel goes on to the panel at its ends (`Look.WheelOut`), 
 | General | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox` |
 | Notifications | `WindowsNoticesBox`, `NoticeKeepBox` |
 | Updates | `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox`, `CheckNowBtn`, `ProjectNewsBox` |
+| Data updates | `DataUpdatesBox`, `DataCheckNowBtn`, `DataResetBtn` |
 | Maintenance | |
 | Backup and restore | `AutoBackupBox` |
 | Remove Pickroute | |

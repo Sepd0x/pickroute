@@ -121,12 +121,19 @@ public static class Regions
         "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming",
     };
 
-    static readonly Dictionary<string, string> CountryNames = new(StringComparer.OrdinalIgnoreCase)
+    // The tables below are the data the app came with; a data update (Core/DataUpdates.cs) can add to them (a country Valve adds, a
+    // new partner network) without a new version. The names in use are the built-in ones with its entries on top.
+    static IReadOnlyDictionary<string, string> CountryNames => DataNow.Merge("countryNames", BuiltInCountryNames, d => d.CountryNames);
+    static IReadOnlyDictionary<string, string> ContinentOf => DataNow.Merge("continents", BuiltInContinentOf, d => d.Continents);
+    static IReadOnlyDictionary<string, string> CityNames => DataNow.Merge("cityNames", BuiltInCityNames, d => d.CityNames);
+    static IReadOnlyList<string> Providers => DataNow.Providers(BuiltInProviders);
+
+    static readonly Dictionary<string, string> BuiltInCountryNames = new(StringComparer.OrdinalIgnoreCase)
     {
         ["England"] = "United Kingdom", ["Scotland"] = "United Kingdom", ["Wales"] = "United Kingdom", ["UAE"] = "United Arab Emirates",
     };
 
-    static readonly Dictionary<string, string> ContinentOf = new(StringComparer.OrdinalIgnoreCase)
+    static readonly Dictionary<string, string> BuiltInContinentOf = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Netherlands"] = "Europe", ["Germany"] = "Europe", ["Finland"] = "Europe", ["United Kingdom"] = "Europe", ["Spain"] = "Europe",
         ["France"] = "Europe", ["Sweden"] = "Europe", ["Austria"] = "Europe", ["Poland"] = "Europe", ["Italy"] = "Europe", ["Portugal"] = "Europe",
@@ -160,10 +167,10 @@ public static class Regions
         _ => country,
     };
 
-    static readonly Dictionary<string, string> CityNames =new(StringComparer.OrdinalIgnoreCase) { ["Tokyo Koto City"] = "Tokyo" };
+    static readonly Dictionary<string, string> BuiltInCityNames = new(StringComparer.OrdinalIgnoreCase) { ["Tokyo Koto City"] = "Tokyo" };
 
     // Partner networks in the name ("Datapacket Frankfurt"): the same city as Valve's own pop.
-    static readonly string[] Providers = { "Alibaba Cloud ", "Tencent ", "Datapacket ", "Hetzner " };
+    static readonly string[] BuiltInProviders = { "Alibaba Cloud ", "Tencent ", "Datapacket ", "Hetzner " };
 
     /// <summary>"Datapacket Frankfurt (Germany)" -> Frankfurt, Germany; "Atlanta (Georgia)" -> Atlanta, Georgia, United States.</summary>
     public static (string City, string Area, string Country) Describe(Pop p)
@@ -259,7 +266,7 @@ public static class Regions
         var list = rows.ToList();
         var measured = testRound ? list.Where(r => r.Test != null).ToList() : list.Where(r => r.PingMs > -2).ToList();
         var valid = testRound
-            ? measured.Where(r => r.Test is { Sent: > 0, NoAnswer: false } q && q.LossPct < Quality.BadLossPct).ToDictionary(r => r.Id, r => r.Test.AvgMs)
+            ? measured.Where(r => r.Test is { Sent: > 0, NoAnswer: false } q && q.LossPct < DataNow.Value(DataParam.BadLossPercent)).ToDictionary(r => r.Id, r => r.Test.AvgMs)
             : measured.Where(r => r.PingMs >= 0).ToDictionary(r => r.Id, r => r.PingMs);
         return (measured.Count, valid);
     }

@@ -46,6 +46,7 @@ public partial class MainWindow
             ShowContacts();   // Settings > Privacy > What the app contacts, when it is open
             TestVersionsBox.IsChecked = _s.TestVersions;
             ProjectNewsBox.IsChecked = _s.ProjectNews;
+            ShowDataUpdates();
             WindowsNoticesBox.IsChecked = _s.WindowsNotices;
             NoticeKeepBox.SelectedIndex = Array.IndexOf(NoticeCenter.KeepDaysChoices, NoticeCenter.KeepDaysOf(_s.NoticeKeepDays));
             AutoBackupBox.IsChecked = _s.AutoBackup;
@@ -313,7 +314,7 @@ public partial class MainWindow
         ("Quick actions and keys", ["Next account", "Hotkeys and sounds"]),
         ("Steam and CS2", ["Steam", "CS2", "Open with CS2"]),
         ("Privacy", ["Privacy"]),
-        ("Updates", ["Updates"]),
+        ("Updates", ["Updates", "Data updates"]),
         ("Maintenance", ["Maintenance", "Backup and restore", "Remove Pickroute"]),
         ("About", ["About", "What's new"]),
     ];

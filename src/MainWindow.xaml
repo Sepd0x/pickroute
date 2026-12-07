@@ -7097,6 +7097,8 @@
                                 <!-- Updates: the daily check, its count, the channel and a check by hand (it was split between App and Maintenance) -->
                                 <HeaderedContentControl Style="{StaticResource Group}" Header="Updates">
                                     <StackPanel>
+                                        <!-- Two kinds: the app itself (a new signed exe, only with your OK) and data updates (below) -->
+                                        <TextBlock Style="{StaticResource CardTitle}" Text="Application updates"/>
                                         <CheckBox x:Name="CheckUpdatesBox" Style="{StaticResource Switch}" Click="CheckUpdates_Click">
                                             <StackPanel>
                                                 <TextBlock Text="Check for updates"/>
@@ -7139,6 +7141,32 @@
                                                 <TextBlock Text="One a week at most, never while CS2 is open. Security notices always show." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
+                                    </StackPanel>
+                                </HeaderedContentControl>
+
+                                <!-- Data updates (Core/DataUpdates.cs, MainWindow.DataUpdates.cs): signed data this version already reads, never
+                                     software. Which data is in use, the last check, and back to the built-in data. Its own group, in the Updates section -->
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="Data updates">
+                                    <StackPanel>
+                                        <CheckBox x:Name="DataUpdatesBox" Style="{StaticResource Switch}" Click="DataUpdates_Click" ToolTipService.ShowOnDisabled="True"
+                                                  ToolTip="Signed lists and settings for this version: new Valve regions and countries, phone makers, timings, and a way to turn off a part that broke. Checked once a day with Check for updates on, applied only outside a match. Off: the app uses the data it came with.">
+                                            <StackPanel>
+                                                <TextBlock Text="Data updates"/>
+                                                <TextBlock Text="Data updates can't install software, run scripts or change the Pickroute executable." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button x:Name="DataResetBtn" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Content="Reset to built-in data" Click="DataReset_Click"
+                                                        ToolTipService.ShowOnDisabled="True" ToolTip="Goes back to the data this version came with, now. An older revision can never come back."/>
+                                                <Button x:Name="DataCheckNowBtn" DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Content="Check now" Click="DataCheckNow_Click"
+                                                        ToolTipService.ShowOnDisabled="True" ToolTip="Asks Pickroute's site now for the newest signed data for this version."/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Data in use"/>
+                                                    <TextBlock Style="{StaticResource OptSub}"><Run x:Name="DataUpdatesText" Text="Built-in data: what this version came with."/><Run Text="  "/><Hyperlink Click="DataHistory_Click" Foreground="{StaticResource Info}"><Run Text="View history"/></Hyperlink></TextBlock>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
                                     </StackPanel>
                                 </HeaderedContentControl>
 

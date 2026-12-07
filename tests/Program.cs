@@ -102,6 +102,8 @@ if (args is ["--fecho-limpo"]) { FechoLimpoTests.Run(Check); return fails == 0 ?
 if (args is ["--camadas"]) { CamadasTests.Run(Check); SinoCopiaDropsTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--config": só a configuração do projeto (ConfigRemotaTests.cs)
 if (args is ["--config"]) { await ConfigRemotaTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--data": só os Data updates (DataUpdatesTests.cs)
+if (args is ["--data"]) { await DataUpdatesTests.Run(Check); await ConfigRemotaTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--atualizacao-111": só os de quem vem da 1.1.1 pela atualização automática (Atualizacao111Tests.cs, dados em tests/Dados111)
 if (args is ["--atualizacao-111"]) { Atualizacao111Tests.Run(Check); await Desinstalar120Tests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--copia-restauro": só os da cópia e do restauro quando algo corre mal: restauro parado a meio, ficheiro que não se lê, cópia grande demais, desfazer (CopiaRestauroTests.cs)
@@ -1072,6 +1074,8 @@ await LeakInvariantTests.Run(Check);
 ProtecaoModoTests.Run(Check);
 // A configuração do projeto: só desliga a lista fechada e mostra avisos, assinada com chave própria (ConfigRemotaTests.cs)
 await ConfigRemotaTests.Run(Check);
+// Data updates: dados assinados que a app já lê, nunca software; cada recusa com o seu teste (DataUpdatesTests.cs)
+await DataUpdatesTests.Run(Check);
 // O Game State Integration do CS2: o cfg, o servidor só em 127.0.0.1 com token, a partida, o Discord, o Idle, o Remove e um ataque (GameStateTests.cs)
 await GameStateTests.Run(Check);
 // Is Pickroute safe? no primeiro arranque, uma vez e só em instalações novas; a frase da faixa manda para o Change IP (PrimeiroArranqueTests.cs)

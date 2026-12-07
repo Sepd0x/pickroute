@@ -28,7 +28,7 @@ public static class Quality
     public static QualityLevel Rate(LinkQuality q)
     {
         if (q == null || q.Sent == 0) return QualityLevel.Unknown;
-        if (q.LossPct >= BadLossPct || q.AvgMs >= 150 || q.JitterMs >= 40 || SlowNets.Contains(q.NetType ?? "", StringComparer.OrdinalIgnoreCase)) return QualityLevel.Bad;
+        if (q.LossPct >= DataNow.Value(DataParam.BadLossPercent) || q.AvgMs >= 150 || q.JitterMs >= 40 || SlowNets.Contains(q.NetType ?? "", StringComparer.OrdinalIgnoreCase)) return QualityLevel.Bad;
         if (q.Lost > 0 || q.AvgMs >= 80 || q.JitterMs >= 20) return QualityLevel.Fair;
         return QualityLevel.Good;
     }
