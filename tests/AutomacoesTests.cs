@@ -981,7 +981,7 @@ static class AutomacoesTests
             cf.Contains("ReportCfg(results, why, manual, jobs);") && cf.Contains("if (!manual && !CfgTrigger.Asked(why))"), "");
         var k = Src("Views", "MainWindow.Kick.cs");
         check("Escondidas: a pergunta depois do kick e do ban é a mesma; só se cala quando a tua automação fica com o ban",
-            k.Contains("if (!taken && inList != null && Dialog.Visibility != Visibility.Visible && !_changingIp && !_rejoining) _ = OfferRejoin(d);")
+            k.Contains("if (!taken && inList != null && Dialog.Visibility != Visibility.Visible && !_changingIp && !_rejoining && _command == null) _ = OfferRejoin(d);")
             && k.Contains("var yes = await Ask(title, text, Loc.T(\"Next account\"), Loc.T(\"Not now\"));") && k.Contains("if (yes) await RejoinAfterBan("), "");
         var a = Src("Views", "MainWindow.Automation.cs");
         check("Escondidas: no demo nada corre nem fica registado", a.Contains("if (_demo || _restored || !AutoSetups.Any(s => s is { On: true })) return;")

@@ -93,7 +93,8 @@ static class PrimeiroArranqueTests
         check("Seguro: Continue fecha a página e abre as portas", cont.Contains("SafePane.Visibility = Visibility.Collapsed;") && cont.Contains("OpenDoors();"), "");
         check("Seguro: Esc é Continue com a página aberta, e só então",
             MainWindow.SafeEsc(true, Key.Escape) && !MainWindow.SafeEsc(false, Key.Escape) && !MainWindow.SafeEsc(true, Key.Enter)
-            && Src("Views", "MainWindow.Feedback.cs").Contains("(SafeKey(e.Key) || DoorsKey(e.Key) || TourKey(e.Key))"), "");
+            && Src("Views", "MainWindow.Layers.cs").Contains("if (top == SafePane) return SafeKey(e.Key);")
+            && Src("Views", "MainWindow.Feedback.cs").Contains("else if (LayerKey(e)) e.Handled = true;"), "");
         check("Seguro: a nota das Regions espera (as portas continuam por abrir enquanto a página está aberta)",
             safe.Contains("if (SafeDue(_s.SafeSeen, _doorsDue)) OpenSafe();") && Src("Views", "MainWindow.Start.cs").Contains("_doorsDue = false;"), "");
         var name = new Regex(@"^[A-Za-z0-9_]{1,48}$");

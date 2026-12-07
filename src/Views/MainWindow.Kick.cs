@@ -451,10 +451,10 @@ public partial class MainWindow
         var auto = new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Kick = kind, Server = server, NeedsYes = true, Afk = kind == KickKind.Kick && Cs2Console.IsAfk(line, d.Reason) };
         var taken = AutoTakes(auto);
         if (taken) Log.Info("An automation of yours takes this one, so the app doesn't ask.");
-        if (!taken && inList != null && Dialog.Visibility != Visibility.Visible && !_changingIp && !_rejoining) _ = OfferRejoin(d);
+        if (!taken && inList != null && Dialog.Visibility != Visibility.Visible && !_changingIp && !_rejoining && _command == null) _ = OfferRejoin(d);
         // Taken: if it doesn't get you back after all (a limit, a question it can't ask with the app hidden, a step that failed), the
         // app's own question comes as it always did: never swallowed
-        if (taken) _ = AutoTookThen(auto, () => { if (inList != null && Dialog.Visibility != Visibility.Visible && !_changingIp && !_rejoining) _ = OfferRejoin(d); });
+        if (taken) _ = AutoTookThen(auto, () => { if (inList != null && Dialog.Visibility != Visibility.Visible && !_changingIp && !_rejoining && _command == null) _ = OfferRejoin(d); });
         else AutoRaise(auto);
     }
 

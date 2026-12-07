@@ -98,6 +98,8 @@ if (args is ["--partilhar"]) { PartilharTests.Run(Check); return fails == 0 ? 0 
 if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--fecho-limpo": só os dos avisos de crash falsos e das gravações que um crash não estraga (FechoLimpoTests.cs)
 if (args is ["--fecho-limpo"]) { FechoLimpoTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--camadas": só os do que pode abrir por cima de quê (CamadasTests.cs) e do sino
+if (args is ["--camadas"]) { CamadasTests.Run(Check); SinoCopiaDropsTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--config": só a configuração do projeto (ConfigRemotaTests.cs)
 if (args is ["--config"]) { await ConfigRemotaTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--atualizacao-111": só os de quem vem da 1.1.1 pela atualização automática (Atualizacao111Tests.cs, dados em tests/Dados111)
@@ -200,6 +202,8 @@ if (args is ["--extras"]) { FuncoesNovasTests.Run(Check); SinoCopiaDropsTests.Ru
 FuncoesNovasTests.Run(Check);
 // Os ecrãs dos extras: o sino, o Backup no Settings e os drops nas Accounts (SinoCopiaDropsTests.cs)
 SinoCopiaDropsTests.Run(Check);
+// O que pode abrir por cima de quê: perguntas, camadas, a barra de cima e as teclas (CamadasTests.cs)
+CamadasTests.Run(Check);
 // A terceira volta: Notifications no Settings, avisos resolvidos, cópias automáticas, somas, filtro, lote e histórico dos drops (Sino3Tests.cs)
 Sino3Tests.Run(Check);
 // A cópia e o restauro quando algo corre mal (CopiaRestauroTests.cs; "--copia-restauro" corre só estes)

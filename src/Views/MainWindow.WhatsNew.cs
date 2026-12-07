@@ -38,10 +38,12 @@ public partial class MainWindow
         };
     }
 
-    /// <summary>Something else is open on top: the first start's pages, the tour, a question, Phone setup or a running command.</summary>
+    /// <summary>
+    /// Something else is open on top: a layer of the window (a question, Phone setup, Ideas, Feedback, the first start's pages, the
+    /// tour), a page's settings, a window of its own (Steam sign-in, Edit pinned pages, the crash report) or a running command.
+    /// </summary>
     bool WhatsNewBusy() =>
-        Dialog.Visibility == Visibility.Visible || SetupPane.Visibility == Visibility.Visible || StartPane.Visibility == Visibility.Visible
-        || SafePane.Visibility == Visibility.Visible || TourPane.Visibility == Visibility.Visible || _command != null;
+        LayerOpen() || PagePanel.Visibility == Visibility.Visible || OwnedWindows.Count > 0 || _command != null;
 
     /// <summary>
     /// The screen with the version's new pages and every page's switch, set to what is on now. Save turns on and off only the

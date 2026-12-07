@@ -152,6 +152,7 @@ public partial class MainWindow
     /// <summary>Opening: the lines as of now, and the menu's right edge under the pill's (it opens towards the page, never off the window).</summary>
     void QuickMenu_Opened(object sender, RoutedEventArgs e)
     {
+        if (!TopBarActs(LayerOpen())) { QuickMenuBtn.IsChecked = false; FocusTopLayer(); return; }   // not over a layer (MainWindow.Layers.cs)
         UpdateQuickInfo();
         QuickMenu.HorizontalOffset = QuickPill.ActualWidth - ((FrameworkElement)QuickMenu.Child).Width;
         if (!_quickKeys)
@@ -197,6 +198,7 @@ public partial class MainWindow
     /// <summary>The pill: its main command.</summary>
     void SideQuick_Click(object sender, RoutedEventArgs e)
     {
+        if (!TopBarActs(LayerOpen())) { FocusTopLayer(); return; }   // the pill is the top bar's: not over a layer (MainWindow.Layers.cs)
         if (QuickMain(_accounts.Count, QuickChoice.Account, _s.Parts) == QuickAction.Next) QaNext_Click(sender, e);
         else QaRejoin_Click(sender, e);
     }

@@ -96,7 +96,7 @@ static class SinoCopiaDropsTests
         var keys = fb[fb.IndexOf("protected override void OnPreviewKeyDown", StringComparison.Ordinal)..];
         check("Sino: a janela pergunta pelo Esc da lista antes de tudo (Ctrl+K, painéis, perguntas) e devolve o teclado ao sino",
             keys.IndexOf("if (NoticePopEsc(NoticePop.IsOpen, e.Key))", StringComparison.Ordinal) is var esc and > 0
-            && esc < keys.IndexOf("e.Key == Key.K", StringComparison.Ordinal) && esc < keys.IndexOf("PagePanelEsc(", StringComparison.Ordinal)
+            && esc < keys.IndexOf("e.Key == Key.K", StringComparison.Ordinal) && esc < keys.IndexOf("LayerKey(e)", StringComparison.Ordinal)
             && keys[esc..keys.IndexOf("e.Key == Key.K", StringComparison.Ordinal)].Contains("NoticeBell.Focus();"), "");
         var show = win[win.IndexOf("void ShowPage(string id)", StringComparison.Ordinal)..];
         var search = Read("src", "Views", "MainWindow.Search.cs");

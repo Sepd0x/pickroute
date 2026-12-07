@@ -64,6 +64,7 @@ public partial class MainWindow : Window
     public MainWindow(string[] args, App.StatsConsent stats)
     {
         InitializeComponent();
+        HookLayers();   // what may open over what (MainWindow.Layers.cs)
         MovePageGroups();
         BuildNav();   // the sidebar from PageRegistry (the parts are applied once the settings are read: ApplyPartsUi)
         PageRegistry.Changed += () => { BuildNav(); if (!_navs.ContainsKey(_page) || PageOf(_page)?.Visibility != Visibility.Visible) ShowPage(_page); };

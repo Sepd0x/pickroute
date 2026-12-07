@@ -34,7 +34,8 @@ public partial class MainWindow
         _tourWait.Tick += (_, _) =>
         {
             if (DateTime.UtcNow - since > TimeSpan.FromMinutes(2)) { _tourWait.Stop(); _doorsDue = false; return; }
-            if (!IsVisible || WindowState == WindowState.Minimized || Dialog.Visibility == Visibility.Visible || SetupPane.Visibility == Visibility.Visible
+            // any layer of the window (a feedback form being written too), a page's settings or a window of its own: it waits
+            if (!IsVisible || WindowState == WindowState.Minimized || LayerOpen() || PagePanel.Visibility == Visibility.Visible || OwnedWindows.Count > 0
                 || _command != null || PhoneKnown) return;
             _tourWait.Stop();
             OpenFirstStart();   // How Pickroute works once (MainWindow.Safe.cs), then the two doors; the tour is behind Show me around (MainWindow.Start.cs)
