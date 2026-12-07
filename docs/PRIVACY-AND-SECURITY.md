@@ -131,7 +131,7 @@ Heuristics look at what a program can do, not why. Every sensitive thing the app
 | `OpenProcess` with `PROCESS_QUERY_LIMITED_INFORMATION` only | Finds where `cs2.exe` is installed. The app never reads or writes CS2's memory and never injects anything |
 | `Process.Kill` on `cs2.exe`, `steam.exe` | Closes CS2 or Steam when you switch account or restart Steam through the phone. It asks first |
 | Registry `HKCU\Software\Valve\Steam` (`AutoLoginUser`, `RememberPassword`) | Switches the Steam account, the same keys Steam's login screen sets |
-| `schtasks` (scheduled task "Pickroute") | Start with Windows, only if you turn it on and only for the installed copy |
+| `schtasks` (scheduled task "Pickroute") | Start with Windows, only if you turn it on and only for the installed copy. The task runs `Pickroute.exe --logon-start` as the SYSTEM account at your sign-in; that start only opens the app in your session with your admin rights (`WTSQueryUserToken`, `CreateProcessAsUser`) and ends |
 | `powershell.exe` (System32), once, after Remove | Waits for the app to close, then deletes the files it still used, one by one (never a folder with what is in it) |
 | `MoveFileEx` (delete at restart) | Remove: only a file Windows still holds after that is deleted at the next restart |
 | Registry `HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\Pickroute` | The installed copy's entry in Windows Settings > Installed apps. Remove deletes it |

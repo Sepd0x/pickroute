@@ -24,9 +24,9 @@ static class BackgroundTests
                 && !Autostart.Allowed(@"C:\Users\x\Downloads\CS2IPChanger.exe", target) && !Autostart.Allowed(target + @"\sub\CS2IPChanger.exe", target) && !Autostart.Allowed(null, target));
             var exe = @"C:\Program Files\A & B <x>\CS2IPChanger.exe";
             var xml = Autostart.TaskXml(exe, "S-1-5-21-1-2-3-1001");
-            check("Autostart: tarefa do utilizador, admin sem UAC, --tray, sem limites de bateria nem de tempo",
+            check("Autostart: tarefa no início de sessão do utilizador, sem UAC, sem limites de bateria nem de tempo",
                 xml.StartsWith("<?xml") && xml.Contains("<UserId>S-1-5-21-1-2-3-1001</UserId>") && xml.Contains("<RunLevel>HighestAvailable</RunLevel>")
-                && xml.Contains("<LogonType>InteractiveToken</LogonType>") && xml.Contains("<Arguments>--tray</Arguments>")
+                && xml.Contains("<UserId>S-1-5-18</UserId>") && xml.Contains("<Arguments>--logon-start S-1-5-21-1-2-3-1001</Arguments>")
                 && xml.Contains("<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>") && xml.Contains("<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>")
                 && xml.Contains("&amp;") && !xml.Contains("A & B")
                 && xml.Contains("<AllowStartOnDemand>false</AllowStartOnDemand>"));   // "schtasks /Run" would start it as admin without UAC

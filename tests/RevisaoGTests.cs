@@ -66,7 +66,8 @@ static class RevisaoGTests
         const string exe = @"C:\Program Files\CS2 IP Changer\CS2IPChanger.exe", sidA = "S-1-5-21-1-2-3-1001", sidB = "S-1-5-21-1-2-3-1002";
         check("A tarefa de outro utilizador não conta como ligada", !Autostart.IsOnFor(Autostart.TaskXml(exe, sidB), exe, sidA, @"PC\Ana"), "");
         check("A tua conta, pelo SID ou pelo nome que o Windows escreve", Autostart.IsOnFor(Autostart.TaskXml(exe, sidA), exe, sidA, @"PC\Ana")
-            && Autostart.IsOnFor(Autostart.TaskXml(exe, @"PC\Ana"), exe, sidA, @"PC\Ana"), "");
+            && Autostart.IsOnFor(Autostart.TaskXml(exe, sidA).Replace("<UserId>" + sidA + "</UserId>", @"<UserId>PC\Ana</UserId>"), exe, sidA, @"PC\Ana")
+            && Autostart.IsOnFor(Autostart.OlderTaskXml(exe, @"PC\Ana"), exe, sidA, @"PC\Ana"), "");
         check("Outro exe continua a não contar", !Autostart.IsOnFor(Autostart.TaskXml(@"C:\x\CS2IPChanger.exe", sidA), exe, sidA, @"PC\Ana"), "");
 
         // --tray só esconde a janela com o ícone mesmo lá

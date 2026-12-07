@@ -26,11 +26,62 @@ public static class Autostart
         exe != null && (target != null ? Installer.SameDir(Path.GetDirectoryName(exe), target) : Installer.IsHome(Path.GetDirectoryName(exe)));
 
     /// <summary>
-    /// The task: when this Windows user signs in (15 s later, so the network is up), the exe with --tray, with the highest rights the
-    /// user has. On battery too, never stopped after a time limit, and a second start while one runs is ignored. It can't be started
-    /// on demand ("schtasks /Run"): otherwise any program of yours could start the app as admin without the UAC prompt.
+    /// The task: when this Windows user signs in (15 s later, so the network is up), the exe as the SYSTEM account with
+    /// --logon-start and the user's SID. That start only opens the app in the user's session with --tray and the user's admin rights
+    /// (<see cref="LogonStart"/>). It runs as SYSTEM and not as the user because a task that runs as you gets your environment, and
+    /// variables any program of yours can set there (CORECLR_PROFILER, DOTNET_*) load code into a .NET app before it starts: as admin,
+    /// with no UAC prompt. SYSTEM's environment is one only admins change. On battery too, never stopped after a time limit, and a
+    /// second start while one runs is ignored. It can't be started on demand ("schtasks /Run").
     /// </summary>
     public static string TaskXml(string exe, string userSid)
+    {
+        string X(string s) => SecurityElement.Escape(s);
+        return $"""
+            <?xml version="1.0" encoding="UTF-16"?>
+            <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+              <RegistrationInfo>
+                <Description>Opens Pickroute in the notification area when you sign in. Made by the app: Settings &gt; Start with Windows turns it off.</Description>
+              </RegistrationInfo>
+              <Triggers>
+                <LogonTrigger>
+                  <Enabled>true</Enabled>
+                  <UserId>{X(userSid)}</UserId>
+                  <Delay>PT15S</Delay>
+                </LogonTrigger>
+              </Triggers>
+              <Principals>
+                <Principal id="Author">
+                  <UserId>{SystemSid}</UserId>
+                  <RunLevel>HighestAvailable</RunLevel>
+                </Principal>
+              </Principals>
+              <Settings>
+                <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+                <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+                <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+                <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+                <AllowStartOnDemand>false</AllowStartOnDemand>
+                <Enabled>true</Enabled>
+              </Settings>
+              <Actions Context="Author">
+                <Exec>
+                  <Command>"{X(exe)}"</Command>
+                  <Arguments>{X(LogonStart.ArgsFor(userSid))}</Arguments>
+                  <WorkingDirectory>{X(Path.GetDirectoryName(exe))}</WorkingDirectory>
+                </Exec>
+              </Actions>
+            </Task>
+            """;
+    }
+
+    /// <summary>The SYSTEM account, as the task names it.</summary>
+    public const string SystemSid = "S-1-5-18";
+
+    /// <summary>
+    /// The task as copies before this one made it: the exe with --tray, run as the user. Kept so a task of that shape is known for
+    /// what it is and made again (<see cref="Upgrade"/>); the app never makes one.
+    /// </summary>
+    public static string OlderTaskXml(string exe, string userSid)
     {
         string X(string s) => SecurityElement.Escape(s);
         return $"""
@@ -90,8 +141,45 @@ public static class Autostart
         if (Regex.IsMatch(xml ?? "", @"<Enabled>\s*false\s*</Enabled>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) return false;
         var users = Regex.Matches(xml ?? "", @"<UserId>\s*([^<]*?)\s*</UserId>").Select(m => System.Net.WebUtility.HtmlDecode(m.Groups[1].Value)).ToList();
         var shortName = account?[(account.LastIndexOf('\\') + 1)..];
-        return users.All(u => string.Equals(u, sid, StringComparison.OrdinalIgnoreCase) || string.Equals(u, account, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(u, shortName, StringComparison.OrdinalIgnoreCase));
+        bool Mine(string u) => string.Equals(u, sid, StringComparison.OrdinalIgnoreCase) || string.Equals(u, account, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(u, shortName, StringComparison.OrdinalIgnoreCase);
+        // The task of today runs as SYSTEM and names the user in its arguments, by SID; the one older copies made ran as the user
+        if (ArgumentsIn(xml) is string args && args.StartsWith(LogonStart.Arg, StringComparison.Ordinal))
+            return sid != null && args == LogonStart.ArgsFor(sid) && users.Count > 0 && users.All(u => Mine(u) || IsSystem(u)) && users.Any(Mine);
+        return users.All(Mine);
+    }
+
+    static bool IsSystem(string user) => string.Equals(user, SystemSid, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(user, "SYSTEM", StringComparison.OrdinalIgnoreCase) || string.Equals(user, @"NT AUTHORITY\SYSTEM", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The arguments a task XML starts its exe with, or null.</summary>
+    public static string ArgumentsIn(string xml)
+    {
+        var m = Regex.Match(xml ?? "", @"<Arguments>\s*([^<]*?)\s*</Arguments>");
+        return m.Success ? System.Net.WebUtility.HtmlDecode(m.Groups[1].Value) : null;
+    }
+
+    /// <summary>
+    /// The task starts <paramref name="exe"/> the way older copies did: as the user, straight into the app (<see cref="OlderTaskXml"/>).
+    /// That one gets the user's environment, so it is made again (<see cref="Upgrade"/>).
+    /// </summary>
+    public static bool IsOlder(string xml, string exe) =>
+        string.Equals(CommandIn(xml), exe, StringComparison.OrdinalIgnoreCase) && ArgumentsIn(xml)?.StartsWith(LogonStart.Arg, StringComparison.Ordinal) != true;
+
+    /// <summary>
+    /// Once at each start of the installed copy: a task for this exe and this Windows user that an older copy made is made again as
+    /// today's (<see cref="TaskXml"/>). Done = it was made again. Not done and no problem = nothing to do (no task, another user's,
+    /// turned off, or today's already). A problem = it is the older one and Windows didn't take the new one (it stays as it was).
+    /// </summary>
+    public static async Task<(bool Done, string Problem)> Upgrade(string exe)
+    {
+        if (!Allowed(exe)) return (false, null);
+        var r = await Schtasks($"/Query /TN \"{TaskName}\" /XML", 10000);
+        if (r.Code != 0) return (false, null);
+        using var me = WindowsIdentity.GetCurrent();
+        var sid = me.User?.Value;
+        if (sid == null || !IsOlder(r.Output, exe) || !IsOnFor(r.Output, exe, sid, me.Name)) return (false, null);
+        return await Make(exe, sid) is string why ? (false, why) : (true, null);
     }
 
     /// <summary>The task is there and starts this exe for this Windows user. Null when Windows couldn't be asked.</summary>

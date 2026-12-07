@@ -353,6 +353,25 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ Start with Windows (scheduled task, only for the installed copy)
 
+    /// <summary>
+    /// At the start: a Start with Windows task made by an older copy ran the app with your own environment, where any program of
+    /// yours can put variables that load code into .NET. It is made again as today's (Core/Autostart.cs), then the switch is shown.
+    /// </summary>
+    async Task AutostartAtStart()
+    {
+        if (!_demo)
+        {
+            try
+            {
+                var (done, problem) = await Autostart.Upgrade(Environment.ProcessPath);
+                if (done) Log.Info($"Start with Windows: the scheduled task \"{Autostart.TaskName}\" was made again. It now starts the app without the variables of your Windows account that can load code into it.");
+                else if (problem != null) Log.Warn($"Start with Windows: the scheduled task \"{Autostart.TaskName}\" is an older one and couldn't be made again ({problem}). Turn Start with Windows off and on in Settings.");
+            }
+            catch (Exception ex) { Log.Warn("Start with Windows: the scheduled task couldn't be checked (" + ex.Message + ")."); }
+        }
+        await ShowAutostart();
+    }
+
     async Task ShowAutostart()
     {
         var allowed = Autostart.Allowed(Environment.ProcessPath);
