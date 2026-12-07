@@ -147,8 +147,9 @@ public partial class MainWindow
         p.Dispose();
         // No real code while the same CS2 is still listed: no exit yet (Windows said STILL_ACTIVE), so no line; CheckCs2Gone waits for it
         var listed = (code is null or Cs2Exits.StillActive) && Cs2Listed(pid, start);
-        // A second cs2.exe (opened by hand with CS2 already open) closes right away: CS2 is still open, so that isn't CS2 closing
-        var others = !listed && Cs2OtherListed(pid, start);
+        // A second cs2.exe (opened by hand with CS2 already open) closes right away: CS2 is still open, so that isn't CS2 closing.
+        // Only a cs2.exe with the game's window is CS2 open: one left on a "Source2 - Warning" box doesn't hold back the game's exit
+        var others = !listed && Cs2OtherOpen(pid, start);
         var (report, real) = _cs2Exits.Exited(pid, start, code, listed, others);
         if (report) Cs2Closed(pid, real, start);
         else if (others) Diag.Write("cs2-exit-other", new { code, minutes = (int)(DateTime.Now - start).TotalMinutes });
@@ -158,23 +159,25 @@ public partial class MainWindow
     void CheckCs2Gone()
     {
         if (!_cs2Exits.Waiting) return;
-        foreach (var (pid, start) in _cs2Exits.Gone(Cs2Listed, Cs2OtherListed)) Cs2Closed(pid, null, start);
+        foreach (var (pid, start) in _cs2Exits.Gone(Cs2Listed, Cs2OtherOpen)) Cs2Closed(pid, null, start);
     }
 
-    /// <summary>Another cs2.exe than this id and start time still runs (one Windows won't tell about counts as running).</summary>
-    static bool Cs2OtherListed(int pid, DateTime start)
+    /// <summary>Another cs2.exe than this id and start time still runs with the game's window (one Windows won't tell about counts
+    /// as running). A cs2.exe with only a dialog box, or no window, isn't CS2 open.</summary>
+    static bool Cs2OtherOpen(int pid, DateTime start)
     {
-        var found = false;
+        var running = new List<(int Pid, DateTime? Start, bool Exited)>();
         foreach (var p in Cs2Launch.Processes())
             using (p)
             {
-                if (found) continue;
-                try { if (p.Id == pid && p.StartTime == start) continue; }
-                catch { if (p.Id == pid) continue; }
-                try { if (p.HasExited) continue; } catch { }
-                found = true;
+                DateTime? at = null;
+                var exited = false;
+                try { at = p.StartTime; } catch { }
+                try { exited = p.HasExited; } catch { }
+                running.Add((p.Id, at, exited));
             }
-        return found;
+        HashSet<int> windows = null;
+        return Cs2Exits.OthersOpen(pid, start, running, id => (windows ??= Cs2Launch.GameWindowPids()).Contains(id));
     }
 
     /// <summary>A cs2.exe with this id and start time is in the list now.</summary>

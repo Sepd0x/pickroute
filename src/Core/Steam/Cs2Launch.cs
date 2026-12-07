@@ -99,6 +99,43 @@ public sealed class Cs2Launch
     [System.Runtime.InteropServices.DllImport("ntdll.dll")]
     static extern int NtQueryInformationProcess(Microsoft.Win32.SafeHandles.SafeProcessHandle h, int infoClass, IntPtr info, int length, out int returned);
 
+    /// <summary>
+    /// The ids of the processes that have a game window now (<see cref="Cs2Exits.IsGameWindow"/>): one look at the top-level windows,
+    /// their class and owner only (nothing is read from inside any process).
+    /// </summary>
+    public static HashSet<int> GameWindowPids()
+    {
+        var pids = new HashSet<int>();
+        var cls = new System.Text.StringBuilder(256);
+        EnumWindows((h, _) =>
+        {
+            cls.Clear();
+            GetClassName(h, cls, cls.Capacity);
+            if (Cs2Exits.IsGameWindow(cls.ToString(), IsWindowVisible(h), GetWindow(h, GwOwner) != IntPtr.Zero)
+                && GetWindowThreadProcessId(h, out var pid) != 0) pids.Add((int)pid);
+            return true;
+        }, IntPtr.Zero);
+        return pids;
+    }
+
+    const uint GwOwner = 4;
+    delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder name, int max);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern bool IsWindowVisible(IntPtr hwnd);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern IntPtr GetWindow(IntPtr hwnd, uint cmd);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+
     /// <summary>For the tests: this process's own command line, read the same way.</summary>
     public static string CommandLineOfThisProcess() => CommandLineOf(Environment.ProcessId);
 
