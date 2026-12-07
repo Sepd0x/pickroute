@@ -189,6 +189,9 @@ if (args is ["--miras"]) { CrosshairsTests.Run(Check); return fails == 0 ? 0 : 1
 // "--modulos": só os das páginas dos módulos e das peças comuns (PaginasModulosTests.cs)
 if (args is ["--modulos"]) { PaginasModulosTests.Run(Check); return fails == 0 ? 0 : 1; }
 CrosshairsTests.Run(Check);
+// "--marcados": só os dos jogadores marcados: perfil, nota, visto, exportar e importar, Undo, várias, e o aspeto por link (JogadoresMarcadosTests.cs)
+if (args is ["--marcados"]) { JogadoresMarcadosTests.Run(Check); return fails == 0 ? 0 : 1; }
+JogadoresMarcadosTests.Run(Check);
 PartilharTests.Run(Check);
 // "--extras": só os dos drops semanais, cópia e restauro, Discord e centro de avisos (FuncoesNovasTests.cs)
 if (args is ["--extras"]) { FuncoesNovasTests.Run(Check); SinoCopiaDropsTests.Run(Check); Sino3Tests.Run(Check); return fails == 0 ? 0 : 1; }

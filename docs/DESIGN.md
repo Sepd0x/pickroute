@@ -827,10 +827,15 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 ### Settings, option by option
 
 Every named option in Settings (a switch, a box, a list to pick from) is in this table, in its group. The lists (flags,
-programs) and the buttons are not named here. From 12 flags, Player flags has a search (`FlagSearch`, a
-`FieldBox` 240 wide) with the count in `OptSub` on its right, and the list (`FlagList`) makes only the rows on the screen:
-up to 10 rows it shows them all (`MaxHeight` 540), past that it scrolls inside itself and the wheel goes on to the panel at
-its ends (`Look.WheelOut`), like Profiles.
+programs) and the buttons are not named here. From 2 flags, Player flags has a line over the list (`FlagSearchRow`): the
+order and the filter (two `FieldCombo` 128 wide; the filter is All labels, Followed only, then each label), and on the right
+the count in `OptSub` and More (a 28 px `Pill` with the icon, its menu: Select several, Select all shown, Change label of the
+ticked…, Export…, Import…); from 12 flags a search (`FlagSearch`, a `FieldBox` 200 wide) comes first on that line. Select
+several puts a `Check` on the left of each row and a `SetRow` bar over the list: how many are ticked, and Remove (`Danger`,
+the only button, so the group keeps to 7 controls). A row's note is a third line in `OptSub` with `Faint`; its tooltip has
+every line in full and its right-click menu the copy and profile actions. The list
+(`FlagList`) makes only the rows on the screen: up to 10 rows it shows them all (`MaxHeight` 540), past that it scrolls
+inside itself and the wheel goes on to the panel at its ends (`Look.WheelOut`), like Profiles.
 
 | Group | Options |
 |---|---|
@@ -840,7 +845,7 @@ its ends (`Look.WheelOut`), like Profiles.
 | Next account | `SwIpBox`, `SwAccountBox`, `SwRejoinBox`, `SwOpenWithBox` |
 | Hotkeys and sounds | `HotkeySwitchBox`, `HotkeyRejoinBox`, `SoundsBox` |
 | Open with CS2 | |
-| Player flags | `FlagSearch`, `AutoJoinBox` |
+| Player flags | `FlagSearch`, `FlagSortBox`, `FlagLabelFilter`, `AutoJoinBox` |
 | Steam | `ApiKeyPwd`, `ApiKeyBox` |
 | CS2 | `LaunchOptsBox`, `LaunchOptsNewBox`, `GameStateBox` |
 | Privacy | `OptStreamer`, `AutoStreamerBox`, `StatsBox`, `StatsPreviewText`, `ContactsText` |

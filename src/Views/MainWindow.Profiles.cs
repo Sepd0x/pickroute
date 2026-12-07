@@ -268,7 +268,7 @@ public partial class MainWindow
         lines.Add(new MenuLine
         {
             Text = Loc.T("From a Steam profile link…"), Glyph = "",
-            Pick = async () => { if (CurTemplate is ProfileTemplate t && await CopyLookFromLink(t)) { ShowAfterCopy(t); SaveTemplates(); Toast(Loc.F("Copied the profile's look into \"{0}\".", t.Title), true); } },
+            Pick = async () => { if (CurTemplate is ProfileTemplate t && await CopyLookFromLink(t)) { ShowAfterCopy(t); SaveTemplates(); Toast(LinkCopiedText(t.Title, _linkLook?.Private == true), true); } },
         });
         ListMenu(TplCopyBtn, lines, System.Windows.Controls.Primitives.PlacementMode.MousePoint).IsOpen = true;
     }
@@ -718,10 +718,12 @@ public partial class MainWindow
                 Loc.T("What the profile keeps private stays as it is on each account."), Loc.T("Copy"), Loc.T("Cancel"), inputs: 1, label1: Loc.T("Steam profile"))) return false;
         var path = ProfileLink.Path(DialogInput.Text);
         if (path == null) { Toast(Loc.T("That isn't a Steam profile link. Use steamcommunity.com/id/…, steamcommunity.com/profiles/… or a SteamID64."), false); return false; }
+        _linkLook = null;
         if (_demo)
         {
             t.Name = "ghost.pt"; t.RealName = ""; t.Summary = "Entry fragger. Mid or nothing."; t.Country = "PT";
             t.Fields = ProfileFields.Look & ~ProfileFields.RealName; t.Avatar ??= "demo.jpg"; _tplAvatarFor = null;
+            _linkLook = new PublicLook { PersonaName = "ghost.pt" };
             return true;
         }
         if (Rec.On) { Toast(Loc.T("Off in the recording build."), false); return false; }
@@ -732,6 +734,7 @@ public partial class MainWindow
             var look = await CommunitySession.ReadPublicLookAt(_steamWeb, path, cts.Token);
             var copy = LookCopy.FromPublic(look, onlyFilled: true);   // what came back empty stays unticked: Apply won't wipe it on your accounts
             await FillTemplate(t, copy, null, cts.Token);
+            _linkLook = look;
             Log.Info("Profiles: copied the look of a profile from a link (public profile)."
                      + (copy.Unknown != 0 ? " It doesn't show everything; the rest stays as it is on each account." : ""));
             return true;
@@ -740,6 +743,40 @@ public partial class MainWindow
         catch (OperationCanceledException) { Toast(Loc.T("Steam took too long to answer."), false); return false; }
         catch (Exception ex) { Log.Error("Profiles: copy look from a link: " + Secrets.Clean(ex.GetBaseException().Message)); Toast(Loc.T("Couldn't read that profile."), false); return false; }
     }
+
+    /// <summary>The public profile the last <see cref="CopyLookFromLink"/> read (null when it failed): its name, and whether it is private.</summary>
+    PublicLook _linkLook;
+
+    /// <summary>
+    /// What a copy from a link says. A private (or friends only) profile shows Steam only its name and picture: it says so, instead of
+    /// "copied the look" with the real name, bio and country left as they are without a word.
+    /// </summary>
+    public static string LinkCopiedText(string template, bool isPrivate) => isPrivate
+        ? Loc.F("That profile is private: only its name and picture went into \"{0}\". The rest stays as it is on each account.", template)
+        : Loc.F("Copied the profile's look into \"{0}\".", template);
+
+    /// <summary>
+    /// The look of any profile by its link into a new template, from the account menu (that account picked) or the top bar's search
+    /// (none picked). Apply still does the rest: nothing changes on Steam here.
+    /// </summary>
+    async Task LookFromLink(string forSteamId)
+    {
+        if (!_s.PartProfiles) { Toast(Loc.T("Profiles is off. Turn it on in Settings > Modules."), false); return; }
+        NavProfiles.IsChecked = true;
+        ShowProfiles();
+        var t = new ProfileTemplate { Title = Loc.T("Look from a link") };
+        if (!await CopyLookFromLink(t)) return;
+        if (!string.IsNullOrWhiteSpace(_linkLook?.PersonaName)) t.Title = Loc.F("Look of {0}", _linkLook.PersonaName.Trim());
+        var it = new TemplateItem(t);
+        _templates.Add(it);
+        TplCombo.SelectedItem = it;
+        foreach (var r in _profRows) r.Selected = forSteamId != null && r.SteamId == forSteamId;
+        SaveTemplates();
+        UpdatePreview();
+        Toast(LinkCopiedText(t.Title, _linkLook?.Private == true) + " " + (forSteamId != null ? Loc.T("Check the preview, then click Apply.") : Loc.T("Tick the accounts, check the preview, then click Apply.")), Tone.Info);
+    }
+
+    async void AccLookFromLink_Click(object sender, RoutedEventArgs e) { if (Acc(sender) is AccountItem a) await LookFromLink(a.SteamId); }
 
     /// <summary>
     /// After a Copy look that read Steam (up to 60 s): the fields show the template only if it is still the one picked.

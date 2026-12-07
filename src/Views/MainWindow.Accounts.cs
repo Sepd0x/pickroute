@@ -783,6 +783,18 @@ public partial class MainWindow
 
     // A clipboard another program holds throws: said, like the other copies, instead of only in the Log
     void AccCopyId_Click(object sender, RoutedEventArgs e) { if (Acc(sender) is AccountItem a) Copy(a.SteamId, Loc.T("SteamID64 copied.")); }
+    void AccCopyLink_Click(object sender, RoutedEventArgs e) { if (Acc(sender) is AccountItem a && PlayerFlags.ProfileLink(a.SteamId) is string link) Copy(link, Loc.T("Profile link copied.")); }
+
+    /// <summary>The profile links of the accounts the list shows now (search, filter, Show hidden pick them), one per line, in its order.</summary>
+    void AccCopyLinks_Click(object sender, RoutedEventArgs e)
+    {
+        var ids = _accShown.Select(a => a.SteamId).ToList();
+        var text = PlayerFlags.ProfileLinks(ids);
+        if (text.Length == 0) { Toast(Loc.T("No accounts on the list."), false); return; }
+        Copy(text, AccLinksCopiedText(text.Split(Environment.NewLine).Length));
+    }
+
+    public static string AccLinksCopiedText(int n) => n == 1 ? Loc.T("1 profile link copied.") : Loc.F("{0} profile links copied, one per line.", n);
     void AccCopyFriendCode_Click(object sender, RoutedEventArgs e)
     {
         if (Acc(sender) is not AccountItem a || Steam.Cs2FriendCode(a.SteamId) is not string code) return;
