@@ -867,6 +867,8 @@ TelemetryTests.Run(Check);
 SemProtecaoTests.Run(Check);
 // Nenhum nome de utilizador do Windows nos ficheiros do git, a tarefa de Start with Windows (Seguranca1106Tests.cs)
 Seguranca1106Tests.Run(Check);
+// Start with Windows sem o ambiente do utilizador: a tarefa corre como SYSTEM e a app arranca sem as variáveis do .NET (ArranqueComWindowsTests.cs)
+await ArranqueComWindowsTests.Run(Check);
 // O que podia partir com a separação do código (Untangle1106Tests.cs)
 Untangle1106Tests.Run(Check);
 // A separação do código, testes de comportamento (Untangle12Tests.cs)

@@ -27,6 +27,10 @@ public static class Program
         // The Steam helper (one game per process, started by the app without admin): no window, no WPF, no file written. It refuses to
         // run as admin and stops when the app's pipe closes (Core/Steam/Local/SteamHelper.cs).
         if (SteamHelper.IsHelper(args)) return SteamHelper.Run(args, Adb.Elevated);
+        // Start with Windows, first step (the sign-in task, as the SYSTEM account): it only starts the app in your session, with your
+        // admin rights and your environment without the variables that load code into .NET, and ends. No window, no WPF, no file
+        // written; started by anyone but SYSTEM it does nothing (Core/LogonStart.cs).
+        if (LogonStart.Is(args)) return LogonStart.Run(args);
         // Loads WPF types (a class handler on FrameworkElement): only after the DLL search is locked. Nothing makes a window before this.
         // It is before NativeDirSafe moves the unpacked native DLLs to an admin-only folder: no native DLL of that folder is known to
         // load here, but it isn't proven. A Windows service without WPF doing the admin part wouldn't have this at all.
@@ -462,9 +466,11 @@ public static class Program
         return NativeLibrary.TryLoad(file, out var h) ? h : IntPtr.Zero;
     }
 
-    static string SafeBase => Path.Combine(AppIds.ProgramDataDir, "net");
+    /// <summary>The admin-only folder .NET unpacks the app's native files to.</summary>
+    public static string SafeBase => Path.Combine(AppIds.ProgramDataDir, "net");
 
-    const string ExtractBaseVar = "DOTNET_BUNDLE_EXTRACT_BASE_DIR";
+    /// <summary>.NET's variable for the folder a single-file app unpacks to.</summary>
+    public const string ExtractBaseVar = "DOTNET_BUNDLE_EXTRACT_BASE_DIR";
 
     /// <summary>
     /// DLLs loaded by name come only from System32 (and folders added on purpose, none today); never the exe's folder, the current
