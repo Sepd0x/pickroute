@@ -170,7 +170,7 @@ static class RevisaoATests
         // Uma só regra para o telemóvel poder trocar o IP
         check("O Change IP fica ativo com um iPhone ligado, também com a proteção desligada", MainWindow.CanChangeIp(noPhone: false, adbReady: false, iphone: true, iphoneUp: true)
               && !MainWindow.CanChangeIp(false, false, true, iphoneUp: false) && MainWindow.CanChangeIp(false, adbReady: true, false, false) && !MainWindow.CanChangeIp(noPhone: true, true, true, true), "");
-        check("O botão Change IP usa a regra, não o Egress", phone.Contains("ChangeIpBtn.IsEnabled = !_changingIp && ChangeIpReady;") && !phone.Contains("iphone && _last?.Egress != null"), "");
+        check("O botão Change IP usa a regra, não o Egress", phone.Contains("ChangeIpBtn.IsEnabled = !IpChanging && ChangeIpReady;") && !phone.Contains("iphone && _last?.Egress != null"), "");
         check("Change IP and rejoin ativo com o iPhone e em Use the app with protection off sem telemóvel",
               MainWindow.RejoinEnabled(false, true, false, canChangeIp: true, false) && MainWindow.RejoinEnabled(false, true, false, false, homeNoBan: true)
               && !MainWindow.RejoinEnabled(false, lastInList: false, false, true, true) && !MainWindow.RejoinEnabled(false, true, noPhone: true, true, true) && !MainWindow.RejoinEnabled(false, true, false, false, false), "");

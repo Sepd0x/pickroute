@@ -202,7 +202,13 @@ public partial class MainWindow
     {
         var step = TurnOffStep(_protOn, _turningOff, ask);
         if (step == OffStep.Nothing) return false;
-        if (step == OffStep.Ask && !await Ask(Loc.T("Turn off protection?"), TurnOffAsk(!_demo && Steam.Cs2Running), Loc.T("Turn off protection"), danger: true)) return false;
+        // Not a command itself: its "Cancel" during a Change IP (from the tray or --cmd) is no "no" to that command, which would end quietly
+        var declined = _commandDeclined;
+        if (step == OffStep.Ask && !await Ask(Loc.T("Turn off protection?"), TurnOffAsk(!_demo && Steam.Cs2Running), Loc.T("Turn off protection"), danger: true))
+        {
+            _commandDeclined = declined;
+            return false;
+        }
         _protOn = false;
         if (_demo) { DemoProtection(false); return true; }
         // Turn on waits until this is done (_turningOff), so the toast below never says "off" over protection you just turned on again.

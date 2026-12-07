@@ -86,7 +86,7 @@ public partial class MainWindow
     {
         public bool InMatch => InMatchNow(w._match.InMatch, Steam.Cs2Running, w._consoleServer != null, w._kicks.OnValve);
         public bool WindowShown => w.IsVisible && w.WindowState != WindowState.Minimized;
-        public string Busy => w._command ?? (w._changingIp ? Loc.T("Change IP") : w._switching || w._rejoining ? Loc.T("the account switch") : null);
+        public string Busy => w._command ?? (w.IpChanging ? Loc.T("Change IP") : w._switching || w._rejoining ? Loc.T("the account switch") : null);
         public Task Pause(TimeSpan t) => Task.Delay(t);
         public bool? Confirms(AutoEvent e) => MatchConfirmed(e.Trigger, Steam.Cs2Running, w._consoleServer != null);
         public bool JoinedSince(DateTime at) => w._joinedAt > at;
@@ -175,7 +175,8 @@ public partial class MainWindow
                     return new(true, Loc.T("Stopped Idle"));
                 }
                 case AutoCatalog.ChangeIp:
-                    return await w.ChangeIp(confirm: false) ? new(true, Loc.T("Changed the IP")) : new(false, Loc.T("The IP didn't change (the Log says why)"));
+                    // As a command, as Next account: Cancel and the pill in the top bar, and a hotkey meanwhile says "still busy"
+                    return await w.RunCommand(Loc.T("Change IP"), Loc.T("starting…"), () => w.ChangeIp(confirm: false)) ? new(true, Loc.T("Changed the IP")) : new(false, Loc.T("The IP didn't change (the Log says why)"));
                 case AutoCatalog.NextAccount:
                     // Its result counts, as Change IP & rejoin's: a switch that failed is a failure, and 3 in a row stop the automation
                     return await w.QuickSwitch("Automation") ? new(true, Loc.T("Ran Next account (the Log has each step)"))

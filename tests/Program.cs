@@ -1089,6 +1089,8 @@ PilulaToastTests.Run(Check);
 TransicoesTests.Run(Check);
 // O ×2 só aparece com o lugar inteiro, a Configs diz "Loading configs…" numa leitura lenta, nada mexe sem as animações do Windows e o stress de toasts e páginas (RetoquesTests.cs)
 RetoquesTests.Run(Check);
+// Change IP com o cabo a cair, o Quit a meio do reset do tethering, automações e o botão do tethering durante a troca (TrocaIpConflitosTests.cs)
+await TrocaIpConflitosTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
