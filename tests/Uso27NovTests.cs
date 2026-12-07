@@ -36,7 +36,7 @@ static class Uso27NovTests
         var theme = Src("Theme.xaml");
         var feedback = Src("Views", "MainWindow.Feedback.cs");
         check("Anel de foco: os anéis seguem FocusRingShown, que a janela esconde ao ser ativada e ao clique",
-            theme.Contains("<Visibility x:Key=\"FocusRingShown\">Visible</Visibility>") && Count(theme, "Visibility=\"{DynamicResource FocusRingShown}\"") == 2
+            theme.Contains("<Visibility x:Key=\"FocusRingShown\">Visible</Visibility>") && Count(theme, "Visibility=\"{DynamicResource FocusRingShown}\"") == 3
             && feedback.Contains("override void OnActivated") && feedback.Contains("override void OnPreviewMouseDown") && feedback.Contains("if (MovesFocus(e.Key)) FocusRingShown(true);"), "");
         var nav = theme.Substring(theme.IndexOf("<Style x:Key=\"Nav\" TargetType=\"RadioButton\">"), 200);
         // A barra passou a 104 px e o mosaico a 8 px dos lados (NavTile), o anel segue o mesmo recurso

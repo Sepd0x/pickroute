@@ -92,8 +92,10 @@ public sealed class SetupWindow : Window
         inner.Children.Add(_status);
         inner.Children.Add(_busy);
         inner.Children.Add(foot);
-        var group = new HeaderedContentControl { Header = _heading, Content = inner, Margin = new Thickness(14, 14, 14, 6), Padding = new Thickness(18, 20, 18, 16) };
-        group.SetResourceReference(StyleProperty, "Group");
+        // The frame of the app's dialogs: the title inside the box (DialogGroup, DialogTitle) and round buttons (Look.Round on the frame)
+        _heading.SetResourceReference(StyleProperty, "DialogTitle");
+        var group = new HeaderedContentControl { Header = _heading, Content = inner, Margin = new Thickness(14, 14, 14, 6), Padding = new Thickness(18, 12, 18, 16) };
+        group.SetResourceReference(StyleProperty, "DialogGroup");
         var top = new Border();
         top.SetResourceReference(Border.BackgroundProperty, "TopLine");
         var grid = new Grid();
@@ -105,6 +107,7 @@ public sealed class SetupWindow : Window
         var frame = new Border { BorderThickness = new Thickness(1), Child = grid };
         frame.SetResourceReference(Border.BackgroundProperty, "Bg");
         frame.SetResourceReference(Border.BorderBrushProperty, "Edge");
+        Look.SetRound(frame, true);
         Content = frame;
         Go(Step.Language);
     }
@@ -275,12 +278,7 @@ public sealed class SetupWindow : Window
         var rb = new RadioButton { GroupName = group, Content = TwoLines(this, title, sub), IsChecked = on };
         rb.SetResourceReference(StyleProperty, "Choice");
         rb.Checked += (_, _) => picked?.Invoke();
-        // Round, as a choice of one should be (the ticks per page stay square): the theme's Choice with its corners rounded here
-        rb.Loaded += (_, _) =>
-        {
-            if (rb.Template?.FindName("box", rb) is Border box) box.CornerRadius = new CornerRadius(6.5);
-            if (rb.Template?.FindName("dot", rb) is Border dot) dot.CornerRadius = new CornerRadius(2.5);
-        };
+        // Round, as a choice of one should be: the theme's Choice is round everywhere (the notice and the questions in the app too)
         return rb;
     }
 

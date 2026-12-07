@@ -1144,48 +1144,8 @@
                                 <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
                             </Style>
                             <!-- How the PC connects to the phone: 28 px, rounded 6, Field with the hairline, the chevron in Muted -->
-                            <Style x:Key="NetCombo" TargetType="ComboBox">
-                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                            <Style x:Key="NetCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
                                 <Setter Property="FontSize" Value="12.5"/>
-                                <Setter Property="Height" Value="28"/>
-                                <Setter Property="Cursor" Value="Hand"/>
-                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-                                <Setter Property="ToolTipService.InitialShowDelay" Value="250"/>
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="ComboBox">
-                                            <Grid>
-                                                <ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
-                                                    <ToggleButton.Template>
-                                                        <ControlTemplate TargetType="ToggleButton">
-                                                            <Border x:Name="b" Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6">
-                                                                <Path Data="M 0,0 L 3.5,3.5 L 7,0" Stroke="{StaticResource Muted}" StrokeThickness="1.5" HorizontalAlignment="Right"
-                                                                      VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                                            </Border>
-                                                            <ControlTemplate.Triggers>
-                                                                <Trigger Property="IsMouseOver" Value="True">
-                                                                    <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource LineStrong}"/>
-                                                                </Trigger>
-                                                            </ControlTemplate.Triggers>
-                                                        </ControlTemplate>
-                                                    </ToggleButton.Template>
-                                                </ToggleButton>
-                                                <ContentPresenter Margin="10,0,30,0" VerticalAlignment="Center" IsHitTestVisible="False"
-                                                                  Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
-                                                <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
-                                                    <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Edge}" BorderThickness="1"
-                                                            MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="320">
-                                                        <Border BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="2">
-                                                            <ScrollViewer>
-                                                                <ItemsPresenter/>
-                                                            </ScrollViewer>
-                                                        </Border>
-                                                    </Border>
-                                                </Popup>
-                                            </Grid>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
                             </Style>
                             <!-- Copy IP: a 28 px square, rounded 6, the hairline; the light wash under the mouse -->
                             <Style x:Key="CopyBtn" TargetType="Button" BasedOn="{StaticResource Ghost}">
@@ -1782,7 +1742,7 @@
                     <!-- Regions: no group boxes. On top the title and the state, the game's tabs,
                          Preset and the shortcuts on one row; under it on the left Ping under and the list by continent, on the right the
                          dial, which draws the same list (spoke = ping, ring = Ping under, the lit arc = where CS2 may play) -->
-                    <Grid x:Name="PageRegions" Grid.Row="1" Margin="24,16,24,0" Visibility="Collapsed" Loaded="PageRegions_Loaded" IsVisibleChanged="PageRegions_VisibleChanged"
+                    <Grid x:Name="PageRegions" Grid.Row="1" Margin="24,16,24,0" Visibility="Collapsed" local:Look.Round="True" Loaded="PageRegions_Loaded" IsVisibleChanged="PageRegions_VisibleChanged"
                           SizeChanged="RegionDialRoom_SizeChanged">
                         <Grid.Resources>
                             <local:RegionPingBrush x:Key="RegionPingBrush"/>
@@ -1872,7 +1832,7 @@
                                                 </ToggleButton>
                                                 <Popup x:Name="pop" PlacementTarget="{Binding ElementName=head}" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True"
                                                        IsOpen="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
-                                                    <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="8" Padding="12,12,12,10" MaxWidth="560">
+                                                    <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="10" Padding="12,12,12,10" MaxWidth="560">
                                                         <ContentPresenter/>
                                                     </Border>
                                                 </Popup>
@@ -2537,7 +2497,7 @@
                                     </ToggleButton>
                                     <Popup IsOpen="{Binding IsChecked, ElementName=AccAddMore, Mode=TwoWay}" PlacementTarget="{Binding ElementName=AccAddMore}" Placement="Bottom"
                                            HorizontalOffset="-220" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True">
-                                        <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="8" Padding="12" local:Look.Round="True"
+                                        <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="10" Padding="12" local:Look.Round="True"
                                                 ButtonBase.Click="AccAddMore_Picked">
                                             <StackPanel>
                                                 <Button x:Name="QuickBtn" Margin="0,0,0,8" HorizontalAlignment="Left" Click="Quick_Click" Content="Next account"
@@ -2660,12 +2620,10 @@
                          now, Undo last sync). Copy config… and Compare open side panels; Backups and snapshots fold under the list -->
                     <Grid x:Name="PageConfigs" Grid.Row="1" Visibility="Collapsed" local:Look.Round="True">
                         <Grid.Resources>
-                            <!-- The page's colours that the theme has no brush for: the "·" between parts, the crosshair's box, the Sync
-                                 menu, the side panels and the dim over the page behind them -->
+                            <!-- The page's colours that the theme has no brush for: the "·" between parts, the crosshair's box, the side
+                                 panels and the dim over the page behind them -->
                             <SolidColorBrush x:Key="CfgSep" Color="#58585D"/>
                             <SolidColorBrush x:Key="CfgXhBg" Color="#0A0A0B"/>
-                            <SolidColorBrush x:Key="CfgMenuBg" Color="#151517"/>
-                            <SolidColorBrush x:Key="CfgMenuEdge" Color="#1AFFFFFF"/>
                             <SolidColorBrush x:Key="CfgPanelBg" Color="#121213"/>
                             <SolidColorBrush x:Key="CfgPanelEdge" Color="#14FFFFFF"/>
                             <SolidColorBrush x:Key="CfgDimBrush" Color="#8C070708"/>
@@ -2843,81 +2801,9 @@
                             </Style>
                             <!-- Auto-sync: the switch of Settings (32 x 18; on in the accent with a dark 12 px knob, off a RouteOff ring with a
                                  Muted 10 px knob), on its own without the option's line -->
-                            <Style x:Key="CfgSwitch" TargetType="CheckBox">
-                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-                                <Setter Property="Cursor" Value="Hand"/>
-                                <Setter Property="ToolTipService.InitialShowDelay" Value="250"/>
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="CheckBox">
-                                            <Grid Width="32" Height="18" Background="Transparent">
-                                                <Border x:Name="track" CornerRadius="9" BorderBrush="{StaticResource RouteOff}" BorderThickness="1.5" Background="Transparent"/>
-                                                <Ellipse x:Name="knob" Width="10" Height="10" Fill="{StaticResource Muted}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0"/>
-                                            </Grid>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsChecked" Value="True">
-                                                    <Setter TargetName="track" Property="Background" Value="{StaticResource Accent}"/>
-                                                    <Setter TargetName="track" Property="BorderThickness" Value="0"/>
-                                                    <Setter TargetName="knob" Property="Fill" Value="{StaticResource AccentText}"/>
-                                                    <Setter TargetName="knob" Property="Width" Value="12"/>
-                                                    <Setter TargetName="knob" Property="Height" Value="12"/>
-                                                    <Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/>
-                                                    <Setter TargetName="knob" Property="Margin" Value="0,0,3,0"/>
-                                                </Trigger>
-                                                <MultiTrigger>
-                                                    <MultiTrigger.Conditions>
-                                                        <Condition Property="IsMouseOver" Value="True"/>
-                                                        <Condition Property="IsChecked" Value="False"/>
-                                                    </MultiTrigger.Conditions>
-                                                    <Setter TargetName="track" Property="BorderBrush" Value="{StaticResource Muted}"/>
-                                                </MultiTrigger>
-                                                <MultiTrigger>
-                                                    <MultiTrigger.Conditions>
-                                                        <Condition Property="IsMouseOver" Value="True"/>
-                                                        <Condition Property="IsChecked" Value="True"/>
-                                                    </MultiTrigger.Conditions>
-                                                    <Setter TargetName="track" Property="Background" Value="{StaticResource AccentHover}"/>
-                                                </MultiTrigger>
-                                                <Trigger Property="IsEnabled" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45"/>
-                                                </Trigger>
-                                                <!-- Tag paused (Sync off for the page): the off look whatever it holds -->
-                                                <Trigger Property="Tag" Value="paused">
-                                                    <Setter TargetName="track" Property="Background" Value="Transparent"/>
-                                                    <Setter TargetName="track" Property="BorderBrush" Value="{StaticResource RouteOff}"/>
-                                                    <Setter TargetName="track" Property="BorderThickness" Value="1.5"/>
-                                                    <Setter TargetName="knob" Property="Fill" Value="{StaticResource Muted}"/>
-                                                    <Setter TargetName="knob" Property="Width" Value="10"/>
-                                                    <Setter TargetName="knob" Property="Height" Value="10"/>
-                                                    <Setter TargetName="knob" Property="HorizontalAlignment" Value="Left"/>
-                                                    <Setter TargetName="knob" Property="Margin" Value="4,0,0,0"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
+                            <Style x:Key="CfgSwitch" TargetType="CheckBox" BasedOn="{StaticResource Toggle}"/>
                             <!-- More (…) and Close (×): a 28 px square rounded 6, the white at 6 % under the pointer -->
-                            <Style x:Key="CfgSq" TargetType="Button">
-                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-                                <Setter Property="Cursor" Value="Hand"/>
-                                <Setter Property="Width" Value="28"/>
-                                <Setter Property="Height" Value="28"/>
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="Button">
-                                            <Border x:Name="b" Background="Transparent" CornerRadius="6">
-                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="b" Property="Background" Value="{StaticResource InfoSoft}"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
+                            <Style x:Key="CfgSq" TargetType="Button" BasedOn="{StaticResource SqBtn}"/>
                             <!-- The Sync line: 26 px, 8 px in (and 8 px out to the left, so its text lines up with the title), rounded 6, Field
                                  under the pointer and while its menu is open -->
                             <Style x:Key="CfgSyncToggle" TargetType="ToggleButton">
@@ -2981,8 +2867,8 @@
                                     </ToggleButton>
                                     <Popup x:Name="CfgSyncMenu" IsOpen="{Binding IsChecked, ElementName=CfgSyncBtn, Mode=TwoWay}" PlacementTarget="{Binding ElementName=CfgSyncBtn}"
                                            Placement="Bottom" HorizontalOffset="-24" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True">
-                                        <Border Margin="24,0,24,48" Width="540" Padding="14,14,14,12" CornerRadius="10" Background="{StaticResource CfgMenuBg}"
-                                                BorderBrush="{StaticResource CfgMenuEdge}" BorderThickness="1" local:Look.Round="True"
+                                        <Border Margin="24,0,24,48" Width="540" Padding="14,14,14,12" CornerRadius="10" Background="{StaticResource Surface}"
+                                                BorderBrush="{StaticResource LineStrong}" BorderThickness="1" local:Look.Round="True"
                                                 TextElement.FontSize="13" TextElement.Foreground="{StaticResource Text}">
                                             <Border.Effect>
                                                 <DropShadowEffect BlurRadius="48" ShadowDepth="18" Direction="270" Opacity="0.55" Color="Black"/>
@@ -3590,6 +3476,9 @@
                                                 <Trigger Property="IsMouseOver" Value="True">
                                                     <Setter TargetName="b" Property="Background" Value="{StaticResource InfoSoft}"/>
                                                     <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                                </Trigger>
+                                                <Trigger Property="IsEnabled" Value="False">
+                                                    <Setter TargetName="b" Property="Opacity" Value="0.45"/>
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -4212,50 +4101,7 @@
                                 </Setter>
                             </Style>
                             <!-- The switch rows of the page: as Settings, the switch on the right -->
-                            <Style x:Key="DcSwitch" TargetType="CheckBox">
-                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
-                                <Setter Property="Cursor" Value="Hand"/>
-                                <Setter Property="FontSize" Value="13"/>
-                                <Setter Property="BorderThickness" Value="0,1,0,0"/>
-                                <Setter Property="Padding" Value="0,10"/>
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="CheckBox">
-                                            <Border Background="Transparent" BorderBrush="{StaticResource Line}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
-                                                <DockPanel>
-                                                    <Grid DockPanel.Dock="Right" Width="32" Height="18" Margin="24,1,0,0" VerticalAlignment="Top">
-                                                        <Border x:Name="track" CornerRadius="9" BorderBrush="{StaticResource RouteOff}" BorderThickness="1.5" Background="Transparent"/>
-                                                        <Ellipse x:Name="knob" Width="10" Height="10" Fill="{StaticResource Muted}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0"/>
-                                                    </Grid>
-                                                    <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"/>
-                                                </DockPanel>
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsChecked" Value="True">
-                                                    <Setter TargetName="track" Property="Background" Value="{StaticResource Accent}"/>
-                                                    <Setter TargetName="track" Property="BorderThickness" Value="0"/>
-                                                    <Setter TargetName="knob" Property="Fill" Value="{StaticResource AccentText}"/>
-                                                    <Setter TargetName="knob" Property="Width" Value="12"/>
-                                                    <Setter TargetName="knob" Property="Height" Value="12"/>
-                                                    <Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/>
-                                                    <Setter TargetName="knob" Property="Margin" Value="0,0,3,0"/>
-                                                </Trigger>
-                                                <MultiTrigger>
-                                                    <MultiTrigger.Conditions>
-                                                        <Condition Property="IsMouseOver" Value="True"/>
-                                                        <Condition Property="IsChecked" Value="False"/>
-                                                    </MultiTrigger.Conditions>
-                                                    <Setter TargetName="track" Property="BorderBrush" Value="{StaticResource Muted}"/>
-                                                </MultiTrigger>
-                                                <Trigger Property="IsEnabled" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
+                            <Style x:Key="DcSwitch" TargetType="CheckBox" BasedOn="{StaticResource SwitchRow}"/>
                         </Grid.Resources>
                         <ScrollViewer x:Name="DcScroll" Padding="0" VerticalScrollBarVisibility="Auto" ScrollChanged="DcScroll_Changed">
                             <StackPanel TextElement.FontSize="13" Margin="24,16,24,18">
@@ -4638,27 +4484,13 @@
                                 <Setter Property="VerticalAlignment" Value="Center"/>
                             </Style>
                             <!-- Copy, More (…) and Close (×): a 28 px square rounded 6, the white at 6 % under the pointer -->
-                            <Style x:Key="XhSq" TargetType="Button">
-                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-                                <Setter Property="Cursor" Value="Hand"/>
-                                <Setter Property="Width" Value="28"/>
-                                <Setter Property="Height" Value="28"/>
+                            <Style x:Key="XhSq" TargetType="Button" BasedOn="{StaticResource SqBtn}">
                                 <Setter Property="Foreground" Value="{StaticResource Muted}"/>
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="Button">
-                                            <Border x:Name="b" Background="Transparent" CornerRadius="6">
-                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="b" Property="Background" Value="{StaticResource InfoSoft}"/>
-                                                    <Setter Property="Foreground" Value="{StaticResource Text}"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                    </Trigger>
+                                </Style.Triggers>
                             </Style>
                             <!-- A row of the list: 54 px, 8 px in, LineSoft under it; under the pointer or picked Lift, rounded 8, no line -->
                             <Style x:Key="XhRowBox" TargetType="Border">
@@ -5117,7 +4949,7 @@
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="RadioButton">
-                                            <Border x:Name="b" Background="Transparent" Padding="11,0" CornerRadius="12">
+                                            <Border x:Name="b" Background="Transparent" Height="24" Padding="12,0" CornerRadius="12">
                                                 <ContentPresenter VerticalAlignment="Center"/>
                                             </Border>
                                             <ControlTemplate.Triggers>
@@ -5189,27 +5021,13 @@
                                 </Setter>
                             </Style>
                             <!-- Close (×) of History: a 28 px square rounded 6 -->
-                            <Style x:Key="AchSq" TargetType="Button">
-                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-                                <Setter Property="Cursor" Value="Hand"/>
-                                <Setter Property="Width" Value="28"/>
-                                <Setter Property="Height" Value="28"/>
+                            <Style x:Key="AchSq" TargetType="Button" BasedOn="{StaticResource SqBtn}">
                                 <Setter Property="Foreground" Value="{StaticResource Muted}"/>
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="Button">
-                                            <Border x:Name="b" Background="Transparent" CornerRadius="6">
-                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="b" Property="Background" Value="{StaticResource InfoSoft}"/>
-                                                    <Setter Property="Foreground" Value="{StaticResource Text}"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                    </Trigger>
+                                </Style.Triggers>
                             </Style>
                         </Grid.Resources>
                         <ScrollViewer x:Name="AchScroll" Padding="0" VerticalScrollBarVisibility="Auto">
@@ -5286,7 +5104,7 @@
                                         <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" Margin="10,0,0,0"
                                                    HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
                                     </Grid>
-                                    <Border Height="28" Padding="2" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="14" Margin="0,0,8,0">
+                                    <Border Style="{StaticResource Capsule}" Margin="0,0,8,0" VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal">
                                             <RadioButton x:Name="AchFAll" Style="{StaticResource AchFilterBtn}" IsChecked="True" Checked="AchFilter_Changed" AutomationProperties.Name="All">
                                                 <StackPanel Orientation="Horizontal">
@@ -5576,7 +5394,7 @@
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="RadioButton">
-                                            <Border x:Name="b" Background="Transparent" Padding="11,0" CornerRadius="12">
+                                            <Border x:Name="b" Background="Transparent" Height="24" Padding="12,0" CornerRadius="12">
                                                 <ContentPresenter VerticalAlignment="Center"/>
                                             </Border>
                                             <ControlTemplate.Triggers>
@@ -5813,7 +5631,7 @@
                                             <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" Margin="10,0,0,0"
                                                        HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
                                         </Grid>
-                                        <Border Height="28" Padding="2" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="14" Margin="0,0,8,0">
+                                        <Border Style="{StaticResource Capsule}" Margin="0,0,8,0" VerticalAlignment="Center">
                                             <StackPanel Orientation="Horizontal">
                                                 <RadioButton x:Name="IdleFAll" Style="{StaticResource IdleFilterBtn}" IsChecked="True" Checked="IdleFilter_Changed" AutomationProperties.Name="All">
                                                     <StackPanel Orientation="Horizontal">
@@ -6427,7 +6245,6 @@
                             <local:UpperText x:Key="SetUpper"/>
                             <local:FlagName x:Key="FlagName"/>
                             <SolidColorBrush x:Key="BadLine" Color="#40EF6461"/>
-                            <SolidColorBrush x:Key="BadEdge" Color="#73EF6461"/>
                             <!-- a group: its name 16 px SemiBold, 28 px above it, the rows 10 px under it -->
                             <Style x:Key="Group" TargetType="HeaderedContentControl">
                                 <Setter Property="Margin" Value="0,28,0,0"/>
@@ -6445,58 +6262,8 @@
                                     </Setter.Value>
                                 </Setter>
                             </Style>
-                            <!-- an option: the row with the line above it; the switch on the right, accent with a dark knob when on, a RouteOff ring
-                                 with a Muted knob when off -->
-                            <Style x:Key="Switch" TargetType="CheckBox">
-                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
-                                <Setter Property="Cursor" Value="Hand"/>
-                                <Setter Property="FontSize" Value="13"/>
-                                <Setter Property="ToolTipService.InitialShowDelay" Value="250"/>
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="CheckBox">
-                                            <Border Background="Transparent" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,10">
-                                                <DockPanel>
-                                                    <Grid DockPanel.Dock="Right" Width="32" Height="18" Margin="24,1,0,0" VerticalAlignment="Top">
-                                                        <Border x:Name="track" CornerRadius="9" BorderBrush="{StaticResource RouteOff}" BorderThickness="1.5" Background="Transparent"/>
-                                                        <Ellipse x:Name="knob" Width="10" Height="10" Fill="{StaticResource Muted}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0"/>
-                                                    </Grid>
-                                                    <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"/>
-                                                </DockPanel>
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsChecked" Value="True">
-                                                    <Setter TargetName="track" Property="Background" Value="{StaticResource Accent}"/>
-                                                    <Setter TargetName="track" Property="BorderThickness" Value="0"/>
-                                                    <Setter TargetName="knob" Property="Fill" Value="{StaticResource AccentText}"/>
-                                                    <Setter TargetName="knob" Property="Width" Value="12"/>
-                                                    <Setter TargetName="knob" Property="Height" Value="12"/>
-                                                    <Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/>
-                                                    <Setter TargetName="knob" Property="Margin" Value="0,0,3,0"/>
-                                                </Trigger>
-                                                <MultiTrigger>
-                                                    <MultiTrigger.Conditions>
-                                                        <Condition Property="IsMouseOver" Value="True"/>
-                                                        <Condition Property="IsChecked" Value="False"/>
-                                                    </MultiTrigger.Conditions>
-                                                    <Setter TargetName="track" Property="BorderBrush" Value="{StaticResource Muted}"/>
-                                                </MultiTrigger>
-                                                <MultiTrigger>
-                                                    <MultiTrigger.Conditions>
-                                                        <Condition Property="IsMouseOver" Value="True"/>
-                                                        <Condition Property="IsChecked" Value="True"/>
-                                                    </MultiTrigger.Conditions>
-                                                    <Setter TargetName="track" Property="Background" Value="{StaticResource AccentHover}"/>
-                                                </MultiTrigger>
-                                                <Trigger Property="IsEnabled" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
+                            <!-- an option: the row with the line above it and the switch on the right (Theme.xaml SwitchRow) -->
+                            <Style x:Key="Switch" TargetType="CheckBox" BasedOn="{StaticResource SwitchRow}"/>
                             <!-- the line under an option's name: 12 px Faint, 2 px under it -->
                             <Style x:Key="OptSub" TargetType="TextBlock">
                                 <Setter Property="FontSize" Value="12"/>
@@ -6545,34 +6312,6 @@
                                                 <Trigger Property="IsMouseOver" Value="True">
                                                     <Setter TargetName="b" Property="Background" Value="{StaticResource InfoSoft}"/>
                                                     <Setter Property="Foreground" Value="{StaticResource Text}"/>
-                                                </Trigger>
-                                                <Trigger Property="IsEnabled" Value="False">
-                                                    <Setter TargetName="b" Property="Opacity" Value="0.4"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
-                            <!-- Remove Pickroute: a red outline pill (Bad at 45 %), a faint red wash under the mouse -->
-                            <Style x:Key="Danger" TargetType="Button" BasedOn="{StaticResource Btn}">
-                                <Setter Property="Foreground" Value="{StaticResource Bad}"/>
-                                <Setter Property="FontWeight" Value="SemiBold"/>
-                                <Setter Property="Height" Value="28"/>
-                                <Setter Property="Padding" Value="13,0"/>
-                                <Setter Property="Margin" Value="0"/>
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="Button">
-                                            <Grid>
-                                                <Border x:Name="wash" CornerRadius="14" Background="{StaticResource Bad}" Opacity="0"/>
-                                                <Border x:Name="b" Background="Transparent" BorderBrush="{StaticResource BadEdge}" BorderThickness="1" CornerRadius="14" Padding="{TemplateBinding Padding}">
-                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
-                                                </Border>
-                                            </Grid>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="wash" Property="Opacity" Value="0.08"/>
                                                 </Trigger>
                                                 <Trigger Property="IsEnabled" Value="False">
                                                     <Setter TargetName="b" Property="Opacity" Value="0.45"/>
@@ -8246,7 +7985,7 @@
                                                 Visibility="Collapsed" Click="ToastPrevAction_Click"/>
                                     </StackPanel>
                                     <TextBlock x:Name="ToastPrevCount" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="8,1,0,0" Visibility="Collapsed"/>
-                                    <Button x:Name="ToastPrevClose" Style="{StaticResource Chrome}" Width="24" Height="22" Content="&#xE8BB;" VerticalAlignment="Top" Margin="6,-2,-6,0"
+                                    <Button x:Name="ToastPrevClose" Style="{StaticResource Chrome}" Width="24" Height="22" Content="&#xE711;" VerticalAlignment="Top" Margin="6,-2,-6,0"
                                             Visibility="Collapsed" Click="ToastPrevClose_Click" ToolTip="Close" AutomationProperties.Name="Close"/>
                                 </StackPanel>
                             </DockPanel>
@@ -8267,7 +8006,7 @@
                                                 Visibility="Collapsed" Click="ToastAction_Click"/>
                                     </StackPanel>
                                     <TextBlock x:Name="ToastCount" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="8,1,0,0" Visibility="Collapsed"/>
-                                    <Button x:Name="ToastClose" Style="{StaticResource Chrome}" Width="24" Height="22" Content="&#xE8BB;" VerticalAlignment="Top" Margin="6,-2,-6,0"
+                                    <Button x:Name="ToastClose" Style="{StaticResource Chrome}" Width="24" Height="22" Content="&#xE711;" VerticalAlignment="Top" Margin="6,-2,-6,0"
                                             Visibility="Collapsed" Click="ToastClose_Click" ToolTip="Close" AutomationProperties.Name="Close"/>
                                 </StackPanel>
                             </DockPanel>
@@ -8430,10 +8169,12 @@
                         <!-- Step 1: what kind, what happened, the .zip or not -->
                         <StackPanel x:Name="FeedbackWrite">
                             <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,10" Text="Send a private report straight to the developer. Nothing is sent until you review it and press Send report."/>
-                            <StackPanel Orientation="Horizontal" Margin="-9,0,0,8">
-                                <RadioButton x:Name="FbProblem" Style="{StaticResource Seg}" GroupName="fbkind" Content="Problem" IsChecked="True" Checked="FeedbackKind_Changed"/>
-                                <RadioButton x:Name="FbIdea" Style="{StaticResource Seg}" GroupName="fbkind" Content="Idea" Checked="FeedbackKind_Changed"/>
-                            </StackPanel>
+                            <Border Style="{StaticResource Capsule}" Margin="0,0,0,10">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="FbProblem" Style="{StaticResource Seg}" GroupName="fbkind" Content="Problem" IsChecked="True" Checked="FeedbackKind_Changed"/>
+                                    <RadioButton x:Name="FbIdea" Style="{StaticResource Seg}" GroupName="fbkind" Content="Idea" Checked="FeedbackKind_Changed"/>
+                                </StackPanel>
+                            </Border>
                             <TextBox x:Name="FeedbackInput" MaxLength="4000" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="120" MaxHeight="220" VerticalContentAlignment="Top"
                                      VerticalScrollBarVisibility="Auto" Tag="What happened, and what did you expect?" TextChanged="FeedbackInput_TextChanged" AutomationProperties.Name="What happened"/>
                             <DockPanel Margin="0,6,0,0" LastChildFill="True">
@@ -8489,7 +8230,7 @@
                     </StackPanel>
                 </HeaderedContentControl>
                 <!-- the same X as every question: closes and keeps what was written (Esc does the same) -->
-                <Button Style="{StaticResource Chrome}" Width="34" Height="30" FontSize="10" Content="&#xE8BB;" HorizontalAlignment="Right" VerticalAlignment="Top"
+                <Button Style="{StaticResource Chrome}" Width="34" Height="30" FontSize="10" Content="&#xE711;" HorizontalAlignment="Right" VerticalAlignment="Top"
                         Margin="0,10,8,0" Click="FeedbackClose_Click" ToolTip="Close (Esc). What you wrote stays for next time." AutomationProperties.Name="Close"/>
                 </Grid>
             </Grid>
@@ -8581,25 +8322,25 @@
                                         <StackPanel>
                                             <Grid Margin="0,2">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <CheckBox IsChecked="True" Focusable="False" VerticalAlignment="Center"/>
+                                                <CheckBox Style="{StaticResource RoundCheck}" IsChecked="True" Focusable="False" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="1" Text="Frankfurt" FontSize="11" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="2" Text="24 ms" FontSize="11" FontFamily="{StaticResource Mono}" Foreground="{StaticResource Good}" VerticalAlignment="Center"/>
                                             </Grid>
                                             <Grid Margin="0,5,0,2">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <CheckBox IsChecked="True" Focusable="False" VerticalAlignment="Center"/>
+                                                <CheckBox Style="{StaticResource RoundCheck}" IsChecked="True" Focusable="False" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="1" Text="Vienna" FontSize="11" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="2" Text="30 ms" FontSize="11" FontFamily="{StaticResource Mono}" Foreground="{StaticResource Good}" VerticalAlignment="Center"/>
                                             </Grid>
                                             <Grid Margin="0,5,0,2">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <CheckBox IsChecked="False" Focusable="False" VerticalAlignment="Center"/>
+                                                <CheckBox Style="{StaticResource RoundCheck}" IsChecked="False" Focusable="False" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="1" Text="Chicago" FontSize="11" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="2" Text="128 ms" FontSize="11" FontFamily="{StaticResource Mono}" Foreground="{StaticResource Bad}" VerticalAlignment="Center"/>
                                             </Grid>
                                             <Grid Margin="0,5,0,2">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <CheckBox IsChecked="False" Focusable="False" VerticalAlignment="Center"/>
+                                                <CheckBox Style="{StaticResource RoundCheck}" IsChecked="False" Focusable="False" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="1" Text="Dubai" FontSize="11" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="2" Text="141 ms" FontSize="11" FontFamily="{StaticResource Mono}" Foreground="{StaticResource Bad}" VerticalAlignment="Center"/>
                                             </Grid>

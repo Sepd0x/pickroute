@@ -79,7 +79,8 @@ static class Criticos26NovTests
             && Cs2Config.ColorWord(255, 255, 255) == "white" && Cs2Config.ColorWord(128, 128, 128) == "grey" && Cs2Config.ColorWord(255, 0, 255) == "pink"
             && Cs2Config.ColorWord(255, 120, 0) == "orange" && Cs2Config.ColorWord(0, 0, 255) == "blue", Cs2Config.ColorWord(0x50, 0xFF, 0));
         check("Configs: com a Sync desligada o Gets sync aparece desligado e guarda o valor",
-            xaml.Contains("<DataTrigger Binding=\"{Binding SyncPaused}\" Value=\"True\">") && xaml.Contains("<Trigger Property=\"Tag\" Value=\"paused\">")
+            xaml.Contains("<DataTrigger Binding=\"{Binding SyncPaused}\" Value=\"True\">") && Src("Theme.xaml").Contains("<Trigger Property=\"Tag\" Value=\"paused\">")
+            && xaml.Contains("<Style x:Key=\"CfgSwitch\" TargetType=\"CheckBox\" BasedOn=\"{StaticResource Toggle}\"/>")
             && Src("Views", "MainWindow.Configs.cs").Contains("SyncPaused = _s.ConfigMode == CfgMode.Off"), "");
         var fold = xaml.Substring(xaml.IndexOf("x:Key=\"CfgFold\""), 3000);
         check("Configs: o chevron do Backups and snapshots à direita, como o How it works",

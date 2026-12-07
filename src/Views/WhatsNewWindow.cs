@@ -107,8 +107,11 @@ public sealed class WhatsNewWindow : Window
         body.Children.Add(head);
         body.Children.Add(scroll);
         body.Children.Add(foot);
-        var group = new HeaderedContentControl { Header = new TextBlock { Text = Loc.T("What's new") }, Content = body, Margin = new Thickness(14, 14, 14, 6), Padding = new Thickness(18, 20, 18, 16) };
-        group.SetResourceReference(StyleProperty, "Group");
+        // The frame of the app's dialogs: the title inside the box and round buttons (Look.Round on the frame below)
+        var title = new TextBlock { Text = Loc.T("What's new") };
+        title.SetResourceReference(StyleProperty, "DialogTitle");
+        var group = new HeaderedContentControl { Header = title, Content = body, Margin = new Thickness(14, 14, 14, 6), Padding = new Thickness(18, 12, 18, 16) };
+        group.SetResourceReference(StyleProperty, "DialogGroup");
         var top = new Border();
         top.SetResourceReference(Border.BackgroundProperty, "TopLine");
         var grid = new Grid();
@@ -120,6 +123,7 @@ public sealed class WhatsNewWindow : Window
         var frame = new Border { BorderThickness = new Thickness(1), Child = grid };
         frame.SetResourceReference(Border.BackgroundProperty, "Bg");
         frame.SetResourceReference(Border.BorderBrushProperty, "Edge");
+        Look.SetRound(frame, true);
         Content = frame;
     }
 

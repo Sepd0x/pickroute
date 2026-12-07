@@ -67,7 +67,7 @@ static class PolimentoUiTests
             setup.Contains("cb.FontSize = 12;") && setup.Contains("holder.VerticalAlignment = VerticalAlignment.Top;"), "");
         var theme = Src("Theme.xaml");
         check("Polimento: um rádio ou caixa por escolher tem o aro RouteOff (LineStrong mal se via)",
-            !theme.Contains("<Border x:Name=\"box\" Width=\"13\" Height=\"13\" BorderBrush=\"{StaticResource LineStrong}\"")
-            && Regex.Matches(theme, "<Border x:Name=\"box\" Width=\"13\" Height=\"13\" BorderBrush=\"\\{StaticResource RouteOff\\}\"").Count == 2, "");
+            !Regex.IsMatch(theme, "<Border x:Name=\"box\"[^>]*BorderBrush=\"\\{StaticResource LineStrong\\}\"")
+            && Regex.Matches(theme, "<Border x:Name=\"box\" CornerRadius=\"[37]\" BorderBrush=\"\\{StaticResource RouteOff\\}\" BorderThickness=\"1.5\"").Count == 3, "");
     }
 }

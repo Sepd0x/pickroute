@@ -1,34 +1,37 @@
 <Window x:Class="SRT.SteamLoginWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:SRT"
         Title="Sign in to Steam" Width="460" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner" Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
         FontFamily="{StaticResource UiFont}" FontSize="12" TextOptions.TextFormattingMode="Ideal" UseLayoutRounding="True" SnapsToDevicePixels="True"
         MouseLeftButtonDown="Drag">
     <!-- Key and OptSub come from Theme.xaml, the same as the main window -->
-    <Border Background="{StaticResource Bg}" BorderBrush="{StaticResource Edge}" BorderThickness="1">
+    <Border Background="{StaticResource Bg}" BorderBrush="{StaticResource Edge}" BorderThickness="1" local:Look.Round="True">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="3"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
             <Border Background="{StaticResource TopLine}"/>
-            <HeaderedContentControl Grid.Row="1" Style="{StaticResource Group}" Margin="14,14,14,6" Padding="18,20,18,16">
+            <HeaderedContentControl Grid.Row="1" Style="{StaticResource DialogGroup}" Margin="14,14,14,6" Padding="18,12,18,16">
                 <HeaderedContentControl.Header>
-                    <TextBlock x:Name="Title_" Text="Sign in to Steam"/>
+                    <TextBlock x:Name="Title_" Style="{StaticResource DialogTitle}" Text="Sign in to Steam"/>
                 </HeaderedContentControl.Header>
                 <StackPanel>
                     <TextBlock x:Name="Intro" Style="{StaticResource Sub}" LineHeight="19"/>
-                    <StackPanel Orientation="Horizontal" Margin="-9,12,0,10">
-                        <RadioButton x:Name="ModePwd" Style="{StaticResource Seg}" GroupName="loginmode" Content="Password" IsChecked="True" Checked="Mode_Checked"/>
-                        <RadioButton x:Name="ModeQr" Style="{StaticResource Seg}" GroupName="loginmode" Content="QR code (Steam app)" Checked="Mode_Checked"/>
-                    </StackPanel>
+                    <Border Style="{StaticResource Capsule}" Margin="0,12,0,12">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="ModePwd" Style="{StaticResource Seg}" GroupName="loginmode" Content="Password" IsChecked="True" Checked="Mode_Checked"/>
+                            <RadioButton x:Name="ModeQr" Style="{StaticResource Seg}" GroupName="loginmode" Content="QR code (Steam app)" Checked="Mode_Checked"/>
+                        </StackPanel>
+                    </Border>
 
                     <StackPanel x:Name="PwdPanel">
                         <TextBlock Text="Username" Style="{StaticResource Key}"/>
                         <TextBlock x:Name="LoginText" FontFamily="{StaticResource Mono}" Foreground="{StaticResource Muted}" Margin="0,0,0,10"/>
                         <TextBlock Text="Password" Style="{StaticResource Key}"/>
-                        <PasswordBox x:Name="Pwd" Margin="0,2,0,0"/>
+                        <PasswordBox x:Name="Pwd" Style="{StaticResource FieldPwd}" Margin="0,2,0,0"/>
                         <TextBlock Text="Used once to sign in, then deleted. Never saved, never in the log." Style="{StaticResource OptSub}" Margin="0,4,0,0"/>
                     </StackPanel>
 

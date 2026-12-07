@@ -70,8 +70,11 @@ public sealed class PinnedWindow : Window
         foot.Children.Add(reset);
         body.Children.Add(foot);
 
-        var group = new HeaderedContentControl { Header = new TextBlock { Text = Loc.T("Edit pinned pages") }, Content = body, Margin = new Thickness(14, 14, 14, 6), Padding = new Thickness(18, 20, 18, 16) };
-        group.SetResourceReference(StyleProperty, "Group");
+        // The frame of the app's dialogs: the title inside the box and round buttons (Look.Round on the frame below)
+        var title = new TextBlock { Text = Loc.T("Edit pinned pages") };
+        title.SetResourceReference(StyleProperty, "DialogTitle");
+        var group = new HeaderedContentControl { Header = title, Content = body, Margin = new Thickness(14, 14, 14, 6), Padding = new Thickness(18, 12, 18, 16) };
+        group.SetResourceReference(StyleProperty, "DialogGroup");
         var top = new Border();
         top.SetResourceReference(Border.BackgroundProperty, "TopLine");
         var grid = new Grid();
@@ -83,6 +86,7 @@ public sealed class PinnedWindow : Window
         var frame = new Border { BorderThickness = new Thickness(1), Child = grid };
         frame.SetResourceReference(Border.BackgroundProperty, "Bg");
         frame.SetResourceReference(Border.BorderBrushProperty, "Edge");
+        Look.SetRound(frame, true);
         Content = frame;
         Draw();
     }
@@ -116,7 +120,7 @@ public sealed class PinnedWindow : Window
             row.Children.Add(up);
         }
         var tick = new CheckBox { IsChecked = pinned, VerticalAlignment = VerticalAlignment.Center, Tag = p.Id };
-        tick.SetResourceReference(StyleProperty, "Switch");
+        tick.SetResourceReference(StyleProperty, "Check");
         var label = new StackPanel { Orientation = Orientation.Horizontal };
         var icon = new TextBlock { Text = p.Glyph, FontSize = 14, Width = 22, VerticalAlignment = VerticalAlignment.Center };
         icon.SetResourceReference(TextBlock.FontFamilyProperty, "Icons");

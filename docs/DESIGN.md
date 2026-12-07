@@ -85,10 +85,27 @@ SEE", "START AND CLOSE") have none.
 
 | | Corners | Borders | Spacing |
 |---|---|---|---|
-| App | buttons are 28 px pills (26 in the top bar), fields 28 px rounded 6, rows and the sidebar's pages 8, cards, panels and menus 10, tags 4; the window and its dialogs square | no boxes: a section is its title and a 1 px `Line` (`LineSoft` between table rows); 1 px `LineStrong` round a pill | the page frame 24,16,24,18; 22 to 28 px between sections; buttons 8 apart |
+| App | buttons are 28 px pills (26 in the top bar), fields 28 px rounded 6, rows and the sidebar's pages 8, cards, panels and menus 10, tags 4; the window and its dialogs square | no boxes: a section is its title and a 1 px `Line` (`LineSoft` between table rows); 1 px `LineStrong` round a pill | the page frame 24,16,24,18; 22 to 28 px between sections; buttons 8 apart (`Btn`'s margin) |
 | Site | 999px pills (buttons, chips), 8 to 16 px cards (16 on a phone), 2 to 6 px small parts | 1 px `--line` | `--gutter: clamp(1.25rem, .4rem + 4.2vw, 5rem)`, `--max: 88rem`, top bar `--top-h: 4rem` |
 | Dashboard v5 | `--r: 14px` cards, 10 px tabs, 999px chips | 1 px `--line` | `--gap: 20px` (14 px on phones) |
 | README pictures | 8 to 10 px frames around the captures, 8 px nodes | 1 px grey edge | |
+
+One control, one look, in every page and window of the app (`tests/ConsistenciaVisualTests.cs`):
+
+| Control | The one look | Style |
+|---|---|---|
+| A tick | a 14 px box rounded 3, a 1.5 px `RouteOff` ring (`Muted` under the mouse); on, the accent with a dark tick. On the first line of its name, 8 px to the text. The Regions list alone has the round one, the same ring | `Check`, `Switch` (the same box), `RoundCheck` |
+| One of many | a 14 px circle with the same ring; picked, the ring and a 6 px dot in the accent. Round everywhere: the notice, the questions in the app, the install | `Choice` |
+| A switch | 32 x 18, the accent with a dark knob when on (lighter under the mouse), a `RouteOff` ring when off | `Toggle`, `SwitchRow` (Settings' `Switch`, Discord's `DcSwitch`) |
+| A field | `Field`, 1 px `Line`, rounded 6, `LineStrong` under the mouse, the accent at 55 % with the keyboard; one line is 28 px. Every `TextBox`, `PasswordBox` and `ComboBox`, with no style or with `FieldBox`, `FieldPwd`, `FieldCombo` | the base styles |
+| A menu, or what drops down | `Surface`, 1 px `LineStrong`, rounded 10, its rows rounded 6 | `ContextMenu`, the `ComboBox`'s list, every `Popup` |
+| A button | a pill on every page and window (`Look.Round`): the window's own, the notice, Sign in to Steam, the install, What's new, Edit pinned pages; a dialog's title inside its box (`DialogGroup`, `DialogTitle`) | `Btn`, `Pill`, `Primary`, `PrimaryFill` |
+| A red button | a pill with the red at 45 % round it and a faint red wash under the mouse | `Danger` |
+| A small square action | 28 px, rounded 6, white at 6 % under the mouse | `SqBtn` (`CfgSq`, `XhSq`, `AchSq`); in a form's row the framed `SetSq`, `TplSq` |
+| A pick of one or a filter | a `Side` capsule with a 1 px `Line`, 24 px tabs rounded 12, the one picked in `Surface3`, SemiBold | `Capsule` and `Seg`, the filters |
+| Disabled | 0.45 of itself | every style |
+| The keyboard's ring | 1 px accent, 2 px out; round round a pill | `FocusRing`, `PillFocusRing`, `NavFocusRing` |
+| A dialog's close | our X (E711); Windows' only on the window's own buttons | |
 
 The line at the top (blue, magenta, yellow, `TopLine`) is the one shape all four share: 2 px in full across the top of the
 app's window (and 2 px on its toasts), 3 to 5 px on the web. In the app it runs blue to magenta and the yellow only at its
@@ -371,10 +388,10 @@ there.
 - **See the full list** (the usage stats notice and the install's step 3) is a `LinkBtn` with no padding, in `Info`: it reads as
   something to click, not as grey text or a heading over the two answers.
 - **The install's steps** (`SetupWindow`, `src/Views/SetupWindow.cs`, a new install only; an update keeps the one
-  `NoticeWindow`): the same frame as `NoticeWindow` (3 px `TopLine`, one `Group`, 560 wide), a `Faint` "Step 2 of 4" line
+  `NoticeWindow`): the same frame as `NoticeWindow` (3 px `TopLine`, one `DialogGroup`, 560 wide), a `Faint` "Step 2 of 4" line
   over the step, Back (`Ghost`) on the left, Cancel (`Btn`) and one `Primary` on the right (Next, Install on Where, Open
-  Pickroute at the end). Choices are `Choice` radios made round here (box radius 6.5, dot 2.5: one of many), ticks per page
-  are the square `Check` (any of many), options are `Switch`. Every box sits on its name's line, not in the middle of the
+  Pickroute at the end). Choices are the round `Choice` radios (one of many), ticks per page
+  are the square `Check` (any of many), options are `Switch` (the same box). Every box sits on its name's line, not in the middle of the
   name and its grey line, and the names are 12 px on every step. Off, a radio or a box is ringed in `RouteOff`, as the
   app's ticks (`LineStrong` hardly showed on `Surface`). Ticks that match no mix pick a Custom radio that can't be
   clicked. The usage stats answer is two round radios with none picked and Next off until one is: no answer is picked for
@@ -425,9 +442,9 @@ there.
   dial's lit arc are the flat accent, and no other fill is a gradient. Everything else uses the one accent.
 - A state shows with `StatusMark` (a filled square when all is well, other shapes for the rest, so it reads without its
   colour), not a dot. Green, amber and red only for a state, a ping against Regions > Ping under, or a ban.
-- Fields are `FieldBox`, `FieldCombo` and `FieldPwd` (28 px, `Field`, rounded 6), ticks `Check` (a 14 px square) or
-  `RoundCheck` (Regions), switches the Settings `Switch` (32 x 18), tabs `Tabs` (the game tabs on Regions), filters a capsule of
-  radio buttons (the one picked in `Surface3`, SemiBold).
+- Fields are `FieldBox`, `FieldCombo` and `FieldPwd` (28 px, `Field`, rounded 6; a box with no style looks the same), ticks
+  `Check` (a 14 px square rounded 3) or `RoundCheck` (Regions), switches the Settings `Switch` (32 x 18), tabs `Tabs` (the game
+  tabs on Regions), filters a capsule of radio buttons (the one picked in `Surface3`, SemiBold). See the table under Shape and space.
 - The module pages (Crosshairs, and Idle, Achievements and Network test after it) share four parts, styles in `Theme.xaml`, so
   each page says the same thing the same way:
   - **A zone is** one part of a page's list that does its own thing (Idle: Running now, Needs your OK, Library): its title
@@ -733,7 +750,7 @@ there.
 - **Log:** the search and the filters on the title's line; rows of time (mono), mark and text (the entry SemiBold, the
   rest in `Info`); under a line, Copy all, What the app changed, Save bug report, Report a problem, and Clear screen as a
   word at the right. Report a problem opens a form over the page (600 px, the Feature ideas panel's shade and frame) in two
-  steps, with the questions' X at the top right: Problem or Idea as `Seg` tabs, the box (4000 characters, count in `Mono`
+  steps, with the questions' X at the top right: Problem or Idea as `Seg` tabs in a `Capsule`, the box (4000 characters, count in `Mono`
   under it) and Attach diagnostic files as a `Switch` with its line; then Review your report: Your message, Diagnostic files
   (name, files and size, View diagnostic files as an `Accent` word on the right) and the two versions under `Key` labels,
   the ID's line in `OptSub`, and Show technical details opening a read-only `Mono` box with every field and file as it goes.

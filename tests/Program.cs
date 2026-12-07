@@ -885,6 +885,8 @@ VersaoTests.Run(Check);
 AvisoTests.Run(Check);
 // Sistema de design: as cores da app no site, na dashboard e no README, e as capturas da versão de agora (DesignSyncTests.cs)
 DesignSyncTests.Run(Check);
+// O mesmo controlo com o mesmo aspeto em toda a app: caixas, rádios, campos, menus, botões, cápsulas, desligado (ConsistenciaVisualTests.cs)
+ConsistenciaVisualTests.Run(Check);
 // A organização da app segue docs/DESIGN.md > App layout (OrganizacaoTests.cs)
 OrganizacaoTests.Run(Check);
 // O logo é o mesmo no ícone da app, no favicon, no README, no site, no canto da janela e no cartão (LogoTests.cs)

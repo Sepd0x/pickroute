@@ -365,7 +365,9 @@ static class LimitesTests
         var theme = Src("Theme.xaml");
         var combos = Regex.Matches(theme, @"<ControlTemplate TargetType=""ComboBox"">[\s\S]*?</ControlTemplate>\s*</Setter.Value>").Select(m => m.Value).Where(v => v.Contains("<ItemsPresenter/>") && v.Contains("<Popup")).ToList();   // the ones that drop down (Tabs is a row of tabs)
         check("Listas que caem: as ComboBox (1 000 contas em From, Main, Compare) fazem só os itens à vista",
-            combos.Count >= 2 && combos.All(v => v.Contains("<ScrollViewer CanContentScroll=\"True\">"))
+            // one template for every list that drops down (FieldCombo takes the base one)
+            combos.Count >= 1 && combos.All(v => v.Contains("<ScrollViewer CanContentScroll=\"True\">"))
+            && Regex.IsMatch(theme, @"<Style x:Key=""FieldCombo"" TargetType=""ComboBox"" BasedOn=""\{StaticResource \{x:Type ComboBox\}\}"">\s*<Setter Property=""FontSize"" Value=""12.5""/>\s*</Style>")
             && Regex.IsMatch(theme, @"<Style TargetType=""ComboBox"">[\s\S]{0,900}<Setter Property=""ItemsPanel"">\s*<Setter.Value>\s*<ItemsPanelTemplate>\s*<VirtualizingStackPanel/>"), $"{combos.Count}");
 
         var servers = Regex.Match(xaml, @"<ListBox x:Name=""ServerList""[^>]*>").Value;
