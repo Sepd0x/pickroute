@@ -15,7 +15,7 @@ public partial class MainWindow
     WindowPlace _placeAtStart;
 
     /// <summary>A place to open at in the demo (the development build only); null everywhere else.</summary>
-    WindowPlace _placeWanted;
+    WindowPlace _placeWanted = null;
 
     /// <summary>The window moved, changed size or was maximized since it opened: saved when it closes.</summary>
     bool _placeMoved;
