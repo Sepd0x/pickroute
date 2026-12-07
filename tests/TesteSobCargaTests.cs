@@ -47,6 +47,21 @@ static class TesteSobCargaTests
             Bufferbloat.Summary(casa));
         check("Sob carga: a velocidade de cada carga em Mbit/s", casa.DownMbps > 1000 && casa.UpMbps > 500, $"{casa.DownMbps} {casa.UpMbps}");
 
+        // ---------------- A velocidade é dos bytes sobre o tempo da carga: um eco ainda fora quando a carga acaba (800 ms numa linha
+        // fraca) não entra na conta. Antes, 8 MB em 300 ms saíam como se tivessem levado mais de 800 ms.
+        var aCarregar = 0;
+        BloatLoad Curta(long bytes) => async (b, stop) =>
+        {
+            Volatile.Write(ref aCarregar, 1);
+            await Task.Delay(300, CancellationToken.None);
+            Volatile.Write(ref aCarregar, 0);
+            return Math.Min(b, bytes);
+        };
+        var ecoLento = Bufferbloat.Run("home", () => { if (Volatile.Read(ref aCarregar) == 1) Thread.Sleep(800); return 30; }, Curta(8_000_000), Curta(8_000_000), BloatBudget.Home,
+            CancellationToken.None, gapMs: 50, idleEchoes: 2).GetAwaiter().GetResult();
+        check("Sob carga: a velocidade não conta a espera pelo último eco", ecoLento.Down is { Bytes: 8_000_000 } d && d.Took < TimeSpan.FromMilliseconds(650) && d.Replies.Count > 0
+            && ecoLento.Up is { } u && u.Took < TimeSpan.FromMilliseconds(650), $"{ecoLento.Down?.Took.TotalMilliseconds} {ecoLento.Up?.Took.TotalMilliseconds} {ecoLento.Down?.Replies.Count}");
+
         // ---------------- Mais rápida do que o 1.º eco: diz porquê, com a velocidade, e não que "moveu pouco"
         var relampago = Bufferbloat.Run("home", () => 20, (b, s) => Task.FromResult(b), (b, s) => Task.FromResult(b), BloatBudget.Home,
             CancellationToken.None, idleEchoes: 2).GetAwaiter().GetResult();

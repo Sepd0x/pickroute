@@ -32,7 +32,7 @@ static class QuebraEProtecaoTests
         var drop = q[q.IndexOf("bool TryDropWholePc(LinkQuality q)", StringComparison.Ordinal)..];
         check("Fraca: o TryDropWholePc decide pela regra antes de mudar o modo, com o menu do GSI e a Steam pelo telemóvel",
             drop.Contains("KeepWholePcWhenWeak(Steam.Cs2Running, _consoleServer, _servers.Any(x => x.Key == _consoleServer), _kicks.OnValve, _s.SteamOnEgress,")
-            && drop.Contains("_match.Last is { Map: null }")
+            && drop.Contains("_match.Last is { InMenu: true }")
             && drop.IndexOf("case WeakKeep.Unknown:", StringComparison.Ordinal) < drop.IndexOf("_s.Mode = \"servers\";", StringComparison.Ordinal), "");
     }
 

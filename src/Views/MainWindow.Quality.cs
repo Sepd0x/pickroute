@@ -136,7 +136,7 @@ public partial class MainWindow
     bool TryDropWholePc(LinkQuality q)
     {
         switch (KeepWholePcWhenWeak(Steam.Cs2Running, _consoleServer, _servers.Any(x => x.Key == _consoleServer), _kicks.OnValve, _s.SteamOnEgress,
-                    _match.Last is { Map: null }))
+                    _match.Last is { InMenu: true }))
         {
             case WeakKeep.Outside:
                 Toast(Loc.F("Weak mobile connection: {0}. CS2 is on a server outside your list, so Whole PC stays on.", q.Text), Tone.Error);
