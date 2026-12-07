@@ -158,6 +158,7 @@
  "All (*.*)": "Tümü (*.*)",
  "All allowed": "Tümü izinli",
  "All good: nothing needs you.": "Her şey yolunda: senin ilgilenmen gereken bir şey yok.",
+ "IP change in progress: the checks update when it's done.": "IP değişikliği sürüyor: kontroller bittiğinde güncellenir.",
  "All groups": "Tüm gruplar",
  "All your accounts are hidden.\nShow hidden, next to Refresh, shows them again.": "Tüm hesapların gizli.\nYenile'nin yanındaki Gizlileri göster onları tekrar gösterir.",
  "All {0} allowed": "{0} bölgenin tümü izinli",

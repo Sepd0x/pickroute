@@ -34,7 +34,7 @@ static class PilulaToastTests
         check("Barras: a linha da barra de cima só corre quando a página não mostra a sua (nunca duas ao mesmo tempo)",
             MainWindow.TopLineShown(true, false) && !MainWindow.TopLineShown(true, true) && !MainWindow.TopLineShown(false, false), "");
         check("Pílula: a pesquisa cede a largura que a pílula pede, nunca abaixo da lupa",
-            MainWindow.SearchWidth(588, 142, 40, 158) == 224 && MainWindow.SearchWidth(588, 142, 40) == 250
+            MainWindow.SearchWidth(588, 142, 40, 158) == MainWindow.SearchMin && MainWindow.SearchWidth(588, 142, 40) == 250
             && MainWindow.SearchWidth(300, 142, 40, 158) == MainWindow.SearchMin, "");
     }
 
@@ -55,8 +55,8 @@ static class PilulaToastTests
             phone.Contains("            _ipChangeQuiet = true;   // until the new IP is checked and synced (finally): the drop is on purpose\n            if (_command != null) Step(_commandStep ?? \"\");")
             && phone.IndexOf("_changingIp = true;\n        ShowCancel();", StringComparison.Ordinal) < phone.IndexOf("if (_command != null) Step(_commandStep ?? \"\");", StringComparison.Ordinal), "");
         check("Pílula: a barra de cima reserva a pílula e dá-lhe essa largura mínima",
-            top.Contains("var need = pill.Visibility == Visibility.Visible ? PillNeed(pill) : 0;") && top.Contains("pill.MinWidth = Math.Max(0, Math.Min(need,")
-            && top.Contains("FitTopBar(TopBarLeft, CrumbApp, CrumbSep, PageTitle, NoticeBell, SearchOpen, SearchKey, ActivityPill, _command != null, !_listNow);"), "");
+            top.Contains("var need = pill.Visibility == Visibility.Visible ? PillNeed(pill) : 0;") && top.Contains("pill.MinWidth = Math.Max(0, Math.Max(PillFloor(pill, command, need), Math.Min(need,")
+            && top.Contains("FitTopBar(TopBarLeft, CrumbApp, CrumbSep, PageTitle, NoticeBell, SearchOpen, SearchKey, ActivityPill, _command != null, !_listNow, _command,"), "");
         check("Toasts: o de cima que desce não deixa uma cópia a desvanecer no sítio antigo",
             fb.Contains("if (cameDown && showing) { Motion.Slide(ToastBox, -_prevLift); slidDown = true; }")
             && fb.Contains("if (ToastPrev.Visibility == Visibility.Visible && _toastPrevShown != null && slidDown)")
@@ -107,6 +107,10 @@ static class PilulaToastTests
                                 // Connection shows the step in its own progress line: Leak test and Turn on protection say only their name
                                 ("Protected", "198.51.100.91", MainWindow.PillText("Leak test", "testing: firewall, protection, routes and public IP…", true), true),
                                 ("Protection off", "", MainWindow.PillText("Turn on protection", "connecting the phone: turning on USB tethering…", true), true),
+                                // noutra página a pílula leva o passo: o nome fica sempre inteiro, só o passo encurta
+                                ("Waiting for the phone", "", MainWindow.PillText("Turn on protection", "turning on USB tethering on the phone…", false), true),
+                                ("Protected", "198.51.100.91", MainWindow.PillText("Leak test", "testing: firewall, protection, routes and public IP…", false), true),
+                                ("Protected", "198.51.100.91", MainWindow.PillText("Join", "opening CS2. It joins EU 1v1 Arenas when the main menu is ready…", false), true),
                             };
                             var width = w - 2 - (list ? 200 : 104);
                             foreach (var (chip, ip, pill, running) in phases)
@@ -119,12 +123,14 @@ static class PilulaToastTests
                                 {
                                     Layout(root, width);
                                     MainWindow.FitTopBar(El(root, "TopBarLeft"), El(root, "CrumbApp"), El(root, "CrumbSep"), El(root, "PageTitle"), El(root, "NoticeBell"),
-                                        El(root, "SearchOpen"), El(root, "SearchKey"), El(root, "ActivityPill"), running, crumbsWanted: !list);
+                                        El(root, "SearchOpen"), El(root, "SearchKey"), El(root, "ActivityPill"), running, crumbsWanted: !list, command: Cmd(pill));
                                 }
                                 Layout(root, width);
                                 cases++;
                                 var text = T(root, "ActivityText");
-                                var need = Natural(text);
+                                var withStep = pill.Contains(" · ");
+                                // com o passo, basta o nome inteiro e " · …" (o passo encurta); sem ele, as palavras todas
+                                var need = withStep ? Natural(text, Cmd(pill) + " · …") : Natural(text);
                                 var row = El(root, "TopBarLeft");
                                 var pillEl = El(root, "ActivityPill");
                                 var right = pillEl.TranslatePoint(new Point(pillEl.ActualWidth, 0), row).X;
@@ -132,6 +138,10 @@ static class PilulaToastTests
                                 // a TextBlock trims as soon as it has less than its words: 58 px for 58.13 is already "Change…"
                                 if (text.ActualWidth < need - 0.01) problems.Add($"{what}: \"{pill}\" cortada ({text.ActualWidth:0.##} de {need:0.##} px)");
                                 if (right > row.ActualWidth + 0.5) problems.Add($"{what}: a pílula passa {right - row.ActualWidth:0.#} px para baixo do chip");
+                                // a pesquisa só em três estados: inteira (250), só a lupa (28) ou escondida; nunca "Sea…"
+                                var search = El(root, "SearchOpen");
+                                if (search.Visibility == Visibility.Visible && search.Width != MainWindow.SearchMax && search.Width != MainWindow.SearchMin)
+                                    problems.Add($"{what}: a pesquisa com {search.Width:0.#} px (nem inteira nem só a lupa)");
                             }
                         }
             }
@@ -140,17 +150,19 @@ static class PilulaToastTests
         });
         t.SetApartmentState(ApartmentState.STA);
         t.Start(); t.Join();
-        check("Pílula: inteira na barra de cima da janela mínima a 1440 px (e a 1366x768 a 125 %), em cada fase do Change IP, no Leak test e no Turn on protection (medida)",
-            err == null && cases == 168 && problems.Count == 0, err?.Message ?? $"{cases} medidas; " + string.Join("; ", problems));
+        check("Pílula: inteira na barra de cima da janela mínima a 1440 px (e a 1366x768 a 125 %), em cada fase do Change IP, no Leak test e no Turn on protection; noutra página o nome inteiro e só o passo encurta; a pesquisa inteira, só a lupa ou escondida (medida)",
+            err == null && cases == 231 && problems.Count == 0, err?.Message ?? $"{cases} medidas; " + string.Join("; ", problems));
     }
 
-    static FrameworkElement El(FrameworkElement root, string name) => (FrameworkElement)root.FindName(name);
-    static TextBlock T(FrameworkElement root, string name) => (TextBlock)root.FindName(name);
+    static string Cmd(string pill) => pill.Split(" · ")[0];
 
-    static double Natural(TextBlock t) => new FormattedText(t.Text, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+    internal static FrameworkElement El(FrameworkElement root, string name) => (FrameworkElement)root.FindName(name);
+    internal static TextBlock T(FrameworkElement root, string name) => (TextBlock)root.FindName(name);
+
+    internal static double Natural(TextBlock t, string words = null) => new FormattedText(words ?? t.Text, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
         new Typeface(t.FontFamily, t.FontStyle, t.FontWeight, t.FontStretch), t.FontSize, Brushes.White, 1.0).WidthIncludingTrailingWhitespace;
 
-    static void Layout(FrameworkElement root, double w)
+    internal static void Layout(FrameworkElement root, double w)
     {
         root.Measure(new Size(w, 40));
         root.Arrange(new Rect(0, 0, w, 40));
@@ -158,7 +170,7 @@ static class PilulaToastTests
     }
 
     /// <summary>The top bar's Grid from MainWindow.xaml, without its popups and event handlers.</summary>
-    static string TopBarXaml()
+    internal static string TopBarXaml()
     {
         var xaml = Src("MainWindow.xaml");
         var at = xaml.IndexOf("<Grid>", xaml.IndexOf("<!-- top bar:", StringComparison.Ordinal), StringComparison.Ordinal);
@@ -176,7 +188,7 @@ static class PilulaToastTests
         return Regex.Replace(bar, @"\s[A-Za-z.]+=""[A-Za-z0-9]+_[A-Za-z0-9]+""", "");
     }
 
-    static FrameworkElement Parse(string bar)
+    internal static FrameworkElement Parse(string bar)
     {
         var asm = typeof(MainWindow).Assembly.GetName().Name;
         _ = Application.Current;   // registers pack:// (the theme is read from the app's resources)

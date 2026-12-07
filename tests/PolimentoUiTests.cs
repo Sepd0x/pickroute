@@ -31,8 +31,10 @@ static class PolimentoUiTests
 
         // 2. A pesquisa da barra de cima cede largura numa janela estreita, para o sino nunca ficar por baixo do estado
         check("Polimento: a pesquisa a 250 px quando cabe", MainWindow.SearchWidth(700, 150, 34) == 250, "");
-        check("Polimento: na janela mínima (1020) a pesquisa encolhe em vez de ir para baixo do estado",
-            MainWindow.SearchWidth(372, 150, 34) == 164 && MainWindow.SearchWidth(372, 150, 34) < MainWindow.SearchKeyFrom, "");
+        // três estados só (inteira, só a lupa, escondida ao lado da pílula): uma pesquisa cortada a "Sea…" parecia partida
+        check("Polimento: na janela mínima (1020) a pesquisa passa a só a lupa em vez de ir para baixo do estado (nunca \"Sea…\")",
+            MainWindow.SearchWidth(372, 150, 34) == MainWindow.SearchMin && MainWindow.SearchWidth(458, 150, 34) == 250
+            && MainWindow.SearchWidth(457, 150, 34) == MainWindow.SearchMin && MainWindow.SearchWidth(372, 150, 34) < MainWindow.SearchKeyFrom, "");
         check("Polimento: nunca menos do que a lupa (28 px)", MainWindow.SearchWidth(100, 150, 34) == 28, "");
         var top = Src("Views", "MainWindow.TopBar.cs");
         check("Polimento: a largura da pesquisa segue a barra, o nome da página e o Pickroute / (SizeChanged nos três)",

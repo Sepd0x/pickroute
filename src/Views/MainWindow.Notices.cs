@@ -44,7 +44,49 @@ public partial class MainWindow
         QuickMenuBtn.IsChecked = false;
         SearchPop.IsOpen = false;
         ShowNoticeList();
+        HookNoticeFade();
         NoticePop.IsOpen = true;
+    }
+
+    bool _noticeFadeHooked;
+    /// <summary>Where the open list sits over the window (RootBorder's coordinates), for its fade out once it closed.</summary>
+    Rect? _noticeAt;
+
+    /// <summary>
+    /// The list closes at once however it closes (a click outside, Esc, a row, another page), and a picture of it fades out where
+    /// it was in 100 ms instead of vanishing in one frame. It takes no clicks: the click that closed it already went through.
+    /// </summary>
+    void HookNoticeFade()
+    {
+        if (_noticeFadeHooked) return;
+        _noticeFadeHooked = true;
+        void NoteAt()
+        {
+            try
+            {
+                if (!NoticePop.IsOpen || NoticePop.Child is not FrameworkElement list || PresentationSource.FromVisual(list) == null) return;
+                var a = RootBorder.PointFromScreen(list.PointToScreen(new Point(0, 0)));
+                var b = RootBorder.PointFromScreen(list.PointToScreen(new Point(list.ActualWidth, list.ActualHeight)));
+                var at = new Rect(a, b);
+                // Windows keeps a popup on a screen: with the window partly off every screen the list sits elsewhere than under the
+                // bell, outside the window; then it is drawn where the bell puts it
+                if (!new Rect(RootBorder.RenderSize).Contains(at.TopLeft))
+                    at = new Rect(NoticeBell.TranslatePoint(new Point(NoticePop.HorizontalOffset, NoticeBell.ActualHeight + NoticePop.VerticalOffset), RootBorder), at.Size);
+                _noticeAt = at;
+            }
+            catch { _noticeAt = null; }
+        }
+        NoticePop.Opened += (_, _) => Dispatcher.BeginInvoke(NoteAt, System.Windows.Threading.DispatcherPriority.Loaded);
+        // the rows come in blocks after it opens (and a notice can come while it is open): the place follows the list's size
+        if (NoticePop.Child is FrameworkElement child) child.SizeChanged += (_, _) => NoteAt();
+        NoticePop.Closed += (_, _) =>
+        {
+            var at = _noticeAt;
+            _noticeAt = null;
+            if (at is not Rect r || NoticePop.Child is not FrameworkElement list) return;
+            try { Motion.Ghost(RootBorder, list, r, Motion.BellOut); }
+            catch (Exception ex) { Log.WarnOnce("bell-ghost", "The notice list's fade out was skipped (" + ex.Message + ")."); }
+        };
     }
 
     /// <summary>Rows made at once when the list opens, and in each block after.</summary>

@@ -79,7 +79,11 @@ public partial class MainWindow
             // when the newest went slides into place (120 ms); a new one comes in under the old, which moves up
             var showing = ToastBox.Visibility == Visibility.Visible && ToastBox.Opacity > 0.99 && !_toastLeaving;
             var cameDown = newest == _toastPrevShown && newest != _toastShown;
+            var countWas = ToastCount.Visibility == Visibility.Visible;
+            var widthWas = ToastBox.ActualWidth;
+            if (newest != _toastShown) ToastBox.BeginAnimation(WidthProperty, null);
             FillToast(newest, ToastStrip, ToastIcon, ToastText, ToastActionBtn, ToastCount, ToastClose);
+            if (CountCame(newest == _toastShown && showing, countWas, ToastCount.Visibility == Visibility.Visible)) GrowToast(widthWas);
             _toastLeaving = false;
             ToastBox.Visibility = Visibility.Visible;
             if (cameDown && showing) { Motion.Slide(ToastBox, -_prevLift); slidDown = true; }
@@ -101,6 +105,12 @@ public partial class MainWindow
         }
         else
         {
+            // A third toast came: the oldest leaves the stack as the one under it moves up into its place. It went in one frame; a
+            // picture of it fades out there instead, under the one moving up (the real box shows that one at once, so no toast is ever
+            // on screen twice)
+            if (PushedOut(prev, _toastShown, _toastPrevShown, _toasts.Shown.Contains(_toastPrevShown)) && ToastPrev.Visibility == Visibility.Visible && ToastPrev.Opacity > 0.5)
+                try { Motion.GhostUnder(ToastPrev, Motion.Restack); }
+                catch (Exception ex) { Log.WarnOnce("toast-ghost", "The oldest toast's fade out was skipped (" + ex.Message + ")."); }
             FillToast(prev, ToastPrevStrip, ToastPrevIcon, ToastPrevText, ToastPrevActionBtn, ToastPrevCount, ToastPrevClose);
             PlaceToastPrev(false);
             if (prev != _toastPrevShown)
@@ -116,6 +126,32 @@ public partial class MainWindow
         ArmToastTimer();
     }
 
+    /// <summary>The same toast on screen counted up to ×2: its box makes room for the count now (×3 and on fit in that room).</summary>
+    public static bool CountCame(bool sameToastOnScreen, bool countWas, bool countNow) => sameToastOnScreen && !countWas && countNow;
+
+    /// <summary>
+    /// The toast's box grows to the left for its ×2 in 120 ms from <paramref name="from"/> px, instead of the words jumping 23 px in
+    /// one frame. A toast without a count stays as it was.
+    /// </summary>
+    void GrowToast(double from)
+    {
+        if (!Motion.On || from < 1) return;
+        ToastBox.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var to = ToastBox.DesiredSize.Width - ToastBox.Margin.Left - ToastBox.Margin.Right;
+        if (to - from >= 0.5) Motion.Widen(ToastBox, from, to);
+    }
+
+    /// <summary>The count's room, from ×2 on: as wide as "×99", so ×3 to ×99 never move the words again.</summary>
+    static double CountRoom(TextBlock count) => Math.Ceiling(new FormattedText("×99", System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+        new Typeface(count.FontFamily, count.FontStyle, count.FontWeight, count.FontStretch), count.FontSize, Brushes.White, VisualTreeHelper.GetDpi(count).PixelsPerDip).WidthIncludingTrailingWhitespace);
+
+    /// <summary>
+    /// The toast above (<paramref name="prevShown"/>) was pushed out by a third: the one that was at the bottom
+    /// (<paramref name="shown"/>) moves up into its place and it is no longer in the stack.
+    /// </summary>
+    public static bool PushedOut(object prev, object shown, object prevShown, bool prevShownStays) =>
+        prev != null && prev == shown && prevShown != null && prevShown != prev && !prevShownStays;
+
     void FillToast(ToastItem t, Border strip, TextBlock icon, TextBlock text, Button action, TextBlock count, Button close)
     {
         text.Text = t.Text;
@@ -127,6 +163,7 @@ public partial class MainWindow
         action.Visibility = t.Action != null ? Visibility.Visible : Visibility.Collapsed;
         count.Text = "×" + t.Count;
         count.Visibility = t.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        count.MinWidth = t.Count > 1 ? CountRoom(count) : 0;
         close.Visibility = t.Sticky ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -240,6 +277,7 @@ public partial class MainWindow
                 _changingTitle = title;
                 SetHero(_heroWanted.Kind, _heroWanted.Title, _heroWanted.Sub);
                 ShowIps();
+                RefreshChecksView();   // the Checks line says the change runs, not "All good" over a phone that is reconnecting
             }
             UpdateDataCheck();
         }
@@ -256,6 +294,7 @@ public partial class MainWindow
         SetHero(_heroWanted.Kind, _heroWanted.Title, _heroWanted.Sub);
         ShowProgress(Loc.T("Checking the new IP through the phone…"));
         ShowIps();
+        RefreshChecksView();
     }
 
     void HideProgress()
@@ -268,6 +307,7 @@ public partial class MainWindow
         SetHero(_heroWanted.Kind, _heroWanted.Title, _heroWanted.Sub);
         ShowIps();
         UpdateDataCheck();
+        RefreshChecksView();
     }
 
     /// <summary>What the Mobile data check says while an IP change runs (null otherwise).</summary>
@@ -310,6 +350,9 @@ public partial class MainWindow
         DialogInput.Visibility = inputs >= 1 ? Visibility.Visible : Visibility.Collapsed;
         DialogInput2.Visibility = inputs >= 2 ? Visibility.Visible : Visibility.Collapsed;
         // The shade fades in and the box rises 6 px as it does (Motion); a question that replaces another one is just there
+        // the last dialog's picture still fading goes at once: never two boxes on screen
+        _dialogGhost?.Invoke();
+        _dialogGhost = null;
         if (Dialog.Visibility != Visibility.Visible) { Motion.FadeIn(Dialog, Motion.Shade); Motion.FadeIn(DialogBox, Motion.Dialog, 0, Motion.DialogRise); }
         Dialog.Visibility = Visibility.Visible;
         ShowCancel();   // the pill's Cancel steps aside while the question is open (its X and Cancel stop the command)
@@ -376,8 +419,24 @@ public partial class MainWindow
         }
     }
 
-    void DialogOk_Click(object sender, RoutedEventArgs e) { Dialog.Visibility = Visibility.Collapsed; _dialogTcs?.TrySetResult(true); }
-    void DialogCancel_Click(object sender, RoutedEventArgs e) { _dialogCancelClicked = sender == DialogCancel; Dialog.Visibility = Visibility.Collapsed; _commandDeclined |= _command != null; _dialogTcs?.TrySetResult(false); }
+    void DialogOk_Click(object sender, RoutedEventArgs e) { CloseDialog(); _dialogTcs?.TrySetResult(true); }
+    void DialogCancel_Click(object sender, RoutedEventArgs e) { _dialogCancelClicked = sender == DialogCancel; CloseDialog(); _commandDeclined |= _command != null; _dialogTcs?.TrySetResult(false); }
+
+    /// <summary>Takes the fading picture of the last dialog away (a new question comes in where it was).</summary>
+    Action _dialogGhost;
+
+    /// <summary>
+    /// The dialog goes at once (whatever asks "is a dialog open?" and the click under it get the answer now) and a picture of it fades
+    /// out over it in 120 ms, instead of the dialog vanishing in one frame.
+    /// </summary>
+    void CloseDialog()
+    {
+        if (Dialog.Visibility != Visibility.Visible) return;
+        _dialogGhost?.Invoke();
+        try { _dialogGhost = Motion.Ghost(RootBorder, Dialog, new Rect(Dialog.TranslatePoint(new Point(0, 0), RootBorder), Dialog.RenderSize), Motion.DialogOut); }
+        catch (Exception ex) { _dialogGhost = null; Log.WarnOnce("dialog-ghost", "The dialog's fade out was skipped (" + ex.Message + ")."); }
+        Dialog.Visibility = Visibility.Collapsed;
+    }
 
     /// <summary>The X: closes the question without picking either button, like Esc (a full server: neither wait nor join).</summary>
     void DialogClose_Click(object sender, RoutedEventArgs e) => DialogCancel_Click(this, null);

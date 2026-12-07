@@ -107,7 +107,7 @@ public partial class MainWindow
         Log.Info($"{Loc.En(_command)} cancelled while {Loc.En(_commandStep) ?? "waiting"}.");
         _commandDeclined = true;   // ends quietly, like a "no" in a dialog
         _commandCts?.Cancel();
-        if (Dialog.Visibility == Visibility.Visible) { Dialog.Visibility = Visibility.Collapsed; _dialogTcs?.TrySetResult(false); }
+        if (Dialog.Visibility == Visibility.Visible) { CloseDialog(); _dialogTcs?.TrySetResult(false); }
         ShowCancel();
         Toast(_changingIp ? Loc.T("Stopping Change IP: turning the phone's data back on first…") : Loc.T("Cancelled. Nothing else was started."), Tone.Info);
     }
@@ -123,7 +123,7 @@ public partial class MainWindow
         if (_command == null || _commandWaiting <= 0 || _changingIp || _switching) return;
         Log.Info($"{Loc.En(_command)} stopped while {Loc.En(_commandStep) ?? "waiting"}: {Loc.En(name)} takes over.");
         _commandCts?.Cancel();
-        if (Dialog.Visibility == Visibility.Visible) { Dialog.Visibility = Visibility.Collapsed; _dialogTcs?.TrySetResult(false); }
+        if (Dialog.Visibility == Visibility.Visible) { CloseDialog(); _dialogTcs?.TrySetResult(false); }
         for (var i = 0; i < 50 && (_command != null || _rejoining); i++) await Task.Delay(100);
     }
 
@@ -141,7 +141,7 @@ public partial class MainWindow
         }
         // A question from before (rejoin offer after a kick, follow) answered by this command instead: close it,
         // or clicking it later would change the IP or switch account mid-match.
-        if (Dialog.Visibility == Visibility.Visible) { Dialog.Visibility = Visibility.Collapsed; _dialogTcs?.TrySetResult(false); }
+        if (Dialog.Visibility == Visibility.Visible) { CloseDialog(); _dialogTcs?.TrySetResult(false); }
         _command = name;
         _commandDeclined = false;
         _stopAfterStep = false;

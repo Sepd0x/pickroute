@@ -1085,6 +1085,8 @@ CopiasECortesTests.Run(Check);
 JanelaLugarTests.Run(Check);
 // A pílula do comando lê-se inteira na barra de cima da janela mínima a 1440 px, uma só barra de progresso na Connection, e o toast que desce não fica duplicado (PilulaToastTests.cs)
 PilulaToastTests.Run(Check);
+// A troca de IP não diz "All good" nos Checks, a Configs entra pronta, o diálogo e o sino saem em 120 e 100 ms, e o nome do comando na pílula fica inteiro (TransicoesTests.cs)
+TransicoesTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

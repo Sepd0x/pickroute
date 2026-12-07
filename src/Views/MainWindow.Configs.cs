@@ -385,12 +385,13 @@ public partial class MainWindow
             ids = _accounts.Select(a => a.SteamId).ToList();
             written = store.State.Written.ToDictionary(w => w.Key, w => (IReadOnlyDictionary<string, string>)new Dictionary<string, string>(w.Value ?? new()));
         }
-        catch (Exception ex) { Log.Warn("Configs page: " + Cs2ConfigStore.Why(ex)); return; }
+        catch (Exception ex) { Log.Warn("Configs page: " + Cs2ConfigStore.Why(ex)); CfgBodyShown(); return; }
+        CfgBodyWaits();
         var ask = ++_cfgAsk;
         _ = Task.Run(() => ReadCfgDisk(store, ids, written)).ContinueWith(t => Dispatcher.BeginInvoke(() =>
         {
             if (ask != _cfgAsk) return;   // a newer fill was asked for: that one shows
-            if (t.IsFaulted) { Log.Warn("Configs page: " + Cs2ConfigStore.Why(t.Exception.GetBaseException())); return; }
+            if (t.IsFaulted) { Log.Warn("Configs page: " + Cs2ConfigStore.Why(t.Exception.GetBaseException())); CfgBodyShown(); return; }
             // An account added or a store made again meanwhile: read once more (that read has it)
             if (!ReferenceEquals(store, Cfg) || _accounts.Any(a => !t.Result.Accounts.ContainsKey(a.SteamId))) { ShowConfigs(); return; }
             ShowConfigs(t.Result);
@@ -499,7 +500,28 @@ public partial class MainWindow
             CfgSyncMode.Text = CfgSyncModeText(_s.ConfigMode, mainName);
         }
         catch (Exception ex) { Log.Warn("Configs page: " + Cs2ConfigStore.Why(ex)); }
-        finally { _cfgLoading = false; }
+        finally { _cfgLoading = false; CfgBodyShown(); }
+    }
+
+    /// <summary>The page was filled once: from then on a new fill keeps what it showed until the files are read.</summary>
+    bool _cfgFilled;
+
+    /// <summary>
+    /// The page's first open: everything under the title waits for the files (read off the UI thread), so the list never shows
+    /// empty for a frame or two before the accounts come in.
+    /// </summary>
+    void CfgBodyWaits()
+    {
+        if (_cfgFilled || CfgScroll.Content is not Panel body) return;
+        foreach (UIElement el in body.Children.Cast<UIElement>().Skip(1)) { el.BeginAnimation(OpacityProperty, null); el.Opacity = 0; }
+    }
+
+    /// <summary>The files are read (or couldn't be): what is under the title fades in, the same 100 ms as a page.</summary>
+    void CfgBodyShown()
+    {
+        if (_cfgFilled || CfgScroll.Content is not Panel body) return;
+        _cfgFilled = true;
+        foreach (UIElement el in body.Children.Cast<UIElement>().Skip(1)) Motion.FadeIn(el, Motion.Page, el.Opacity);
         UpdateCompare();
     }
 
