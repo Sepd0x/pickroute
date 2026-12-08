@@ -268,12 +268,22 @@ public partial class MainWindow
             // Off the window's thread: Install reads the 60 MB exe twice for its SHA-256, which held the window. What frees the
             // hotkeys and the single-instance lock still runs on the window's thread (the lock is released by the thread that holds it)
             var state = AppIds.Args.UpdateState(_protOn);
-            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state));
+            // Windows' Smart App Control may refuse the new exe at first: Install tries again by itself and says so on the progress line
+            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, t => Dispatcher.Invoke(() => ProgressText.Text = t)));
             Application.Current.Shutdown();
         }
         catch (Exception ex)
         {
             Telemetry.AfterFailedRestart();   // beta.13: the install failed after BeforeRestart, so this copy counts again
+            if (ex is Updater.RollbackFailedException lost)
+            {
+                // The new version didn't start and the one before couldn't go back to its name: "nothing changed" would be false
+                Log.Error("Update: " + ex.Message + " (" + ex.InnerException?.Message + ")");
+                Telemetry.Count("upd_failed");
+                Toast(RollbackFailedSays(lost.OldExe, lost.Exe), Tone.Error);
+                if (_closingDone) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); Crash.Resume(); }
+                return;
+            }
             if (Updater.BlockedByWindows(ex))
             {
                 // Windows refused to start the new exe by policy: Install put this version back. Said plainly, without the path
@@ -291,6 +301,13 @@ public partial class MainWindow
         }
         finally { HideProgress(); _updating = false; UpdateBtn.IsEnabled = true; }
     }
+
+    /// <summary>
+    /// The update didn't start and the version before it couldn't go back to its name (<see cref="Updater.RollbackFailedException"/>):
+    /// the app still runs, but the shortcuts and Start with Windows point to nothing. Says how to fix it, never that nothing changed.
+    /// </summary>
+    public static string RollbackFailedSays(string oldExe, string exe) =>
+        Loc.F("The new version didn't start, and the app couldn't put itself back in place. To fix it, rename {0} to {1}, or download Pickroute from the release page and install it again: your settings, servers and accounts stay.", oldExe, Path.GetFileName(exe));
 
     /// <summary>An update that didn't install: why, that this version still works, and the other way to get the new one.</summary>
     public static string UpdateFailedText(string error) =>

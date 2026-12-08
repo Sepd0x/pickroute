@@ -452,6 +452,8 @@
  "Checking again through the phone…": "Ponowne sprawdzanie przez telefon…",
  "Checking the IP through the phone…": "Sprawdzanie IP przez telefon…",
  "Checking the SHA-256…": "Sprawdzanie SHA-256…",
+ "Windows is still checking the new version…": "Windows wciąż sprawdza nową wersję…",
+ "The new version didn't start, and the app couldn't put itself back in place. To fix it, rename {0} to {1}, or download Pickroute from the release page and install it again: your settings, servers and accounts stay.": "Nowa wersja się nie uruchomiła, a aplikacja nie zdołała wrócić na swoje miejsce. Aby to naprawić, zmień nazwę {0} na {1} albo pobierz Pickroute ze strony wydania i zainstaluj ponownie: twoje ustawienia, serwery i konta zostaną.",
  "Checking the code…": "Sprawdzanie kodu…",
  "Checking the connection…": "Sprawdzanie połączenia…",
  "Checking the phone's IP…": "Sprawdzanie IP telefonu…",

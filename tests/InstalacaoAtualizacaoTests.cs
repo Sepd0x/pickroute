@@ -214,7 +214,7 @@ static class InstalacaoAtualizacaoTests
     {
         var click = Body(Read("src", "Views", "MainWindow.Update.cs"), "async void Update_Click(");
         check("Atualizar: o Install (duas leituras do exe para o SHA-256) corre fora da thread da janela",
-            click.Contains("await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state));"), "");
+            click.Contains("await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, t => Dispatcher.Invoke(() => ProgressText.Text = t)));"), "");
         var download = Body(Read("src", "Core", "Updater.cs"), "public static async Task<string> Download(");
         check("Atualizar: o SHA-256 do download também se calcula fora da thread da janela",
             download.Contains("await Task.Run(() => Sha256Of(part), ct)") && !download.Contains("var have = Sha256Of(part);"), "");

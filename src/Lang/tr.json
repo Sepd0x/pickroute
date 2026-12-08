@@ -452,6 +452,8 @@
  "Checking again through the phone…": "Telefon üzerinden tekrar kontrol ediliyor…",
  "Checking the IP through the phone…": "IP telefon üzerinden kontrol ediliyor…",
  "Checking the SHA-256…": "SHA-256 kontrol ediliyor…",
+ "Windows is still checking the new version…": "Windows yeni sürümü hâlâ kontrol ediyor…",
+ "The new version didn't start, and the app couldn't put itself back in place. To fix it, rename {0} to {1}, or download Pickroute from the release page and install it again: your settings, servers and accounts stay.": "Yeni sürüm başlamadı ve uygulama kendini yerine geri koyamadı. Düzeltmek için {0} dosyasının adını {1} yap ya da Pickroute'u sürüm sayfasından indirip yeniden kur: ayarların, sunucuların ve hesapların kalır.",
  "Checking the code…": "Kod kontrol ediliyor…",
  "Checking the connection…": "Bağlantı kontrol ediliyor…",
  "Checking the phone's IP…": "Telefonun IP'si kontrol ediliyor…",

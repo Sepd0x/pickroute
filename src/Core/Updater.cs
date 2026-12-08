@@ -554,9 +554,10 @@ public static partial class Updater
     /// <summary>
     /// Puts the new exe in place (the running one becomes .old) and starts it. beforeStart frees what the
     /// new instance needs (the mutex, the hotkeys). Puts everything back if something fails. <paramref name="state"/>: protection
-    /// on or off (<see cref="AppIds.Args.UpdateState"/>), passed on after --updated.
+    /// on or off (<see cref="AppIds.Args.UpdateState"/>), passed on after --updated. When Windows refuses to start it, it tries again
+    /// (<see cref="BlockedWaits"/>) with the file still held, and <paramref name="status"/> says so.
     /// </summary>
-    public static void Install(string sha, Action beforeStart, string state = null)
+    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null)
     {
         var exe = Environment.ProcessPath!;
         if (Sha256Of(NewExe) != sha) throw new InvalidDataException(Loc.T("the downloaded file changed after the check"));
@@ -570,26 +571,80 @@ public static partial class Updater
             if (Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(hold)).ToLowerInvariant() != sha.ToLowerInvariant())
                 throw new InvalidDataException(Loc.T("the downloaded file changed after the check"));
             beforeStart?.Invoke();
-            Process.Start(new ProcessStartInfo(exe, AppIds.Args.ForUpdate(state)) { UseShellExecute = false, WorkingDirectory = Dir });
+            StartAgainIfBlocked(() => Process.Start(new ProcessStartInfo(exe, AppIds.Args.ForUpdate(state)) { UseShellExecute = false, WorkingDirectory = Dir }),
+                BlockedWaits, Thread.Sleep, (n, wait) =>
+                {
+                    Log.Warn($"Update: Windows didn't let the new version start yet. Trying again in {wait.TotalSeconds:0} s ({n} of {BlockedWaits.Length}).");
+                    status?.Invoke(Loc.T("Windows is still checking the new version…"));
+                })?.Dispose();
         }
-        catch
+        catch (Exception failed)
         {
             hold?.Dispose(); hold = null;
-            // Two separate steps: if the new exe can't be moved aside, the old one must still go back in place
-            try { File.Move(exe, NewExe, true); } catch (Exception ex) { Log.Warn("Update rollback: could not move the new exe aside: " + ex.Message); }
-            try { if (!File.Exists(exe)) File.Move(OldExe, exe); }
-            catch (Exception ex) { Log.Error($"Update rollback failed: the app is at {OldExe}; rename it to {Path.GetFileName(exe)} to start it. ({ex.Message})"); }
+            if (!Rollback(exe, NewExe, OldExe)) throw new RollbackFailedException(exe, OldExe, failed);
             throw;
         }
         finally { hold?.Dispose(); }
     }
 
     /// <summary>
+    /// Puts the version that was running back at the usual name after a start that failed: the new exe goes aside to
+    /// <paramref name="newExe"/>, then <paramref name="oldExe"/> back to <paramref name="exe"/>. Two separate steps: if the new exe
+    /// can't be moved aside, the old one must still go back in place. False when no exe is at the usual name afterwards: the shortcuts
+    /// and the sign-in task point to nothing until <paramref name="oldExe"/> is renamed back or the app is installed again.
+    /// </summary>
+    public static bool Rollback(string exe, string newExe, string oldExe)
+    {
+        try { File.Move(exe, newExe, true); } catch (Exception ex) { Log.Warn("Update rollback: could not move the new exe aside: " + ex.Message); }
+        try { if (!File.Exists(exe)) File.Move(oldExe, exe); }
+        catch (Exception ex) { Log.Error($"Update rollback failed: the app is at {oldExe}; rename it to {Path.GetFileName(exe)} to start it. ({ex.Message})"); }
+        return File.Exists(exe);
+    }
+
+    /// <summary>
+    /// The new version didn't start (<see cref="Exception.InnerException"/> says why) and the version before it couldn't go back to its
+    /// name: there is no exe at <see cref="Exe"/>, the app that runs now is at <see cref="OldExe"/>. Update must not say that nothing changed.
+    /// </summary>
+    public sealed class RollbackFailedException(string exe, string oldExe, Exception inner)
+        : Exception($"the new version didn't start and the app couldn't be put back: it is at {oldExe}", inner)
+    {
+        public string Exe { get; } = exe;
+        public string OldExe { get; } = oldExe;
+    }
+
+    /// <summary>
     /// The Windows error codes of a program Windows refuses to start by policy: 4551 (ERROR_SYSTEM_INTEGRITY_POLICY_VIOLATION, "An
     /// Application Control policy has blocked this file"), 4556 to 4559 (the same, with a reason added) and 1260
-    /// (ERROR_ACCESS_DISABLED_BY_POLICY, "This program is blocked by group policy").
+    /// (ERROR_ACCESS_DISABLED_BY_POLICY, "This program is blocked by group policy"), and 4580 to 4582 (the reputation ones of Smart App
+    /// Control in newer Windows: an unfriendly file, "Failed to obtain file reputation ... Try again later", an explicitly denied file).
     /// </summary>
-    public static readonly int[] WindowsBlockCodes = [4551, 4556, 4557, 4558, 4559, 1260];
+    public static readonly int[] WindowsBlockCodes = [4551, 4556, 4557, 4558, 4559, 1260, 4580, 4581, 4582];
+
+    /// <summary>
+    /// How long to wait before each new try when Windows refused to start the new exe. Smart App Control asks Microsoft's cloud about
+    /// a new unsigned exe and its answer isn't the same each time: on a PC with it on, the start of a new version waited about 10 s
+    /// and was refused, and the same version started at the next click 15 s later (Code Integrity logged the first, not the second).
+    /// Update had to be clicked again for what these tries now do by themselves.
+    /// </summary>
+    public static readonly TimeSpan[] BlockedWaits = [TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(20)];
+
+    /// <summary>
+    /// Runs <paramref name="start"/>; when Windows refuses the exe (<see cref="BlockedByWindows"/>), waits and tries again, once per
+    /// entry of <paramref name="waits"/>, telling <paramref name="retrying"/> the try's number and the wait first. Any other error, or
+    /// the last refusal, is thrown as it came.
+    /// </summary>
+    public static T StartAgainIfBlocked<T>(Func<T> start, IReadOnlyList<TimeSpan> waits, Action<TimeSpan> sleep, Action<int, TimeSpan> retrying = null)
+    {
+        for (var i = 0; ; i++)
+        {
+            try { return start(); }
+            catch (Exception ex) when (i < waits.Count && BlockedByWindows(ex))
+            {
+                retrying?.Invoke(i + 1, waits[i]);
+                sleep(waits[i]);
+            }
+        }
+    }
 
     /// <summary>The exception (or one inside it) says Windows refused to start the exe by policy (<see cref="WindowsBlockCodes"/>).</summary>
     public static bool BlockedByWindows(Exception ex)
