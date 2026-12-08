@@ -32,6 +32,9 @@ public static class AutoText
         ["few-players"] = AutoTrigger.FewPlayers,
         ["map-loads"] = AutoTrigger.MapLoaded,
         ["followed-player-seen"] = AutoTrigger.FollowedSeen,
+        ["connection-lost"] = AutoTrigger.ConnectionLost,
+        ["server-lag"] = AutoTrigger.ServerLag,
+        ["slot-opens"] = AutoTrigger.SlotOpened,
     };
 
     /// <summary>Each step's name in the text and the catalog's action.</summary>
@@ -180,7 +183,8 @@ public static class AutoText
     /// <summary>A name or a field as the problem quotes it: at most 40 characters, no control characters.</summary>
     static string Short(string s) => s == null ? "" : new string(s.Where(c => !char.IsControl(c)).Take(40).ToArray());
 
-    static readonly string[] AutomationFields = ["name", "when", "labels", "onlyIf", "steps", "perHour", "askEachTime", "pingMs", "forSeconds", "fewerThan", "kick", "closes"];
+    static readonly string[] AutomationFields = ["name", "when", "labels", "onlyIf", "steps", "perHour", "askEachTime", "pingMs", "forSeconds", "fewerThan", "kick", "closes",
+        "lossPercent", "servers"];
 
     static AutoSetup ReadOne(JsonElement e, int number, int count, Place place, List<string> problems, List<string> notes)
     {
@@ -217,16 +221,24 @@ public static class AutoText
             if (trigger != null && e.TryGetProperty(field, out _) && !with.Contains(trigger.Value))
                 Bad(Loc.F("“{0}” goes only with when: {1}.", field, string.Join(" or ", with.Select(x => Triggers.First(k => k.Value == x).Key))));
         }
-        Only("pingMs", AutoTrigger.LinkSample);
-        Only("forSeconds", AutoTrigger.LinkSample, AutoTrigger.FewPlayers);
+        Only("pingMs", AutoTrigger.LinkSample, AutoTrigger.ServerLag);
+        Only("forSeconds", AutoTrigger.LinkSample, AutoTrigger.FewPlayers, AutoTrigger.ServerLag);
         Only("fewerThan", AutoTrigger.FewPlayers);
         Only("kick", AutoTrigger.Kicked);
         Only("closes", AutoTrigger.Cs2Closed);
         Only("labels", AutoTrigger.PlayerJoined, AutoTrigger.FollowedSeen);
+        Only("lossPercent", AutoTrigger.ServerLag);
+        Only("servers", AutoTrigger.SlotOpened);
 
         if (Int(e, "pingMs", 40, 400, Bad) is { } ping) s.PingMs = ping;
         if (Int(e, "forSeconds", 60, 600, Bad) is { } secs) s.ForSeconds = secs;
         if (Int(e, "fewerThan", 1, 63, Bad) is { } few) s.FewUnder = few;
+        if (Int(e, "lossPercent", AutoSetup.MinLoss, AutoSetup.MaxLoss, Bad) is { } loss) s.LossPct = loss;
+        if (trigger == AutoTrigger.SlotOpened)
+        {
+            s.Servers = new();
+            if (e.TryGetProperty("servers", out var watch) && ServerList(watch, AutoSetup.MaxWatch, place, Bad) is { } keys) s.Servers = keys;
+        }
         if (Word(e, "kick", Kicks, Bad) is { } kick)
         {
             s.AnyKick = kick == "any";
@@ -290,6 +302,8 @@ public static class AutoText
         // what still needs you before it can run: said, and it comes in off anyway
         if (s.Steps.Any(x => x.Action == AutoCatalog.NextServer && (x.Chain?.Count ?? 0) == 0))
             notes.Add(Loc.F("{0}: pick the servers of its chain (Edit, then + Add a server) before you turn it on.", s.Name));
+        if (s.Trigger == AutoTrigger.SlotOpened && (s.Servers?.Count ?? 0) == 0)
+            notes.Add(Loc.F("{0}: pick the servers it watches (Edit, then + Add a server) before you turn it on.", s.Name));
         if (s.Steps.Any(x => x.Action == AutoCatalog.Idle && (x.Games?.Count ?? 0) == 0))
             notes.Add(Loc.F("{0}: pick the games for Idle (Edit, then Pick the games in Idle) before you turn it on.", s.Name));
         return s;
@@ -330,6 +344,30 @@ public static class AutoText
         }
         if (v.GetArrayLength() > AutoSetup.MaxLabels) { bad(Loc.F("“{0}” has more than {1} labels.", field, AutoSetup.MaxLabels)); return null; }
         return AutoSetup.CleanLabels(v.EnumerateArray().Select(x => x.GetString())) ?? new();
+    }
+
+    /// <summary>
+    /// Servers of your list as "IP:port", at most <paramref name="max"/>, each once. Only a plain IP:port that is already in your list:
+    /// a pasted text never adds a server or sends the game anywhere new. Null: a problem was said.
+    /// </summary>
+    static List<string> ServerList(JsonElement list, int max, Place place, Action<string> bad)
+    {
+        if (list.ValueKind != JsonValueKind.Array || list.EnumerateArray().Any(y => y.ValueKind != JsonValueKind.String))
+        {
+            bad(Loc.T("“servers” is a list of servers from your Servers list, as \"IP:port\"."));
+            return null;
+        }
+        if (list.GetArrayLength() > max) { bad(Loc.F("“servers” has more than {0} servers.", max)); return null; }
+        var keys = new List<string>();
+        var ok = true;
+        foreach (var y in list.EnumerateArray().Select(y => y.GetString()?.Trim()))
+        {
+            var key = ServerAddress.Key(y);
+            if (key == null) { bad(Loc.F("“{0}” isn't a server address. Write it as IP:port, like 203.0.113.10:27015.", Short(y))); ok = false; }
+            else if (!place.Servers.Contains(key)) { bad(Loc.F("{0} isn't in your Servers list. Add it on Servers first, or leave it out.", key)); ok = false; }
+            else if (!keys.Contains(key)) keys.Add(key);
+        }
+        return ok ? keys : null;
     }
 
     static bool OnlyFields(JsonElement e, string[] allowed, Action<string> bad)
@@ -454,7 +492,7 @@ public static class AutoText
         {
             AutoCatalog.Preset => ["do", "preset", "afterMatch"],
             AutoCatalog.Idle => ["do", "games"],
-            AutoCatalog.NextServer => ["do", "servers", "minPlayers", "minSlots", "fullest"],
+            AutoCatalog.NextServer => ["do", "servers", "minPlayers", "minSlots", "fullest", "maps"],
             _ when minutes != null => ["do", "minutes"],
             _ => ["do"],
         };
@@ -485,24 +523,19 @@ public static class AutoText
             case AutoCatalog.NextServer:
             {
                 step.Chain = new();
-                if (x.TryGetProperty("servers", out var list))
-                {
-                    if (list.ValueKind != JsonValueKind.Array || list.EnumerateArray().Any(y => y.ValueKind != JsonValueKind.String))
-                        No(Loc.T("“servers” is a list of servers from your Servers list, as \"IP:port\"."));
-                    else if (list.GetArrayLength() > AutoStepSetup.MaxChain) No(Loc.F("“servers” has more than {0} servers.", AutoStepSetup.MaxChain));
-                    else
-                        foreach (var y in list.EnumerateArray().Select(y => y.GetString()?.Trim()))
-                        {
-                            // only a plain IP:port that is already in your list: a pasted text never adds a server or sends the game anywhere new
-                            var key = ServerAddress.Key(y);
-                            if (key == null) No(Loc.F("“{0}” isn't a server address. Write it as IP:port, like 203.0.113.10:27015.", Short(y)));
-                            else if (!place.Servers.Contains(key)) No(Loc.F("{0} isn't in your Servers list. Add it on Servers first, or leave it out.", key));
-                            else if (!step.Chain.Contains(key)) step.Chain.Add(key);
-                        }
-                }
+                if (x.TryGetProperty("servers", out var list)) step.Chain = ServerList(list, AutoStepSetup.MaxChain, place, No) ?? new();
                 step.MinPlayers = Int(x, "minPlayers", 0, 63, No) ?? 2;
                 step.MinSlots = Int(x, "minSlots", 1, 10, No) ?? 1;
                 step.Fullest = Bool(x, "fullest", No) ?? false;
+                // only servers on these maps (left out or []: any map)
+                if (x.TryGetProperty("maps", out var maps))
+                {
+                    var names = maps.ValueKind == JsonValueKind.Array && maps.GetArrayLength() <= AutoCatalog.MaxMaps && maps.EnumerateArray().All(y => y.ValueKind == JsonValueKind.String)
+                        ? maps.EnumerateArray().Select(y => y.GetString().Trim().ToLowerInvariant()).ToList() : null;
+                    if (names == null || !names.All(AutoCatalog.MapName))
+                        No(Loc.F("“maps” is a list of 0 to {0} map names as CS2 writes them, like [\"de_mirage\"].", AutoCatalog.MaxMaps));
+                    else step.Maps = AutoCatalog.CleanMaps(names);
+                }
                 break;
             }
         }
@@ -542,6 +575,16 @@ public static class AutoText
         {
             case AutoTrigger.LinkSample: j.WriteNumber("pingMs", s.PingMs); j.WriteNumber("forSeconds", s.ForSeconds); break;
             case AutoTrigger.FewPlayers: j.WriteNumber("fewerThan", s.FewUnder); j.WriteNumber("forSeconds", s.ForSeconds); break;
+            case AutoTrigger.ServerLag:
+                j.WriteNumber("pingMs", s.PingMs);
+                if (s.LossPct is { } loss) j.WriteNumber("lossPercent", loss);
+                j.WriteNumber("forSeconds", s.ForSeconds);
+                break;
+            case AutoTrigger.SlotOpened:
+                j.WriteStartArray("servers");
+                foreach (var k in s.Servers ?? []) j.WriteStringValue(k);
+                j.WriteEndArray();
+                break;
             case AutoTrigger.Kicked: j.WriteString("kick", t.Only switch { KickOnly.Afk => "afk", KickOnly.Full => "full", _ => t.AnyKick ? "any" : "ban-or-vpn" }); break;
             case AutoTrigger.Cs2Closed: j.WriteString("closes", t.Closes switch { CloseKind.Normal => "normal", CloseKind.Crash => "crash", _ => "any" }); break;
             case AutoTrigger.PlayerJoined or AutoTrigger.FollowedSeen when s.Labels is { Count: > 0 }:
@@ -623,6 +666,13 @@ public static class AutoText
                 j.WriteNumber("minPlayers", x.MinPlayers);
                 j.WriteNumber("minSlots", x.MinSlots);
                 j.WriteBoolean("fullest", x.Fullest);
+                // only when it has them: a chain with any map is written as before
+                if (x.Maps is { Count: > 0 } maps)
+                {
+                    j.WriteStartArray("maps");
+                    foreach (var m in maps) j.WriteStringValue(m);
+                    j.WriteEndArray();
+                }
                 break;
         }
         j.WriteEndObject();

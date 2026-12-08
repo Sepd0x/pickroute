@@ -69,18 +69,23 @@ static class Usabilidade24NovTests
         check("Hotspot: com o cabo ligado a meio, o hotspot deixa de estar pendente (o botão volta ao tethering)",
             PhoneSetup.HotspotPending(noCable) && !PhoneSetup.HotspotPending(noCable with { Usb = new(true, null, "Google") })
             && !PhoneSetup.HotspotPending(noCable with { AdbState = "device" }) && !PhoneSetup.HotspotPending(noCable with { PcWifi = false }), "");
-        check("Hotspot: o clique só vai para o hotspot enquanto está pendente", Src("Views", "MainWindow.Phone.cs").Contains("case PhoneStep.TetherOff when _setupState != null && PhoneSetup.HotspotPending(_setupState):"), "");
+        // 1.2.1: JoiningHotspot é o HotspotPending mais o caminho do hotspot (PhoneSetupCaminhosTests)
+        check("Hotspot: o clique só vai para o hotspot enquanto está pendente", Src("Views", "MainWindow.Phone.cs").Contains("case PhoneStep.TetherOff when _setupState != null && PhoneSetup.JoiningHotspot(_setupState):"), "");
         var noAdb = new PhoneSetupState { AdbTool = false, AdbState = "none", Hotspot = true };
+        var tool = PhoneSetup.Steps(noAdb).First(i => i.Step == PhoneStep.NoAdbTool);
         check("Hotspot: no hotspot, sem a ferramenta (ou à espera do Install), o Phone setup fica pronto",
             PhoneSetup.Current(PhoneSetup.Steps(noAdb)) == null && PhoneSetup.Current(PhoneSetup.Steps(noAdb with { AdbWaits = true })) == null
-            && PhoneSetup.Steps(noAdb)[0].State == PhoneSetup.StepState.Waiting && PhoneSetup.Steps(noAdb)[0].Detail == Texts.HotspotOnlyChangeIp, "");
+            && tool.State == PhoneSetup.StepState.Waiting && tool.Detail == Texts.HotspotOnlyChangeIp, "");
         check("Hotspot: a juntar-se ao hotspot sem a ferramenta, o passo é a ligação, não o download",
             PhoneSetup.Current(PhoneSetup.Steps(noAdb with { Hotspot = false, HotspotAsked = true }))?.Step == PhoneStep.TetherOff, "");
         var steps = PhoneSetup.Steps(new PhoneSetupState { AdbTool = false, AdbState = "none" });
         var cableRow = new SetupStepRow(steps.First(i => i.Step == PhoneStep.NoUsb), PhoneSetup.Current(steps), null, false);
-        check("Hotspot: Use the hotspot aparece já com a ferramenta a descarregar", PhoneSetup.Current(steps).Step == PhoneStep.NoAdbTool
+        // 1.2.1: sem telemóvel nada se descarrega e o cabo é o passo; Use the hotspot está lá desde o primeiro segundo
+        check("Hotspot: Use the hotspot aparece já com a ferramenta a descarregar", PhoneSetup.Current(steps).Step == PhoneStep.NoUsb
             && cableRow.HasQuietAction && !cableRow.HasMainAction, "");
-        check("Hotspot: e funciona com a ferramenta ocupada", Src("Views", "MainWindow.Phone.cs").Contains("if (step == PhoneStep.NoUsb && row.Item.Quiet) { StartHotspot(); return; }"), "");
+        var phone = Src("Views", "MainWindow.Phone.cs");
+        check("Hotspot: e funciona com a ferramenta ocupada", phone.Contains("if (row.Item.Quiet) { await PickSetupPath(SetupPath.Hotspot); return; }")
+            && phone.IndexOf("if (_setupBusy != null) return;", phone.IndexOf("if (row.Item.Quiet)", StringComparison.Ordinal), StringComparison.Ordinal) > 0, "");
         check("Hotspot: o Wi-Fi de casa com o nome escondido no clique não é oferecido quando o nome aparece",
             MainWindow.HotspotJoined(new[] { Wifi("Casa") }, null, "192.168.1.1") == null
             && MainWindow.HotspotJoined(new[] { Wifi("Galaxy A54", gateway: "192.168.43.1") }, null, "192.168.1.1")?.Ssid == "Galaxy A54", "");

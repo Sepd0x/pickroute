@@ -72,8 +72,9 @@ public static class PhoneSketch
         }
         root.Children.Add(steps);
 
-        var foot = (guide.Checked ? "" : Loc.T(Texts.GuideNotChecked) + "\n") + Loc.T(Texts.DebugSafe);
-        root.Children.Add(new TextBlock { Text = foot, TextWrapping = TextWrapping.Wrap, FontSize = 11, Foreground = Ui.Faint, Margin = new Thickness(0, 10, 0, 0) });
+        if (!guide.Checked) root.Children.Add(new TextBlock { Text = Loc.T(Texts.GuideNotChecked), TextWrapping = TextWrapping.Wrap, FontSize = 11, Foreground = Ui.Faint, Margin = new Thickness(0, 10, 0, 0) });
+        // 1.2.1: what the permission allows and how to take it back, said before Allow and readable (Muted, not Faint)
+        root.Children.Add(new TextBlock { Text = Loc.T(Texts.DebugSafe) + "\n" + Loc.T(Texts.DebugUndo), TextWrapping = TextWrapping.Wrap, FontSize = 11, Foreground = Ui.Muted, Margin = new Thickness(0, guide.Checked ? 10 : 4, 0, 0) });
         return root;
     }
 

@@ -136,6 +136,73 @@ public sealed class SampleGate
 }
 
 /// <summary>
+/// "Your server lags": the answers of the server you are on (its ping through the phone, or none) over the automation's time. It fires
+/// once the server was watched that long and every answer in the time had the ping at or over the limit, or (with a loss limit) at
+/// least that share of the asks got no answer; after firing it fires again only once it was fine (as <see cref="SampleGate"/>).
+/// </summary>
+public sealed class LagGate
+{
+    /// <summary>Asked every 5 s: a longer gap (the PC asleep, CS2 on another server meanwhile) means nobody saw it in between.</summary>
+    public static readonly TimeSpan MaxGap = TimeSpan.FromSeconds(90);
+    /// <summary>The fewest asks a loss is counted from (one lost answer of two is not 50 % of anything).</summary>
+    public const int MinAsks = 6;
+    readonly List<(DateTime At, int Ms)> _asks = new();
+    DateTime? _since;
+    bool _armed = true;
+
+    /// <summary>The lowest ping answered in the time, and the share lost, when it last fired (for the record).</summary>
+    public int Ping { get; private set; }
+    public int Loss { get; private set; }
+
+    /// <param name="ms">The ping of this answer; below 0: no answer.</param>
+    public bool Feed(int ms, DateTime at, int limitMs, int? lossPct, TimeSpan forTime)
+    {
+        if (_asks.Count > 0 && (at - _asks[^1].At > MaxGap || at < _asks[^1].At)) { _asks.Clear(); _since = null; }
+        _since ??= at;
+        _asks.Add((at, ms));
+        _asks.RemoveAll(x => at - x.At > forTime);
+        var answered = _asks.Where(x => x.Ms >= 0).Select(x => x.Ms).ToList();
+        var lost = _asks.Count - answered.Count;
+        var loss = _asks.Count == 0 ? 0 : lost * 100 / _asks.Count;
+        var slow = answered.Count > 0 && answered.All(x => x >= limitMs);
+        var losing = lossPct is { } p && _asks.Count >= MinAsks && loss >= p;
+        if (!slow && !losing) { _armed = true; return false; }
+        if (!_armed || at - _since.Value < forTime) return false;
+        _armed = false;
+        Ping = answered.Count > 0 ? answered.Min() : -1;
+        Loss = loss;
+        return true;
+    }
+}
+
+/// <summary>
+/// "A full server you watch has a free slot": each server's last answer, full or not. It fires for a server that answered full and
+/// now has a slot; its first answer only says how it is (a server that already had room isn't news), and no answer changes nothing.
+/// </summary>
+public sealed class SlotGate
+{
+    /// <summary>Asked every 15 s: after a longer gap (the PC asleep, the watch off) the next answer only says how it is again.</summary>
+    public static readonly TimeSpan MaxGap = TimeSpan.FromSeconds(90);
+    readonly Dictionary<string, (bool Full, DateTime At)> _last = new(StringComparer.Ordinal);
+
+    /// <param name="full">The answer: full (true), a free slot (false), or no answer (null).</param>
+    public bool Feed(string server, bool? full, DateTime at)
+    {
+        if (server == null || full is not bool now) return false;
+        var opened = _last.TryGetValue(server, out var before) && before.Full && !now && at - before.At <= MaxGap && at >= before.At;
+        _last[server] = (now, at);
+        return opened;
+    }
+
+    /// <summary>Forgets the servers no automation watches any more.</summary>
+    public void Keep(IEnumerable<string> servers)
+    {
+        var keep = (servers ?? []).ToHashSet(StringComparer.Ordinal);
+        foreach (var k in _last.Keys.Where(k => !keep.Contains(k)).ToList()) _last.Remove(k);
+    }
+}
+
+/// <summary>
 /// Runs your automations when their trigger happens, in the order of the list, one step after the other, and records why each
 /// ran or didn't. The limits against loops: a gap between runs and a number per hour for each one, a budget of IP changes shared
 /// by all, never one triggered by its own run, at most <see cref="MaxDepth"/> automations leading to each other, and a stop
@@ -170,6 +237,7 @@ public sealed class AutoEngine
     /// <summary>The server each FewPlayers gate counts on: another server starts its time again.</summary>
     readonly Dictionary<string, string> _gateServer = new();
     readonly Dictionary<string, PresenceGate> _presence = new();
+    readonly Dictionary<string, LagGate> _lag = new();
     readonly List<DateTime> _serverMoves = new();
     readonly List<Pending> _afterMatch = new();
     /// <summary>Each automation's version: <see cref="Reset"/> moves it on, so a run started before stops at its next step.</summary>
@@ -311,6 +379,7 @@ public sealed class AutoEngine
         _gates.Remove(template);
         _gateServer.Remove(template);
         _presence.Remove(template);
+        _lag.Remove(template);
         _afterMatch.RemoveAll(p => p.T.Id == template);
     }
 
@@ -349,6 +418,15 @@ public sealed class AutoEngine
             }
             // a player you follow, with one of its labels (none: any)
             if (t.Trigger == AutoTrigger.FollowedSeen && !(e.Who ?? []).Any(p => s.LabelCounts(p.Label))) continue;
+            // the server you are on slow or losing answers for long enough, on the same server (another one starts the time again)
+            if (t.Trigger == AutoTrigger.ServerLag && commit)
+            {
+                if (!_lag.TryGetValue(t.Id, out var gate) || _gateServer.GetValueOrDefault(t.Id) != e.Server) { _lag[t.Id] = gate = new LagGate(); _gateServer[t.Id] = e.Server; }
+                if (!gate.Feed(e.PingMs, e.At, s.PingMs, s.LossPct, TimeSpan.FromSeconds(s.ForSeconds))) continue;
+                e = e with { PingMs = gate.Ping, LossPct = gate.Loss };
+            }
+            // only the servers it watches
+            if (t.Trigger == AutoTrigger.SlotOpened && !(s.Servers ?? []).Contains(e.Server)) continue;
             var run = new AutoRun { Id = t.Id, Name = t.Name, At = e.At, When = When(e, s) };
             var held = Held(s, t, e, test: false);
             if (held != null)
@@ -728,6 +806,13 @@ public sealed class AutoEngine
         AutoTrigger.LinkSample => Loc.F("The phone's ping was {0} ms or more for {1}", s?.PingMs ?? e.PingMs, Fmt.Left(TimeSpan.FromSeconds(s?.ForSeconds ?? 60))),
         AutoTrigger.PlayerJoined => Loc.F("{0} joined {1}", Who(e.Who), e.Server ?? Loc.T("your server")),
         AutoTrigger.FewPlayers => Loc.F("{0} had fewer than {1} players for {2}", e.Server ?? Loc.T("your server"), s?.FewUnder ?? 4, Fmt.Left(TimeSpan.FromSeconds(s?.ForSeconds ?? 60))),
+        AutoTrigger.ConnectionLost => Loc.F("The connection to {0} was lost", e.Server ?? Loc.T("your server")),
+        // what was measured: the ping when every answer was slow, the answers lost when they were what counted
+        AutoTrigger.ServerLag => e.PingMs >= (s?.PingMs ?? 80)
+            ? Loc.F("{0} answered in {1} ms or more for {2}", e.Server ?? Loc.T("your server"), e.PingMs, Fmt.Left(TimeSpan.FromSeconds(s?.ForSeconds ?? 60)))
+            : Loc.F("{0} lost {1}% of its answers in {2}", e.Server ?? Loc.T("your server"), e.LossPct, Fmt.Left(TimeSpan.FromSeconds(s?.ForSeconds ?? 60))),
+        AutoTrigger.SlotOpened => e.Free == 1 ? Loc.F("{0} has a free slot again", e.Server ?? Loc.T("a server"))
+            : Loc.F("{0} has {1} free slots again", e.Server ?? Loc.T("a server"), e.Free),
         _ => e.Trigger.ToString(),
     };
 

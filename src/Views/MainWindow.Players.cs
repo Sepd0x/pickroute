@@ -166,7 +166,9 @@ public partial class MainWindow
     {
         FlagsEmpty.Visibility = _flags.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         var searching = !string.IsNullOrWhiteSpace(FlagSearch.Text) || FlagLabelFilter.SelectedIndex > 0;
-        FlagSearchRow.Visibility = _flags.Count >= FlagToolsFrom || searching || FlagPicking ? Visibility.Visible : Visibility.Collapsed;
+        // the bar itself always shows, for ⋯ (Import with no flags yet, Export with one); the order, the label and the count from 2
+        var tools = _flags.Count >= FlagToolsFrom || searching || FlagPicking ? Visibility.Visible : Visibility.Collapsed;
+        FlagSortBox.Visibility = FlagLabelFilter.Visibility = FlagCount.Visibility = tools;
         FlagSearch.Visibility = _flags.Count >= FlagSearchFrom || !string.IsNullOrWhiteSpace(FlagSearch.Text) ? Visibility.Visible : Visibility.Collapsed;
         FlagCount.Text = FlagCountText(searching && _flagView != null ? _flagView.Count : _flags.Count, _flags.Count, searching);
         FlagsLink.Content = FlagsLinkText(_flags.Count);
@@ -598,16 +600,25 @@ public partial class MainWindow
         UpdateFlagsEmpty();
     }
 
-    /// <summary>⋯ next to the count: Select several (Stop selecting while it is on), and the ticked ones' actions only then.</summary>
+    /// <summary>
+    /// ⋯ next to the count: Select several (Stop selecting while it is on), and the ticked ones' actions only then. With no flags only
+    /// Import works (<see cref="FlagMoreEnabled"/>).
+    /// </summary>
     void FlagMore_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button b || b.ContextMenu is not ContextMenu m) return;
         FlagSelectItem.Header = FlagPicking ? Loc.T("Stop selecting") : Loc.T("Select several");
-        FlagPickAllItem.IsEnabled = FlagPickLabelItem.IsEnabled = FlagPicking;
+        var (select, picked, export) = FlagMoreEnabled(_flags.Count, FlagPicking);
+        FlagSelectItem.IsEnabled = select;
+        FlagPickAllItem.IsEnabled = FlagPickLabelItem.IsEnabled = picked;
+        FlagExportItem.IsEnabled = export;
         m.PlacementTarget = b;
         m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
         m.IsOpen = true;
     }
+
+    /// <summary>Which lines of ⋯ work: Select several with a flag (or to stop), the ticked ones' actions while selecting, Export with a flag. Import always.</summary>
+    public static (bool Select, bool Picked, bool Export) FlagMoreEnabled(int count, bool picking) => (count > 0 || picking, picking, count > 0);
 
     void FlagPick_Click(object sender, RoutedEventArgs e) => UpdatePickBar();
 

@@ -12,7 +12,11 @@ namespace SRT.Core;
 /// </summary>
 /// MapLoaded: CS2's console says the map of the community server you are on (when you join and at each change). FollowedSeen: a player
 /// you follow shows up on another server of your list (the Follow the Servers page already has).
-public enum AutoTrigger { Cs2Opened, Cs2Closed, MatchStarted, MatchEnded, Kicked, LinkSample, PlayerJoined, FewPlayers, MapLoaded, FollowedSeen }
+/// ConnectionLost: CS2's console says the community server you were on stopped answering (a timeout, the connection lost), never a
+/// kick or a ban, nor while the app itself changes the IP or the phone reconnects. ServerLag: the server you are on, asked through the
+/// phone every 5 s, answers slowly or not at all (its ping and the answers lost, not the phone's own ping). SlotOpened: a server you
+/// watch goes from full to having a free slot (each one asked every 15 s, as Wait for a slot does).
+public enum AutoTrigger { Cs2Opened, Cs2Closed, MatchStarted, MatchEnded, Kicked, LinkSample, PlayerJoined, FewPlayers, MapLoaded, FollowedSeen, ConnectionLost, ServerLag, SlotOpened }
 
 /// <summary>
 /// A player you flagged, seen on a server: the flag's name and its label ("Staff", "Friend", yours). <paramref name="ById"/>: their
@@ -74,6 +78,10 @@ public sealed record AutoEvent(AutoTrigger Trigger, DateTime At)
     public IReadOnlyList<SeenPlayer> Who { get; init; }
     /// <summary>The source says only who came (a line in CS2's console), not who is still there: nobody counts as gone from it.</summary>
     public bool Partial { get; init; }
+    /// <summary>ServerLag: the answers of the server lost in its time, in % (the ping is <see cref="PingMs"/>, -1 for one that didn't answer).</summary>
+    public int LossPct { get; init; }
+    /// <summary>SlotOpened: the free slots the server has now.</summary>
+    public int Free { get; init; }
 }
 
 /// <summary>
@@ -104,6 +112,12 @@ public sealed class AutoSetup
     public int FewUnder { get; set; } = 4;
     /// <summary>"A server kicks me": only for being AFK, or only full (null: as <see cref="AnyKick"/> says).</summary>
     public KickOnly? Only { get; set; }
+    /// <summary>"Your server lags": also when this % of its answers or more is lost in the time (null: only its ping counts).</summary>
+    public int? LossPct { get; set; }
+    /// <summary>"A server you watch has a free slot": the servers ("IP:port", from your Servers list) it watches.</summary>
+    public List<string> Servers { get; set; }
+
+    public const int MaxWatch = 6, MinLoss = 5, MaxLoss = 50;
 
     // ---- Your own version of it (null: as the template has it). A template is only where it starts: each of these can change.
 
@@ -138,6 +152,9 @@ public sealed class AutoSetup
         Games = (Games ?? new()).Where(g => g != 0).Distinct().Take(32).ToList();
         FewUnder = Math.Clamp(FewUnder, 1, 63);
         Labels = CleanLabels(Labels);
+        if (LossPct is { } loss) LossPct = Math.Clamp(loss, MinLoss, MaxLoss);
+        // only plain addresses, as a chain: the watch asks nothing but a server written as IP:port
+        Servers = Servers?.Select(ServerAddress.Key).Where(k => k != null).Distinct().Take(MaxWatch).ToList();
         Name = string.IsNullOrWhiteSpace(Name) ? null : new string(Name.Trim().Where(c => !char.IsControl(c)).Take(MaxName).ToArray());
         if (Id != null && (Id.Length > 40 || !Id.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))) Id = null;
         if (Trigger is { } t && !Enum.IsDefined(t)) Trigger = null;
@@ -186,6 +203,8 @@ public sealed class AutoStepSetup
     public int? MinSlots { get; set; }
     /// <summary>Next server of the chain: the one with the most players first (off: the chain's order).</summary>
     public bool Fullest { get; set; }
+    /// <summary>Next server of the chain: only a server on one of these maps (as CS2 writes them; null: any map).</summary>
+    public List<string> Maps { get; set; }
 
     public const int MaxChain = 12;
 
@@ -203,6 +222,7 @@ public sealed class AutoStepSetup
         Chain = Chain?.Select(ServerAddress.Key).Where(k => k != null).Distinct().Take(MaxChain).ToList();
         if (MinPlayers is { } p) MinPlayers = Math.Clamp(p, 0, 63);
         if (MinSlots is { } f) MinSlots = Math.Clamp(f, 1, 10);
+        Maps = AutoCatalog.CleanMaps(Maps);
         return this;
     }
 }
@@ -218,6 +238,8 @@ public sealed record AutoStep(string Action, AutoLevel Level, string Recheck = n
     public int MinPlayers { get; init; }
     public int MinSlots { get; init; } = 1;
     public bool Fullest { get; init; }
+    /// <summary>Next server of the chain: only one on these maps (null: any).</summary>
+    public IReadOnlyList<string> Maps { get; init; }
 }
 
 /// <summary>A ready-made automation: its trigger, the conditions it reads, its steps and its limits.</summary>
@@ -275,8 +297,8 @@ public static class AutoCatalog
     /// <summary>A step whose "nothing to do" lets the next steps run (the "or else"): no server of the chain fits, no slot opened.</summary>
     public static bool HasElse(string action) => action is NextServer or WaitSlot;
 
-    /// <summary>The triggers read from the server you are on.</summary>
-    public static bool FromServer(AutoTrigger t) => t is AutoTrigger.PlayerJoined or AutoTrigger.FewPlayers;
+    /// <summary>The triggers read from the server you are on (asked every 30 s, or 5 s for a flagged player or its lag).</summary>
+    public static bool FromServer(AutoTrigger t) => t is AutoTrigger.PlayerJoined or AutoTrigger.FewPlayers or AutoTrigger.ServerLag;
 
     public static bool ChangesIp(string action) => action is ChangeIpRejoin or ChangeIp or NextAccount;
 
@@ -320,8 +342,15 @@ public static class AutoCatalog
 
     public const int MaxMaps = 10;
 
+    /// <summary>Maps as a step keeps them (Next server's Only on maps): as a condition holds them, each once, at most 10. Null: none (any map).</summary>
+    public static List<string> CleanMaps(IEnumerable<string> maps)
+    {
+        var o = (maps ?? []).Select(m => m?.Trim().ToLowerInvariant()).Where(MapName).Distinct().Take(MaxMaps).ToList();
+        return o.Count == 0 ? null : o;
+    }
+
     /// <summary>A map as a condition holds it: lowercase letters, digits, _ and -, and * for any letters ("surf_*").</summary>
-    static bool MapName(string m) => m is { Length: >= 2 and <= 40 } && m.All(ch => char.IsAsciiLetterLower(ch) || char.IsAsciiDigit(ch) || ch is '_' or '-' or '*')
+    public static bool MapName(string m) => m is { Length: >= 2 and <= 40 } && m.All(ch => char.IsAsciiLetterLower(ch) || char.IsAsciiDigit(ch) || ch is '_' or '-' or '*')
         && m.Any(char.IsAsciiLetterOrDigit);
 
     /// <summary>
@@ -472,7 +501,7 @@ public static class AutoCatalog
             .Select((x, i) => new AutoStep(x.Action, Actions[x.Action], i > 0 && s.Steps[i - 1]?.Action == Wait ? recheck : null, x.AfterMatch)
             {
                 Preset = x.Preset, Minutes = x.Minutes, Games = x.Games,
-                Chain = x.Chain, MinPlayers = x.MinPlayers ?? 0, MinSlots = x.MinSlots ?? 1, Fullest = x.Fullest,
+                Chain = x.Chain, MinPlayers = x.MinPlayers ?? 0, MinSlots = x.MinSlots ?? 1, Fullest = x.Fullest, Maps = x.Maps,
             }).ToArray();
         if (steps.Length == 0) return null;
         var sameTrigger = t != null && t.Trigger == trigger;
@@ -554,6 +583,22 @@ public static class AutoCatalog
         {
             Name = Loc.Key("Player I follow on my servers: warn me"), Trigger = AutoTrigger.FollowedSeen, Conditions = [],
             Steps = [new() { Action = Notify }],
+        },
+        // 1.2.1: the connection to the server, its lag and a full server that opens a slot
+        new()
+        {
+            Name = Loc.Key("Lost the connection: join my server again"), Trigger = AutoTrigger.ConnectionLost, Conditions = [], PerHour = 3,
+            Steps = [new() { Action = Wait, Minutes = 1 }, new() { Action = Rejoin }],
+        },
+        new()
+        {
+            Name = Loc.Key("My server lags: warn me"), Trigger = AutoTrigger.ServerLag, PingMs = 100, LossPct = 10, ForSeconds = 60, Conditions = [],
+            Steps = [new() { Action = Notify }],
+        },
+        new()
+        {
+            Name = Loc.Key("A full server I watch has a slot: join it"), Trigger = AutoTrigger.SlotOpened, Servers = [], Conditions = [], PerHour = 3,
+            Steps = [new() { Action = Rejoin }],
         },
     ];
 
@@ -643,6 +688,16 @@ public static class AutoCatalog
         AutoTrigger.PlayerJoined => s?.Labels is { Count: > 0 } l ? Loc.F("a player you flagged {0} joins your server", string.Join(" / ", l))
             : Loc.T("a player you flagged joins your server"),
         AutoTrigger.FewPlayers => Loc.F("your server has fewer than {0} players for {1}", s?.FewUnder ?? 4, Fmt.Left(TimeSpan.FromSeconds(s?.ForSeconds ?? 60))),
+        AutoTrigger.ConnectionLost => Loc.T("the connection to your server is lost"),
+        AutoTrigger.ServerLag => s?.LossPct is { } loss
+            ? Loc.F("your server's ping stays at {0} ms or more, or it loses {1}% of its answers, for {2}", s.PingMs, loss, Fmt.Left(TimeSpan.FromSeconds(s.ForSeconds)))
+            : Loc.F("your server's ping stays at {0} ms or more for {1}", s?.PingMs ?? 80, Fmt.Left(TimeSpan.FromSeconds(s?.ForSeconds ?? 60))),
+        AutoTrigger.SlotOpened => (s?.Servers?.Count ?? 0) switch
+        {
+            0 => Loc.T("a full server you watch has a free slot (no servers picked)"),
+            1 => Loc.T("a full server you watch has a free slot (1 server)"),
+            var n => Loc.F("a full server you watch has a free slot ({0} servers)", n),
+        },
         _ => t.Trigger.ToString(),
     };
 
@@ -729,7 +784,8 @@ public static class AutoCatalog
         var servers = n == 1 ? Loc.T("1 server") : Loc.F("{0} servers", n);
         var players = step.MinPlayers <= 0 ? null : step.MinPlayers == 1 ? Loc.T("at least 1 player") : Loc.F("at least {0} players", step.MinPlayers);
         var slots = step.MinSlots <= 1 ? Loc.T("1 free slot") : Loc.F("{0} free slots", step.MinSlots);
-        var parts = string.Join(", ", new[] { servers, players, slots, step.Fullest ? Loc.T("fullest first") : null }.Where(x => x != null));
+        var maps = step.Maps is { Count: > 0 } m ? Loc.F("map {0}", string.Join(" / ", m)) : null;
+        var parts = string.Join(", ", new[] { servers, players, slots, maps, step.Fullest ? Loc.T("fullest first") : null }.Where(x => x != null));
         return Loc.F("go to the next server of your chain ({0})", parts);
     }
 

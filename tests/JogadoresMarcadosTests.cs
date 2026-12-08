@@ -20,6 +20,7 @@ static class JogadoresMarcadosTests
         Nota(check);
         Visto(check);
         ExportarImportar(check);
+        ExportarSoMarcas(check);
         UndoEVarias(check);
         AspetoPorLink(check);
         NomesLimpos(check);
@@ -281,6 +282,54 @@ static class JogadoresMarcadosTests
         check("Importar: pergunta antes de juntar, mede o ficheiro antes de o ler e junta a lista de uma vez",
             import.Contains("await Ask(Loc.T(\"Import player flags?\"), PlayerFlags.ImportQuestion(plan)") && import.Contains("PlayerFlags.MaxImportBytes")
             && import.Contains("ChangeFlags(") && Body(players, "void FlagExport_Click").Contains("SafeFile.WriteExport("), "");
+    }
+
+    // ---------------- 6b: teste numa build Debug: o ficheiro levava os servidores (IP:porta e nome) onde a marca foi posta e vista,
+    // que são só deste PC, e o toast dizia "nothing else"; os acentos saíam escapados (o ç como código u00E7); e sem marcas ou com 1 não havia ⋯ para importar
+    static void ExportarSoMarcas(Action<string, bool, string> check)
+    {
+        const string Ip = "203.0.113.5:27015", Srv = "Servidor do Zé";
+        var place = new FlagPlace { Server = Ip, Name = Srv, At = Now.AddDays(-1) };
+        var mine = new List<PlayerFlag>
+        {
+            new() { Name = "joão", SteamId = A, Label = "Batoteiro", Color = "#E3BF4B", Persona = "Açúcar", Note = "Ação: ç ã é\nsegunda linha", Added = Now.AddDays(-2), AddedOn = place, LastSeen = place, Follow = true },
+            new() { Name = "só nome", Added = Now.AddDays(-1) },
+        };
+        var json = PlayerFlags.ExportJson(mine);
+        var root = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
+        var flags = root["flags"]!.AsArray();
+        var keys = flags.SelectMany(f => f!.AsObject().Select(p => p.Key)).Distinct().ToList();
+        check("Exportar: o ficheiro não leva os servidores onde a marca foi posta ou vista (IP:porta e nome), nem o Follow",
+            !json.Contains(Ip) && !json.Contains("203.0.113.5") && !json.Contains(Srv) && !json.Contains("AddedOn") && !json.Contains("LastSeen") && !json.Contains("Follow"), json);
+        check("Exportar: cada marca leva só nome, SteamID, etiqueta, cor, nome da Steam, nota e dia; o ficheiro só app, kind, version e flags",
+            keys.All(k => PlayerFlags.ExportFields.Contains(k)) && keys.Contains("Note") && keys.Contains("Added")
+            && root.Select(p => p.Key).SequenceEqual(new[] { "app", "kind", "version", "flags" }) && flags.Count == 2, string.Join(",", keys));
+        check("Exportar: acentos ficam como estão no ficheiro (ç, não \\u00E7)",
+            json.Contains("\"Name\": \"joão\"") && json.Contains("Açúcar") && json.Contains("Ação: ç ã é\\nsegunda linha") && !json.Contains("\\u00", StringComparison.OrdinalIgnoreCase), json);
+        var back = PlayerFlags.Parse(Encoding.UTF8.GetBytes(json), Now, out var bad);
+        var j = back?.FirstOrDefault(f => f.SteamId == A);
+        check("Exportar: o ficheiro lê-se de volta inteiro (nome, SteamID, etiqueta, cor, nome da Steam, nota, dia), sem lugares",
+            back?.Count == 2 && bad == 0 && j != null && j.Name == "joão" && j.Label == "Batoteiro" && j.Color == "#E3BF4B" && j.Persona == "Açúcar"
+            && j.Note == "Ação: ç ã é\nsegunda linha" && j.Added == Now.AddDays(-2) && j.AddedOn == null && j.LastSeen == null && !j.Follow
+            && back.Any(f => f.Name == "só nome" && f.SteamId == null && f.Label == "Staff"), json);
+        var old = "{\"app\":\"Pickroute\",\"kind\":\"player-flags\",\"version\":1,\"flags\":[{\"Name\":\"antigo\",\"SteamId\":\"" + B + "\",\"Label\":\"Staff\",\"Follow\":true," +
+            "\"AddedOn\":{\"Server\":\"" + Ip + "\",\"Name\":\"x\",\"At\":\"2026-12-01T10:00:00\"},\"LastSeen\":{\"Server\":\"" + Ip + "\",\"At\":\"2026-12-02T10:00:00\"},\"Added\":\"2026-12-01T10:00:00\"}]}";
+        var oldBack = PlayerFlags.Parse(Encoding.UTF8.GetBytes(old), Now, out var oldBad);
+        check("Importar: um ficheiro exportado antes (com os servidores e o Follow) continua a entrar", oldBack?.Count == 1 && oldBad == 0 && oldBack[0].Name == "antigo" && !oldBack[0].Follow, old);
+
+        var none = MainWindow.FlagMoreEnabled(0, false);
+        var one = MainWindow.FlagMoreEnabled(1, false);
+        var picking = MainWindow.FlagMoreEnabled(0, true);
+        check("⋯ das marcas: sem marcas só Import (Export e Select desligados); com 1 Export e Select; os das escolhidas só a escolher",
+            none == (false, false, false) && one == (true, false, true) && picking == (true, true, false) && MainWindow.FlagMoreEnabled(3, true) == (true, true, true), $"{none} {one} {picking}");
+        var players = Src("Views", "MainWindow.Players.cs");
+        var more = Body(players, "void FlagMore_Click");
+        var xaml = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml"));
+        check("⋯ das marcas: o menu usa FlagMoreEnabled no Export e no Select, e o Import não tem regra (está sempre ligado)",
+            more.Contains("FlagExportItem.IsEnabled = export;") && more.Contains("FlagSelectItem.IsEnabled = select;")
+            && xaml.Contains("<MenuItem x:Name=\"FlagExportItem\" Header=\"Export…\"") && xaml.Contains("<MenuItem Header=\"Import…\"") && !players.Contains("FlagImportItem"), more);
+        check("Exportar: o toast continua a dizer que leva só as marcas e as notas (agora é verdade)",
+            Body(players, "void FlagExport_Click").Contains("Loc.F(\"Exported to {0}. It has your player flags and their notes, nothing else.\", dlg.FileName)"), "");
     }
 
     // ---------------- 7: apagar com Undo, e escolher várias

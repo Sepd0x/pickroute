@@ -108,7 +108,8 @@ static class UiEditorAutomacoesTests
         // A30: os modelos "Situação: ação", até ~40 caracteres, player e não friend, e o gatilho de quem segues
         var nomes = AutoCatalog.Templates.Select(t => t.Name).Concat(AutoCatalog.Ideas.Select(i => i.Name)).ToList();
         var maus = nomes.Where(n => n.Length > 41 || !n.Contains(": ") || n.Contains("friend", StringComparison.OrdinalIgnoreCase)).ToList();
-        check("Editor: os 14 modelos no molde \"Situação: ação\", até 41 caracteres, sem \"friend\"", nomes.Count == 14 && maus.Count == 0, string.Join(" | ", maus));
+        // 1.2.1: mais 3, uma por gatilho novo (ligação perdida, lag do servidor, servidor cheio com lugar)
+        check("Editor: os 17 modelos no molde \"Situação: ação\", até 41 caracteres, sem \"friend\"", nomes.Count == 17 && maus.Count == 0, string.Join(" | ", maus));
         check("Editor: o gatilho de quem segues diz \"A player I follow is on one of my servers\"",
             ed.Contains("Loc.T(\"A player I follow is on one of my servers\")") && !ed.Contains("is on another server\")"), "");
 

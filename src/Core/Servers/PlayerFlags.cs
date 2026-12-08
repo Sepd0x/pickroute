@@ -167,17 +167,30 @@ public static class PlayerFlags
 
     // ------------------------------------------------------------ Export and import
 
-    /// <summary>The flags alone, as a file for another PC or a copy: Follow is kept, nothing else of the app goes in.</summary>
+    /// <summary>What a flag takes into an export: who, the label, the colour, the Steam name, the note and the day. Never the servers.</summary>
+    public static readonly string[] ExportFields = { "Name", "SteamId", "Label", "Color", "Persona", "Note", "Added" };
+
+    /// <summary>
+    /// The flags alone, as a file for another PC or a copy: each flag's <see cref="ExportFields"/>, nothing of this PC (the servers it
+    /// was flagged and last seen on, Follow) and nothing else of the app. Letters with accents stay as they are (ç, never written as \u00E7).
+    /// </summary>
     public static string ExportJson(IEnumerable<SRT.PlayerFlag> flags)
     {
-        var o = new JsonObject
+        var list = new JsonArray();
+        foreach (var f in flags ?? Enumerable.Empty<SRT.PlayerFlag>())
         {
-            ["app"] = "Pickroute",
-            ["kind"] = Kind,
-            ["version"] = Version,
-            ["flags"] = JsonSerializer.SerializeToNode(flags.Where(f => f != null).ToList(), Json),
-        };
-        return o.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+            if (f == null) continue;
+            var o = new JsonObject { ["Name"] = f.Name };
+            if (f.SteamId != null) o["SteamId"] = f.SteamId;
+            if (f.Label != null) o["Label"] = f.Label;
+            if (f.Color != null) o["Color"] = f.Color;
+            if (f.Persona != null) o["Persona"] = f.Persona;
+            if (f.Note != null) o["Note"] = f.Note;
+            o["Added"] = f.Added;
+            list.Add(o);
+        }
+        var root = new JsonObject { ["app"] = "Pickroute", ["kind"] = Kind, ["version"] = Version, ["flags"] = list };
+        return root.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
     }
 
     /// <summary>What an import would do: the new flags (not added yet), how many the list has already, how many were damaged and how many didn't fit.</summary>
@@ -189,7 +202,8 @@ public static class PlayerFlags
     /// <summary>
     /// Reads a flags file (this export, or a flags.json copied from another PC) and checks every flag: a name of 1 to 200 characters,
     /// a label up to 200, a SteamID64 or none, a colour #RRGGBB (else the Staff red), a note up to <see cref="SRT.PlayerFlag.MaxNote"/>,
-    /// places with a plain IPv4:port. Hidden marks that turn text around are taken out. Null when it isn't a flags file at all.
+    /// places with a plain IPv4:port (older exports had them, and a flags.json copy still does). Hidden marks that turn text around
+    /// are taken out. Null when it isn't a flags file at all.
     /// </summary>
     public static List<SRT.PlayerFlag> Parse(byte[] bytes, DateTime now, out int bad)
     {

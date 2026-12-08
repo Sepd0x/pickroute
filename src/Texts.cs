@@ -27,7 +27,9 @@ public static class Texts
     public const string AdbTryAgain = "Try again";
     public const string AdbUnpacking = "Unpacking…";
     public const string AdbChecking = "Checking Google's signature…";
-    public const string AdbInstalledToast = "Phone tool installed. Next: plug in the phone.";
+    public const string AdbInstalledToast = "Phone tool installed. Next: USB debugging on the phone.";
+    /// <summary>The automatic way: the phone is plugged in and known (not an iPhone) before anything is downloaded.</summary>
+    public const string AdbAfterPhone = "Free, from Google, about 7 MB. It downloads once your phone is plugged in.";
 
     /// <summary>The download's progress, in MB with one decimal; the percent only when Google says the size.</summary>
     public static string AdbDownloading(long got, long? total)
@@ -42,6 +44,46 @@ public static class Texts
     public static string AdbFailed(string why) =>
         Loc.F("The download didn't work ({0}). Check that the PC has internet and press Try again.", why) + "\n"
         + Loc.T("Still failing? Download \"SDK Platform-Tools for Windows\" from developer.android.com and unzip it into the app's settings folder (Settings > Maintenance > Open settings folder).");
+
+    // ------------------------------------------------------------ Phone setup: the first screen, three ways to connect (1.2.1)
+
+    public const string ChooseTitle = "Connect your phone";
+    public const string ChooseSub = "Use your phone's mobile data for CS2. Pick how the PC connects to it.";
+    public const string ChooseRecommended = "Recommended";
+    public const string ChooseAndroidOnly = "Android only";
+    public const string ChooseAutoTitle = "Change IP & rejoin with one key";
+    public const string ChooseAutoText = "Press one hotkey to request a new IP and rejoin your server, without touching your phone. Needs an extra permission on the phone.";
+    public const string ChooseAutoButton = "Set up automatic control";
+    public const string ChooseUsbTitle = "USB tethering";
+    public const string ChooseUsbText = "Android or iPhone, by cable. You turn the phone's connection on yourself.";
+    public const string ChooseUsbButton = "Connect with USB";
+    public const string ChooseHotspotTitle = "Wi-Fi hotspot";
+    public const string ChooseHotspotText = "No cable needed. The PC joins your phone's hotspot.";
+    public const string ChooseHotspotButton = "Connect with hotspot";
+    /// <summary>Under the hotspot, before it is picked, when the PC's only Wi-Fi is its home connection (PhoneSetup.HotspotDropsHome).</summary>
+    public const string ChooseHotspotOneWifi = "Your PC uses Wi-Fi for its home connection. Connecting to your phone's hotspot may disconnect your home internet. Use USB tethering or connect your PC to your router with an Ethernet cable to keep other apps on your home connection.";
+    public const string ChooseHotspotNoWifi = "This PC has no Wi-Fi, so it can't join a hotspot.";
+    public const string ChooseSmallPrint = "All three send the game through the phone and protect it. Automatic control needs Google's official Android tool and a permission on the phone. No root, no app on the phone.";
+    public const string ChooseAnother = "Choose another way";
+    /// <summary>The second button on the automatic way's rows: the same phone, connected by hand.</summary>
+    public const string ContinueWithoutAuto = "Continue without automatic control";
+
+    /// <summary>The app asked the phone for USB tethering and the phone didn't turn it on.</summary>
+    public const string TetherAutoFailed = "Your phone doesn't let Pickroute turn on tethering by itself. Turn it on in the phone's settings to continue:";
+    /// <summary>The USB way without automatic control: what keeps the phone on mobile data, said once since the app can't check it.</summary>
+    public const string CableHotspotByHand = "No data cable? Use the phone's Wi-Fi hotspot instead.";
+    public const string UsbKeepData = "Keep mobile data on and the phone's Wi-Fi off, so it shares mobile data, not your home Wi-Fi.";
+
+    /// <summary>The picked hotspot is gone: the PC went back to another Wi-Fi, or the phone turned its hotspot off.</summary>
+    public const string HotspotSwitchedAway = "Your PC has switched away from your phone's hotspot. Reconnect it to the phone in the Wi-Fi list before you go on.";
+    public const string HotspotGone = "Your phone's hotspot isn't there now. Turn it back on and reconnect the PC. Some phones turn off a hotspot nobody uses.";
+    /// <summary>On the hotspot with no other connection left: Game only can't keep the rest of the PC at home. Nothing changes by itself.</summary>
+    public const string HotspotNoHome = "Your PC has no home connection while it's on the phone's hotspot, so Game only can't keep other apps at home: everything uses mobile data. To keep them at home, use USB tethering or plug the PC into your router with a cable.";
+
+    /// <summary>After the phone works by hand (an Android): automatic control is offered at most 3 times, and No thanks is for good.</summary>
+    public const string AdbOfferTitle = "Want to control your phone from your PC?";
+    public const string AdbOfferText = "Automatic control changes your IP and rejoins with one key, and turns tethering back on after a drop, without picking up your phone.";
+    public const string AdbOfferNo = "No thanks";
 
     // ------------------------------------------------------------ Phone setup: the USB cable
 
@@ -68,7 +110,12 @@ public static class Texts
     // ------------------------------------------------------------ Phone setup: USB debugging, with the steps drawn per brand
 
     public const string DebugTodo = "Needed for Change IP. Do the 3 steps below on the phone: this says On by itself when it's on.";
-    public const string DebugSafe = "The app only switches mobile data, Wi-Fi and USB tethering on the phone, and installs nothing there. You can turn USB debugging off later.";
+    /// <summary>
+    /// What USB debugging allows, said straight (1.2.1): the app's use is small, the permission itself is wide, and how to take it back.
+    /// Google's signature on the tool says who made it; it doesn't limit what an allowed computer can do.
+    /// </summary>
+    public const string DebugSafe = "USB debugging lets a computer you allow talk to your phone. Pickroute uses it only to switch mobile data, Wi-Fi and USB tethering and to read the carrier and signal. It installs nothing on the phone and needs no root, and it doesn't read your messages, photos or passwords. The permission itself gives an allowed computer more access than that, so only allow a PC you trust.";
+    public const string DebugUndo = "To take it back: Developer options > Revoke USB debugging authorizations, then turn USB debugging off. Tethering by hand keeps working.";
     public const string DebugStillRed = "Done and still not On? Unlock the phone, pull down the notifications, set USB to \"File transfer\", then unplug the cable and plug it back in.";
     public const string DebugSeenToast = "USB debugging is on. Now tap Allow on the phone.";
     public const string GuideYourPhone = "Your phone";
@@ -143,8 +190,12 @@ public static class Texts
     /// <summary>After this long on USB tethering, the row adds what stops it most: a greyed out switch, then a missing driver.</summary>
     public const int TetherHelpAfterSeconds = 30;
     // Each starts with the question it answers, so the step's own line stays the first thing to read
-    public const string TetherGreyedOut = "USB tethering greyed out? Use a data cable, not a charge-only one, and turn on mobile data. Some plans block it: use the hotspot.";
-    public const string TetherNoDriver = "On in the phone, but Windows doesn't see it? Device Manager > the \"RNDIS\" line with a yellow mark > Update driver > Browse my computer > Let me pick > Network adapters > Microsoft > Remote NDIS Compatible Device.";
+    public const string TetherGreyedOut = "USB tethering greyed out? Use a cable that carries data (some only charge) and turn on mobile data. Still greyed out: try another cable or USB port. Some plans block it: use the Wi-Fi hotspot.";
+    /// <summary>
+    /// 1.2.1: no longer sends everyone to install the generic RNDIS driver by hand. The real error (the USB driver's code) is on the
+    /// cable row when Windows reports one, and only code 28 there adds the driver steps (RndisFix).
+    /// </summary>
+    public const string TetherNoDriver = "On in the phone, but Windows doesn't see it? Windows hasn't made a network connection for the phone yet. Turn USB tethering off and on again. Still nothing: plug into another USB port, then look in Device Manager for a line with a yellow mark: its Properties say what Windows found wrong.";
     /// <summary>Code 28 (no driver) on an Android: often the tethering's own driver (RNDIS), which Windows has but doesn't pick.</summary>
     public const string RndisFix = "Still failing? Open Device Manager and find the phone's line with a yellow mark (it may say \"RNDIS\"). Then Update driver > Browse my computer > Let me pick > Network adapters > Microsoft > \"Remote NDIS Compatible Device\".";
     public const string IphoneTrustReset = "Tapped Don't Trust, or no question? On the iPhone, open Settings, then General > Transfer or Reset iPhone > Reset > Reset Location & Privacy, then plug it in again. This also resets location and privacy permissions for other apps.";

@@ -141,7 +141,7 @@ static class Auditoria2Tests
         check("Com a Firewall ligada fica como estava", !okWarn && ok == MainWindow.TrayRegionLine(30, 27, false, false, false), ok);
         var (all, allWarn) = MainWindow.TrayRegionToast(30, 0, false, false, "Windows Firewall is off.", true);
         check("Allow all com a Firewall desligada não tem regra que avisar (como a página)", !allWarn && all.StartsWith(MainWindow.TrayRegionLine(30, 0, false, false, false)), all);
-        check("O comando da bandeja usa esse texto", Src("Views", "MainWindow.Tray.cs").Contains("TrayRegionToast(state.Rows.Count, state.Rows.Count(r => !r.Allowed), state.Error != null, state.NoGame, _last?.FirewallProblem, state.Game.IsRunning);"), "");
+        check("O comando da bandeja usa esse texto", Src("Views", "MainWindow.Tray.cs").Contains("TrayRegionToast(state.Rows.Count, state.Rows.Count(r => !r.Allowed), state.Error != null, state.NoGame, _last?.FirewallProblem, state.Game.IsRunning, _last?.FirewallIssue ?? FirewallIssue.Off);"), "");
     }
 
     static void Janela(Action<string, bool, string> check)

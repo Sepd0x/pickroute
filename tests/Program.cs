@@ -158,6 +158,8 @@ if (args is ["--consola-bans"]) { ConsolaBansTests.Run(Check); return fails == 0
 if (args is ["--chat-nao-e-ban"]) { ChatNaoEBanTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--guard-firewall": só os da Firewall do Guard por comportamento (GuardFirewallTests.cs)
 if (args is ["--guard-firewall"]) { await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--protecao-verde": só os do verde "Protected" verificado (ProtecaoVerdeTests.cs e a parte do Guard em GuardFirewallTests.cs)
+if (args is ["--protecao-verde"]) { ProtecaoVerdeTests.Run(Check); await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--fugas": só o oráculo de fugas e as sequências ao acaso (LeakInvariantTests.cs)
 if (args is ["--fugas"]) { await LeakInvariantTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--protecao-modo": só os do TurnProtectionOff e do SetMode (ProtecaoModoTests.cs)
@@ -237,7 +239,7 @@ DiscordFicheiroTests.Run(Check);
 if (args is ["--limpeza"]) { LimpezaSteamTests.Run(Check); return fails == 0 ? 0 : 1; }
 LimpezaSteamTests.Run(Check);
 // "--automacoes": só os das automações (motor com um mundo falso, limites, proteção, Testar sem fazer, as da app) (AutomacoesTests.cs)
-if (args is ["--automacoes"]) { AutomacoesTests.Run(Check); AutomacoesCombinadasTests.Run(Check); AutomacoesServidorTests.Run(Check); QuebraEProtecaoTests.Run(Check); AutomacoesTextoTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--automacoes"]) { AutomacoesTests.Run(Check); AutomacoesCombinadasTests.Run(Check); AutomacoesServidorTests.Run(Check); QuebraEProtecaoTests.Run(Check); AutomacoesTextoTests.Run(Check); AutomacoesGatilhosNovosTests.Run(Check); return fails == 0 ? 0 : 1; }
 AutomacoesTests.Run(Check);
 // Automações do servidor: jogador marcado entra, poucos jogadores, cadeia de servidores, fechar o CS2, esperar que saia (AutomacoesServidorTests.cs)
 AutomacoesServidorTests.Run(Check);
@@ -245,6 +247,8 @@ AutomacoesServidorTests.Run(Check);
 AutomacoesCombinadasTests.Run(Check);
 // Automações em texto: o formato para as AIs, Copy as text, Paste automation, Text for your AI (AutomacoesTextoTests.cs)
 AutomacoesTextoTests.Run(Check);
+// Os gatilhos novos: ligação perdida, lag do servidor, um servidor vigiado com lugar, mapas no next-server (AutomacoesGatilhosNovosTests.cs, 1.2.1)
+AutomacoesGatilhosNovosTests.Run(Check);
 // A ligação fraca não tira o PC inteiro com o CS2 onde a app não vê; o sino espera pela regra do CS2 (QuebraEProtecaoTests.cs)
 QuebraEProtecaoTests.Run(Check);
 // "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)
@@ -1148,6 +1152,10 @@ UiKickBanTests.Run(Check);
 TourPrimeiroCaminhoTests.Run(Check);
 // Achados que ficaram da varredura por áreas, confirmados no código e corrigidos (CorrecoesPassagemTests.cs)
 CorrecoesPassagemTests.Run(Check);
+// O verde "Protected" só depois de verificar a Firewall (serviços, perfis, política de grupo), as regras e as rotas, por um só caminho (ProtecaoVerdeTests.cs)
+ProtecaoVerdeTests.Run(Check);
+// O Phone setup com três maneiras: o ADB recomendado e só depois do telemóvel, a saída sem controlo automático, os bloqueios sem ADB, a oferta no máximo 3 vezes e o aviso de um só Wi-Fi (PhoneSetupCaminhosTests.cs)
+PhoneSetupCaminhosTests.Run(Check);
 // A segunda parte: a visita abre as páginas, Pick my regions que se vê, o fim do Phone setup, o cabo sem depuração, promessas e erros (TourPontosAplicadosTests.cs)
 TourPontosAplicadosTests.Run(Check);
 // O editor das automações: o senão da cadeia à vista, largura fixa, plurais, nomes dos modelos, Esc e Enter, foco, rodapé no ecrã, favoritos e mapas com * (UiEditorAutomacoesTests.cs)

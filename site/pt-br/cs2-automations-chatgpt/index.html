@@ -86,7 +86,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
     "@id": "https://sepd0x.github.io/pickroute/pt-br/#author"
    },
    "datePublished": "2026-12-07",
-   "dateModified": "2026-12-07",
+   "dateModified": "2026-12-08",
    "breadcrumb": {
     "@id": "https://sepd0x.github.io/pickroute/pt-br/cs2-automations-chatgpt/#crumbs"
    },
@@ -1026,9 +1026,13 @@ will do, adds it only after your yes, and it comes in off: you turn it on with i
 | `few-players` | The server you are on has few players (bots don't count) | `fewerThan` 1 to 63 (default 4), `forSeconds` 60 to 600 (default 60) |
 | `map-loads` | A map loads on the community server you are on (when you join and at each map change) | none: pick maps with `map-is` or `map-is-not` |
 | `followed-player-seen` | A player you follow shows up on another server of your list | `labels`: optional list |
+| `connection-lost` | CS2 loses the connection to the community server you are on (it stopped answering). Never a kick or a ban, a join that didn't get in, or while Pickroute itself changes the IP | none |
+| `server-lag` | The server you are on lags: its ping (asked through the phone every 5 seconds, not the phone's own ping) stays high, or it loses answers | `pingMs` 40 to 400 (default 80), `lossPercent` 5 to 50 (optional: also when this % of its answers is lost), `forSeconds` 60 to 600 (default 60) |
+| `slot-opens` | A server you watch goes from full to having a free slot (each one asked every 15 seconds) | `servers`: up to 6 `&quot;IP:port&quot;` from the Servers list. If you don't know them, leave `[]` |
 
-The server triggers (`flagged-player-joins`, `few-players`, `map-loads`, `followed-player-seen`) only work on community servers in
-your Servers list, never on Valve's matchmaking servers. To flag or follow a player: Servers page, right-click the player.
+The server triggers (`flagged-player-joins`, `few-players`, `map-loads`, `followed-player-seen`, `connection-lost`, `server-lag`,
+`slot-opens`) only work on community servers in your Servers list, never on Valve's matchmaking servers. To flag or follow a
+player: Servers page, right-click the player. With `slot-opens`, `rejoin` and `wait-for-slot` join the server that opened the slot.
 
 Examples:
 
@@ -1038,6 +1042,9 @@ Examples:
 { &quot;when&quot;: &quot;flagged-player-joins&quot;, &quot;labels&quot;: [&quot;Staff&quot;, &quot;Admin&quot;] }
 { &quot;when&quot;: &quot;few-players&quot;, &quot;fewerThan&quot;: 5, &quot;forSeconds&quot;: 180 }
 { &quot;when&quot;: &quot;cs2-closes&quot;, &quot;closes&quot;: &quot;crash&quot; }
+{ &quot;when&quot;: &quot;connection-lost&quot; }
+{ &quot;when&quot;: &quot;server-lag&quot;, &quot;pingMs&quot;: 100, &quot;lossPercent&quot;: 10, &quot;forSeconds&quot;: 60 }
+{ &quot;when&quot;: &quot;slot-opens&quot;, &quot;servers&quot;: [&quot;203.0.113.10:27015&quot;, &quot;203.0.113.11:27015&quot;] }
 ```
 
 ## Conditions (`onlyIf`)
@@ -1070,7 +1077,7 @@ server you are on; Pickroute never asks it again just for a condition.
 | `use-preset` | Uses one of your region presets (Regions page) | `preset`: its name (required), `afterMatch`: `true` (default) waits for the match to end |
 | `start-idle` | Starts Idle on Steam games (hours) | `games`: up to 32 Steam app IDs, like `[440, 570]`. Leave it out to pick them in the app |
 | `stop-idle` | Stops Idle | none |
-| `next-server` | Joins the first server of your chain that fits. If one fits, the steps after it don't run; if none fits, they do (&quot;or else&quot;) | `servers`: up to 12 `&quot;IP:port&quot;` from the Servers list, in order; `minPlayers` 0 to 63 (default 2, bots don't count); `minSlots` 1 to 10 (default 1); `fullest`: `true` picks the one with the most players (default `false`: the chain's order) |
+| `next-server` | Joins the first server of your chain that fits. If one fits, the steps after it don't run; if none fits, they do (&quot;or else&quot;) | `servers`: up to 12 `&quot;IP:port&quot;` from the Servers list, in order; `minPlayers` 0 to 63 (default 2, bots don't count); `minSlots` 1 to 10 (default 1); `fullest`: `true` picks the one with the most players (default `false`: the chain's order); `maps`: optional, up to 10 map names as CS2 writes them, like `[&quot;de_mirage&quot;]`: only a server on one of them (left out or `[]`: any map) |
 | `close-cs2` | Leaves the server by closing CS2 (the one way out the game gives an app) | none |
 | `wait-until-gone` | Asks the server you left once a minute until the flagged players are gone, then the next step runs | `minutes` 5 to 120 (default 30) |
 | `rejoin` | Joins the server the event is about: the one you left, the one that kicked you, the one a followed player is on (else the last one) | none |
@@ -1112,7 +1119,7 @@ server you are on; Pickroute never asks it again just for a condition.
 }
 ```
 
-2. &quot;If I get kicked for being AFK, join again.&quot;
+2. &quot;If I get kicked for being AFK or lose the connection, join again.&quot;
 
 ```json
 {
@@ -1122,6 +1129,12 @@ server you are on; Pickroute never asks it again just for a condition.
       &quot;name&quot;: &quot;Kicked for AFK: join again&quot;,
       &quot;when&quot;: &quot;kicked&quot;,
       &quot;kick&quot;: &quot;afk&quot;,
+      &quot;steps&quot;: [ { &quot;do&quot;: &quot;wait&quot;, &quot;minutes&quot;: 1 }, { &quot;do&quot;: &quot;rejoin&quot; } ],
+      &quot;perHour&quot;: 3
+    },
+    {
+      &quot;name&quot;: &quot;Lost the connection: join again&quot;,
+      &quot;when&quot;: &quot;connection-lost&quot;,
       &quot;steps&quot;: [ { &quot;do&quot;: &quot;wait&quot;, &quot;minutes&quot;: 1 }, { &quot;do&quot;: &quot;rejoin&quot; } ],
       &quot;perHour&quot;: 3
     }
@@ -1165,7 +1178,7 @@ server you are on; Pickroute never asks it again just for a condition.
 }
 ```
 
-5. &quot;I only play Mirage and Inferno: leave other maps.&quot;
+5. &quot;I only play Mirage and Inferno: leave other maps for a server on one of them.&quot;
 
 ```json
 {
@@ -1175,7 +1188,7 @@ server you are on; Pickroute never asks it again just for a condition.
       &quot;name&quot;: &quot;Not my map: next server&quot;,
       &quot;when&quot;: &quot;map-loads&quot;,
       &quot;onlyIf&quot;: [ { &quot;if&quot;: &quot;map-is-not&quot;, &quot;maps&quot;: [&quot;de_mirage&quot;, &quot;de_inferno&quot;] } ],
-      &quot;steps&quot;: [ { &quot;do&quot;: &quot;next-server&quot;, &quot;servers&quot;: [], &quot;minPlayers&quot;: 2 } ]
+      &quot;steps&quot;: [ { &quot;do&quot;: &quot;next-server&quot;, &quot;servers&quot;: [], &quot;minPlayers&quot;: 2, &quot;maps&quot;: [&quot;de_mirage&quot;, &quot;de_inferno&quot;] } ]
     }
   ]
 }

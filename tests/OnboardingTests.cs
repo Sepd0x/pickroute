@@ -33,22 +33,25 @@ static class OnboardingTests
         Adb.CopyWithProgress(new MemoryStream(new byte[300_000]), to, 300_000, new SyncProgress<string>(said.Add), new SyncProgress<double>(pct.Add)).GetAwaiter().GetResult();
         check("Onboarding ADB: a cópia escreve tudo e acaba nos 100%", to.Length == 300_000 && said.Last().EndsWith("(100%)") && pct.Last() == 100, $"{to.Length} {said.LastOrDefault()}");
 
-        var st = new PhoneSetupState { AdbTool = false, AdbState = "none" };
-        var auto = PhoneSetup.Steps(st)[0];
+        // 1.2.1: the phone on the cable first (the ADB row is the second one and waits for it), then the download
+        var st = new PhoneSetupState { AdbTool = false, AdbState = "none", Usb = new PhoneUsbState(true, null, "Google") };
+        PhoneSetup.SetupItem Tool(PhoneSetupState s) => PhoneSetup.Steps(s).First(i => i.Step is PhoneStep.NoAdbTool or PhoneStep.AdbFailed);
+        var auto = Tool(st);
         check("Onboarding ADB: sem ADB a linha diz que já está a descarregar, sem botão", auto.Step == PhoneStep.NoAdbTool && auto.State == PhoneSetup.StepState.Todo
             && auto.Action == null && auto.Detail == Texts.AdbStarting, auto.Detail);
-        var wait = PhoneSetup.Steps(st with { AdbWaits = true })[0];
+        var wait = Tool(st with { AdbWaits = true });
         check("Onboarding ADB: nos dados móveis espera pelo Install", wait.Action == Texts.AdbInstall && wait.Detail.Contains("mobile data"), wait.Detail);
-        var fail = PhoneSetup.Steps(st with { AdbFailed = "no connection to dl.google.com" })[0];
+        var fail = Tool(st with { AdbFailed = "no connection to dl.google.com" });
         check("Onboarding ADB: falhou, diz porquê, Try again e o caminho à mão", fail.Action == Texts.AdbTryAgain && fail.Detail.Contains("no connection to dl.google.com")
             && fail.Detail.Contains("developer.android.com") && fail.Detail.Contains("Settings > Maintenance > Open settings folder"), fail.Detail);
-        check("Onboarding ADB: com ADB a linha fica verde como antes", PhoneSetup.Steps(st with { AdbTool = true })[0].State == PhoneSetup.StepState.Ok, "");
+        check("Onboarding ADB: com ADB a linha fica verde como antes", Tool(st with { AdbTool = true }).State == PhoneSetup.StepState.Ok, "");
         check("Onboarding ADB: o passo continua a ser noadbtool (o funil da dashboard)", PhoneSetup.StepKey(PhoneSetup.Steps(st)) == "noadbtool", "");
 
-        check("Onboarding ADB: descarrega sozinho ao abrir o Phone setup", MainWindow.AutoInstallAdb(false, false, false, false), "");
-        check("Onboarding ADB: não quando já está, já falhou, nos dados móveis ou num iPhone",
-            !MainWindow.AutoInstallAdb(true, false, false, false) && !MainWindow.AutoInstallAdb(false, true, false, false)
-            && !MainWindow.AutoInstallAdb(false, false, true, false) && !MainWindow.AutoInstallAdb(false, false, false, true), "");
+        check("Onboarding ADB: descarrega sozinho com o telemóvel ligado e conhecido", MainWindow.AutoInstallAdb(false, false, false, false, true), "");
+        check("Onboarding ADB: não quando já está, já falhou, nos dados móveis, num iPhone ou sem telemóvel no cabo",
+            !MainWindow.AutoInstallAdb(true, false, false, false, true) && !MainWindow.AutoInstallAdb(false, true, false, false, true)
+            && !MainWindow.AutoInstallAdb(false, false, true, false, true) && !MainWindow.AutoInstallAdb(false, false, false, true, true)
+            && !MainWindow.AutoInstallAdb(false, false, false, false, false), "");
         check("Onboarding ADB: o erro em poucas palavras", MainWindow.AdbErrorText(new TaskCanceledException()) == "it took too long"
             && MainWindow.AdbErrorText(new System.Net.Http.HttpRequestException("x")) == "no connection to dl.google.com"
             && MainWindow.AdbErrorText(new System.Net.Http.HttpRequestException("x", null, System.Net.HttpStatusCode.NotFound)) == "Google answered 404", "");
@@ -76,7 +79,7 @@ static class OnboardingTests
         var allow = PhoneSetup.Steps(new PhoneSetupState { AdbTool = true, AdbState = "unauthorized", Usb = new(true, null, "Google") }).First(i => i.Step == PhoneStep.Unauthorized);
         check("Onboarding Allow: ao fim de 15 s diz o que fazer se o telemóvel não pergunta",
             PhoneSetup.LiveDetail(allow, 5) == allow.Detail && PhoneSetup.LiveDetail(allow, 15).Contains("Revoke USB debugging authorizations"), "");
-        check("Onboarding: uma linha feita nunca leva texto ao vivo", PhoneSetup.LiveDetail(PhoneSetup.Steps(new PhoneSetupState { AdbTool = true, AdbState = "device", Tethered = true })[1], 99) == "Phone plugged in", "");
+        check("Onboarding: uma linha feita nunca leva texto ao vivo", PhoneSetup.LiveDetail(PhoneSetup.Steps(new PhoneSetupState { AdbTool = true, AdbState = "device", Tethered = true }).First(i => i.Step == PhoneStep.NoUsb), 99) == "Phone plugged in", "");
         check("Onboarding cabo: o painel conta o tempo do passo atual", Src("Views", "MainWindow.Phone.cs").Contains("PhoneSetup.LiveDetail(i, seconds, st.Iphone)"), "");
     }
 
