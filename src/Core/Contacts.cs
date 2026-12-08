@@ -15,7 +15,7 @@ public static class Contacts
     /// <paramref name="Discord"/>: Show CS2 on Discord is on, so the app asks Pickroute's site whether it serves the pictures it would send.
     /// </summary>
     public sealed record State(bool CheckUpdates, bool CountUpdates, bool Stats, bool Phone, bool Accounts, bool Profiles, bool Following = false, bool SteamGames = false,
-        bool DiscordOwnApp = false, bool Discord = false);
+        bool DiscordOwnApp = false, bool Discord = false, bool DataUpdates = false);
 
     /// <summary>
     /// One line: the addresses (none for Valve's relays and your servers, which come from lists), what for and when, and whether it is on
@@ -68,6 +68,8 @@ public static class Contacts
             "A picture you pick with Upload image on the Discord page, only after you press Upload: it goes to this free image host so Discord can show it, and anyone with its link can see it. Only the picture goes, without its name, place or camera.", s => s.Discord),
         new("Pickroute's site", ["sepd0x.github.io"],
             "Whether it serves the Discord page's pictures you picked (Route, Servers, the shield, No image), once per picture, only with Show CS2 on Discord on, so Discord never gets a link that doesn't work; nothing about you goes with it.", s => s.Discord),
+        new("Pickroute's site", ["sepd0x.github.io"],
+            "Data updates: the signed lists and settings for this version, once a day and when you press Check now, only with Check for updates and Data updates on; nothing about you goes with it.", s => s.CheckUpdates && s.DataUpdates),
         new("Valve's relays", [],
             "Their IPs from Valve's list: the ping and Test each region on the Regions page (ICMP).", _ => true),
         new("Your servers", [],

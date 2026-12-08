@@ -352,6 +352,7 @@ public partial class MainWindow
         CountUpdatesBox.IsEnabled = _s.CheckUpdates;
         SaveSettings();
         ShowContacts();
+        ShowDataUpdates();   // Data updates go with the update check
         if (_s.CheckUpdates) _ = CheckForUpdates(force: true);
         else ShowUpdateNotice();
     }

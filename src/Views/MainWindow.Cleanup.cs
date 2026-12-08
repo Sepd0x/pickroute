@@ -290,6 +290,7 @@ public partial class MainWindow
     async Task CleanGo(bool closeOnly)
     {
         if (_cleanBusy) return;
+        if (ProjectSays(ProjectSwitch.SteamCleanup)) return;   // turned off by the project: nothing is moved
         var picked = (_cleanItems ?? []).Where(i => i.CanGo && _cleanPicked.Contains(i.Path)).ToList();
         if (!closeOnly && picked.Count == 0) return;
         if (_demo) { Toast(Loc.T("Demo: nothing moved."), true); return; }

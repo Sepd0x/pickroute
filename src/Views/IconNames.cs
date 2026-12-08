@@ -54,6 +54,9 @@ public static class IconNames
         return null;
     }
 
+    /// <summary>A value as a name: the text itself, or "" for anything that isn't text (Theme.xaml: a text box's hint as its name).</summary>
+    public static IValueConverter TextOnly => TipText.Instance;
+
     sealed class TipText : IValueConverter
     {
         public static readonly TipText Instance = new();

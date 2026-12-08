@@ -289,7 +289,7 @@ public sealed class AutoEngine
             if (level >= AutoLevel.CutsConnection && _w.InMatch && !AfterKickOrCrash(e)) { run.Lines.Add(new(false, Loc.F("Wouldn't now: {0} (you're in a match)", plan.Text))); ok = false; continue; }
             if (level == AutoLevel.MovesServer && _w.OnValve) { run.Lines.Add(new(false, Loc.F("Wouldn't now: {0} (you're on a Valve server)", plan.Text))); ok = false; continue; }
             if (step.AfterMatch && _w.InMatch) run.Lines.Add(new(null, Loc.T("Would wait for the match to end first.")));
-            if (s.AskEachTime && level >= AutoLevel.MovesServer) run.Lines.Add(new(null, Loc.T("Would ask you on screen first (Ask me each time).")));
+            if (s.AskEachTime && level >= AutoLevel.MovesServer) run.Lines.Add(new(null, Loc.T("Would ask you on screen first (Ask me before every run).")));
             if (level == AutoLevel.LowersProtection) run.Lines.Add(new(null, Loc.T("Would ask you on screen first: this preset lets every region through, so nothing would be blocked.")));
             // a ✓ is only for what was checked; a step is what it would do, so a dot, never a tick that reads as done
             run.Lines.Add(new(null, Loc.F("Would: {0}", plan.Text)));

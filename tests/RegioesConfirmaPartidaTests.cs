@@ -61,9 +61,12 @@ static class RegioesConfirmaPartidaTests
         check("Confirma partida: 48 ms atrás do relay de Madrid é Estocolmo pela tabela do CS2, e está desligada",
             sto.InOff == true && !sto.RelayOff && sto.Cities.SequenceEqual(new[] { "Stockholm" }) && sto.RelayCity == "Madrid",
             string.Join(",", sto.Cities) + " " + sto.InOff);
-        var aviso = MatchRegion.Notice(sto, true);
-        check("Confirma partida: partida numa região desligada avisa com a cidade, o relay e o ping máximo",
-            aviso != null && aviso.Contains("Stockholm") && aviso.Contains("Madrid") && aviso.Contains("Max Acceptable Matchmaking Ping"), aviso ?? "null");
+        var aviso = MatchRegion.Notice(sto, true, 52);
+        check("Confirma partida: partida numa região bloqueada avisa com a cidade e o número do ping máximo, para a próxima fila",
+            aviso == "This match is in Stockholm, a region you blocked. Before your next queue, set Max Acceptable Matchmaking Ping to 52 in CS2.", aviso ?? "null");
+        var semNumero = MatchRegion.Notice(sto, true);
+        check("Confirma partida: sem número conhecido manda à página Regions, nunca a sair da partida",
+            semNumero != null && semNumero.Contains("Stockholm") && semNumero.Contains("Regions") && !semNumero.Contains("queue again") && !semNumero.Contains("turned off"), semNumero ?? "null");
         check("Confirma partida: o Log dessa partida é um aviso que diz para baixar o ping máximo",
             MatchRegion.LogLine(l!, sto, true).Contains("That region is off"), MatchRegion.LogLine(l!, sto, true));
 
@@ -82,7 +85,7 @@ static class RegioesConfirmaPartidaTests
         var furou = MatchRegion.Place(p!, Tabela(), Lista, new[] { "madrid-spain", "stockholm-sweden" });
         var furouAviso = MatchRegion.Notice(furou, true);
         check("Confirma partida: um relay de uma região desligada quer dizer que a regra não pega, e diz-se no ecrã",
-            furou.RelayOff && furouAviso != null && furouAviso.Contains("Madrid") && furouAviso.Contains("Firewall")
+            furou.RelayOff && furouAviso == "CS2 reached Madrid, a region you blocked: the block isn't working. Open Regions to see why."
             && MatchRegion.LogLine(p!, furou, true).Contains("isn't stopping cs2.exe"), furouAviso ?? "null");
 
         // Nada desligado: só a linha do Log, sem juízo

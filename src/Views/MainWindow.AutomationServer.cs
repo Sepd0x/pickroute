@@ -26,7 +26,8 @@ public partial class MainWindow
     /// is seen within about 5 s; the console line of their join, when the server writes one, at once). Only that one server: an answer
     /// is 3 small packets, 36 a minute, well under what a server browser sends. With only "few players", every 30 s.
     /// </summary>
-    public static TimeSpan WatchEvery(bool playerJoinedOn) => playerJoinedOn ? TimeSpan.FromSeconds(5) : AskEvery;
+    public static TimeSpan WatchEvery(bool playerJoinedOn) =>
+        DataNow.Seconds(playerJoinedOn ? DataParam.FlaggedAskSeconds : DataParam.ServerAskSeconds);   // 5 s and AskEvery, unless a data update sets them
 
     /// <summary>
     /// Why the server you are on isn't read for the automations, with CS2 open and one of them on (said once in the Log for each
@@ -54,6 +55,7 @@ public partial class MainWindow
     async Task AutoWatchServer()
     {
         if (_demo || _restored || _autoServerBusy) return;
+        if (ProjectSwitches.Off(ProjectSwitch.ServerAutomations) != null || AutoProjectOff()) return;   // turned off by the project: the server isn't asked
         var on = AutoSetups.Where(s => s is { On: true, Paused: false }).Select(s => AutoCatalog.Of(s)?.Trigger).Where(t => t is { } x && AutoCatalog.FromServer(x)).ToList();
         if (on.Count == 0) return;
         // called every second: the rest (CS2's process, the list) is read at most every 5 s
@@ -341,7 +343,7 @@ public partial class MainWindow
     async Task AutoTookThen(AutoEvent e, Action fallback)
     {
         List<AutoRun> runs;
-        try { runs = _demo || _restored ? [] : await Auto.Raise(e, AutoSetups.Where(x => x != null).ToList()); }
+        try { runs = _demo || _restored || AutoProjectOff() ? [] : await Auto.Raise(e, AutoSetups.Where(x => x != null).ToList()); }
         catch (Exception ex) { Log.Warn("Automation: " + ex.Message); runs = []; }
         if (_restored || TookYouBack(runs, AutoSetups) || _joinedAt > e.At) return;
         var why = runs.Select(AutoWhy).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? "it didn't run";

@@ -695,8 +695,8 @@ public partial class MainWindow
     /// </summary>
     public static Cs2OpenStep Cs2OpenNext(int sec, int? cs2SeenAt, bool menuReady) =>
         menuReady ? Cs2OpenStep.Join
-        : cs2SeenAt is int seen ? (sec - seen >= Cs2MenuWait ? Cs2OpenStep.Join : Cs2OpenStep.Wait)
-        : sec >= Cs2OpenGiveUp ? Cs2OpenStep.GiveUp
+        : cs2SeenAt is int seen ? (sec - seen >= DataNow.Value(DataParam.Cs2MenuWaitSeconds) ? Cs2OpenStep.Join : Cs2OpenStep.Wait)
+        : sec >= DataNow.Value(DataParam.Cs2OpenGiveUpSeconds) ? Cs2OpenStep.GiveUp
         : sec == Cs2SteamAsksAfter ? Cs2OpenStep.SteamAsks
         : Cs2OpenStep.Wait;
 
@@ -729,7 +729,7 @@ public partial class MainWindow
                 if (step == Cs2OpenStep.Join) break;
                 if (step == Cs2OpenStep.GiveUp)
                 {
-                    Log.Warn($"CS2 didn't open in {Cs2OpenGiveUp} s, so {s.Key} wasn't joined.");
+                    Log.Warn($"CS2 didn't open in {DataNow.Value(DataParam.Cs2OpenGiveUpSeconds)} s, so {s.Key} wasn't joined.");
                     Toast(Loc.F("CS2 didn't open, so {0} wasn't joined. If Steam asked you something, answer it there and join again.", s.Title), false);
                     return false;
                 }
@@ -749,7 +749,7 @@ public partial class MainWindow
             if (!Steam.Cs2Running) { Log.Warn($"CS2 closed before its menu, so {s.Key} wasn't joined."); Toast(Loc.F("CS2 didn't open, so {0} wasn't joined.", s.Title), false); return false; }
             if (!OnHome && (!_protOn || _distrust)) { Log.Warn($"Not joining {s.Key}: protection changed while CS2 was opening."); Toast(Loc.F("Not joining {0}: protection changed while CS2 was opening.", s.Title), false); return false; }
             Steam.OpenUrl(ConnectUrl(s.Key, full));
-            Log.Info($"CS2 menu {(ready ? "ready" : $"not seen {Cs2MenuWait} s after CS2 opened")}: joining {s.Key}.");
+            Log.Info($"CS2 menu {(ready ? "ready" : $"not seen {DataNow.Value(DataParam.Cs2MenuWaitSeconds)} s after CS2 opened")}: joining {s.Key}.");
             if (full) JoinAnywayHelp(s);
             return true;
         }

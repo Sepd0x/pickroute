@@ -90,6 +90,32 @@ public partial class MainWindow
         CloseDoors(Texts.Door.Regions);
         NavRegions.IsChecked = true;
         ShowRegionsPitch();   // the Regions note waited for the doors to close
+        // Something you see happen: the window often opens on Regions already, so the click alone changed nothing. A line says what
+        // to do, the keyboard goes to the first region's tick, and the first region turned off is confirmed by name (RegionToggle_Click)
+        _regionsFirstPick = true;
+        Toast(Loc.T(Texts.RegionsDoorHint), Tone.Info);
+        Dispatcher.BeginInvoke(() => FirstRegionTick()?.Focus(), System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>Pick my regions was pressed and no region was turned off since: the first one turned off is said by name.</summary>
+    bool _regionsFirstPick;
+
+    /// <summary>The toast for the first region turned off after Pick my regions (null: nothing to say).</summary>
+    public static string RegionsFirstBlockText(bool firstPick, bool blocked, bool applied, string city) =>
+        firstPick && blocked && applied ? Loc.F(Texts.RegionsFirstBlocked, city) : null;
+
+    /// <summary>The tick of the first region in Regions' list, once the list is drawn.</summary>
+    System.Windows.Controls.CheckBox FirstRegionTick() => FindDescendants<System.Windows.Controls.CheckBox>(PageRegions).FirstOrDefault(c => c.IsVisible && c.DataContext is RegionItem);
+
+    static IEnumerable<T> FindDescendants<T>(DependencyObject d) where T : DependencyObject
+    {
+        if (d == null) yield break;
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(d); i++)
+        {
+            var c = System.Windows.Media.VisualTreeHelper.GetChild(d, i);
+            if (c is T t) yield return t;
+            foreach (var k in FindDescendants<T>(c)) yield return k;
+        }
     }
 
     async void DoorPhone_Click(object sender, RoutedEventArgs e)

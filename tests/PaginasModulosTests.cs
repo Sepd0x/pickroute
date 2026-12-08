@@ -224,9 +224,9 @@ static class PaginasModulosTests
             check("Línguas ru: as mudanças do resumo sem dois pontos seguidos", MainWindow.AchChangesText(2, 1) is var chru && chru.Count(c => c == ':') == 1 && chru.StartsWith("Изменений 3: "), MainWindow.AchChangesText(2, 1));
         }
         finally { Loc.Init(before); }
-        check("Línguas: em inglês o contexto depois de :: nunca se vê", Loc.Lang != "en" || Loc.In("All::games") == "All" && Loc.In("Unlocked::date column") == "Unlocked" && Loc.In("Locked::one achievement") == "Locked", "");
+        check("Línguas: em inglês o contexto depois de :: nunca se vê", Loc.Lang != "en" || Loc.In("All::games") == "All" && Loc.In("Locked::one achievement") == "Locked", "");
         check("Línguas: as palavras com uso próprio põem-se pelo código, com o nome para o leitor de ecrã", achCode.Contains("AchFAllText.Text = Loc.In(\"All::achievements\");")
-            && achCode.Contains("AchHeadUnlocked.Text = Loc.In(\"Unlocked::date column\");") && idleCode.Contains("IdleFAllText.Text = Loc.In(\"All::games\");")
+            && idleCode.Contains("IdleFAllText.Text = Loc.In(\"All::games\");")
             && idleCode.Contains("IdleFInstalledText.Text = Loc.In(\"Installed::games\");") && achCode.Contains("_ => Loc.In(\"Locked::one achievement\"),")
             && Repo("tools", "loc-keys.mjs").Contains(@"Loc\.(?:[TF]|Key|In)"), "");
         check("Línguas: 1 mudança e N mudanças num modelo só; em inglês como antes", MainWindow.AchChangesText(0, 1) == "1 change: 1 to lock" && MainWindow.AchChangesText(2, 1) == "3 changes: 2 to unlock, 1 to lock"

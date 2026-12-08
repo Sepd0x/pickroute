@@ -69,15 +69,18 @@
                 <MenuItem Header="{Binding DropMenuText}" Tag="&#xE73E;" Click="AccDrop_Click" Visibility="{Binding DropsShown, Converter={StaticResource Vis}}"/>
                 <MenuItem Header="{Binding DropRemindMenuText}" Tag="&#xEA8F;" Click="AccDropRemind_Click" Visibility="{Binding DropsShown, Converter={StaticResource Vis}}"/>
                 <Separator/>
-                <MenuItem Header="Cooldown: 21 hours" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="1260"/>
-                <MenuItem Header="Cooldown: 3 days (72 h)" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="4320"/>
-                <MenuItem Header="Cooldown: 7 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="10080"/>
-                <MenuItem Header="Cooldown: 14 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="20160"/>
-                <MenuItem Header="Cooldown: 31 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="44640"/>
-                <MenuItem Header="Cooldown: 45 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="64800"/>
-                <MenuItem Header="Cooldown: 181 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="260640"/>
-                <MenuItem Header="Custom cooldown…" Tag="&#xE70F;" Click="AccCooldown_Click" CommandParameter="-1"/>
-                <MenuItem Header="Clear cooldown" Tag="&#xE711;" Click="AccCooldown_Click" CommandParameter="0"/>
+                <!-- Its 9 lines open beside it: inline they made the menu taller than an 800 px screen -->
+                <MenuItem Header="Cooldown" Tag="&#xE916;">
+                    <MenuItem Header="Cooldown: 21 hours" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="1260"/>
+                    <MenuItem Header="Cooldown: 3 days (72 h)" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="4320"/>
+                    <MenuItem Header="Cooldown: 7 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="10080"/>
+                    <MenuItem Header="Cooldown: 14 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="20160"/>
+                    <MenuItem Header="Cooldown: 31 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="44640"/>
+                    <MenuItem Header="Cooldown: 45 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="64800"/>
+                    <MenuItem Header="Cooldown: 181 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="260640"/>
+                    <MenuItem Header="Custom cooldown…" Tag="&#xE70F;" Click="AccCooldown_Click" CommandParameter="-1"/>
+                    <MenuItem Header="Clear cooldown" Tag="&#xE711;" Click="AccCooldown_Click" CommandParameter="0"/>
+                </MenuItem>
                 <MenuItem Header="Clear server bans" Tag="&#xE711;" Click="AccClearBans_Click" IsEnabled="{Binding HasServerBans}"/>
                 <Separator/>
                 <MenuItem Header="{Binding QuickMenuText}" Tag="&#xE8AB;" Click="AccToggleQuick_Click" IsEnabled="{Binding RotationEditable}"/>
@@ -99,6 +102,23 @@
                 <DataTrigger Binding="{Binding Favorite}" Value="True">
                     <Setter Property="Foreground" Value="{StaticResource Text}"/>
                 </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- ⋯ right of the star (card and row): the same menu as a right-click on the account, so its 30 actions are on screen,
+             not only behind a click nobody tries. 24 px, RouteOff like the star at rest, Text under the mouse -->
+        <Style x:Key="AccMore" TargetType="Button" BasedOn="{StaticResource IconBtn}">
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Content" Value="&#xE712;"/>
+            <Setter Property="Foreground" Value="{StaticResource RouteOff}"/>
+            <Setter Property="ToolTip" Value="More: the same as a right-click"/>
+            <Setter Property="AutomationProperties.Name" Value="More actions for this account"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                </Trigger>
             </Style.Triggers>
         </Style>
         <!-- The weekly drop mark, left of the star: a 14 px gift (Segoe has none) drawn in RouteOff, Good once this week's drop is
@@ -243,6 +263,7 @@
                                          IsHitTestVisible="False" Visibility="{Binding DropRemind, Converter={StaticResource Vis}}"/>
                             </Grid>
                             <Button Style="{StaticResource AccStar}" Content="{Binding StarGlyph}" Click="AccFav_Click"/>
+                            <Button Style="{StaticResource AccMore}" Click="AccMore_Click"/>
                         </StackPanel>
                     </Grid>
 
@@ -272,7 +293,7 @@
                         <TextBlock Text="{Binding DropHours}" FontSize="12" Foreground="{StaticResource Faint}" TextTrimming="CharacterEllipsis"
                                    Visibility="{Binding HasDropHours, Converter={StaticResource Vis}}"/>
                         <Border Style="{StaticResource AccChip}" HorizontalAlignment="Left" Margin="0,8,0,0"
-                                Visibility="{Binding HasTags, Converter={StaticResource Vis}}" ToolTip="Your tags (right-click > Note and tags)">
+                                Visibility="{Binding HasTags, Converter={StaticResource Vis}}" ToolTip="{Binding TagsTip}">
                             <TextBlock Text="{Binding Tags}" Foreground="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </Border>
                     </StackPanel>
@@ -289,7 +310,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <CheckBox Style="{StaticResource Check}" Content="In rotation" IsChecked="{Binding InRotation, Mode=OneWay}" Click="AccToggleQuick_Click" IsEnabled="{Binding RotationEditable}" ToolTipService.ShowOnDisabled="True"
-                                  VerticalAlignment="Center" ToolTip="{Binding QuickTip}"/>
+                                  VerticalAlignment="Center" ToolTip="{Binding QuickTip}" AutomationProperties.Name="{Binding RotationName}"/>
                         <Button Grid.Column="1" Style="{StaticResource AccLogin}" Margin="8,0,0,0" Click="AccSwitch_Click"/>
                     </Grid>
                 </Grid>
@@ -339,9 +360,10 @@
                         <!-- The rows say "private" too, as the cards do -->
                         <TextBlock Style="{StaticResource Tag}" Text="private" Visibility="{Binding Private, Converter={StaticResource Vis}}"/>
                         <TextBlock Style="{StaticResource Tag}" Text="{Binding HoursText}" Visibility="{Binding HasHours, Converter={StaticResource Vis}}"/>
+                        <!-- Long tags stop at 240 px with "…", so they never run up to the icons; the tip has them in full -->
                         <Border BorderBrush="{StaticResource LineStrong}" BorderThickness="1" Padding="5,0,5,1" Margin="0,0,10,3"
-                                Visibility="{Binding HasTags, Converter={StaticResource Vis}}" ToolTip="Your tags (right-click > Note and tags)">
-                            <TextBlock Text="{Binding Tags}" Foreground="{StaticResource Info}" FontSize="11"/>
+                                Visibility="{Binding HasTags, Converter={StaticResource Vis}}" ToolTip="{Binding TagsTip}">
+                            <TextBlock Text="{Binding Tags}" Foreground="{StaticResource Info}" FontSize="11" MaxWidth="240" TextTrimming="CharacterEllipsis"/>
                         </Border>
                     </StackPanel>
                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
@@ -351,9 +373,10 @@
                                      IsHitTestVisible="False" Visibility="{Binding DropRemind, Converter={StaticResource Vis}}"/>
                         </Grid>
                         <Button Style="{StaticResource AccStar}" Content="{Binding StarGlyph}" Click="AccFav_Click"/>
+                        <Button Style="{StaticResource AccMore}" Click="AccMore_Click"/>
                     </StackPanel>
                     <CheckBox Grid.Column="5" Style="{StaticResource Check}" IsChecked="{Binding InRotation, Mode=OneWay}" Click="AccToggleQuick_Click" IsEnabled="{Binding RotationEditable}" ToolTipService.ShowOnDisabled="True" Margin="10,0,0,0"
-                              VerticalAlignment="Center" ToolTip="{Binding QuickTip}"/>
+                              VerticalAlignment="Center" ToolTip="{Binding QuickTip}" AutomationProperties.Name="{Binding RotationName}"/>
                     <Button Grid.Column="6" Style="{StaticResource AccLogin}" Margin="10,0,0,0" Click="AccSwitch_Click"/>
                 </Grid>
             </Border>
@@ -439,12 +462,15 @@
         </Style>
 
         <!-- One player under an open server row: a 24 px line, no box; the flag in a small rounded tag, the name,
-             the score in mono Muted and the time in mono Faint on the right; 22 px to the next column -->
+             the score in mono Muted and the time in mono Faint on the right; 22 px to the next column. Tab stops on it and
+             Shift+F10 or the menu key opens its menu, so a player can be flagged without a mouse -->
         <DataTemplate x:Key="PlayerChip">
-            <Border Margin="0,0,22,0" Height="24" Background="Transparent" ToolTip="{Binding Tip}" TextElement.FontSize="12">
+            <Border Margin="0,0,22,0" Height="24" Background="Transparent" ToolTip="{Binding Tip}" TextElement.FontSize="12"
+                    Focusable="True" FocusVisualStyle="{StaticResource FocusRing}" AutomationProperties.Name="{Binding Name}">
                 <Border.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="Flag as Staff" Tag="&#xF8B0;" Click="PlayerStaff_Click"/>
+                        <MenuItem Header="Flag as Cheater" Tag="&#xF8B0;" Click="PlayerCheater_Click"/>
                         <MenuItem Header="{Binding FlagMenuText}" Tag="&#xE70F;" Click="PlayerFlag_Click"/>
                         <MenuItem Header="{Binding FollowMenuText}" Tag="&#xE7B3;" Click="PlayerFollow_Click"/>
                         <MenuItem Header="Note…" Tag="&#xE70F;" Click="PlayerNote_Click"/>
@@ -537,7 +563,8 @@
                     </TextBlock.Style>
                 </TextBlock>
                 <Button Grid.Column="3" Style="{StaticResource Ghost}" Padding="0,4" HorizontalAlignment="Left" HorizontalContentAlignment="Left" VerticalAlignment="Center"
-                        Click="SrvPlayers_Click" IsEnabled="{Binding HasPlayerList}" ToolTip="{Binding PlayersTip}" ToolTipService.ShowOnDisabled="True">
+                        Click="SrvPlayers_Click" IsEnabled="{Binding HasPlayerList}" ToolTip="{Binding PlayersTip}" ToolTipService.ShowOnDisabled="True"
+                        AutomationProperties.Name="{Binding PlayersName}" AutomationProperties.ItemStatus="{Binding PlayersStatus}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="{Binding PlayersText}" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Text}" VerticalAlignment="Center"/>
                         <!-- the 36 px bar: Fill is on a 60 px scale -->
@@ -605,7 +632,7 @@
                             <ItemsPanelTemplate><UniformGrid VerticalAlignment="Top" SizeChanged="PlayerGrid_SizeChanged"/></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                     </ItemsControl>
-                    <TextBlock Text="Right-click a player to flag them. Servers only share names, so a flag matches anyone with that name. Add their Steam profile to the flag to keep it after a name change."
+                    <TextBlock Text="Right-click a player to flag them."
                                Foreground="{StaticResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
                 </StackPanel>
             </Border>
@@ -1405,7 +1432,8 @@
                                                             </Border>
                                                             <TextBlock Text="Game only" Style="{StaticResource ModeTitle}"/>
                                                         </DockPanel>
-                                                        <TextBlock Text="Only servers on your list. Unlisted servers are blocked." Style="{StaticResource ModeSub}"/>
+                                                        <!-- says what is true: blocked only while CS2 only through the phone is on (GameOnlySub) -->
+                                                        <TextBlock x:Name="ModeServersSub" Text="Only servers on your list. Unlisted servers are blocked." Style="{StaticResource ModeSub}"/>
                                                         <TextBlock x:Name="ModeBlockedCount" Text="" Visibility="Collapsed" FontSize="12" Foreground="{StaticResource Warn}" Margin="0,2,0,0"/>
                                                     </StackPanel>
                                                 </RadioButton>
@@ -1622,6 +1650,19 @@
                                 <TextBlock Text="Servers" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
                                 <Button Style="{StaticResource PageSettingsLink}" Tag="servers" Content="Page settings" Click="PageSettingsLink_Click"
                                         ToolTip="Protection, player flags, the programs that open with CS2, and kicks and bans"/>
+                                <!-- the same panel, scrolled to Player flags (its group stays second, after Protection); the count from
+                                     MainWindow.FlagsLinkText, the player's flag icon in place of the gear -->
+                                <Button x:Name="FlagsLink" Style="{StaticResource PageSettingsLink}" Content="Player flags" Click="FlagsLink_Click"
+                                        ToolTip="The players you flagged: search, Follow, edit and remove">
+                                    <Button.ContentTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xF8B0;" FontFamily="{StaticResource Icons}" FontSize="12" VerticalAlignment="Center" Margin="0,1,6,0"/>
+                                                <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </Button.ContentTemplate>
+                                </Button>
                             </StackPanel>
                             <TextBlock x:Name="ServerCount" FontSize="12.5" Foreground="{StaticResource Muted}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
@@ -2055,7 +2096,7 @@
                                         <TextBlock FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap"><Run Text="Without it the block does nothing."/><Run Text=" "/><Hyperlink Click="OpenFirewall_Click" Foreground="{StaticResource Info}"><Run Text="Open Windows Firewall"/></Hyperlink></TextBlock>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Margin="0,0,16,0">
-                                        <TextBlock Text="Ping goes the way CS2 goes" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="Ping uses the same route as CS2" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                         <TextBlock FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap"><Run Text="As set on Connection:"/><Run Text=" "/><Hyperlink x:Name="RegionsInfoMode" Click="RegionsInfoMode_Click" Foreground="{StaticResource Info}"><Run Text="What goes through the phone"/></Hyperlink></TextBlock>
                                     </StackPanel>
                                     <Button Grid.Column="3" Style="{StaticResource LinkBtn}" Content="&#xE711;" FontFamily="{StaticResource Icons}" FontSize="10" VerticalAlignment="Top"
@@ -2350,6 +2391,16 @@
                                         </Expander.Header>
                                         <TextBlock x:Name="RegionsMaxPingHint" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed"/>
                                     </Expander>
+                                    <!-- The last Valve match landed in a region you blocked (the toast's words, kept here): the warning's mark, a line
+                                         under the tips; gone when the regions change or a next match is outside them (MainWindow.Regions.cs) -->
+                                    <DockPanel x:Name="RegionsLastMatch" Margin="8,7,8,5" Visibility="Collapsed">
+                                        <Grid Width="16" Height="16" VerticalAlignment="Top" Margin="0,0,10,0">
+                                            <Ellipse Stroke="{StaticResource Warn}" StrokeThickness="1.5"/>
+                                            <Path Data="M8,4.5 L8,8.75" Stroke="{StaticResource Warn}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                            <Path Fill="{StaticResource Warn}"><Path.Data><EllipseGeometry Center="8,11.4" RadiusX="1.05" RadiusY="1.05"/></Path.Data></Path>
+                                        </Grid>
+                                        <TextBlock x:Name="RegionsLastMatchText" FontSize="12.5" TextWrapping="Wrap"/>
+                                    </DockPanel>
                                 </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
@@ -2594,8 +2645,10 @@
                                      order (MainWindow.ShowRows), so the offer that asked "Many accounts?" is gone. The list scrolls
                                      itself and makes only what is on the screen (rows, or rows of cards): inside a page's
                                      ScrollViewer it made every account, 4.8 s and 600 MB with 1 000. Each line is 12 px wider
-                                     than the list (ItemContainerStyle) so the gap after the last card on the right is cut, as before -->
+                                     than the list (ItemContainerStyle) so the gap after the last card on the right is cut, as before.
+                                     Tab stops in the list once and the arrows go from account to account (300 accounts were 1 200 Tabs) -->
                                 <ItemsControl x:Name="AccountsPanel" Grid.Row="1" ItemTemplate="{StaticResource AccountRow}" SizeChanged="AccountsPanel_SizeChanged" Focusable="False"
+                                              KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained"
                                               VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
                                               ScrollViewer.CanContentScroll="True">
                                     <ItemsControl.Template>
@@ -3513,7 +3566,7 @@
                                                     <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource LineStrong}"/>
                                                 </Trigger>
                                                 <Trigger Property="IsKeyboardFocused" Value="True">
-                                                    <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource AccentDim}"/>
+                                                    <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource FieldFocus}"/>
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -4923,7 +4976,8 @@
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                            <!-- The Unlocked column: the date in mono Info, Locked in Faint, the change waiting in Accent or Warn -->
+                            <!-- The Status column: the date in mono Muted (the name stays what the eye reads first), Locked in Faint,
+                                 the change waiting in Accent or Warn -->
                             <Style x:Key="AchState" TargetType="TextBlock">
                                 <Setter Property="FontSize" Value="12.5"/>
                                 <Setter Property="Foreground" Value="{StaticResource Faint}"/>
@@ -4932,7 +4986,7 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Show}" Value="Date">
                                         <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
-                                        <Setter Property="Foreground" Value="{StaticResource Info}"/>
+                                        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Show}" Value="Unlocks">
                                         <Setter Property="FontSize" Value="12"/>
@@ -5162,7 +5216,7 @@
                                     </DockPanel>
                                 </Border>
 
-                                <!-- The columns: picture 44 | name and its line | Unlocked 190 | tick 40 -->
+                                <!-- The columns: picture 44 | name and its line | Status 190 (the date, Locked or the change waiting) | tick 40 -->
                                 <Border x:Name="AchHead" Height="26" Margin="0,14,0,0" Padding="8,0" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Visibility="Collapsed">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -5172,10 +5226,11 @@
                                             <ColumnDefinition Width="40"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="1" Text="Achievement" Style="{StaticResource AchColHead}"/>
-                                        <TextBlock x:Name="AchHeadUnlocked" Grid.Column="2" Text="Unlocked" Style="{StaticResource AchColHead}"/>
+                                        <TextBlock x:Name="AchHeadStatus" Grid.Column="2" Text="Status" Style="{StaticResource AchColHead}"/>
                                     </Grid>
                                 </Border>
-                                <ItemsControl x:Name="AchList">
+                                <!-- Tab stops in the list once; the arrows go from row to row -->
+                                <ItemsControl x:Name="AchList" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border Style="{StaticResource AchRowBox}">
@@ -5352,7 +5407,7 @@
                          Steam's refund window, Idle anyway and Don't idle), Library (the search, All / Installed / Never played with counts,
                          the order, …; a tick per game). Steam closed: EmptyCentre. The helper can't start: ErrorBlock, the ticked rows say
                          Didn't start -->
-                    <Grid x:Name="PageIdle" Grid.Row="1" Visibility="Collapsed" local:Look.Round="True" IsVisibleChanged="PageIdle_VisibleChanged">
+                    <Grid x:Name="PageIdle" Grid.Row="1" Visibility="Collapsed" local:Look.Round="True" IsVisibleChanged="PageIdle_VisibleChanged" SizeChanged="PageIdle_SizeChanged">
                         <Grid.Resources>
                             <Style x:Key="IdleColHead" TargetType="TextBlock">
                                 <Setter Property="FontSize" Value="12"/>
@@ -5556,8 +5611,10 @@
                                                                 </TextBlock.Style>
                                                             </TextBlock>
                                                         </DockPanel>
-                                                        <TextBlock Grid.Column="3" Text="{Binding Total}" FontFamily="{StaticResource Mono}" FontSize="12.5" Foreground="{StaticResource Faint}"
-                                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                        <!-- "412.6 h in all": right-aligned, so the decimals line up; only the number in mono -->
+                                                        <TextBlock Grid.Column="3" FontSize="12.5" Foreground="{StaticResource Faint}" HorizontalAlignment="Right" Margin="0,0,16,0"
+                                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.Name="{Binding Total}"><Run Text="{Binding TotalLead, Mode=OneWay}"/><Run
+                                                                   Text="{Binding TotalNumber, Mode=OneWay}" FontFamily="{StaticResource Mono}"/><Run Text="{Binding TotalTail, Mode=OneWay}"/></TextBlock>
                                                         <Button Grid.Column="4" Content="Stop" Foreground="{StaticResource Text}" HorizontalAlignment="Right" Click="IdleStop_Click"
                                                                 ToolTip="Stops this game" AutomationProperties.Name="{Binding StopName}">
                                                             <Button.Style>
@@ -5694,11 +5751,13 @@
                                                 <ColumnDefinition Width="300"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Grid.Column="2" Text="Game" Style="{StaticResource IdleColHead}"/>
-                                            <TextBlock Grid.Column="3" Text="Hours" Style="{StaticResource IdleColHead}"/>
+                                            <!-- Hours right-aligned over its numbers (the decimals line up), 24 px before Last played -->
+                                            <TextBlock Grid.Column="3" Text="Hours" Style="{StaticResource IdleColHead}" HorizontalAlignment="Right" Margin="0,0,24,0"/>
                                             <TextBlock Grid.Column="4" Text="Last played" Style="{StaticResource IdleColHead}"/>
                                         </Grid>
                                     </Border>
-                                    <ItemsControl x:Name="IdleList">
+                                    <!-- Tab stops in the list once; the arrows go from row to row -->
+                                    <ItemsControl x:Name="IdleList" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <Border Style="{StaticResource IdleRowBox}" Height="40" ToolTip="{Binding Why}">
@@ -5717,7 +5776,8 @@
                                                             <TextBlock Text="{Binding Initials}" Style="{StaticResource IdleGameLetters}"/>
                                                         </Border>
                                                         <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
-                                                        <TextBlock Grid.Column="3" Text="{Binding Hours}" FontFamily="{StaticResource Mono}" FontSize="12.5" Foreground="{StaticResource Info}" VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="3" Text="{Binding Hours}" FontFamily="{StaticResource Mono}" FontSize="12.5" Foreground="{StaticResource Info}" VerticalAlignment="Center"
+                                                                   HorizontalAlignment="Right" Margin="0,0,24,0"/>
                                                         <TextBlock Grid.Column="4" Text="{Binding Last}" FontSize="12.5" Foreground="{StaticResource Faint}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                                    Margin="0,0,8,0"/>
                                                         <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
@@ -6668,15 +6728,35 @@
                                 <HeaderedContentControl Style="{StaticResource Group}" Header="Player flags">
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource SetDesc}" Background="Transparent"
-                                                   ToolTip="Servers only show player names. A flag with only a name marks anyone who uses that name. With the player's Steam profile the flag stays on them after a name change, and it can show which server they are on if their game details are public. A Steam Web API key makes this check faster."
-                                                   Text="A flag with only a name marks anyone who uses that name. Add their Steam profile to keep it after a name change."/>
+                                                   ToolTip="Servers only show player names. With the player's Steam profile the flag stays on them after a name change, and it can show which server they are on if their game details are public. A Steam Web API key makes this check faster."
+                                                   Text="A flag without a Steam profile matches anyone with that name."/>
                                         <Border Style="{StaticResource SetRow}" Visibility="{Binding Visibility, ElementName=FlagsEmpty}">
                                             <TextBlock x:Name="FlagsEmpty" Text="No flags yet. Right-click a player in Servers, or add one by profile link." Style="{StaticResource OptSub}" Margin="0"/>
                                         </Border>
                                         <!-- From 2 flags: the order, a label, Followed only, Select and how many there are; from 12 the search
-                                             too (MainWindow.FlagToolsFrom, FlagSearchFrom) -->
-                                        <DockPanel x:Name="FlagSearchRow" Margin="0,0,0,8" Visibility="Collapsed">
-                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                             too (MainWindow.FlagToolsFrom, FlagSearchFrom). Always the same two lines: the search alone, the whole
+                                             width; under it the order and the label, the count and ⋯ on the right (side by side they broke into
+                                             two or three lines as the count grew) -->
+                                        <StackPanel x:Name="FlagSearchRow" Margin="0,0,0,8" Visibility="Collapsed">
+                                            <TextBox x:Name="FlagSearch" Style="{StaticResource FieldBox}" Tag="Search flags" Margin="0,0,0,8" TextChanged="FlagSearch_Changed"
+                                                     ToolTip="Name, Steam name, label, SteamID or note"/>
+                                            <!-- the two boxes 128 wide while there is room, narrower before the count and ⋯ would wrap -->
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" MaxWidth="136"/>
+                                                    <ColumnDefinition Width="*" MaxWidth="128"/>
+                                                    <ColumnDefinition Width="0.0001*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <ComboBox x:Name="FlagSortBox" Style="{StaticResource FieldCombo}" Margin="0,0,8,0" SelectionChanged="FlagView_Changed" ToolTip="Order">
+                                                    <ComboBoxItem Content="Newest first" Tag="Newest" IsSelected="True"/>
+                                                    <ComboBoxItem Content="Oldest first" Tag="Oldest"/>
+                                                    <ComboBoxItem Content="Name" Tag="Name"/>
+                                                    <ComboBoxItem Content="Label" Tag="Label"/>
+                                                    <ComboBoxItem Content="Last seen" Tag="LastSeen" ToolTip="Seen on a server in your list most recently first"/>
+                                                </ComboBox>
+                                                <ComboBox x:Name="FlagLabelFilter" Grid.Column="1" Style="{StaticResource FieldCombo}" Margin="0" SelectionChanged="FlagView_Changed" ToolTip="All, only the followed ones, or one label"/>
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
                                                 <TextBlock x:Name="FlagCount" Style="{StaticResource OptSub}" VerticalAlignment="Center" Margin="0"/>
                                                 <!-- ⋯: Select (a box on each flag), the ticked ones' label, Export and Import -->
                                                 <Button x:Name="FlagMoreBtn" Style="{StaticResource Pill}" Width="28" Padding="0" Margin="8,0,0,0" Click="FlagMore_Click" ToolTip="More"
@@ -6686,7 +6766,7 @@
                                                             <MenuItem x:Name="FlagSelectItem" Header="Select several" Tag="&#xE73E;" Click="FlagSelect_Click"
                                                                       ToolTip="Tick several flags to change their label or remove them at once"/>
                                                             <MenuItem x:Name="FlagPickAllItem" Header="Select all shown" Tag="&#xE73E;" Click="FlagPickAll_Click"/>
-                                                            <MenuItem x:Name="FlagPickLabelItem" Header="Change label of the ticked…" Tag="&#xE70F;" Click="FlagPickLabel_Click"/>
+                                                            <MenuItem x:Name="FlagPickLabelItem" Header="Change label…" Tag="&#xE70F;" Click="FlagPickLabel_Click"/>
                                                             <Separator/>
                                                             <MenuItem Header="Export…" Tag="&#xEDE1;" Click="FlagExport_Click" ToolTip="Saves only the player flags to a file, for another PC or to keep"/>
                                                             <MenuItem Header="Import…" Tag="&#xE8B5;" Click="FlagImport_Click" ToolTip="Adds the flags of a file to yours: the ones you have already stay as they are"/>
@@ -6695,19 +6775,8 @@
                                                     <TextBlock Text="&#xE712;" FontFamily="{StaticResource Icons}" FontSize="13"/>
                                                 </Button>
                                             </StackPanel>
-                                            <WrapPanel Orientation="Horizontal">
-                                                <TextBox x:Name="FlagSearch" Style="{StaticResource FieldBox}" Tag="Search flags" Width="200" Margin="0,0,8,0" TextChanged="FlagSearch_Changed"
-                                                         ToolTip="Name, Steam name, label, SteamID or note"/>
-                                                <ComboBox x:Name="FlagSortBox" Style="{StaticResource FieldCombo}" Width="128" Margin="0,0,8,0" SelectionChanged="FlagView_Changed" ToolTip="Order">
-                                                    <ComboBoxItem Content="Newest first" Tag="Newest" IsSelected="True"/>
-                                                    <ComboBoxItem Content="Oldest first" Tag="Oldest"/>
-                                                    <ComboBoxItem Content="Name" Tag="Name"/>
-                                                    <ComboBoxItem Content="Label" Tag="Label"/>
-                                                    <ComboBoxItem Content="Last seen" Tag="LastSeen" ToolTip="Seen on a server in your list most recently first"/>
-                                                </ComboBox>
-                                                <ComboBox x:Name="FlagLabelFilter" Style="{StaticResource FieldCombo}" Width="128" Margin="0" SelectionChanged="FlagView_Changed" ToolTip="All, only the followed ones, or one label"/>
-                                            </WrapPanel>
-                                        </DockPanel>
+                                            </Grid>
+                                        </StackPanel>
                                         <!-- Select several on: how many are ticked and Remove; the rest is in ⋯ (a group keeps to 7 controls) -->
                                         <Border x:Name="FlagPickBar" Style="{StaticResource SetRow}" Visibility="Collapsed">
                                             <DockPanel>
@@ -6716,10 +6785,14 @@
                                             </DockPanel>
                                         </Border>
                                         <!-- a flag: the name SemiBold and its label in Muted, how it is matched under it; the colour (click to change it),
-                                             Follow, edit and remove on the right. The list makes only the rows on the screen: up to 10 flags it
-                                             shows them all, past that it scrolls inside itself (the wheel goes on to the page at its ends). With
-                                             20 000 flags it made every row, and Settings took 38 s and 2 GB to open -->
-                                        <ItemsControl x:Name="FlagList" MaxHeight="540" local:Look.WheelOut="True" Focusable="False"
+                                             Follow, edit and remove on the right. The list makes only the rows on the screen, so it needs a
+                                             height limit: with none, 20 000 flags made every row, and Settings took 38 s and 2 GB to open. The
+                                             limit follows the panel (MainWindow.FitFlagList): its visible height less the title and the bar, so
+                                             with Player flags at the top the list fills the rest, never a small box; few flags show all, with no
+                                             scroll of their own. 400 only until the panel is first measured. Tab stops in the list once
+                                             and the arrows go from row to row (20 000 flags were 80 000 Tabs) -->
+                                        <ItemsControl x:Name="FlagList" MaxHeight="400" local:Look.WheelOut="True" Focusable="False"
+                                                      KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained"
                                                       VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
                                                       ScrollViewer.CanContentScroll="True">
                                             <ItemsControl.Template>
@@ -6752,10 +6825,13 @@
                                                     </Border.ContextMenu>
                                                     <DockPanel>
                                                         <!-- Select on (FlagList.Tag): a box on the left of each flag -->
+                                                        <!-- each control of the row says whose it is to a screen reader ("Follow kestrel"), not the same word 43 times -->
                                                         <CheckBox DockPanel.Dock="Left" Style="{StaticResource Check}" IsChecked="{Binding Picked}" Click="FlagPick_Click" VerticalAlignment="Center" Margin="0,0,4,0"
-                                                                  Visibility="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Vis}}"/>
+                                                                  Visibility="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Vis}}"
+                                                                  AutomationProperties.Name="{Binding SelectName}"/>
                                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="24,0,0,0">
-                                                            <Button Click="FlagEdit_Click" Cursor="Hand" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Color: click to change it">
+                                                            <Button Click="FlagEdit_Click" Cursor="Hand" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Color: click to change it"
+                                                                    AutomationProperties.Name="{Binding ColorName}">
                                                                 <Button.Template>
                                                                     <ControlTemplate TargetType="Button">
                                                                         <Border Background="Transparent" Padding="0,4">
@@ -6770,9 +6846,9 @@
                                                                 </Button.Template>
                                                             </Button>
                                                             <CheckBox Style="{StaticResource Check}" Content="Follow" IsChecked="{Binding Follow}" Click="FlagFollow_Click" VerticalAlignment="Center"
-                                                                      ToolTip="Tells you when this player shows up on another server in your list"/>
-                                                            <Button Style="{StaticResource SetSq}" Content="&#xE70F;" Click="FlagEdit_Click" ToolTip="Edit"/>
-                                                            <Button Style="{StaticResource SetSq}" Content="&#xE74D;" Click="FlagRemove_Click" ToolTip="Remove flag"/>
+                                                                      ToolTip="Tells you when this player shows up on another server in your list" AutomationProperties.Name="{Binding FollowName}"/>
+                                                            <Button Style="{StaticResource SetSq}" Content="&#xE70F;" Click="FlagEdit_Click" ToolTip="Edit" AutomationProperties.Name="{Binding EditName}"/>
+                                                            <Button Style="{StaticResource SetSq}" Content="&#xE74D;" Click="FlagRemove_Click" ToolTip="Remove flag" AutomationProperties.Name="{Binding RemoveName}"/>
                                                         </StackPanel>
                                                         <StackPanel>
                                                             <TextBlock TextTrimming="CharacterEllipsis"><Run FontWeight="SemiBold"><Run.Text><MultiBinding Converter="{StaticResource FlagName}" Mode="OneWay"><Binding Path="Title"/><Binding Path="Label"/></MultiBinding></Run.Text></Run><Run Text=" · " Foreground="{StaticResource Muted}"/><Run Text="{Binding Label, Mode=OneWay}" Foreground="{StaticResource Muted}"/></TextBlock>
@@ -7097,6 +7173,8 @@
                                 <!-- Updates: the daily check, its count, the channel and a check by hand (it was split between App and Maintenance) -->
                                 <HeaderedContentControl Style="{StaticResource Group}" Header="Updates">
                                     <StackPanel>
+                                        <!-- Two kinds: the app itself (a new signed exe, only with your OK) and data updates (below) -->
+                                        <TextBlock Style="{StaticResource CardTitle}" Text="Application updates"/>
                                         <CheckBox x:Name="CheckUpdatesBox" Style="{StaticResource Switch}" Click="CheckUpdates_Click">
                                             <StackPanel>
                                                 <TextBlock Text="Check for updates"/>
@@ -7139,6 +7217,32 @@
                                                 <TextBlock Text="One a week at most, never while CS2 is open. Security notices always show." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
+                                    </StackPanel>
+                                </HeaderedContentControl>
+
+                                <!-- Data updates (Core/DataUpdates.cs, MainWindow.DataUpdates.cs): signed data this version already reads, never
+                                     software. Which data is in use, the last check, and back to the built-in data. Its own group, in the Updates section -->
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="Data updates">
+                                    <StackPanel>
+                                        <CheckBox x:Name="DataUpdatesBox" Style="{StaticResource Switch}" Click="DataUpdates_Click" ToolTipService.ShowOnDisabled="True"
+                                                  ToolTip="Signed lists and settings for this version: new Valve regions and countries, phone makers, timings, and a way to turn off a part that broke. Checked once a day with Check for updates on, applied only outside a match. Off: the app uses the data it came with.">
+                                            <StackPanel>
+                                                <TextBlock Text="Data updates"/>
+                                                <TextBlock Text="Data updates can't install software, run scripts or change the Pickroute executable." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button x:Name="DataResetBtn" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Content="Reset to built-in data" Click="DataReset_Click"
+                                                        ToolTipService.ShowOnDisabled="True" ToolTip="Goes back to the data this version came with, now. An older revision can never come back."/>
+                                                <Button x:Name="DataCheckNowBtn" DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Content="Check now" Click="DataCheckNow_Click"
+                                                        ToolTipService.ShowOnDisabled="True" ToolTip="Asks Pickroute's site now for the newest signed data for this version."/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Data in use"/>
+                                                    <TextBlock Style="{StaticResource OptSub}"><Run x:Name="DataUpdatesText" Text="Built-in data: what this version came with."/><Run Text="  "/><Hyperlink Click="DataHistory_Click" Foreground="{StaticResource Info}"><Run Text="View history"/></Hyperlink></TextBlock>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
                                     </StackPanel>
                                 </HeaderedContentControl>
 
@@ -7665,11 +7769,36 @@
                                 <Setter Property="MaxWidth" Value="900"/>
                                 <Setter Property="HorizontalAlignment" Value="Left"/>
                             </Style>
+                            <!-- WHEN, ONLY IF, DO: headings for a screen reader too (its H key goes from one to the next) -->
                             <Style x:Key="AutoEdLabel" TargetType="TextBlock">
                                 <Setter Property="FontSize" Value="12"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                                 <Setter Property="Foreground" Value="{StaticResource Muted}"/>
                                 <Setter Property="Margin" Value="0,0,0,8"/>
+                                <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
+                            </Style>
+                            <!-- The template picked in New automation: the Pill with the chosen look of a Seg (Surface3 under it) -->
+                            <Style x:Key="AutoPillOn" TargetType="Button" BasedOn="{StaticResource Pill}">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Grid>
+                                                <Border x:Name="b" Background="{StaticResource Surface3}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="14" Padding="{TemplateBinding Padding}">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                                                </Border>
+                                                <Border x:Name="hov" CornerRadius="14" Background="{StaticResource Text}" Opacity="0" IsHitTestVisible="False"/>
+                                            </Grid>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="hov" Property="Opacity" Value="0.06"/>
+                                                </Trigger>
+                                                <Trigger Property="IsPressed" Value="True">
+                                                    <Setter TargetName="hov" Property="Opacity" Value="0.11"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
                             </Style>
                             <Style x:Key="AutoEdWord" TargetType="TextBlock">
                                 <Setter Property="FontSize" Value="12.5"/>
@@ -7713,7 +7842,7 @@
                                 </Border>
                             </DataTemplate>
                         </Grid.Resources>
-                        <ScrollViewer x:Name="AutoScroll" Padding="0" VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer x:Name="AutoScroll" Padding="0" VerticalScrollBarVisibility="Auto" ScrollChanged="AutoScroll_ScrollChanged">
                             <StackPanel TextElement.FontSize="13" Margin="24,16,24,18">
                                 <Grid>
                                     <StackPanel>
@@ -7734,7 +7863,7 @@
                                                 <TextBlock Text="Paste automation"/>
                                             </StackPanel>
                                         </Button>
-                                        <Button Style="{StaticResource Primary}" Margin="0" Padding="13,0" Click="AutoNew_Click"
+                                        <Button x:Name="AutoNewBtn" Style="{StaticResource Primary}" Margin="0" Padding="13,0" Click="AutoNew_Click"
                                                 AutomationProperties.Name="New automation" ToolTip="Pick what starts it and what it does">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="&#xF8B1;" Style="{StaticResource Icon}" FontSize="11" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,1,7,0"/>
@@ -7758,17 +7887,32 @@
                                     </DockPanel>
                                 </Border>
                                 <ItemsControl x:Name="AutoMineAbove" ItemTemplate="{StaticResource AutoMineRowTpl}" Focusable="False"/>
-                                <StackPanel x:Name="AutoEditor" Visibility="Collapsed">
+                                <!-- Esc cancels it and Enter in Name saves it, with the keyboard in it and nothing open over it -->
+                                <StackPanel x:Name="AutoEditor" Visibility="Collapsed" PreviewKeyDown="AutoEditor_PreviewKeyDown">
                                     <TextBlock x:Name="AutoEdNewHead" Style="{StaticResource AutoName}" Text="New automation" Margin="30,12,0,6"/>
-                                    <Border Style="{StaticResource AutoEditFrame}">
+                                    <!-- as wide as the page lets it, 900 at most, whatever it holds: Save stays where it is when the template changes -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" MaxWidth="930"/>
+                                        </Grid.ColumnDefinitions>
+                                    <Border x:Name="AutoEdFrameBox" Style="{StaticResource AutoEditFrame}" HorizontalAlignment="Stretch">
                                         <StackPanel>
+                                            <!-- the templates are one Tab stop, the arrows go from one to the next; once one is picked they close to
+                                                 "Template: … · Change" -->
                                             <StackPanel x:Name="AutoEdFromBlock">
-                                                <TextBlock Text="CHOOSE A TEMPLATE" Style="{StaticResource AutoEdLabel}"/>
-                                                <WrapPanel x:Name="AutoEdFrom" Margin="0,0,0,12"/>
+                                                <TextBlock x:Name="AutoEdFromHead" Text="CHOOSE A TEMPLATE" Style="{StaticResource AutoEdLabel}"/>
+                                                <WrapPanel x:Name="AutoEdFrom" Margin="0,0,0,12" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                                                <StackPanel x:Name="AutoEdFromChosen" Orientation="Horizontal" Margin="0,0,0,14" Visibility="Collapsed">
+                                                    <TextBlock Text="Template:" Style="{StaticResource AutoEdWord}" Margin="0,0,6,0"/>
+                                                    <TextBlock x:Name="AutoEdFromName" FontSize="12.5" Foreground="{StaticResource Text}" VerticalAlignment="Center" MaxWidth="560" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="·" Style="{StaticResource AutoEdWord}" Margin="8,0,0,0"/>
+                                                    <Button x:Name="AutoEdFromChange" Style="{StaticResource LinkBtn}" Foreground="{StaticResource Accent}" Content="Change" Click="AutoEdFromChange_Click"
+                                                            AutomationProperties.Name="Change template"/>
+                                                </StackPanel>
                                             </StackPanel>
                                             <TextBlock Text="WHEN" Style="{StaticResource AutoEdLabel}"/>
                                             <WrapPanel Margin="0,0,0,20">
-                                                <ComboBox x:Name="AutoEdTrigger" Style="{StaticResource FieldCombo}" Width="250" SelectedValuePath="Value" SelectionChanged="AutoEdWhen_Changed"
+                                                <ComboBox x:Name="AutoEdTrigger" Style="{StaticResource FieldCombo}" Width="280" SelectedValuePath="Value" SelectionChanged="AutoEdWhen_Changed"
                                                           AutomationProperties.Name="When"/>
                                                 <StackPanel x:Name="AutoEdPing" Orientation="Horizontal">
                                                     <TextBlock Text="at" Style="{StaticResource AutoEdWord}"/>
@@ -7798,7 +7942,7 @@
                                             </DockPanel>
                                             <DockPanel x:Name="AutoEdAsks" Margin="0,8,0,0" HorizontalAlignment="Left">
                                                 <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Warn}" Margin="0,2,8,0"/>
-                                                <TextBlock Text="A step cuts the connection: when you save or turn it on, the app says what it will do and asks you once."
+                                                <TextBlock Text="Some steps close CS2 or change your IP. The app asks you once, when you save or turn this on."
                                                            FontSize="12" Foreground="{StaticResource Warn}" TextWrapping="Wrap" MaxWidth="760"/>
                                             </DockPanel>
                                             <!-- started by a kick or a match end CS2's files said, with a step on the network: with the app hidden it doesn't run -->
@@ -7807,9 +7951,11 @@
                                                 <TextBlock x:Name="AutoEdHidden" FontSize="12" Foreground="{StaticResource Warn}" TextWrapping="Wrap" MaxWidth="760"/>
                                             </DockPanel>
                                             <!-- off: the yes when it is turned on is enough; on: every run asks first -->
-                                            <CheckBox x:Name="AutoEdAskEach" Style="{StaticResource Check}" Content="Ask me each time" Margin="20,6,0,0" HorizontalAlignment="Left"
+                                            <CheckBox x:Name="AutoEdAskEach" Style="{StaticResource Check}" Content="Ask me before every run" Margin="20,6,0,0" HorizontalAlignment="Left"
                                                       Click="AutoEdAskEach_Click" ToolTip="Each run asks you on screen before it changes your IP or the account. With the app hidden it doesn't run, and What happened says why."/>
-                                            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,12,0,0">
+                                            <!-- Name and Save: when the editor goes past the bottom of the page (the window at its smallest), they stay at the
+                                                 bottom over the steps (AutoScroll_ScrollChanged), on Surface so nothing shows through -->
+                                            <Border x:Name="AutoEdFoot" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,12,0,0">
                                                 <DockPanel>
                                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                                         <Button Style="{StaticResource LinkBtn}" Content="Cancel" Click="AutoEdCancel_Click"/>
@@ -7827,6 +7973,7 @@
                                             </Border>
                                         </StackPanel>
                                     </Border>
+                                    </Grid>
                                 </StackPanel>
                                 <ItemsControl x:Name="AutoMineBelow" ItemTemplate="{StaticResource AutoMineRowTpl}" Focusable="False"/>
 
@@ -8112,7 +8259,8 @@
                          panel never runs past the window -->
                     <DockPanel LastChildFill="True">
                         <TextBlock x:Name="SetupSummary" DockPanel.Dock="Top" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                                   Text="Updates by itself. Do the red step and it turns green."/>
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Text="Updates by itself. Do the highlighted step: the list moves on when it's done."/>
                         <Grid DockPanel.Dock="Bottom" Margin="0,16,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -8132,7 +8280,10 @@
                         <ItemsControl x:Name="SetupSteps">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,8" Background="{Binding RowBack}">
+                                    <!-- The step to do now: an amber band (red only when the step failed) with a 2 px edge in its colour.
+                                         The title wraps 12 px short of the text (in Russian it ran into "Готово") -->
+                                    <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,8" Background="{Binding RowBack}"
+                                            AutomationProperties.Name="{Binding SpokenName}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="26"/>
@@ -8140,10 +8291,12 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <StackPanel VerticalAlignment="Top" Margin="4,4,0,0">
+                                            <Rectangle Width="2" HorizontalAlignment="Left" Margin="0,-8" Fill="{Binding Brush}" Visibility="{Binding EdgeVisibility}"/>
+                                            <StackPanel VerticalAlignment="Top" Margin="8,4,0,0">
                                                 <local:StatusMark Brush="{Binding Brush}" HorizontalAlignment="Left"/>
                                             </StackPanel>
-                                            <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="SemiBold" Foreground="{Binding TitleBrush}" VerticalAlignment="Top"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="SemiBold" Foreground="{Binding TitleBrush}" VerticalAlignment="Top"
+                                                       TextWrapping="Wrap" Margin="0,0,12,0"/>
                                             <StackPanel Grid.Column="2" Margin="0,0,10,0" VerticalAlignment="Top">
                                                 <TextBlock Text="{Binding Detail}" Foreground="{Binding DetailBrush}" FontSize="12" TextWrapping="Wrap"
                                                            Visibility="{Binding DetailVisibility}"/>
@@ -8185,7 +8338,7 @@
                                 <Button x:Name="IdeaSendBtn" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Send idea" Click="IdeaSend_Click" Margin="10,0,0,0" IsEnabled="False"/>
                                 <TextBlock x:Name="IdeaCount" DockPanel.Dock="Right" Style="{StaticResource OptSub}" FontFamily="{StaticResource Mono}" VerticalAlignment="Center" Margin="10,0,0,0" Text="0/300"/>
                                 <TextBlock x:Name="IdeaHint" Style="{StaticResource OptSub}" VerticalAlignment="Center"
-                                           Text="Links, e-mails, IPs and long numbers are taken out before it is sent."/>
+                                           Text="Links, emails, IPs and long numbers are taken out before it is sent."/>
                             </DockPanel>
                         </StackPanel>
                         <Grid DockPanel.Dock="Bottom" Margin="0,12,0,0">
@@ -8195,7 +8348,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,12,0">
                                 <TextBlock Style="{StaticResource OptSub}"
-                                           Text="Works with usage stats off. The list is asked when this opens; an idea or a vote goes only when you press its button, with a random ID made for ideas (not the usage stats one), so each PC votes once. No IP, name or account is kept."/>
+                                           Text="Works with usage stats off. Nothing is sent until you press a button. One vote per PC. No IP, name or account kept."/>
                                 <Button Style="{StaticResource LinkBtn}" HorizontalAlignment="Left" Margin="-8,0,0,0" Content="Delete my votes" Click="IdeasForget_Click"
                                         ToolTip="Takes back every vote from this PC and removes it as the sender of its ideas. The ideas' text stays."/>
                             </StackPanel>
@@ -8206,22 +8359,30 @@
                             <ItemsControl x:Name="IdeasList" Focusable="False">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,9" Opacity="{Binding Dim}">
+                                        <StackPanel>
+                                        <!-- The ideas done come last, under DONE (11 px SemiBold capitals in Faint, as a group's title) -->
+                                        <TextBlock Text="{Binding DoneTitle, Mode=OneWay}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Faint}" Margin="0,14,0,6"
+                                                   Visibility="{Binding DoneHead, Converter={StaticResource Vis}}"/>
+                                        <!-- Done and Won't do are dimmed to 70 %, all but their state line: "Won't do" and "Yours" in Faint
+                                             at 70 % were 3.5:1, under the 4.5:1 small text needs -->
+                                        <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,9">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="72"/>
                                                     <ColumnDefinition Width="*"/>
                                                 </Grid.ColumnDefinitions>
-                                                <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left" Width="62">
+                                                <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left" Width="62" Opacity="{Binding Dim}">
                                                     <TextBlock Text="{Binding Votes}" FontFamily="{StaticResource Numbers}" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center"
                                                                ToolTip="{Binding VotesTip}"/>
                                                     <Button Style="{StaticResource RowPrimary}" Content="{Binding VotedText}" Click="IdeaVote_Click" Margin="0,4,0,0" MinWidth="62"
-                                                            Visibility="{Binding ShowVoted, Converter={StaticResource Vis}}" IsEnabled="{Binding Idle}" ToolTip="{Binding VoteTip}"/>
+                                                            Visibility="{Binding ShowVoted, Converter={StaticResource Vis}}" IsEnabled="{Binding Idle}" ToolTip="{Binding VoteTip}"
+                                                            AutomationProperties.Name="{Binding VotedName}"/>
                                                     <Button Style="{StaticResource RowBtn}" Content="{Binding VoteText}" Click="IdeaVote_Click" Margin="0,4,0,0" MinWidth="62"
-                                                            Visibility="{Binding ShowVote, Converter={StaticResource Vis}}" IsEnabled="{Binding Idle}" ToolTip="{Binding VoteTip}"/>
+                                                            Visibility="{Binding ShowVote, Converter={StaticResource Vis}}" IsEnabled="{Binding Idle}" ToolTip="{Binding VoteTip}"
+                                                            AutomationProperties.Name="{Binding VoteName}"/>
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" LineHeight="18"/>
+                                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" LineHeight="18" Opacity="{Binding Dim}"/>
                                                     <TextBlock Margin="0,4,0,0" FontSize="11">
                                                         <Run Text="{Binding StateText, Mode=OneWay}" Foreground="{Binding StateBrush, Mode=OneWay}" FontWeight="SemiBold"/>
                                                         <Run Text="{Binding Extra, Mode=OneWay}" Foreground="{StaticResource Faint}"/>
@@ -8229,6 +8390,7 @@
                                                 </StackPanel>
                                             </Grid>
                                         </Border>
+                                        </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -8334,6 +8496,7 @@
                             <StackPanel Grid.Column="1" Margin="12,0,0,0">
                                 <TextBlock Text="{x:Static local:Texts.SafeAdmin}" FontWeight="SemiBold"/>
                                 <TextBlock Text="{x:Static local:Texts.SafeAdminText}" Style="{StaticResource Sub}" FontSize="12" LineHeight="17" Margin="0,2,0,0"/>
+                                <TextBlock Text="{x:Static local:Texts.SafeVacText}" Style="{StaticResource Sub}" FontSize="12" LineHeight="17" Margin="0,6,0,0"/>
                             </StackPanel>
                         </Grid>
                         <Grid Margin="0,0,0,14">

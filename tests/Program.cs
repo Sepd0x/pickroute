@@ -104,6 +104,8 @@ if (args is ["--fecho-limpo"]) { FechoLimpoTests.Run(Check); return fails == 0 ?
 if (args is ["--camadas"]) { CamadasTests.Run(Check); CamadasRonda2Tests.Run(Check); SinoCopiaDropsTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--config": só a configuração do projeto (ConfigRemotaTests.cs)
 if (args is ["--config"]) { await ConfigRemotaTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--data": só os Data updates (DataUpdatesTests.cs)
+if (args is ["--data"]) { await DataUpdatesTests.Run(Check); await ConfigRemotaTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--atualizacao-111": só os de quem vem da 1.1.1 pela atualização automática (Atualizacao111Tests.cs, dados em tests/Dados111)
 if (args is ["--atualizacao-111"]) { Atualizacao111Tests.Run(Check); await Desinstalar120Tests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--copia-restauro": só os da cópia e do restauro quando algo corre mal: restauro parado a meio, ficheiro que não se lê, cópia grande demais, desfazer (CopiaRestauroTests.cs)
@@ -1080,6 +1082,8 @@ await LeakInvariantTests.Run(Check);
 ProtecaoModoTests.Run(Check);
 // A configuração do projeto: só desliga a lista fechada e mostra avisos, assinada com chave própria (ConfigRemotaTests.cs)
 await ConfigRemotaTests.Run(Check);
+// Data updates: dados assinados que a app já lê, nunca software; cada recusa com o seu teste (DataUpdatesTests.cs)
+await DataUpdatesTests.Run(Check);
 // O Game State Integration do CS2: o cfg, o servidor só em 127.0.0.1 com token, a partida, o Discord, o Idle, o Remove e um ataque (GameStateTests.cs)
 await GameStateTests.Run(Check);
 // Is Pickroute safe? no primeiro arranque, uma vez e só em instalações novas; a frase da faixa manda para o Change IP (PrimeiroArranqueTests.cs)
@@ -1112,8 +1116,14 @@ RejoinOndeEstasTests.Run(Check);
 InstalarMesmaVersaoTests.Run(Check);
 // Contagens com singular e plural certos no Log e nos textos (PluraisTests.cs)
 PluraisTests.Run(Check);
+// Instalador: Custom sempre lá, cada passo com a altura do conteúdo, link na cor de destaque, contagem dos módulos e o aviso em blocos (UiInstaladorTests.cs)
+UiInstaladorTests.Run(Check);
 // Os ícones: a nossa fonte à frente da Segoe, igual ao desenho, com todos os caracteres que a app usa e a mesma tinta na barra (IconesTests.cs)
 IconesTests.Run(Check);
+// Idle, Achievements, Feature ideas, Regions, o plano de dados e o crash: horas à direita, 700 px ao redimensionar, Status, Done no fim, textos curtos, 100 % a vermelho, Last match (UiPaginasTests.cs)
+UiPaginasTests.Run(Check);
+// Accounts: etiquetas compridas cortadas a 240 px com a dica inteira; os 9 Cooldown do menu da conta num submenu (UiAccountsTests.cs)
+UiAccountsTests.Run(Check);
 // Cópias datadas pela ordem em que foram feitas, não pelo nome (formato regional, relógio); o telemóvel depois de um crash a meio do Change IP; a escrita segura no disco (CopiasECortesTests.cs)
 CopiasECortesTests.Run(Check);
 // A janela abre onde ficou e volta ao centro sem o ecrã; os caminhos "Settings > X" dizem a secção; o tour diz o que o Next account faz (JanelaLugarTests.cs)
@@ -1128,14 +1138,24 @@ RetoquesTests.Run(Check);
 await TrocaIpConflitosTests.Run(Check);
 // Change IP cortado pelo cabo com os dados desligados: o toast vermelho sai quando o telemóvel volta, e o Log diz como acabou e o IP com que voltou (TrocaIpCaboForaTests.cs)
 await TrocaIpCaboForaTests.Run(Check);
+// Player flags e Servers: barra em duas linhas, linha curta, jogador com teclado, Label, números da app, tempo como no Idle, link "Player flags (N)", lista da altura do painel, cor da etiqueta e Flag as Cheater (UiFlagsServersTests.cs)
+UiFlagsServersTests.Run(Check);
+// Teclado e leitor de ecrã: nomes por linha, a dica da caixa como nome, títulos de grupo, contraste da borda com foco e do "Won't do", Ctrl+F na pesquisa da página e o Tab uma vez nas listas grandes (UiTecladoTests.cs)
+UiTecladoTests.Run(Check);
 // Bugs lógicos do uso real e da varredura por áreas, um teste por correção (BugsLogicosTests.cs)
 BugsLogicosTests.Run(Check);
+// Toast de ban e de kick: nome do servidor quando se sabe, botão Change IP & rejoin quando leva de volta, ban a vermelho (UiKickBanTests.cs)
+UiKickBanTests.Run(Check);
 // O caminho de um jogador novo: a visita pela ordem do que se usa sem telemóvel, sem paragens de páginas desligadas, e o "Pick one to go on" do instalador (TourPrimeiroCaminhoTests.cs)
 TourPrimeiroCaminhoTests.Run(Check);
 // Achados que ficaram da varredura por áreas, confirmados no código e corrigidos (CorrecoesPassagemTests.cs)
 CorrecoesPassagemTests.Run(Check);
 // O verde "Protected" só depois de verificar a Firewall (serviços, perfis, política de grupo), as regras e as rotas, por um só caminho (ProtecaoVerdeTests.cs)
 ProtecaoVerdeTests.Run(Check);
+// A segunda parte: a visita abre as páginas, Pick my regions que se vê, o fim do Phone setup, o cabo sem depuração, promessas e erros (TourPontosAplicadosTests.cs)
+TourPontosAplicadosTests.Run(Check);
+// O editor das automações: o senão da cadeia à vista, largura fixa, plurais, nomes dos modelos, Esc e Enter, foco, rodapé no ecrã, favoritos e mapas com * (UiEditorAutomacoesTests.cs)
+UiEditorAutomacoesTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
