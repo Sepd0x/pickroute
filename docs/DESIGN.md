@@ -413,8 +413,8 @@ there.
 - **The install's steps** (`SetupWindow`, `src/Views/SetupWindow.cs`, a new install only; an update keeps the one
   `NoticeWindow`): the same frame as `NoticeWindow` (3 px `TopLine`, one `DialogGroup`, 560 wide), a `Faint` "Step 2 of 4" line
   over the step, Back (`Ghost`) on the left, Cancel (`Btn`) and one `Primary` on the right (Next, Install on Where, Open
-  Pickroute at the end). Steps 1 to 4 have one height (`StepBody`, 660, less on a small screen where the step scrolls), so
-  the window and its buttons stay put from step to step; only the copy and the end are as short as their text. The install
+  Pickroute at the end). Each step is as tall as what it holds (a fixed height left a hole under the languages in
+  step 1); on a small screen the step scrolls and the buttons stay in view. The install
   says modules, as Settings > Modules: Choose your modules, Customize modules · 6 of 9 selected (the real count), and under
   the ticks two `Faint` lines, Always included: … and Change this anytime in Settings > Modules. Choices are the round `Choice` radios (one of many), ticks per page
   are the square `Check` (any of many), options are `Switch` (the same box). Every box sits on its name's line, not in the middle of the

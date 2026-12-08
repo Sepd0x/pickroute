@@ -125,13 +125,6 @@ public sealed class SetupWindow : Window
     /// <summary>The step's height: the screen's work area less the frame, the title, the step line and the buttons (about 200), at least 240.</summary>
     public static double BodyRoom(double workHeight) => Math.Max(240, workHeight - 200);
 
-    /// <summary>The height of steps 1 to 4: room for the tallest (Setup options with its four blocks), so the window keeps its size.</summary>
-    public const double StepBody = 660;
-
-    /// <summary>The step's height: the same for steps 1 to 4 (less on a small screen, where the step scrolls); the copy and the
-    /// end take only what they need (NaN).</summary>
-    public static double StepHeight(Step s, double workHeight) => s == Step.Install ? double.NaN : Math.Min(StepBody, BodyRoom(workHeight));
-
     /// <summary>The step's title, in the app's language.</summary>
     public static string StepTitle(Step s) => s switch
     {
@@ -182,7 +175,6 @@ public sealed class SetupWindow : Window
         _heading.Text = StepTitle(s);
         _count.Text = StepCount(s);
         _count.Visibility = s == Step.Install ? Visibility.Collapsed : Visibility.Visible;
-        _scroll.Height = StepHeight(s, SystemParameters.WorkArea.Height);
         _scroll.ScrollToTop();
         _body.Children.Clear();
         if (s != Step.Install) Say(null);

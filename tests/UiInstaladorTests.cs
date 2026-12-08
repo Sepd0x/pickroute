@@ -5,7 +5,7 @@ using System.Windows.Controls;
 using SRT;
 using SRT.Core;
 
-// Polimento do instalador (Views/SetupWindow.cs): a linha Custom sempre lá, a mesma altura nos passos 1 a 4, See the full list com
+// Polimento do instalador (Views/SetupWindow.cs): a linha Custom sempre lá, cada passo com a altura do conteúdo, See the full list com
 // cara de link, a contagem dos módulos escolhidos, "modules" como na app e o aviso das estatísticas em blocos com títulos, palavra
 // por palavra.
 static class UiInstaladorTests
@@ -30,16 +30,11 @@ static class UiInstaladorTests
         check("Instalador: a linha Custom nunca se esconde (o espaço fica reservado)",
             !src.Contains("_custom.Visibility") && src.Contains("_custom.IsEnabled = CustomOn(Parts);"), "");
 
-        // A16: passos 1 a 4 com a mesma altura; só a cópia e o fim encolhem; num ecrã pequeno manda a altura útil
-        var big = 1040.0;
-        check("Instalador: os passos 1 a 4 têm a mesma altura e a cópia fica só com o que precisa",
-            new[] { SetupWindow.Step.Language, SetupWindow.Step.Parts, SetupWindow.Step.Options, SetupWindow.Step.Where }
-                .All(s => SetupWindow.StepHeight(s, big) == SetupWindow.StepBody)
-            && double.IsNaN(SetupWindow.StepHeight(SetupWindow.Step.Install, big)), "");
-        check("Instalador: num ecrã pequeno a altura fixa não passa da altura útil (o passo rola, os botões à vista)",
-            SetupWindow.StepHeight(SetupWindow.Step.Options, 600) == SetupWindow.BodyRoom(600) && SetupWindow.BodyRoom(600) < SetupWindow.StepBody, "");
-        check("Instalador: cada passo põe a altura fixa na caixa que rola",
-            src.Contains("_scroll.Height = StepHeight(s, SystemParameters.WorkArea.Height);"), "");
+        // Cada passo com a altura do seu conteúdo (uma altura fixa deixava um buraco no passo 1); num ecrã pequeno manda a altura útil
+        check("Instalador: a janela ajusta-se ao conteúdo de cada passo (nenhuma altura fixa na caixa que rola)",
+            !src.Contains("_scroll.Height") && !src.Contains("StepBody"), "");
+        check("Instalador: num ecrã pequeno o passo rola dentro da altura útil (os botões à vista)",
+            src.Contains("MaxHeight = BodyRoom(SystemParameters.WorkArea.Height)") && SetupWindow.BodyRoom(600) == 400, "");
 
         // A17: See the full list na cor de destaque, como os outros links de um passo (+ Add a condition)
         check("Instalador: See the full list é um LinkBtn na cor Accent",

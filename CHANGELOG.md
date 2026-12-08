@@ -20,7 +20,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Idle: hours line up on the right. Achievements: the column is now "Status". Feature ideas: the ideas already done go last, under "Done".
 - The monthly data plan warning turns red at 100% ("Configured mobile data limit reached") and uses one name everywhere: Monthly data plan.
 - The notice for a Valve match in a blocked region says "blocked", gives the ping to set in CS2, and no longer tells you to queue again in the middle of a match.
-- Installer: the same height on every step, nothing moves under the mouse, "Choose your modules" with "6 of 9 selected", and the usage stats note in short blocks with titles (same text, same defaults).
+- Installer: nothing moves under the mouse, "Choose your modules" with "6 of 9 selected", and the usage stats note in short blocks with titles (same text, same defaults).
 - Crash report and Feature ideas: shorter, clearer lines on what is sent and what is kept.
 - Keyboard and screen readers: player chips take the focus (Shift+F10 opens their menu), rows and text boxes say what they are, group titles are headings, the focused text box and some small texts have more contrast, and Tab now stops once in the Accounts, Player flags, Idle and Achievements lists (the arrow keys move between rows).
 - The tour (Show me around, or Settings > General > Show the tour again) now starts with what works without a phone: Regions and Accounts first, then Status, Change IP, Automations and Phone setup. Pages you turned off at the install or in Settings > Modules are left out of it, and with the phone's pages off it ends with Done instead of opening Phone setup.

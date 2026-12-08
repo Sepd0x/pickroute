@@ -1110,7 +1110,7 @@ RejoinOndeEstasTests.Run(Check);
 InstalarMesmaVersaoTests.Run(Check);
 // Contagens com singular e plural certos no Log e nos textos (PluraisTests.cs)
 PluraisTests.Run(Check);
-// Instalador: Custom sempre lá, a mesma altura nos passos 1 a 4, link na cor de destaque, contagem dos módulos e o aviso em blocos (UiInstaladorTests.cs)
+// Instalador: Custom sempre lá, cada passo com a altura do conteúdo, link na cor de destaque, contagem dos módulos e o aviso em blocos (UiInstaladorTests.cs)
 UiInstaladorTests.Run(Check);
 // Os ícones: a nossa fonte à frente da Segoe, igual ao desenho, com todos os caracteres que a app usa e a mesma tinta na barra (IconesTests.cs)
 IconesTests.Run(Check);
