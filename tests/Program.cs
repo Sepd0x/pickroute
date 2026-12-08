@@ -984,6 +984,8 @@ Auditoria26NovTests.Run(Check);
 Uso27NovTests.Run(Check);
 // Confiança, atualização, relatório, Join, atalhos, durações, restore e barra lateral (SegundaPassagem27Tests.cs)
 SegundaPassagem27Tests.Run(Check);
+// O Smart App Control recusa o exe novo à primeira: o Update tenta outra vez sozinho (NovaTentativaTests.cs)
+NovaTentativaTests.Run(Check);
 // Pequenos defeitos do GUI nas cinco línguas e em ecrãs pequenos, a barra lateral e os metadados do exe (Correcoes27NoiteTests.cs)
 Correcoes27NoiteTests.Run(Check);
 // O rename: a release sai como Pickroute.exe (Rename1Tests.cs)

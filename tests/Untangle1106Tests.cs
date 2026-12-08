@@ -47,6 +47,6 @@ static class Untangle1106Tests
 
         // O rollback do update nunca deixa a pasta sem exe sem o dizer
         check("Update: o rollback repõe o exe antigo em separado e escreve no Log se falhar",
-            upd.Contains("try { if (!File.Exists(exe)) File.Move(OldExe, exe); }") && upd.Contains("Update rollback failed"), "");
+            upd.Contains("try { if (!File.Exists(exe)) File.Move(oldExe, exe); }") && upd.Contains("Update rollback failed"), "");
     }
 }
