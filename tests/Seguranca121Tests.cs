@@ -86,9 +86,9 @@ static class Seguranca121Tests
         check("ADB: a nossa cópia na porta conta", AdbPort.Trusted(@"c:\programdata\pickroute\ADB\adb.exe", nosso, _ => false), "");
         check("ADB: outro programa na porta não conta", !AdbPort.Trusted(@"C:\Users\x\AppData\Local\Temp\adb.exe", nosso, _ => false) && !AdbPort.Trusted(@"C:\x\evil.exe", nosso, _ => true), "");
         check("ADB: o adb do Android Studio (assinado pela Google) conta", AdbPort.Trusted(@"C:\Android\platform-tools\adb.exe", nosso, _ => true), "");
-        string dono = null;
-        var leu = Throws(() => dono = AdbPort.Owner()) == false;
-        check("ADB: ler o dono da porta não parte nada", leu, dono ?? "(ninguém)");
+        string ouve = null;
+        var leu = Throws(() => ouve = AdbPort.Owner()) == false;
+        check("ADB: ler quem ouve na porta não parte nada", leu, ouve ?? "(ninguém)");
         check("ADB: só respostas de um adb de confiança marcam a placa do telemóvel", Src("Views", "MainWindow.Phone.cs").Contains("if (usb.Count > 0 && !await Task.Run(AdbServerTrusted)) usb.Clear();"), "");
 
         // Saída sem fim de um programa (um servidor adb falso): pára no teto, não enche a memória
