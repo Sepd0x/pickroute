@@ -346,6 +346,7 @@ public partial class MainWindow
             Diag.Write("kick", new { kind = "no-answer", line, server });
             Toast(TimeoutToast(never, OnHome), false);
             UpdateRejoinBtn();
+            if (LostConnection(d)) AutoRaise(new AutoEvent(AutoTrigger.ConnectionLost, DateTime.Now) { Server = server, NeedsYes = true });
             return;
         }
         if (kind == KickKind.Steam)
@@ -471,6 +472,14 @@ public partial class MainWindow
         if (taken) _ = AutoTookThen(auto, () => { if (inList != null && Dialog.Visibility != Visibility.Visible && !_changingIp && !_rejoining && _command == null) _ = OfferRejoin(d); });
         else AutoRaise(auto);
     }
+
+    /// <summary>
+    /// "The connection to your server is lost", for the automations: CS2's own code says the server stopped answering (a timeout, the
+    /// connection lost), never a kick, a ban or a full server, and never a join that didn't get in (it never answered, the retries
+    /// failed, the sign-on stopped before the game). The app's own IP change, the phone dropping and a server the app blocks return before this.
+    /// </summary>
+    public static bool LostConnection(Disconnect d) => d is { Kind: KickKind.NoAnswer } && d.Why != KickReason.NeverAnswered
+        && Cs2Console.EngineCode(d.Line) != null && d.SignOn is null or >= 6;
 
     /// <summary>The account Steam is on, also one it logged in to a moment ago (the list is read again for it).</summary>
     AccountItem KickAccount()

@@ -166,6 +166,16 @@ public partial class MainWindow
             });
             return false;
         }
+        // and "a full server you watch" with none to watch would never start
+        if (WatchMissing(t, s))
+        {
+            Toast(Loc.T("Pick the servers it watches first, then turn this on."), Tone.Warn, Loc.T("Edit"), () =>
+            {
+                if (AutoSetupByKey(s.Key) is { } saved) OpenAutoEditor(Spelled(saved), saved.Key, isNew: false);
+                return Task.CompletedTask;
+            });
+            return false;
+        }
         if (t.Level >= AutoLevel.MovesServer && !await Ask(Loc.F("Turn on {0}?", AutoName(s)), AutoWhatItDoes(t, s), Loc.T("Turn on"), Loc.T("Keep off")))
             return false;
         s.On = true;
@@ -276,6 +286,7 @@ public partial class MainWindow
             c.Steps[i].MinPlayers = x.MinPlayers;
             c.Steps[i].MinSlots = x.MinSlots;
             c.Steps[i].Fullest = x.Fullest;
+            c.Steps[i].Maps = x.Maps?.ToList();
         }
         return c;
     }
@@ -343,6 +354,9 @@ public partial class MainWindow
 
     /// <summary>A next-server step with no servers in its chain: it would never move you, so it isn't turned on until you pick them.</summary>
     public static bool ChainMissing(AutoTemplate t) => t?.Steps.Any(x => x.Action == AutoCatalog.NextServer && (x.Chain?.Count ?? 0) == 0) == true;
+
+    /// <summary>"A full server you watch has a free slot" with no servers to watch: it would never start, so it isn't turned on until you pick them.</summary>
+    public static bool WatchMissing(AutoTemplate t, AutoSetup s) => t?.Trigger == AutoTrigger.SlotOpened && (s?.Servers?.Count ?? 0) == 0;
 
     /// <summary>What a pasted text is read against: your servers, presets, saved accounts and flag labels.</summary>
     AutoText.Place AutoPlace() => new(
@@ -573,7 +587,8 @@ public partial class MainWindow
             AutoEdTrigger.ItemsSource = AutoTriggerChoices;
             AutoEdTrigger.SelectedValue = d.Trigger ?? AutoTrigger.Cs2Opened;
             var trig = d.Trigger ?? AutoTrigger.Cs2Opened;
-            AutoEdPing.Visibility = trig == AutoTrigger.LinkSample ? Visibility.Visible : Visibility.Collapsed;
+            // the phone's ping, or the server's own (its ping through the phone, with the answers lost beside it)
+            AutoEdPing.Visibility = trig is AutoTrigger.LinkSample or AutoTrigger.ServerLag ? Visibility.Visible : Visibility.Collapsed;
             AutoEdPingMs.ItemsSource = new[] { 60, 80, 100, 150, 200 }.Select(v => new Choice<int>(v, Loc.F("{0} ms", v))).ToList();
             AutoEdPingMs.SelectedValue = new[] { 60, 80, 100, 150, 200 }.OrderBy(v => Math.Abs(v - d.PingMs)).First();
             AutoEdPingFor.ItemsSource = new[] { 60, 120, 180, 300, 600 }.Select(v => new Choice<int>(v, Fmt.Left(TimeSpan.FromSeconds(v)))).ToList();
@@ -708,6 +723,9 @@ public partial class MainWindow
         new(AutoTrigger.MapLoaded, Loc.T("A map loads on my server")),
         // only the servers of your list are watched for them
         new(AutoTrigger.FollowedSeen, Loc.T("A player I follow is on one of my servers")),
+        new(AutoTrigger.ConnectionLost, Loc.T("I lose the connection to my server")),
+        new(AutoTrigger.ServerLag, Loc.T("My server lags")),
+        new(AutoTrigger.SlotOpened, Loc.T("A full server I watch has a slot")),
     ];
 
     void AutoEdWhen_Changed(object sender, SelectionChangedEventArgs e)
@@ -1186,6 +1204,21 @@ public partial class MainWindow
         fullest.Click += (_, _) => step.Fullest = fullest.IsChecked == true;
         needs.Children.Add(fullest);
         panel.Children.Add(needs);
+        // only servers on these maps (as the map conditions: CS2's names, a comma between them; empty: any map)
+        var onMaps = new WrapPanel();
+        onMaps.Children.Add(Word(Loc.T("Only on maps")));
+        var mb = new TextBox { Style = (Style)FindResource("FieldBox"), Width = 220, Text = string.Join(", ", step.Maps ?? []), Margin = new Thickness(0, 2, 6, 2), VerticalContentAlignment = VerticalAlignment.Center,
+            ToolTip = Loc.T("Map names as CS2 writes them, with a comma between them: de_mirage, de_inferno. Empty: any map.") };
+        System.Windows.Automation.AutomationProperties.SetName(mb, Loc.T("Only on maps"));
+        mb.LostFocus += (_, _) =>
+        {
+            var words = mb.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (words.Any(w => !AutoCatalog.MapName(w.ToLowerInvariant()))) { mb.Text = string.Join(", ", step.Maps ?? []); Mark(mb, "Write a map as CS2 does, like de_mirage", ok: false); return; }
+            step.Maps = AutoCatalog.CleanMaps(words);
+            mb.Text = string.Join(", ", step.Maps ?? []);
+        };
+        onMaps.Children.Add(mb);
+        panel.Children.Add(onMaps);
         // on the left under the boxes (it was centred: Stretch with a MaxWidth); "If no server fits:" before the next step says the rest
         panel.Children.Add(new TextBlock { Text = ChainSkipsText(_autoDraft?.Trigger),
             FontSize = 12, Foreground = Ui.Faint, TextWrapping = TextWrapping.Wrap, MaxWidth = 720, Margin = new Thickness(0, 2, 0, 0), HorizontalAlignment = HorizontalAlignment.Left });
@@ -1217,8 +1250,53 @@ public partial class MainWindow
     {
         AutoEdServer.Children.Clear();
         var trig = d.Trigger ?? AutoTrigger.Cs2Opened;
-        AutoEdServer.Visibility = AutoCatalog.FromServer(trig) || trig is AutoTrigger.Kicked or AutoTrigger.MapLoaded or AutoTrigger.FollowedSeen ? Visibility.Visible : Visibility.Collapsed;
+        AutoEdServer.Visibility = AutoCatalog.FromServer(trig) || trig is AutoTrigger.Kicked or AutoTrigger.MapLoaded or AutoTrigger.FollowedSeen
+            or AutoTrigger.ConnectionLost or AutoTrigger.SlotOpened ? Visibility.Visible : Visibility.Collapsed;
         TextBlock Word(string t) => new() { Text = t, Style = (Style)AutoEdServer.FindResource("AutoEdWord") };
+        if (trig == AutoTrigger.ConnectionLost)
+        {
+            AutoEdServer.Children.Add(Hint(Loc.T("When CS2 says the server stopped answering. Never a kick or a ban, nor while the app changes the IP.")));
+            return;
+        }
+        if (trig == AutoTrigger.ServerLag)
+        {
+            // the answers lost beside the ping: off, or a share of the asks (every 5 s)
+            AutoEdServer.Children.Add(Word(Loc.T("or it loses")));
+            var shares = new[] { 0, 5, 10, 20, 30, 50 }.Select(v => new Choice<int>(v, v == 0 ? "—" : $"{v}%")).ToList();
+            var lb = new ComboBox { Style = (Style)FindResource("FieldCombo"), Width = 72, ItemsSource = shares, SelectedValuePath = "Value", VerticalAlignment = VerticalAlignment.Center };
+            lb.SelectedValue = d.LossPct is { } lp ? shares.Skip(1).OrderBy(c => Math.Abs(c.Value - lp)).First().Value : 0;
+            System.Windows.Automation.AutomationProperties.SetName(lb, Loc.T("Answers lost"));
+            lb.SelectionChanged += (_, _) => { if (lb.SelectedValue is int v) d.LossPct = v == 0 ? null : v; };
+            AutoEdServer.Children.Add(lb);
+            AutoEdServer.Children.Add(Word(Loc.T("of its answers")));
+            AutoEdServer.Children.Add(Hint(Loc.T("The server you are on, asked through the phone every 5 s.")));
+            return;
+        }
+        if (trig == AutoTrigger.SlotOpened)
+        {
+            // the servers it watches, from your list: ticked ones in the list's order (up to 6)
+            d.Servers ??= new();
+            var mine = d.Servers;
+            foreach (var key in mine.ToList())
+            {
+                var at = key;
+                var srv = ListServer(key);
+                var chip = new Button { Style = (Style)FindResource("LinkBtn"), Content = (srv?.RowTitle ?? key) + "  ✕", Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center,
+                    ToolTip = Loc.T("Take it out") };
+                chip.Click += (_, _) => { mine.Remove(at); FillAutoEditor(); };
+                AutoEdServer.Children.Add(chip);
+            }
+            var others = ChainMenuOrder(_servers.Where(x => !mine.Contains(x.Key)).Select(x => (x.Key, Name: x.ServerName, x.Label))).Select(ListServer).ToList();
+            if (mine.Count < AutoSetup.MaxWatch && others.Count > 0)
+            {
+                var add = new Button { Style = (Style)FindResource("LinkBtn"), Foreground = Ui.Accent, Content = "+ " + Loc.T("Add a server"), VerticalAlignment = VerticalAlignment.Center };
+                add.Click += (_, _) => ListMenu(add, others.Select(x => (object)new MenuLine { Text = ChainServerText(x.Label, x.ServerName, x.Key), Pick = () => { if (mine.Count < AutoSetup.MaxWatch && !mine.Contains(x.Key)) mine.Add(x.Key); FillAutoEditor(); } }).ToList()).IsOpen = true;
+                AutoEdServer.Children.Add(add);
+            }
+            AutoEdServer.Children.Add(Hint(mine.Count == 0 ? Loc.T("Pick up to 6 servers from your list. Each one is asked every 15 s.")
+                : Loc.T("Each one is asked every 15 s; it starts when one goes from full to a free slot.")));
+            return;
+        }
         if (trig == AutoTrigger.Kicked)
         {
             // which kicks count: a ban or a VPN block (as it was), any kick too (the old tick), only for being AFK, only a full server
@@ -1336,6 +1414,8 @@ public partial class MainWindow
         if (t.Steps.Any(x => x.Action == AutoCatalog.Preset && x.Preset == null)) { Toast(Loc.T("Pick a preset for the step that uses one."), Tone.Warn); return; }
         // said on the chain's own line (in Warn, brought into view), where the servers are picked
         if (ChainMissing(t)) { _autoChainSaveTried = true; FillAutoEditor(); return; }
+        // "a full server you watch" with none to watch: the same, said where the servers are picked (+ Add a server under When)
+        if (WatchMissing(t, d)) { Toast(Loc.T("Pick the servers it watches first, then turn this on."), Tone.Warn); return; }
         var old = _autoEditKey == null ? null : AutoSetupByKey(_autoEditKey);
         var wasOn = old?.On == true;
         // the yes given before still counts only for the same steps that cut the connection
