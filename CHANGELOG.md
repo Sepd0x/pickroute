@@ -119,6 +119,12 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Remove everything and the cleanup at the start now also see a DLL a copy of the app has loaded as in use, so that version's unpacked files stay whole. Before, a loaded DLL could pass the check and the cleanup stopped halfway, after deleting the files that came before it.
 - After the move to the new install folder, an old folder kept only for its older settings folder no longer stays there for good: the app asks once whether to send it to the Recycle Bin (only after your settings are in the new folder). Keep it and it won't ask again.
 - Regions: after Undo system changes, a region preset set to apply when the game starts no longer puts the regions rule back in the Firewall. It waits until you turn protection on again, like the rest of the app's rules.
+- Opening or updating the app while CS2 is already in a match: it now reads where CS2 is from its console, so leaving or voting out of a Valve match is no longer taken as a kick from a community server.
+- After a CS2 crash, the 5 minute wait and the Rejoin step of a crash automation now use the server CS2 was on, not the last server you joined through the app (maybe from days ago). On a Valve match there is none.
+- Until the game closes and Apply when the game starts no longer see another Windows user's Dota 2, Deadlock or CS2 on the same PC.
+- After Change IP in the middle of a match, CS2 losing the server a few seconds later no longer says "that's the connection" or starts a Connection lost automation.
+- Matches: putting the PC to sleep during a match, or the PC's clock jumping, no longer ends the match as "End not recorded" when it wakes up. With the clock set back, a match whose game went quiet now ends on time.
+- A map change on a community server (CS2 leaves and joins the same server) no longer counts as a new join in the anonymous usage count.
 
 ### Security
 - Regions: a relay list that isn't Valve's can no longer make the app block your router or home network. Relays with an address that isn't on the internet (your PC, home or carrier networks, multicast, broadcast) or with a bad port range are left out, and the Log says how many, once per game. One bad relay no longer throws away the whole list.

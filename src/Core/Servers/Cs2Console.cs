@@ -246,6 +246,40 @@ public static class Cs2Console
     /// <summary>Any "[Client] CL:  Connected to '…'": a server, the main menu (loopback) or a Valve relay. CS2 is somewhere else now.</summary>
     public static bool IsConnectLine(string line) => ConnectedTo(line) != null;
 
+    static readonly Regex LineTime = new(@"^\s*(\d{2})/(\d{2})\s+(\d{2}):(\d{2}):(\d{2})\s", O);
+
+    /// <summary>
+    /// The time a console line starts with ("12/08 21:43:13 "), in the year that puts it nearest before <paramref name="near"/> (a line
+    /// from 12/31 read on 01/01 is last year's). Null without one, or with a date that doesn't exist.
+    /// </summary>
+    public static DateTime? TimeOf(string line, DateTime near)
+    {
+        var m = LineTime.Match(line ?? "");
+        if (!m.Success) return null;
+        int P(int g) => int.Parse(m.Groups[g].Value, System.Globalization.CultureInfo.InvariantCulture);
+        foreach (var year in new[] { near.Year, near.Year - 1 })
+            try
+            {
+                var t = new DateTime(year, P(1), P(2), P(3), P(4), P(5));
+                if (t <= near.AddDays(1)) return t;
+            }
+            catch (ArgumentOutOfRangeException) { }
+        return null;
+    }
+
+    /// <summary>
+    /// The last "Connected to" CS2 wrote since <paramref name="since"/> (when it started): where CS2 is when the app opens, or comes back
+    /// from an update, with CS2 already running (the console tail only reads what comes after). A line without a time, or from before
+    /// CS2 started (the last session's file), doesn't count. Null: none.
+    /// </summary>
+    public static string LastConnectSince(IEnumerable<string> lines, DateTime since, DateTime now)
+    {
+        string last = null;
+        foreach (var line in lines ?? Enumerable.Empty<string>())
+            if (IsConnectLine(line) && TimeOf(line, now) is DateTime at && at >= since.AddSeconds(-2)) last = line;
+        return last;
+    }
+
     /// <summary>CS2's main menu has loaded: it connects to its own "loopback" map. A join sent before this gets lost.</summary>
     public static bool IsMenu(string line) => ConnectedTo(line)?.StartsWith("loopback", StringComparison.OrdinalIgnoreCase) == true;
 
@@ -735,6 +769,34 @@ public sealed class ConsoleTail
     long _pos = -1;
 
     public void Reset() { _path = null; _pos = -1; }
+
+    /// <summary>The tail is already reading <paramref name="path"/> (false before its first read: it will start at the end).</summary>
+    public bool Reading(string path) => path != null && path == _path && _pos >= 0;
+
+    /// <summary>The whole lines in the last <paramref name="max"/> bytes of the file (none when it can't be read). Read only, shared.</summary>
+    public static List<string> LastLines(string path, int max = 512 * 1024)
+    {
+        var lines = new List<string>();
+        try
+        {
+            if (path == null || !File.Exists(path)) return lines;
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var start = Math.Max(0, fs.Length - max);
+            fs.Seek(start, SeekOrigin.Begin);
+            var buf = new byte[fs.Length - start];
+            var n = 0;
+            while (n < buf.Length) { var r = fs.Read(buf, n, buf.Length - n); if (r <= 0) break; n += r; }
+            var text = Encoding.UTF8.GetString(buf, 0, n).Split('\n');
+            // the first piece may be half a line (cut by the start), the last one still being written
+            for (var i = start > 0 ? 1 : 0; i < text.Length - 1; i++)
+            {
+                var t = text[i].TrimEnd('\r');
+                if (t.Length > 0) lines.Add(t);
+            }
+        }
+        catch { }
+        return lines;
+    }
 
     /// <summary>
     /// The next <see cref="ReadNew"/> returns what comes after the file's end now (from the start if there is no file yet, or if it is

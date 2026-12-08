@@ -223,7 +223,8 @@ public partial class MainWindow
                 return new(true, Loc.F("wait up to {0} min for {1} to leave {2}", step.Minutes ?? 30, AutoEngine.Who(e.Who), srv.Title));
             }
             case AutoCatalog.Rejoin:
-                return ListServer(e.Server ?? _s.LastServer) is { } back ? new(true, Loc.F("join {0}", back.Title))
+                if (BackTo(e) == null) return new(false, Loc.T("no server to rejoin"));
+                return ListServer(BackTo(e)) is { } back ? new(true, Loc.F("join {0}", back.Title))
                     : new(false, Loc.T("the server isn't in your Servers list"));
             case AutoCatalog.WaitSlot:
                 if (!ServersAsked(_s.Parts)) return new(false, Loc.T("Servers is off in Settings > Modules"));
@@ -272,7 +273,8 @@ public partial class MainWindow
                 return await WaitGone(step, s, e);
             case AutoCatalog.Rejoin:
             {
-                if (ListServer(e.Server ?? _s.LastServer) is not { } back) return new(false, Loc.T("The server isn't in your Servers list"));
+                if (BackTo(e) == null) return new(false, Loc.T("no server to rejoin"));
+                if (ListServer(BackTo(e)) is not { } back) return new(false, Loc.T("The server isn't in your Servers list"));
                 _autoLeft.Remove(back.Key);
                 return await AutoJoin(back, false, () => Loc.F("Joined {0}", back.Title));
             }
@@ -281,6 +283,15 @@ public partial class MainWindow
         }
         return null;
     }
+
+    /// <summary>The server a Rejoin goes back to (<see cref="RejoinTarget"/>).</summary>
+    string BackTo(AutoEvent e) => RejoinTarget(e.Trigger, e.Server, _s.LastServer);
+
+    /// <summary>
+    /// After CS2 closed, only the server it was on (<see cref="CrashServer"/>): none on a Valve match, in the menu or after a server from
+    /// an earlier session, where the last server of the app would be a server you weren't on. Any other trigger: its server, else the last.
+    /// </summary>
+    public static string RejoinTarget(AutoTrigger trigger, string server, string last) => trigger == AutoTrigger.Cs2Closed ? server : server ?? last;
 
     /// <summary>
     /// The code that runs an automation's join (Ask then never waits on a question nobody sees). Per join: a question asked

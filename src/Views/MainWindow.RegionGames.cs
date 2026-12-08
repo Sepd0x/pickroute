@@ -110,7 +110,8 @@ public partial class MainWindow
     {
         foreach (var state in _regionGames.Where(state => state != _cs2Regions && state.Settings.RegionPresetOnStart != null))
         {
-            var processes = Process.GetProcessesByName(System.IO.Path.GetFileNameWithoutExtension(state.Game.Exe));
+            // this session's only: another user's Dota 2 or Deadlock (fast user switching) doesn't apply your preset
+            var processes = SessionProcesses.Named(System.IO.Path.GetFileNameWithoutExtension(state.Game.Exe));
             foreach (var process in processes)
             {
                 using (process)

@@ -12,6 +12,8 @@ public partial class MainWindow
     readonly SteamLogWatcher _steamLog = new();
     /// <summary>Time (to the second) of the last IP change: until Steam logs on again after it, don't join.</summary>
     DateTime? _ipChangedAt;
+    /// <summary>When the last Change IP started and ended (null: running, or none yet): a timeout CS2 writes just after it is the change's (LostToOwnChange).</summary>
+    DateTime? _ipChangeStartAt, _ipChangeEndAt;
     readonly List<Process> _cs2Watched = new();
     /// <summary>Which CS2 exits get their one Log line (a STILL_ACTIVE "exit" isn't one).</summary>
     readonly Cs2Exits _cs2Exits = new();
@@ -200,17 +202,18 @@ public partial class MainWindow
         var hex = code == null ? "?" : $"0x{(uint)code.Value:X8}";
         var name = code is int c && CrashCodes.TryGetValue((uint)c, out var n) ? n : null;
         Diag.Write("cs2-exit", new { code, hex, reason = name, minutes = min });
-        AutoRaise(new AutoEvent(AutoTrigger.Cs2Closed, DateTime.Now) { Exit = Cs2ExitOf(_cs2.ClosedReason != null, code) });
+        var on = CrashServer(_consoleServer, _kicks.OnValve, _s.LastServer, _s.LastServerAt, start);
+        AutoRaise(new AutoEvent(AutoTrigger.Cs2Closed, DateTime.Now) { Exit = Cs2ExitOf(_cs2.ClosedReason != null, code), Server = on });
         if (_cs2.ClosedReason is string why) Log.Info($"CS2 closed by {why} after {min} min.");
         else if (code == 0) Log.Info($"CS2 closed normally after {min} min.");
         else if (code == null) Log.Info($"CS2 closed after {min} min (Windows didn't give its exit code).");
         else
         {
             Log.Warn($"CS2 closed with error {hex}{(name != null ? $" ({name})" : "")} after {min} min. If it was a crash, use Copy all in Log and add it to your report.");
-            if (min >= 1 && _s.LastServer != null)
+            if (min >= 1 && on != null)
             {
                 _cs2CrashAt = DateTime.Now;
-                _cs2CrashServer = _s.LastServer;
+                _cs2CrashServer = on;
                 var until = _cs2CrashAt.Value + AfterCrashWait;
                 Log.Warn($"CS2 crashed. Do not rejoin {_cs2CrashServer} before {until:HH:mm}: the server still has the old session and kicks with \"No Steam logon\". Another server is fine right away.");
                 Toast(Loc.F("CS2 crashed. Rejoin the same server only after {0} (another one is fine right away).", until.ToString("HH:mm")), false);
@@ -218,6 +221,14 @@ public partial class MainWindow
             else Toast(Loc.F("CS2 closed with error {0}. Details are in the Log.", hex), false);
         }
     }
+
+    /// <summary>
+    /// The community server CS2 was on as it closed (the 5 min wait after a crash, and the crash automations' rejoin): the one its console
+    /// said, else the last one joined through the app since this CS2 started. None on a Valve server (matchmaking has its own Reconnect),
+    /// nor a server from an earlier session (the crash toast named yesterday's server, and the automation went back to it).
+    /// </summary>
+    public static string CrashServer(string consoleServer, bool onValve, string lastServer, DateTime? lastServerAt, DateTime cs2Start) =>
+        onValve ? null : consoleServer ?? (lastServerAt is DateTime at && at >= cs2Start ? lastServer : null);
 
     /// <summary>If CS2 crashed on this server recently, asks and (if you want) waits. false = don't join.</summary>
     async Task<bool> WaitAfterCrash(ServerItem s)

@@ -26,8 +26,10 @@ static class Dashboard10NovTests
         check("Dashboard: um servidor da comunidade e um da Valve são um join",
             Cs2Console.IsJoin("[Client] CL:  Connected to '203.0.113.237:27019'") && Cs2Console.IsJoin("[Client] CL:  Connected to '=[A:1:4005189648:51168]'"), "");
         var kick = Src("Views", "MainWindow.Kick.cs");
+        // CountsAsJoin is IsJoin minus the same server again at a map change
         check("Dashboard: a app conta o join só com IsJoin",
-            kick.Contains("if (Cs2Console.IsJoin(line)) Telemetry.Count(\"join\");") && !kick.Contains("                Telemetry.Count(\"join\");"), "");
+            kick.Contains("if (CountsAsJoin(line, serverBefore)) Telemetry.Count(\"join\");") && kick.Contains("Cs2Console.IsJoin(line) && (Cs2Console.ConnectedServer(line)")
+            && !kick.Contains("                Telemetry.Count(\"join\");"), "");
     }
 
     // No iPhone só se contava ip_changed; o método, o mesmo IP e a rede que não volta ficavam de fora (a taxa de IP novo dava 100 %)

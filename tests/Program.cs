@@ -1170,6 +1170,8 @@ await Seguranca121Tests.Run(Check);
 UiEditorAutomacoesTests.Run(Check);
 // Erros com saída: o que fazer e Report a problem, Help no Ctrl+K, listas que a procura esvazia, o Remove e as launch options, o Steam pergunta (ErrosComSaidaTests.cs)
 ErrosComSaidaTests.Run(Check);
+// Correções pequenas do jogo e da ligação: a app aberta a meio de uma partida, o servidor do crash, o jogo de outro utilizador, o timeout da troca de IP, o PC a dormir, o mapa que não é entrada (CenCorrecoesTests.cs)
+CenCorrecoesTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

@@ -9,15 +9,8 @@ public sealed record RegionGame(int AppId, string Name, string Exe, string RuleN
     /// <summary>The game's name: the closed Game box of Regions shows the item's text, not DisplayMemberPath (theme ComboBox).</summary>
     public override string ToString() => Name;
 
-    public bool IsRunning
-    {
-        get
-        {
-            var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Exe));
-            foreach (var process in processes) process.Dispose();
-            return processes.Length > 0;
-        }
-    }
+    /// <summary>The game runs in this Windows session: another user's game on the same PC (fast user switching) doesn't keep a pick on.</summary>
+    public bool IsRunning => SessionProcesses.Any(Path.GetFileNameWithoutExtension(Exe));
 }
 
 public static class RegionGames
