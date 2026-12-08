@@ -136,7 +136,7 @@ Heuristics look at what a program can do, not why. Every sensitive thing the app
 | `MoveFileEx` (delete at restart) | Remove: only a file Windows still holds after that is deleted at the next restart |
 | Registry `HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\Pickroute` | The installed copy's entry in Windows Settings > Installed apps. Remove deletes it |
 | `Shell_NotifyIcon` | The icon next to the clock |
-| `RegisterHotKey` | Your hotkeys. Not a keyboard hook and not a keylogger |
+| `RegisterHotKey` | Your hotkeys. Not a keyboard hook and not a keylogger. Like any hotkey, another program running as you can press it for you (as Stream Deck or AutoHotkey do), the same as it can use the command pipe: it can switch account or change IP, never turn protection off |
 | Service Control Manager (read, status only) | Whether the Base Filtering Engine and Windows Defender Firewall services are running, before protection shows as on |
 | WMI `root\SecurityCenter2` (read) | Only when Windows Firewall is off: which antivirus firewall took over, to tell you |
 | `WinVerifyTrust` | Checks that `adb.exe` is signed by Google |
