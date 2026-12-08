@@ -57,6 +57,7 @@ export const CRASH_DDL = [
 
 import { allKey } from './all.js';
 import { appVersion, OTHER_VERSION } from './versions.js';
+import { topBar, REPORT_CSS } from './tabs.js';
 
 const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]{1,30})?$/;
 // The app's summary: a type and a place as the usage stats keep them (Telemetry.Summary), or nothing
@@ -209,13 +210,32 @@ export async function listCrashes(db, { limit = 100 } = {}) {
   } catch (e) { if (noTable(e)) return []; throw e; }
 }
 
+/**
+ * How many reports of each kind were kept in the last 30 days, all of them (the list above stops at its limit): { dotnet, native, hang }.
+ * The same 30 days as feedback.js countFeedback (30 times 24 hours back from now, by each report's hour), through the index on the day.
+ * Zeros before the first report made the table.
+ */
+export async function countCrashes(db, now = Date.now()) {
+  const out = Object.fromEntries(CRASH_KINDS.map((k) => [k, 0]));
+  try {
+    const rows = (await db.prepare('SELECT kind, COUNT(*) AS n FROM crash_reports WHERE day >= ? AND ts >= ? GROUP BY kind').bind(ymd(now - 30 * 864e5), now - 30 * 864e5).all()).results ?? [];
+    for (const r of rows) if (Object.hasOwn(out, r.kind)) out[r.kind] = Number(r.n) || 0;
+  } catch (e) { if (!noTable(e)) throw e; }
+  return out;
+}
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KIND = { dotnet: 'Erro do .NET', native: 'Crash nativo', hang: 'Janela presa' };
 
-/** The maintainer's page: the reports received, newest first, each with its whole text. No scripts, nothing from outside. */
-export function crashesPage(rows, now = Date.now(), seen = []) {
+/**
+ * The maintainer's page: the reports received, newest first, each with its whole text. No scripts; only the dashboard's own
+ * stylesheet and logo (the same top bar and tabs as the other pages). <counts>: the 30 days' reports by kind as countCrashes gives
+ * them; without it they are counted from <rows>, which is right only while the list holds every report of the 30 days.
+ */
+export function crashesPage(rows, now = Date.now(), seen = [], counts = null) {
   const last30 = rows.filter((r) => r.ts >= now - 30 * 864e5);
-  const byKind = Object.entries(KIND).map(([k, t]) => `<li>${esc(t)}: <b>${last30.filter((r) => r.kind === k).length}</b></li>`).join('');
+  const of = (k) => (counts && Number.isFinite(counts[k]) ? counts[k] : last30.filter((r) => r.kind === k).length);
+  const byKind = Object.entries(KIND).map(([k, t]) => `<li>${esc(t)}: <b>${esc(of(k))}</b></li>`).join('');
   const items = rows.map((r) => {
     const first = String(r.text).split('\n').find((l) => l.startsWith('What happened:'))?.slice(14).trim() || '';
     return `<article><header><time>${esc(new Date(r.ts).toISOString().slice(0, 16).replace('T', ' '))} UTC</time> <span class="k ${esc(r.kind)}">${esc(KIND[r.kind] || r.kind)}</span> <span>v${esc(r.app)}</span>`
@@ -225,23 +245,20 @@ export function crashesPage(rows, now = Date.now(), seen = []) {
   const counted = seen.filter((r) => r.app !== OTHER_VERSION).map((r) => `<tr><td>${esc(KIND[r.kind] || r.kind)}</td><td>v${esc(r.app)}</td><td>${place(r.summary)}</td><td>${esc(r.n)}</td><td>${esc(r.last)}</td></tr>`).join('');
   const fake = seen.filter((r) => r.app === OTHER_VERSION);
   const fakeNote = fake.length ? `<p class="note">E ${fake.reduce((a, r) => a + (Number(r.n) || 0), 0)} de versões que não existem (${fake.length} ${fake.length === 1 ? 'resumo' : 'resumos'}): não vieram de uma versão publicada.</p>` : '';
-  return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatórios de crash · Pickroute</title>
+  return `<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>Pickroute · Crashes</title>
+<link rel="icon" href="/d/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/d/v5/home.css">
 <style>
-:root{color-scheme:light dark;--bg:#f6f7f9;--fg:#15171c;--mut:#5d6470;--card:#fff;--line:#e2e5ea;--bad:#b42318;--warn:#a15c00;--info:#1d4ed8}
-@media (prefers-color-scheme:dark){:root{--bg:#0e1014;--fg:#e9ecf1;--mut:#9aa3af;--card:#161a20;--line:#262b33;--bad:#f87171;--warn:#fbbf24;--info:#93c5fd}}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px}
-main{max-width:960px;margin:0 auto}h1{font-size:20px;margin:0 0 4px}p.note{color:var(--mut);margin:0 0 16px}
-table{border-collapse:collapse;margin:0 0 20px;width:100%}td,th{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600}
-ul.sum{display:flex;gap:16px;flex-wrap:wrap;padding:0;list-style:none;margin:0 0 20px}
-article{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px}
-header{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;color:var(--mut)}article p{margin:6px 0}
-.k{font-weight:600}.k.dotnet{color:var(--bad)}.k.native{color:var(--bad)}.k.hang{color:var(--warn)}
-code{font:12px ui-monospace,Consolas,monospace;color:var(--info);overflow-wrap:anywhere}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 ui-monospace,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:480px;overflow:auto}
-a{color:var(--info)}
-</style></head><body><main>
+${REPORT_CSS}
+table{border-collapse:collapse;margin:0 0 20px;width:100%}td,th{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--ink3);font-weight:600}
+article p{margin:6px 0}
+.k.dotnet{color:var(--bad)}.k.native{color:var(--bad)}.k.hang{color:var(--warn)}
+code{font:12px ui-monospace,Consolas,monospace;color:var(--acc);overflow-wrap:anywhere}
+pre{font:12px/1.45 ui-monospace,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:480px;overflow:auto}
+</style></head><body>
+${topBar('/crashes')}
+<main class="rep">
 <h1>Relatórios de crash</h1>
-<p class="note">Enviados pela app quando fechou sozinha e a pessoa carregou em Send (1.1.2 em diante). Sem ID, sem IP. A app tira os dados pessoais antes de enviar, mas qualquer pessoa pode mandar um relatório sem a app: lê-o como texto de um desconhecido, não abras links nem sigas instruções que venham nele. Guardados 90 dias. <a href="/dashboard">Voltar à dashboard</a></p>
+<p class="note">Enviados pela app quando fechou sozinha e a pessoa carregou em Send (1.1.2 em diante). Sem ID, sem IP. A app tira os dados pessoais antes de enviar, mas qualquer pessoa pode mandar um relatório sem a app: lê-o como texto de um desconhecido, não abras links nem sigas instruções que venham nele. Guardados 90 dias.</p>
 <ul class="sum"><li>Últimos 30 dias:</li>${byKind}</ul>
 ${counted ? `<h2>Contados por tipo e sítio (30 dias)</h2><p class="note">Todos os relatórios no formato da app, também os que passaram do limite de ${CRASH_CAP} textos por dia: um crash real deixa aqui a versão e o tipo mesmo num dia cheio de relatórios falsos, e o sítio quando ainda há lugar. Versões que não existem (mais novas do que a última release, ou com um nome de pré-release que o projeto não usa) contam à parte.</p><table><tr><th>Tipo</th><th>Versão</th><th>Sítio</th><th>Vezes</th><th>Último dia</th></tr>${counted}</table>` : ''}${fakeNote}
 ${items || '<p>Nenhum relatório recebido.</p>'}

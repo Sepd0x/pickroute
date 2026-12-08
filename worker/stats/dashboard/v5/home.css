@@ -43,8 +43,10 @@ h1, h2 { margin: 0; font-family: var(--font-d); }
 .brand:hover { text-decoration: none; }
 /* beta.13: the app's logo (docs/assets/logo-24.svg, copied to dashboard/logo.svg), not a gradient square */
 .mark { width: 22px; height: 22px; flex: none; display: block; }
-.tabs { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
-.tabs a { padding: 4px 12px; border-radius: 7px; color: var(--ink2); font-size: 13px; }
+/* five tabs: on a narrow phone the bar scrolls sideways instead of pushing the page wider */
+.tabs { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs a { padding: 4px 12px; border-radius: 7px; color: var(--ink2); font-size: 13px; white-space: nowrap; flex: none; }
 .tabs a:hover { color: var(--ink); text-decoration: none; background: var(--card2); }
 .tabs a[aria-current] { background: var(--ink); color: var(--bg); }
 .pill { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -57,7 +59,7 @@ h1, h2 { margin: 0; font-family: var(--font-d); }
 main { max-width: 1160px; margin: 0 auto; padding: 36px max(20px, env(safe-area-inset-left)) 48px; display: grid; gap: var(--gap); grid-template-columns: repeat(12, minmax(0, 1fr)); }
 .hero, .changes, .board, .welcome, .foot { grid-column: 1 / -1; }
 .arrive { grid-column: span 6; } .journey { grid-column: span 6; }
-.path, .pages, .quality, .counting, .open { grid-column: 1 / -1; }
+.path, .pages, .quality, .counting, .open, .sent { grid-column: 1 / -1; }
 body:not(.empty) .welcome, body.empty .board, body.empty .arrive, body.empty .journey, body.empty .path, body.empty .pages, body.empty .quality, body.empty .counting { display: none; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 24px; min-width: 0; box-shadow: var(--shadow); }
 .card h2 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
@@ -177,6 +179,7 @@ svg { display: block; }
 /* Three cells to come back to (the day after, the second week, a month on) get the room of three */
 .pbs.b3 { grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 3fr); }
 .quality .pr { max-width: 260px; }
+.sent .pr { max-width: 640px; }
 .pb { min-width: 0; padding: 0 24px; border-left: 1px solid var(--line); }
 .pb:first-child { padding-left: 0; border-left: 0; }
 .pb:last-child { padding-right: 0; }
@@ -247,9 +250,11 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
 @media (max-width: 640px) {
   :root { --gap: 14px; }
   main { padding-top: 22px; }
-  .top-in { gap: 12px; padding-top: 9px; padding-bottom: 9px; }
+  /* the five tabs get a row of their own under the logo, all in view (the bar still scrolls on the narrowest phones) */
+  .top-in { gap: 8px 12px; padding-top: 9px; padding-bottom: 9px; flex-wrap: wrap; }
   .bn { font-size: 13.5px; }
-  .tabs a { padding: 4px 10px; }
+  .tabs { order: 3; flex: 1 0 100%; }
+  .tabs a { padding: 4px 6px; flex: 1 0 auto; text-align: center; }
   .pill { font-size: 12.5px; }
   .pill { display: none; }
   .hero { grid-template-columns: 1fr; gap: 14px; }

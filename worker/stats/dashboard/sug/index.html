@@ -16,7 +16,7 @@
 <header class="top">
   <div class="top-in">
     <a class="brand" href="/dashboard"><img class="mark" src="/d/logo.svg" alt="" width="22" height="22"><span class="bn">Pickroute</span></a>
-    <nav class="tabs" aria-label="Páginas"><a href="/dashboard">Resumo</a><a href="/sugestoes" aria-current="page">Sugestões</a><a href="/data" title="Todos os números, para quem faz a app">Dados</a></nav>
+    <nav class="tabs" aria-label="Páginas"><a href="/dashboard">Resumo</a><a href="/sugestoes" aria-current="page">Sugestões</a><a href="/feedback" title="Problemas e ideias enviados pelo formulário da app">Problemas</a><a href="/crashes" title="Relatórios de crash enviados pela app">Crashes</a><a href="/data" title="Todos os números, para quem faz a app">Dados</a></nav>
     <span class="pill" id="pill" aria-live="polite"></span>
   </div>
 </header>
@@ -32,6 +32,7 @@
       <button class="b" id="hide-today" type="button">Esconder as de hoje</button>
     </div>
     <p class="s-today" id="today"></p>
+    <p class="note" id="form-ideas">As ideias e os problemas enviados pelo formulário da app (Log &gt; Report a problem) não estão aqui: estão em <a href="/feedback">Problemas</a>.</p>
   </section>
   <section class="card s-list"><ol id="list" class="ideas"><li class="none">A ler as sugestões…</li></ol></section>
   <footer class="foot">As novas ficam à espera: só aparecem na app depois de Mostrar. Esconder as de hoje tira de uma vez todas as de hoje (para uma enxurrada de spam). Esconder tira a sugestão da app e volta a mostrar-se com Mostrar. Juntar passa os votos para a outra (um por instalação) e não se desfaz.</footer>

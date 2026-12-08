@@ -20,7 +20,7 @@ import { buildBrief, renderMd } from './brief.js';
 import { annotations } from './annotations.js';
 import { refreshTags, readChecks, readOpen, pruneOpen, windowOf, OPEN_WINDOW_MS } from './latest.js';
 import { ideasApi } from './ideas-admin.js';
-import { listCrashes, listCrashSeen, crashesPage, pruneCrashes } from './crash.js';
+import { listCrashes, listCrashSeen, countCrashes, crashesPage, pruneCrashes } from './crash.js';
 import { listFeedback, countFeedback, feedbackZip, feedbackStore, feedbackPage, pruneFeedback } from './feedback.js';
 import { impact } from './impact.js';
 import { watchRelease, readReleaseWatch } from './release-watch.js';
@@ -168,16 +168,23 @@ export default {
       // v4: the markers of the time series (videos, posts, incidents; the releases come with GitHub's answer)
       return json({ ...gh, history, annotations: annotations() });
     }
+    // 1.2.1: how many problems and ideas came from the app's form and how many crash reports, the last 30 days, for the card on the
+    // Resumo (dashboard/v5/sent.js). Counts only, no text; kept in the memo table like the other counts
+    if (url.pathname === '/api/sent') {
+      try { return json(await cachedSent(env.DB, now0)); } catch (e) { return json({ error: String(e?.message || e) }, 500); }
+    }
     // 1.1.2 (crash.js): the crash reports people chose to send, newest first: a page with each whole text, and the same as JSON
     if (url.pathname === '/crashes' || url.pathname === '/api/crashes') {
       try {
         const rows = await listCrashes(env.DB, { limit: 100 });
         const seen = await listCrashSeen(env.DB, { now: now0 });
-        if (url.pathname === '/api/crashes') return json({ reports: rows, seen });
-        return new Response(request.method === 'HEAD' ? null : crashesPage(rows, now0, seen), {
+        // The 30 days' numbers from the table, not from the 100 newest shown (as /feedback)
+        const last30 = await countCrashes(env.DB, now0);
+        if (url.pathname === '/api/crashes') return json({ reports: rows, seen, last30 });
+        return new Response(request.method === 'HEAD' ? null : crashesPage(rows, now0, seen, last30), {
           headers: {
             'content-type': 'text/html; charset=utf-8',
-            'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            'content-security-policy': "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
             ...SAFE,
           },
         });
@@ -195,7 +202,7 @@ export default {
         return new Response(request.method === 'HEAD' ? null : feedbackPage(rows, now0, store, last30), {
           headers: {
             'content-type': 'text/html; charset=utf-8',
-            'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            'content-security-policy': "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
             ...SAFE,
           },
         });
@@ -360,6 +367,7 @@ export const SUMMARY_MAX_AGE = 30 * 60_000;
 export const SUMMARY_MAX_STALE = 3 * 3600_000;
 export const PEAKS_MAX_AGE = 5 * 60_000;
 export const GH_MAX_AGE = 60 * 60_000;
+export const SENT_MAX_AGE = 2 * 60_000;
 /** summary() through the memo. clock = the real time now (opt.now is the time the summary is for: a past day's end in a brief). */
 export function cachedSummary(db, opt, clock = opt.now) {
   const f = opt.f || ALL, ex = opt.exclude || [];
@@ -380,6 +388,16 @@ export function cachedSummary(db, opt, clock = opt.now) {
 export function cachedImpact(db, { now, dev = false, exclude = [] }) {
   const key = ['impact', ymd(now), dev ? 1 : 0, exclude.length ? fnv(exclude.join(',')) : ''].join('|');
   return memo(db, { key, now, maxAge: SUMMARY_MAX_AGE, compute: () => impact(db, { now, dev, exclude }) });
+}
+/**
+ * The 30 days' problems, ideas and crash reports (feedback.js countFeedback, crash.js countCrashes) through the memo: the Resumo asks
+ * every 5 minutes per tab; a report sent now shows on the card within SENT_MAX_AGE (at once on /feedback and /crashes).
+ */
+export function cachedSent(db, now) {
+  return memo(db, { key: `sent|${ymd(now)}`, now, maxAge: SENT_MAX_AGE, compute: async () => {
+    const [feedback, crashes] = await Promise.all([countFeedback(db, now), countCrashes(db, now)]);
+    return { days: 30, feedback, crashes };
+  } });
 }
 /** livePeaks() through the memo: the cron adds a sample every 10 minutes, the pages ask every minute. */
 export function cachedPeaks(clock) {

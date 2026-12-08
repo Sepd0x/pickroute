@@ -95,7 +95,7 @@ test('crash: over the day\'s cap the version, kind and summary are still counted
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM crash_seen WHERE day < ?').get('2026-12-05').n, 0);
   // the dashboard's JSON has the counts too
   const src = readFileSync(new URL('../src/dashboard.js', import.meta.url), 'utf8');
-  assert.match(src, /json\(\{ reports: rows, seen \}\)/);
+  assert.match(src, /json\(\{ reports: rows, seen, last30 \}\)/);
   // and the migration makes the table
   assert.match(readFileSync(new URL('../migrations/0005-crash-reports.sql', import.meta.url), 'utf8'), /CREATE TABLE IF NOT EXISTS crash_seen/);
 });
