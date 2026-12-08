@@ -20,6 +20,9 @@ public partial class MainWindow
         public bool Voted { get; init; }
         public bool Mine { get; init; }
         public bool Idle { get; init; } = true;
+        /// <summary>The first idea done: the "Done" title goes over it.</summary>
+        public bool DoneHead { get; init; }
+        public string DoneTitle => Loc.T("Done").ToUpper(Loc.Culture);
         public bool CanVote => State is "new" or "planned";
         public bool ShowVoted => CanVote && Voted;
         public bool ShowVote => CanVote && !Voted;
@@ -28,18 +31,32 @@ public partial class MainWindow
         public string VoteText => Loc.T("Vote");
         public string VotedText => Loc.T("Voted");
         public string VoteTip => Loc.T(Voted ? "Take your vote back" : "Vote for this idea");
+        /// <summary>The buttons' names for a screen reader, with the idea they are for (six "Vote" in a row said nothing).</summary>
+        public string VoteName => Loc.F("Vote: {0}", Text);
+        public string VotedName => Loc.F("Voted: {0}", Text);
         public string StateText => Loc.T(StateName(State));
         public Brush StateBrush => State switch { "planned" => Ui.Accent, "done" => Ui.Good, "wont" => Ui.Faint, _ => Ui.Muted };
         public string Extra => Mine ? "  ·  " + Loc.T("Yours") : "";
+        /// <summary>Done and Won't do: the votes and the idea at 70 %; the state line stays whole, so "Won't do" keeps 4.5:1.</summary>
         public double Dim => CanVote ? 1 : 0.7;
     }
 
     /// <summary>The state as the panel says it.</summary>
     public static string StateName(string s) => s switch { "planned" => "Planned", "done" => "Done", "wont" => "Won't do", _ => "New" };
 
-    /// <summary>The order of the panel: the open ones (New, Planned) by votes, then Done, then Won't do; the oldest first among equals.</summary>
+    /// <summary>
+    /// The order of the panel: the open ones (New, Planned) by votes, then Won't do, then Done at the end under its title; the oldest
+    /// first among equals. Done in the middle of the votes (41, 33, 25 done, 17) read as a sorting mistake.
+    /// </summary>
     public static List<Ideas.Idea> IdeasOrder(IEnumerable<Ideas.Idea> list) =>
-        list.OrderBy(i => i.S switch { "done" => 1, "wont" => 2, _ => 0 }).ThenByDescending(i => i.K).ThenBy(i => i.N).ToList();
+        list.OrderBy(i => i.S switch { "wont" => 1, "done" => 2, _ => 0 }).ThenByDescending(i => i.K).ThenBy(i => i.N).ToList();
+
+    /// <summary>The row of <paramref name="ordered"/> that gets the "Done" title over it: the first one done (-1: none is).</summary>
+    public static int IdeasDoneHead(IReadOnlyList<Ideas.Idea> ordered)
+    {
+        for (var i = 0; i < ordered.Count; i++) if (ordered[i].S == "done") return i;
+        return -1;
+    }
 
     /// <summary>What the panel says when the server didn't take a request, by the error word of Core/Ideas.cs.</summary>
     public static string IdeasError(string error) => Loc.T(error switch
@@ -89,9 +106,11 @@ public partial class MainWindow
         var local = IdeasOffline ? null : Ideas.Load();
         bool voted(int n) => IdeasOffline ? _demoVotes.Contains(n) : local.Voted.Contains(n);
         bool mine(int n) => IdeasOffline ? _demoMine.Contains(n) : local.Mine.Contains(n);
-        IdeasList.ItemsSource = IdeasOrder(_ideas).Select(i => new IdeaRow
+        var ordered = IdeasOrder(_ideas);
+        var doneHead = IdeasDoneHead(ordered);
+        IdeasList.ItemsSource = ordered.Select((i, at) => new IdeaRow
         {
-            N = i.N, Text = i.T, State = i.S, K = i.K, Voted = voted(i.N), Mine = mine(i.N), Idle = !_ideasBusy,
+            N = i.N, Text = i.T, State = i.S, K = i.K, Voted = voted(i.N), Mine = mine(i.N), Idle = !_ideasBusy, DoneHead = at == doneHead,
         }).ToList();
         if (note != null) IdeasNote(note);
         else if (!_ideasBusy) IdeasNote(_ideas.Count == 0 ? Loc.T("No ideas yet. Yours can be the first.") : null);
@@ -157,7 +176,7 @@ public partial class MainWindow
         var c = Ideas.Clean(text);
         IdeaCount.Text = $"{text.Length}/{Ideas.Max}";
         IdeaSendBtn.IsEnabled = !_ideasBusy && c.Why == null;
-        IdeaHint.Text = Loc.T(c.Removed ? "A link, e-mail, IP or long number in it will be taken out." : "Links, e-mails, IPs and long numbers are taken out before it is sent.");
+        IdeaHint.Text = Loc.T(c.Removed ? "A link, email, IP or long number in it will be taken out." : "Links, emails, IPs and long numbers are taken out before it is sent.");
         IdeaHint.Foreground = c.Removed ? Ui.Warn : Ui.Faint;
     }
 

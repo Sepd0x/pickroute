@@ -51,6 +51,7 @@ public partial class MainWindow
             try { SaveSettings(); } catch (Exception ex) { Log.Warn("Couldn't save that the tour was seen: " + ex.Message); }
             Telemetry.Count(auto ? "tour_shown" : "tour_again");
         }
+        _tourFrom = _page;
         TourPane.Visibility = Visibility.Visible;
         _tourStops = TourStops(_s.Parts);
         ShowTourStop(_tourStops[0]);
@@ -96,20 +97,23 @@ public partial class MainWindow
         _tourAt = i;
         var stop = Texts.Tour[i];
         var view = TourViewAt(i, _tourStops);
-        // The stops on Connection need it open; the sidebar ones point at the sidebar from wherever you are
-        if (FindName(stop.Target) is FrameworkElement t && !IsNav(t)) NavNet.IsChecked = true;
+        // Each stop opens its page behind the box: Regions, Accounts and Automations show what the text talks about (before,
+        // only their sidebar button lit up and the page behind stayed where it was); Status, Change IP and Phone setup are on Connection
+        var page = TourPage(stop);
+        if (_page != page) ShowPage(page);
         TourTitle.Text = view.Title;
         TourText.Text = view.Text;
         TourHint.Visibility = view.Hint ? Visibility.Visible : Visibility.Collapsed;
         TourCount.Text = view.Count;
+        // Back pressed on the second stop hides itself: the keyboard goes to Next instead of nowhere
+        var backHadFocus = TourBackBtn.IsKeyboardFocused;
         TourBackBtn.Visibility = view.Back ? Visibility.Visible : Visibility.Collapsed;
+        if (backHadFocus && !view.Back) TourNextBtn.Focus();
         TourSkipBtn.Content = view.Skip;
         TourNextBtn.Content = view.Next;
         // After the layout (the page may have just switched), so the hole lands on the control
         Dispatcher.BeginInvoke(PlaceTour, DispatcherPriority.Loaded);
     }
-
-    static bool IsNav(FrameworkElement e) => e is RadioButton;
 
     /// <summary>
     /// The control a stop points at, as it is on screen now: a page inside a closed group of the sidebar points at its group's
@@ -201,7 +205,22 @@ public partial class MainWindow
         Log.Info(end == TourEnd.Skip ? $"Tour skipped at {Array.IndexOf(_tourStops, _tourAt) + 1} of {_tourStops.Length} ({Texts.Tour[_tourAt].Title})." : "Tour done.");
         _tourAt = -1;
         TourPane.Visibility = Visibility.Collapsed;
+        // Back where the tour started (Regions after the doors, Settings after Show the tour again); Open Phone setup stays on
+        // Connection, where the phone is. The keyboard goes to that page's button in the sidebar, not back to the window's start
+        var back = TourEndPage(end, _tourFrom, NavShown(_s.Parts, _tourFrom ?? ""));
+        if (_page != back) ShowPage(back);
+        else if (back == "Regions") ShowRegionsPitch();   // it waited for the tour
+        if (end != TourEnd.Setup && _navs.TryGetValue(back, out var navs) && navs.FirstOrDefault(b => b.IsVisible) is { } nav) nav.Focus();
     }
+
+    string _tourFrom;
+
+    /// <summary>
+    /// The page on screen when the tour closes: Connection after Open Phone setup (the panel opens over it), else the page it
+    /// started on, or Regions (always on) when that page was turned off since or is unknown.
+    /// </summary>
+    public static string TourEndPage(TourEnd end, string from, bool fromShown) =>
+        end == TourEnd.Setup ? "Connection" : !string.IsNullOrEmpty(from) && fromShown ? from : "Regions";
 
     void TourAgain_Click(object sender, RoutedEventArgs e) => OpenTour(auto: false);
 
@@ -219,6 +238,8 @@ public partial class MainWindow
         // Not behind the first start's doors, nor before they open (they show it when they close). _doorsDue is set with
         // the start page, before the window shows; the wait's timer only starts after the first sync
         if (PitchWaitsForDoors(StartPane.Visibility == Visibility.Visible, _doorsDue)) return;
+        // Nor behind the tour, which opens Regions at its first stop: it shows when the tour brings you back to Regions
+        if (TourPane.Visibility == Visibility.Visible) return;
         var due = RegionsPitchDue(_s.RegionsPitchSeen, PhoneKnown, _s.NoPhone, _demo);
         DemoRegionsPitch(ref due);
         if (RegionsPitch.Visibility == Visibility.Visible || !due) return;

@@ -97,18 +97,19 @@ public static class ServerPick
     {
         why = new();
         var ok = new List<ChainServer>();
-        var want = maps is { Count: > 0 } ? maps.Select(m => m.ToLowerInvariant()).ToHashSet(StringComparer.Ordinal) : null;
+        // as the map conditions read them: * for any letters (de_*), a Workshop map by its own name
+        var want = maps is { Count: > 0 } ? maps.Select(m => m.ToLowerInvariant()).ToList() : null;
         foreach (var s in chain ?? [])
         {
             if (s == null) continue;
-            var map = AutoCatalog.MapName(s.Map?.Trim().ToLowerInvariant()) ? s.Map.Trim().ToLowerInvariant() : null;
+            var map = AutoCatalog.MapBase(s.Map) is { } b && b.Any(char.IsAsciiLetterOrDigit) ? b : null;
             var no = s.Key == current ? Loc.T("you are on it")
                 : avoid?.Contains(s.Key) == true ? Loc.T("you left it a moment ago")
                 : s.Banned ? Loc.T("it banned this account")
                 : !s.Answered ? Loc.T("it didn't answer")
                 : s.FlaggedThere ? Loc.T("a player you flagged is there")
                 : want != null && map == null ? Loc.T("its map isn't known")
-                : want != null && !want.Contains(map) ? Loc.F("on {0}, not one of its maps", map)
+                : want != null && !want.Any(p => AutoCatalog.MapMatches(p, map)) ? Loc.F("on {0}, not one of its maps", map)
                 : s.Players < minPlayers ? Loc.F("{0} players, fewer than {1}", s.Players, minPlayers)
                 : s.Free < Math.Max(1, minSlots) ? (s.Free > 0 ? Loc.F("{0} free slots, fewer than {1}", s.Free, minSlots)
                     : AboveMax.Is(s.Players, s.Max) ? Loc.T("full") + ". " + AboveMax.Text : Loc.T("full"))

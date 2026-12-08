@@ -26,8 +26,9 @@ public partial class MainWindow
     /// is seen within about 5 s; the console line of their join, when the server writes one, at once). Only that one server: an answer
     /// is 3 small packets, 36 a minute, well under what a server browser sends. With only "few players", every 30 s.
     /// </summary>
-    /// "Your server lags" asks every 5 s too: its ping and the answers lost are counted from those asks.
-    public static TimeSpan WatchEvery(bool playerJoinedOn, bool lagOn = false) => playerJoinedOn || lagOn ? TimeSpan.FromSeconds(5) : AskEvery;
+    /// "Your server lags" asks as often too: its ping and the answers lost are counted from those asks.
+    public static TimeSpan WatchEvery(bool playerJoinedOn, bool lagOn = false) =>
+        DataNow.Seconds(playerJoinedOn || lagOn ? DataParam.FlaggedAskSeconds : DataParam.ServerAskSeconds);   // 5 s and AskEvery, unless a data update sets them
 
     /// <summary>
     /// One ask of the watch, for "your server lags": the ping of a new answer, -1 for an ask that got none, null when there is nothing
@@ -64,6 +65,7 @@ public partial class MainWindow
     async Task AutoWatchServer()
     {
         if (_demo || _restored || _autoServerBusy) return;
+        if (ProjectSwitches.Off(ProjectSwitch.ServerAutomations) != null || AutoProjectOff()) return;   // turned off by the project: the server isn't asked
         var on = AutoSetups.Where(s => s is { On: true, Paused: false }).Select(s => AutoCatalog.Of(s)?.Trigger).Where(t => t is { } x && AutoCatalog.FromServer(x)).ToList();
         if (on.Count == 0) return;
         // called every second: the rest (CS2's process, the list) is read at most every 5 s
@@ -363,7 +365,7 @@ public partial class MainWindow
     async Task AutoTookThen(AutoEvent e, Action fallback)
     {
         List<AutoRun> runs;
-        try { runs = _demo || _restored ? [] : await Auto.Raise(e, AutoSetups.Where(x => x != null).ToList()); }
+        try { runs = _demo || _restored || AutoProjectOff() ? [] : await Auto.Raise(e, AutoSetups.Where(x => x != null).ToList()); }
         catch (Exception ex) { Log.Warn("Automation: " + ex.Message); runs = []; }
         if (_restored || TookYouBack(runs, AutoSetups) || _joinedAt > e.At) return;
         var why = runs.Select(AutoWhy).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? "it didn't run";

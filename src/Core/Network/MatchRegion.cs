@@ -88,13 +88,41 @@ public static class MatchRegion
         };
     }
 
-    /// <summary>What to tell on screen (null: nothing, the match is where you asked or it can't be told).</summary>
-    public static string Notice(MatchPlace place, bool anyOff)
+    /// <summary>
+    /// What to tell on screen (null: nothing, the match is where you asked or it can't be told). In the page's word (blocked), and
+    /// never "leave": the match has started, so the max ping is for the next queue. <paramref name="ping"/>: the max ping that keeps
+    /// CS2 out of the blocked regions (<see cref="NoticePing"/>), null when none is known.
+    /// </summary>
+    public static string Notice(MatchPlace place, bool anyOff, int? ping = null)
     {
         if (!anyOff) return null;
-        if (place.RelayOff) return Loc.F("CS2 reached a Valve relay in {0}, a region you turned off: the Firewall rule isn't stopping it. Open Regions to see why.", place.RelayCity ?? "?");
-        if (place.InOff == true) return Loc.F("This match is in {0}, a region you turned off: CS2 reached it through {1}. Lower Max Acceptable Matchmaking Ping in CS2 (Regions says to what), then queue again.",
-            string.Join(" / ", place.Cities), place.RelayCity ?? "?");
-        return null;
+        if (place.RelayOff) return Loc.F("CS2 reached {0}, a region you blocked: the block isn't working. Open Regions to see why.", place.RelayCity ?? "?");
+        if (place.InOff != true) return null;
+        var cities = string.Join(" / ", place.Cities);
+        return ping is int ms
+            ? Loc.F("This match is in {0}, a region you blocked. Before your next queue, set Max Acceptable Matchmaking Ping to {1} in CS2.", cities, ms)
+            : Loc.F("This match is in {0}, a region you blocked. Before your next queue, open Regions to see how to keep CS2 out of it.", cities);
     }
+
+    /// <summary>The max ping the notice gives: the Regions page's safe pick, when one fits between the slowest region left on and the closest blocked one.</summary>
+    public static int? NoticePing(MaxPingRange range) => range is { HasTop: true, Fits: true } ? range.Pick : null;
+
+    /// <summary>The Regions page's "Last match" line: the notice of the last Valve match, said again on the page (null: nothing to say).</summary>
+    public static string PageLine(MatchPlace place, bool anyOff, int? ping = null)
+    {
+        if (!anyOff) return null;
+        if (place.RelayOff) return Loc.F("Last match: {0}, a region you blocked. The block isn't working: CS2 reached it anyway.", place.RelayCity ?? "?");
+        if (place.InOff != true) return null;
+        var cities = string.Join(" / ", place.Cities);
+        return ping is int ms
+            ? Loc.F("Last match: {0}, a region you blocked. Before your next queue, set Max Acceptable Matchmaking Ping to {1} in CS2.", cities, ms)
+            : Loc.F("Last match: {0}, a region you blocked. Before your next queue, follow the max ping tip above.", cities);
+    }
+
+    /// <summary>
+    /// The "Last match" line stays while the regions blocked are the ones it was said for: a change of regions (the page, a preset,
+    /// an automation) takes it away, as does a next match outside them.
+    /// </summary>
+    public static bool PageLineStays(IEnumerable<string> blockedThen, IEnumerable<string> blockedNow) =>
+        (blockedThen ?? Enumerable.Empty<string>()).ToHashSet(StringComparer.Ordinal).SetEquals(blockedNow ?? Enumerable.Empty<string>());
 }

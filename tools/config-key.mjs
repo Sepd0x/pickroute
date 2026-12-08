@@ -35,7 +35,7 @@ export const REPO_FILE = path.join(ROOT, 'config', 'pickroute-config.sig');
 export const DOMAIN = 'Pickroute config\n';
 export const MAX_BYTES = 8192, MAX_HEADER = 12 * 1024, MAX_OFF = 16, MAX_NOTICES = 8, MAX_REASON = 200, MAX_TEXT = 400;
 export const MAX_LIFE_DAYS = 60;
-export const SWITCHES = ['idle', 'achievements', 'discord', 'ideas', 'crash-reports', 'crosshairs', 'game-state'];
+export const SWITCHES = ['idle', 'achievements', 'discord', 'ideas', 'crash-reports', 'crosshairs', 'game-state', 'automations', 'server-automations', 'steam-cleanup'];
 export const KINDS = ['security', 'news'];
 const ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const LANG = /^[a-z]{2}(-[A-Z]{2})?$/;

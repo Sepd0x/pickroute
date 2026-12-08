@@ -15,8 +15,10 @@ public sealed record PhoneUsbState(bool Seen, int? Problem, string Vendor)
 /// <summary>Reads the USB devices from the PnP manager (cfgmgr32, the same data Device Manager shows), no extra packages.</summary>
 public static class PhoneUsb
 {
-    // Vendors that make (almost) only phones and phone modems (USB-IF IDs): any device of theirs counts.
-    static readonly Dictionary<string, string> Vendors = new(StringComparer.OrdinalIgnoreCase)
+    // Vendors that make (almost) only phones and phone modems (USB-IF IDs): any device of theirs counts. A data update
+    // (Core/DataUpdates.cs) can add a maker without a new version.
+    static IReadOnlyDictionary<string, string> Vendors => DataNow.Merge("phoneVendors", BuiltInVendors, d => d.PhoneVendors);
+    static readonly Dictionary<string, string> BuiltInVendors = new(StringComparer.OrdinalIgnoreCase)
     {
         ["18D1"] = "Google", ["22B8"] = "Motorola", ["2717"] = "Xiaomi", ["12D1"] = "Huawei", ["2A70"] = "OnePlus", ["0FCE"] = "Sony",
         ["19D2"] = "ZTE", ["2D95"] = "vivo", ["22D9"] = "OPPO", ["2B0E"] = "Nothing", ["2AE5"] = "Fairphone",
@@ -358,12 +360,27 @@ public static class PhoneSetup
     public sealed record SetupItem(PhoneStep Step, string Title, StepState State, string Detail, string Action, bool Quiet = false);
 
     /// <summary>
+    /// A step that is to do because something failed (the phone tool's download or start, a driver error, the phone not answering),
+    /// not one that simply hasn't been done yet. Only these are red in Phone setup; a step to do is amber.
+    /// </summary>
+    public static bool IsFailure(SetupItem item) =>
+        item.Step is PhoneStep.AdbFailed or PhoneStep.UsbDriverError or PhoneStep.Offline
+        || item.Step == PhoneStep.NoAdbTool && item.Action == Loc.T(Texts.AdbTryAgain);
+
+    /// <summary>
     /// The Phone setup panel (beta.10), read again every 2 s while it is open: each step green when it is done, red when it is the
     /// thing to do, grey while it waits for the one before (USB debugging can't be checked with no cable). With the hotspot there is
     /// no tethering to turn on and the phone's Wi-Fi stays on; the cable is then only for Change IP.
     /// </summary>
     /// <summary>The phone is on the USB cable (seen in ADB, on USB, or its tethering is up).</summary>
     public static bool Plugged(PhoneSetupState s) => s.AdbState is "device" or "unauthorized" or "offline" || s.Usb.Seen || s.Tethered;
+
+    /// <summary>
+    /// Playing over the cable without the phone tool: USB tethering is on (by hand) and the phone isn't in ADB at all. Then ready to
+    /// play, as on the hotspot; the phone tool and USB debugging only wait for Change IP.
+    /// </summary>
+    public static bool CableWithoutAdb(PhoneSetupState s) =>
+        s.Tethered && !s.Hotspot && !s.Iphone && s.AdbState is not ("device" or "unauthorized" or "offline");
 
     /// <summary>
     /// Use the hotspot was pressed and there is still no cable: the PC is joining the phone's hotspot. A cable plugged in wins
@@ -397,12 +414,17 @@ public static class PhoneSetup
         var away = HotspotAway(s);
         // On the hotspot the ADB rows are only for Change IP: they wait, and say so once nothing else is left
         var onlyChangeIp = (s.Hotspot || asked) && !plugged;
+        // The same over the cable with USB tethering already on (turned on by hand): the phone's mobile data is there, so the phone
+        // tool and USB debugging only wait for Change IP and don't hold back "ready" (the 7 taps on Build number were most of the time
+        // to the first new IP). Allow on the phone, once it asks, is still a step: it is one tap
+        var cableNoAdb = CableWithoutAdb(s);
         var cableFirst = Loc.T(s.SeenBefore ? Texts.PhoneDropped : Texts.CableTodo);
         var list = new List<SetupItem>
         {
             // On the hotspot (picked, or being joined) the phone tool is only for Change IP: it waits instead of being the step
             // to do, so the hotspot never stops behind a download, a failed one, or Install on mobile data
             (!s.AdbTool || s.AdbState == null) && onlyChangeIp ? new(PhoneStep.NoAdbTool, Loc.T(Texts.AdbTitle), StepState.Waiting, Loc.T(Texts.HotspotOnlyChangeIp), null)
+            : (!s.AdbTool || s.AdbState == null) && cableNoAdb ? new(PhoneStep.NoAdbTool, Loc.T(Texts.AdbTitle), StepState.Waiting, Loc.T(Texts.CableOnlyChangeIp), null)
             // Phone setup downloads it by itself (people left here when they had to press Install); it waits for Install only on mobile data
             : !s.AdbTool && s.AdbFailed != null ? new(PhoneStep.NoAdbTool, Loc.T(Texts.AdbTitle), StepState.Todo, Texts.AdbFailed(s.AdbFailed), Loc.T(Texts.AdbTryAgain))
             : !s.AdbTool && s.AdbWaits ? new(PhoneStep.NoAdbTool, Loc.T(Texts.AdbTitle), StepState.Todo, Loc.T(Texts.AdbOnMobileData), Loc.T(Texts.AdbInstall))
@@ -423,6 +445,7 @@ public static class PhoneSetup
 
             inAdb ? new(PhoneStep.NoUsbDebugging, Loc.T("USB debugging"), StepState.Ok, Loc.T("On"), null)
             : onlyChangeIp ? new(PhoneStep.NoUsbDebugging, Loc.T("USB debugging"), StepState.Waiting, Loc.T(Texts.HotspotOnlyChangeIp), null)
+            : cableNoAdb ? new(PhoneStep.NoUsbDebugging, Loc.T("USB debugging"), StepState.Waiting, Loc.T(Texts.CableOnlyChangeIp), null)
             : !plugged || s.AdbState == null || !s.AdbTool ? new(PhoneStep.NoUsbDebugging, Loc.T("USB debugging"), StepState.Waiting, Loc.T("Checked once the phone is plugged in."), null)
             // USB debugging was on a moment ago: not the first-time steps (Build number 7 times), the ones that bring it back
             : s.SeenBefore ? new(PhoneStep.NoUsbDebugging, Loc.T("USB debugging"), StepState.Todo, Loc.T(Texts.PhoneDropped), null)

@@ -343,5 +343,6 @@ code, so the test checks them against what the code accepts. `*.` is any name un
 | Discord | `discord.com` | The public name of the Discord application whose ID you typed under Discord > Advanced, once, so the preview shows the name Discord will show; nothing about you goes with it |
 | catbox.moe | `catbox.moe` | A picture you pick with Upload image on the Discord page, only after you press Upload: it goes to this free image host so Discord can show it, and anyone with its link can see it. Only the picture goes, without its name, place or camera |
 | Pickroute's site | `sepd0x.github.io` | Whether it serves the Discord page's pictures you picked (Route, Servers, the shield, No image), once per picture, only with Show CS2 on Discord on, so Discord never gets a link that doesn't work; nothing about you goes with it |
+| Pickroute's site | `sepd0x.github.io` | Data updates: the signed lists and settings for this version, once a day and when you press Check now, only with Check for updates and Data updates on; nothing about you goes with it |
 | Valve's relays | (from Valve's list) | Their IPs from Valve's list: the ping and Test each region on the Regions page (ICMP) |
 | Your servers | (from your Servers page) | The game servers on your Servers page: their name, map and players (A2S) and their ping |

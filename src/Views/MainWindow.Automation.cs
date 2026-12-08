@@ -41,7 +41,22 @@ public partial class MainWindow
     void AutoRaise(AutoEvent e)
     {
         if (_demo || _restored || !AutoSetups.Any(s => s is { On: true })) return;
+        if (AutoProjectOff()) return;   // turned off by the project: none of yours runs
         _ = AutoRaiseAsync(e);
+    }
+
+    bool _autoOffSaid;
+
+    /// <summary>
+    /// Automations turned off by the project (Core/RemoteConfig.cs, Core/DataUpdates.cs): none of yours runs, and the app's own reply
+    /// does what it always did. Said once in the Log.
+    /// </summary>
+    bool AutoProjectOff()
+    {
+        if (ProjectSwitches.Off(ProjectSwitch.Automations) is not { } o) { _autoOffSaid = false; return false; }
+        if (!_autoOffSaid) Log.Info($"Automations: turned off by the project ({RemoteConfig.TextFor(o.Reason, "en")}). The app's own replies still run.");
+        _autoOffSaid = true;
+        return true;
     }
 
     async Task AutoRaiseAsync(AutoEvent e)
@@ -57,7 +72,7 @@ public partial class MainWindow
     public static int AutoPing(LinkQuality q) => q.Sent > 0 && q.Lost >= q.Sent ? int.MaxValue : q.AvgMs;
 
     /// <summary>Whether one of your automations takes this ban now (then the app's own question isn't asked).</summary>
-    bool AutoTakes(AutoEvent e) => !_demo && AutoSetups.Any(s => s is { On: true }) && Auto.WouldTake(e, AutoSetups.Where(s => s != null).ToList());
+    bool AutoTakes(AutoEvent e) => !_demo && !AutoProjectOff() && AutoSetups.Any(s => s is { On: true }) && Auto.WouldTake(e, AutoSetups.Where(s => s != null).ToList());
 
     /// <summary>One of the app's own automations ran: it does what it always did, and the page says why.</summary>
     void AutoBuiltin(string id, string when, string did, bool ok = true)

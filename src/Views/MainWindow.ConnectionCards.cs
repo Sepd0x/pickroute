@@ -30,8 +30,17 @@ public partial class MainWindow
         if (LockCs2Conn == null || _s == null) return;
         LockCs2Conn.IsChecked = _s.LockCs2;
         New16Conn.IsChecked = _s.RequireNew16;
+        ModeServersSub.Text = Loc.T(GameOnlySub(_s.LockCs2));
         UpdateLeakCard();
     }
+
+    /// <summary>
+    /// The line under Game only. Other servers are only blocked while CS2 only through the phone is on; with it off they are
+    /// reached from the home IP, and the line said they were blocked all the same.
+    /// </summary>
+    public static string GameOnlySub(bool lockCs2) => lockCs2
+        ? "Only servers on your list. Unlisted servers are blocked."
+        : "Servers on your list go through the phone. Other servers see your home IP.";
 
     /// <summary>CS2 only through the phone, on the card: the same setting as Page settings > Protection's switch.</summary>
     void LockCs2Conn_Click(object sender, RoutedEventArgs e)

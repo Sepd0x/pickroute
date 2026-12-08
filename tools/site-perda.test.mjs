@@ -21,8 +21,10 @@ const articleOf = (h) => h.slice(h.indexOf('<article'), h.indexOf('</article>'))
 
 // the numbers, from the code
 const lq = read('src/Core/Network/LinkQuality.cs'), rq = read('src/Core/Network/RegionQuality.cs');
-// the loss limit has a name, Quality.BadLossPct, which Regions' Closest 3 uses too
-const lossConst = lq.match(/public const int BadLossPct = (\d+);/), badRest = lq.match(/q\.LossPct >= BadLossPct \|\| q\.AvgMs >= (\d+) \|\| q\.JitterMs >= (\d+)/);
+// the loss limit has a name, Quality.BadLossPct, which Regions' Closest 3 uses too; a data update can move it within its limits
+// (DataParam.BadLossPercent, src/Core/DataUpdates.cs), and the page says the value the app comes with
+const lossConst = lq.match(/public const int BadLossPct = (\d+);/),
+  badRest = lq.match(/q\.LossPct >= (?:BadLossPct|DataNow\.Value\(DataParam\.BadLossPercent\)) \|\| q\.AvgMs >= (\d+) \|\| q\.JitterMs >= (\d+)/);
 const bad = lossConst && badRest ? [null, lossConst[1], badRest[1], badRest[2]] : null;
 const fair = lq.match(/q\.Lost > 0 \|\| q\.AvgMs >= (\d+) \|\| q\.JitterMs >= (\d+)\) return QualityLevel\.Fair/);
 const counts = rq.match(/Echoes = (\d+), AtOnce = (\d+), GapMs = (\d+)/), probes = rq.match(/Probes = (\d+)/);
