@@ -19,6 +19,8 @@ public sealed class SdrConfig
     public DateTime FetchedAt { get; init; }
     /// <summary>The API didn't answer: this is the last list saved on this PC.</summary>
     public bool FromCache { get; init; }
+    /// <summary>Relays left out because their address isn't on the internet (this PC, a home or carrier network, multicast, broadcast).</summary>
+    public int IgnoredRelays { get; init; }
 }
 
 /// <summary>
@@ -41,7 +43,11 @@ public static class Regions
 
     // ------------------------------------------------------------ The list
 
-    /// <summary>Reads the API's JSON. Pops without relays stay out (nothing to ping or block there).</summary>
+    /// <summary>
+    /// Reads the API's JSON. Pops without relays stay out (nothing to ping or block there). A relay whose address isn't on the
+    /// internet (<see cref="PublicHosts.IsPublic"/>) is left out too: these addresses go into the firewall rule and the pings, and a
+    /// list that isn't Valve's could otherwise block the router or the home network.
+    /// </summary>
     public static SdrConfig Parse(string json, DateTime fetchedAt, bool fromCache = false)
     {
         using var doc = JsonDocument.Parse(json);
@@ -49,6 +55,7 @@ public static class Regions
         if (root.TryGetProperty("response", out var inner)) root = inner;   // the same JSON, wrapped, in case Valve moves it
         if (!root.TryGetProperty("pops", out var pops) || pops.ValueKind != JsonValueKind.Object) throw new InvalidDataException("No pops in the relay list");
         var list = new List<Pop>();
+        var ignored = 0;
         foreach (var p in pops.EnumerateObject())
         {
             var relays = new List<Relay>();
@@ -56,6 +63,7 @@ public static class Regions
                 foreach (var r in rs.EnumerateArray())
                 {
                     if (!r.TryGetProperty("ipv4", out var ip) || !IPAddress.TryParse(ip.GetString(), out var a) || a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) continue;
+                    if (!PublicHosts.IsPublic(a)) { ignored++; continue; }
                     int lo = 0, hi = 0;
                     if (r.TryGetProperty("port_range", out var pr) && pr.ValueKind == JsonValueKind.Array && pr.GetArrayLength() == 2) { lo = pr[0].GetInt32(); hi = pr[1].GetInt32(); }
                     relays.Add(new Relay(a.ToString(), lo, hi));
@@ -66,9 +74,10 @@ public static class Regions
             var desc = p.Value.TryGetProperty("desc", out var d) ? d.GetString() : p.Name;
             list.Add(new Pop(p.Name, desc, lon, lat, relays));
         }
+        if (ignored > 0) Log.WarnOnce("regions-nonpublic", $"The relay list has {ignored} address(es) that aren't on the internet: left out");
         if (list.Count == 0) throw new InvalidDataException("The relay list is empty");
         var rev = root.TryGetProperty("revision", out var rv) && rv.TryGetInt64(out var n) ? n : 0;
-        return new SdrConfig { Revision = rev, Pops = list, FetchedAt = fetchedAt, FromCache = fromCache };
+        return new SdrConfig { Revision = rev, Pops = list, FetchedAt = fetchedAt, FromCache = fromCache, IgnoredRelays = ignored };
     }
 
     /// <summary>
