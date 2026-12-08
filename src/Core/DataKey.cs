@@ -6,5 +6,5 @@ namespace SRT.Core;
 // in the tests. Empty: this build takes no data update at all and always uses the data it came with.
 public static partial class DataUpdate
 {
-    public static readonly string[] PublicKeys = [];
+    public static readonly string[] PublicKeys = ["MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEwdjp80OV+FF04eqNu6OZ26AaDbaXFDArnu2Mfb8J8n7kmNhgWp2RbcoD+/bfSugm124BVHv3vRjTgAfZ/HEsrQ=="];
 }

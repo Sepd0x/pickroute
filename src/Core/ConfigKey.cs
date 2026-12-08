@@ -5,5 +5,5 @@ namespace SRT.Core;
 // in the repo or on the server. Empty: this build takes no project config at all, so nothing is ever turned off by it.
 public sealed partial class RemoteConfig
 {
-    public const string PublicKey = "";
+    public const string PublicKey = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEhr/mExjskLhB1mq39rDUwEXXXL0LSIiMSlTyE9P7WP9b7b26Nh2Qhb9zqY988ecXb3WQyTLVMBh+0Ape9/D3WA==";
 }
