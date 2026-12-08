@@ -24,7 +24,7 @@ static class TourPrimeiroCaminhoTests
     {
         var order = string.Join(",", Texts.Tour.Select(s => s.Title));
         check("Tour 7 dez.: Regions e Accounts primeiro, o bloco do telemóvel no fim, a acabar no Phone setup",
-            order == "Regions,Accounts,Status,Change IP,Automations,Phone setup", order);
+            order == "Regions,Accounts,Connection,Change IP,Automations,Phone setup", order);
         var tip = Texts.TourAgainTip;
         var at = Texts.Tour.Select(s => tip.IndexOf(s.Title, StringComparison.Ordinal)).ToList();
         check("Tour 7 dez.: a dica do Show the tour again diz as paragens pela ordem da visita",
@@ -40,16 +40,16 @@ static class TourPrimeiroCaminhoTests
         check("Tour 7 dez.: com tudo ligado, as 6 paragens", MainWindow.TourStops(all).Length == Texts.Tour.Length, string.Join(",", MainWindow.TourStops(all)));
         check("Tour 7 dez.: a página de cada paragem (barra lateral: a sua; o resto: Connection)",
             MainWindow.TourPage(Texts.Tour[Of("Regions")]) == "Regions" && MainWindow.TourPage(Texts.Tour[Of("Accounts")]) == "Accounts"
-            && MainWindow.TourPage(Texts.Tour[Of("Status")]) == "Connection" && MainWindow.TourPage(Texts.Tour[Of("Phone setup")]) == "Connection",
+            && MainWindow.TourPage(Texts.Tour[Of("Connection")]) == "Connection" && MainWindow.TourPage(Texts.Tour[Of("Phone setup")]) == "Connection",
             string.Join(",", Texts.Tour.Select(MainWindow.TourPage)));
         var noAcc = MainWindow.TourStops(all.With(AppPart.Accounts, false));
         check("Tour 7 dez.: Accounts desligado não tem paragem (o anel caía no Status com o texto das contas)",
             !noAcc.Contains(Of("Accounts")) && noAcc.Length == Texts.Tour.Length - 1, string.Join(",", noAcc));
-        var v = MainWindow.TourViewAt(Of("Status"), noAcc);
+        var v = MainWindow.TourViewAt(Of("Connection"), noAcc);
         check("Tour 7 dez.: a contagem é a do sítio entre as paragens mostradas", v.Count == Texts.TourCount(2, noAcc.Length) && v.Back, v.Count);
         var noPhone = MainWindow.TourStops(all.With(AppPart.Phone, false));
         check("Tour 7 dez.: sem a Connection, nem Status, nem Change IP, nem Phone setup",
-            !noPhone.Contains(Of("Status")) && !noPhone.Contains(Of("Change IP")) && !noPhone.Contains(Of("Phone setup")) && noPhone.Contains(Of("Regions")),
+            !noPhone.Contains(Of("Connection")) && !noPhone.Contains(Of("Change IP")) && !noPhone.Contains(Of("Phone setup")) && noPhone.Contains(Of("Regions")),
             string.Join(",", noPhone));
         var end = MainWindow.TourViewAt(noPhone[^1], noPhone);
         check("Tour 7 dez.: sem a Connection a visita acaba com Done e não abre o Phone setup",

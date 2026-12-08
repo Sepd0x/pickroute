@@ -118,9 +118,20 @@ public partial class MainWindow
         catch { return null; }
     }
 
-    /// <summary>Steam closed, the options added to every account, Steam opened again (it logs in to the same account by itself).</summary>
+    public const string RestartSteamTitle = "Restart Steam?";
+    public const string RestartSteamText = "{0} is new on this PC. Steam closes and opens again once, on the same account, so CS2 writes its console log for it and the app sees kicks and bans. Not now: it happens the next time Steam closes.";
+
+    /// <summary>Asked first, then Steam closed, the options added to every account, Steam opened again (it logs in to the same account by itself).</summary>
     async Task RestartSteamForLaunchOptions(string name)
     {
+        // Asked first: Steam closing by itself on a new account surprised people (and the site said the app never did it unasked).
+        // Not now: the options go in the next time Steam closes, as they did before this restart existed. Asked while no other
+        // restart can start (_launchOptsManual).
+        _launchOptsManual = true;
+        bool yes;
+        try { yes = await Ask(Loc.T(RestartSteamTitle), Loc.F(RestartSteamText, name), Loc.T("Restart Steam"), Loc.T("Not now")); }
+        finally { _launchOptsManual = false; }
+        if (!yes) { Log.Info($"CS2 launch options: {name} is new on this PC; Steam wasn't restarted (Not now). They go in the next time Steam closes."); return; }
         // Steam is closed from here until it opens again: closing the app waits for that (FinishSwitchThenClose)
         if (SteamStepBegins("the launch options of a new account") is not { } held) return;
         _launchOptsManual = true;
@@ -245,7 +256,7 @@ public partial class MainWindow
             var left = r.Count(x => x.Left);
             Toast(LaunchOptsToast(r.Count, added, left), left == 0 && r.Count > 0);
         }
-        catch (Exception ex) { Log.Error("CS2 launch options: " + Loc.En(ex.Message)); Toast(Loc.T("Couldn't add the launch options: ") + ex.Message, Tone.Error); }
+        catch (Exception ex) { Log.Error("CS2 launch options: " + Loc.En(ex.Message)); Toast(Loc.F("Couldn't add the launch options: {0} Close Steam and try again.", EndSentence(ex.Message)), Tone.Error); }
         finally
         {
             _launchOptsManual = false;

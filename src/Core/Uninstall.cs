@@ -175,7 +175,27 @@ public static class Uninstall
     /// What Remove did. Network, Task, Registry: what couldn't be undone (null = done). Helper: the step after the app closes started.
     /// GameState: the CS2 Game State Integration cfg that couldn't be deleted (null = gone, or never there).
     /// </summary>
-    public sealed record Outcome(string Network, string Task, string Registry, Files Files, bool Helper, bool Everything, string GameState = null);
+    public sealed record Outcome(string Network, string Task, string Registry, Files Files, bool Helper, bool Everything, string GameState = null, string LaunchOptions = null);
+
+    /// <summary>
+    /// The -condebug -conclearlog the app added to CS2's launch options go too, from each account it wrote, and only the ones it added
+    /// (Core/Steam/LaunchOptions.cs RemoveAll). Null when that is done or there was nothing; else what stayed and why. With Steam open
+    /// nothing is touched: Steam would write its own copy back when it exits.
+    /// </summary>
+    public static string RemoveLaunchOptions(string userData, string backupDir, Func<bool> steamOpen)
+    {
+        try
+        {
+            if (userData == null || backupDir == null || !Directory.Exists(backupDir)) return null;
+            if (steamOpen()) return LaunchOptionsSteamOpen;
+            var left = Cs2LaunchOptions.RemoveAll(userData, backupDir, steamOpen).Where(r => !r.Changed && !r.Already).ToList();
+            return left.Count == 0 ? null : string.Join("; ", left.Select(r => r.Id32 + ": " + r.Why));
+        }
+        catch (Exception ex) { return ex.Message; }
+    }
+
+    /// <summary>What Remove says when Steam was open, so the launch options it added stayed (in English: the Log and the result line).</summary>
+    public const string LaunchOptionsSteamOpen = "Steam was open, so -condebug -conclearlog stayed in CS2's launch options (Steam > CS2 > Properties > Launch options)";
 
     /// <summary>
     /// The cfg the app put in CS2's cfg folder (Core/Steam/Cs2GameState.cs) goes with either choice, and with --restore: it isn't the
@@ -201,6 +221,9 @@ public static class Uninstall
         var installed = Installer.IsInstalled(exe);
         return await System.Threading.Tasks.Task.Run(() =>
         {
+            // The launch options it added to CS2 go in both choices, before SRT_Dados (its backups say which accounts it wrote, and
+            // what they had before)
+            var launch = RemoveLaunchOptions(Steam.InstallDir() is string sd ? Path.Combine(sd, "userdata") : null, Paths.File("launch-options"), () => !Steam.Closed);
             Adb.StopServer();
             // The Network test's runs go in both choices (and when the network stays): they say which connection was used when
             NetworkHistory.Forget(Paths.File(NetworkHistory.FileName));
@@ -208,7 +231,7 @@ public static class Uninstall
             var gameState = RemoveGameState(cs2Saved);
             // The network wasn't fully restored: the app, its Installed apps entry and SRT_Dados stay, so it can be opened (which takes
             // its rules off at the start) or --restore run, and --restore still finds the servers and owned.json
-            if (KeepsApp(network)) return new Outcome(network, task, null, new Files(false, false, false, new Leftovers()), true, everything, gameState);
+            if (KeepsApp(network)) return new Outcome(network, task, null, new Files(false, false, false, new Leftovers()), true, everything, gameState, launch);
             // A copy elsewhere leaves the installed copy's entry alone; the installed one takes its entry and the older copies' one
             var registry = installed ? new[] { Installer.Unregister(), Installer.Unregister(key: Installer.LegacyUninstallKey) }.FirstOrDefault(r => r != null) : null;
             // The Start menu and desktop links that open it, and the ones that opened the older installed exe
@@ -216,7 +239,7 @@ public static class Uninstall
             if (everything) Paths.ReadOnly = true;   // nothing writes to SRT_Dados again on the way out (log, settings, crash marker)
             // The installed copy also takes the older install folder a move left behind (its exe would install the app again)
             var files = RemoveFiles(everything, exe, Paths.Data, oldDir: installed ? Relocate.Real.OldDir : null);
-            return new Outcome(network, task, registry, files, AfterExit(files.Left), everything, gameState);
+            return new Outcome(network, task, registry, files, AfterExit(files.Left), everything, gameState, launch);
         });
     }
 
@@ -228,6 +251,7 @@ public static class Uninstall
         "Remove (" + (o.Everything ? "everything" : "kept SRT_Dados") + "): " + (o.Network == null ? "rules and routes gone" : "couldn't remove " + o.Network)
         + "; task " + (o.Task ?? "gone") + (o.Registry == null ? "" : "; Installed apps entry stayed: " + o.Registry)
         + (o.GameState == null ? "" : "; CS2's " + Cs2GameState.CfgName + " stayed: " + o.GameState)
+        + (o.LaunchOptions == null ? "" : "; CS2's launch options: " + o.LaunchOptions)
         + (o.Files.ProgramDataRefused ? $"; {Root} left alone (others can change it)" : "")
         + (KeepsApp(o.Network) ? "; the app and its files stayed to try again"
             : o.Files.Left.Count == 0 ? "; files gone" : $"; in use: {Fmt.CountEn(o.Files.Left.Count, "path")}, deleted " + (o.Helper ? "after the app closes" : "at the next restart")) + ".";
@@ -325,6 +349,10 @@ public static class Uninstall
         };
         if (task != null) lines.Add(task);
         if (o.Registry != null) lines.Add(Loc.F("The entry in Windows Settings > Installed apps couldn't be removed: {0}", o.Registry));
+        // not a problem for the rest of the removal: what stayed in CS2, and where to take it out by hand
+        if (o.LaunchOptions != null) lines.Add(Loc.T(o.LaunchOptions == LaunchOptionsSteamOpen
+            ? "Steam was open, so the -condebug -conclearlog the app added stayed in CS2's launch options. Remove them in Steam > CS2 > Properties > Launch options."
+            : "The -condebug -conclearlog the app added stayed in CS2's launch options for some accounts. Remove them in Steam > CS2 > Properties > Launch options."));
         if (files.ProgramDataRefused) lines.Add(Loc.F("{0} was left alone: programs without admin rights can change it.", Root));
         if (files.DataRefused || files.AppRefused) lines.Add(Loc.T("The app's folder was left alone: programs without admin rights can change it."));
         if (files.Left.Count > 0)

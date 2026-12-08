@@ -276,11 +276,15 @@ public partial class MainWindow
             Telemetry.AfterFailedRestart();   // beta.13: the install failed after BeforeRestart, so this copy counts again
             Log.Error("Update: " + ex.Message);
             Telemetry.Count("upd_failed");
-            Toast(Loc.F("Update failed: {0}", ex.Message), Tone.Error);
+            Toast(UpdateFailedText(ex.Message), Tone.Error);
             if (_closingDone) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); Crash.Resume(); }
         }
         finally { HideProgress(); _updating = false; UpdateBtn.IsEnabled = true; }
     }
+
+    /// <summary>An update that didn't install: why, that this version still works, and the other way to get the new one.</summary>
+    public static string UpdateFailedText(string error) =>
+        Loc.F("Update failed: {0} This version keeps working. Try again later, or download it from the release page.", EndSentence(error));
 
     /// <summary>Update found nothing newer to install: the latest version, or a newer one on GitHub that isn't signed yet (it can't be installed).</summary>
     public static string NothingToInstallSays(Updater.Release r, string current) =>

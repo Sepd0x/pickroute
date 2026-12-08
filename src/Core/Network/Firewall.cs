@@ -584,7 +584,7 @@ public static class Firewall
     /// <summary>What one rule is for, in a few words (a name from before 1.0.0 means the same as its name now).</summary>
     public static string Meaning(string name) => IsBannedIpRule(name) ? Loc.T("Servers that banned the IP you have now") : Current(name) switch
     {
-        RuleName => Loc.T("Kill switch: your servers only through the phone"),
+        RuleName => Loc.T("Protection: your servers only through the phone"),   // the name the cards and buttons use ("Kill switch" only here)
         EchoRuleName => Loc.T("The app's IP check only through the phone"),
         Cs2RuleName => Loc.T("CS2 only through the phone"),
         DnsUdpRuleName or DnsTcpRuleName => Loc.T("Whole PC: DNS only through the phone"),

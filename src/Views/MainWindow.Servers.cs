@@ -275,6 +275,9 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>A search that hides every row of a list that has some: the list says "No … matches the search." instead of going blank.</summary>
+    public static bool NoMatch(string query, int total, bool anyShown) => !string.IsNullOrWhiteSpace(query) && total > 0 && !anyShown;
+
     void ServerSearch_Changed(object sender, TextChangedEventArgs e)
     {
         var q = ServerSearch.Text.Trim();
@@ -284,6 +287,7 @@ public partial class MainWindow
             return s.Key.Contains(q, StringComparison.OrdinalIgnoreCase) || (s.ServerName ?? "").Contains(q, StringComparison.OrdinalIgnoreCase)
                 || (s.Map ?? "").Contains(q, StringComparison.OrdinalIgnoreCase) || (s.Label ?? "").Contains(q, StringComparison.OrdinalIgnoreCase);
         };
+        ServerNoMatch.Visibility = NoMatch(q, _servers.Count, _serverView.Cast<object>().Any()) ? Visibility.Visible : Visibility.Collapsed;
         ShowQueryBtn();
     }
 
@@ -495,6 +499,9 @@ public partial class MainWindow
     /// <summary>Join from a button, the list, a notice or a free slot: with the command feedback.</summary>
     Task Join(ServerItem s, bool fromSlotWait = false, bool full = false) => RunCommand(Loc.T("Join"), Loc.F("joining {0}…", s.Title), () => Connect(s, fromSlotWait, full: full));
 
+    /// <summary>Join when Explorer couldn't open the steam:// link: what to do (the link itself, with the server's IP, stays in the Log).</summary>
+    public const string JoinSteamErrorText = "Couldn't open Steam to join. Open Steam, then press Join again.";
+
     /// <summary>
     /// How the join reaches CS2. steam://connect makes Steam ask the server first: one that shows full stays in Steam's own
     /// "Game Info" window and never reaches CS2 (Join anyway did nothing). A server that shows full goes as a launch option of
@@ -618,7 +625,8 @@ public partial class MainWindow
             if (full) JoinAnywayHelp(s);
             return true;
         }
-        catch (Exception ex) { Toast(Loc.F("Couldn't open Steam: {0}", ex.Message), Tone.Error); return false; }
+        // the steam:// address and Explorer's words go to the Log only: on screen (and in a recording) just what to do
+        catch (Exception ex) { Log.Error("Join: " + Loc.En(ex.Message)); Toast(Loc.T(JoinSteamErrorText), Tone.Error); return false; }
     }
 
     /// <summary>

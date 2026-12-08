@@ -129,7 +129,7 @@ Heuristics look at what a program can do, not why. Every sensitive thing the app
 | `GetExtendedTcpTable`, `SetTcpEntry` | Closes Steam's own connections so Steam reconnects through the phone after an IP change. Steam only, never CS2 |
 | `IcmpSendEcho2Ex` | Pings to Valve's relays and servers |
 | `OpenProcess` with `PROCESS_QUERY_LIMITED_INFORMATION` only | Finds where `cs2.exe` is installed. The app never reads or writes CS2's memory and never injects anything |
-| `Process.Kill` on `cs2.exe`, `steam.exe` | Closes CS2 or Steam when you switch account or restart Steam through the phone. It asks first, except once when a new Steam account logs in: then it closes Steam, adds CS2's launch options and opens Steam again, and says so |
+| `Process.Kill` on `cs2.exe`, `steam.exe` | Closes CS2 or Steam when you switch account or restart Steam through the phone. It asks first, also when a new Steam account logs in and Steam has to restart once to take CS2's launch options |
 | Registry `HKCU\Software\Valve\Steam` (`AutoLoginUser`, `RememberPassword`) | Switches the Steam account, the same keys Steam's login screen sets |
 | `schtasks` (scheduled task "Pickroute") | Start with Windows, only if you turn it on and only for the installed copy. The task runs `Pickroute.exe --logon-start` as the SYSTEM account at your sign-in; that start only opens the app in your session with your admin rights (`WTSQueryUserToken`, `CreateProcessAsUser`) and ends |
 | `powershell.exe` (System32), once, after Remove | Waits for the app to close, then deletes the files it still used, one by one (never a folder with what is in it) |

@@ -135,8 +135,8 @@ static class TourPontosAplicadosTests
             && readme.Contains("Game State Integration file Valve made for apps like this"), "");
         check("Promessas: a instalação não é \"num clique\" (são quatro passos)",
             !site.Contains("</code> in one click.") && !pages.Contains("install itself there in one click") && !pages.Contains("in that folder in one click") && site.Contains("in four short steps"), "");
-        check("Promessas: \"It asks first\" diz a exceção (uma conta nova fecha e reabre o Steam e avisa)",
-            Read("docs", "PRIVACY-AND-SECURITY.md").Contains("It asks first, except once when a new Steam account logs in"), "");
+        check("Promessas: \"It asks first\" vale também para a conta nova (o Steam pergunta antes de reiniciar)",
+            Read("docs", "PRIVACY-AND-SECURITY.md").Contains("It asks first, also when a new Steam account logs in"), "");
         check("Promessas: o site não diz que só pede admin para as regras (corre sempre como admin)",
             !site.Contains("It asks for admin only") && !pages.Contains("It asks for admin only"), "");
         check("Promessas: o Check this file diz porque o Windows mostrou Unknown publisher, sem insinuar assinatura do Windows",

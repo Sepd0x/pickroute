@@ -56,12 +56,34 @@ public partial class MainWindow
         if (_s?.PartProfiles != false)
             list.Add(new(Loc.T("Copy a look from a Steam profile link"), Loc.T("Action"), Loc.T("Profiles"),
                 "Copy look profile link Steam clone avatar picture name bio template Profiles", "", () => _ = LookFromLink(null)));
+        list.AddRange(HelpHits(() => OpenTour(auto: false), () => OpenFeedback("problem"), () => OpenFeedback("idea"),
+            url => { if (OpenUrl(url) is string why) Toast(why, Tone.Warn); }));
         foreach (var s in SettingsIndex().Where(s => ShownInSettings(s.Target)))
         {
             var hit = s;
             list.Add(new(s.Title, Loc.T("Setting"), s.Group, $"{s.Words} {s.Text}", "", () => OpenSetting(hit), IsSetting: true));
         }
         return list;
+    }
+
+    /// <summary>The website's guides, found by Help in Ctrl+K.</summary>
+    public const string GuidesUrl = "https://sepd0x.github.io/pickroute/guides/";
+
+    /// <summary>
+    /// Help in Ctrl+K: "help" (or what you'd type when stuck) finds the tour, the guides, Report a problem and Suggest an idea. Before,
+    /// the search knew pages, actions and settings only, and "help" found nothing.
+    /// </summary>
+    public static List<SearchHit> HelpHits(Action tour, Action problem, Action idea, Action<string> open)
+    {
+        var help = Loc.T("Help");
+        const string glyph = "";
+        return new()
+        {
+            new(Loc.T("Guides on the website"), help, "", "Help guides how to manual FAQ docs website support", glyph, () => open(GuidesUrl)),
+            new(Loc.T(Texts.TourAgain), help, "", "Help tour start again first steps how to", glyph, tour),
+            new(Loc.T("Report a problem"), help, "", "Help report problem bug error broken crash support", glyph, problem),
+            new(Loc.T("Suggest an idea"), help, "", "Help suggest idea feature request feedback", glyph, idea),
+        };
     }
 
     /// <summary>A setting that shows in Settings now: nothing between it and its group is hidden (a part that is off, a developer option).</summary>

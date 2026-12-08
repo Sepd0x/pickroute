@@ -1774,6 +1774,8 @@
                                          ItemTemplate="{StaticResource ServerRow}" MouseDoubleClick="ServerList_DoubleClick" SelectionChanged="ServerList_SelectionChanged"
                                          PreviewMouseLeftButtonDown="ServerList_PreviewMouseDown" KeyDown="ServerList_KeyDown"
                                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"/>
+                                <!-- A search that finds nothing says so (a blank list looked like the servers were lost) -->
+                                <TextBlock x:Name="ServerNoMatch" Grid.Row="3" Text="No server matches the search." FontSize="12" Foreground="{StaticResource Faint}" Margin="8,14,0,0" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="Collapsed"/>
 
                                 <StackPanel x:Name="ServersEmpty" Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
                                     <TextBlock Text="No servers yet" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
@@ -2669,6 +2671,7 @@
                                         </Style>
                                     </ItemsControl.ItemContainerStyle>
                                 </ItemsControl>
+                                <TextBlock x:Name="AccNoMatch" Grid.Row="1" Text="No account matches. Clear the search or the filters." FontSize="12" Foreground="{StaticResource Faint}" Margin="8,14,0,0" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="Collapsed"/>
                                 <StackPanel x:Name="AccountsEmpty" Grid.RowSpan="2" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
                                     <TextBlock Text="No accounts yet" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                                     <TextBlock x:Name="AccountsEmptyText" Text="No saved accounts found in Steam on this PC." Foreground="{StaticResource Muted}" TextAlignment="Center" Margin="0,4,0,12"/>
@@ -3025,7 +3028,7 @@
                                     <TextBlock x:Name="CfgAccCount" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
                                 </DockPanel>
 
-                                <TextBlock x:Name="CfgAccountsEmpty" Text="No Steam accounts on this PC yet." Style="{StaticResource CfgNote}" Margin="0,14,0,0" Visibility="Collapsed"/>
+                                <TextBlock x:Name="CfgAccountsEmpty" Text="No Steam accounts on this PC yet. Log in to Steam once with Remember me checked, or use Add account in Accounts." TextWrapping="Wrap" Style="{StaticResource CfgNote}" Margin="0,14,0,0" Visibility="Collapsed"/>
                                 <!-- The columns: 22 | crosshair 40 | account | last change 220 | sync status 230 | gets sync 70 | more 28, 12 apart;
                                      the three wide ones shrink together in a narrow window -->
                                 <!-- Last change and Sync status stop at 180 and 200 px (were 220 and 230), the same in the three grids,
@@ -3875,7 +3878,7 @@
                                         </ItemsControl>
                                         <StackPanel x:Name="ProfEmpty" Margin="0,24,0,12" HorizontalAlignment="Center" Visibility="Collapsed">
                                             <TextBlock Text="No accounts yet" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                            <TextBlock Text="Accounts saved in Steam on this PC show up here." Foreground="{StaticResource Muted}" Margin="0,4,0,0"/>
+                                            <TextBlock Text="Accounts saved in Steam on this PC show up here. Log in to Steam once with Remember me checked, or use Add account in Accounts." Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="420"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </Grid>
@@ -6282,6 +6285,7 @@
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
+                        <TextBlock x:Name="LogNoMatch" Grid.Row="2" Text="No line matches. Clear the search or pick All." FontSize="12" Foreground="{StaticResource Faint}" Margin="8,30,0,0" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="Collapsed"/>
                         <DockPanel Grid.Row="3" LastChildFill="False" Margin="0,0,0,0">
                             <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource Line}"/>
                             <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Click="LogClear_Click" Margin="0,14,-8,0" Content="Clear screen" ToolTip="Clears this list. The log file stays in the settings folder."/>
@@ -6791,6 +6795,7 @@
                                              with Player flags at the top the list fills the rest, never a small box; few flags show all, with no
                                              scroll of their own. 400 only until the panel is first measured. Tab stops in the list once
                                              and the arrows go from row to row (20 000 flags were 80 000 Tabs) -->
+                                        <TextBlock x:Name="FlagNoMatch" Text="No flag matches the search." FontSize="12" Foreground="{StaticResource Faint}" Margin="8,14,0,0" Visibility="Collapsed"/>
                                         <ItemsControl x:Name="FlagList" MaxHeight="400" local:Look.WheelOut="True" Focusable="False"
                                                       KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained"
                                                       VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
@@ -6918,7 +6923,7 @@
                                                   ToolTip="Only for an account saved with Remember me, before CS2 is opened, and when the app isn't already closing Steam. Off: a new account gets them the next time Steam closes.">
                                             <StackPanel>
                                                 <TextBlock Text="Add them to a new account right away"/>
-                                                <TextBlock Text="When an account logs in on this PC for the first time, the app restarts Steam once, so its first CS2 already writes the console log." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="When an account logs in on this PC for the first time, the app asks to restart Steam once, so its first CS2 already writes the console log." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <!-- CS2's Game State Integration (MainWindow.GameState.cs): on from the start, off takes its cfg out at once -->
@@ -6938,7 +6943,7 @@
                                                   ToolTip="For streams: hides usernames, your home IP in the Log page and the Steam API key">
                                             <StackPanel>
                                                 <TextBlock Text="Hide usernames"/>
-                                                <TextBlock Text="Also your home IP on the Log page and the Steam API key. For streams." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="Also your home IP on the Log page, the Steam API key, and the map, server and score on Discord. For streams." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <CheckBox x:Name="AutoStreamerBox" Style="{StaticResource Switch}" Click="AutoStreamer_Click"

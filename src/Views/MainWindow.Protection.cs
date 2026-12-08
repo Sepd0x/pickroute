@@ -378,6 +378,20 @@ public partial class MainWindow
     public static string ProtectionErrorText(string error) =>
         Loc.F("{0} Turn protection off and on to try again. If it keeps failing, restart the app. The Log has the details.", EndSentence(error));
 
+    /// <summary>A Checks row whose firewall rule didn't read back: what it is, then what puts it back.</summary>
+    public const string RuleUnconfirmedText = "Rule not confirmed. Turn protection off and on again.";
+
+    /// <summary>The protection error a toast already said (null once it cleared).</summary>
+    string _protErrorSaid;
+
+    /// <summary>True the first time a card shows this error, so its toast comes once and not on every check.</summary>
+    public static bool SayOnce(ref string said, string now)
+    {
+        if (now == null || now == said) return false;
+        said = now;
+        return true;
+    }
+
     /// <summary>A message as one sentence that ends with a full stop, so a next step can follow it.</summary>
     public static string EndSentence(string text)
     {
@@ -387,7 +401,14 @@ public partial class MainWindow
 
     void ApplyReport(GuardReport rep)
     {
-        if (rep.Error != null && rep.Adapters.Count == 0) { SetHero("bad", Loc.T("Protection couldn't be applied"), ProtectionErrorText(rep.Error)); return; }
+        if (rep.Error != null && rep.Adapters.Count == 0)
+        {
+            SetHero("bad", Loc.T("Protection couldn't be applied"), ProtectionErrorText(rep.Error));
+            // once for each new error, a toast too: its Report a problem button is the card's way on when trying again didn't help
+            if (SayOnce(ref _protErrorSaid, rep.Error)) Toast(Loc.T("Protection couldn't be applied") + ": " + ProtectionErrorText(rep.Error), Tone.Error);
+            return;
+        }
+        _protErrorSaid = null;
         var egressKey = Guard.KeyOf(rep.Egress);
         var egressChanged = egressKey != _lastEgressKey;
         var home = rep.Unprotected;   // No phone, or protection off: nothing is blocked, so a drop is no drop
@@ -497,7 +518,7 @@ public partial class MainWindow
         _cFirewall.Ok = rep.FirewallProblem == null;
         _cFirewall.Detail = rep.FirewallProblem ?? Loc.T("On");
         _cKill.Ok = n == 0 ? null : rep.KillSwitchOk;
-        _cKill.Detail = n == 0 ? Loc.T("No servers added yet") : rep.KillSwitchOk ? (n == 1 ? Loc.T("1 IP blocked on the home network") : Loc.F("{0} IPs blocked on the home network", n)) : Loc.T("Rule not confirmed");
+        _cKill.Detail = n == 0 ? Loc.T("No servers added yet") : rep.KillSwitchOk ? (n == 1 ? Loc.T("1 IP blocked on the home network") : Loc.F("{0} IPs blocked on the home network", n)) : Loc.T(RuleUnconfirmedText);
         var waiting = rep.Egress == null && rep.KillSwitchOk && rep.FirewallProblem == null;
         _cEgress.Ok = rep.Egress != null ? true : waiting || n == 0 ? null : false;
         _cEgress.Waiting = waiting;
@@ -519,7 +540,7 @@ public partial class MainWindow
             : rep.Cs2LockOk == null ? Loc.T("Couldn't find cs2.exe (open CS2 once)")
             // The lock went on a CS2 without Valve's signature (none was signed): it holds, and Checks says which one
             : rep.Cs2LockOk == true && Steam.Cs2Unsigned != null ? Loc.T("CS2 isn't signed by Valve: the lock uses the CS2 in your Steam library")
-            : rep.Cs2LockOk == true ? (rep.Egress != null ? Loc.T("CS2 only goes out through the phone") : Loc.T("CS2 blocked until you connect the phone")) : Loc.T("Rule not confirmed");
+            : rep.Cs2LockOk == true ? (rep.Egress != null ? Loc.T("CS2 only goes out through the phone") : Loc.T("CS2 blocked until you connect the phone")) : Loc.T(RuleUnconfirmedText);
         _cRoutes.Ok = n == 0 || waiting ? null : rep.Egress != null && routesOk == n;
         _cRoutes.Waiting = n > 0 && waiting;
         _cRoutes.Detail = n == 0 ? Loc.T("No servers added yet") : waiting ? Loc.T("Waiting for the phone (safe)") : Loc.F("{0} of {1}", routesOk, n);
@@ -1416,11 +1437,11 @@ public partial class MainWindow
 
     /// <summary>The Status for <see cref="MobileUnconfirmed"/>.</summary>
     public static (string Title, string Sub) UnconfirmedHero() => (Loc.T("Mobile data not confirmed"),
-        Loc.T("If the phone is on Wi-Fi, it may be sharing your home connection, and the app can't check: USB debugging isn't allowed and the PC has no home network to compare with. Turn off the phone's Wi-Fi, or press Phone setup to allow USB debugging."));
+        Loc.T("The app can't tell if the phone uses mobile data. Turn off the phone's Wi-Fi, or allow USB debugging in Phone setup."));
 
     /// <summary>The Status line while blocked for it: what to do, in one sentence. Phone setup is the blue button then.</summary>
     public static string UnconfirmedBlockedSub(string blocked) =>
-        Loc.F("{0} are blocked: if the phone is on Wi-Fi it may be sharing your home connection, and the app can't check. Press Phone setup to allow USB debugging, or connect the PC to your home network once so the app knows your home IP.", blocked);
+        Loc.F("{0} are blocked: the app can't tell if the phone uses mobile data. Turn off the phone's Wi-Fi, allow USB debugging in Phone setup, or connect the PC to your home network once.", blocked);
 
     /// <summary>The Log line for <see cref="MobileUnconfirmed"/> (said once each time it starts).</summary>
     public const string UnconfirmedLog = "The phone's mobile data can't be confirmed: USB debugging isn't allowed and the PC has no home network to compare IPs with. Servers and CS2 blocked until it is (allow USB debugging in Phone setup, or connect the PC to the home network once).";

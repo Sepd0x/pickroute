@@ -82,7 +82,13 @@ public partial class MainWindow
         Telemetry.Phone(info);
         DiagPhone(info);
         // Not "Try reinstalling ADB": there is no button for that here. What helps, and Phone setup tries again
-        if (info == null) SetPhone(Ui.Bad, Loc.T("Phone tool didn't start"), Loc.T(AdbNoStartText));
+        if (info != null) _adbNoStartSaid = null;
+        if (info == null)
+        {
+            SetPhone(Ui.Bad, Loc.T("Phone tool didn't start"), Loc.T(AdbNoStartText));
+            // said once until it starts again: the toast's Report a problem is the way on when closing the other tools didn't help
+            if (SayOnce(ref _adbNoStartSaid, AdbNoStartText)) Toast(Loc.T("Phone tool didn't start") + ". " + Loc.T(AdbNoStartText), Tone.Error);
+        }
         else if (info.State == "none")
         {
             // ADB sees nothing: Windows may still see the phone, with its USB driver failed (code 10 until a restart, on Samsung).
@@ -413,7 +419,7 @@ public partial class MainWindow
         {
             _adbError = AdbErrorText(ex);
             Log.Error("ADB download: " + ex.Message);
-            if (showProgress) Toast(Loc.T("Couldn't download ADB:") + " " + ex.Message, Tone.Error);
+            if (showProgress) Toast(AdbDownloadErrorText(_adbError), Tone.Error);
         }
         finally { if (showProgress) HideProgress(); AdbInstallBtn.IsEnabled = true; await RefreshPhone(); }
         return _adb != null;
@@ -431,6 +437,10 @@ public partial class MainWindow
         IOException => Loc.T("the file couldn't be saved"),
         _ => ex.GetType().Name,
     };
+
+    /// <summary>Install phone tool (ADB) that failed: the short reason (<see cref="AdbErrorText"/>), then the way on.</summary>
+    public static string AdbDownloadErrorText(string why) =>
+        Loc.F("Couldn't download the phone tool: {0}. Check the internet and press Install phone tool (ADB) again.", why);
 
     /// <summary>Phone setup's own download of ADB: in the row, with the MB and a bar (with no progress, people left Phone setup here).</summary>
     async Task SetupInstallAdb(bool auto)
@@ -841,6 +851,7 @@ public partial class MainWindow
         string Busy(string text) { _setupBusyText = text; if (_setupState != null) ShowSetup(_setupState); return text; }
         _setupBusy = step;
         string why = null;
+        var failed = false;
         try
         {
             switch (step)
@@ -917,9 +928,10 @@ public partial class MainWindow
                     break;
             }
         }
-        catch (Exception ex) { Log.Error("Phone setup: " + ex.Message); why = SetupStepErrorText(ex.Message); }
+        catch (Exception ex) { Log.Error("Phone setup: " + ex.Message); why = SetupStepErrorText(ex.Message); failed = true; }
         finally { _setupBusy = null; _setupBusyText = null; }
-        if (why != null) Toast(why, false);
+        // a step that threw is an error (with Report a problem); the others are what to do next
+        if (why != null) Toast(why, failed ? Tone.Error : Tone.Warn);
         await ReadSetupNow();
     }
 
@@ -1241,7 +1253,7 @@ public partial class MainWindow
             else
             {
                 Telemetry.Count("ip_no_network");
-                Toast(Loc.T("The mobile network didn't come back in time. Check the phone."), false);
+                Toast(Loc.T(NoNetworkBackText), false);
             }
             return false;
         }
@@ -1301,7 +1313,13 @@ public partial class MainWindow
         return err;
     }
 
-    public const string AdbNoStartText = "Close other Android tools (Android Studio, scrcpy), then open Phone setup. Restarting the PC also helps.";
+    /// <summary>Change IP with no mobile network back in time: what to check on the phone, then the button again.</summary>
+    public const string NoNetworkBackText = "The phone had no mobile signal after the change. Check that airplane mode is off and mobile data is on, then press Change IP again.";
+
+    /// <summary>Set while the phone tool's failure to start was already said in a toast.</summary>
+    string _adbNoStartSaid;
+
+    public const string AdbNoStartText ="Close other Android tools (Android Studio, scrcpy), then open Phone setup. Restarting the PC also helps.";
 
     /// <summary>A Phone setup step that threw: which way on, after what went wrong (it was "Something failed:" and the message).</summary>
     public static string SetupStepErrorText(string error) =>

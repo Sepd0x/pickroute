@@ -115,7 +115,9 @@ public partial class MainWindow
         if (LogSummary == null) return;
         // The filtered count follows every change of the Log (Clear, new lines), not only a change of the filter
         var filtered = _logView?.Filter != null;
-        LogCount.Text = LogCountText(filtered, filtered ? _logView.Cast<object>().Count() : 0, _log.Count);
+        var shown = filtered ? _logView.Cast<object>().Count() : 0;
+        LogCount.Text = LogCountText(filtered, shown, _log.Count);
+        LogNoMatch.Visibility = NoMatch(filtered ? "x" : "", _log.Count, shown > 0) ? Visibility.Visible : Visibility.Collapsed;
         LogSummary.Text = LogSummaryText(_log.Count, _log.Count(l => l.Level == LogLevel.Warn), _log.Count(l => l.Level == LogLevel.Error));
         LogCountSep.Text = string.IsNullOrEmpty(LogCount.Text) ? "" : " · ";
     }

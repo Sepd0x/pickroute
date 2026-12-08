@@ -33,6 +33,27 @@ public partial class MainWindow
         _ = Dispatcher.BeginInvoke(() => Keyboard.Focus(FeedbackInput), System.Windows.Threading.DispatcherPriority.Input);
     }
 
+    /// <summary>Report a problem from an error's toast: the form on Problem, with the error written in and the cursor after it.</summary>
+    void ReportError(string error)
+    {
+        OpenFeedback("problem");
+        var hide = FeedbackOffline ? new List<string>() : HomeIpsToHide().ToList();
+        var personal = FeedbackOffline ? new List<string>() : PersonalWords().ToList();
+        FeedbackInput.Text = ErrorReportText(error, hide, personal);
+        FeedbackInput.CaretIndex = FeedbackInput.Text.Length;
+    }
+
+    /// <summary>
+    /// What the form starts with when an error opened it: the error as the app said it, cleaned as the report's .zip is (the home IP as
+    /// home-ip, logins, Steam names, the Windows user and this PC's names as (hidden)), then a line to say what you were doing.
+    /// </summary>
+    public static string ErrorReportText(string error, IEnumerable<string> hide, IEnumerable<string> personal)
+    {
+        var said = Report.Clean((error ?? "").Replace("\r\n", " ").Replace('\n', ' ').Trim(), hide, personal);
+        if (said.Length > 600) said = PlainText.Cut(said, 600).TrimEnd();
+        return Loc.T("The app said:") + " " + said + "\n\n" + Loc.T("What I was doing:") + " ";
+    }
+
     /// <summary>What the form says when the server didn't take it, by the error word of Core/Feedback.cs.</summary>
     public static string FeedbackError(string error) => Loc.T(error switch
     {

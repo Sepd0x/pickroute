@@ -211,7 +211,7 @@ public static class MaxPing
             return new MaxPingAdvice(current < r.Low
                     ? Loc.F("CS2's Max Acceptable Matchmaking Ping is {0}, so it won't use {1}. Set it {2}.", current, r.Slowest, Loc.F("to {0}", r.Low))
                     : Loc.F("In CS2, set Max Acceptable Matchmaking Ping to {0} or a little more, then restart CS2.", r.Low),
-                Loc.F("Your slowest allowed region is {0} at {1} ms. CS2 can still reach regions you turned off through the ones you left on, and can put you on a server there if its max ping lets it. Only CS2 knows how close they are: it measures them when it starts. Restart CS2 after changing regions and this shows how high you can go.", r.Slowest, r.Low),
+                Loc.F("Your slowest allowed region is {0} at {1} ms. CS2 can still reach regions you turned off through the ones you left on. Restart CS2 after changing regions, and this shows how high you can go.", r.Slowest, r.Low),
                 current < r.Low);
         if (!r.HasTop)
             return new MaxPingAdvice(Loc.F("In CS2, set Max Acceptable Matchmaking Ping to {0} or more.", r.Low),
@@ -223,8 +223,9 @@ public static class MaxPing
                     r.NearestOff, r.NearestOffMs, r.Slowest, r.Low),
                 true);
         var range = Between(r);
-        var detail = Loc.F("Your slowest allowed region is {0} at {1} ms. CS2 can still reach {2}, which is off, at about {3} ms through a region you left on, and can put you on a server there. In CS2, open Settings > Game and set Max Acceptable Matchmaking Ping {4} ({5} is a safe pick; in the console: mm_dedicated_search_maxping {5}).",
-            r.Slowest, r.Low, r.NearestOff, r.NearestOffMs, range, r.Pick);
+        // short: the number and where it goes (it was 60 words of how it works, and it opens by itself with the warning)
+        var detail = Loc.F("CS2 can still reach {0}, which is off, at about {1} ms through a region you left on. In CS2, Settings > Game, set Max Acceptable Matchmaking Ping {2}. {3} is a safe pick (console: mm_dedicated_search_maxping {3}).",
+            r.NearestOff, r.NearestOffMs, range, r.Pick);
         if (r.Unsure) detail += " " + Loc.T("CS2 measured some regions you turned off before they were off: restart CS2 so the range counts them too.");
         if (current is not int now) return new MaxPingAdvice(Loc.F("In CS2, set Max Acceptable Matchmaking Ping {0}.", range), detail, false);
         if (now > r.High) return new MaxPingAdvice(Loc.F("CS2's Max Acceptable Matchmaking Ping is {0}, so it can still put you in {1}. Set it {2}.", now, r.NearestOff, range), detail, true);

@@ -151,7 +151,7 @@ static class Beta11QualidadeTests
         check("Mudanças: muitos IPs cortados", AppChanges.Blocks(string.Join(",", Enumerable.Range(1, 15).Select(i => "10.0.0." + i))).EndsWith("and 3 more"), "");
         var changes = AppChanges.Text(new[] { new Firewall.RuleInfo(Firewall.RuleName, "203.0.113.10") }, new[] { "203.0.113.10/32|21|192.168.42.129" }, 21,
             i => i == 21 ? "Phone (USB)" : null, @"C:\Program Files\CS2 IP Changer\CS2IPChanger.exe");
-        check("Mudanças: diz a regra, o que bloqueia e o nome", changes.Contains("Kill switch") && changes.Contains("Blocks: 203.0.113.10.") && changes.Contains("Rule name: " + Firewall.RuleName), changes);
+        check("Mudanças: diz a regra, o que bloqueia e o nome", changes.Contains("Protection: your servers only through the phone") && changes.Contains("Blocks: 203.0.113.10.") && changes.Contains("Rule name: " + Firewall.RuleName), changes);
         check("Mudanças: diz a rota e por onde", changes.Contains("203.0.113.10/32 through Phone (USB) (192.168.42.129)"), changes);
         check("Mudanças: diz a métrica", changes.Contains("The priority of Phone (USB) lowered (its metric)"), "");
         check("Mudanças: o comando de desfazer", changes.EndsWith("\"C:\\Program Files\\CS2 IP Changer\\CS2IPChanger.exe\" --restore"), "");
