@@ -98,6 +98,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Exporting a file (a backup, flags, a snapshot) to a mapped network drive is no longer refused as "a link or junction".
 - Achievements: a set of changes gets more time to go through, so a slow Steam no longer cuts it after the first part with nothing in the history to undo. Picking the same game again while it loads no longer shows "still starting" over the list.
 - Idle: Stop all stops only the games idling, no longer a game open for Achievements in the middle of an Apply. Idling a game that is open for Achievements asks about the refund window first, as starting it does. Idle anyway no longer loses the game when another start is under way, and a game that is idling no longer stays listed as "didn't start" or waiting for your OK.
+- Player flags: the ⋯ button (Export and Import) now shows with no flags or one flag, so you can import flags on a new PC. Export is greyed out until you have a flag.
+- Player flags: Export no longer puts in the file the servers where a player was flagged or last seen (their address and name). Those stay on this PC. The file has only the flags and their notes, as the message says. Files exported before still import.
+- Player flags: Export writes letters with accents as they are (ç, ã), no longer as codes.
 
 ## [1.2.0] - 2026-12-07
 

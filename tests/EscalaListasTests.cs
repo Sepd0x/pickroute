@@ -162,10 +162,15 @@ static class EscalaListasTests
         System.Globalization.CultureInfo.CurrentCulture = en;
         check("Marcados: o número por cima da lista diz quantas há, e com pesquisa quantas encontrou", all == "20,000 flags" && some == "12 of 20,000", all + " | " + some);
         // 1.2.0: a ordem, a etiqueta, Followed only, Select e o número a partir de 2 marcas; a pesquisa continua a partir de 12
-        check("Marcados: a pesquisa só aparece a partir de 12 marcas (ou com uma pesquisa escrita); a barra e o número a partir de 2", MainWindow.FlagSearchFrom == 12 && MainWindow.FlagToolsFrom == 2
-            && players.Contains("FlagSearchRow.Visibility = _flags.Count >= FlagToolsFrom || searching || FlagPicking ? Visibility.Visible : Visibility.Collapsed;")
+        // depois: o ⋯ (Export e Import) fica sempre à vista; com 0 ou 1 marca não havia como importar
+        check("Marcados: a pesquisa só aparece a partir de 12 marcas (ou com uma pesquisa escrita); a ordem, a etiqueta e o número a partir de 2; o ⋯ sempre",
+            MainWindow.FlagSearchFrom == 12 && MainWindow.FlagToolsFrom == 2
+            && players.Contains("var tools = _flags.Count >= FlagToolsFrom || searching || FlagPicking ? Visibility.Visible : Visibility.Collapsed;")
+            && players.Contains("FlagSortBox.Visibility = FlagLabelFilter.Visibility = FlagCount.Visibility = tools;")
+            && !players.Contains("FlagSearchRow.Visibility") && !players.Contains("FlagMoreBtn.Visibility")
             && players.Contains("FlagSearch.Visibility = _flags.Count >= FlagSearchFrom || !string.IsNullOrWhiteSpace(FlagSearch.Text) ? Visibility.Visible : Visibility.Collapsed;")
-            && xaml.Contains("<StackPanel x:Name=\"FlagSearchRow\" Margin=\"0,0,0,8\" Visibility=\"Collapsed\">"), "");
+            && xaml.Contains("<StackPanel x:Name=\"FlagSearchRow\" Margin=\"0,0,0,8\">")
+            && !Regex.IsMatch(Regex.Match(xaml, "<Button x:Name=\"FlagMoreBtn\"[^>]*>").Value, "Visibility="), "");
     }
 
     // ---------------- Idle: uma visita que não muda nada não refaz a biblioteca

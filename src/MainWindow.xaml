@@ -6733,11 +6733,11 @@
                                         <Border Style="{StaticResource SetRow}" Visibility="{Binding Visibility, ElementName=FlagsEmpty}">
                                             <TextBlock x:Name="FlagsEmpty" Text="No flags yet. Right-click a player in Servers, or add one by profile link." Style="{StaticResource OptSub}" Margin="0"/>
                                         </Border>
-                                        <!-- From 2 flags: the order, a label, Followed only, Select and how many there are; from 12 the search
-                                             too (MainWindow.FlagToolsFrom, FlagSearchFrom). Always the same two lines: the search alone, the whole
-                                             width; under it the order and the label, the count and ⋯ on the right (side by side they broke into
-                                             two or three lines as the count grew) -->
-                                        <StackPanel x:Name="FlagSearchRow" Margin="0,0,0,8" Visibility="Collapsed">
+                                        <!-- ⋯ always (Import with no flags yet); from 2 flags the order, a label, Followed only and how many
+                                             there are; from 12 the search too (MainWindow.FlagToolsFrom, FlagSearchFrom). Always the same two
+                                             lines: the search alone, the whole width; under it the order and the label, the count and ⋯ on the
+                                             right (side by side they broke into two or three lines as the count grew) -->
+                                        <StackPanel x:Name="FlagSearchRow" Margin="0,0,0,8">
                                             <TextBox x:Name="FlagSearch" Style="{StaticResource FieldBox}" Tag="Search flags" Margin="0,0,0,8" TextChanged="FlagSearch_Changed"
                                                      ToolTip="Name, Steam name, label, SteamID or note"/>
                                             <!-- the two boxes 128 wide while there is room, narrower before the count and ⋯ would wrap -->
@@ -6768,7 +6768,7 @@
                                                             <MenuItem x:Name="FlagPickAllItem" Header="Select all shown" Tag="&#xE73E;" Click="FlagPickAll_Click"/>
                                                             <MenuItem x:Name="FlagPickLabelItem" Header="Change label…" Tag="&#xE70F;" Click="FlagPickLabel_Click"/>
                                                             <Separator/>
-                                                            <MenuItem Header="Export…" Tag="&#xEDE1;" Click="FlagExport_Click" ToolTip="Saves only the player flags to a file, for another PC or to keep"/>
+                                                            <MenuItem x:Name="FlagExportItem" Header="Export…" Tag="&#xEDE1;" Click="FlagExport_Click" ToolTip="Saves only the player flags to a file, for another PC or to keep"/>
                                                             <MenuItem Header="Import…" Tag="&#xE8B5;" Click="FlagImport_Click" ToolTip="Adds the flags of a file to yours: the ones you have already stay as they are"/>
                                                         </ContextMenu>
                                                     </Button.ContextMenu>
