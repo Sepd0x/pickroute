@@ -1154,6 +1154,8 @@ TourPrimeiroCaminhoTests.Run(Check);
 CorrecoesPassagemTests.Run(Check);
 // O verde "Protected" só depois de verificar a Firewall (serviços, perfis, política de grupo), as regras e as rotas, por um só caminho (ProtecaoVerdeTests.cs)
 ProtecaoVerdeTests.Run(Check);
+// O Phone setup com três maneiras: o ADB recomendado e só depois do telemóvel, a saída sem controlo automático, os bloqueios sem ADB, a oferta no máximo 3 vezes e o aviso de um só Wi-Fi (PhoneSetupCaminhosTests.cs)
+PhoneSetupCaminhosTests.Run(Check);
 // A segunda parte: a visita abre as páginas, Pick my regions que se vê, o fim do Phone setup, o cabo sem depuração, promessas e erros (TourPontosAplicadosTests.cs)
 TourPontosAplicadosTests.Run(Check);
 // O editor das automações: o senão da cadeia à vista, largura fixa, plurais, nomes dos modelos, Esc e Enter, foco, rodapé no ecrã, favoritos e mapas com * (UiEditorAutomacoesTests.cs)

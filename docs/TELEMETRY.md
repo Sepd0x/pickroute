@@ -98,7 +98,7 @@ an exact number: the server refuses a name in a family below that isn't one of i
 | `phone_setup_<step>`, `phone_left_<step>` | Where Phone setup stood when it was opened and when it was closed, by the step's name (like `tetheroff`) |
 | `phone_btn_setup` | Connection's first button, Phone setup, was pressed before any phone was set up |
 | `phone_hotspot_ask`, `phone_hotspot_ok` | Use the hotspot was pressed in Phone setup, and a hotspot was confirmed |
-| `adb_auto`, `adb_ok`, `adb_fail` | Phone setup's own download of the phone tool (ADB) started, worked or failed |
+| `adb_auto`, `adb_ok`, `adb_fail` | Phone setup's own download of the phone tool (ADB) started, worked or failed. Since 1.2.1 it starts only on the automatic control way, once an Android phone is plugged in |
 | `tour_safe_shown`, `tour_safe_check` | The first start's How Pickroute works page was shown (once, on a new install), and its Check this file was pressed |
 | `tour_setup_network`, `tour_setup_player`, `tour_setup_everything`, `tour_setup_own` | Which pages the install's What goes in step picked: Only the network, CS2 player, Everything, or ticks changed by hand. Once, with the first start |
 | `tour_whatsnew_shown`, `tour_whatsnew_open` | What's new was shown after an update (once per version), and one of its buttons was clicked. Never which one |
