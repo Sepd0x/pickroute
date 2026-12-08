@@ -4,6 +4,7 @@
 import { buildHome, num, dayPt, NO_REF, hm, halfHour, dayOf, releaseAlert } from './model.js';
 import { buildImpact } from './impact.js';
 import { renderImpact, drawImpactCharts } from './impact-view.js';
+import { sentHtml } from './sent.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -217,7 +218,7 @@ function renderQuality() {
   const c = q.crashFree;
   el.innerHTML = `<h2>A app a funcionar</h2><p class="lead">Últimos 7 dias completos</p>
     <div class="pr"><div class="ps"><span class="ps-n">${c.sessions >= 10 ? `${Math.floor(1000 * c.value) / 10}%`.replace('.', ',') : `${num(c.sessions - c.crashes)} de ${num(c.sessions)}`}</span><span class="ps-l">Sessões sem crash</span><span class="ps-s">${esc(q.text)}</span></div></div>
-    <p class="note">Uma sessão é cada vez que a app abre. Os erros e onde a app fechou estão em <a href="/data#qualidade">Dados</a>; os relatórios que as pessoas enviaram (1.1.2 em diante), em <a href="/crashes">Relatórios de crash</a>; os problemas e as ideias enviados pelo formulário da app, com o .zip, em <a href="/feedback">Enviados pela app</a>.</p>`;
+    <p class="note">Uma sessão é cada vez que a app abre. Os erros e onde a app fechou estão em <a href="/data#qualidade">Dados</a>; os relatórios que as pessoas enviaram (1.1.2 em diante), em <a href="/crashes">Crashes</a>; os problemas e as ideias enviados pelo formulário da app, com o .zip, em <a href="/feedback">Problemas</a>.</p>`;
 }
 // 1.1.0: what is counted and what is estimated, side by side and never mixed. The estimate shows its sum.
 function renderCounting() {
@@ -330,6 +331,16 @@ async function renderRelease() {
   el.innerHTML = a ? `<h2>${esc(a.title)}</h2><p>${esc(a.text)}</p>` : '';
 }
 
+// Os problemas, as ideias e os crashes enviados nos 30 dias (sent.js): pedido à parte, o cartão aparece mesmo sem sessões e mesmo
+// que os outros números falhem; sem resposta, mostra as ligações e diz que não leu as contagens
+async function renderSent() {
+  const el = $('#sent');
+  if (!el) return;
+  let S = null;
+  try { S = await get('/api/sent'); } catch { /* o cartão diz que não leu */ }
+  el.innerHTML = sentHtml(S);
+}
+
 function renderEmpty() {
   $('#welcome').innerHTML = `<h2>Ainda não há números</h2><p>Quando alguém instalar e abrir a app, aparecem aqui:</p>
     <ul><li>quantas pessoas a usam e quantas são novas;</li><li>os downloads e as estrelas no GitHub;</li><li>quantas chegam a jogar com a proteção ligada.</li></ul>
@@ -349,6 +360,7 @@ function render() {
 
 async function load() {
   renderRelease();
+  renderSent();
   try {
     const [B, G, L, I] = await Promise.all([get('/api/brief'), get('/api/github').catch(() => null), get('/api/live').catch(() => null), get('/api/impact').catch(() => null)]);
     H = buildHome({ B, G, L });

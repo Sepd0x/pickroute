@@ -275,7 +275,8 @@ test('feedback: the maintainer\'s page escapes every character, links each .zip 
   const html = feedbackPage([
     { id: 7, day: '2026-12-06', ts: now, app: '1.2.0', kind: 'problem', win: '10.0.26100', text: '<script>alert(1)</script> "x"', zip_size: 412_000 },
     { id: 8, day: '2026-12-06', ts: now, app: '1.2.0', kind: 'idea', win: '', text: '<img src=x onerror=alert(1)>', zip_size: 0 }], now, { bytes: 412_000, cap: FEEDBACK_STORE });
-  assert.ok(!/<script|<img/i.test(html));
+  // the only image is the dashboard's own logo in the top bar (src/tabs.js)
+  assert.ok(!/<script|<img(?! class="mark" src="\/d\/logo\.svg")/i.test(html));
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.match(html, /href="\/feedback\/zip\?id=7" download/);
   assert.match(html, /sem \.zip/);

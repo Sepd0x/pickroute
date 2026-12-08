@@ -22,6 +22,7 @@
 
 import { allKey } from './all.js';
 import { appVersion } from './versions.js';
+import { topBar, REPORT_CSS } from './tabs.js';
 
 export const FEEDBACK_KINDS = ['problem', 'idea'];
 export const FEEDBACK_MIN = 10;              // letters and digits, as the feature ideas
@@ -327,21 +328,17 @@ export function feedbackPage(rows, now = Date.now(), store = { bytes: 0, cap: FE
     + ` <span>v${esc(r.app)}</span>${r.win ? ` <span>Windows ${esc(r.win)}</span>` : ''}`
     + (r.zip_size > 0 ? ` <a href="/feedback/zip?id=${esc(r.id)}" download>Descarregar o .zip (${esc(kb(r.zip_size))})</a>` : ' <span>sem .zip</span>')
     + `</header><pre>${esc(r.text)}</pre></article>`).join('');
-  return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Problemas e ideias enviados · Pickroute</title>
+  return `<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>Pickroute · Problemas</title>
+<link rel="icon" href="/d/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/d/v5/home.css">
 <style>
-:root{color-scheme:light dark;--bg:#f6f7f9;--fg:#15171c;--mut:#5d6470;--card:#fff;--line:#e2e5ea;--bad:#b42318;--good:#067647;--info:#1d4ed8}
-@media (prefers-color-scheme:dark){:root{--bg:#0e1014;--fg:#e9ecf1;--mut:#9aa3af;--card:#161a20;--line:#262b33;--bad:#f87171;--good:#4ade80;--info:#93c5fd}}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px}
-main{max-width:960px;margin:0 auto}h1{font-size:20px;margin:0 0 4px}p.note{color:var(--mut);margin:0 0 16px}
-ul.sum{display:flex;gap:16px;flex-wrap:wrap;padding:0;list-style:none;margin:0 0 20px}
-article{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px}
-header{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;color:var(--mut)}
-.k{font-weight:600}.k.problem{color:var(--bad)}.k.idea{color:var(--good)}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;margin:8px 0 0}
-a{color:var(--info)}
-</style></head><body><main>
+${REPORT_CSS}
+.k.problem{color:var(--bad)}.k.idea{color:var(--good)}
+pre{font:13px/1.5 var(--font);margin:8px 0 0}
+</style></head><body>
+${topBar('/feedback')}
+<main class="rep">
 <h1>Problemas e ideias enviados</h1>
-<p class="note">Enviados pelo formulário da app (Log &gt; Report a problem), só quando a pessoa carregou em Send. Sem ID, sem IP, só a hora (para o limite por dia fica, até ao dia seguinte, um hash do ID do formulário e ${FEEDBACK_IP_BITS} bits de um hash do IP, que não dizem quem foi). A app tira o IP de casa, a chave da API e os nomes das contas do .zip, mas qualquer pessoa pode mandar um relatório sem a app: lê-o como texto de um desconhecido, não abras links nem corras nada que venha no .zip. Guardados ${FEEDBACK_KEEP_DAYS} dias. <a href="/dashboard">Voltar à dashboard</a></p>
+<p class="note">Enviados pelo formulário da app (Log &gt; Report a problem), só quando a pessoa carregou em Send. Sem ID, sem IP, só a hora (para o limite por dia fica, até ao dia seguinte, um hash do ID do formulário e ${FEEDBACK_IP_BITS} bits de um hash do IP, que não dizem quem foi). A app tira o IP de casa, a chave da API e os nomes das contas do .zip, mas qualquer pessoa pode mandar um relatório sem a app: lê-o como texto de um desconhecido, não abras links nem corras nada que venha no .zip. Guardados ${FEEDBACK_KEEP_DAYS} dias.</p>
 <ul class="sum"><li>Últimos 30 dias:</li>${byKind}<li>.zip guardados: <b>${esc(kb(store.bytes))}</b> de ${esc(kb(store.cap))}</li></ul>
 ${items || '<p>Nada recebido.</p>'}
 </main></body></html>`;

@@ -15,7 +15,7 @@
 <header class="top">
   <div class="top-in">
     <a class="brand" href="/dashboard"><img class="mark" src="/d/logo.svg" alt="" width="22" height="22"><span class="bn">Pickroute</span></a>
-    <nav class="tabs" aria-label="Páginas"><a href="/dashboard" aria-current="page">Resumo</a><a href="/sugestoes">Sugestões</a><a href="/data" title="Todos os números, para quem faz a app">Dados</a></nav>
+    <nav class="tabs" aria-label="Páginas"><a href="/dashboard" aria-current="page">Resumo</a><a href="/sugestoes">Sugestões</a><a href="/feedback" title="Problemas e ideias enviados pelo formulário da app">Problemas</a><a href="/crashes" title="Relatórios de crash enviados pela app">Crashes</a><a href="/data" title="Todos os números, para quem faz a app">Dados</a></nav>
     <span class="pill" id="pill" aria-live="polite"></span>
   </div>
 </header>
@@ -31,6 +31,7 @@
     <div class="tiles" id="tiles" role="tablist" aria-label="Números principais"></div>
     <div class="panel" id="panel" role="tabpanel"></div>
   </section>
+  <section class="card sent" id="sent"><h2>Enviados pela app</h2><p class="lead">Últimos 30 dias</p><p class="note">Os problemas e as ideias do formulário da app em <a href="/feedback">Problemas</a>; os relatórios de crash em <a href="/crashes">Crashes</a>.</p></section>
   <section class="card counting" id="counting" hidden></section>
   <section class="card path" id="path"></section>
   <section class="card arrive" id="arrive"></section>
