@@ -1146,6 +1146,8 @@ UiFlagsServersTests.Run(Check);
 UiTecladoTests.Run(Check);
 // Bugs lógicos do uso real e da varredura por áreas, um teste por correção (BugsLogicosTests.cs)
 BugsLogicosTests.Run(Check);
+// O Windows que recusa o exe novo: update sem caminho, mudança de pasta sem repetir, DLL mapeada que segura a pasta, pasta antiga perguntada uma vez (BloqueioWindowsTests.cs)
+BloqueioWindowsTests.Run(Check);
 // Toast de ban e de kick: nome do servidor quando se sabe, botão Change IP & rejoin quando leva de volta, ban a vermelho (UiKickBanTests.cs)
 UiKickBanTests.Run(Check);
 // O caminho de um jogador novo: a visita pela ordem do que se usa sem telemóvel, sem paragens de páginas desligadas, e o "Pick one to go on" do instalador (TourPrimeiroCaminhoTests.cs)

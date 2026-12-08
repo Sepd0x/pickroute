@@ -127,6 +127,9 @@ public sealed partial class Settings
     /// install whose usage stats are on; off for an install from before 1.1.0 that said Don't send (or turned the stats off).
     /// </summary>
     public static bool CountDefault(bool firstStart, bool statsOn) => firstStart || statsOn;
+    /// <summary>The window asked once whether the older install folder, kept only for its SRT_Dados, goes to the Recycle Bin (Relocate.AskOldData).
+    /// Yes or no, it never asks again.</summary>
+    public bool OldFolderAsked { get; set; }
     public string UpdateLatest { get; set; }              // highest version seen on GitHub at the last check
     /// <summary>That version is a test version (a pre-release on GitHub).</summary>
     public bool UpdateLatestTest { get; set; }

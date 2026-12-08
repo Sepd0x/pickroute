@@ -250,6 +250,51 @@ public static class Relocate
         catch { return new(); }
     }
 
+    /// <summary>
+    /// In the new ProgramData folder (admin-only): the SHA-256 of the exe whose new copy Windows wouldn't start (<see cref="Updater.BlockedByWindows"/>).
+    /// Step 1 then doesn't try again with that same exe: each try made Windows show its block notice again, at every start and
+    /// sign-in. An update brings another exe, and with it another try.
+    /// </summary>
+    public const string BlockedFile = "relocate-blocked.txt";
+
+    static readonly Regex Sha = new("^[0-9a-f]{64}$", RegexOptions.Compiled);
+
+    /// <summary>Step 1 tries the move: nothing was blocked, or what was blocked was another exe (<paramref name="mine"/> is this one's SHA-256).</summary>
+    public static bool ShouldTry(string blocked, string mine) =>
+        string.IsNullOrWhiteSpace(blocked) || string.IsNullOrWhiteSpace(mine) || !string.Equals(blocked.Trim(), mine.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>What step 1 keeps after a failed move: this exe's SHA-256 when Windows refused the new copy by policy, null for any other
+    /// failure (a file in use, a folder others can change), which is tried again at the next start as before.</summary>
+    public static string ShaToKeep(Exception ex, string mine) => Updater.BlockedByWindows(ex) && !string.IsNullOrWhiteSpace(mine) ? mine.Trim().ToLowerInvariant() : null;
+
+    /// <summary>The SHA-256 kept in <see cref="BlockedFile"/>, or null: none, not a SHA-256, a link, or (as admin) a folder others can
+    /// change, where anyone could have written it.</summary>
+    public static string ReadBlocked(string programData)
+    {
+        try
+        {
+            var f = Path.Combine(programData, BlockedFile);
+            if (!File.Exists(f) || Paths.IsLink(programData) || Paths.IsLink(f) || (Adb.Elevated && !Adb.AdminOnly(programData))) return null;
+            var text = File.ReadAllText(f).Trim().ToLowerInvariant();
+            return Sha.IsMatch(text) ? text : null;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Keeps <paramref name="sha"/> in <see cref="BlockedFile"/>, in the admin-only folder (made so when it isn't) and written
+    /// whole or not at all (<see cref="SafeFile"/>). False when it couldn't be written: the next start tries again, as before.</summary>
+    public static bool WriteBlocked(string programData, string sha)
+    {
+        try
+        {
+            if (sha == null || !Sha.IsMatch(sha)) return false;
+            if (Adb.Elevated) Adb.SafeDir(programData); else Directory.CreateDirectory(programData);
+            SafeFile.Write(Path.Combine(programData, BlockedFile), System.Text.Encoding.ASCII.GetBytes(sha));
+            return true;
+        }
+        catch { return false; }
+    }
+
     // ------------------------------------------------------------ Step 3: what points to the older copy
 
     /// <summary>What step 3 uses; null fields take the real ones (HKLM, schtasks, this Windows user, the usual link folders).</summary>
@@ -350,7 +395,52 @@ public static class Relocate
     static extern void WTSFreeMemory(IntPtr memory);
 
     /// <summary>What <see cref="Finish"/> did: each part true when nothing of the older copy is left there.</summary>
-    public sealed record Finished(bool Ran, bool Key, bool Task, bool Links, bool ProgramData, bool OldDir);
+    /// <summary>What <see cref="Finish"/> did. OnlyData: the older install folder stayed only because it still has an SRT_Dados (the entry,
+    /// the task and the links already point to the new exe), what <see cref="AskOldData"/> asks about.</summary>
+    public sealed record Finished(bool Ran, bool Key, bool Task, bool Links, bool ProgramData, bool OldDir, bool OnlyData = false);
+
+    /// <summary>The last <see cref="Finish"/> of this start (null until it ends, or when it didn't run).</summary>
+    public static Finished Last { get; set; }
+
+    /// <summary>
+    /// The window asks once to send the older install folder to the Recycle Bin: it stayed only for its SRT_Dados (<paramref name="onlyData"/>),
+    /// it still has one, the new folder has its own settings that read as settings and are not older than the older folder's
+    /// (<paramref name="newSettings"/>, <paramref name="newNotOlder"/>), and it wasn't asked before (yes or no, never again).
+    /// </summary>
+    public static bool AskOldData(bool onlyData, bool oldHasData, bool newSettings, bool newNotOlder, bool askedBefore) =>
+        onlyData && oldHasData && newSettings && newNotOlder && !askedBefore;
+
+    /// <summary>The new folder's settings file: there, not a link, and a JSON object (Settings), and not older than the older folder's
+    /// (none there counts as not older).</summary>
+    public static (bool Settings, bool NotOlder) NewSettings(Places p)
+    {
+        var mine = Path.Combine(p.NewDir, AppIds.DataFolder, AppIds.Files.Settings);
+        var theirs = Path.Combine(p.OldDir, AppIds.DataFolder, AppIds.Files.Settings);
+        try
+        {
+            if (!File.Exists(mine) || Paths.IsLink(mine)) return (false, false);
+            using (var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(mine)))
+                if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object) return (false, false);
+            var notOlder = !File.Exists(theirs) || File.GetLastWriteTimeUtc(mine) >= File.GetLastWriteTimeUtc(theirs);
+            return (true, notOlder);
+        }
+        catch { return (false, false); }
+    }
+
+    /// <summary>
+    /// After a yes: the older install folder, SRT_Dados and all, to the Recycle Bin (<paramref name="recycle"/>), never deleted for good.
+    /// Left alone when it is gone, a link or can be changed by programs without admin rights. Each outcome is one line in the Log.
+    /// </summary>
+    public static bool RecycleOldDir(Places p, Func<string, bool> unsafeDir, Func<string, bool> recycle, Action<string> log)
+    {
+        if (!Directory.Exists(p.OldDir)) return true;
+        if (Paths.IsLink(p.OldDir) || unsafeDir(p.OldDir)) { log($"{p.OldDir} can be changed by programs without admin rights, so it stays."); return false; }
+        bool ok;
+        try { ok = recycle(p.OldDir); }
+        catch (Exception ex) { log($"{p.OldDir} couldn't go to the Recycle Bin ({ex.Message}); it stays."); return false; }
+        log(ok ? $"Sent {p.OldDir} to the Recycle Bin." : $"{p.OldDir} couldn't go to the Recycle Bin; it stays.");
+        return ok;
+    }
 
     /// <summary>
     /// Step 3, at each start of the copy in the new folder (<paramref name="exe"/>), after it wrote its own Installed apps entry: the
@@ -382,7 +472,9 @@ public static class Relocate
         var pd = RemoveOldProgramData(p, h, log);
         await System.Threading.Tasks.Task.Delay(h.Settle ?? Settle);
         var old = key && task && links && sameUser && await RemoveOldDir(p, h.Unsafe ?? Unsafe, h.FileWait ?? TimeSpan.FromSeconds(15), log);
-        return new(true, key, task, links, pd, old);
+        // Everything else points to the new exe and only the older SRT_Dados keeps the folder: the window may ask about it (AskOldData)
+        var onlyData = key && task && links && sameUser && !old && HasData(p.OldDir) && !Paths.IsLink(p.OldDir) && !(h.Unsafe ?? Unsafe)(p.OldDir);
+        return new(true, key, task, links, pd, old, onlyData);
     }
 
     static bool HasLegacyKey(RegistryKey root)

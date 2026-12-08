@@ -274,6 +274,16 @@ public partial class MainWindow
         catch (Exception ex)
         {
             Telemetry.AfterFailedRestart();   // beta.13: the install failed after BeforeRestart, so this copy counts again
+            if (Updater.BlockedByWindows(ex))
+            {
+                // Windows refused to start the new exe by policy: Install put this version back. Said plainly, without the path
+                Log.Warn($"Update: Windows didn't let version {Updater.Clean(_update?.Version)} start (Windows error {Updater.WindowsBlockCode(ex)}), so it wasn't installed. The app stays on {Updater.Clean(AppInfo.Version)}.");
+                Telemetry.Count("upd_failed");
+                Telemetry.Count("upd_blocked");
+                Toast(Updater.BlockedSays(AppInfo.Version), Tone.Warn);
+                if (_closingDone) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); Crash.Resume(); }
+                return;
+            }
             Log.Error("Update: " + ex.Message);
             Telemetry.Count("upd_failed");
             Toast(Loc.F("Update failed: {0}", ex.Message), Tone.Error);
@@ -375,5 +385,38 @@ public partial class MainWindow
         SaveSettings();
         if (_s.CheckUpdates) _ = CheckForUpdates(force: true);
         else ShowUpdateNotice();
+    }
+
+    /// <summary>
+    /// The older install folder stayed only for its SRT_Dados after the move (Relocate.Finish): asked once, when the window is free,
+    /// whether it goes to the Recycle Bin (never deleted for good). Yes or no, it isn't asked again; a failure is a Log line.
+    /// </summary>
+    async Task AskOldFolderAtStart()
+    {
+        if (_demo || Rec.On || _s.OldFolderAsked) return;
+        try
+        {
+            await App.StartTidy;   // Finish waits for the new copy to settle first
+            var p = Relocate.Real;
+            var (settings, notOlder) = Relocate.NewSettings(p);
+            if (!Relocate.AskOldData(Relocate.Last?.OnlyData == true, Relocate.HasData(p.OldDir), settings, notOlder, _s.OldFolderAsked)) return;
+            // Never over another question, a layer, a command or the game: it waits for a free moment (a later start asks otherwise)
+            var until = DateTime.UtcNow + TimeSpan.FromMinutes(30);
+            while (!IsVisible || WindowState == WindowState.Minimized || LayerOpen() || PagePanel.Visibility == Visibility.Visible || OwnedWindows.Count > 0
+                   || CommandBusy || _doorsDue || _updating || _removing || Cs2Launch.InFront())
+            {
+                if (_closingDone || DateTime.UtcNow > until) return;
+                await Task.Delay(2000);
+            }
+            _s.OldFolderAsked = true;
+            SaveSettings();
+            var yes = await Ask(Loc.T("The old copy"),
+                Loc.F("Pickroute runs from {0} with your settings now. The old folder {1} still has an older copy of your settings folder.", p.NewDir, p.OldDir)
+                + "\n\n" + Loc.T("Send it to the Recycle Bin? You can get it back from there."),
+                Loc.T("Send to Recycle Bin"), Loc.T("Keep it"));
+            if (!yes) { Log.Info($"{p.OldDir} stays (Keep it). The app won't ask again."); return; }
+            Relocate.RecycleOldDir(p, Relocate.Unsafe, SteamCleanup.Recycle, s => Log.Info(s));
+        }
+        catch (Exception ex) { Log.Warn("The old folder: " + ex.Message); }
     }
 }

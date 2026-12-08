@@ -175,6 +175,7 @@ static class Atualizacao111Tests
         ("PhoneSetupPath", null, "nenhuma maneira escolhida: o Phone setup segue o que já estava feito (ADB, hotspot, tethering) ou mostra as três"),
         ("AdbOffers", 0, "o controlo automático ainda não foi oferecido depois de ligar à mão"),
         ("AdbNoThanks", false, "ninguém disse No thanks à oferta do controlo automático"),
+        ("OldFolderAsked", false, "a pasta antiga ainda não foi perguntada: pergunta uma vez se só ficou pelo SRT_Dados"),
     ];
 
     /// <summary>

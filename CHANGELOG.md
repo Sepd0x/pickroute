@@ -107,6 +107,10 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Player flags: the ⋯ button (Export and Import) now shows with no flags or one flag, so you can import flags on a new PC. Export is greyed out until you have a flag.
 - Player flags: Export no longer puts in the file the servers where a player was flagged or last seen (their address and name). Those stay on this PC. The file has only the flags and their notes, as the message says. Files exported before still import.
 - Player flags: Export writes letters with accents as they are (ç, ã), no longer as codes.
+- Update: when Windows doesn't let the new version start, the app now says so in plain words, without a file path: nothing changed, your version keeps working, and you can press Update again. Before, it showed Windows' raw error with the old folder's path.
+- A copy still in the old install folder no longer tries to move to the new one at every start and sign-in when Windows doesn't let the new copy start: each try made Windows show its notice again. It says why once in the Log and tries again only after an update.
+- Remove everything and the cleanup at the start now also see a DLL a copy of the app has loaded as in use, so that version's unpacked files stay whole. Before, a loaded DLL could pass the check and the cleanup stopped halfway, after deleting the files that came before it.
+- After the move to the new install folder, an old folder kept only for its older settings folder no longer stays there for good: the app asks once whether to send it to the Recycle Bin (only after your settings are in the new folder). Keep it and it won't ask again.
 
 ### Security
 - Lines another program writes into CS2's console.log can no longer make the app block your router, your DNS or any address that isn't a game server: a ban's firewall rule only takes a public game server's IP and a port from 1024 up, and a "Connected to" line with a local address is never taken as the server you are on.
