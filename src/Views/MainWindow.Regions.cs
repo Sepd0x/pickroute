@@ -851,6 +851,12 @@ public partial class MainWindow
     /// The rule's line while it is on (<paramref name="game"/> null = CS2). It says the rule stays when the app is closed and
     /// how to lift it (21 of 46 one-day users closed the app with regions blocked, and nothing told them it stays).
     /// </summary>
+    /// <summary>
+    /// The summary's "region blocking on": regions turned off, the rule written and read back, and a Windows Firewall that enforces it
+    /// (<paramref name="firewallProblem"/> null). It said "on" over a Firewall that was off.
+    /// </summary>
+    public static bool RegionBlockingOn(int off, bool ruleOn, string error, string firewallProblem) => off > 0 && ruleOn && error == null && firewallProblem == null;
+
     public static string RuleOnText(string game, bool fewLeft) =>
         (game == null ? Loc.T("Block is on. Only CS2 is affected.") : Loc.F("Block is on. Only {0} is affected.", game))
         + (fewLeft ? Loc.T(" Few regions left: expect longer queues.") : "")
@@ -919,7 +925,7 @@ public partial class MainWindow
         RegionsRule.Foreground = state.Error != null || fwOff != null ? Ui.Bad : Ui.Muted;
         RegionsRule.Text = state.Error
             ?? (off == 0 ? Loc.T("No Firewall rule. Turn regions off below or use a shortcut.")
-            : fwOff != null ? Loc.F("{0}. The rule is in place, but Windows doesn't enforce it until the Firewall is back on.", fwOff)
+            : fwOff != null ? RegionsNotEnforced(fwOff, _last?.FirewallIssue ?? FirewallIssue.Off)
             : state.RuleOn ? RuleOnText(state == _cs2Regions ? null : state.Game.Name, on < 3)
             : Loc.T("Putting the Firewall rule in place…"));
         // The rule's line lives under the warning; when the rule failed or Windows doesn't enforce it, the warning opens by itself
@@ -930,7 +936,7 @@ public partial class MainWindow
         RegionsSummaryCount.Text = Loc.F("{0} allowed", on);
         RegionsSummaryCount.Foreground = RegionsStatus.Foreground;
         RegionsSummaryRest.Text = (best >= 0 ? Loc.F(" · best {0} ms", best) : "")
-            + (off > 0 && state.RuleOn && state.Error == null ? Loc.T(" · region blocking on") : Loc.T(" · region blocking off"));
+            + (RegionBlockingOn(off, state.RuleOn, state.Error, fwOff) ? Loc.T(" · region blocking on") : Loc.T(" · region blocking off"));
         RegionsSummary.ToolTip = RegionsStatus.Text + "\n" + RegionsRule.Text;
 
         var src = Loc.F("Region list updated {0}", Fmt.Ago(_sdr.FetchedAt));

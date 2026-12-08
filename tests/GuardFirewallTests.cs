@@ -20,7 +20,8 @@ static class GuardFirewallTests
         public Func<Firewall.FwRule, bool>? BeforeVerify;   // o teste segura a leitura a meio
         public string? Stuck;                     // o nome de uma regra que o Windows não tira
         public Func<string, ProcResult>? RouteAnswer;   // o que o Windows responde ao pedido de uma rota (por defeito, feito)
-        public Guard.FirewallView View => new(() => Off, Verify, Remaining);
+        public FirewallCheck? Issue;               // outra razão (serviço parado, política de grupo): vence o Off
+        public Guard.FirewallView View => new(() => Issue ?? (FirewallCheck?)Off, Verify, Remaining);
 
         public void ApplyRule(Firewall.FwRule rule)
         {
@@ -103,6 +104,7 @@ static class GuardFirewallTests
         await WholePc(check);
         await HomeAndOff(check);
         await FirewallOff(check);
+        await ProtecaoVerificada(check);
         await OneRefused(check);
         await Cs2Lock(check);
         await Released(check);
@@ -277,6 +279,63 @@ static class GuardFirewallTests
         fw.Off = null;
         rep = await g.Sync(S(), Trusted());
         check("Guard Firewall: ligada outra vez, as regras são escritas", fw.Has(Firewall.RuleName) && rep.KillSwitchOk);
+    }
+
+    // "Protected" só depois de verificar: a Firewall a correr e a mandar nas regras, e as regras lidas de volta (ProtectionCheck)
+    static async Task ProtecaoVerificada(CheckFn check)
+    {
+        var stopped = new FirewallCheck(FirewallIssue.ServiceStopped, "The Windows Defender Firewall service isn't running, so Windows Firewall blocks nothing");
+        var policy = new FirewallCheck(FirewallIssue.GroupPolicy, "A group policy runs Windows Firewall on this PC and ignores the app's rules");
+
+        // Serviço parado: nada é escrito, o relatório diz qual e nunca fica verde
+        var (g, fw) = Make();
+        fw.Issue = stopped;
+        var rep = await g.Sync(S(), Trusted());
+        check("Proteção verificada: com o serviço da Firewall parado nada é escrito e o relatório diz porquê",
+            fw.Written().Length == 0 && rep.FirewallIssue == FirewallIssue.ServiceStopped && rep.FirewallProblem == stopped.Text && !rep.KillSwitchOk, string.Join(" | ", fw.Calls));
+        check("Proteção verificada: com o serviço parado nunca fica verde", ProtectionCheck.Gap(rep, Servers.Length, false) == ProtectionGap.Firewall && !ProtectionCheck.Holds(rep));
+
+        // Política de grupo depois de ligada: as regras já escritas ficam (tirá-las deixava passar o IP de casa), mas nada fica verde
+        var (g2, fw2) = Make();
+        var ok = await g2.Sync(S(), Trusted());
+        fw2.Calls.Clear();
+        fw2.Issue = policy;
+        var gp = await g2.Sync(S(), Trusted());
+        check("Proteção verificada: uma política de grupo a meio tira o verde e diz qual", ProtectionCheck.Holds(ok) && !ProtectionCheck.Holds(gp)
+            && gp.FirewallIssue == FirewallIssue.GroupPolicy && ProtectionCheck.Gap(gp, Servers.Length, false) == ProtectionGap.Firewall
+            && ProtectionCheck.Text(ProtectionGap.Firewall, gp).Title == Firewall.IssueTitle(FirewallIssue.GroupPolicy), gp.FirewallProblem ?? "");
+        check("Proteção verificada: com a política de grupo as regras já escritas ficam no sítio", fw2.Has(Firewall.RuleName) && !fw2.Calls.Any(c => c.StartsWith("remove", StringComparison.Ordinal)), string.Join(" | ", fw2.Calls));
+
+        // A regra apagada por fora: a sync seguinte lê-a de volta, escreve-a outra vez e só então confirma
+        fw2.Issue = null;
+        lock (fw2.Rules) fw2.Rules.Remove(Firewall.RuleName);
+        var back = await g2.Sync(S(), Trusted());
+        check("Proteção verificada: o kill switch apagado por fora volta e é lido de volta", fw2.Has(Firewall.RuleName) && back.KillSwitchOk && ProtectionCheck.Holds(back));
+        // ... e se o Windows recusar escrevê-la outra vez, o bloqueio fica por confirmar e não há verde
+        lock (fw2.Rules) fw2.Rules.Remove(Firewall.RuleName);
+        fw2.Refuse = Firewall.RuleName;
+        var refused = await g2.Sync(S(), Trusted());
+        check("Proteção verificada: apagada e recusada, o bloqueio não está confirmado e não há verde",
+            !refused.KillSwitchOk && ProtectionCheck.Gap(refused, Servers.Length, false) == ProtectionGap.Block && !ProtectionCheck.Holds(refused) && g2.FirewallWriteError != null);
+        fw2.Refuse = null;
+
+        // Hibernação e regresso: ao acordar o serviço ainda não arrancou e a ligação é medida outra vez (sem VerifiedKey)
+        var (g3, fw3) = Make();
+        var before = await g3.Sync(S(), Trusted());
+        fw3.Issue = stopped;
+        var waking = await g3.Sync(S(), new SyncRequest(Servers) { Force = true });
+        check("Proteção verificada: ao acordar com o serviço parado não fica verde e diz qual", ProtectionCheck.Holds(before) && !ProtectionCheck.Holds(waking)
+            && waking.FirewallIssue == FirewallIssue.ServiceStopped && ProtectionCheck.Gap(waking, Servers.Length, false) == ProtectionGap.Firewall);
+        fw3.Issue = null;
+        var after = await g3.Sync(S(), Trusted());
+        check("Proteção verificada: com o serviço de volta, o bloqueio é lido outra vez e a proteção volta", ProtectionCheck.Holds(after) && after.FirewallIssue == FirewallIssue.None && after.FirewallProblem == null);
+
+        // Proteção desligada com a política de grupo: o relatório guarda a razão (a Regions diz que o Windows não aplica a regra)
+        var (g4, fw4) = Make();
+        fw4.Issue = policy;
+        var home = await g4.Sync(S(), Trusted(on: false));
+        check("Proteção verificada: desligada, o relatório guarda a razão da Firewall", home.EffectiveMode == "off" && home.FirewallIssue == FirewallIssue.GroupPolicy
+            && home.FirewallProblem == policy.Text && ProtectionCheck.Gap(home, Servers.Length, false) == ProtectionGap.NotOn);
     }
 
     // Uma regra recusada não deixa as outras num IP antigo
