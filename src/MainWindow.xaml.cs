@@ -276,6 +276,7 @@ public partial class MainWindow : Window
             AfterUpdateStart();
             _ = CheckForUpdates();
             _ = AutostartAtStart();
+            _ = AskOldFolderAtStart();
             ShowData();
             StartTourWhenFree();   // the first start's two doors, once, before any phone
             // No phone ever checked here, the window opens on Regions (what most people use the app for). The page is

@@ -585,6 +585,34 @@ public static partial class Updater
     }
 
     /// <summary>
+    /// The Windows error codes of a program Windows refuses to start by policy: 4551 (ERROR_SYSTEM_INTEGRITY_POLICY_VIOLATION, "An
+    /// Application Control policy has blocked this file"), 4556 to 4559 (the same, with a reason added) and 1260
+    /// (ERROR_ACCESS_DISABLED_BY_POLICY, "This program is blocked by group policy").
+    /// </summary>
+    public static readonly int[] WindowsBlockCodes = [4551, 4556, 4557, 4558, 4559, 1260];
+
+    /// <summary>The exception (or one inside it) says Windows refused to start the exe by policy (<see cref="WindowsBlockCodes"/>).</summary>
+    public static bool BlockedByWindows(Exception ex)
+    {
+        for (var e = ex; e != null; e = e.InnerException)
+            if (e is System.ComponentModel.Win32Exception w && WindowsBlockCodes.Contains(w.NativeErrorCode)) return true;
+        return false;
+    }
+
+    /// <summary>The Windows error code of <see cref="BlockedByWindows"/> (0 when it isn't one), for the Log.</summary>
+    public static int WindowsBlockCode(Exception ex)
+    {
+        for (var e = ex; e != null; e = e.InnerException)
+            if (e is System.ComponentModel.Win32Exception w && WindowsBlockCodes.Contains(w.NativeErrorCode)) return w.NativeErrorCode;
+        return 0;
+    }
+
+    /// <summary>What Update says when Windows wouldn't let the new version start: no path, no exe name; the version that stays, and
+    /// that Update can be pressed again.</summary>
+    public static string BlockedSays(string current) =>
+        Loc.F("Windows didn't let the new version start, so it wasn't installed. Nothing changed: you're still on {0} and it keeps working. You can press Update again.", Clean(current));
+
+    /// <summary>
     /// The two renames of an update: the running exe to .old (Windows lets a running exe be renamed, not overwritten), then the new
     /// one to the usual name. A crash or a power cut between the two left no file at the usual name,
     /// and the shortcuts and the sign-in task pointed to nothing. So before the first rename Windows is asked to put .old back at the

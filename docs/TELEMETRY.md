@@ -94,6 +94,7 @@ an exact number: the server refuses a name in a family below that isn't one of i
 | `loss_<band>` | Its lost packets: `0`, `1_10`, `11_100`, `gt100` |
 | `rej_<band>` | Rejoin: `try`, `back` (back on the server), `wait` (the server was full and the app waited for a slot) |
 | `upd_seen`, `upd_accepted`, `upd_declined`, `upd_failed`, `upd_done` | The update notice: seen, accepted, declined, failed, done |
+| `upd_blocked` | An update failed because Windows didn't let the new version start (a Windows policy error); `upd_failed` counts it too |
 | `updfrom_<version>` | After an update, the version it came from (once) |
 | `phone_setup_<step>`, `phone_left_<step>` | Where Phone setup stood when it was opened and when it was closed, by the step's name (like `tetheroff`) |
 | `phone_btn_setup` | Connection's first button, Phone setup, was pressed before any phone was set up |

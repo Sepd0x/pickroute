@@ -88,7 +88,7 @@ public partial class App : Application
             if (Shortcuts.KeepStartMenu(Environment.ProcessPath) is string link) Log.Warn("The Start menu shortcut couldn't be made: " + link);
             // A copy that moved from the older install folder: what still points there follows it (Core/Relocate.cs)
             if (Adb.Elevated)
-                try { await Relocate.Finish(Relocate.Real, Environment.ProcessPath, entry == null); }
+                try { Relocate.Last = await Relocate.Finish(Relocate.Real, Environment.ProcessPath, entry == null); }
                 catch (Exception ex) { Log.Warn("Moving to the new folder: " + ex.Message); }
         });
         DispatcherUnhandledException += OnUiError;

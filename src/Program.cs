@@ -162,6 +162,9 @@ public static class Program
                     return 1;
                 }
             }
+            // Windows blocked this very exe's new copy before: no new try, so no new block notice, until an update brings another exe
+            string mine = null;
+            if (Relocate.ReadBlocked(p.NewProgramData) is string blocked && !Relocate.ShouldTry(blocked, mine = SelfSha())) return null;
             // Started by an update: the copy it replaced may still save its settings and Log as it closes, so nothing moves under it
             if (args.Contains(AppIds.Args.Updated) && !Relocate.WaitOlderClosed(p.OldDir, Environment.ProcessId, Relocate.AppProcesses, TimeSpan.FromSeconds(15)))
             {
@@ -203,6 +206,13 @@ public static class Program
                     MessageBoxW(IntPtr.Zero, Loc.F("Pickroute couldn't move to {0}: {1}", p.NewDir, ex.Message + " / " + undo.Message), "Pickroute", 0x10);
                     return 1;
                 }
+                // Windows refused to start the new copy by policy: said once, and not tried again with this exe (each try showed
+                // Windows' block notice again, at every start and sign-in)
+                if (Updater.BlockedByWindows(ex) && Relocate.ShaToKeep(ex, mine ?? SelfSha()) is string sha && Relocate.WriteBlocked(p.NewProgramData, sha))
+                {
+                    Log.Warn($"Windows didn't let the app start from {p.NewDir} (Windows error {Updater.WindowsBlockCode(ex)}), so it stays in {p.OldDir}. It doesn't try again with this version, so Windows doesn't show its notice at each start; it tries again after the next update.");
+                    return null;
+                }
                 Log.Warn($"The app couldn't move to {p.NewDir} ({ex.Message}). It runs from {p.OldDir} and tries again at the next start.");
                 return null;
             }
@@ -212,6 +222,17 @@ public static class Program
             if (held) try { gate.ReleaseMutex(); } catch { }
             gate.Dispose();
         }
+    }
+
+    /// <summary>The running exe's SHA-256 (lowercase hex), read held as itself; null when it can't be read.</summary>
+    static string SelfSha()
+    {
+        try
+        {
+            using var self = Installer.OpenSelf();
+            return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(self)).ToLowerInvariant();
+        }
+        catch { return null; }
     }
 
     /// <summary>Starts another copy of the app with the same arguments, without the runtime variables, its files unpacked to the
@@ -628,6 +649,7 @@ public static class Program
     public static bool DeleteTreeIfFree(string dir)
     {
         var held = new List<FileStream>();
+        var madeWritable = new List<string>();
         try
         {
             if (IsLink(dir)) { Directory.Delete(dir); return true; }
@@ -638,11 +660,22 @@ public static class Program
                 foreach (var sub in Directory.GetDirectories(d)) if (!IsLink(sub)) Walk(sub);
             }
             Walk(dir);
-            // Read access and only delete shared: fails if anyone has it open (a loaded DLL), and nobody can open it while it is held
-            foreach (var f in files) held.Add(new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.Delete));
+            // Read and write access, only delete shared: fails if anyone has it open, and also for a DLL a process has loaded, which
+            // Windows holds by its mapped image and not by an open handle (reading it still works then, writing never does). Nobody
+            // can open it while it is held. A read-only file is made writable first, and read-only again if the folder stays.
+            foreach (var f in files)
+            {
+                var a = File.GetAttributes(f);
+                if (a.HasFlag(FileAttributes.ReadOnly)) { File.SetAttributes(f, a & ~FileAttributes.ReadOnly); madeWritable.Add(f); }
+                held.Add(new FileStream(f, FileMode.Open, FileAccess.ReadWrite, FileShare.Delete));
+            }
             foreach (var f in files) { File.SetAttributes(f, FileAttributes.Normal); File.Delete(f); }
         }
-        catch { return false; }
+        catch
+        {
+            foreach (var f in madeWritable) try { if (File.Exists(f)) File.SetAttributes(f, File.GetAttributes(f) | FileAttributes.ReadOnly); } catch { }
+            return false;
+        }
         finally { foreach (var h in held) h.Dispose(); }
         return DeleteTree(dir);   // only empty folders (and links) are left
     }
