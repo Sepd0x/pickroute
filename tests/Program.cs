@@ -1132,6 +1132,8 @@ BugsLogicosTests.Run(Check);
 TourPrimeiroCaminhoTests.Run(Check);
 // Achados que ficaram da varredura por áreas, confirmados no código e corrigidos (CorrecoesPassagemTests.cs)
 CorrecoesPassagemTests.Run(Check);
+// O Phone setup com três maneiras: o ADB recomendado e só depois do telemóvel, a saída sem controlo automático, os bloqueios sem ADB, a oferta no máximo 3 vezes e o aviso de um só Wi-Fi (PhoneSetupCaminhosTests.cs)
+PhoneSetupCaminhosTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

@@ -42,6 +42,12 @@ public sealed partial class Settings
     public bool RegionsPitchSeen { get; set; }
     /// <summary>The phone was last seen as an iPhone (beta.12): a hotspot over Wi-Fi alone can't tell, so this decides there.</summary>
     public bool PhoneIsIphone { get; set; }
+    /// <summary>The way picked on Phone setup's first screen: "auto" (ADB), "usb" or "hotspot"; null = not picked (PhoneSetup.PathFor).</summary>
+    public string PhoneSetupPath { get; set; }
+    /// <summary>How many times automatic control was offered after the phone worked by hand (at most PhoneSetup.AdbOffersMax).</summary>
+    public int AdbOffers { get; set; }
+    /// <summary>No thanks was pressed on that offer: it never comes back (Connection > Phone keeps its Install button).</summary>
+    public bool AdbNoThanks { get; set; }
     // CS2 open = whole PC through the phone connection. Off for new installs since beta.10: only CS2 (and Steam) use the phone,
     // so OBS, Discord and downloads stay at home, as the site says. Saved settings keep their value.
     public bool GameMode { get; set; }

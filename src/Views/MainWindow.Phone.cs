@@ -615,6 +615,7 @@ public partial class MainWindow
         if (wasOpen) return;
         Log.Info("Phone setup opened.");
         _hotspotAsked = false;   // Use the hotspot is asked again in each Phone setup
+        _setupChoosing = _tetherFailed = _adbOfferShown = false;
         _setupFirstTodo = _setupLeft = _setupStepKey = null;
         if (_setupTimer == null)
         {
@@ -624,13 +625,25 @@ public partial class MainWindow
         }
         _setupTimer.IsEnabled = SetupPane.IsVisible;
         await ReadSetupNow();
-        // No phone tool: the download starts with the panel, unless the PC is on mobile data (then the row waits for Install)
-        // or the last one failed (Try again). Opening Phone setup is the yes: it can't do anything without it.
-        if (AutoInstallAdb(_adb != null, _adbFailed != null, MobileDataNote().Length > 0, _setupState?.Iphone == true)) await SetupInstallAdb(auto: true);
     }
 
-    /// <summary>Phone setup downloads the phone tool by itself: missing, not failed already, not on mobile data, not for an iPhone (no ADB there).</summary>
-    public static bool AutoInstallAdb(bool adbThere, bool failedBefore, bool onMobileData, bool iphone) => !adbThere && !failedBefore && !onMobileData && !iphone;
+    /// <summary>
+    /// The automatic way downloads the phone tool by itself once the phone is on the cable and known (1.2.1: before, it started when
+    /// Phone setup opened, for an iPhone or a charge-only cable too). Picking Set up automatic control is the yes. Not on mobile data
+    /// (the row waits for Install) and not again after a failed one (Try again).
+    /// </summary>
+    async Task AutoInstallIfKnown(PhoneSetupState st)
+    {
+        if (_demo || st?.Path != SetupPath.Auto || _setupBusy != null) return;
+        if (AutoInstallAdb(_adb != null, _adbFailed != null, MobileDataNote().Length > 0, st.Iphone, PhoneSetup.PhoneKnown(st))) await SetupInstallAdb(auto: true);
+    }
+
+    /// <summary>
+    /// Phone setup downloads the phone tool by itself: missing, not failed already, not on mobile data, not for an iPhone (no ADB there),
+    /// and only once the phone is plugged in and known (<paramref name="phoneKnown"/>, PhoneSetup.PhoneKnown).
+    /// </summary>
+    public static bool AutoInstallAdb(bool adbThere, bool failedBefore, bool onMobileData, bool iphone, bool phoneKnown) =>
+        !adbThere && !failedBefore && !onMobileData && !iphone && phoneKnown;
 
     string _setupStepKey;
     DateTime _setupStepSince = DateTime.UtcNow;
@@ -643,15 +656,32 @@ public partial class MainWindow
     {
         if (_setupReading || _setupBusy != null) return;
         _setupReading = true;
-        try { ShowSetup(await ReadSetupState()); }
+        PhoneSetupState st = null;
+        try { ShowSetup(st = await ReadSetupState()); }
         catch (Exception ex) { Log.Warn("Phone setup: " + ex.Message); }
         finally { _setupReading = false; }
+        if (st != null && SetupPane.IsVisible) await AutoInstallIfKnown(st);
     }
 
     /// <summary>Draws the steps from what was read. The summary says what to do now, or that the phone is ready.</summary>
     void ShowSetup(PhoneSetupState st)
     {
         _setupState = st;
+        // 1.2.1: no way picked yet (or Choose another way): the three ways, and nothing else
+        var choosing = st.Path == null;
+        SetupChoose.Visibility = choosing ? Visibility.Visible : Visibility.Collapsed;
+        SetupScroll.Visibility = SetupSummaryRow.Visibility = choosing ? Visibility.Collapsed : Visibility.Visible;
+        SetupTitle.Text = Loc.T(choosing ? Texts.ChooseTitle : "Phone setup");
+        if (choosing)
+        {
+            ShowChooser(st);
+            SetupAsk.Visibility = SetupOffer.Visibility = Visibility.Collapsed;
+            SetupFoot.Text = "";
+            SetupCloseBtn.Content = Loc.T("Close setup");
+            SetupCloseBtn.Style = (Style)FindResource("Btn");
+            SetupTurnOnBtn.Visibility = Visibility.Collapsed;
+            return;
+        }
         var samsung = st.Usb.Vendor == "Samsung" || _phone?.Model?.StartsWith("SM-", StringComparison.OrdinalIgnoreCase) == true;
         var steps = PhoneSetup.Steps(st, samsung, _phone?.Model, _s.EgressSsid);
         var now = PhoneSetup.Current(steps);
@@ -678,8 +708,11 @@ public partial class MainWindow
         ShowGuide(now?.Step == PhoneStep.NoUsbDebugging && _setupBusy == null && !st.SeenBefore ? st : null);
         SetupSummary.Text = SetupSummaryText(steps, now, st.Hotspot && !st.Iphone, _protOn);
         SetupFoot.Text = _s.NoPhone ? Loc.T("You picked No phone under What goes through the phone, so the app isn't using the phone right now.")
+            // On the hotspot with no home connection left: said, never changed by itself (Whole PC or USB is the person's choice)
+            : now == null && st.Hotspot && st.HomeLost ? Loc.T(Texts.HotspotNoHome)
             : now == null ? Loc.T("For less lag in game:") + " " + NetReport.Tips(_last?.Egress?.IsWifi == true)
             : Loc.T("Updates by itself. Do the red step and it turns green.");
+        ShowAdbOffer(st, now == null);
         var (closeText, closePrimary, turnOn) = SetupEnd(now == null, _protOn, _s.NoPhone);
         SetupCloseBtn.Content = Loc.T(closeText);
         SetupCloseBtn.Style = (Style)FindResource(closePrimary ? "Primary" : "Btn");
@@ -765,8 +798,9 @@ public partial class MainWindow
         if ((sender as FrameworkElement)?.DataContext is not SetupStepRow row) return;
         if (_demo) { Toast("Demo: " + row.Action + ".", true); return; }   // demo only: stays in English
         var step = row.Item.Step;
-        // Use the hotspot needs nothing from the phone tool, so it works even while that downloads (its row is busy then)
-        if (step == PhoneStep.NoUsb && row.Item.Quiet) { StartHotspot(); return; }
+        // Use the hotspot needs nothing from the phone tool, so it works even while that downloads (its row is busy then).
+        // 1.2.1: it is the hotspot way, from the cable row or USB tethering's
+        if (row.Item.Quiet) { await PickSetupPath(SetupPath.Hotspot); return; }
         if (_setupBusy != null) return;
         // Install (on mobile data) and Try again: the download in the row, no second question (pressing it is the yes)
         if (step == PhoneStep.NoAdbTool) { await SetupInstallAdb(auto: false); return; }
@@ -795,8 +829,14 @@ public partial class MainWindow
                     Busy(Loc.T("Starting the phone tool again…"));
                     _adb = Adb.Find();
                     break;
+                // The phone offline in ADB: Try again restarts the tool's connection (once more than the automatic restart)
+                case PhoneStep.Offline:
+                    Busy(Loc.T("Starting the phone tool again…"));
+                    if (_adb != null && await Adb.RestartServer(_adb, _phone) is { Ready: true } back) { _phone = back; Log.Ok("ADB sees the phone again."); }
+                    break;
                 // Only while the hotspot is still being joined: a cable plugged in meanwhile gives the row back to USB tethering
-                case PhoneStep.TetherOff when _setupState != null && PhoneSetup.HotspotPending(_setupState):
+                // (on the hotspot way a charging cable changes nothing)
+                case PhoneStep.TetherOff when _setupState != null && PhoneSetup.JoiningHotspot(_setupState):
                     if (_setupState.WifiJoined is not { } ssid) { OpenWifiList(); break; }
                     // Read again now (the last report can be 5 s old): the network must still be the one the row named
                     var wifi = HotspotJoined(await Task.Run(Net.Scan), _hotspotFrom, _hotspotFromGateway);
@@ -818,12 +858,18 @@ public partial class MainWindow
                     await UseOffer(offer);
                     await Task.Delay(1500);
                     break;
+                // The hotspot way before Wi-Fi list was pressed in this Phone setup: the list, and watch for the network it joins
+                case PhoneStep.TetherOff when _setupState?.Path == SetupPath.Hotspot:
+                    StartHotspot();
+                    break;
                 case PhoneStep.TetherOff when IpChanging:
                     why = TetherBusyText;
                     break;
                 case PhoneStep.TetherOff:
                     Busy(Loc.T("Turning on USB tethering…"));
                     var (adapter, w) = await TurnOnTethering(t => Busy(t));
+                    // The phone said no: the row says to do it in the phone's settings, with Try again (1.2.1)
+                    _tetherFailed = adapter == null && !CommandCancelled;
                     if (adapter == null) why = w;
                     break;
                 case PhoneStep.WifiOn when IpChanging:
@@ -872,7 +918,7 @@ public partial class MainWindow
         var mode = PhoneLink.EffectiveMode(_protOn, _s.Mode, _s.GameMode, Steam.Cs2Running);
         _appleOnUsb = info?.Ready != true && (PhoneUsb.IsIphone(usb) || PhoneUsb.IsIphone(phone));
         var iphone = NotePhoneKind(PhoneUsb.IphoneSeen(info?.Ready == true, usb, phone, _s.EgressSsid));
-        return new PhoneSetupState
+        var st = new PhoneSetupState
         {
             AdbTool = _adb != null,
             AdbState = _adb == null ? "none" : info?.State,
@@ -892,7 +938,110 @@ public partial class MainWindow
             WifiNameHidden = _hotspotAsked && HotspotNameHidden(adapters),
             HotspotProblem = PhoneSetup.HotspotProblemText(hotspot, phone != null, linkProblem, _s.EgressSsid),
             SeenBefore = _phoneSeenReady,
+            HotspotDropsHome = PhoneSetup.HotspotDropsHome(adapters),
+            HotspotElsewhere = hotspot && phone == null && WifiNow(adapters).Any(a => a.Ssid != null && a.Ssid != _s.EgressSsid),
+            HomeLost = phone != null && !other,
+            TetherFailed = _tetherFailed,
         };
+        return st with { Path = PhoneSetup.PathFor(st, PhoneSetup.ParsePath(_s.PhoneSetupPath), _setupChoosing) };
+    }
+
+    // ------------------------------------------------------------ Phone setup's first screen: three ways (1.2.1)
+
+    /// <summary>Choose another way was pressed: the first screen until a way is picked (in this Phone setup only).</summary>
+    bool _setupChoosing;
+    /// <summary>Turn on USB tethering didn't work in this Phone setup: the row says to do it by hand, with Try again.</summary>
+    bool _tetherFailed;
+    /// <summary>The offer of automatic control was counted in this Phone setup (once per opening).</summary>
+    bool _adbOfferShown;
+
+    /// <summary>
+    /// The three ways. Automatic control is the recommended one, with the panel's one blue button; with an iPhone on the cable USB
+    /// tethering is, and the automatic one says Android only. The hotspot is never greyed out: when it would drop the PC's home
+    /// internet (one Wi-Fi, no cable to the router), an amber line under it says so before it is picked.
+    /// </summary>
+    void ShowChooser(PhoneSetupState st)
+    {
+        var iphone = st.Iphone;
+        ChooseAutoCard.BorderBrush = iphone ? Ui.Line : Ui.Accent;
+        ChooseUsbCard.BorderBrush = iphone ? Ui.Accent : Ui.Line;
+        ChooseAutoRecommended.Visibility = iphone ? Visibility.Collapsed : Visibility.Visible;
+        ChooseUsbRecommended.Visibility = iphone ? Visibility.Visible : Visibility.Collapsed;
+        ChooseAutoBtn.Style = (Style)FindResource(iphone ? "Btn" : "Primary");
+        ChooseUsbBtn.Style = (Style)FindResource(iphone ? "Primary" : "Btn");
+        var (warn, noWifi) = ChooserHotspotNote(st.HotspotDropsHome, st.PcWifi);
+        ChooseHotspotWarn.Text = warn == null ? "" : Loc.T(warn);
+        ChooseHotspotWarn.Foreground = noWifi ? Ui.Faint : Ui.Warn;
+        ChooseHotspotWarn.Visibility = warn == null ? Visibility.Collapsed : Visibility.Visible;
+        ChooseHotspotBtn.IsEnabled = !noWifi;
+    }
+
+    /// <summary>
+    /// The line under the hotspot on the first screen: none, the amber warning that the home internet may drop (the hotspot stays
+    /// pickable: some people want the whole PC on mobile data), or, with no Wi-Fi at all, that it can't be used (the one case greyed out).
+    /// </summary>
+    public static (string Text, bool NoWifi) ChooserHotspotNote(bool dropsHome, bool pcWifi) =>
+        !pcWifi ? (Texts.ChooseHotspotNoWifi, true) : dropsHome ? (Texts.ChooseHotspotOneWifi, false) : (null, false);
+
+    async void ChooseAuto_Click(object sender, RoutedEventArgs e) => await PickSetupPath(SetupPath.Auto);
+    async void ChooseUsb_Click(object sender, RoutedEventArgs e) => await PickSetupPath(SetupPath.Usb);
+    async void ChooseHotspot_Click(object sender, RoutedEventArgs e) => await PickSetupPath(SetupPath.Hotspot);
+
+    /// <summary>Continue without automatic control, on a row of the automatic way: the same phone, by USB tethering by hand.</summary>
+    async void SetupSecond_Click(object sender, RoutedEventArgs e)
+    {
+        if (_demo) { Toast("Demo: " + Texts.ContinueWithoutAuto + ".", true); return; }   // demo only: stays in English
+        await PickSetupPath(SetupPath.Usb);
+    }
+
+    /// <summary>Choose another way, under Phone setup's summary: back to the three ways.</summary>
+    void SetupChooseAnother_Click(object sender, RoutedEventArgs e)
+    {
+        _setupChoosing = true;
+        if (_setupState != null) ShowSetup(_setupState with { Path = null });
+    }
+
+    /// <summary>
+    /// A way picked: kept (Phone setup opens on it next time), said in the Log, and the steps read again. The hotspot opens Windows'
+    /// Wi-Fi list at once, as Use the hotspot did. The automatic way downloads the phone tool once the phone is known (AutoInstallIfKnown).
+    /// </summary>
+    async Task PickSetupPath(SetupPath path)
+    {
+        _setupChoosing = false;
+        if (!_demo)
+        {
+            _s.PhoneSetupPath = PhoneSetup.PathKey(path);
+            SaveSettings();
+            Log.Info("Phone setup: the " + PhoneSetup.PathKey(path) + " way.");
+        }
+        if (path == SetupPath.Hotspot) { if (!_demo) StartHotspot(); }
+        else _hotspotAsked = false;
+        if (_demo) { DemoPhoneSetup(); return; }
+        if (_setupState != null) ShowSetup(_setupState with { Path = path, HotspotAsked = _hotspotAsked });
+        await ReadSetupNow();
+    }
+
+    /// <summary>
+    /// After the phone works by hand (an Android, no phone tool on it): automatic control offered under the steps, counted once per
+    /// Phone setup, at most PhoneSetup.AdbOffersMax times, never again after No thanks (PhoneSetup.OfferAdb).
+    /// </summary>
+    void ShowAdbOffer(PhoneSetupState st, bool ready)
+    {
+        var manual = st.Path is SetupPath.Usb or SetupPath.Hotspot;
+        if (!_adbOfferShown && ready && manual && (st.Tethered || st.Hotspot) && PhoneSetup.OfferAdb(st.Iphone, st.AdbState == "device", _s.AdbOffers, _s.AdbNoThanks))
+        {
+            _adbOfferShown = true;
+            if (!_demo) { _s.AdbOffers++; SaveSettings(); }
+        }
+        SetupOffer.Visibility = _adbOfferShown && ready && manual && !_s.AdbNoThanks && !st.Iphone ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    async void AdbOfferYes_Click(object sender, RoutedEventArgs e) => await PickSetupPath(SetupPath.Auto);
+
+    void AdbOfferNo_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_demo) { _s.AdbNoThanks = true; SaveSettings(); Log.Info("Automatic control: No thanks (not offered again)."); }
+        SetupOffer.Visibility = Visibility.Collapsed;
     }
 
     /// <summary>The phone was ready on ADB earlier in this session: when it drops, Phone setup says how to get it back, not how to plug it in.</summary>
@@ -1420,6 +1569,9 @@ public sealed class SetupStepRow
     public string Action => Item.Action;
     public bool HasAction => Item.Action != null && Item.State == PhoneSetup.StepState.Todo && !_later;
     public bool HasMainAction => HasAction && !Item.Quiet;
+    public string Second => Item.Second;
+    /// <summary>Continue without automatic control: only on the step to do now (the rows after it are only their title).</summary>
+    public bool HasSecond => Item.Second != null && Item.State == PhoneSetup.StepState.Todo && !_later;
     /// <summary>A second way (Use the hotspot) shows even while an earlier step is still to do (the phone tool downloading): it doesn't need it.</summary>
     public bool HasQuietAction => Item.Action != null && Item.Quiet && Item.State == PhoneSetup.StepState.Todo;
     public Brush Brush => _later ? Ui.Faint : Item.State switch { PhoneSetup.StepState.Ok => Ui.Good, PhoneSetup.StepState.Todo => Busy != null ? Ui.Warn : Ui.Bad, _ => Ui.Faint };

@@ -32,6 +32,10 @@ public static class PhoneLink
     public static bool HasHome(IEnumerable<Adapter> adapters, Adapter phone) =>
         adapters.Any(a => a.Up && a.Gateway != null && a.Index != phone?.Index && !a.IsPhone);
 
+    /// <summary>A Wi-Fi adapter Windows makes for Wi-Fi Direct or hosted networks: it can't join a second network (PhoneSetup.HotspotDropsHome).</summary>
+    public static bool VirtualWifi(Adapter a) =>
+        (a?.Description ?? "").Contains("Virtual", StringComparison.OrdinalIgnoreCase) || (a?.Description ?? "").Contains("Wi-Fi Direct", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// The mode protection is really in: "off" while it is turned off (No phone stays "home": it is a choice of mode, not off),
     /// otherwise <see cref="Guard.ModeFor"/>.

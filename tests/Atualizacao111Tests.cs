@@ -171,6 +171,9 @@ static class Atualizacao111Tests
         ("XhApplyTo", null, "nenhuma escolha guardada no Apply to accounts das miras: abre só com a conta em uso marcada"),
         ("Cs2LaunchOptionsNewAccount", true, "uma conta nova recebe as launch options logo (a Steam reinicia uma vez), como numa instalação nova"),
         ("LastWindow", null, "nenhum sítio guardado: a janela abre ao centro como na 1.1.1 até ser mexida"),
+        ("PhoneSetupPath", null, "nenhuma maneira escolhida: o Phone setup segue o que já estava feito (ADB, hotspot, tethering) ou mostra as três"),
+        ("AdbOffers", 0, "o controlo automático ainda não foi oferecido depois de ligar à mão"),
+        ("AdbNoThanks", false, "ninguém disse No thanks à oferta do controlo automático"),
     ];
 
     /// <summary>

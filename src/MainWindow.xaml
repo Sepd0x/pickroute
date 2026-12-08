@@ -8106,13 +8106,18 @@
             <Grid x:Name="SetupPane" Grid.Row="1" Margin="0,40,0,0" Background="#B0000000" Visibility="Collapsed" local:Look.Round="True">
                 <HeaderedContentControl Style="{StaticResource DialogGroup}" Width="580" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="18,10,18,8" Margin="0,12">
                     <HeaderedContentControl.Header>
-                        <TextBlock Text="Phone setup" Style="{StaticResource DialogTitle}"/>
+                        <TextBlock x:Name="SetupTitle" Text="Phone setup" Style="{StaticResource DialogTitle}"/>
                     </HeaderedContentControl.Header>
                     <!-- Close stays at the bottom and the steps and the drawn guide scroll, so at 1080p and 200 % the
                          panel never runs past the window -->
                     <DockPanel LastChildFill="True">
-                        <TextBlock x:Name="SetupSummary" DockPanel.Dock="Top" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                                   Text="Updates by itself. Do the red step and it turns green."/>
+                        <!-- the steps' summary, and back to the three ways on its right (1.2.1) -->
+                        <DockPanel x:Name="SetupSummaryRow" DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Content="{x:Static local:Texts.ChooseAnother}" Click="SetupChooseAnother_Click"
+                                    VerticalAlignment="Center" FontSize="12" Margin="12,-4,-8,-4"/>
+                            <TextBlock x:Name="SetupSummary" Style="{StaticResource Sub}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       Text="Updates by itself. Do the red step and it turns green."/>
+                        </DockPanel>
                         <Grid DockPanel.Dock="Bottom" Margin="0,16,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -8127,6 +8132,68 @@
                         </Grid>
                         <!-- Did it work with your phone? (MainWindow.PhoneAsk.cs): ready, or a step red for a while; only with the usage stats on -->
                         <ContentControl x:Name="SetupAsk" DockPanel.Dock="Bottom" Margin="0,12,0,0" Focusable="False" Visibility="Collapsed"/>
+                        <!-- After the phone works by hand: automatic control offered, at most 3 times, never after No thanks (ShowAdbOffer).
+                             An offer, as the phone's under Regions: Surface2 with a 2 px Accent left border -->
+                        <Border x:Name="SetupOffer" DockPanel.Dock="Bottom" Margin="0,12,0,0" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Accent}"
+                                BorderThickness="2,0,0,0" CornerRadius="0,6,6,0" Padding="12,10" Visibility="Collapsed">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                    <Button Style="{StaticResource LinkBtn}" Content="{x:Static local:Texts.AdbOfferNo}" Click="AdbOfferNo_Click" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                    <Button Content="{x:Static local:Texts.ChooseAutoButton}" Click="AdbOfferYes_Click" Margin="0"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static local:Texts.AdbOfferTitle}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{x:Static local:Texts.AdbOfferText}" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <!-- 1.2.1: the first screen, three ways to connect (ShowChooser). Automatic control is recommended (Accent border, the
+                             panel's one Primary); with an iPhone on the cable, USB tethering is. The hotspot is never greyed out for one Wi-Fi:
+                             an amber line under it says the home internet may drop -->
+                        <StackPanel x:Name="SetupChoose" DockPanel.Dock="Top" Visibility="Collapsed">
+                            <TextBlock Text="{x:Static local:Texts.ChooseSub}" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                            <Border x:Name="ChooseAutoCard" Style="{StaticResource Card}" BorderBrush="{StaticResource Accent}" Padding="14,12" Margin="0,0,0,8">
+                                <DockPanel>
+                                    <Button x:Name="ChooseAutoBtn" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="{x:Static local:Texts.ChooseAutoButton}"
+                                            Click="ChooseAuto_Click" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                                    <StackPanel>
+                                        <WrapPanel>
+                                            <TextBlock Text="{x:Static local:Texts.ChooseAutoTitle}" FontWeight="SemiBold" FontSize="14" Margin="0,0,10,2"/>
+                                            <TextBlock x:Name="ChooseAutoRecommended" Text="{x:Static local:Texts.ChooseRecommended}" Style="{StaticResource Tag}" Foreground="{StaticResource Accent}"
+                                                       FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{x:Static local:Texts.ChooseAndroidOnly}" Style="{StaticResource Tag}" VerticalAlignment="Center"/>
+                                        </WrapPanel>
+                                        <TextBlock Text="{x:Static local:Texts.ChooseAutoText}" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border x:Name="ChooseUsbCard" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,8">
+                                <DockPanel>
+                                    <Button x:Name="ChooseUsbBtn" DockPanel.Dock="Right" Content="{x:Static local:Texts.ChooseUsbButton}" Click="ChooseUsb_Click"
+                                            Margin="14,0,0,0" VerticalAlignment="Center"/>
+                                    <StackPanel>
+                                        <WrapPanel>
+                                            <TextBlock Text="{x:Static local:Texts.ChooseUsbTitle}" FontWeight="SemiBold" FontSize="14" Margin="0,0,10,2"/>
+                                            <TextBlock x:Name="ChooseUsbRecommended" Text="{x:Static local:Texts.ChooseRecommended}" Style="{StaticResource Tag}" Foreground="{StaticResource Accent}"
+                                                       FontWeight="SemiBold" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                        </WrapPanel>
+                                        <TextBlock Text="{x:Static local:Texts.ChooseUsbText}" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+                                <DockPanel>
+                                    <Button x:Name="ChooseHotspotBtn" DockPanel.Dock="Right" Content="{x:Static local:Texts.ChooseHotspotButton}" Click="ChooseHotspot_Click"
+                                            Margin="14,0,0,0" VerticalAlignment="Center"/>
+                                    <StackPanel>
+                                        <TextBlock Text="{x:Static local:Texts.ChooseHotspotTitle}" FontWeight="SemiBold" FontSize="14" Margin="0,0,0,2"/>
+                                        <TextBlock Text="{x:Static local:Texts.ChooseHotspotText}" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="ChooseHotspotWarn" Foreground="{StaticResource Warn}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <TextBlock Text="{x:Static local:Texts.ChooseSmallPrint}" Style="{StaticResource OptSub}" TextWrapping="Wrap"/>
+                        </StackPanel>
                         <ScrollViewer x:Name="SetupScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                         <StackPanel>
                         <ItemsControl x:Name="SetupSteps">
@@ -8149,6 +8216,9 @@
                                                            Visibility="{Binding DetailVisibility}"/>
                                                 <!-- the phone tool's download, in the row -->
                                                 <ProgressBar Margin="0,6,0,0" Height="2" Maximum="100" Value="{Binding PercentValue, Mode=OneWay}" Visibility="{Binding PercentVisibility}"/>
+                                                <!-- 1.2.1: the automatic way's steps can be left for the same phone by hand (Continue without automatic control) -->
+                                                <Button Style="{StaticResource LinkBtn}" Content="{Binding Second}" Click="SetupSecond_Click" HorizontalAlignment="Left" FontSize="12" Margin="-8,2,0,-4"
+                                                        Visibility="{Binding HasSecond, Converter={StaticResource Vis}}"/>
                                             </StackPanel>
                                             <Button Grid.Column="3" Style="{StaticResource Primary}" Content="{Binding Action}" Click="SetupAction_Click" Margin="0" MinWidth="86" VerticalAlignment="Top"
                                                     Visibility="{Binding HasMainAction, Converter={StaticResource Vis}}" IsEnabled="{Binding Idle}"/>

@@ -87,7 +87,7 @@ static class Correcao25NovTests
         var steps = PhoneSetup.Steps(away, ssid: "Galaxy A54");
         var now = PhoneSetup.Current(steps);
         check("Hotspot guardado: fora do hotspot guardado, a ligação é o passo a fazer, com a lista de Wi-Fi",
-            now?.Step == PhoneStep.TetherOff && now.Title == "Connection" && now.Detail.StartsWith(why) && now.Detail.Contains(Texts.HotspotTodo) && now.Action == Texts.HotspotWifiList, now?.Detail);
+            now?.Step == PhoneStep.TetherOff && now.Title == "Connection" && now.Detail.StartsWith(why) && now.Detail.Contains(Texts.HotspotGone) && now.Action == Texts.HotspotWifiList, now?.Detail);
         var summary = MainWindow.SetupSummaryText(steps, now, true, false);
         check("Hotspot guardado: o resumo já não diz \"ready\" nem manda ligar a proteção", !summary.Contains(Texts.HotspotReady) && !summary.Contains("Turn on protection") && summary.Contains("Next: Connection"), summary);
         check("Hotspot guardado: e o painel acaba só com Close (sem Turn on protection)", MainWindow.SetupEnd(now == null, false, false) == ("Close setup", false, false), "");

@@ -939,6 +939,19 @@ Ctrl+K find both levels and open the setting where it lives. A section keeps 7 t
 - **The page never changes by itself**: the page the window opens on is picked before the window is on screen
   (`PickStartPage`, in the constructor), and after that only a click changes it. Later on the doors closes them and leaves
   the page as it is.
+- **Phone setup's first screen** (`SetupChoose`, `ShowChooser`): with no way picked yet the panel is titled "Connect your phone",
+  one line in `Sub`, then three `Card`s (`Surface2`, 1 px `Line`, padding 14,12, 8 px apart), each with its title 14 px SemiBold,
+  its line in 12 px `Sub` and its button on the right. Automatic control is first: its border is `Accent`, its tags are
+  Recommended (11 px SemiBold `Accent`) and Android only (`Tag`), and its button is the panel's one `Primary`; USB tethering and
+  Wi-Fi hotspot have grey `Btn`s. With an iPhone on the cable the `Accent` border, Recommended and `Primary` move to USB tethering.
+  The hotspot is never greyed out because the PC has one Wi-Fi: a 12 px `Warn` line under its text says the home internet may drop
+  (greyed out only on a PC with no Wi-Fi at all, the line then `Faint`). The small print under the cards is `OptSub`. Close setup
+  stays alone, grey. After a way is picked the steps' summary has Choose another way on its right (`LinkBtn`, 12 px).
+- **Continue without automatic control** (the automatic way's ADB steps): a 12 px `LinkBtn` under the step's text, never a second
+  filled button in the row.
+- **Automatic control offered after the phone works by hand** (`SetupOffer`): the offer look (`Surface2`, 2 px `Accent` left border,
+  rounded 6 on the right), the question SemiBold and one line in 12 px `Sub`, No thanks in `LinkBtn` and Set up automatic control as
+  a grey `Btn` (the panel's `Primary` stays Done or Turn on protection). At most 3 times, never after No thanks, never to an iPhone.
 - **A second way in a Phone setup row** (Use the hotspot on the cable row) is a grey `Btn`; the row's main action stays `Primary`.
 - **How Phone setup ends** (`SetupEnd`): one `Primary` button at most, on the right. A step still to do: Close
   alone, grey (`Btn`). Nothing left to do with protection off: Close grey and Turn on protection `Primary` (`SetupTurnOnBtn`),

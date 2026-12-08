@@ -148,8 +148,9 @@ static class Textos15NovTests
         var readme = Repo("README.md");
         var privacy = Repo("docs", "PRIVACY-AND-SECURITY.md");
         var setup = Repo("docs", "SETUP.md");
-        // O Phone setup descarrega o ADB sozinho ao abrir (MainWindow.Phone.cs, AutoInstallAdb)
-        check("Documentos: o código descarrega o ADB sozinho ao abrir o Phone setup", MainWindow.AutoInstallAdb(false, false, false, false), "");
+        // O Phone setup descarrega o ADB sozinho no caminho automático, com o Android já no cabo (MainWindow.Phone.cs, AutoInstallAdb, 1.2.1)
+        check("Documentos: o código descarrega o ADB sozinho com o telemóvel ligado", MainWindow.AutoInstallAdb(false, false, false, false, true), "");
+        check("Documentos: o README diz que o ADB espera pelo telemóvel", readme.Contains("once your Android phone is plugged in"), "");
         check("Documentos: o README já não diz que o ADB só se descarrega 'se pedires'", !readme.Contains("only if you ask") && readme.Contains("Phone setup does it by itself"), "");
         check("Documentos: PRIVACY-AND-SECURITY já não diz que o ADB só se descarrega 'se pedires'", !privacy.Contains("Only if you ask the app to download ADB") && privacy.Contains("Phone setup downloads it by itself"), "");
         // Não há lançador nativo
