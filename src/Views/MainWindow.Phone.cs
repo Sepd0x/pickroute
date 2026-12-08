@@ -745,7 +745,7 @@ public partial class MainWindow
         SetupFoot.Text = _s.NoPhone ? Loc.T("You picked No phone under What goes through the phone, so the app isn't using the phone right now.")
             // On the hotspot with no home connection left: said, never changed by itself (Whole PC or USB is the person's choice)
             : now == null && st.Hotspot && st.HomeLost ? SetupNextText(_protOn, st.Iphone || st.AdbState == "device", _s.HotkeyRejoin) + "\n" + Loc.T(Texts.HotspotNoHome)
-            : now == null ? SetupNextText(_protOn, st.Iphone || st.AdbState == "device", _s.HotkeyRejoin) + "\n" + Loc.T("For less lag in game:") + " " + NetReport.Tips(_last?.Egress?.IsWifi == true)
+            : now == null ? SetupNextText(_protOn, st.Iphone || st.AdbState == "device", _s.HotkeyRejoin) + "\n" + Loc.T("If the game lags:") + " " + NetReport.Tips(_last?.Egress?.IsWifi == true)
             : Loc.T("Updates by itself. Do the highlighted step: the list moves on when it's done.");
         ShowAdbOffer(st, now == null);
         var (closeText, closePrimary, turnOn) = SetupEnd(now == null, _protOn, _s.NoPhone);

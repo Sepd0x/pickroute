@@ -46,9 +46,10 @@ public static class Regions
     /// <summary>
     /// Reads the API's JSON. Pops without relays stay out (nothing to ping or block there). A relay whose address isn't on the
     /// internet (<see cref="PublicHosts.IsPublic"/>) is left out too: these addresses go into the firewall rule and the pings, and a
-    /// list that isn't Valve's could otherwise block the router or the home network.
+    /// list that isn't Valve's could otherwise block the router or the home network. A relay whose port_range isn't two ports in
+    /// 1..65535, low first, is left out the same way (one bad relay never throws the whole list away).
     /// </summary>
-    public static SdrConfig Parse(string json, DateTime fetchedAt, bool fromCache = false)
+    public static SdrConfig Parse(string json, DateTime fetchedAt, bool fromCache = false, RegionGame game = null)
     {
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
@@ -65,7 +66,7 @@ public static class Regions
                     if (!r.TryGetProperty("ipv4", out var ip) || !IPAddress.TryParse(ip.GetString(), out var a) || a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) continue;
                     if (!PublicHosts.IsPublic(a)) { ignored++; continue; }
                     int lo = 0, hi = 0;
-                    if (r.TryGetProperty("port_range", out var pr) && pr.ValueKind == JsonValueKind.Array && pr.GetArrayLength() == 2) { lo = pr[0].GetInt32(); hi = pr[1].GetInt32(); }
+                    if (r.TryGetProperty("port_range", out var pr) && !PortRange(pr, out lo, out hi)) { ignored++; continue; }
                     relays.Add(new Relay(a.ToString(), lo, hi));
                 }
             if (relays.Count == 0) continue;
@@ -74,10 +75,23 @@ public static class Regions
             var desc = p.Value.TryGetProperty("desc", out var d) ? d.GetString() : p.Name;
             list.Add(new Pop(p.Name, desc, lon, lat, relays));
         }
-        if (ignored > 0) Log.WarnOnce("regions-nonpublic", $"The relay list has {ignored} address(es) that aren't on the internet: left out");
+        if (ignored > 0) Log.WarnOnce(IgnoredLogKey(game), $"The relay list has {ignored} relay(s) that aren't on the internet or have a bad port range: left out ({(game ?? RegionGames.Cs2).Name})");
         if (list.Count == 0) throw new InvalidDataException("The relay list is empty");
         var rev = root.TryGetProperty("revision", out var rv) && rv.TryGetInt64(out var n) ? n : 0;
         return new SdrConfig { Revision = rev, Pops = list, FetchedAt = fetchedAt, FromCache = fromCache, IgnoredRelays = ignored };
+    }
+
+    /// <summary>The Log says once per game how many relays its list left out.</summary>
+    public static string IgnoredLogKey(RegionGame game) => $"regions-ignored|{(game ?? RegionGames.Cs2).AppId}";
+
+    /// <summary>A relay's port_range: two whole numbers, each 1..65535, the low one first.</summary>
+    static bool PortRange(JsonElement pr, out int lo, out int hi)
+    {
+        lo = hi = 0;
+        if (pr.ValueKind != JsonValueKind.Array || pr.GetArrayLength() != 2) return false;
+        if (pr[0].ValueKind != JsonValueKind.Number || pr[1].ValueKind != JsonValueKind.Number) return false;
+        if (!pr[0].TryGetInt32(out lo) || !pr[1].TryGetInt32(out hi)) return false;
+        return lo >= 1 && hi <= 65535 && lo <= hi;
     }
 
     /// <summary>
@@ -92,7 +106,7 @@ public static class Regions
         try
         {
             var json = await (fetch ?? (() => Download(game.ConfigUrl)))();
-            var cfg = Parse(json, DateTime.Now);
+            var cfg = Parse(json, DateTime.Now, game: game);
             try { File.WriteAllText(cachePath + ".tmp", json); File.Move(cachePath + ".tmp", cachePath, true); } catch { }
             Log.Again(logKey);
             return cfg;
@@ -103,7 +117,7 @@ public static class Regions
             Log.WarnOnce(logKey, $"Couldn't get Valve's relay list for {game.Name}: " + (ex.InnerException ?? ex).Message);
             try
             {
-                if (File.Exists(cachePath)) return Parse(File.ReadAllText(cachePath), File.GetLastWriteTime(cachePath), fromCache: true);
+                if (File.Exists(cachePath)) return Parse(File.ReadAllText(cachePath), File.GetLastWriteTime(cachePath), fromCache: true, game: game);
             }
             catch (Exception cex) { Log.Warn("The saved relay list can't be read: " + cex.Message); }
             return null;

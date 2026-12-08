@@ -62,6 +62,13 @@ static class ErrosComSaidaTests
         check("Erros: o relatório não leva o IP de casa, o nome da conta nem o utilizador do Windows",
             !t.Contains("203.0.113.7") && !t.Contains("nightfall_main") && (user.Length < 3 || !t.Contains(user)), t);
         check("Erros: um erro enorme fica curto no relatório", MainWindow.ErrorReportText(new string('a', 5000), null, null).Length < 800, "");
+        // Hide usernames ligado: o IP do telemóvel ou de um servidor (que o Clean não conhece) sai mascarado como no toast
+        var ips = "Couldn't reach 198.51.100.23 through 192.0.2.44 (range 203.0.x.x)";
+        var oculto = MainWindow.ErrorReportText(ips, new[] { "203.0.113.7" }, null, maskIps: true);
+        var aberto = MainWindow.ErrorReportText(ips, new[] { "203.0.113.7" }, null);
+        check("Erros: com Hide usernames o relatório pré-escrito não mostra IPs",
+            !oculto.Contains("198.51.100.23") && !oculto.Contains("192.0.2.44") && !oculto.Contains("203.0.x.x") && oculto.Contains("•••.•••.•••.•••"), oculto);
+        check("Erros: sem Hide usernames o relatório fica como estava", aberto.Contains("198.51.100.23") && aberto.Contains("192.0.2.44"), aberto);
         string said = null;
         check("Erros: o toast do cartão sai uma vez por erro novo",
             MainWindow.SayOnce(ref said, "x") && !MainWindow.SayOnce(ref said, "x") && MainWindow.SayOnce(ref said, "y") && !MainWindow.SayOnce(ref said, null), "");
