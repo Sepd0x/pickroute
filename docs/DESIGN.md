@@ -39,6 +39,7 @@ The app also has keys with alpha (`AccentSoft`, `GoodSoft`, `WarnSoft`, `BadSoft
 | `AccentText` | `#06111d` | the text on the filled accent button |
 | `Field` | `#161617` | a field (`FieldBox`, `FieldCombo`, `FieldPwd`), the mode picked on Connection, a note |
 | `AccentLine` | `#595ba8f0` | the accent at 35 %: the outline of the mode picked and of the Servers bars |
+| `FieldFocus` | `#b35ba8f0` | the accent at 70 %: the edge of a text box with the keyboard in it (4.1:1 on `Field`; `AccentDim`, 55 %, was 3.0:1) |
 | `RouteMid`, `RouteOff`, `RouteDash` | `AccentColor`, `#6c6c72`, `#37373b` | the route on Connection: its middle dot; the grey rings and dashes while not protected (`RouteOff` also rings a tick or a switch that is off) |
 | `Lift` | `#1d1d1f` | the row or card under the mouse or picked, the letter box, the tags, the Settings group in view |
 | `LineSoft` | `#171719` | white at 4 %: the line between the rows of a table (Log, Profiles, Compare) |
@@ -97,8 +98,8 @@ One control, one look, in every page and window of the app (`tests/ConsistenciaV
 | A tick | a 14 px box rounded 3, a 1.5 px `RouteOff` ring (`Muted` under the mouse); on, the accent with a dark tick. On the first line of its name, 8 px to the text. The Regions list too: a round tick read as a choice of one, and the dial beside it already has the round points | `Check`, `Switch` (the same box) |
 | One of many | a 14 px circle with the same ring; picked, the ring and a 6 px dot in the accent. Round everywhere: the notice, the questions in the app, the install | `Choice` |
 | A switch | 32 x 18, the accent with a dark knob when on (lighter under the mouse), a `RouteOff` ring when off | `Toggle`, `SwitchRow` (Settings' `Switch`, Discord's `DcSwitch`) |
-| A field | `Field`, 1 px `Line`, rounded 6, `LineStrong` under the mouse, the accent at 55 % with the keyboard; one line is 28 px. Every `TextBox`, `PasswordBox` and `ComboBox`, with no style or with `FieldBox`, `FieldPwd`, `FieldCombo` | the base styles |
-| A menu, or what drops down | `Surface`, 1 px `LineStrong`, rounded 10, its rows rounded 6 | `ContextMenu`, the `ComboBox`'s list, every `Popup` |
+| A field | `Field`, 1 px `Line`, rounded 6, `LineStrong` under the mouse, `FieldFocus` (the accent at 70 %, 4.1:1) with the keyboard in a text box (a list that drops down takes the focus ring); one line is 28 px. A text box with no name of its own takes its grey hint (`Tag`) as its name for a screen reader. Every `TextBox`, `PasswordBox` and `ComboBox`, with no style or with `FieldBox`, `FieldPwd`, `FieldCombo` | the base styles |
+| A menu, or what drops down | `Surface`, 1 px `LineStrong`, rounded 10, its rows rounded 6. A row with more under it has a 10 px `Faint` chevron on its right and opens its rows beside it in the same box (only Cooldown on Accounts) | `ContextMenu`, the `ComboBox`'s list, every `Popup` |
 | A button | a pill on every page and window (`Look.Round`): the window's own, the notice, Sign in to Steam, the install, What's new, Edit pinned pages; a dialog's title inside its box (`DialogGroup`, `DialogTitle`) | `Btn`, `Pill`, `Primary`, `PrimaryFill` |
 | A red button | a pill with the red at 45 % round it and a faint red wash under the mouse (stronger pressed); disabled, a grey button as any other | `Danger` |
 | A small square action | 28 px, rounded 6, white at 6 % under the mouse | `SqBtn` (`CfgSq`, `XhSq`, `AchSq`); in a form's row the framed `SetSq`, `TplSq` |
@@ -406,16 +407,22 @@ there.
   by itself last time") is the other one, for the same reason: Send and Don't send the same grey `Btn`, Esc and closing are
   Don't send, and the report is in view from the start in a read-only `Mono` box (`moreShown`: `MoreCode`, 12 px, up to
   300 px high, the bug form's technical details box, no button to hide it), so it reads as something attached.
-- **See the full list** (the usage stats notice and the install's step 3) is a `LinkBtn` with no padding, in `Info`: it reads as
-  something to click, not as grey text or a heading over the two answers.
+- **See the full list** (the usage stats notice and the install's step 3) is a `LinkBtn` with no padding, in `Info` in the
+  notice and in `Accent` in the install's step 3 (as + Add a condition in a step), so it reads as something to click, not as
+  grey text or a heading over the two answers.
 - **The install's steps** (`SetupWindow`, `src/Views/SetupWindow.cs`, a new install only; an update keeps the one
   `NoticeWindow`): the same frame as `NoticeWindow` (3 px `TopLine`, one `DialogGroup`, 560 wide), a `Faint` "Step 2 of 4" line
   over the step, Back (`Ghost`) on the left, Cancel (`Btn`) and one `Primary` on the right (Next, Install on Where, Open
-  Pickroute at the end). Choices are the round `Choice` radios (one of many), ticks per page
+  Pickroute at the end). Each step is as tall as what it holds (a fixed height left a hole under the languages in
+  step 1); on a small screen the step scrolls and the buttons stay in view. The install
+  says modules, as Settings > Modules: Choose your modules, Customize modules · 6 of 9 selected (the real count), and under
+  the ticks two `Faint` lines, Always included: … and Change this anytime in Settings > Modules. Choices are the round `Choice` radios (one of many), ticks per page
   are the square `Check` (any of many), options are `Switch` (the same box). Every box sits on its name's line, not in the middle of the
   name and its grey line, and the names are 12 px on every step. Off, a radio or a box is ringed in `RouteOff`, as the
   app's ticks (`LineStrong` hardly showed on `Surface`). Ticks that match no mix pick a Custom radio that can't be
-  clicked. The usage stats answer is two round radios with none picked and Next off until one is: no answer is picked for
+  clicked; Custom is always in the list, greyed while one of the three mixes is picked, so the ticks never move down under
+  the pointer. Step 3 shows the usage stats notice word for word in blocks: its first paragraph, then What is sent, Who
+  keeps them and If you don't send, each title 12 px SemiBold `Text` over its part. The usage stats answer is two round radios with none picked and Next off until one is: no answer is picked for
   you, as in the notice. Under it Check for updates and Count my daily update check, both `Switch` and on, the second
   disabled while the first is off (as in Settings > Updates); Get test versions stays in Settings only. Install location
   has only the places offered as radios, never a field to type a folder, then Ready to install: one `Text` line per choice.
@@ -551,7 +558,9 @@ there.
   four modes as cards, two by two (`UniformGrid`, 8 px between them), rounded 8 with no outline (a 1 px `Line` one under the pointer), its name, one
   `Faint` 12 px line on what it means (No phone's in `Warn`) and a 16 px round "?" on the right (`ModeHelp`) with the long
   text in its tooltip; the one picked in `Field` with a 1 px `Accent` outline, so it stands out from the three others. Under them Steam through the phone too and a
-  line with a Page settings link to Mobile data. Right: Checks first (only the rows that need you, unless Show all, with Network test before it: it opens the Network test page; a
+  line with a Page settings link to Mobile data. The Monthly data plan (one name everywhere) warns in a toast with a Monthly data
+  plan button: at 80 % amber, at 100 % red (`Bad`, as the other red warnings, until closed) starting "Configured mobile data
+  limit reached.". Right: Checks first (only the rows that need you, unless Show all, with Network test before it: it opens the Network test page; a
   row that can be fixed from there has its button under the detail, a `LinkBtn` at 20 px and 12 px: Kicks and bans, amber
   while CS2 runs without its console log, has Close and reopen CS2; while an IP change runs the summary line says "IP change
   in progress: the checks update when it's done." with a `Faint` mark instead of "All good" or amber, since the phone drops on
@@ -580,7 +589,9 @@ there.
   pills Closest 3, Europe only and Allow all
   (block off); Ping under with Block slower; the regions by continent (a continent folds to one line), each with a round
   tick, its ping and a short bar; Only this region on the row under the mouse; the warning and the tip as one line each
-  that opens; the dial on the right (as tall as the room; in a wider window than 1240 x 800 it sits in the middle of what is
+  that opens; under them, only on CS2's tab after a Valve match landed in a region you blocked, the toast's words kept as
+  a line with the warning's `Warn` mark ("Last match: Madrid, a region you blocked. Before your next queue, set Max Acceptable
+  Matchmaking Ping to 52 in CS2."), gone when the regions blocked change or a next match is outside them; the dial on the right (as tall as the room; in a wider window than 1240 x 800 it sits in the middle of what is
   left, so maximised it is not by the list with the rest empty). On the dial a click on a spoke or its city turns that region
   on or off, a click on a continent's name the whole continent (the name goes `Text` and its spokes light under the pointer),
   and the white knob on the limit ring and its pill drag Ping under (the slider follows; nothing is blocked until Block
@@ -635,6 +646,8 @@ there.
   claimed (n) and Unmark shown (n), n the accounts each would change among all the search and filters show, off at 0 (the toast
   has Undo), and Drop history…, a
   window with the last 8 weeks ("This week: 2 of 8 marked (Ana, Rui)") and that a mark is not proof.
+  A row's tags stop at 240 px with "…" (a card's at its edge), and their tip has them in full. An account's right-click menu
+  stays one list; Cooldown is one line in it, and its 9 (the times, Custom cooldown…, Clear cooldown) open beside it.
 - **Configs:** the Sync line ("Sync: from main account nightfall · last run …") opens its menu (the four modes, When,
   What it copies, Sync now, Undo last sync); the bar with the search (from 8 accounts), the count, Compare and Copy
   config…; the table Account (up to 600, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Auto-sync (54 px rows, the crosshair in a 36 px box, … for more;
@@ -692,13 +705,15 @@ there.
   grey line as Achievements the first time. Then three zones (`Zone`), and each game is in one of them only: **Running
   now** (36 px rows: the game's two letters in a 24 px `Surface3` box rounded 4, its name, Running in `Good` with the time
   in 12 px mono `Info` right after it ("1:24", hours:minutes, a clock that runs only while the page is open and a game
-  idles), its hours in all in 12.5 px mono `Faint` and Stop; CS2 open is the last row, a hollow mark and "Counted by CS2
+  idles), its hours in all in 12.5 px `Faint` aligned right, 16 px before Stop, so the decimals line up (only the number in
+  mono: "412.6" mono, " h in all" in `UiFont`) and Stop; CS2 open is the last row, a hollow mark and "Counted by CS2
   itself" in `Muted`, no Stop; Stop all and an arrow that folds the zone on its right; 5 rows, 2 when the page is under 700 px high, then Show
-  all N, so Library stays in sight at 150 and 200 % scale), **Needs your OK** (44 px rows: a
+  all N, so Library stays in sight at 150 and 200 % scale; the rows shown are worked out again when the page's height
+  crosses 700 px (a resize, maximise, a scale change), not only when the zone fills), **Needs your OK** (44 px rows: a
   game still in Steam's refund window, its name over "Bought 2 days ago:" in `Warn` and "idling can use up Steam's 2 hours
   for a refund." in `Muted`, with Idle anyway (`Pill`) and Don't idle) and **Library** (the search, 200 px; All / Installed
   / Never played in a capsule with counts; the order (Last played, Most hours, Name) as a `Pill` with a chevron; … with
-  Refresh and Untick all; then 40 px rows: tick 28 | letters 34 | name | Hours 110 in mono `Info` | Last played 140 in
+  Refresh and Untick all; then 40 px rows: tick 28 | letters 34 | name | Hours 110 in mono `Info`, aligned right with its title, 24 px before the next column | Last played 140 in
   `Faint` ("Last week", "3 weeks ago", "Oct 2026") | 300 for a red mark and Didn't start, or a hollow mark and Stopped,
   the reason in the row's tooltip). Steam closed: the empty page, "Steam isn't running." with Open Steam and "Steam is
   open? Refresh". The helper can't start (UAC off): the ErrorBlock "Couldn't start the Steam helper" with Try again, How to
@@ -713,8 +728,8 @@ there.
   px), All / Unlocked / Locked in a capsule (`LineStrong`, rounded 14; the one picked in `Surface3`, SemiBold) with each count
   in 11 px mono, and … (Unlock all, Refresh, History, then Lock all… in `Bad` under a line). The table: the picture in a 32 px
   box rounded 4 (Steam's own picture; while it doesn't come, a flag: unlocked `Surface3` with the flag in `Text`, locked
-  `Field` with a `Line` round it and the flag in `#5D5F64`), the name over its line in 12 px `Muted`, Unlocked (190 px: the
-  date in 12.5 px mono `Info`, or Locked in `Faint`) and the tick (`Check`); 52 px rows, `Lift` under the pointer. A tick only
+  `Field` with a `Line` round it and the flag in `#5D5F64`), the name over its line in 12 px `Muted`, Status (190 px, so the
+  title fits every row: the date in 12.5 px mono `Muted`, so the name stays what the eye reads first, or Locked in `Faint`, or the change waiting) and the tick (`Check`); 52 px rows, `Lift` under the pointer. A tick only
   marks: its row says Unlocks on Apply (`Accent`) or Locks on Apply (`Warn`) and its picture follows. One the game's servers
   set has a lock in its box and "Set by the game's servers" with a lock, and no tick (its words take the tick's column too). Apply, Unlock all and
   Lock all change only the Steam account the list was read on; with Steam on another one they say so and change nothing. Unlock all only ticks; Lock all… asks on
@@ -756,13 +771,20 @@ there.
   ran). On the right, `LinkBtn`s in `Text`: Test, then for yours Edit and a … (Duplicate; Back to how it came for a
   ready-made one, Delete for yours, both asked first), for the built-in ones the place it is changed in `Muted`.
   Edit opens the editor under its row (the row loses its line; Edit becomes Close): `AutoEditFrame` (`Surface`, 1 px `Line`,
-  radius 8, 16,14 in, 30 px from the left, at most 900 wide). Its blocks under 12 px SemiBold `Muted` capitals, 20 px apart: CHOOSE A TEMPLATE
-  (New automation only: `Pill`s, Start from scratch, the three and the ideas), WHEN (a `FieldCombo` 250 wide and the trigger's own
+  radius 8, 16,14 in, 30 px from the left, as wide as the page lets it up to 900, whatever it holds, so Save never moves when
+  the template changes). Its blocks under 12 px SemiBold `Muted` capitals (headings for a screen reader), 20 px apart: CHOOSE A TEMPLATE
+  (New automation only: `Pill`s, Start from scratch, the three and the ideas, one Tab stop with the arrows between them; the one
+  picked in the chosen look, `Surface3` under it as a `Seg`; once picked they close to "Template: name · Change"), WHEN (a `FieldCombo` 280 wide and the trigger's own
   values: the ping and for how long, Also when it only kicks me, how CS2 closes), ONLY IF (each condition a chip: `Lift`,
   1 px `LineStrong`, radius 14, its words or boxes and an X; + Add a condition in `Accent` opens the list menu), DO (each
-  step numbered in 12 px `Faint` mono, 18 px wide, as Settings > Quick actions and keys > Next account: the action's `FieldCombo` 250 wide, its
-  values, and up, down and X on the right; + Add a step; a `Warn` line with the warning icon when another changes the region preset at the same moment, saying which preset stays), a `Warn` line when a step cuts the connection (it asks once), and
-  under a `Line` Name, Runs at most … times an hour, Cancel and Save (`Primary`; Save and turn on for a new one). New automation
+  step numbered in 12 px `Faint` mono, 18 px wide, as Settings > Quick actions and keys > Next account: the action's `FieldCombo` 280 wide, its
+  values, and up, down and X on the right; a step after the next server of a chain (or a wait for a slot) runs only when it found
+  nothing, so "If no server fits:" (or "If no slot opens:") in 12 px SemiBold `Muted` goes before it; a chain with no servers is a
+  `Warn` line with the warning icon, where Save says it can't save so; the line of what a chain skips sits on the left under its
+  boxes; + Add a step; a `Warn` line with the warning icon when another changes the region preset at the same moment, saying which preset stays), a `Warn` line when a step closes CS2 or changes the IP (it asks once; no "(asks once)" in the steps' names), and
+  under a `Line` Name, Runs at most … times an hour, Cancel and Save (`Primary`; Save and turn on for a new one). That last line
+  has `Surface` under it and stays at the bottom of the page, over the steps, while the editor goes past it (the window at its
+  smallest). Esc cancels the editor and Enter in Name saves it, when nothing is open over the page. New automation
   opens the same editor at the end of Your automations, under "New automation". Test opens a box under the row (`AutoTestFrame`:
   `Surface2`, 1 px `Line`, radius 8, 12 px in; 12.5 px) and becomes Hide test: first the verdict in SemiBold, "Would run now." in `Good` or "Wouldn't run now: why." in `Muted` (the app's own:
   "Only a test, nothing changed." in `Info`), then "If … now:", a ✓ or ✗ per thing checked and a ›
@@ -786,6 +808,12 @@ there.
   the ID's line in `OptSub`, and Show technical details opening a read-only `Mono` box with every field and file as it goes.
   Review report and Send report are the filled buttons, Cancel and Back the plain ones, Use GitHub instead a word in
   `Accent` on the left.
+- **Feature ideas:** Log > Feature ideas opens a 600 px panel over the page (shade, `DialogGroup`): the box (300 characters,
+  count in `Mono`) with Send idea, the list (360 px at most, it scrolls), then the privacy line in `OptSub`, Delete my votes
+  and Close at the bottom. A row: the votes in 17 px `Numbers` over Vote (`RowBtn`) or Voted (`RowPrimary`), the idea, its
+  state in 11 px SemiBold (New `Muted`, Planned `Accent`, Done `Good`, Won't do `Faint`). The open ones (New, Planned) first by
+  votes, then Won't do, then the ones done last under DONE (11 px SemiBold `Faint` capitals, as a group's title), so the votes
+  read in order. Won't do and Done have no vote and are at 70 %.
 - **Settings:** see Four page shapes and the table below.
 
 ### Settings, or the page?
@@ -857,15 +885,22 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 ### Settings, option by option
 
 Every named option in Settings (a switch, a box, a list to pick from) is in this table, in its group. The lists (flags,
-programs) and the buttons are not named here. From 2 flags, Player flags has a line over the list (`FlagSearchRow`): the
-order and the filter (two `FieldCombo` 128 wide; the filter is All labels, Followed only, then each label), and on the right
-the count in `OptSub` and More (a 28 px `Pill` with the icon, its menu: Select several, Select all shown, Change label of the
-ticked…, Export…, Import…); from 12 flags a search (`FlagSearch`, a `FieldBox` 200 wide) comes first on that line. Select
+programs) and the buttons are not named here. From 2 flags, Player flags has a bar over the list (`FlagSearchRow`), always
+the same two lines: from 12 flags the search alone on the first (`FlagSearch`, a `FieldBox` the whole width); then the order
+and the filter (two `FieldCombo` up to 128 wide, narrower before anything wraps; the filter is All labels, Followed only,
+then each label), and on the right the count in `OptSub` (numbers in the app's language: "20,003 flags") and More (a 28 px
+`Pill` with the icon, its menu: Select several, Select all shown, Change label…, Export…, Import…). Select
 several puts a `Check` on the left of each row and a `SetRow` bar over the list: how many are ticked, and Remove (`Danger`,
-the only button, so the group keeps to 7 controls). A row's note is a third line in `OptSub` with `Faint`; its tooltip has
-every line in full and its right-click menu the copy and profile actions. The list
-(`FlagList`) makes only the rows on the screen: up to 10 rows it shows them all (`MaxHeight` 540), past that it scrolls
-inside itself and the wheel goes on to the panel at its ends (`Look.WheelOut`), like Profiles.
+the only button, so the group keeps to 7 controls). A row's second line is short, "Steam profile · Added 6 Dec" or "Name
+only · Added 6 Dec" (and "· Seen …"); the SteamID is in the tooltip and Copy SteamID64. A row's note is a third line in
+`OptSub` with `Faint`; its tooltip has every line in full and its right-click menu the copy and profile actions. The list
+(`FlagList`) makes only the rows on the screen, so its `MaxHeight` is always a number: it follows the panel (the visible
+height less the group's title, line and bar, 12 px over and 8 under, at least 200), so with Player flags at the top of the
+panel the list fills the rest; few flags show whole, more scroll inside it and the wheel goes on to the panel at its ends
+(`Look.WheelOut`). Words: a flag is the mark on a player, its label the word (Staff, Cheater, your own); the dialogs' field
+says Label. A new flag takes the colour of the newest flag with its label (a new label: red, or the dialog's pick); flags
+you have keep theirs. Servers has the way in: Player flags (N) beside Page settings in its title, `PageSettingsLink` with the
+player's flag (F8B0) in place of the gear, which opens the same panel scrolled to Player flags (Protection stays first).
 
 | Group | Options |
 |---|---|
@@ -1259,5 +1294,15 @@ At every release the version changes, so the captures (the sidebar shows it) are
   in a narrow column goes onto two lines instead (Profiles > Privacy).
 - A button that shows only an icon has a name for screen readers: its tooltip (`IconNames`), or its own
   `AutomationProperties.Name`.
+- A control repeated on every row of a list says whose it is: its name is bound to the row ("Follow kestrel", "In rotation:
+  atlas", "Players 14/16", "Vote: …", "Game: Portal 2. Pick another"), and keeps the word it shows. A text box with no name
+  takes its hint (the style binds the name to the `Tag`). A group's title (`Group`) and a zone's (`ZoneTitle`) are headings
+  (`AutomationProperties.HeadingLevel`).
+- Contrast: text at least 4.5:1 on what it sits on, also dimmed (a row at 70 % keeps its state line whole); the edge that
+  shows where the keyboard is at least 3:1, with room (`FieldFocus`, 4.1:1). `tests/UiTecladoTests.cs` computes them from
+  `Theme.xaml`.
+- Keyboard: Ctrl+F puts the keyboard in the open page's search (`MainWindow.PageFindBox`), never over a layer or a page's
+  panel. A long list (Accounts, Player flags, Idle, Achievements) is one Tab stop: Tab goes in and out once, the arrows go
+  from row to row (`KeyboardNavigation.TabNavigation="Once"`, `DirectionalNavigation="Contained"`).
 - `tools/loc-keys.mjs` lists the keys, `tools/loc-merge.mjs` folds translations in, `tests/LocTests.cs` fails when a key is missing
   in a language or a Toast carries a raw literal.

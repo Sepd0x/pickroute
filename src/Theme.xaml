@@ -13,6 +13,9 @@
     <!-- web only (site and stats dashboard): the filled buttons, darker so white text reads on them. tools/design-tokens.mjs -->
     <Color x:Key="AccentDeepColor">#2B74C2</Color>
     <SolidColorBrush x:Key="AccentDim" Color="#8C5BA8F0"/>
+    <!-- The edge of a text box with the keyboard in it: the accent at 70 %, 4.1:1 on Field (at 55 % it was 3.0:1, the bare minimum
+         for the edge of a field) -->
+    <SolidColorBrush x:Key="FieldFocus" Color="#B35BA8F0"/>
     <Color x:Key="Top1">#3BB4E5</Color>
     <Color x:Key="Top2">#C64FC6</Color>
     <Color x:Key="Top3">#D8E03A</Color>
@@ -142,8 +145,15 @@
                                     <GradientStop Color="{StaticResource SurfaceColor}" Offset="1"/>
                                 </LinearGradientBrush>
                             </Border.Background>
+                            <!-- the title is a heading for a screen reader (Narrator's H goes from group to group); nothing changes on screen -->
                             <ContentPresenter ContentSource="Header" VerticalAlignment="Center"
-                                              TextElement.FontWeight="SemiBold" TextElement.FontSize="12" TextElement.Foreground="{StaticResource Text}"/>
+                                              TextElement.FontWeight="SemiBold" TextElement.FontSize="12" TextElement.Foreground="{StaticResource Text}">
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
+                                    </Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
                         </Border>
                     </Grid>
                 </ControlTemplate>
@@ -1324,9 +1334,12 @@
     </Style>
 
     <!-- ============================================================ Fields -->
-    <!-- Every text box has the field's look (FieldBox's: Field, a 1 px Line, rounded 6, LineStrong under the mouse, the accent at 55 %
-         with the keyboard); FieldBox adds the 28 px height of a one-line field. The boxes of several lines (an idea, a report) keep their own height -->
+    <!-- Every text box has the field's look (FieldBox's: Field, a 1 px Line, rounded 6, LineStrong under the mouse, FieldFocus (the
+         accent at 70 %) with the keyboard); FieldBox adds the 28 px height of a one-line field. The boxes of several lines (an idea, a report) keep their own height.
+         A box with no name of its own takes its grey hint (the Tag) as its name, so a screen reader says "Search accounts" and not
+         only "edit"; a name set on the box wins -->
     <Style TargetType="TextBox">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Tag, RelativeSource={RelativeSource Self}, Converter={x:Static local:IconNames.TextOnly}}"/>
         <Setter Property="Background" Value="{StaticResource Field}"/>
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
@@ -1353,7 +1366,7 @@
                             <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource LineStrong}"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource AccentDim}"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource FieldFocus}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="b" Property="Opacity" Value="0.45"/>
@@ -1391,7 +1404,7 @@
                             <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource LineStrong}"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource AccentDim}"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource FieldFocus}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="b" Property="Opacity" Value="0.45"/>
@@ -1422,7 +1435,7 @@
                             <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource LineStrong}"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource AccentDim}"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource FieldFocus}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="b" Property="Opacity" Value="0.45"/>
@@ -1450,7 +1463,7 @@
                             <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource LineStrong}"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource AccentDim}"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource FieldFocus}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="b" Property="Opacity" Value="0.45"/>
@@ -1666,6 +1679,8 @@
         <Setter Property="BorderThickness" Value="0,0,0,1"/>
     </Style>
     <Style x:Key="ZoneTitle" TargetType="TextBlock">
+        <!-- a heading for a screen reader, as a group's title -->
+        <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
@@ -1805,13 +1820,30 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="MenuItem">
-                    <Border x:Name="b" Background="Transparent" Padding="8,5" MinWidth="200" CornerRadius="6">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{TemplateBinding Tag}" Style="{StaticResource Icon}" FontSize="12" Width="22" Foreground="{StaticResource Faint}"/>
-                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
+                    <Grid>
+                        <Border x:Name="b" Background="Transparent" Padding="8,5" MinWidth="200" CornerRadius="6">
+                            <DockPanel>
+                                <!-- A line with more under it (Cooldown on Accounts): a chevron on its right, its lines open beside it -->
+                                <TextBlock x:Name="chev" DockPanel.Dock="Right" Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="10" Margin="12,0,0,0"
+                                           Foreground="{StaticResource Faint}" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{TemplateBinding Tag}" Style="{StaticResource Icon}" FontSize="12" Width="22" Foreground="{StaticResource Faint}"/>
+                                    <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <!-- The same box as the menu it comes from; the menu's Zoom reaches it through the menu -->
+                        <Popup x:Name="PART_Popup" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" Placement="Right"
+                               HorizontalOffset="2" VerticalOffset="-5" AllowsTransparency="True" Focusable="False">
+                            <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="10" Padding="4">
+                                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle"/>
+                            </Border>
+                        </Popup>
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="Role" Value="SubmenuHeader">
+                            <Setter TargetName="chev" Property="Visibility" Value="Visible"/>
+                        </Trigger>
                         <Trigger Property="IsHighlighted" Value="True">
                             <Setter TargetName="b" Property="Background" Value="{StaticResource Surface3}"/>
                             <Setter Property="Foreground" Value="{StaticResource Text}"/>

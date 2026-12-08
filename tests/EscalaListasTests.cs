@@ -143,8 +143,9 @@ static class EscalaListasTests
         check("Listas: o passo 2 em linhas de duas, refeitas quando as contas mudam", prof.Contains("ProfList.ItemsSource = _profLines;") && prof.Contains("Lines(_profLines, _profRows, 2);"), "");
 
         // Servers > Page settings > Player flags: com 20 000 marcas fazia um cartão por marca (38 s e 2 GB a abrir)
+        // 1.2.0: a altura máxima segue o painel (FitFlagList); o número do XAML só vale até ao painel ser medido, e nunca falta
         check("Listas: FlagList faz só as linhas à vista, com altura máxima e a roda a passar para a página nas pontas",
-            Virt(Tag("FlagList")) && Own("FlagList") && Tag("FlagList").Contains("MaxHeight=\"540\"") && Tag("FlagList").Contains("local:Look.WheelOut=\"True\""), Tag("FlagList"));
+            Virt(Tag("FlagList")) && Own("FlagList") && Regex.IsMatch(Tag("FlagList"), @"MaxHeight=""\d+""") && Tag("FlagList").Contains("local:Look.WheelOut=\"True\""), Tag("FlagList"));
         var players = Src("Views", "MainWindow.Players.cs");
         check("Listas: FlagList mostra uma vista da lista (a pesquisa filtra a vista, a lista fica inteira para encontrar os jogadores)",
             players.Contains("FlagList.ItemsSource = _flagView;") && players.Contains("_flagView = new System.Windows.Data.ListCollectionView(_flags);")
@@ -164,7 +165,7 @@ static class EscalaListasTests
         check("Marcados: a pesquisa só aparece a partir de 12 marcas (ou com uma pesquisa escrita); a barra e o número a partir de 2", MainWindow.FlagSearchFrom == 12 && MainWindow.FlagToolsFrom == 2
             && players.Contains("FlagSearchRow.Visibility = _flags.Count >= FlagToolsFrom || searching || FlagPicking ? Visibility.Visible : Visibility.Collapsed;")
             && players.Contains("FlagSearch.Visibility = _flags.Count >= FlagSearchFrom || !string.IsNullOrWhiteSpace(FlagSearch.Text) ? Visibility.Visible : Visibility.Collapsed;")
-            && xaml.Contains("<DockPanel x:Name=\"FlagSearchRow\" Margin=\"0,0,0,8\" Visibility=\"Collapsed\">"), "");
+            && xaml.Contains("<StackPanel x:Name=\"FlagSearchRow\" Margin=\"0,0,0,8\" Visibility=\"Collapsed\">"), "");
     }
 
     // ---------------- Idle: uma visita que não muda nada não refaz a biblioteca

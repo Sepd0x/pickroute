@@ -440,11 +440,13 @@ public partial class MainWindow
         SaveSettings();
         // The toast's button, and a click on the Windows notification when the window is in the notification area, open the box
         if (_tray != null) _tray.NextBalloonClick = () => { ShowFromTray(); OpenDataPlan(); };
-        Toast(DataWarnText(due, _s.DataMonthBytes, _s.DataWarnGb, _s.WholePc), Tone.Warn, DataPlanAction, () => { OpenDataPlan(); return Task.CompletedTask; });
+        // The limit reached is red, as the other red warnings; 80 % stays amber
+        Toast(DataWarnText(due, _s.DataMonthBytes, _s.DataWarnGb, _s.WholePc), due == DataWarning.Over ? Tone.Error : Tone.Warn, DataPlanAction, () => { OpenDataPlan(); return Task.CompletedTask; });
         if (_tray != null) _tray.NextBalloonClick = null;
     }
 
-    public const string DataPlanAction = "Mobile data settings";
+    /// <summary>The warnings' button: the setting's one name, as Page settings has it.</summary>
+    public const string DataPlanAction = "Monthly data plan";
 
     /// <summary>Connection's page settings, on the Monthly data plan box (the warnings' button).</summary>
     void OpenDataPlan()
@@ -455,15 +457,17 @@ public partial class MainWindow
 
     /// <summary>
     /// What the plan warning says: what was used on this PC against the plan you set (never what the carrier has left: the app only
-    /// counts this PC's phone adapter), in GB both, and in Whole PC that Game only keeps Windows updates and downloads off the phone.
+    /// counts this PC's phone adapter), in GB both with one decimal and the share of the plan, and in Whole PC that Game only keeps
+    /// Windows updates and downloads off the phone. The limit reached starts with its title.
     /// </summary>
     public static string DataWarnText(DataWarning due, long monthBytes, double planGb, bool wholePc)
     {
-        var used = (monthBytes / 1_000_000_000.0).ToString("0.00", Loc.Culture);
+        var gb = monthBytes / 1_000_000_000.0;
+        var used = gb.ToString("0.#", Loc.Culture);
         var plan = planGb.ToString("0.#", Loc.Culture);
-        var text = due == DataWarning.Over
-            ? Loc.F("Mobile data: {0} of {1} GB used this billing cycle on this PC. You've reached your configured data limit.", used, plan)
-            : Loc.F("Mobile data: {0} of {1} GB used this billing cycle on this PC. You've reached 80% of your configured plan.", used, plan);
+        var share = planGb > 0 ? (int)Math.Floor(gb / planGb * 100 + 1e-9) : 0;
+        var line = Loc.F("Mobile data: {0} of {1} GB of your monthly plan used on this PC ({2}%).", used, plan, share);
+        var text = due == DataWarning.Over ? Loc.T("Configured mobile data limit reached.") + " " + line : line;
         return wholePc ? text + " " + Loc.T("Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.") : text;
     }
 

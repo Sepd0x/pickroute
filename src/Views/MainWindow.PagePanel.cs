@@ -112,6 +112,28 @@ public partial class MainWindow
         Log.Info($"Page settings: {id}.");
     }
 
+    /// <summary>
+    /// Opens a page's panel with one of its groups at the top (Servers' Player flags link): the groups keep their order, the panel
+    /// is scrolled down to that one once it is laid out.
+    /// </summary>
+    void OpenPanelAt(string page, string group)
+    {
+        OpenPagePanel(page);
+        if (_panelPage != page) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (PagePanelGroups.Children.OfType<HeaderedContentControl>().FirstOrDefault(h => Loc.En(h.Header as string) == group) is not { IsVisible: true } g
+                || PagePanelScroll.Content is not UIElement content) return;
+            PagePanelScroll.ScrollToVerticalOffset(PanelGroupOffset(g.TranslatePoint(new Point(0, 0), content).Y));
+        }, DispatcherPriority.Loaded);
+    }
+
+    /// <summary>Space left over a group brought to the top of the panel.</summary>
+    public const double PanelGroupGap = 12;
+
+    /// <summary>Where the panel scrolls to put a group at its top: <see cref="PanelGroupGap"/> over its title, never below 0.</summary>
+    public static double PanelGroupOffset(double groupTop) => Math.Max(0, groupTop - PanelGroupGap);
+
     void ClosePagePanel()
     {
         if (PagePanel == null) return;

@@ -968,6 +968,7 @@ public partial class MainWindow
             if (advice.Alert && !_maxPingAlert) RegionsTipFold.IsExpanded = true;
         }
         _maxPingAlert = advice?.Alert == true;
+        ShowLastMatch();
     }
 
     bool _maxPingAlert;
@@ -1044,8 +1045,25 @@ public partial class MainWindow
         if (anyOff && (place.RelayOff || place.InOff == true)) Log.Warn(line);
         else if (anyOff && place.InOff == false) Log.Ok(line);
         else Log.Info(line);
-        if (MatchRegion.Notice(place, anyOff) is string say)
+        // The max ping that keeps CS2 out, the same safe pick as the page's tip (none when no max ping can)
+        var ping = MatchRegion.NoticePing(MaxPing.Range(state.Rows.Select(r => new RegionPing(r.City, r.Info.Codes, r.Allowed, r.PingMs)).ToList(), table));
+        // Regions keeps it in a line until the regions change or a next match is outside them
+        _lastMatch = MatchRegion.PageLine(place, anyOff, ping) is string line2 ? (line2, state.Settings.BlockedRegions.ToList()) : null;
+        ShowLastMatch();
+        if (MatchRegion.Notice(place, anyOff, ping) is string say)
             Toast(say, Tone.Warn, Loc.T("Open Regions"), () => { ShowPage("Regions"); return Task.CompletedTask; });
+    }
+
+    /// <summary>The last Valve match's line on Regions: the region blocked it landed in, and the blocked regions it was said for.</summary>
+    (string Line, List<string> Blocked)? _lastMatch;
+
+    /// <summary>Regions' "Last match" line (CS2's tab only); gone for good once the regions blocked changed.</summary>
+    void ShowLastMatch()
+    {
+        if (RegionsLastMatch == null) return;
+        if (_lastMatch is { } m && !MatchRegion.PageLineStays(m.Blocked, _cs2Regions?.Settings.BlockedRegions)) _lastMatch = null;
+        RegionsLastMatchText.Text = _lastMatch?.Line ?? "";
+        RegionsLastMatch.Visibility = _lastMatch != null && _regionGame == _cs2Regions ? Visibility.Visible : Visibility.Collapsed;
     }
 }
 

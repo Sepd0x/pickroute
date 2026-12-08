@@ -256,10 +256,10 @@ static class OrcamentoDesempenhoTests
 
         var idle = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Idle.cs")).Replace("\r\n", "\n");
         var xaml = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml"));
-        var row = Regex.Match(xaml, @"<ItemsControl x:Name=""IdleList"">[\s\S]*?<Border Style=""\{StaticResource IdleRowBox\}"" Height=""(\d+)""");
+        var row = Regex.Match(xaml, @"<ItemsControl x:Name=""IdleList""[^>]*>[\s\S]*?<Border Style=""\{StaticResource IdleRowBox\}"" Height=""(\d+)""");
         check("Idle: a altura usada nas contas é a da linha do desenho (40)", row.Success && row.Groups[1].Value == H.ToString(), row.Groups[1].Value);
         check("Idle: a lista continua no scroll da página, sem painel nem scroll próprios (o desenho de hoje)",
-            Regex.IsMatch(xaml, @"<ScrollViewer x:Name=""IdleScroll""[\s\S]*?<ItemsControl x:Name=""IdleList"">\s*<ItemsControl.ItemTemplate>") && !Regex.IsMatch(xaml, @"x:Name=""IdleList""[^>]*(MaxHeight|VirtualizingPanel)"), "");
+            Regex.IsMatch(xaml, @"<ScrollViewer x:Name=""IdleScroll""[\s\S]*?<ItemsControl x:Name=""IdleList""[^>]*>\s*<ItemsControl.ItemTemplate>") && !Regex.IsMatch(xaml, @"x:Name=""IdleList""[^>]*(MaxHeight|VirtualizingPanel)"), "");
         check("Idle: as linhas acima e abaixo são espaço da mesma altura, e a lista segue o scroll da página",
             idle.Contains("IdleList.Padding = new Thickness(0, first * IdleRowHeight, 0, (n - last) * IdleRowHeight);")
             && idle.Contains("IdleScroll.ScrollChanged += (_, e) => { if (e.OriginalSource == IdleScroll) IdleRowsFit(); };")
