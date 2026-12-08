@@ -26,6 +26,7 @@ import { appVersion } from './versions.js';
 import { liveKey, liveReady, oldLive, LIVE_DDL } from './livekey.js';
 import { keptFrom, PHONE_DAYS } from './retain.js';
 import { FORGET_QUEUE_TABLE } from './forget.js';
+import { MEMO_TABLE } from './memo.js';
 
 const MAX_BODY = contract.limits.bodyBytes;
 // Rows written a day, index updates included (D1 counts them). Well under D1's free 100,000: the per-install limit below is keyed
@@ -41,8 +42,8 @@ export const LIVE_NEW_ROWS = 6000;
 // Delete my stats writes the ID down in forget_queue and deletes its live row: the rows under the ID go with the dashboard
 // Worker's cron (src/forget.js), so FORGET_ROWS limits the requests of a day, not the rows deleted
 export const FORGET_ROWS = 2000;
-// Of FORGET_ROWS, what IDs with nothing before today may use (budget row <day>:forget-new): a flood of made-up IDs created and
-// deleted the same day stops there, and the installs that were already here keep the rest for Delete my stats
+// Of FORGET_ROWS, what IDs with nothing before yesterday may use (budget row <day>:forget-new): a flood of made-up IDs created
+// that day or the day before and deleted stops there, and the installs that were already here keep the rest for Delete my stats
 export const FORGET_NEW_ROWS = 500;
 // Reports from installs with nothing before today may use at most this much of the day. A flood of
 // made-up reports always comes with fresh IDs, so the installs that were already here keep the rest (10,000 rows) whatever happens.
@@ -119,8 +120,12 @@ export function netKey(ip) {
 /**
  * One sender for a count kept a whole day (the form's reports, feedback.js): an IPv4 address as it is, an IPv6 one by its /48. A home
  * line often has a /56 (256 of the /64s ipKey tells apart), so a day's count per /64 was 256 counts for one sender.
+ * <cf>: Cloudflare's request.cf. Tor (country T1) is one sender, and so are the hosting and cloud networks (HOSTING, where VPNs and
+ * proxies live): a few exits there with a few reports each filled the day's reports for everyone.
  */
-export function senderKey(ip) {
+export function senderKey(ip, cf = null) {
+  if (cf && cf.country === 'T1') return 'tor';
+  if (cf && HOSTING.has(cf.asn)) return 'hosting';
   const k = ipKey(ip);
   return k.endsWith('::/64') ? netKey(ip) : k;
 }
@@ -308,7 +313,9 @@ const overBudget = (e) => /over budget/i.test(String(e && e.message));
 const perHourRefused = (e) => /NOT NULL constraint failed: pings\.day/i.test(String(e && e.message));
 // A live signal inside LIVE_GAP of the row's time, seen inside the batch (see the INSERT INTO live in live())
 const liveGapRefused = (e) => /NOT NULL constraint failed: live\.ts/i.test(String(e && e.message));
-const refused = (e) => overBudget(e) || perHourRefused(e) || liveGapRefused(e);
+// An answer that would be a new row of phones past the day's PHONE_NEW_ROWS (see the INSERT INTO phones in phoneReport)
+const phoneRowsRefused = (e) => /NOT NULL constraint failed: phones\.day/i.test(String(e && e.message));
+const refused = (e) => overBudget(e) || perHourRefused(e) || liveGapRefused(e) || phoneRowsRefused(e);
 
 /** Writes the batch inside the day's row budget (see DAILY_ROWS). cost = rows the statements write, index updates included. */
 async function withinBudget(env, day, stmts, cost, kind = 'report') {
@@ -462,31 +469,58 @@ async function phoneReport(request, env) {
   const r = phoneRow(b);
   if (!r) return new Response('bad', { status: 400 });
   const day = new Date().toISOString().slice(0, 10);
-  const stmt = env.DB.prepare('INSERT INTO phones (day, brand, model, os, osv, link, ok, step, dev, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1) '
-    + 'ON CONFLICT (day, brand, model, os, osv, link, ok, step, dev) DO UPDATE SET n = n + 1').bind(day, r.brand, r.model, r.os, r.osv, r.link, r.ok, r.step, r.dev);
-  return withinBudget(env, day, [stmt], 2, 'new');
+  const key = [day, r.brand, r.model, r.os, r.osv, r.link, r.ok, r.step, r.dev];
+  const same = 'SELECT 1 FROM phones WHERE day = ? AND brand = ? AND model = ? AND os = ? AND osv = ? AND link = ? AND ok = ? AND step = ? AND dev = ?';
+  // A combination new for the day adds 1 to <day>:phonerows first; past PHONE_NEW_ROWS its row's day is NULL, the NOT NULL of
+  // phones.day refuses it and the whole batch writes nothing (phoneRowsRefused). The same combination again only adds to its n.
+  const stmts = [
+    env.DB.prepare(`INSERT INTO budget (day, rows) SELECT ?, 1 WHERE NOT EXISTS (${same}) ON CONFLICT (day) DO UPDATE SET rows = rows + 1`).bind(`${day}:phonerows`, ...key),
+    env.DB.prepare(`INSERT INTO phones (day, brand, model, os, osv, link, ok, step, dev, n) VALUES (CASE WHEN EXISTS (${same}) OR COALESCE((SELECT rows FROM budget WHERE day = ?), 0) <= ? THEN ? END, ?, ?, ?, ?, ?, ?, ?, ?, 1) `
+      + 'ON CONFLICT (day, brand, model, os, osv, link, ok, step, dev) DO UPDATE SET n = n + 1').bind(...key, `${day}:phonerows`, PHONE_NEW_ROWS, ...key),
+  ];
+  // the phones row and its index, and the count of new rows when the combination is new
+  return withinBudget(env, day, stmts, 4, 'new');
 }
 
-// The public list is worked out at most once an hour per isolate (and per database), so a page asking often reads D1 once
+// New rows of phones a UTC day (budget row <day>:phonerows). The answers have no ID and every new brand, model, version or step is a
+// new row, kept PHONE_DAYS: without this a flood of made-up models filled the table in a few days. Real answers make a few dozen a day.
+export const PHONE_NEW_ROWS = 300;
+// The public list is worked out by the dashboard Worker's cron (refreshPhones, every 10 minutes, at most once an hour) into one row of
+// the memo table; GET /v1/phones reads that row. Before, each new isolate added up every row of the 400 days, and a table filled
+// with made-up models let a few hundred GETs use up D1's free reads of the day.
 const PHONES_MAX_AGE = 3600_000;
+const PHONES_KEY = 'phones';        // the list as GET /v1/phones sends it (stamp: its UTC day, '' when the GET made it)
+const PHONES_BASE = 'phones-base';  // the models of the kept days before today, added up once a day (stamp: the day)
+// The most models kept in the base (the list shows 300): a flood of made-up models can't make the memo row too big for D1
+const PHONES_BASE_MODELS = 5000;
+// The most rows a GET reads when the cron hasn't written the list yet (just after a deploy), newest first
+export const PHONES_FIRST_ROWS = 2000;
+// The isolate keeps the row it read a few minutes, so a page asking often reads D1 once
+const PHONES_ISOLATE_MS = 600_000;
 const phonesMemo = new WeakMap();
-/** The public list: every kept day added up, release builds only, the models with at least minReports answers. */
-export async function phonesList(db, now) {
-  const day = new Date(now).toISOString().slice(0, 10);
-  let rows = [];
-  try {
-    rows = (await db.prepare("SELECT brand, model, os, link, ok, SUM(n) AS n FROM phones WHERE dev = 0 AND model != '' AND day >= ? GROUP BY brand, model, os, link, ok")
-      .bind(new Date(now - (PHONE_DAYS - 1) * 864e5).toISOString().slice(0, 10)).all()).results ?? [];
-  } catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; }
-  const by = new Map();
+const ymdOf = (t) => new Date(t).toISOString().slice(0, 10);
+const PHONE_GROUPS = "SELECT brand, model, os, link, ok, SUM(n) AS n FROM phones WHERE dev = 0 AND model != '' AND day >= ? AND day < ? GROUP BY brand, model, os, link, ok";
+const byCount = (a, b) => b.yes + b.no - (a.yes + a.no) || (a.brand < b.brand ? -1 : a.brand > b.brand ? 1 : 0) || (a.model < b.model ? -1 : a.model > b.model ? 1 : 0);
+
+async function phoneRows(stmt) {
+  try { return (await stmt.all()).results ?? []; } catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; return []; }
+}
+
+/** Rows of phones (brand, model, os, link, ok, n) added into <by>, one entry per model: { brand, model, os, yes, no, links }. */
+function addPhones(by, rows) {
   for (const r of rows) {
     const k = `${r.brand}\u0000${r.model}\u0000${r.os}`;
     const m = by.get(k) || by.set(k, { brand: r.brand, model: r.model, os: r.os, yes: 0, no: 0, links: {} }).get(k);
     const l = m.links[r.link] || (m.links[r.link] = { yes: 0, no: 0 });
     m[r.ok ? 'yes' : 'no'] += r.n; l[r.ok ? 'yes' : 'no'] += r.n;
   }
+  return by;
+}
+
+/** The public list from the models added up: the ones with at least minReports answers, the most answered first. */
+function phonesAnswer(by, day) {
   const phones = [...by.values()].filter((m) => m.yes + m.no >= PHONE.minReports)
-    .sort((a, b) => b.yes + b.no - (a.yes + a.no) || (a.brand < b.brand ? -1 : a.brand > b.brand ? 1 : 0) || (a.model < b.model ? -1 : a.model > b.model ? 1 : 0))
+    .sort(byCount)
     .slice(0, 300)
     // the links in the contract's order
     .map((m) => ({ ...m, links: Object.fromEntries(PHONE.links.filter((l) => m.links[l]).map((l) => [l, m.links[l]])) }));
@@ -494,15 +528,64 @@ export async function phonesList(db, now) {
     total: { yes: phones.reduce((s, m) => s + m.yes, 0), no: phones.reduce((s, m) => s + m.no, 0) } };
 }
 
-/** GET /v1/phones: the public list, the same for everyone, cached an hour (here and by whoever asks). */
+/** The public list: every kept day added up, release builds only, the models with at least minReports answers. Reads every kept row. */
+export async function phonesList(db, now) {
+  const day = ymdOf(now);
+  return phonesAnswer(addPhones(new Map(), await phoneRows(db.prepare(PHONE_GROUPS).bind(ymdOf(now - (PHONE_DAYS - 1) * 864e5), ymdOf(now + 864e5)))), day);
+}
+
+async function putMemo(db, k, now, stamp, v) {
+  const put = () => db.prepare('INSERT INTO memo (k, at, stamp, v) VALUES (?, ?, ?, ?) ON CONFLICT (k) DO UPDATE SET at = excluded.at, stamp = excluded.stamp, v = excluded.v')
+    .bind(k, now, stamp, v).run();
+  try { await put(); } catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; await db.prepare(MEMO_TABLE).run(); await put(); }
+}
+
+/**
+ * The dashboard Worker's cron, every 10 minutes: the public list worked out again when the kept one is an hour old or of another
+ * UTC day, and written to the memo table for GET /v1/phones. The days before today are added up once a day (PHONES_BASE, at most
+ * PHONE_NEW_ROWS rows a day kept PHONE_DAYS); each hour after that reads only today's rows. True when it wrote a new list.
+ */
+export async function refreshPhones(db, now = Date.now()) {
+  const day = ymdOf(now);
+  const have = await db.prepare('SELECT at, stamp FROM memo WHERE k = ?').bind(PHONES_KEY).first().catch(() => null);
+  if (have && have.stamp === day && have.at <= now && now - have.at < PHONES_MAX_AGE) return false;
+  const old = await db.prepare('SELECT stamp, v FROM memo WHERE k = ?').bind(PHONES_BASE).first().catch(() => null);
+  let base = null;
+  if (old && old.stamp === day) try { base = JSON.parse(old.v); } catch { /* added up again below */ }
+  if (!Array.isArray(base)) {
+    const by = addPhones(new Map(), await phoneRows(db.prepare(PHONE_GROUPS).bind(ymdOf(now - (PHONE_DAYS - 1) * 864e5), day)));
+    base = [...by.values()].sort(byCount).slice(0, PHONES_BASE_MODELS);
+    await putMemo(db, PHONES_BASE, now, day, JSON.stringify(base));
+  }
+  const by = new Map(base.map((m) => [`${m.brand}\u0000${m.model}\u0000${m.os}`, m]));
+  addPhones(by, await phoneRows(db.prepare(PHONE_GROUPS).bind(day, ymdOf(now + 864e5))));
+  await putMemo(db, PHONES_KEY, now, day, JSON.stringify(phonesAnswer(by, day)));
+  return true;
+}
+
+/**
+ * The list GET /v1/phones sends: the memo row the cron wrote (one row read). Before the first one (just after a deploy), worked
+ * out from the newest PHONES_FIRST_ROWS rows and written with stamp '', so the next cron run puts the whole list in its place.
+ */
+async function phonesBody(db, now) {
+  const row = await db.prepare('SELECT v FROM memo WHERE k = ?').bind(PHONES_KEY).first().catch((e) => { if (/no such table/i.test(String(e && e.message))) return null; throw e; });
+  if (row && typeof row.v === 'string') return row.v;
+  const rows = await phoneRows(db.prepare("SELECT brand, model, os, link, ok, SUM(n) AS n FROM (SELECT brand, model, os, link, ok, n, dev FROM phones WHERE day >= ? ORDER BY day DESC LIMIT ?) "
+    + "WHERE dev = 0 AND model != '' GROUP BY brand, model, os, link, ok").bind(ymdOf(now - (PHONE_DAYS - 1) * 864e5), PHONES_FIRST_ROWS));
+  const v = JSON.stringify(phonesAnswer(addPhones(new Map(), rows), ymdOf(now)));
+  await putMemo(db, PHONES_KEY, now, '', v).catch(() => {});
+  return v;
+}
+
+/** GET /v1/phones: the public list, the same for everyone, cached an hour by whoever asks. */
 async function phonesRoute(request, env) {
   const head = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' };
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('GET only', { status: 405, headers: { allow: 'GET, HEAD', 'access-control-allow-origin': '*' } });
   if (!await ipAllowed(request, env.RL_LATEST)) return slowDown({ 'access-control-allow-origin': '*' });
   const now = Date.now();
   let hit = phonesMemo.get(env.DB);
-  if (!hit || now - hit.at >= PHONES_MAX_AGE || now < hit.at) {
-    hit = { at: now, body: JSON.stringify(await phonesList(env.DB, now)) };
+  if (!hit || now - hit.at >= PHONES_ISOLATE_MS || now < hit.at) {
+    hit = { at: now, body: await phonesBody(env.DB, now) };
     phonesMemo.set(env.DB, hit);
   }
   return new Response(request.method === 'HEAD' ? null : hit.body, { headers: head });
@@ -537,9 +620,10 @@ async function forget(request, env) {
   const stmts = [];
   if (kept && !waiting) stmts.push(env.DB.prepare('INSERT INTO forget_queue (id, first, at) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING').bind(b.id, first, day));
   if (liveRow) stmts.push(env.DB.prepare('DELETE FROM live WHERE id = ?').bind(lk));
-  // An ID with nothing before today spends the share of new IDs (FORGET_NEW_ROWS), so made-up IDs created and deleted the same
-  // day can't use up the Delete my stats of the installs that were already here
-  return withinBudget(env, day, stmts, stmts.length, first < day ? 'forget' : 'forget-new');
+  // An ID with nothing before yesterday spends the share of new IDs (FORGET_NEW_ROWS), so made-up IDs created and deleted the same
+  // day, or made the day before (one report each), can't use up the Delete my stats of the installs that were already here
+  const yesterday = new Date(Date.parse(day) - 864e5).toISOString().slice(0, 10);
+  return withinBudget(env, day, stmts, stmts.length, first < yesterday ? 'forget' : 'forget-new');
 }
 
 /** The CORS headers for the website: only its origin, and answers vary with the Origin header. No credentials. */
@@ -634,7 +718,7 @@ export default {
     // The sender's address goes in only to count its reports of the day, as a short hash (feedback.js ipMark); it is never kept
     if (url.pathname === '/v1/feedback') {
       const from = request.headers.get('cf-connecting-ip');
-      return feedbackRoute(request, env, { allowed: await appAllowed(request, env, sideLimiter(env)), ip: from ? senderKey(from) : null });
+      return feedbackRoute(request, env, { allowed: await appAllowed(request, env, sideLimiter(env)), ip: from ? senderKey(from, request.cf) : null });
     }
     if (url.pathname === '/v1/forget' && !await appAllowed(request, env, sideLimiter(env))) return slowDown();
     if (['/v1', '/v1/live', '/v1/env', '/v1/phone'].includes(url.pathname) && !await appAllowed(request, env)) return slowDown();

@@ -223,8 +223,10 @@ public static class Cs2Console
         return m.Success ? m.Groups["to"].Value : null;
     }
 
-    /// <summary>"[Client] CL:  Connected to '1.2.3.4:27015'" (loopback, local maps and Valve's servers return null).</summary>
-    public static string ConnectedServer(string line) => ConnectedTo(line) is string to && Address.IsMatch(to) ? to : null;
+    /// <summary>"[Client] CL:  Connected to '1.2.3.4:27015'" (loopback, local maps and Valve's servers return null). Only a
+    /// server the list could keep (<see cref="ServerAddress.Key"/>): a line another program wrote to console.log with the home router
+    /// or a LAN address never becomes the server you are on, nor one whose ban the firewall blocks.</summary>
+    public static string ConnectedServer(string line) => ConnectedTo(line) is string to && Address.IsMatch(to) ? ServerAddress.Key(to) : null;
 
     // A try at a community server, whether or not it got in: "Connecting to 1.2.3.4:27015", and the Steam connection to it closing
     // ("Closing Steam Net Connection on socket 'client' to 1.2.3.4:27015, handle #…", the line CS2 writes when any join ends).
@@ -261,7 +263,8 @@ public static class Cs2Console
     public static bool IsJoin(string line) => IsConnectLine(line) && !IsMenu(line) && (ConnectedServer(line) != null || IsValveServer(line));
 
     // CS2 says the map it loads right after it connects, and again at each map change: "[Client] Map: "de_anubis"". The menu's is "<empty>".
-    static readonly Regex MapLine = new(@"\[Client\]\s+Map:\s+""(?<map>[^""<>]{1,120})""", O);
+    // Only the engine's own line, as a whole: the same words in chat ("[ALL] Bob: [Client] Map: "de_nuke"") don't count.
+    static readonly Regex MapLine = new(Time + @"\[Client\]\s+Map:\s+""(?<map>[^""<>]{1,120})""\s*$", O);
 
     /// <summary>The map on a "[Client] Map: "…"" line, or null (another line, or the menu's "&lt;empty&gt;").</summary>
     public static string MapOf(string line)

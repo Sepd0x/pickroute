@@ -517,8 +517,40 @@ public static class Adb
         if (Elevated && !AdminOnly(Path.GetDirectoryName(adb)!))
             return new ProcResult(-1, "The ADB folder can be changed by programs without admin rights, so adb didn't run. Restart the app.");
         _used = adb;
+        // adb's server keeps its key in your profile's .android folder and makes it when it's missing: as admin, that folder must be
+        // a real place you can write, held shut while adb runs, so nobody can turn it into a link to make files elsewhere as admin
+        string homeProblem = null;
+        using var home = Elevated ? HoldHome(AndroidHome(), out homeProblem) : null;
+        if (homeProblem != null) { Log.WarnOnce("adb-home", homeProblem); return new ProcResult(-1, homeProblem); }
         var r = await Proc.Run(adb, args, timeout, setup: psi => StartIn(psi, adb));
         return r with { Output = MaskSerial(r.Output, args) };
+    }
+
+    /// <summary>adb's own folder in your profile (it reads it from Windows, not from a variable the app could change).</summary>
+    public static string AndroidHome() => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".android");
+
+    /// <summary>
+    /// The .android folder held shut for an adb run as admin (<see cref="SafeFile.HoldShut"/>), made when missing. Null with the
+    /// reason when it leads where only admins write (a link to a system folder), or isn't a folder, or adbkey or adbkey.pub is a link.
+    /// A link to another folder of yours (D:\android) is fine.
+    /// </summary>
+    public static SafeFile.Held HoldHome(string dir, out string problem)
+    {
+        problem = "The .android folder in your user folder is a link to a place only admins can change, so adb didn't run. Remove the link and restart the app.";
+        try
+        {
+            if (!Directory.Exists(dir) && !SafeFile.IsReparse(dir)) Directory.CreateDirectory(dir);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { problem = "adb's .android folder couldn't be made: " + ex.Message; return null; }
+        var held = SafeFile.HoldShut(dir);
+        if (held == null) return null;
+        if (!UsersCanWrite(held.Real) || SafeFile.IsReparse(Path.Combine(held.Real, "adbkey")) || SafeFile.IsReparse(Path.Combine(held.Real, "adbkey.pub")))
+        {
+            held.Dispose();
+            return null;
+        }
+        problem = null;
+        return held;
     }
 
     /// <summary>A serial adb can be given: letters, digits and . : - _ only (the same rule as <see cref="PickDevice"/>).</summary>

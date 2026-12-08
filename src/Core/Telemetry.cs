@@ -1250,6 +1250,8 @@ public static class Telemetry
             // Nothing from the old ID's reports carries on (the best link seen, the extras already sent today)
             _st.BestLink = null; _st.ExtrasDay = null; _st.ExtrasSig = null;
             _st.FirstDay = DateTime.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            // Nor the old install's age: the first-time steps and the days back were counted from it, which tied the new ID to the old one
+            _st.FirstRun = null; _st.RegionTimed = true;
             // The new ID only counts once telemetry.json says it; until then nothing is sent (IdUnsaved)
             _idUnsaved = true;
             SaveNewId();

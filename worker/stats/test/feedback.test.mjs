@@ -6,16 +6,20 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fakeD1 } from './d1.mjs';
+import { makeZip, APP_FILES } from './zip.mjs';
 import worker from '../src/index.js';
 import {
-  FEEDBACK_CAP, FEEDBACK_ZIPS, FEEDBACK_PER_ID, FEEDBACK_ZIP, FEEDBACK_BODY, FEEDBACK_TEXT, FEEDBACK_STORE, FEEDBACK_KEEP_DAYS, FEEDBACK_DDL,
+  FEEDBACK_TEXTS, FEEDBACK_ZIPS, FEEDBACK_PER_ID, FEEDBACK_ZIP, FEEDBACK_BODY, FEEDBACK_TEXT, FEEDBACK_STORE, FEEDBACK_KEEP_DAYS, FEEDBACK_DDL,
   FEEDBACK_DAY_KB, FEEDBACK_IP_BITS, FEEDBACK_WRITES,
   check, zipBytes, idHash, ipMark, feedbackRoute, listFeedback, feedbackZip, feedbackStore, feedbackPage, pruneFeedback,
 } from '../src/feedback.js';
 
 const ID = (n) => n.toString(16).padStart(32, '0');
-/** A .zip's bytes: the local file header's mark, then filler (the server only checks the mark and the size). */
-const zip = (size = 1000) => { const b = Buffer.alloc(size, 7); b.set([0x50, 0x4b, 3, 4]); return b.toString('base64'); };
+/** A .zip of <size> bytes with the app's first file (now.txt) filled to it (22: an empty .zip). Too big ones are only filler. */
+const zip = (size = 1000) => {
+  if (size > FEEDBACK_ZIP) { const b = Buffer.alloc(size, 7); b.set([0x50, 0x4b, 3, 4]); return b.toString('base64'); }
+  return makeZip([['now.txt', '']], size).toString('base64');
+};
 const body = (over = {}) => ({ v: 1, id: ID(1), app: '1.2.0', kind: 'problem', win: '10.0.26100', text: 'Change IP gets stuck after the cable drops.\nIt says Waiting for the phone.', ...over });
 const post = (b, headers = {}) => new Request('https://stats.example.workers.dev/v1/feedback', {
   method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.9', ...headers }, body: typeof b === 'string' ? b : JSON.stringify(b) });
@@ -103,7 +107,7 @@ test('feedback: FEEDBACK_PER_ID a day from one install, then 429 limit until the
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM feedback_ids WHERE day < ?').get('2026-12-07').n, 0, 'yesterday\'s marks are gone');
 });
 
-test('feedback: FEEDBACK_CAP a day from everyone and FEEDBACK_ZIPS of them with a .zip, stopped inside the database', async () => {
+test('feedback: FEEDBACK_ZIPS a day with a .zip and FEEDBACK_TEXTS without, each its own cap, stopped inside the database', async () => {
   const DB = fakeD1();
   const now = Date.parse('2026-12-06T12:00:00Z');
   const send = (b) => feedbackRoute(post(b), { DB }, { now });
@@ -112,19 +116,22 @@ test('feedback: FEEDBACK_CAP a day from everyone and FEEDBACK_ZIPS of them with 
   const z = await send(body({ id: ID(100 + n++), zip: zip() }));
   assert.equal(z.status, 429);
   assert.equal(await err(z), 'full');
-  // without a .zip there is still room
-  while (rows(DB).length < FEEDBACK_CAP) assert.equal((await send(body({ id: ID(100 + n++) }))).status, 204);
+  // without a .zip there is still room, all of its own
+  while (rows(DB).length < FEEDBACK_ZIPS + FEEDBACK_TEXTS) assert.equal((await send(body({ id: ID(100 + n++) }))).status, 204);
   const r = await send(body({ id: ID(100 + n++) }));
   assert.equal(r.status, 429);
   assert.equal(await err(r), 'full');
-  assert.equal(rows(DB).length, FEEDBACK_CAP);
+  assert.equal(rows(DB).length, FEEDBACK_ZIPS + FEEDBACK_TEXTS);
   assert.equal(DB.raw.prepare("SELECT COUNT(*) n FROM feedback WHERE zip_size > 0").get().n, FEEDBACK_ZIPS);
+  assert.equal(DB.raw.prepare('SELECT rows FROM budget WHERE day = ?').get('2026-12-06:fbtext').rows, FEEDBACK_TEXTS, 'the refused one counted nothing');
+  assert.ok(FEEDBACK_TEXTS > FEEDBACK_ZIPS);
 });
 
 test('feedback: the largest .zip is decoded once, kept byte for byte, and the whole reading fits the CPU of a request', async (t) => {
-  const raw = Buffer.alloc(FEEDBACK_ZIP);
-  for (let i = 0; i < raw.length; i++) raw[i] = (i * 31 + (i >> 8)) & 255;
-  raw.set([0x50, 0x4b, 3, 4]);
+  // the files of Save bug report, the first one's bytes filled to the largest size (1.2.1: the server reads the .zip's directory)
+  const raw = makeZip(APP_FILES.map((n) => [n, 'a line of ' + n]), FEEDBACK_ZIP);
+  const data = 30 + APP_FILES[0].length;
+  for (let i = data; i < data + 900_000; i++) raw[i] = (i * 31 + (i >> 8)) & 255;
   const b = body({ text: 'ã'.repeat(FEEDBACK_TEXT), zip: raw.toString('base64') });
   const text = JSON.stringify(b);
   assert.ok(Buffer.byteLength(text) <= FEEDBACK_BODY, 'the largest report fits the body');

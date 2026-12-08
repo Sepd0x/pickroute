@@ -125,6 +125,29 @@ public static class SafeFile
         return new Held(h, real);
     }
 
+    /// <summary>
+    /// A folder held open with read sharing only: while the handle lives nobody can rename it, delete it or turn it into a link
+    /// (that needs it opened for writing), and files can still be made inside it. A link on the way is followed: <see cref="Held.Real"/>
+    /// says where it leads. Null when it can't be opened as a folder (a link into the object namespace can't).
+    /// </summary>
+    public static Held HoldShut(string dir)
+    {
+        var h = CreateFileW(dir, ListDirectory | ReadAttributes, 1, IntPtr.Zero, OpenExisting, BackupSemantics, IntPtr.Zero);
+        if (h.IsInvalid || !GetFileInformationByHandle(h, out var info) || (info.Attributes & DirectoryAttr) == 0 || FinalPath(h) is not string real)
+        {
+            h.Dispose();
+            return null;
+        }
+        return new Held(h, real);
+    }
+
+    /// <summary>The file is a link (symbolic link, junction or other reparse point). False when it isn't there.</summary>
+    public static bool IsReparse(string path)
+    {
+        using var h = CreateFileW(path, ReadAttributes, 7, IntPtr.Zero, OpenExisting, BackupSemantics | OpenReparsePoint, IntPtr.Zero);
+        return !h.IsInvalid && GetFileInformationByHandle(h, out var info) && (info.Attributes & ReparsePointAttr) != 0;
+    }
+
     /// <summary>Deletes <paramref name="path"/> as itself; the folder is resolved once, here.</summary>
     public static bool Delete(string path)
     {

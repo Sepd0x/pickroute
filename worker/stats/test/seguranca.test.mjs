@@ -126,12 +126,13 @@ test('counter cap: one report adds at most MAX_COUNT to a counter, button or err
   assert.equal(DB.raw.prepare('SELECT n FROM heat').get().n, MAX_HEAT);
 });
 
-test('forget: 100 made-up IDs created and deleted today do not stop Delete my stats for an install seen before today; a request costs the same whatever it deletes', async () => {
+test('forget: 100 made-up IDs created and deleted today do not stop Delete my stats for an install seen before yesterday; a request costs the same whatever it deletes', async () => {
   const DB = fakeD1();
   const env = { DB, LIVE_SALT: SALT };   // the live signal is kept only with the secret (src/livekey.js)
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  DB.raw.prepare("INSERT INTO pings (day, ts, id, app, minutes, dev) VALUES (?, ?, ?, '1.1.2', 5, 0)").run(yesterday, Date.now() - 86400000, ID(9999));
-  DB.raw.prepare("INSERT INTO counts (day, id, name, n, dev) VALUES (?, ?, 'ip_changed', 2, 0)").run(yesterday, ID(9999));
+  // two days ago: since 1.2.1 an ID with nothing before yesterday spends the new IDs' share too (IDs made the day before a flood)
+  const before = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+  DB.raw.prepare("INSERT INTO pings (day, ts, id, app, minutes, dev) VALUES (?, ?, ?, '1.1.2', 5, 0)").run(before, Date.now() - 2 * 86400000, ID(9999));
+  DB.raw.prepare("INSERT INTO counts (day, id, name, n, dev) VALUES (?, ?, 'ip_changed', 2, 0)").run(before, ID(9999));
   // one live signal and its delete, from a new ID each time: a few rows each, all on the share of IDs new today
   let refused = 0;
   for (let i = 1; i <= 130; i++) {

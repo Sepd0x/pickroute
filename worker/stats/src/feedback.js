@@ -12,7 +12,8 @@
 //
 // Stored in this Worker's D1 database (no other service): the .zip as a BLOB of at most FEEDBACK_ZIP bytes (a D1 row holds 2 MB).
 // Caps, each stopped by a trigger inside the database, so reports sent at the same moment can't all pass on the same reading:
-// FEEDBACK_CAP reports a UTC day (budget row <day>:feedback), FEEDBACK_ZIPS of them with a .zip (<day>:fbzip), FEEDBACK_DAY_KB of
+// FEEDBACK_TEXTS reports without a .zip a UTC day (budget row <day>:fbtext, checked inside the report's own row, see feedbackRoute),
+// FEEDBACK_ZIPS with a .zip (<day>:fbzip), FEEDBACK_DAY_KB of
 // .zip files a day (<day>:fbkb, in KB: a budget row never goes past 40,000), FEEDBACK_PER_ID a day per install and per sender address
 // (feedback_ids), and FEEDBACK_STORE bytes of .zip files kept at once (feedback_store, kept by triggers on insert and delete). A day's
 // .zip files times the days kept is under FEEDBACK_STORE, so filling every day to its cap never leaves a later .zip without room. Every report adds FEEDBACK_WRITES to the sum of the day budgets (all.js ALL_ROWS). Kept FEEDBACK_KEEP_DAYS days: the older
@@ -31,8 +32,10 @@ export const FEEDBACK_ZIP = 1_000_000;
 export const FEEDBACK_BODY = 1_400_000;      // bytes: the .zip in base64 (4/3) plus the text in any language
 export const FEEDBACK_PER_ID = 3;            // reports a UTC day from one install, and from one sender address
 export const FEEDBACK_IP_BITS = 16;          // of the hash of the sender's address with the day: 65,536 marks for every address there is
-export const FEEDBACK_CAP = 40;              // reports a UTC day from everyone
-export const FEEDBACK_ZIPS = 20;             // of those, the ones with a .zip
+// Reports without a .zip a UTC day from everyone. Their own cap since 1.2.1 (before, 40 for all reports): 14 IPv4 addresses with 3
+// each closed the form for everyone; now it takes 40. Each is at most FEEDBACK_TEXT characters, kept FEEDBACK_KEEP_DAYS days.
+export const FEEDBACK_TEXTS = 120;
+export const FEEDBACK_ZIPS = 20;             // reports with a .zip a UTC day from everyone
 export const FEEDBACK_DAY_KB = 3000;         // KB (1024 bytes) of .zip files a UTC day from everyone
 export const FEEDBACK_STORE = 100_000_000;   // bytes of .zip files kept at once (100 MB of the database's 500 MB on the free plan)
 export const FEEDBACK_KEEP_DAYS = 30;
@@ -50,7 +53,6 @@ export const FEEDBACK_DDL = [
   "CREATE TRIGGER IF NOT EXISTS feedback_bytes_in AFTER INSERT ON feedback BEGIN INSERT INTO feedback_store (k, bytes) VALUES ('zip', NEW.zip_size) ON CONFLICT (k) DO UPDATE SET bytes = bytes + NEW.zip_size; END",
   "CREATE TRIGGER IF NOT EXISTS feedback_bytes_out AFTER DELETE ON feedback BEGIN UPDATE feedback_store SET bytes = MAX(0, bytes - OLD.zip_size) WHERE k = 'zip'; END",
   'CREATE TABLE IF NOT EXISTS budget (day TEXT PRIMARY KEY, rows INTEGER NOT NULL)',
-  ...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_feedback_${op.toLowerCase()} BEFORE ${op} ON budget WHEN NEW.day LIKE '%:feedback' AND NEW.rows > ${FEEDBACK_CAP} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
   ...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_fbzip_${op.toLowerCase()} BEFORE ${op} ON budget WHEN NEW.day LIKE '%:fbzip' AND NEW.rows > ${FEEDBACK_ZIPS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
   ...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_fbkb_${op.toLowerCase()} BEFORE ${op} ON budget WHEN NEW.day LIKE '%:fbkb' AND NEW.rows > ${FEEDBACK_DAY_KB} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
 ];
@@ -108,6 +110,45 @@ export function zipBytes(b64) {
   return out;
 }
 
+// The files of a .zip of Save bug report (src/Core/Report.cs Build): now.txt and settings.json at the top, the app's files under app/,
+// Steam's connection logs under steam/, CS2's console as cs2/console.log; a file that couldn't be read comes as <name>.error.txt.
+// One folder deep at most, only these endings. The maintainer downloads the .zip from the dashboard: a name that could run
+// (.lnk, .hta, .bat), climb out of the folder it is unpacked in (../, \, C:, /) or hide among the real ones is never kept.
+export const ZIP_MAX_FILES = 64;
+const ZIP_NAME = /^(?:now\.txt|settings\.json|cs2\/console\.log(?:\.error\.txt)?|(?:app|steam)\/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99})$/;
+const ZIP_END = /\.(?:txt|log|json|old|vdf)$/;
+
+/**
+ * Whether a .zip's bytes have only the files Save bug report puts in one (ZIP_NAME, ZIP_END, at most ZIP_MAX_FILES), read from its
+ * central directory: the end record's numbers have to fit the file (no comment, one disk, the directory right before it) and each
+ * file's own header has to carry the same name as the directory. An empty .zip (only the end record) is one.
+ */
+export function zipShape(z) {
+  const n = z.length;
+  if (n < 22) return false;
+  const u16 = (o) => z[o] | (z[o + 1] << 8);
+  const u32 = (o) => (z[o] | (z[o + 1] << 8) | (z[o + 2] << 16) | (z[o + 3] << 24)) >>> 0;
+  const eocd = n - 22;
+  // the end record is the last 22 bytes: the app writes no comment
+  if (u32(eocd) !== 0x06054b50 || u16(eocd + 20) !== 0) return false;
+  const count = u16(eocd + 10), size = u32(eocd + 12), start = u32(eocd + 16);
+  if (u16(eocd + 4) !== 0 || u16(eocd + 6) !== 0 || u16(eocd + 8) !== count || count > ZIP_MAX_FILES || start + size !== eocd) return false;
+  let at = start;
+  for (let i = 0; i < count; i++) {
+    if (at + 46 > eocd || u32(at) !== 0x02014b50) return false;
+    const len = u16(at + 28), extra = u16(at + 30), note = u16(at + 32), local = u32(at + 42);
+    if (at + 46 + len > eocd) return false;
+    let name = '';
+    for (let k = 0; k < len; k++) name += String.fromCharCode(z[at + 46 + k]);
+    if (!ZIP_NAME.test(name) || !ZIP_END.test(name) || name.includes('..')) return false;
+    // the file's own header, before the directory, with the same name (an unpacker may read that one)
+    if (local + 30 + len > start || u32(local) !== 0x04034b50 || u16(local + 26) !== len) return false;
+    for (let k = 0; k < len; k++) if (z[local + 30 + k] !== z[at + 46 + k]) return false;
+    at += 46 + len + extra + note;
+  }
+  return at === eocd;
+}
+
 /**
  * A report as the app sends it, or a reason it isn't one ('big' when the .zip is over FEEDBACK_ZIP). <out>.zip gets the .zip's bytes,
  * decoded here once (null without one), so the route doesn't decode it again.
@@ -127,6 +168,7 @@ export function check(b, out = {}) {
     out.zip = zipBytes(b.zip);
     if (!out.zip) return 'bad zip';
     if (out.zip.length > FEEDBACK_ZIP) { out.zip = null; return 'big'; }
+    if (!zipShape(out.zip)) { out.zip = null; return 'bad zip'; }
   }
   return null;
 }
@@ -156,7 +198,8 @@ async function ready(db) {
 const answer = (status, error, extra = {}) => new Response(JSON.stringify({ error }), { status, headers: { 'content-type': 'application/json', ...extra } });
 /** Seconds to the next UTC day, when the day's caps open again. */
 const toMidnight = (now) => Math.max(60, Math.ceil((Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate() + 1) - now) / 1000));
-// The day this isolate saw the day's reports at their cap, per database: past it nothing is read or written until the next UTC day
+// The day this isolate saw the day's reports without a .zip at their cap, per database: past it no report without a .zip is read
+// or written until the next UTC day
 const closed = new WeakMap();
 
 /**
@@ -184,9 +227,9 @@ export async function feedbackRoute(request, env, { allowed = true, now = Date.n
   if (why) return answer(400, why === 'short' ? 'short' : 'bad');
   const day = ymd(now);
   const wait = { 'retry-after': String(toMidnight(now)) };
-  if (closed.get(env.DB) === day) return answer(429, 'full', wait);
-  if (!made.has(env.DB)) await ready(env.DB);
   const zip = got.zip;
+  if (!zip && closed.get(env.DB) === day) return answer(429, 'full', wait);
+  if (!made.has(env.DB)) await ready(env.DB);
   const app = await appVersion(env.DB, b.app, now);
   const h = await idHash(day, b.id);
   const mark = ip ? await ipMark(day, ip) : null;
@@ -198,24 +241,25 @@ export async function feedbackRoute(request, env, { allowed = true, now = Date.n
     env.DB.prepare('DELETE FROM feedback_ids WHERE day < ?').bind(day),
     env.DB.prepare(count).bind(day, h),
     ...(mark ? [env.DB.prepare(count).bind(day, mark)] : []),
-    env.DB.prepare('INSERT INTO budget (day, rows) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET rows = rows + 1').bind(`${day}:feedback`),
     ...(zip ? [env.DB.prepare('INSERT INTO budget (day, rows) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET rows = rows + 1').bind(`${day}:fbzip`),
-      env.DB.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(`${day}:fbkb`, Math.ceil(zip.length / 1024))] : []),
+      env.DB.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(`${day}:fbkb`, Math.ceil(zip.length / 1024))]
+      : [env.DB.prepare('INSERT INTO budget (day, rows) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET rows = rows + 1').bind(`${day}:fbtext`)]),
     env.DB.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(allKey(day), FEEDBACK_WRITES),
-    env.DB.prepare('INSERT INTO feedback (day, ts, app, kind, win, text, zip, zip_size) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(day, Math.floor(now / 3600_000) * 3600_000, app, b.kind, b.win || '', b.text, zip, zip ? zip.length : 0),
+    // Without a .zip, past FEEDBACK_TEXTS of the day the row's day is NULL and the NOT NULL of feedback.day refuses the whole batch
+    // (a cap inside the database with no trigger, so a database made before needs nothing new)
+    zip ? env.DB.prepare('INSERT INTO feedback (day, ts, app, kind, win, text, zip, zip_size) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(day, Math.floor(now / 3600_000) * 3600_000, app, b.kind, b.win || '', b.text, zip, zip.length)
+      : env.DB.prepare('INSERT INTO feedback (day, ts, app, kind, win, text, zip, zip_size) VALUES (CASE WHEN (SELECT rows FROM budget WHERE day = ?) <= ? THEN ? END, ?, ?, ?, ?, ?, NULL, 0)')
+        .bind(`${day}:fbtext`, FEEDBACK_TEXTS, day, Math.floor(now / 3600_000) * 3600_000, app, b.kind, b.win || '', b.text),
   ];
   try { await env.DB.batch(stmts); } catch (e) {
     const m = String(e && e.message);
     if (/over id/i.test(m)) return answer(429, 'limit', wait);
     if (/over store/i.test(m)) return answer(429, 'full', { 'retry-after': '86400' });
-    if (/over budget/i.test(m)) {
-      // The count of all reports is closed for the day; the .zip count, the .zip KB or the sum of the budgets may open again for a
-      // report without a .zip, with a smaller one or tomorrow, so only the first closes the route in this isolate
-      const used = await env.DB.prepare('SELECT rows FROM budget WHERE day = ?').bind(`${day}:feedback`).first().catch(() => null);
-      if ((used?.rows ?? 0) >= FEEDBACK_CAP) closed.set(env.DB, day);
-      return answer(429, 'full', wait);
-    }
+    // The reports without a .zip are closed for the day in this isolate; the .zip count, the .zip KB or the sum of the budgets may
+    // open again for a report without a .zip, with a smaller one or tomorrow
+    if (/NOT NULL constraint failed: feedback\.day/i.test(m)) { closed.set(env.DB, day); return answer(429, 'full', wait); }
+    if (/over budget/i.test(m)) return answer(429, 'full', wait);
     throw e;
   }
   return new Response(null, { status: 204 });

@@ -32,6 +32,13 @@ public static class PhoneUsb
         ["05AC"] = "Apple",
     };
 
+    /// <summary>
+    /// The maker of a USB device with vendor id <paramref name="vid"/>, or null when it doesn't count as a phone. A maker that also
+    /// makes keyboards, docks and SSDs counts only with a phone-like name, even when a data update lists it.
+    /// </summary>
+    public static string VendorOf(string vid, bool named) =>
+        BroadVendors.ContainsKey(vid ?? "") ? (named ? BroadVendors[vid] : null) : Vendors.GetValueOrDefault(vid ?? "");
+
     static readonly Regex VidPid = new(@"^USB\\VID_([0-9A-F]{4})&PID_[0-9A-F]{4}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
     static readonly Regex PhoneName = new("Android|ADB Interface|Mobile USB|Mobile Phone|Remote NDIS|RNDIS|Galaxy|Pixel|\\bMTP\\b|iPhone|Apple Mobile Device", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
@@ -71,7 +78,7 @@ public static class PhoneUsb
             if (!m.Success) continue;
             var vid = m.Groups[1].Value;
             var named = PhoneName.IsMatch(d.Name ?? "");
-            var vendor = Vendors.GetValueOrDefault(vid) ?? (named ? BroadVendors.GetValueOrDefault(vid) : null);
+            var vendor = VendorOf(vid, named);
             if (vendor == null && !named) continue;
             phones.Add((d, vendor ?? "Android"));
         }

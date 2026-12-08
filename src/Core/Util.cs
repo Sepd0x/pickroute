@@ -859,7 +859,10 @@ public static class Proc
         psi.Environment.Remove("PSExecutionPolicyPreference");
     }
 
-    /// <summary>Runs a program with no window and without blocking the UI.</summary>
+    /// <summary>The most characters <see cref="Run"/> keeps of a program's output (stdout and stderr together).</summary>
+    public const int MaxOutput = 4 * 1024 * 1024;
+
+    /// <summary>Runs a program with no window and without blocking the UI. Code -2: timed out; -3: more output than <see cref="MaxOutput"/>.</summary>
     /// <param name="setup">1.1.2: changes to the start before it runs (adb: its folder and PATH, Adb.StartIn).</param>
     public static async Task<ProcResult> Run(string file, string args, int timeoutMs = 15000, CancellationToken ct = default, Action<ProcessStartInfo> setup = null)
     {
@@ -876,8 +879,20 @@ public static class Proc
         var sb = new StringBuilder();
         var outDone = new TaskCompletionSource();
         var errDone = new TaskCompletionSource();
-        p.OutputDataReceived += (_, e) => { if (e.Data == null) outDone.TrySetResult(); else lock (sb) sb.AppendLine(e.Data); };
-        p.ErrorDataReceived += (_, e) => { if (e.Data == null) errDone.TrySetResult(); else lock (sb) sb.AppendLine(e.Data); };
+        var full = false;
+        // At most MaxOutput characters are kept: past them the program is stopped (a fake adb server, or a device that says it is
+        // a phone, sending without end filled the admin process's memory)
+        void Add(string line)
+        {
+            lock (sb)
+            {
+                if (full) return;
+                if (sb.Length + line.Length > MaxOutput) { full = true; try { p.Kill(); } catch { } return; }
+                sb.AppendLine(line);
+            }
+        }
+        p.OutputDataReceived += (_, e) => { if (e.Data == null) outDone.TrySetResult(); else Add(e.Data); };
+        p.ErrorDataReceived += (_, e) => { if (e.Data == null) errDone.TrySetResult(); else Add(e.Data); };
         var exited = new TaskCompletionSource();
         p.Exited += (_, _) => exited.TrySetResult();
         try { p.Start(); }
@@ -894,7 +909,7 @@ public static class Proc
             return new ProcResult(-2, "Timed out: " + Path.GetFileName(file) + " " + args);
         }
         await Task.WhenAny(Task.WhenAll(outDone.Task, errDone.Task), Task.Delay(400));
-        lock (sb) return new ProcResult(p.ExitCode, sb.ToString().Trim());
+        lock (sb) return full ? new ProcResult(-3, "Too much output: " + Path.GetFileName(file) + " " + args) : new ProcResult(p.ExitCode, sb.ToString().Trim());
     }
 }
 

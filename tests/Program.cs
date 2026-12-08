@@ -1158,6 +1158,8 @@ ProtecaoVerdeTests.Run(Check);
 PhoneSetupCaminhosTests.Run(Check);
 // A segunda parte: a visita abre as páginas, Pick my regions que se vê, o fim do Phone setup, o cabo sem depuração, promessas e erros (TourPontosAplicadosTests.cs)
 TourPontosAplicadosTests.Run(Check);
+// Segurança da 1.2.1: linhas forjadas no console.log, a porta e a pasta do adb, a tarefa de arranque, cópias partilhadas e nomes no Log (Seguranca121Tests.cs)
+await Seguranca121Tests.Run(Check);
 // O editor das automações: o senão da cadeia à vista, largura fixa, plurais, nomes dos modelos, Esc e Enter, foco, rodapé no ecrã, favoritos e mapas com * (UiEditorAutomacoesTests.cs)
 UiEditorAutomacoesTests.Run(Check);
 

@@ -381,7 +381,7 @@ public partial class MainWindow
     void AutoForAi_Click(object sender, RoutedEventArgs e)
     {
         var presets = (_cs2Regions?.Settings.RegionPresets ?? _s.RegionPresets).Where(p => p != null).Select(p => p.Name);
-        var text = AutoText.ForAi(AutoText.Guide(), _servers.Select(x => (x.ServerName, x.Key)), _flags.Select(f => f.Label), presets);
+        var text = AutoText.ForAi(AutoText.Guide(), _servers.Select(x => (string.IsNullOrWhiteSpace(x.Label) ? x.ServerName : x.Label, x.Key)), _flags.Select(f => f.Label), presets);
         Copy(sender, text, Loc.T("Copied. Paste it into your AI chat, say what you want, then copy its answer and press Paste automation."));
         Log.Info("Automations: copied the text for an AI (the guide, the servers of the list, flag labels, preset names).");
     }

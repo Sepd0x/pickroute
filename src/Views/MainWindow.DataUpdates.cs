@@ -17,6 +17,10 @@ public partial class MainWindow
     /// <summary>Where the kept revision lives: an admin-only folder in %ProgramData%. Null (memory only) when it can't be made so.</summary>
     static string DataDir()
     {
+#if DEBUG || PRIVADO
+        // A test key or a local site (SRT_DATA_KEY, SRT_DATA_URL) never touches the folder the release build keeps its newest number in
+        if (DataUpdate.KeysInUse.Count != DataUpdate.PublicKeys.Length || DataUpdate.BaseInUse != DataUpdate.BaseUrl) return null;
+#endif
         try
         {
             Adb.SafeDir(AppIds.ProgramDataDir);
@@ -81,7 +85,7 @@ public partial class MainWindow
             if (f == null) result = "none";
             else
             {
-                var r = _dataStore.Offer(f, DateTime.UtcNow, InMatchForData);
+                var r = _dataStore.Offer(f, DateTime.UtcNow, InMatchForData, byHand);
                 result = r.Outcome switch { DataStore.Outcome.Same => "same", DataStore.Outcome.Refused => "refused", _ => "new" };
                 if (r.Outcome == DataStore.Outcome.Refused) DataRefused(r.Why);
                 else TookData(r);
