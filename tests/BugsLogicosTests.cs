@@ -36,8 +36,9 @@ static class BugsLogicosTests
         File.WriteAllText(Path.Combine(v1, "a.dll"), "a"); File.WriteAllText(Path.Combine(v1, "b.dll"), "b");
         File.WriteAllText(Path.Combine(v2, "c.dll"), "c");
         var left = new Uninstall.Leftovers();
+        // UnpackedInUse directly: RemoveTree run as admin (as on CI) leaves alone a temp folder that isn't admin-only, on purpose
         using (new FileStream(Path.Combine(v1, "a.dll"), FileMode.Open, FileAccess.Read, FileShare.Read))
-            Uninstall.RemoveTree(root, left);
+            Uninstall.UnpackedInUse(root, left);
         check("A pasta em uso fica inteira (a DLL por carregar não é apagada)", File.Exists(Path.Combine(v1, "a.dll")) && File.Exists(Path.Combine(v1, "b.dll")), "");
         check("O que ficou vai para depois de fechar", left.Files.Any(f => f.EndsWith("b.dll")) && left.Files.Any(f => f.EndsWith("a.dll")) && left.Dirs.Any(d => d.EndsWith("v1")), string.Join(";", left.Files));
         check("A pasta livre de outra versão vai inteira", !Directory.Exists(v2), "");
