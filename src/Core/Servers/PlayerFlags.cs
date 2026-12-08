@@ -53,11 +53,17 @@ public static class PlayerFlags
     /// <summary>The server as shown: its name in your list, never the address.</summary>
     public static string PlaceName(FlagPlace p) => string.IsNullOrWhiteSpace(p?.Name) ? Loc.T("a server in your list") : p.Name;
 
-    /// <summary>The line under the name: how it is matched, when it was added, and when it was last seen.</summary>
+    /// <summary>"6 Dec" in the current year, "6 Dec 2025" before it.</summary>
+    public static string ShortDay(DateTime t, DateTime now) => t.Year == now.Year ? t.ToString("d MMM", Loc.Culture) : Day(t);
+
+    /// <summary>
+    /// The line under the name: Steam profile or Name only, when it was added, and when it was last seen. The SteamID's 17 digits
+    /// cut the date off in the panel; they stay in the tooltip (<see cref="Info"/>) and in Copy SteamID64.
+    /// </summary>
     public static string Detail(SRT.PlayerFlag f, DateTime now)
     {
-        var parts = new List<string> { f.MatchText };
-        if (f.Added > DateTime.MinValue.AddDays(1)) parts.Add(Loc.F("Added {0}", Day(f.Added)));
+        var parts = new List<string> { f.SteamId == null ? Loc.T("Name only") : Loc.T("Steam profile") };
+        if (f.Added > DateTime.MinValue.AddDays(1)) parts.Add(Loc.F("Added {0}", ShortDay(f.Added, now)));
         if (f.LastSeen is { } s) parts.Add(Loc.F("Seen {0}", Fmt.Ago(s.At)));
         return string.Join(" · ", parts);
     }
@@ -88,6 +94,23 @@ public static class PlayerFlags
     public static List<string> Labels(IEnumerable<SRT.PlayerFlag> flags) =>
         flags.Where(f => !string.IsNullOrWhiteSpace(f?.Label)).Select(f => f.Label.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(l => l, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    /// <summary>
+    /// The colour a new flag gets for its label: that of the newest flag with the same label (case ignored), so three Cheaters are
+    /// one colour; a label nobody has yet gets <paramref name="fallback"/>. Flags that exist are never coloured again.
+    /// </summary>
+    public static string LabelColor(IEnumerable<SRT.PlayerFlag> flags, string label, string fallback)
+    {
+        var l = label?.Trim();
+        if (string.IsNullOrEmpty(l)) return fallback;
+        SRT.PlayerFlag best = null;
+        foreach (var f in flags ?? Enumerable.Empty<SRT.PlayerFlag>())
+        {
+            if (f?.Color == null || !Hex.IsMatch(f.Color) || !string.Equals(f.Label?.Trim(), l, StringComparison.OrdinalIgnoreCase)) continue;
+            if (best == null || f.Added >= best.Added) best = f;   // on the same time the later one in the list
+        }
+        return best?.Color ?? fallback;
+    }
 
     /// <summary>The order of the list. Ties go by name, so the order never jumps between two looks.</summary>
     public static System.Collections.IComparer Comparer(FlagSort sort) => new FlagComparer(sort);

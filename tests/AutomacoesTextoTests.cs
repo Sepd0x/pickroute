@@ -214,11 +214,11 @@ static class AutomacoesTextoTests
             && tc.Steps.Select(x => x.Action).SequenceEqual([AutoCatalog.Wait, AutoCatalog.Rejoin]) && !tc.ChangesIp
             && AutoCatalog.Matches(tc, new AutoEvent(AutoTrigger.Cs2Closed, DateTime.Now) { Exit = Cs2Exit.Crash })
             && !AutoCatalog.Matches(tc, new AutoEvent(AutoTrigger.Cs2Closed, DateTime.Now) { Exit = Cs2Exit.Normal }), "");
-        var abre = Ideia("CS2 opens: join the fullest server of my chain");
+        var abre = Ideia("CS2 opens: join the fullest in my chain");
         check("Ideia nova: CS2 abre e vai ao servidor mais cheio da cadeia, e não liga sem servidores",
             abre != null && AutoCatalog.Of(abre) is { Trigger: AutoTrigger.Cs2Opened } ta && ta.Steps is [{ Action: AutoCatalog.NextServer, Fullest: true, MinPlayers: 4 }]
             && MainWindow.ChainMissing(ta), "");
-        var amigo = Ideia("A friend I follow is playing: warn me");
+        var amigo = Ideia("Player I follow on my servers: warn me");
         check("Ideia nova: um amigo seguido a jogar só avisa (não te mexe)",
             amigo != null && AutoCatalog.Of(amigo) is { Trigger: AutoTrigger.FollowedSeen, Level: AutoLevel.Notify }, "");
         check("Ideias novas: desligadas, nomes até 60 caracteres", new[] { crash, abre, amigo }.All(i => i is { On: false } && i.Name.Length <= AutoSetup.MaxName), "");

@@ -1114,8 +1114,14 @@ RejoinOndeEstasTests.Run(Check);
 InstalarMesmaVersaoTests.Run(Check);
 // Contagens com singular e plural certos no Log e nos textos (PluraisTests.cs)
 PluraisTests.Run(Check);
+// Instalador: Custom sempre lá, cada passo com a altura do conteúdo, link na cor de destaque, contagem dos módulos e o aviso em blocos (UiInstaladorTests.cs)
+UiInstaladorTests.Run(Check);
 // Os ícones: a nossa fonte à frente da Segoe, igual ao desenho, com todos os caracteres que a app usa e a mesma tinta na barra (IconesTests.cs)
 IconesTests.Run(Check);
+// Idle, Achievements, Feature ideas, Regions, o plano de dados e o crash: horas à direita, 700 px ao redimensionar, Status, Done no fim, textos curtos, 100 % a vermelho, Last match (UiPaginasTests.cs)
+UiPaginasTests.Run(Check);
+// Accounts: etiquetas compridas cortadas a 240 px com a dica inteira; os 9 Cooldown do menu da conta num submenu (UiAccountsTests.cs)
+UiAccountsTests.Run(Check);
 // Cópias datadas pela ordem em que foram feitas, não pelo nome (formato regional, relógio); o telemóvel depois de um crash a meio do Change IP; a escrita segura no disco (CopiasECortesTests.cs)
 CopiasECortesTests.Run(Check);
 // A janela abre onde ficou e volta ao centro sem o ecrã; os caminhos "Settings > X" dizem a secção; o tour diz o que o Next account faz (JanelaLugarTests.cs)
@@ -1130,8 +1136,14 @@ RetoquesTests.Run(Check);
 await TrocaIpConflitosTests.Run(Check);
 // Change IP cortado pelo cabo com os dados desligados: o toast vermelho sai quando o telemóvel volta, e o Log diz como acabou e o IP com que voltou (TrocaIpCaboForaTests.cs)
 await TrocaIpCaboForaTests.Run(Check);
+// Player flags e Servers: barra em duas linhas, linha curta, jogador com teclado, Label, números da app, tempo como no Idle, link "Player flags (N)", lista da altura do painel, cor da etiqueta e Flag as Cheater (UiFlagsServersTests.cs)
+UiFlagsServersTests.Run(Check);
+// Teclado e leitor de ecrã: nomes por linha, a dica da caixa como nome, títulos de grupo, contraste da borda com foco e do "Won't do", Ctrl+F na pesquisa da página e o Tab uma vez nas listas grandes (UiTecladoTests.cs)
+UiTecladoTests.Run(Check);
 // Bugs lógicos do uso real e da varredura por áreas, um teste por correção (BugsLogicosTests.cs)
 BugsLogicosTests.Run(Check);
+// Toast de ban e de kick: nome do servidor quando se sabe, botão Change IP & rejoin quando leva de volta, ban a vermelho (UiKickBanTests.cs)
+UiKickBanTests.Run(Check);
 // O caminho de um jogador novo: a visita pela ordem do que se usa sem telemóvel, sem paragens de páginas desligadas, e o "Pick one to go on" do instalador (TourPrimeiroCaminhoTests.cs)
 TourPrimeiroCaminhoTests.Run(Check);
 // Achados que ficaram da varredura por áreas, confirmados no código e corrigidos (CorrecoesPassagemTests.cs)
@@ -1140,6 +1152,8 @@ CorrecoesPassagemTests.Run(Check);
 TourPontosAplicadosTests.Run(Check);
 // Segurança da 1.2.1: linhas forjadas no console.log, a porta e a pasta do adb, a tarefa de arranque, cópias partilhadas e nomes no Log (Seguranca121Tests.cs)
 await Seguranca121Tests.Run(Check);
+// O editor das automações: o senão da cadeia à vista, largura fixa, plurais, nomes dos modelos, Esc e Enter, foco, rodapé no ecrã, favoritos e mapas com * (UiEditorAutomacoesTests.cs)
+UiEditorAutomacoesTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

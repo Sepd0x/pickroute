@@ -21,6 +21,11 @@ public partial class MainWindow
     readonly Dictionary<string, (List<string> Lines, bool? Would)> _autoTests = new();
     /// <summary>Set by a Start Idle step's "Pick in Idle": back on this page, Idle's ticked games become that step's.</summary>
     int _autoChoosingStep = -1;
+    /// <summary>New automation's templates: the one picked (Start from scratch until one is), and whether they show or are one line.</summary>
+    string _autoFromChosen;
+    bool _autoFromOpen = true;
+    /// <summary>Save found a chain with no servers: the chain's own line says so (not only a toast).</summary>
+    bool _autoChainSaveTried;
 
     // ------------------------------------------------------------ The rows
 
@@ -415,11 +420,14 @@ public partial class MainWindow
         _autoEditKey = key;
         _autoEditNew = isNew;
         _autoChoosingStep = -1;
+        _autoChainSaveTried = false;
+        _autoFromChosen = Loc.T("Start from scratch");
+        _autoFromOpen = true;
         AutoEdName.Text = isNew && draft.Name == null ? "" : AutoName(draft);
         AutoEdFromBlock.Visibility = isNew ? Visibility.Visible : Visibility.Collapsed;
         AutoEdNewHead.Visibility = isNew ? Visibility.Visible : Visibility.Collapsed;
         AutoEdSave.Content = isNew ? Loc.T("Save and turn on") : Loc.T("Save");
-        if (isNew) FillAutoFrom();
+        if (isNew) { FillAutoFrom(); ShowAutoFrom(); }
         FillAutoEditor();
         ShowAutomationsPage();
         AutoEditor.BringIntoView();
@@ -431,6 +439,7 @@ public partial class MainWindow
         _autoEditKey = null;
         _autoEditNew = false;
         _autoChoosingStep = -1;
+        _autoChainSaveTried = false;
         if (AutoEditor != null) AutoEditor.Visibility = Visibility.Collapsed;
     }
 
@@ -440,13 +449,95 @@ public partial class MainWindow
         ShowAutomationsPage();
     }
 
-    /// <summary>Start from: the ready ones (their pieces fill the editor; the name stays yours if you typed one) and Empty.</summary>
+    /// <summary>
+    /// The editor's keys, with the keyboard in it: Esc cancels (as Cancel), Enter in Name saves (as Save). Never with a layer, the
+    /// bell, the search or Quick actions open over the page, nor while a box's list or a menu of the editor is open (Esc closes that).
+    /// </summary>
+    public static bool EditorKeyActs(bool overPage, bool listOpen) => !overPage && !listOpen;
+
+    void AutoEditor_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (_autoDraft == null || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.None) return;
+        if (e.Key is not (System.Windows.Input.Key.Escape or System.Windows.Input.Key.Enter)) return;
+        if (!EditorKeyActs(LayerOpen() || NoticePop.IsOpen || SearchPop.IsOpen || QuickMenu.IsOpen, InOpenList(e.OriginalSource as DependencyObject))) return;
+        if (e.Key == System.Windows.Input.Key.Escape)
+        {
+            e.Handled = true;
+            var (key, wasNew) = (_autoEditKey, _autoEditNew);
+            AutoEdCancel_Click(this, null);
+            FocusAfterEditor(key, wasNew);
+        }
+        else if (System.Windows.Input.Keyboard.FocusedElement == AutoEdName)
+        {
+            e.Handled = true;
+            AutoEdSave_Click(AutoEdSave, null);
+        }
+    }
+
+    /// <summary>The key comes from an open box's list or a menu (their own Esc and Enter come first).</summary>
+    bool InOpenList(DependencyObject d)
+    {
+        if (AllInside<ComboBox>(AutoEditor).Any(c => c.IsDropDownOpen)) return true;
+        for (var p = d; p != null; p = (p is Visual ? VisualTreeHelper.GetParent(p) : null) ?? LogicalTreeHelper.GetParent(p))
+            if (p is System.Windows.Controls.ContextMenu or System.Windows.Controls.MenuItem or System.Windows.Controls.Primitives.Popup) return true;
+        return false;
+    }
+
+    /// <summary>After Esc the keyboard goes back to where the editor opened from: the row's Edit, or New automation.</summary>
+    void FocusAfterEditor(string key, bool wasNew)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            var edit = wasNew || key == null ? null : AllInside<Button>(AutoMineAbove).FirstOrDefault(b => b.DataContext is AutoMineRow r && r.Key == key
+                && System.Windows.Automation.AutomationProperties.GetName(b) == r.EditName);
+            if (edit != null) edit.Focus(); else AutoNewBtn.Focus();
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>The controls of a kind drawn inside an element, in order.</summary>
+    static IEnumerable<T> AllInside<T>(DependencyObject d) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++)
+        {
+            var c = VisualTreeHelper.GetChild(d, i);
+            if (c is T t) yield return t;
+            foreach (var x in AllInside<T>(c)) yield return x;
+        }
+    }
+
+    /// <summary>Change, on "Template: … · Change": the templates again, the keyboard on the one picked.</summary>
+    void AutoEdFromChange_Click(object sender, RoutedEventArgs e)
+    {
+        _autoFromOpen = true;
+        ShowAutoFrom();
+        Dispatcher.BeginInvoke(() => (AutoEdFrom.Children.OfType<Button>().FirstOrDefault(b => (string)b.Tag == _autoFromChosen) ?? AutoEdFrom.Children.OfType<Button>().FirstOrDefault())?.Focus(),
+            System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>The templates open (the one picked in the chosen look) or closed to one line.</summary>
+    void ShowAutoFrom()
+    {
+        AutoEdFrom.Visibility = AutoEdFromHead.Visibility = _autoFromOpen ? Visibility.Visible : Visibility.Collapsed;
+        AutoEdFromChosen.Visibility = _autoFromOpen ? Visibility.Collapsed : Visibility.Visible;
+        AutoEdFromName.Text = _autoFromChosen;
+        foreach (var b in AutoEdFrom.Children.OfType<Button>())
+        {
+            var on = (string)b.Tag == _autoFromChosen;
+            b.Style = (Style)AutoEdFrom.FindResource(on ? "AutoPillOn" : "Pill");
+            System.Windows.Automation.AutomationProperties.SetItemStatus(b, on ? Loc.T("Chosen") : "");
+        }
+    }
+
+    /// <summary>
+    /// Start from: the ready ones (their pieces fill the editor; the name stays yours if you typed one) and Empty. The one picked has
+    /// the chosen look; after a pick they close to "Template: … · Change".
+    /// </summary>
     void FillAutoFrom()
     {
         AutoEdFrom.Children.Clear();
         void Add(string text, Func<AutoSetup> make)
         {
-            var b = new Button { Content = text, Style = (Style)FindResource("Pill"), Margin = new Thickness(0, 0, 8, 8) };
+            var b = new Button { Content = text, Tag = text, Style = (Style)FindResource("Pill"), Margin = new Thickness(0, 0, 8, 8) };
             b.Click += (_, _) =>
             {
                 var typed = AutoEdName.Text;
@@ -455,7 +546,13 @@ public partial class MainWindow
                 _autoDraft.Id = id;
                 _autoDraft.Template = null;
                 AutoEdName.Text = string.IsNullOrWhiteSpace(typed) || AutoCatalog.Templates.Any(t => Loc.T(t.Name) == typed) || typed == Loc.T("My automation") ? AutoName(_autoDraft) : typed;
+                _autoFromChosen = text;
+                _autoFromOpen = false;
+                _autoChainSaveTried = false;
                 FillAutoEditor();
+                ShowAutoFrom();
+                // the pill is gone with the block: the keyboard goes on to When
+                if (b.IsKeyboardFocused) Dispatcher.BeginInvoke(() => AutoEdTrigger.Focus(), System.Windows.Threading.DispatcherPriority.Loaded);
             };
             AutoEdFrom.Children.Add(b);
         }
@@ -508,6 +605,32 @@ public partial class MainWindow
             RegionPresets.OnStart(_s.RegionPresets, _s.RegionPresetOnStart) != null ? Loc.T(BuiltinName("startpreset")) : null);
         AutoEdClash.Text = clash ?? "";
         AutoEdClashBox.Visibility = clash == null ? Visibility.Collapsed : Visibility.Visible;
+        Dispatcher.BeginInvoke(PinAutoFoot, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    // ---- Name and Save stay on screen
+
+    void AutoScroll_ScrollChanged(object sender, ScrollChangedEventArgs e) => PinAutoFoot();
+
+    /// <summary>The editor's last line (Name, Save) moved up to the bottom of the page when the editor goes past it.</summary>
+    void PinAutoFoot()
+    {
+        if (AutoEdFoot.RenderTransform is not TranslateTransform shift || shift.IsFrozen) AutoEdFoot.RenderTransform = shift = new TranslateTransform();
+        if (_autoDraft == null || !AutoEdFoot.IsVisible || !AutoScroll.IsVisible) { shift.Y = 0; return; }
+        var top = AutoEdFoot.TranslatePoint(new Point(0, 0), AutoScroll).Y - shift.Y;
+        var frameTop = AutoEdFrameBox.TranslatePoint(new Point(0, 0), AutoScroll).Y;
+        shift.Y = -FootShift(top, AutoEdFoot.ActualHeight, AutoScroll.ViewportHeight, frameTop);
+    }
+
+    /// <summary>
+    /// How far the editor's last line moves up to stay at the bottom of the page: by what of it is below the page, never above the
+    /// editor's own top (with the editor scrolled away, it goes with it). 0: it is on screen where it is.
+    /// </summary>
+    public static double FootShift(double top, double height, double viewport, double frameTop)
+    {
+        var below = top + height - viewport;
+        if (below <= 0) return 0;
+        return Math.Max(0, Math.Min(below, top - Math.Max(frameTop, 0) - 48));
     }
 
     /// <summary>
@@ -577,12 +700,14 @@ public partial class MainWindow
         new(AutoTrigger.Cs2Closed, Loc.T("CS2 closes")),
         new(AutoTrigger.MatchStarted, Loc.T("A match starts")),
         new(AutoTrigger.MatchEnded, Loc.T("A match ends")),
-        new(AutoTrigger.Kicked, Loc.T("A server bans or VPN-blocks me")),
+        // which kicks count is picked next to it: a ban or a VPN block, any kick, a kick for being AFK, a full server
+        new(AutoTrigger.Kicked, Loc.T("A server kicks or blocks me")),
         new(AutoTrigger.LinkSample, Loc.T("The phone's ping is high")),
         new(AutoTrigger.PlayerJoined, Loc.T("A player I flagged joins my server")),
         new(AutoTrigger.FewPlayers, Loc.T("My server has few players")),
         new(AutoTrigger.MapLoaded, Loc.T("A map loads on my server")),
-        new(AutoTrigger.FollowedSeen, Loc.T("A player I follow is on another server")),
+        // only the servers of your list are watched for them
+        new(AutoTrigger.FollowedSeen, Loc.T("A player I follow is on one of my servers")),
     ];
 
     void AutoEdWhen_Changed(object sender, SelectionChangedEventArgs e)
@@ -638,17 +763,19 @@ public partial class MainWindow
         if (AutoCatalog.TimeRange(c) is { } r)
         {
             var hours = Enumerable.Range(0, 48).Select(m => new Choice<int>(m * 30, $"{m / 2:00}:{m % 2 * 30:00}")).ToList();
-            ComboBox Box(int v, Action<int> set)
+            // each box says which hour it is to a screen reader ("From", "To"), not only the words beside it
+            ComboBox Box(int v, string name, Action<int> set)
             {
                 var b = new ComboBox { Style = (Style)FindResource("FieldCombo"), Width = 84, ItemsSource = hours, SelectedValuePath = "Value", SelectedValue = v / 30 * 30, Margin = new Thickness(0, 2, 6, 2) };
+                System.Windows.Automation.AutomationProperties.SetName(b, name);
                 b.SelectionChanged += (_, _) => { if (b.SelectedValue is int x) { set(x); } };
                 return b;
             }
             inner.ToolTip = Loc.T("Past midnight counts as the day it started: Friday 20:00 to 02:00 includes the night into Saturday.");
             inner.Children.Add(Word(Loc.T("From")));
-            inner.Children.Add(Box(r.From, x => _autoDraft.Conditions[i] = AutoCatalog.TimeCondition(x, AutoCatalog.TimeRange(_autoDraft.Conditions[i])?.To ?? x)));
+            inner.Children.Add(Box(r.From, Loc.In("From::time"), x => _autoDraft.Conditions[i] = AutoCatalog.TimeCondition(x, AutoCatalog.TimeRange(_autoDraft.Conditions[i])?.To ?? x)));
             inner.Children.Add(Word(Loc.T("to")));
-            inner.Children.Add(Box(r.To, x => _autoDraft.Conditions[i] = AutoCatalog.TimeCondition(AutoCatalog.TimeRange(_autoDraft.Conditions[i])?.From ?? x, x)));
+            inner.Children.Add(Box(r.To, Loc.In("To::time"), x => _autoDraft.Conditions[i] = AutoCatalog.TimeCondition(AutoCatalog.TimeRange(_autoDraft.Conditions[i])?.From ?? x, x)));
         }
         else if (AutoCatalog.Days(c) is { } days)
         {
@@ -689,9 +816,12 @@ public partial class MainWindow
                     var b = new ComboBox { Style = (Style)FindResource("FieldCombo"), Width = 64, ItemsSource = counts, SelectedValuePath = "Value", Margin = new Thickness(0, 2, 6, 2) };
                     b.SelectedValue = counts.OrderBy(x => Math.Abs(x.Value - k.Number)).First().Value;
                     System.Windows.Automation.AutomationProperties.SetName(b, slots ? Loc.T("At least this many free slots") : Loc.T("How many players"));
-                    b.SelectionChanged += (_, _) => { if (b.SelectedValue is int v) _autoDraft.Conditions[i] = AutoCatalog.PlayersCond(k.Kind, v); };
+                    // "1 free slot", "2 free slots": the word follows the number picked
+                    string After(int v) => NoCount(v, slots ? Fmt.Count(v, "free slot", "free slots") : Fmt.Count(v, "player", "players"));
+                    var word = Word(After((int)b.SelectedValue));
+                    b.SelectionChanged += (_, _) => { if (b.SelectedValue is int v) { _autoDraft.Conditions[i] = AutoCatalog.PlayersCond(k.Kind, v); word.Text = After(v); } };
                     inner.Children.Add(b);
-                    inner.Children.Add(Word(slots ? Loc.T("free slots") : Loc.T("players")));
+                    inner.Children.Add(word);
                     break;
                 }
                 case AutoCatalog.MapIs or AutoCatalog.MapNot:
@@ -699,7 +829,7 @@ public partial class MainWindow
                     // the maps as CS2's console writes them, comma between them (de_mirage, cs_office): one that doesn't read is said, not kept
                     inner.Children.Add(Word(k.Kind == AutoCatalog.MapIs ? Loc.T("The map is") : Loc.T("The map isn't")));
                     var box = new TextBox { Style = (Style)FindResource("FieldBox"), Width = 220, Text = string.Join(", ", k.Maps), Margin = new Thickness(0, 2, 6, 2), VerticalContentAlignment = VerticalAlignment.Center,
-                        ToolTip = Loc.T("Map names as CS2 writes them, with a comma between them: de_mirage, de_inferno") };
+                        ToolTip = Loc.T("Map names as CS2 writes them, with a comma between them: de_mirage, de_inferno. A * stands for any letters: de_*. A Workshop map by its name: surf_mesa.") };
                     System.Windows.Automation.AutomationProperties.SetName(box, Loc.T("Maps"));
                     box.LostFocus += (_, _) =>
                     {
@@ -743,6 +873,16 @@ public partial class MainWindow
         };
     }
 
+    /// <summary>
+    /// "1 free slot" without its number, for the word after a box that holds the number: <paramref name="counted"/> is what
+    /// <see cref="Fmt.Count"/> wrote for <paramref name="n"/> (the right form in each language, never "1 free slots").
+    /// </summary>
+    public static string NoCount(int n, string counted)
+    {
+        var head = n.ToString(System.Globalization.CultureInfo.InvariantCulture) + " ";
+        return counted != null && counted.StartsWith(head, StringComparison.Ordinal) ? counted[head.Length..] : counted;
+    }
+
     /// <summary>The first letter up, in the app's language (text for the screen).</summary>
     static string Cap(string s) => string.IsNullOrEmpty(s) ? s : s[..1].ToUpper(Loc.Culture) + s[1..];
 
@@ -768,7 +908,8 @@ public partial class MainWindow
         Line(Loc.T("The server has at least … players"), AutoCatalog.PlayersCond(AutoCatalog.PlayersMin, 4), None(AutoCatalog.PlayersMin));
         Line(Loc.T("The server has at most … players"), AutoCatalog.PlayersCond(AutoCatalog.PlayersMax, 10), None(AutoCatalog.PlayersMax));
         Line(Loc.T("The server has free slots"), AutoCatalog.PlayersCond(AutoCatalog.SlotsMin, 1), None(AutoCatalog.SlotsMin));
-        var map = _consoleMap ?? "de_mirage";
+        // a Workshop map by its own name ("workshop/123/surf_mesa" is surf_mesa)
+        var map = AutoCatalog.MapBase(_consoleMap) ?? "de_mirage";
         Line(Loc.T("The map is …"), AutoCatalog.MapsCond(AutoCatalog.MapIs, [map]), None(AutoCatalog.MapIs, AutoCatalog.MapNot));
         Line(Loc.T("The map isn't …"), AutoCatalog.MapsCond(AutoCatalog.MapNot, [map]), None(AutoCatalog.MapIs, AutoCatalog.MapNot));
         Line(Loc.T("A player I flagged is on the server"), AutoCatalog.FlagCond(AutoCatalog.FlagOn, []), None(AutoCatalog.FlagOn));
@@ -778,7 +919,10 @@ public partial class MainWindow
 
     // ---- Do
 
-    /// <summary>The actions in the step's box, by what they do to you: tell, change something that can be undone, cut the connection.</summary>
+    /// <summary>
+    /// The actions in the step's box, by what they do to you: tell, change something that can be undone, cut the connection. The ones
+    /// that move you or cut the connection ask once, when it is saved or turned on: the editor's warning line says it, not each name.
+    /// </summary>
     static List<Choice<string>> AutoActionChoices() =>
     [
         new(AutoCatalog.Notify, Loc.T("Warn me")),
@@ -787,22 +931,56 @@ public partial class MainWindow
         new(AutoCatalog.Idle, Loc.T("Start Idle")),
         new(AutoCatalog.IdleStop, Loc.T("Stop Idle")),
         new(AutoCatalog.WaitGone, Loc.T("Wait for them to leave")),
-        new(AutoCatalog.NextServer, Loc.T("Next server of a chain (asks once)")),
-        new(AutoCatalog.CloseCs2, Loc.T("Close CS2 (asks once)")),
-        new(AutoCatalog.Rejoin, Loc.T("Join that server (asks once)")),
-        new(AutoCatalog.WaitSlot, Loc.T("Wait for a free slot and join (asks once)")),
-        new(AutoCatalog.ChangeIp, Loc.T("Change IP (asks once)")),
-        new(AutoCatalog.ChangeIpRejoin, Loc.T("Change IP & rejoin (asks once)")),
-        new(AutoCatalog.NextAccount, Loc.T("Next account (asks once)")),
+        new(AutoCatalog.NextServer, Loc.T("Next server of a chain")),
+        new(AutoCatalog.CloseCs2, Loc.T("Close CS2")),
+        new(AutoCatalog.Rejoin, Loc.T("Join that server")),
+        new(AutoCatalog.WaitSlot, Loc.T("Wait for a free slot and join")),
+        new(AutoCatalog.ChangeIp, Loc.T("Change IP")),
+        new(AutoCatalog.ChangeIpRejoin, Loc.T("Change IP & rejoin")),
+        new(AutoCatalog.NextAccount, Loc.T("Next account")),
     ];
+
+    /// <summary>
+    /// The line before a step that runs only when the one before it found nothing to do (the "or else"): after the next server of a
+    /// chain, "If no server fits:"; after waiting for a slot, "If no slot opens:". Null: it runs after the one before, as always. When
+    /// the chain finds a server (or a slot opens) the run ends there (AutoDone.Finish).
+    /// </summary>
+    public static string ElseLine(string before) => before switch
+    {
+        AutoCatalog.NextServer => Loc.T("If no server fits:"),
+        AutoCatalog.WaitSlot => Loc.T("If no slot opens:"),
+        _ => null,
+    };
 
     void FillAutoSteps()
     {
         AutoEdSteps.Children.Clear();
         var d = _autoDraft;
         d.Steps ??= new();
-        for (var i = 0; i < d.Steps.Count; i++) AutoEdSteps.Children.Add(StepRow(i));
+        for (var i = 0; i < d.Steps.Count; i++)
+        {
+            if (i > 0 && ElseLine(d.Steps[i - 1]?.Action) is { } line)
+                AutoEdSteps.Children.Add(new TextBlock { Text = line, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Ui.Muted, Margin = new Thickness(18, 2, 0, 6) });
+            AutoEdSteps.Children.Add(StepRow(i));
+        }
         AutoEdAddStep.Visibility = d.Steps.Count < AutoSetup.MaxSteps ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>
+    /// After a step's box or its up, down or X redrew the steps, the keyboard goes back to the same control at the same place (the
+    /// step now there); one that can't take it (up on the first step) gives it to that step's box.
+    /// </summary>
+    void RefocusStep(int at, string what)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            var n = _autoDraft?.Steps?.Count ?? 0;
+            if (n == 0) return;
+            var i = Math.Clamp(at, 0, n - 1);
+            var all = AllInside<Control>(AutoEdSteps).ToList();
+            var c = all.FirstOrDefault(x => x.Tag as string == $"step-{what}-{i}" && x.IsEnabled) ?? all.FirstOrDefault(x => x.Tag as string == $"step-action-{i}");
+            c?.Focus();
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     FrameworkElement StepRow(int i)
@@ -813,25 +991,31 @@ public partial class MainWindow
         var num = new TextBlock { Text = (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), Width = 18, FontFamily = (FontFamily)FindResource("Mono"), FontSize = 12, Foreground = Ui.Faint, VerticalAlignment = VerticalAlignment.Center };
         row.Children.Add(num);
 
-        Button Sq(string glyph, string tip, bool enabled, Action click)
+        Button Sq(string glyph, string what, string tip, bool enabled, Action click)
         {
-            var b = new Button { Style = (Style)FindResource("LinkBtn"), Width = 28, Padding = new Thickness(0), ToolTip = tip, IsEnabled = enabled, Content = new TextBlock { Text = glyph, Style = (Style)FindResource("Icon"), FontSize = 10 } };
+            var b = new Button { Style = (Style)FindResource("LinkBtn"), Width = 28, Padding = new Thickness(0), ToolTip = tip, IsEnabled = enabled, Tag = $"step-{what}-{i}",
+                Content = new TextBlock { Text = glyph, Style = (Style)FindResource("Icon"), FontSize = 10 } };
             System.Windows.Automation.AutomationProperties.SetName(b, tip);
-            b.Click += (_, _) => { click(); FillAutoEditor(); };
+            b.Click += (_, _) => { click(); FillAutoEditor(); RefocusStep(i, what); };
             DockPanel.SetDock(b, Dock.Right);
             return b;
         }
-        row.Children.Add(Sq("\uE711", Loc.F("Take out step {0}", i + 1), d.Steps.Count > 1, () => d.Steps.RemoveAt(i)));
-        row.Children.Add(Sq("\uE74B", Loc.F("Move step {0} down", i + 1), i < d.Steps.Count - 1, () => (d.Steps[i], d.Steps[i + 1]) = (d.Steps[i + 1], d.Steps[i])));
-        row.Children.Add(Sq("\uE74A", Loc.F("Move step {0} up", i + 1), i > 0, () => (d.Steps[i], d.Steps[i - 1]) = (d.Steps[i - 1], d.Steps[i])));
+        row.Children.Add(Sq("\uE711", "x", Loc.F("Take out step {0}", i + 1), d.Steps.Count > 1, () => d.Steps.RemoveAt(i)));
+        row.Children.Add(Sq("\uE74B", "down", Loc.F("Move step {0} down", i + 1), i < d.Steps.Count - 1, () => (d.Steps[i], d.Steps[i + 1]) = (d.Steps[i + 1], d.Steps[i])));
+        row.Children.Add(Sq("\uE74A", "up", Loc.F("Move step {0} up", i + 1), i > 0, () => (d.Steps[i], d.Steps[i - 1]) = (d.Steps[i - 1], d.Steps[i])));
 
-        var action = new ComboBox { Style = (Style)FindResource("FieldCombo"), Width = 250, ItemsSource = AutoActionChoices(), SelectedValuePath = "Value", SelectedValue = step.Action, VerticalAlignment = VerticalAlignment.Center };
+        // 280 wide: "Wait for a free slot and join" and the longer languages fit
+        var action = new ComboBox { Style = (Style)FindResource("FieldCombo"), Width = 280, ItemsSource = AutoActionChoices(), SelectedValuePath = "Value", SelectedValue = step.Action, VerticalAlignment = VerticalAlignment.Center,
+            Tag = $"step-action-{i}" };
         System.Windows.Automation.AutomationProperties.SetName(action, Loc.F("Step {0}", i + 1));
         action.SelectionChanged += (_, _) =>
         {
             if (action.SelectedValue is not string a || a == step.Action) return;
             d.Steps[i] = NewStep(a);
+            // the arrows on a closed box change it at each press: the new box takes the keyboard where the old one had it
+            var had = action.IsKeyboardFocusWithin;
             FillAutoEditor();
+            if (had) RefocusStep(i, "action");
         };
         row.Children.Add(action);
 
@@ -937,7 +1121,18 @@ public partial class MainWindow
             line.Children.Add(Sq("", Loc.F("Take out server {0}", k + 1), true, () => chain.RemoveAt(at)));
             panel.Children.Add(line);
         }
-        if (chain.Count == 0) panel.Children.Add(new TextBlock { Text = Loc.T("No servers in the chain yet: add them from your Servers list, or start from a suggestion."), FontSize = 12, Foreground = Ui.Faint, Margin = new Thickness(0, 0, 0, 4), TextWrapping = TextWrapping.Wrap });
+        // a chain with no servers can't be saved: its line is a warning, and after a Save that found it, the Save's own words
+        if (chain.Count == 0)
+        {
+            var empty = new DockPanel { Margin = new Thickness(0, 0, 0, 4), HorizontalAlignment = HorizontalAlignment.Left };
+            var icon = new TextBlock { Text = "", FontFamily = (FontFamily)FindResource("Icons"), FontSize = 12, Foreground = Ui.Warn, Margin = new Thickness(0, 2, 8, 0) };
+            DockPanel.SetDock(icon, Dock.Left);
+            empty.Children.Add(icon);
+            empty.Children.Add(new TextBlock { Text = ChainEmptyText(_autoChainSaveTried), FontSize = 12, Foreground = Ui.Warn, TextWrapping = TextWrapping.Wrap, MaxWidth = 720,
+                FontWeight = _autoChainSaveTried ? FontWeights.SemiBold : FontWeights.Normal });
+            panel.Children.Add(empty);
+            if (_autoChainSaveTried) Dispatcher.BeginInvoke(() => empty.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
 
         var adds = new WrapPanel { Margin = new Thickness(0, 2, 0, 4) };
         // the servers not in the chain yet, by community and number ("Retakes #2" before "#19"), so a long list reads in order (it scrolls past 20)
@@ -949,11 +1144,15 @@ public partial class MainWindow
             adds.Children.Add(add);
         }
         else if (_servers.Count == 0) adds.Children.Add(Word(Loc.T("Add servers on the Servers page first.")));
-        // chains from the names in your list: one community and one mode; you check and change them
+        // chains from the names in your list: one community and one mode; you check and change them. First, the servers you starred
         var suggested = ServerChains.Suggest(_servers.Select(x => (x.Key, x.ServerName, x.Network))).Take(6).ToList();
-        if (suggested.Count > 0)
+        var favorites = FavoriteChain(_servers.Select(x => (x.Key, Name: x.ServerName, x.Label, x.Favorite)));
+        if (suggested.Count > 0 || favorites.Count > 0)
         {
             adds.Children.Add(Word(Loc.T("Start from:")));
+            if (favorites.Count > 0)
+                adds.Children.Add(Link(Loc.T("My favorites (★)"), Loc.T("Puts the servers you starred on Servers in the chain, by community and number. Check them and change what you want."),
+                    () => { chain.Clear(); chain.AddRange(favorites); }));
             foreach (var sg in suggested)
                 adds.Children.Add(Link(Loc.F("{0} ({1})", sg.Name, sg.Keys.Count), Loc.T("Puts these servers in the chain, in the order of their numbers. Check them and change what you want."),
                     () => { chain.Clear(); chain.AddRange(sg.Keys); }));
@@ -968,26 +1167,48 @@ public partial class MainWindow
         pb.SelectedValue = players.OrderBy(p => Math.Abs(p.Value - (step.MinPlayers ?? 0))).First().Value;
         step.MinPlayers = (int)pb.SelectedValue;
         System.Windows.Automation.AutomationProperties.SetName(pb, Loc.T("At least this many players"));
-        pb.SelectionChanged += (_, _) => { if (pb.SelectedValue is int v) step.MinPlayers = v; };
+        // "1 player and", "1 free slot": the words follow the numbers picked
+        var playersWord = Word(NoCount(step.MinPlayers ?? 0, Fmt.Count(step.MinPlayers ?? 0, "player and", "players and")));
+        pb.SelectionChanged += (_, _) => { if (pb.SelectedValue is int v) { step.MinPlayers = v; playersWord.Text = NoCount(v, Fmt.Count(v, "player and", "players and")); } };
         needs.Children.Add(pb);
-        needs.Children.Add(Word(Loc.T("players and")));
+        needs.Children.Add(playersWord);
         var slots = new[] { 1, 2, 3, 4, 5 }.Select(v => new Choice<int>(v, v.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToList();
         var sb = new ComboBox { Style = (Style)FindResource("FieldCombo"), Width = 64, ItemsSource = slots, SelectedValuePath = "Value", Margin = new Thickness(0, 2, 6, 2), VerticalAlignment = VerticalAlignment.Center };
         sb.SelectedValue = slots.OrderBy(p => Math.Abs(p.Value - (step.MinSlots ?? 1))).First().Value;
         step.MinSlots = (int)sb.SelectedValue;
         System.Windows.Automation.AutomationProperties.SetName(sb, Loc.T("At least this many free slots"));
-        sb.SelectionChanged += (_, _) => { if (sb.SelectedValue is int v) step.MinSlots = v; };
+        var slotsWord = Word(NoCount(step.MinSlots ?? 1, Fmt.Count(step.MinSlots ?? 1, "free slot", "free slots")));
+        sb.SelectionChanged += (_, _) => { if (sb.SelectedValue is int v) { step.MinSlots = v; slotsWord.Text = NoCount(v, Fmt.Count(v, "free slot", "free slots")); } };
         needs.Children.Add(sb);
-        needs.Children.Add(Word(Loc.T("free slots")));
+        needs.Children.Add(slotsWord);
         var fullest = new CheckBox { Style = (Style)FindResource("Check"), Content = Loc.T("fullest first"), IsChecked = step.Fullest, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
             ToolTip = Loc.T("Off: the first that fits, in the chain's order. On: the one with the most players.") };
         fullest.Click += (_, _) => step.Fullest = fullest.IsChecked == true;
         needs.Children.Add(fullest);
         panel.Children.Add(needs);
-        panel.Children.Add(new TextBlock { Text = Loc.T("Never one that banned this account, one you are on or just left, or one where a player you flagged is. If none fits, the next steps run."),
-            FontSize = 12, Foreground = Ui.Faint, TextWrapping = TextWrapping.Wrap, MaxWidth = 720, Margin = new Thickness(0, 2, 0, 0) });
+        // on the left under the boxes (it was centred: Stretch with a MaxWidth); "If no server fits:" before the next step says the rest
+        panel.Children.Add(new TextBlock { Text = ChainSkipsText(_autoDraft?.Trigger),
+            FontSize = 12, Foreground = Ui.Faint, TextWrapping = TextWrapping.Wrap, MaxWidth = 720, Margin = new Thickness(0, 2, 0, 0), HorizontalAlignment = HorizontalAlignment.Left });
         return panel;
     }
+
+    /// <summary>
+    /// Which servers of the chain are never picked (ServerPick.Next): one that banned this account, the one you are on (for a kick, the
+    /// one that kicked you) or left a moment ago. A flagged player there counts only when a flagged player started it (the labels ticked
+    /// under When; none ticked: any flag), so only then is it said.
+    /// </summary>
+    public static string ChainSkipsText(AutoTrigger? trigger) => trigger == AutoTrigger.PlayerJoined
+        ? Loc.T("Skips servers that banned this account, the one you are on or just left, and ones with a player of these flags.")
+        : Loc.T("Skips servers that banned this account and the one you are on or just left.");
+
+    /// <summary>The line of a chain with no servers: what to do, and after a Save that found it, that it can't be saved so.</summary>
+    public static string ChainEmptyText(bool saveTried) => saveTried
+        ? Loc.T("Pick the servers of this chain to save: add them from your Servers list, or start from a suggestion.")
+        : Loc.T("No servers in the chain yet: add them from your Servers list, or start from a suggestion.");
+
+    /// <summary>"My favorites (★)": the servers you starred on Servers, by community and number as "+ Add a server" lists them, 12 at most.</summary>
+    public static List<string> FavoriteChain(IEnumerable<(string Key, string Name, string Label, bool Favorite)> servers) =>
+        ChainMenuOrder((servers ?? []).Where(x => x.Favorite && x.Key != null).Select(x => (x.Key, x.Name, x.Label))).Distinct().Take(AutoStepSetup.MaxChain).ToList();
 
     // ---- When: the server triggers' values
 
@@ -1036,7 +1257,8 @@ public partial class MainWindow
                     : Loc.T("Follow a player first: right-click a player on Servers, then Follow.")));
                 return;
             }
-            AutoEdServer.Children.Add(Word(Loc.T("flagged")));
+            // the trigger already says "flagged": the boxes only say which labels count
+            AutoEdServer.Children.Add(Word(Loc.T("Only these labels:")));
             foreach (var label in labels)
             {
                 var box = new CheckBox { Style = (Style)FindResource("Check"), Content = label, IsChecked = d.Labels?.Contains(label, StringComparer.OrdinalIgnoreCase) == true, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -1048,7 +1270,7 @@ public partial class MainWindow
                 };
                 AutoEdServer.Children.Add(box);
             }
-            AutoEdServer.Children.Add(Hint(trig == AutoTrigger.PlayerJoined ? Loc.T("None ticked: any flag. Each community has its own rules.") : Loc.T("None ticked: anyone you follow.")));
+            AutoEdServer.Children.Add(Hint(trig == AutoTrigger.PlayerJoined ? Loc.T("None ticked: any flag.") : Loc.T("None ticked: anyone you follow.")));
             return;
         }
         if (trig != AutoTrigger.FewPlayers) return;
@@ -1112,7 +1334,8 @@ public partial class MainWindow
         d.Clamp();
         if (AutoCatalog.Of(d) is not { } t) { Toast(Loc.T("Add at least one step."), Tone.Warn); return; }
         if (t.Steps.Any(x => x.Action == AutoCatalog.Preset && x.Preset == null)) { Toast(Loc.T("Pick a preset for the step that uses one."), Tone.Warn); return; }
-        if (t.Steps.Any(x => x.Action == AutoCatalog.NextServer && (x.Chain?.Count ?? 0) == 0)) { Toast(Loc.T("Pick the servers of the chain for the step that uses one."), Tone.Warn); return; }
+        // said on the chain's own line (in Warn, brought into view), where the servers are picked
+        if (ChainMissing(t)) { _autoChainSaveTried = true; FillAutoEditor(); return; }
         var old = _autoEditKey == null ? null : AutoSetupByKey(_autoEditKey);
         var wasOn = old?.On == true;
         // the yes given before still counts only for the same steps that cut the connection
