@@ -36,7 +36,7 @@ export const HISTORY = path.join(ROOT, 'site', 'data', 'HISTORY.md');
 // The app's rules (DataUpdates.cs): keep the two the same (tools/data-key.test.mjs compares them)
 export const DOMAIN = 'Pickroute data\n';
 export const SCHEMA = 1;
-export const MAX_MANIFEST = 16 * 1024, MAX_FILE = 64 * 1024, MAX_OFF = 16, MAX_LIST = 200, MAX_REASON = 200, MAX_LIFE_DAYS = 120;
+export const MAX_MANIFEST = 16 * 1024, MAX_FILE = 64 * 1024, MAX_OFF = 16, MAX_LIST = 200, MAX_REASON = 200, MAX_LIFE_DAYS = 120, MAX_REVISION = 1_000_000;
 export const FILES = ['flags.json', 'params.json', 'lists.json'];
 export const CONTINENTS = ['Europe', 'North America', 'South America', 'Asia', 'Middle East', 'Africa', 'Oceania'];
 export const PARAMS = {
@@ -205,8 +205,8 @@ async function main(cmd, rest) {
     const min = opt('--min') ?? v;
     const max = opt('--max') ?? v.replace(/\.\d+$/, '.99');
     if (!VERSION.test(min) || !VERSION.test(max)) fail('--min and --max must be versions like 1.2.0');
-    const old = fs.existsSync(path.join(OUT, 'manifest.json')) ? JSON.parse(fs.readFileSync(path.join(OUT, 'manifest.json'), 'utf8')) : null;
-    const revision = (old?.revision ?? 0) + 1;
+    const old = signedOld(keys);
+    const revision = (old?.revision ?? 0) + 1; if (!Number.isSafeInteger(revision) || revision > MAX_REVISION) fail(`revision ${revision} is past ${MAX_REVISION}: the app refuses it`);
     const now = new Date();
     const manifest = manifestBytes(files, { revision, min, max, publishedAt: utc(now), expiresAt: utc(new Date(now.getTime() + days * 864e5)) });
     if (manifest.length > MAX_MANIFEST) fail('the manifest is too big');
@@ -242,3 +242,18 @@ async function main(cmd, rest) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) await main(process.argv[2], process.argv.slice(3));
+
+/**
+ * The revision now on the site as it was signed: null when there is none yet. A manifest.json whose signature doesn't check out
+ * (edited by hand, or by someone else) throws: its number would decide the next one, and a huge one would lock every copy out.
+ */
+export function signedOld(keys, dir = OUT) {
+  const m = path.join(dir, 'manifest.json'), s = path.join(dir, 'manifest.sig');
+  if (!fs.existsSync(m)) return null;
+  const bytes = fs.readFileSync(m);
+  if (!fs.existsSync(s) || !verify(bytes, fs.readFileSync(s, 'utf8'), keys))
+    throw new Error('site/data/v1/manifest.json is not signed by a key in src/Core/DataKey.cs: put back the signed one (git) before signing');
+  const old = JSON.parse(bytes.toString('utf8'));
+  if (!Number.isSafeInteger(old.revision) || old.revision < 1 || old.revision > MAX_REVISION) throw new Error(`the revision on the site (${old.revision}) is not a number from 1 to ${MAX_REVISION}`);
+  return old;
+}

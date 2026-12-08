@@ -180,6 +180,14 @@ public static class Autostart
     }
 
     /// <summary>
+    /// The task runs with the highest rights: only an admin can register one like that (a program running as you without admin
+    /// can't). The app's tasks always do; a task of the same name without it was made by something else and is never made again
+    /// as the app's (it would turn on an elevated start the person never chose).
+    /// </summary>
+    public static bool MadeByAdmin(string xml) =>
+        Regex.IsMatch(xml ?? "", @"<RunLevel>\s*HighestAvailable\s*</RunLevel>", RegexOptions.CultureInvariant);
+
+    /// <summary>
     /// The task starts <paramref name="exe"/> the way older copies did: as the user, straight into the app (<see cref="OlderTaskXml"/>).
     /// That one gets the user's environment, so it is made again (<see cref="Upgrade"/>).
     /// </summary>
@@ -198,7 +206,7 @@ public static class Autostart
         if (r.Code != 0) return (false, null);
         using var me = WindowsIdentity.GetCurrent();
         var sid = me.User?.Value;
-        if (sid == null || !IsOlder(r.Output, exe) || !IsOnFor(r.Output, exe, sid, me.Name)) return (false, null);
+        if (sid == null || !MadeByAdmin(r.Output) || !IsOlder(r.Output, exe) || !IsOnFor(r.Output, exe, sid, me.Name)) return (false, null);
         return await Make(exe, sid) is string why ? (false, why) : (true, null);
     }
 

@@ -105,14 +105,19 @@ public static class Firewall
     /// of one ban and the port of another). The lowest port's rule has <see cref="BannedIpRuleName"/>, the others
     /// <see cref="BannedIpPortName"/>. Empty when there is nothing to block.
     /// </summary>
+    /// <summary>The lowest port a ban's firewall rule blocks: below it are the system services every program uses.</summary>
+    public const int MinBannedPort = 1024;
+
     public static List<FwRule> BannedIpRules(IEnumerable<string> endpoints)
     {
         var byPort = new SortedDictionary<int, List<string>>();
         foreach (var e in endpoints ?? Enumerable.Empty<string>())
         {
             var i = e?.LastIndexOf(':') ?? -1;
-            if (i <= 0 || !IPAddress.TryParse(e[..i], out var a) || a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork
-                || !int.TryParse(e[(i + 1)..], out var p) || p is < 1 or > 65535) continue;
+            // Only a game server's address: a public IPv4 (never the router, a LAN or the phone) and a port past the system services
+            // (53 DNS, 123 time, 443 web): a ban read from a line another program wrote to console.log can't block those for every program.
+            if (i <= 0 || ServerAddress.Key(e) == null || !IPAddress.TryParse(e[..i], out var a) || a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork
+                || !int.TryParse(e[(i + 1)..], out var p) || p is < MinBannedPort or > 65535) continue;
             if (!byPort.TryGetValue(p, out var hosts)) byPort[p] = hosts = new();
             if (!hosts.Contains(a.ToString())) hosts.Add(a.ToString());
         }

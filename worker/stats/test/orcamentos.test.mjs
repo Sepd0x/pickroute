@@ -78,7 +78,9 @@ test('forget: three IDs with fat reports from yesterday don\'t stop a real insta
   DB.raw.prepare('DELETE FROM budget').run();
   seed(DB, ID(77), dayAgo(2), 2);
   for (const i of [1, 2, 3]) assert.equal((await forget(E, ID(i))).status, 204);
-  assert.equal(budgetOf(DB, `${today()}:forget`), 3 * (1 + 2));
+  // since 1.2.1 IDs from yesterday spend the new IDs' share too (its budget row and the one of all deletes)
+  assert.equal(budgetOf(DB, `${today()}:forget`), 3 * (1 + 2 * 2));
+  assert.equal(budgetOf(DB, `${today()}:forget-new`), 3 * (1 + 2 * 2));
   assert.equal((await forget(E, ID(77))).status, 204);
   // the real install was here longer, so its rows go first: a run with just the writes it needs deletes it whole, the fat IDs untouched behind it
   const need = 4 * count(DB, 'counts', ID(77)) + 2 * count(DB, 'clicks', ID(77)) + 2 * count(DB, 'errors', ID(77)) + 3 * count(DB, 'pings', ID(77)) + 3 + 1;   // and room to look for one written day
@@ -86,7 +88,7 @@ test('forget: three IDs with fat reports from yesterday don\'t stop a real insta
   await drainForget(DB, Date.now(), { maxWrites: need });
   for (const t of ['pings', 'counts', 'clicks', 'errors', 'forget_queue']) assert.equal(count(DB, t, ID(77)), 0, t);
   assert.equal(count(DB, 'counts', ID(1)), fatRows);
-  // closing it takes FORGET_ROWS / 3 IDs seeded the day before, each a report and a delete, not 3
+  // closing it takes FORGET_ROWS / 3 IDs seeded two days before (the day before they spend FORGET_NEW_ROWS), each a report and a delete, not 3
   assert.ok(FORGET_ROWS / (1 + 2) >= 600);
 });
 

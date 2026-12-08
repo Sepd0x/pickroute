@@ -3,9 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { fileProblems, manifestBytes, sign, verify, keyId, message, sha256, DOMAIN, SCHEMA, FILES, PARAMS, NEVER, CONTINENTS,
-  MAX_MANIFEST, MAX_FILE, MAX_OFF, MAX_LIST, MAX_REASON, MAX_LIFE_DAYS } from './data-key.mjs';
+  MAX_MANIFEST, MAX_FILE, MAX_OFF, MAX_LIST, MAX_REASON, MAX_LIFE_DAYS, MAX_REVISION, signedOld } from './data-key.mjs';
 import { SWITCHES } from './config-key.mjs';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -90,4 +92,27 @@ test('data-key: the private key never goes in the repo', () => {
   assert.ok(!JSON.stringify(fx).includes('PRIVATE'));
   assert.ok(verify(Buffer.from(fx.manifest, 'base64'), fx.signature, [fx.publicKey]));
   assert.ok(!verify(Buffer.from(fx.manifest, 'base64'), fx.signature, [...read('src/Core/DataKey.cs').matchAll(/"([A-Za-z0-9+/=]{60,})"/g)].map((m) => m[1])));
+});
+
+test('data-key: the next revision comes only from a signed manifest, never past the app ceiling', () => {
+  assert.match(cs, new RegExp(`MaxRevision = ${MAX_REVISION.toLocaleString('en-US').replace(/,/g, '_')};`));
+  const k = pair(), keys = [spki(k.publicKey)];
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'data-key-'));
+  try {
+    assert.equal(signedOld(keys, dir), null, 'no manifest yet: revision 1 comes next');
+    const m = manifestBytes({ 'flags.json': Buffer.from('{"off":[]}') }, { ...opts, revision: 7 });
+    writeFileSync(path.join(dir, 'manifest.json'), m);
+    writeFileSync(path.join(dir, 'manifest.sig'), sign(m, k.privateKey));
+    assert.equal(signedOld(keys, dir).revision, 7);
+    // someone edits the number in the repo: the tool refuses instead of signing past it
+    writeFileSync(path.join(dir, 'manifest.json'), m.toString('utf8').replace('"revision": 7', '"revision": 9000000000'));
+    assert.throws(() => signedOld(keys, dir), /not signed/);
+    // a manifest signed by another key isn't taken either
+    writeFileSync(path.join(dir, 'manifest.json'), m);
+    assert.throws(() => signedOld([spki(pair().publicKey)], dir), /not signed/);
+    const big = manifestBytes({ 'flags.json': Buffer.from('{"off":[]}') }, { ...opts, revision: MAX_REVISION + 1 });
+    writeFileSync(path.join(dir, 'manifest.json'), big);
+    writeFileSync(path.join(dir, 'manifest.sig'), sign(big, k.privateKey));
+    assert.throws(() => signedOld(keys, dir), /from 1 to/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

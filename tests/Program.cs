@@ -1138,6 +1138,8 @@ TourPrimeiroCaminhoTests.Run(Check);
 CorrecoesPassagemTests.Run(Check);
 // A segunda parte: a visita abre as páginas, Pick my regions que se vê, o fim do Phone setup, o cabo sem depuração, promessas e erros (TourPontosAplicadosTests.cs)
 TourPontosAplicadosTests.Run(Check);
+// Segurança da 1.2.1: linhas forjadas no console.log, a porta e a pasta do adb, a tarefa de arranque, cópias partilhadas e nomes no Log (Seguranca121Tests.cs)
+await Seguranca121Tests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

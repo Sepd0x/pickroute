@@ -44,7 +44,8 @@ function counted(DB) {
 
 test('forget: a request costs the same few statements whatever the ID holds, and never counts or deletes its rows', async () => {
   const DB = fakeD1();
-  seed(DB, ID(1), dayAgo(1), 1, 2);
+  // two days ago: an ID with nothing before yesterday spends the new IDs' share (one budget row more)
+  seed(DB, ID(1), dayAgo(2), 1, 2);
   for (let d = 1; d <= 20; d++) seed(DB, ID(2), dayAgo(d), 4, 40);   // 20 days of reports: thousands of rows
   const small = counted(DB), fat = counted(DB);
   assert.equal((await forget({ DB: small.DB }, ID(1))).status, 204);

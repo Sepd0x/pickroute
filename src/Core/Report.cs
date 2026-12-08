@@ -15,8 +15,21 @@ public static class Report
 
     // The app's own Log lines that name a Wi-Fi network: "(connected to X)", hotspot "X", connected to "X" (a
     // network no longer in use isn't among the words hidden at export, and a home SSID is enough to find the home on public maps)
-    static readonly Regex SsidInLine = new(@"(?<=\(connected to )[^)\r\n]+(?=\))|(?<=hotspot "")[^""\r\n]+(?="")|(?<=connected to "")[^""\r\n]+(?="")",
+    static readonly Regex SsidInLine = new(@"(?<=\(connected to )[^\r\n]+(?=\))|(?<=hotspot "")[^""\r\n]+(?="")|(?<=connected to "")[^""\r\n]+(?="")",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    // The app's own Log lines that name an account or a player: a name you no longer have (a flag taken off, an account gone from
+    // Steam, a player who changed name) isn't among the words hidden at export
+    static readonly Regex NameInLine = new(
+        @"(?<=Switched to )[^\r\n]+?(?= \(CS2 opening\)\.\r?$|\. CS2 wasn't opened: |\.\r?$)" +
+        @"|(?<=Steam is now logged in to )[^\r\n]+(?=\.)" +
+        @"|(?<=Followed player )[^\r\n]+?(?= is on )" +
+        @"|(?<=Flagged player )[^\r\n]+?(?= is now called )|(?<= is now called )[^\r\n]+(?=\.)" +
+        @"|(?<=Flag removed from )[^\r\n]+(?=\.)",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Multiline);
+
+    /// <summary>The account and player names in the app's own Log lines, as (hidden).</summary>
+    public static string HideNames(string text) => NameInLine.Replace(text ?? "", "(hidden)");
 
     /// <summary>The Wi-Fi names in the app's Log lines, as (hidden).</summary>
     public static string HideSsids(string text) => HideSsids(text, "(hidden)");
@@ -116,7 +129,7 @@ public static class Report
         return text =>
         {
             foreach (var ip in secrets) text = Regex.Replace(text, @"(?<![\d.])" + Regex.Escape(ip) + @"(?![\d])", "home-ip");
-            return Rec.ScrubIds(Places.Replace(HideGlobalV6(HideSsids(HideHomeLines(text))), "(hidden)"), words);
+            return Rec.ScrubIds(Places.Replace(HideGlobalV6(HideNames(HideSsids(HideHomeLines(text)))), "(hidden)"), words);
         };
     }
 
@@ -230,6 +243,16 @@ public static class Report
     // a server and the local server's lines about its players never start like this.
     static readonly Regex ConsoleNetworkLine = new(@"^\s*(?:\d{2}/\d{2}\s+\d{2}:\d{2}:\d{2}\s+)?\[(?:Client|Networking|NetSteamConn|SteamNetSockets)\]\s",
         RegexOptions.CultureInvariant);
+
+    /// <summary>A line of CS2's own network channels (not chat, a plugin or the local server's lines about its players).</summary>
+    public static bool IsNetworkLine(string line) => ConsoleNetworkLine.IsMatch(line ?? "");
+
+    /// <summary>
+    /// What the Log keeps of a console disconnect line it samples: the line when it is one of CS2's network lines, else only that one
+    /// came. A plugin's "Bob (STEAM_…) disconnected from Portugal" has other players' names, countries and IPs, and the Log goes in reports.
+    /// </summary>
+    public static string ConsoleSample(string line, int max) =>
+        IsNetworkLine(line) ? (line.Length <= max ? line : line[..max] + "…") : "a disconnect line that isn't CS2's own (text left out)";
 
     /// <summary>
     /// CS2's console.log as the zip has it: only the engine's network lines (connecting, leaving, why, the network summary), which a

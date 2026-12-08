@@ -441,6 +441,11 @@ public static class Relocate
             log("The task \"" + Autostart.LegacyTaskName + "\" starts another program, so it stays.");
             return true;
         }
+        if (!Autostart.MadeByAdmin(q.Output))
+        {
+            log("The task \"" + Autostart.LegacyTaskName + "\" wasn't made with admin rights, so it isn't the app's and stays.");
+            return true;
+        }
         if (!Regex.IsMatch(q.Output ?? "", @"<Enabled>\s*false\s*</Enabled>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
         {
             var sid = SidIn(q.Output) ?? h.CurrentSid ?? CurrentSid();

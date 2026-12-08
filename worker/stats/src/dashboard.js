@@ -25,6 +25,7 @@ import { listFeedback, countFeedback, feedbackZip, feedbackStore, feedbackPage, 
 import { impact } from './impact.js';
 import { watchRelease, readReleaseWatch } from './release-watch.js';
 import { drainForget, cleanupUsed, addCleanup, pruneKey, CLEANUP_WRITES } from './forget.js';
+import { refreshPhones } from './index.js';
 
 export { compareVersions };
 
@@ -100,6 +101,8 @@ export default {
     // 1.2.0 (release-watch.js): the release marked Latest has to carry the project's signature; if not, a red band on the dashboard
     await watchRelease(env.DB, env, fetch, now, repoOf(env)).catch(() => null);
     await rollMissing(env.DB, now, 1);   // one day a run until the days that have ended are written; after that one read
+    // 1.2.1 (index.js refreshPhones): the public list of phones into the memo table, once an hour, for the stats Worker's GET /v1/phones
+    await refreshPhones(env.DB, now).catch(() => false);
     // The daily picture failed (GitHub's public API has a small limit per address): tried again once an hour until there is one
     if (new Date(now).getUTCMinutes() < 10 && new Date(now).getUTCHours() >= 4) {
       let have = null;

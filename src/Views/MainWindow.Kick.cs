@@ -89,7 +89,7 @@ public partial class MainWindow
                 continue;
             }
             if (!_kicks.OnValve && Cs2Console.Classify(line) == KickKind.None && Cs2Console.IsDisconnect(line) && _disconnectSamples++ < 40)
-                Log.Info("CS2 console: " + Cut(line));   // samples to learn the real format
+                Log.Info("CS2 console: " + Report.ConsoleSample(Cut(line), int.MaxValue));   // samples to learn the real format (never other players' names)
         }
         if (_kicks.Take(DateTime.Now) is Disconnect d) OnKicked(d);
     }

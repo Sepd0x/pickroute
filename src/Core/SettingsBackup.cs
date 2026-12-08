@@ -102,6 +102,9 @@ public static class SettingsBackup
         // CleanupOnExit (and CloseAsked) took protection off when the app closed, with no question (the hotspot, EgressSsid, is above)
         "PhoneSeen", "CloseAsked", "CleanupOnExit",
         "LastBackupAt", "LastBackupFile", "LastAutoBackupAt",
+        // Keys that work in every program and how this PC gets fixes: a backup someone shared could make Ctrl+V do Change IP & rejoin
+        // anywhere, stop the checks for new versions and signed data, or move you to the test versions, and the question said none of it
+        "HotkeySwitch", "HotkeyRejoin", "CheckUpdates", "DataUpdates", "TestVersions",
     };
 
     /// <summary>

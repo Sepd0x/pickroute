@@ -4,6 +4,7 @@
 import { test, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeD1 } from './d1.mjs';
+import { makeZip } from './zip.mjs';
 import worker, { phoneRow, senderKey, ipKey } from '../src/index.js';
 import dashboard from '../src/dashboard.js';
 import { resetAccessCache } from '../src/access.js';
@@ -116,7 +117,7 @@ after(() => { globalThis.fetch = realFetch; });
 
 test('dashboard: a report\'s .zip downloads from the dashboard\'s own page or the address bar, never from a link on another site', async () => {
   const DB = fakeD1();
-  const zip = Buffer.alloc(64, 7); zip.set([0x50, 0x4b, 3, 4]);
+  const zip = makeZip([['now.txt', 'Pickroute 1.2.0']]);
   assert.equal((await worker.fetch(post('/v1/feedback', { v: 1, id: ID(1), app: '1.2.0', kind: 'problem', text: 'Change IP gets stuck after the cable drops', zip: zip.toString('base64') }), { DB })).status, 204);
   const id = DB.raw.prepare('SELECT rowid AS id FROM feedback').get().id;
   const E = { DB, TEAM_DOMAIN: TEAM, POLICY_AUD: AUD, DASHBOARD_EMAIL: EMAIL };
@@ -127,7 +128,7 @@ test('dashboard: a report\'s .zip downloads from the dashboard\'s own page or th
     const r = await get(site);
     assert.equal(r.status, 200, String(site));
     assert.match(r.headers.get('content-disposition'), /^attachment; filename="pickroute-feedback-\d+\.zip"$/);
-    assert.equal((await r.arrayBuffer()).byteLength, 64);
+    assert.equal((await r.arrayBuffer()).byteLength, zip.length);
   }
   for (const site of ['cross-site', 'same-site']) {
     const r = await get(site);

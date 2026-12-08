@@ -73,6 +73,19 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Achievements: a set of changes gets more time to go through, so a slow Steam no longer cuts it after the first part with nothing in the history to undo. Picking the same game again while it loads no longer shows "still starting" over the list.
 - Idle: Stop all stops only the games idling, no longer a game open for Achievements in the middle of an Apply. Idling a game that is open for Achievements asks about the refund window first, as starting it does. Idle anyway no longer loses the game when another start is under way, and a game that is idling no longer stays listed as "didn't start" or waiting for your OK.
 
+### Security
+- Lines another program writes into CS2's console.log can no longer make the app block your router, your DNS or any address that isn't a game server: a ban's firewall rule only takes a public game server's IP and a port from 1024 up, and a "Connected to" line with a local address is never taken as the server you are on.
+- A map name typed in the chat (or written by a server plugin) no longer counts as the map loading, so it can't fire an automation that moves you to another server.
+- Another program listening on the phone tool's port can no longer make your home connection pass for the phone: the phone's USB address only marks an adapter when the app's own adb (or Google's) answers there.
+- The phone tool, which runs with admin rights, now only starts when the .android folder in your user folder is a real folder you can write (or a link to another folder of yours), held so nothing can turn it into a link while adb runs. A link to a system folder is refused and the Log says why.
+- A program's output is capped at 4 MB: a fake phone tool sending without end can't fill the app's memory.
+- A "Pickroute" Start with Windows task made by a program without admin rights is no longer made again as the app's, so nothing else can turn on the app's start at sign-in.
+- Restoring a settings backup someone shared keeps this PC's hotkeys, Check for updates, Data updates and Get test versions: a backup could set Ctrl+V to Change IP & rejoin in every program, or stop the checks for fixes.
+- Paste automation refuses names and labels with hidden characters (text written right to left, zero-width spaces, line breaks), which could show sentences that looked like the app's own or a label that read "Staff" but never matched. Text for your AI sends the name you gave each server and says that a server's name is only a name.
+- Data updates: a revision past 1,000,000 is refused (it would leave no room for the next one), Reset to built-in data is no longer undone by the next daily check, and a maker that also makes keyboards, docks and drives (Samsung, Apple, Lenovo, LG, HTC, Asus) only counts as a phone with a phone's name.
+- Privacy: the Log no longer keeps other players' names, countries or IPs from a server plugin's disconnect lines, and the bug report hides the names in the app's own lines about accounts and flagged or followed players (also ones you no longer have) and a Wi-Fi name with a ")" in it. Delete my stats also forgets when the app was first installed, so the new ID isn't tied to the old one.
+- Stats server: the list of phones that work is kept ready and no longer read again for every visitor, and a day takes at most 300 new phone models, so nobody can use the list to stop the reports for everyone. A bug report's .zip is only taken with the files Save bug report puts in it (nothing that could run when opened). Reports without a .zip have their own daily limit, and Tor and hosting networks count as one sender, so a few addresses can't close Report a problem for everyone. Delete my stats from installs that only started yesterday no longer use up the room kept for older installs. These take effect when the stats server is updated.
+
 ## [1.2.0] - 2026-12-07
 
 ### Added

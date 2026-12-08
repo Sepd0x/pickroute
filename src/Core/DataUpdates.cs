@@ -94,6 +94,8 @@ public static partial class DataUpdate
     public const string BaseUrl = "https://sepd0x.github.io/pickroute/data/v1/";
     /// <summary>Every revision ever published, in the repo (tools/data-key.mjs adds a line at each).</summary>
     public const string HistoryUrl = "https://github.com/" + Updater.Repo + "/blob/main/site/data/HISTORY.md";
+    /// <summary>The highest revision taken: a number past it (a slip when signing, or a stolen key) would leave no room for the next one.</summary>
+    public const long MaxRevision = 1_000_000;
     public const int MaxManifest = 16 * 1024, MaxSignature = 512, MaxFile = 64 * 1024, MaxFiles = 8, MaxOff = 16, MaxList = 200, MaxReason = 200;
     /// <summary>The longest a revision may last from when it was published; past its expiresAt the app uses the data it came with.</summary>
     public static readonly TimeSpan MaxLife = TimeSpan.FromDays(120);
@@ -294,6 +296,7 @@ public static partial class DataUpdate
         OnlyKnown(root, "manifest", "schemaVersion", "revision", "minAppVersion", "maxAppVersion", "publishedAt", "expiresAt", "files");
         if (!root.TryGetProperty("schemaVersion", out var sv) || sv.ValueKind != JsonValueKind.Number || !sv.TryGetInt32(out var schema)) throw new InvalidDataException("no schemaVersion");
         if (!root.TryGetProperty("revision", out var rv) || rv.ValueKind != JsonValueKind.Number || !rv.TryGetInt64(out var revision) || revision < 1) throw new InvalidDataException("no revision");
+        if (revision > MaxRevision) throw new InvalidDataException($"revision {revision} is past {MaxRevision}");
         var min = Text(root, "minAppVersion", "manifest");
         var max = Text(root, "maxAppVersion", "manifest");
         if (!Updater.IsValid(min) || !Updater.IsValid(max) || Updater.Compare(min, max) > 0) throw new InvalidDataException("minAppVersion or maxAppVersion isn't a version");
@@ -470,6 +473,8 @@ public sealed class DataStore
     {
         public long Floor { get; set; }
         public string FloorSha { get; set; }
+        /// <summary>The revision put aside by Reset to built-in data: the daily check doesn't take it again (Check now can).</summary>
+        public string ResetSha { get; set; }
         public DateTime? LastCheck { get; set; }
         public string LastResult { get; set; }
     }
@@ -521,7 +526,7 @@ public sealed class DataStore
     /// A revision from the site. Refused when it doesn't check out or is older than the newest taken (or the same number with other
     /// content); the same as in force does nothing; in a match it waits (<see cref="Pending"/>); else it is applied and kept.
     /// </summary>
-    public Result Offer(DataUpdate.Fetched f, DateTime nowUtc, bool inMatch)
+    public Result Offer(DataUpdate.Fetched f, DateTime nowUtc, bool inMatch, bool byHand = true)
     {
         var rev = DataUpdate.Check(f.Manifest, f.Signature, f.Files, _keys, _version, nowUtc, out var why);
         if (rev == null) return new(Outcome.Refused, why, null);
@@ -531,6 +536,7 @@ public sealed class DataStore
             if (rev.Revision == _state.Floor && _state.FloorSha != null && rev.ManifestSha != _state.FloorSha)
                 return new(Outcome.Refused, $"revision {rev.Revision} came again with other content", null);
             if (Current is { } c && c.Revision == rev.Revision && !c.Expired(nowUtc)) { Pending = null; return new(Outcome.Same, null, null); }
+            if (Current == null && !byHand && _state.ResetSha != null && rev.ManifestSha == _state.ResetSha) return new(Outcome.Same, null, null);
             if (inMatch)
             {
                 Pending = rev;
@@ -575,6 +581,7 @@ public sealed class DataStore
     {
         lock (_lock)
         {
+            if (Current is { } was) _state.ResetSha = was.ManifestSha;
             Current = null;
             Pending = null;
             if (_dir == null) return;
@@ -583,6 +590,7 @@ public sealed class DataStore
                 var file = Path.Combine(_dir, CurrentFile);
                 if (Paths.IsLink(file)) throw new IOException(file + " is a link");
                 if (File.Exists(file)) File.Delete(file);
+                Write(StateFile, _state);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.WarnOnce("data-reset", "Couldn't remove the kept data update (" + ex.Message + ")."); }
         }

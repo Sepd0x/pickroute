@@ -210,7 +210,19 @@ static class DataUpdatesTests
             again.Reset();
             check("Data: Reset to built-in data tira a revisão e guarda o número", again.Current == null && again.Floor == 6 && new DataStore(dir, keys, v, now).Current == null, "");
             check("Data: depois do Reset, uma revisão velha continua recusada", again.Offer(F(5), now, false).Outcome == DataStore.Outcome.Refused, "");
+            check("Data: depois do Reset, a verificação diária não volta a pôr a mesma revisão", again.Offer(F(6), now, false, byHand: false).Outcome == DataStore.Outcome.Same && again.Current == null, "");
             check("Data: depois do Reset, Check now volta a tomar a mesma revisão", again.Offer(F(6), now, false).Outcome == DataStore.Outcome.Applied, "");
+            again.Reset();
+            check("Data: o Reset fica guardado no disco (a verificação diária depois de reabrir também não a põe)",
+                new DataStore(dir, keys, v, now).Offer(F(6), now, false, byHand: false).Outcome == DataStore.Outcome.Same, "");
+            check("Data: depois do Reset, uma revisão nova aplica-se na verificação diária", new DataStore(dir, keys, v, now).Offer(F(7), now, false, byHand: false).Outcome == DataStore.Outcome.Applied, "");
+            var huge = new DataStore(null, keys, v, now).Offer(F(DataUpdate.MaxRevision + 1), now, false);
+            check("Data: uma revisão acima de 1 000 000 é recusada (não deixa as cópias sem lugar para a seguinte)", huge.Outcome == DataStore.Outcome.Refused && huge.Why.Contains("past"), huge.Why);
+            check("Data: a revisão 1 000 000 ainda passa", new DataStore(null, keys, v, now).Offer(F(DataUpdate.MaxRevision), now, false).Outcome == DataStore.Outcome.Applied, "");
+            check("Data: uma build de testes com SRT_DATA_KEY ou SRT_DATA_URL não usa a pasta do número mais novo do release",
+                Read("src", "Views", "MainWindow.DataUpdates.cs").Contains("DataUpdate.KeysInUse.Count != DataUpdate.PublicKeys.Length || DataUpdate.BaseInUse != DataUpdate.BaseUrl) return null;"), "");
+            check("Data: uma marca que também faz teclados e SSDs (Samsung) só conta com nome de telemóvel, mesmo numa revisão",
+                PhoneUsb.VendorOf("04E8", false) == null && PhoneUsb.VendorOf("04E8", true) == "Samsung" && PhoneUsb.VendorOf("18D1", false) == "Google", "");
 
             var saved = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "current.json")))!;
             saved["Files"]!["params.json"] = Convert.ToBase64String(U("{\"server-ask-seconds\":11,\"cs2-max-ping-default\":120,\"flagged-player-ask-seconds\":8}"));

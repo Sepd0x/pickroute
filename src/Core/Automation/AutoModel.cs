@@ -138,7 +138,7 @@ public sealed class AutoSetup
         Games = (Games ?? new()).Where(g => g != 0).Distinct().Take(32).ToList();
         FewUnder = Math.Clamp(FewUnder, 1, 63);
         Labels = CleanLabels(Labels);
-        Name = string.IsNullOrWhiteSpace(Name) ? null : new string(Name.Trim().Where(c => !char.IsControl(c)).Take(MaxName).ToArray());
+        Name = string.IsNullOrWhiteSpace(Name) ? null : new string(PlainText.Strip(new string(Name.Where(c => !char.IsControl(c)).ToArray())).Trim().Take(MaxName).ToArray()).Trim();
         if (Id != null && (Id.Length > 40 || !Id.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))) Id = null;
         if (Trigger is { } t && !Enum.IsDefined(t)) Trigger = null;
         if (Closes is { } k && !Enum.IsDefined(k)) Closes = null;
@@ -156,7 +156,7 @@ public sealed class AutoSetup
     public static List<string> CleanLabels(IEnumerable<string> labels)
     {
         var o = (labels ?? []).Where(l => !string.IsNullOrWhiteSpace(l))
-            .Select(l => new string(l.Trim().Where(c => !char.IsControl(c)).Take(MaxLabel).ToArray()).Trim()).Where(l => l.Length > 0)
+            .Select(l => new string(PlainText.Strip(new string(l.Where(c => !char.IsControl(c)).ToArray())).Trim().Take(MaxLabel).ToArray()).Trim()).Where(l => l.Length > 0)
             .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxLabels).ToList();
         return o.Count == 0 ? null : o;
     }

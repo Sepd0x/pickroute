@@ -1053,6 +1053,20 @@ public partial class MainWindow
 
     List<Adb.PhoneAddress> _phoneAddrs;
     DateTime _phoneAddrsAt = DateTime.MinValue;
+    (string Owner, bool Ok) _adbOwner;
+
+    /// <summary>The program on adb's port is the app's adb or Google's (<see cref="AdbPort.Trusted"/>); the signature is read once per program.</summary>
+    bool AdbServerTrusted()
+    {
+        var owner = AdbPort.Owner();
+        if (owner != null && string.Equals(owner, _adbOwner.Owner, StringComparison.OrdinalIgnoreCase)) return _adbOwner.Ok;
+        var ok = AdbPort.Trusted(owner, _adb);
+        _adbOwner = (owner, ok);
+        if (!ok) Log.WarnOnce("adb-port", owner == null
+            ? "The phone tool's port had no program the app could read, so the phone's USB address isn't used to find its adapter."
+            : "Another program (" + Path.GetFileName(owner) + ") answers on the phone tool's port, so the phone's USB address isn't used to find its adapter.");
+        return ok;
+    }
 
     /// <summary>
     /// The phone's sharing addresses over ADB, read again at most every 5 s; the USB ones go to Net.Scan, so the phone's adapter is
@@ -1067,6 +1081,9 @@ public partial class MainWindow
         {
             var list = await Adb.SharingAddresses(_adb, serial);
             var usb = list.Where(a => !a.Wifi).Select(a => a.Ip).ToList();
+            // Only answers from the app's adb (or Google's) mark an adapter as the phone's: another program listening on adb's port
+            // could name the home router as the phone's address and have the home connection taken for the phone
+            if (usb.Count > 0 && !await Task.Run(AdbServerTrusted)) usb.Clear();
             if (!usb.ToHashSet().SetEquals(Net.PhoneUsbIps)) Net.SetPhoneUsbIps(usb);
             _phoneAddrs = list;
         }
