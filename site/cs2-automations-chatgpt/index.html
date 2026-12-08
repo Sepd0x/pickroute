@@ -1053,7 +1053,7 @@ Examples:
 | `players-at-least` | The server has at least `count` players (0 to 63) | `{ &quot;if&quot;: &quot;players-at-least&quot;, &quot;count&quot;: 4 }` |
 | `players-at-most` | The server has at most `count` players (0 to 63) | `{ &quot;if&quot;: &quot;players-at-most&quot;, &quot;count&quot;: 10 }` |
 | `free-slots-at-least` | The server has at least `count` free slots (1 to 63) | `{ &quot;if&quot;: &quot;free-slots-at-least&quot;, &quot;count&quot;: 1 }` |
-| `map-is` | The map is one of these (1 to 10, as CS2 writes them) | `{ &quot;if&quot;: &quot;map-is&quot;, &quot;maps&quot;: [&quot;de_mirage&quot;, &quot;de_inferno&quot;] }` |
+| `map-is` | The map is one of these (1 to 10, as CS2 writes them; `*` stands for any letters, like `surf_*`; a Workshop map by its own name, like `surf_mesa`) | `{ &quot;if&quot;: &quot;map-is&quot;, &quot;maps&quot;: [&quot;de_mirage&quot;, &quot;de_inferno&quot;] }` |
 | `map-is-not` | The map is none of these | `{ &quot;if&quot;: &quot;map-is-not&quot;, &quot;maps&quot;: [&quot;de_dust2&quot;] }` |
 | `flagged-on-server` | A player you flagged (with one of these labels) is on the server | `{ &quot;if&quot;: &quot;flagged-on-server&quot;, &quot;labels&quot;: [&quot;Staff&quot;] }` |
 | `no-flagged-on-server` | No player you flagged (with these labels) is on the server | `{ &quot;if&quot;: &quot;no-flagged-on-server&quot;, &quot;labels&quot;: [] }` |

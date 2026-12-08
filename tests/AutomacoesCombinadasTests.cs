@@ -136,7 +136,7 @@ static class AutomacoesCombinadasTests
         w = new Mundo(); e = new AutoEngine(w, r.Now);
         var teste = e.Test(ban, Banido(r.Agora));
         check("Cada vez: Testar diz que perguntaria primeiro, sem perguntar nem correr", w.Perguntas == 0 && w.Feitos.Count == 0
-            && teste.Lines.Any(l => l.Ok == null && l.Text == "Would ask you on screen first (Ask me each time).") && teste.End == RunEnd.Done, teste.Plain);
+            && teste.Lines.Any(l => l.Ok == null && l.Text == "Would ask you on screen first (Ask me before every run).") && teste.End == RunEnd.Done, teste.Plain);
 
         // O que diz antes de ligar, e o editor
         var t = AutoCatalog.Of(ban);
@@ -144,11 +144,11 @@ static class AutomacoesCombinadasTests
             MainWindow.AutoWhatItDoes(t, ban).Contains("It asks you on screen each time") && MainWindow.AutoWhatItDoes(t, Ban()).Contains("without asking you each time"), "");
         var xaml = Src("MainWindow.xaml");
         var ed = Src("Views", "MainWindow.AutomationEdit.cs");
-        check("Cada vez: no editor, uma caixa Ask me each time ao lado do aviso de que um passo corta a ligação, só quando corta",
-            xaml.Contains("x:Name=\"AutoEdAskEach\"") && xaml.Contains("Content=\"Ask me each time\"") && ed.Contains("AutoEdAskEach.Visibility = AutoEdAsks.Visibility;")
+        check("Cada vez: no editor, uma caixa Ask me before every run ao lado do aviso de que um passo corta a ligação, só quando corta",
+            xaml.Contains("x:Name=\"AutoEdAskEach\"") && xaml.Contains("Content=\"Ask me before every run\"") && ed.Contains("AutoEdAskEach.Visibility = AutoEdAsks.Visibility;")
             && ed.Contains("d.AskEachTime = AutoEdAskEach.IsChecked == true;"), "");
-        var faltam = new[] { "de", "es", "pl", "pt-BR", "ru", "tr" }.Where(l => !new[] { "Ask me each time", "{0}. Do this now: {1}?", "Not done: it asks you each time, and the app was hidden.",
-            "Would ask you on screen first (Ask me each time)." }.All(k => Src("Lang", l + ".json").Contains(System.Text.Json.JsonSerializer.Serialize(k) + ":"))).ToList();
+        var faltam = new[] { "de", "es", "pl", "pt-BR", "ru", "tr" }.Where(l => !new[] { "Ask me before every run", "{0}. Do this now: {1}?", "Not done: it asks you each time, and the app was hidden.",
+            "Would ask you on screen first (Ask me before every run)." }.All(k => Src("Lang", l + ".json").Contains(System.Text.Json.JsonSerializer.Serialize(k) + ":"))).ToList();
         check("Cada vez: os textos novos estão nas seis línguas", faltam.Count == 0, string.Join(",", faltam));
     }
 

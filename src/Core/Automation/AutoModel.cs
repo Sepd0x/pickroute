@@ -320,7 +320,31 @@ public static class AutoCatalog
 
     public const int MaxMaps = 10;
 
-    static bool MapName(string m) => m is { Length: >= 2 and <= 40 } && m.All(ch => char.IsAsciiLetterLower(ch) || char.IsAsciiDigit(ch) || ch == '_');
+    /// <summary>A map as a condition holds it: lowercase letters, digits, _ and -, and * for any letters ("surf_*").</summary>
+    static bool MapName(string m) => m is { Length: >= 2 and <= 40 } && m.All(ch => char.IsAsciiLetterLower(ch) || char.IsAsciiDigit(ch) || ch is '_' or '-' or '*')
+        && m.Any(char.IsAsciiLetterOrDigit);
+
+    /// <summary>
+    /// The map's own name, as a condition compares it: a Workshop map ("workshop/3070244931/surf_mesa", with or without ".vpk") is
+    /// its last part, "surf_mesa"; lowercase. Null for nothing.
+    /// </summary>
+    public static string MapBase(string map)
+    {
+        if (string.IsNullOrWhiteSpace(map)) return null;
+        var m = map.Trim().Replace('\\', '/').ToLowerInvariant();
+        m = m[(m.LastIndexOf('/') + 1)..];
+        return m.EndsWith(".vpk", StringComparison.Ordinal) ? m[..^4] : m;
+    }
+
+    /// <summary>Whether a map CS2 said is one a condition names: the same name, or with * standing for any letters ("de_*" takes de_mirage).</summary>
+    public static bool MapMatches(string pattern, string map)
+    {
+        var b = MapBase(map);
+        if (string.IsNullOrEmpty(pattern) || b == null) return false;
+        if (!pattern.Contains('*')) return pattern == b;
+        return System.Text.RegularExpressions.Regex.IsMatch(b, "^" + System.Text.RegularExpressions.Regex.Escape(pattern).Replace("\\*", ".*") + "$",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+    }
 
     public static ServerCondition ServerCond(string c)
     {
@@ -341,7 +365,7 @@ public static class AutoCatalog
     }
 
     public static string PlayersCond(string kind, int n) => kind + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
-    public static string MapsCond(string kind, IEnumerable<string> maps) => kind + string.Join(",", maps.Select(m => m.Trim().ToLowerInvariant()).Where(MapName).Distinct().Take(MaxMaps));
+    public static string MapsCond(string kind, IEnumerable<string> maps) => kind + string.Join(",", maps.Select(MapBase).Where(MapName).Distinct().Take(MaxMaps));
     public static string FlagCond(string kind, IEnumerable<string> labels) => kind + string.Join("|", AutoSetup.CleanLabels(labels) ?? []);
 
     /// <summary>
@@ -366,7 +390,7 @@ public static class AutoCatalog
                 return (f >= k.Number, f == 1 ? Loc.F("{0} has 1 free slot", title) : Loc.F("{0} has {1} free slots", title, f));
             case MapIs or MapNot:
                 if (string.IsNullOrEmpty(s?.Map)) return (false, Loc.F("the map on {0} isn't known yet", title));
-                var on = k.Maps.Contains(s.Map.ToLowerInvariant());
+                var on = k.Maps.Any(m => MapMatches(m, s.Map));
                 return (k.Kind == MapIs ? on : !on, Loc.F("{0} is on {1}", title, s.Map));
             default:
             {
@@ -472,7 +496,7 @@ public static class AutoCatalog
             [new(ChangeIpRejoin, AutoLevel.CutsConnection)], TimeSpan.FromMinutes(2), 6),
         new("laggy", Loc.Key("High ping: warn me and use closer regions"), AutoTrigger.LinkSample, [Cs2Open],
             [new(Notify, AutoLevel.Notify), new(Preset, AutoLevel.Undoable, AfterMatch: true)], TimeSpan.FromMinutes(1), 3),
-        new("idle", Loc.Key("Idle when I close CS2"), AutoTrigger.Cs2Closed, [IdleReady],
+        new("idle", Loc.Key("CS2 closes: start Idle"), AutoTrigger.Cs2Closed, [IdleReady],
             [new(Wait, AutoLevel.Notify), new(Idle, AutoLevel.Undoable, Recheck: Cs2Closed)], TimeSpan.FromMinutes(1), 10) { Closes = CloseKind.Normal },
     ];
 
@@ -483,11 +507,11 @@ public static class AutoCatalog
     public static readonly AutoSetup[] Ideas =
     [
         new() { Name = Loc.Key("Evenings: regions near me"), Trigger = AutoTrigger.Cs2Opened, Conditions = [TimeCondition(20 * 60, 2 * 60)], Steps = [new() { Action = Preset }] },
-        new() { Name = Loc.Key("Warn me when CS2 crashes"), Trigger = AutoTrigger.Cs2Closed, Closes = CloseKind.Crash, Conditions = [], Steps = [new() { Action = Notify }] },
+        new() { Name = Loc.Key("CS2 crashes: warn me"), Trigger = AutoTrigger.Cs2Closed, Closes = CloseKind.Crash, Conditions = [], Steps = [new() { Action = Notify }] },
         // The way out is yours to pick: the chain alone, or closing CS2 alone (take the other steps out). Off until you save it.
         new()
         {
-            Name = Loc.Key("Staff joins my server: next server of my chain"), Trigger = AutoTrigger.PlayerJoined, Labels = ["Staff"], Conditions = [],
+            Name = Loc.Key("Staff joins: next in my chain"), Trigger = AutoTrigger.PlayerJoined, Labels = ["Staff"], Conditions = [],
             Steps = [new() { Action = NextServer, Chain = [], MinPlayers = 2, MinSlots = 1 }, new() { Action = CloseCs2 }, new() { Action = WaitGone, Minutes = 30 }, new() { Action = Rejoin }],
         },
         new()
@@ -502,17 +526,17 @@ public static class AutoCatalog
         },
         new()
         {
-            Name = Loc.Key("A friend I follow joins a server of my list: go there"), Trigger = AutoTrigger.FollowedSeen, Conditions = [],
+            Name = Loc.Key("Player I follow on my servers: go there"), Trigger = AutoTrigger.FollowedSeen, Conditions = [],
             Steps = [new() { Action = WaitSlot, Minutes = 5 }],
         },
         new()
         {
-            Name = Loc.Key("Server full: wait for a slot, or else the next server of my chain"), Trigger = AutoTrigger.Kicked, Only = KickOnly.Full, Conditions = [],
+            Name = Loc.Key("Server full: wait, or next in my chain"), Trigger = AutoTrigger.Kicked, Only = KickOnly.Full, Conditions = [],
             Steps = [new() { Action = WaitSlot, Minutes = 5 }, new() { Action = NextServer, Chain = [], MinPlayers = 2, MinSlots = 1 }],
         },
         new()
         {
-            Name = Loc.Key("A map I don't play: next server of my chain"), Trigger = AutoTrigger.MapLoaded, Conditions = [MapsCond(MapNot, ["de_mirage"])],
+            Name = Loc.Key("Map I don't play: next in my chain"), Trigger = AutoTrigger.MapLoaded, Conditions = [MapsCond(MapNot, ["de_mirage"])],
             Steps = [new() { Action = NextServer, Chain = [], MinPlayers = 2, MinSlots = 1 }],
         },
         // What players asked for most that the steps already do: back in after a crash, straight to a full server, a friend online
@@ -523,12 +547,12 @@ public static class AutoCatalog
         },
         new()
         {
-            Name = Loc.Key("CS2 opens: join the fullest server of my chain"), Trigger = AutoTrigger.Cs2Opened, Conditions = [], PerHour = 3,
+            Name = Loc.Key("CS2 opens: join the fullest in my chain"), Trigger = AutoTrigger.Cs2Opened, Conditions = [], PerHour = 3,
             Steps = [new() { Action = NextServer, Chain = [], MinPlayers = 4, MinSlots = 1, Fullest = true }],
         },
         new()
         {
-            Name = Loc.Key("A friend I follow is playing: warn me"), Trigger = AutoTrigger.FollowedSeen, Conditions = [],
+            Name = Loc.Key("Player I follow on my servers: warn me"), Trigger = AutoTrigger.FollowedSeen, Conditions = [],
             Steps = [new() { Action = Notify }],
         },
     ];

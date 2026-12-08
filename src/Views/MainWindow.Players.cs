@@ -29,6 +29,8 @@ public partial class MainWindow
         _flagView = new System.Windows.Data.ListCollectionView(_flags);
         _flagView.CustomSort = PlayerFlags.Comparer(FlagSort.Newest);
         FlagList.ItemsSource = _flagView;
+        // the panel opened, the window resized, or the bar over the list grew (the search from 12 flags, Select several)
+        PagePanelScroll.ScrollChanged += (_, e) => { if (e.ViewportHeightChange != 0 || e.ExtentHeightChange != 0) FitFlagList(); };
         UpdateFlagsEmpty();
     }
 
@@ -64,11 +66,48 @@ public partial class MainWindow
     /// <summary>A flag the search finds: its name, its Steam name, its label, its SteamID or its note has the text (case ignored).</summary>
     public static bool FlagMatches(PlayerFlag f, string q) => string.IsNullOrWhiteSpace(q) || PlayerFlags.Shown(f, q, null, false);
 
-    /// <summary>"20,000 flags", or "12 of 20,000" while a search is on.</summary>
+    /// <summary>"20,000 flags", or "12 of 20,000" while a search is on; numbers in the app's language, never Windows' (a German Windows gave "20.000").</summary>
     public static string FlagCountText(int shown, int total, bool searching)
     {
-        string N(int n) => n.ToString("N0", System.Globalization.CultureInfo.CurrentCulture);
+        string N(int n) => n.ToString("N0", Loc.Culture);
         return searching ? Loc.F("{0} of {1}", N(shown), N(total)) : Loc.F("{0} flags", N(total));
+    }
+
+    /// <summary>The link beside Page settings on Servers: "Player flags (43)", or only "Player flags" with none.</summary>
+    public static string FlagsLinkText(int count) => count <= 0 ? Loc.T("Player flags") : Loc.F("Player flags ({0})", count.ToString("N0", Loc.Culture));
+
+    void FlagsLink_Click(object sender, RoutedEventArgs e) => OpenPanelAt("servers", "Player flags");
+
+    /// <summary>The lowest the flag list gets, so it is never a small box inside the panel.</summary>
+    public const double FlagListMin = 200;
+
+    /// <summary>
+    /// How tall the flag list may get: the panel's visible height less what is over the list in its group (the title, its line, the
+    /// bar), so with Player flags at the top of the panel the list fills the rest and there is no small box scrolling inside a big one.
+    /// It must stay a number: the list makes only the rows on the screen, and with no limit it made all 20 000 (38 s, 2 GB).
+    /// </summary>
+    public static double FlagListMaxHeight(double viewport, double above)
+    {
+        if (double.IsNaN(viewport) || double.IsInfinity(viewport) || viewport <= 0) return 400;
+        if (double.IsNaN(above) || double.IsInfinity(above) || above < 0) above = 0;
+        return Math.Max(FlagListMin, Math.Floor(viewport - above - PanelGroupGap - 8));
+    }
+
+    /// <summary>The flag list's limit from the panel as it is now (after the panel or the bar over the list changes size).</summary>
+    void FitFlagList()
+    {
+        if (FlagList == null || PagePanelScroll == null) return;
+        var group = FindAncestor<HeaderedContentControl>(FlagList);
+        var above = group != null && group.IsVisible && FlagList.IsVisible ? FlagList.TranslatePoint(new Point(0, 0), group).Y : 0;
+        var h = FlagListMaxHeight(PagePanelScroll.ViewportHeight, above);
+        if (Math.Abs(FlagList.MaxHeight - h) >= 1) FlagList.MaxHeight = h;
+    }
+
+    static T FindAncestor<T>(DependencyObject d) where T : DependencyObject
+    {
+        for (d = d == null ? null : LogicalTreeHelper.GetParent(d); d != null; d = LogicalTreeHelper.GetParent(d))
+            if (d is T t) return t;
+        return null;
     }
 
     void FlagSearch_Changed(object sender, TextChangedEventArgs e) => ApplyFlagView();
@@ -130,6 +169,7 @@ public partial class MainWindow
         FlagSearchRow.Visibility = _flags.Count >= FlagToolsFrom || searching || FlagPicking ? Visibility.Visible : Visibility.Collapsed;
         FlagSearch.Visibility = _flags.Count >= FlagSearchFrom || !string.IsNullOrWhiteSpace(FlagSearch.Text) ? Visibility.Visible : Visibility.Collapsed;
         FlagCount.Text = FlagCountText(searching && _flagView != null ? _flagView.Count : _flags.Count, _flags.Count, searching);
+        FlagsLink.Content = FlagsLinkText(_flags.Count);
         FillLabelFilter();
         UpdatePickBar();
     }
@@ -224,12 +264,34 @@ public partial class MainWindow
 
     void PlayerStaff_Click(object sender, RoutedEventArgs e)
     {
-        if (Pl(sender) is not PlayerRow p || (p.Flag == null && FlagsFull())) return;
-        var f = p.Flag ?? NewFlag(p.Name, p.Server);
-        f.Label = "Staff";
-        f.Color = PlayerFlag.StaffColor;
+        if (QuickFlag(Pl(sender), "Staff", PlayerFlag.StaffColor) is PlayerRow p)
+            Toast(Loc.F("{0} flagged as Staff. Anyone with this name matches: add the Steam profile in Edit flag to be sure.", p.Name), true);
+    }
+
+    /// <summary>A label nobody has yet: Cheater starts yellow, so it isn't read as Staff's red.</summary>
+    public const string CheaterColor = "#E3BF4B";
+
+    void PlayerCheater_Click(object sender, RoutedEventArgs e)
+    {
+        if (QuickFlag(Pl(sender), "Cheater", CheaterColor) is PlayerRow p)
+            Toast(Loc.F("{0} flagged as Cheater. Anyone with this name matches: add the Steam profile in Edit flag to be sure.", p.Name), true);
+    }
+
+    /// <summary>
+    /// Flag as Staff / Flag as Cheater: one click. The colour is that label's (<see cref="PlayerFlags.LabelColor"/>); a flag that
+    /// already has the label keeps its own. Null when nothing was done (the list is full).
+    /// </summary>
+    PlayerRow QuickFlag(PlayerRow p, string label, string fallback)
+    {
+        if (p == null || (p.Flag == null && FlagsFull())) return null;
+        var had = p.Flag;
+        if (had != null && string.Equals(had.Label?.Trim(), label, StringComparison.OrdinalIgnoreCase)) return p;
+        var color = PlayerFlags.LabelColor(_flags.Where(x => x != had), label, fallback);
+        var f = had ?? NewFlag(p.Name, p.Server);
+        f.Label = label;
+        f.Color = color;
         SaveFlags();
-        Toast(Loc.F("{0} flagged as Staff. Anyone with this name matches: add the Steam profile in Edit flag to be sure.", p.Name), true);
+        return p;
     }
 
     async void PlayerFlag_Click(object sender, RoutedEventArgs e)
@@ -246,9 +308,10 @@ public partial class MainWindow
         if (FlagsFull()) return;
         if (await AskNote(null, p.Name) is not string note || note.Length == 0) return;
         if (p.Flag != null || FlagsFull()) return;   // flagged meanwhile (another click), or the list filled up
+        var color = PlayerFlags.LabelColor(_flags, Loc.T("Noted"), PlayerFlag.Colors[5]);
         var f = NewFlag(p.Name, p.Server);
         f.Label = Loc.T("Noted");   // grey, so it isn't read as Staff; Edit flag changes it
-        f.Color = PlayerFlag.Colors[5];
+        f.Color = color;
         f.Note = note;
         SaveFlags();
         Toast(Loc.F("Note saved on {0}, with a grey \"Noted\" flag. Change the flag in Edit flag.", p.Name), true);
@@ -299,9 +362,10 @@ public partial class MainWindow
         if (f == null)
         {
             if (FlagsFull()) return;
+            var color = PlayerFlags.LabelColor(_flags, Loc.T("Followed"), PlayerFlag.Colors[3]);
             f = NewFlag(p.Name, p.Server);
             f.Label = Loc.T("Followed");   // the chip and Servers > Page settings > Player flags show it as it is saved
-            f.Color = PlayerFlag.Colors[3];
+            f.Color = color;
         }
         SetFollow(f, !f.Follow);
     }
@@ -410,9 +474,13 @@ public partial class MainWindow
         DialogInput2.Text = existing?.SteamId ?? "";
         DialogInput2.Tag = Loc.T("steamcommunity.com/id/… or SteamID64");
         var who = existing?.Shown ?? name;
-        if (!await Ask(Loc.F("Flag {0}", who), Loc.T("Stays on this PC only. Without a Steam profile, anyone with this name matches."), Loc.T("Save"), Loc.T("Cancel"),
-                inputs: 2, label1: Loc.T("Flag"), label2: Loc.T("Steam profile (optional)"), color: existing?.Color ?? PlayerFlag.StaffColor)) return;
-        var label = string.IsNullOrWhiteSpace(DialogInput.Text) ? "Staff" : DialogInput.Text.Trim();
+        var ask = Ask(Loc.F("Flag {0}", who), Loc.T("Stays on this PC only. Without a Steam profile, anyone with this name matches."), Loc.T("Save"), Loc.T("Cancel"),
+                inputs: 2, label1: Loc.T("Label"), label2: Loc.T("Steam profile (optional)"), color: existing?.Color ?? NewFlagColor(DialogInput.Text));
+        // a new flag's colour follows the label typed; a flag you have keeps its own
+        var unhook = existing == null ? ColorFollowsLabel(DialogInput) : null;
+        try { if (!await ask) return; }
+        finally { unhook?.Invoke(); }
+        var label = LabelTyped(DialogInput.Text);
         var color = _dialogColor;
         var profile = DialogInput2.Text.Trim();
         string id = null;
@@ -430,6 +498,43 @@ public partial class MainWindow
         SaveFlags();
         if (id != null) await RefreshProfiles(new[] { f });
         Toast(Loc.F("{0}: {1}.", f.Shown, f.Label) + (id == null ? Loc.T(" Matched by name.") : ""), true);
+    }
+
+    /// <summary>The label a typed text saves as: trimmed, Staff when left empty.</summary>
+    public static string LabelTyped(string text) => string.IsNullOrWhiteSpace(text) ? "Staff" : text.Trim();
+
+    /// <summary>The colour the dialog proposes for a new flag with what is typed as its label.</summary>
+    string NewFlagColor(string typed) => PlayerFlags.LabelColor(_flags, LabelTyped(typed), PlayerFlag.StaffColor);
+
+    /// <summary>
+    /// While the dialog of a new flag is open: each change of the label puts that label's colour on the swatches, until a colour is
+    /// clicked (then it is yours). Returns what unhooks it.
+    /// </summary>
+    Action ColorFollowsLabel(TextBox input)
+    {
+        var byHand = false;
+        RoutedEventHandler picked = (_, _) => byHand = true;
+        TextChangedEventHandler typed = (_, _) => { if (!byHand) ProposeColor(NewFlagColor(input.Text)); };
+        DialogColors.AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, picked);
+        input.TextChanged += typed;
+        return () =>
+        {
+            DialogColors.RemoveHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, picked);
+            input.TextChanged -= typed;
+        };
+    }
+
+    /// <summary>Picks a colour on the dialog's swatches as if clicked, without counting as a pick by hand.</summary>
+    void ProposeColor(string color)
+    {
+        if (DialogColors.Visibility != Visibility.Visible || string.Equals(color, _dialogColor, StringComparison.OrdinalIgnoreCase)) return;
+        var swatch = DialogColors.Children.OfType<RadioButton>().FirstOrDefault(b => string.Equals(b.Tag as string, color, StringComparison.OrdinalIgnoreCase));
+        if (swatch != null) swatch.IsChecked = true;   // its Checked keeps the colour for Save
+        else
+        {
+            foreach (var b in DialogColors.Children.OfType<RadioButton>()) b.IsChecked = false;
+            _dialogColor = color;   // a colour from an imported file that the swatches don't have
+        }
     }
 
     async Task<string> ResolveProfile(string input)
@@ -542,7 +647,7 @@ public partial class MainWindow
         DialogInput.Text = list.Select(f => f.Label).Distinct().Count() == 1 ? list[0].Label : "";
         DialogInput.Tag = Loc.T("E.g. Staff, Cheater, Friend");
         if (!await Ask(Loc.T("Change label"), PickedText(list.Count) + ". " + Loc.T("Every ticked flag gets this label and colour. Their names, profiles and notes stay."), Loc.T("Save"), Loc.T("Cancel"),
-                inputs: 1, label1: Loc.T("Flag"), color: list[0].Color)) return;
+                inputs: 1, label1: Loc.T("Label"), color: list[0].Color)) return;
         var label = PlainText.Strip(DialogInput.Text)?.Trim();
         if (string.IsNullOrEmpty(label)) label = "Staff";
         if (label.Length > 200) label = label[..200];
@@ -626,12 +731,15 @@ public partial class MainWindow
         DialogInput.Tag = Loc.T("steamcommunity.com/id/… or SteamID64");
         DialogInput2.Text = "";
         DialogInput2.Tag = Loc.T("E.g. Staff, Cheater, Friend");
-        if (!await Ask(Loc.T("Add a flag by profile"), Loc.T("The name comes from the Steam profile and follows name changes. Stays on this PC only."), Loc.T("Add"), Loc.T("Cancel"),
-                inputs: 2, label1: Loc.T("Steam profile"), label2: Loc.T("Flag"), color: PlayerFlag.StaffColor)) return;
+        var ask = Ask(Loc.T("Add a flag by profile"), Loc.T("The name comes from the Steam profile and follows name changes. Stays on this PC only."), Loc.T("Add"), Loc.T("Cancel"),
+                inputs: 2, label1: Loc.T("Steam profile"), label2: Loc.T("Label"), color: NewFlagColor(""));
+        var unhook = ColorFollowsLabel(DialogInput2);
+        try { if (!await ask) return; }
+        finally { unhook(); }
         using var busy = Busy(sender, "Adding…");   // one or two calls to Steam: the button says so until the toast
         var id = await ResolveProfile(DialogInput.Text);
         if (id == null) { Toast(Loc.T("Couldn't read that profile. Use a steamcommunity.com link or a SteamID64."), false); return; }
-        var label = string.IsNullOrWhiteSpace(DialogInput2.Text) ? "Staff" : DialogInput2.Text.Trim();
+        var label = LabelTyped(DialogInput2.Text);
         var f = _flags.FirstOrDefault(x => x.SteamId == id);
         if (f == null)
         {

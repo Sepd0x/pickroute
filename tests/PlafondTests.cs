@@ -72,13 +72,14 @@ static class PlafondTests
         // ---------------- Os textos
         var near = MainWindow.DataWarnText(DataWarning.Near, 8_100_000_000, 10, false);
         var over = MainWindow.DataWarnText(DataWarning.Over, 10_200_000_000, 10, false);
-        check("Plafond: o texto dos 80 %", near == "Mobile data: 8.10 of 10 GB used this billing cycle on this PC. You've reached 80% of your configured plan.", near);
-        check("Plafond: o texto dos 100 %", over == "Mobile data: 10.20 of 10 GB used this billing cycle on this PC. You've reached your configured data limit.", over);
+        check("Plafond: o texto dos 80 % (um nome só para o ajuste: monthly plan; uma casa decimal; a parte gasta)", near == "Mobile data: 8.1 of 10 GB of your monthly plan used on this PC (81%).", near);
+        check("Plafond: o texto dos 100 % começa pelo título", over == "Configured mobile data limit reached. Mobile data: 10.2 of 10 GB of your monthly plan used on this PC (102%).", over);
+        check("Plafond: os 80 % certos não descem para 79 % por arredondamento", MainWindow.DataWarnText(DataWarning.Near, 8_000_000_000, 10, false).EndsWith("(80%)."), MainWindow.DataWarnText(DataWarning.Near, 8_000_000_000, 10, false));
         var whole = MainWindow.DataWarnText(DataWarning.Over, 10_200_000_000, 10, true);
         check("Plafond: no Whole PC diz que o Game only tira o resto do PC do telemóvel",
             whole == over + " Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.", whole);
-        check("Plafond: plano com casa decimal e gasto abaixo de 1 GB", MainWindow.DataWarnText(DataWarning.Near, 1_250_000_000, 1.5, false).Contains(" 1.25 of 1.5 GB ")
-            && MainWindow.DataWarnText(DataWarning.Near, 420_000_000, 0.5, false).Contains(" 0.42 of 0.5 GB "), MainWindow.DataWarnText(DataWarning.Near, 420_000_000, 0.5, false));
+        check("Plafond: plano com casa decimal e gasto abaixo de 1 GB", MainWindow.DataWarnText(DataWarning.Near, 1_240_000_000, 1.5, false).Contains(" 1.2 of 1.5 GB ")
+            && MainWindow.DataWarnText(DataWarning.Near, 420_000_000, 0.5, false).Contains(" 0.4 of 0.5 GB "), MainWindow.DataWarnText(DataWarning.Near, 420_000_000, 0.5, false));
         check("Plafond: o texto nunca diz quanto resta na operadora (só o que este PC gastou)",
             new[] { near, over, whole }.All(t => t.Contains("on this PC") && !t.Contains("left") && !t.Contains("remaining")), "");
 
@@ -93,8 +94,8 @@ static class PlafondTests
 
         // ---------------- O aviso abre a caixa: o botão do toast e um clique na notificação do Windows
         var warn = tray[tray.IndexOf("void WarnData(", StringComparison.Ordinal)..tray.IndexOf("public static string DataWarnText(", StringComparison.Ordinal)];
-        check("Plafond: o toast tem o botão Mobile data settings, que abre a caixa", MainWindow.DataPlanAction == "Mobile data settings"
-            && warn.Contains("Tone.Warn, DataPlanAction, () => { OpenDataPlan(); return Task.CompletedTask; });")
+        check("Plafond: o toast tem o botão Monthly data plan (o nome do ajuste), que abre a caixa; aos 100 % é vermelho", MainWindow.DataPlanAction == "Monthly data plan"
+            && warn.Contains("due == DataWarning.Over ? Tone.Error : Tone.Warn, DataPlanAction, () => { OpenDataPlan(); return Task.CompletedTask; });")
             && warn.Contains("OpenPagePanel(\"net\");") && warn.Contains("DataWarnBox.BringIntoView()"), "");
         check("Plafond: o clique na notificação abre a caixa e é limpo logo a seguir",
             warn.Contains("_tray.NextBalloonClick = () => { ShowFromTray(); OpenDataPlan(); };")

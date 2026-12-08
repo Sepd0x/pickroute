@@ -4,7 +4,25 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+- Servers: a "Player flags (N)" link next to Page settings opens the panel right at your flags. "Flag as Cheater" sits next to "Flag as Staff" in a player's menu.
+- Kicks and bans: the notice names the server when it is in your list, and has a Change IP & rejoin button when that would get you back in. A ban now shows in red.
+- Regions: a line on the page says when your last Valve match was in a region you blocked, until you change your regions or play elsewhere.
+- Ctrl+F jumps to the search of the page you are on.
+- Automations: make one by telling your AI chat what you want. Text for your AI (top of the Automations page) copies a guide with your servers, flag labels and region presets (never your accounts or players' names): paste it into the chat, say something like "if an admin joins my server, switch server", copy the answer and press Paste automation. Pickroute checks every part against what it knows (no commands, file paths or web addresses, and servers only from your Servers list), shows what the automation will do and adds it only after your yes. It comes in off: turn it on with its switch, which still asks first for one that moves you or changes the IP. When something is wrong nothing is added, the problems are listed in plain words, and Copy for my AI puts them in a message for the chat. Each automation's … menu has Copy as text too, and the guide is on the website and in docs/AUTOMATIONS-FOR-AI.md.
+- Automations: three more to start from in New automation: CS2 crashes: join my last server again; CS2 opens: join the fullest in my chain; Player I follow on my servers: warn me.
+- Automations: one with Next server of a chain and no servers picked yet doesn't turn on until you pick them (Edit, then + Add a server).
+
 ### Changed
+- Player flags: the list uses the panel's height instead of a small box, the bar above it stays on two lines, and each flag says "Steam profile" or "Name only" with the day it was added. The dialog's field is now "Label". A new flag takes the color of the last flag with the same label (your flags keep theirs).
+- Players on a server show their time as 1:14, like Idle, and flag counts use the app's number format (20,003).
+- Accounts: the 9 cooldown times are in one "Cooldown" submenu, so the account menu fits the screen. Long tags end in "…" with the full text on hover.
+- Idle: hours line up on the right. Achievements: the column is now "Status". Feature ideas: the ideas already done go last, under "Done".
+- The monthly data plan warning turns red at 100% ("Configured mobile data limit reached") and uses one name everywhere: Monthly data plan.
+- The notice for a Valve match in a blocked region says "blocked", gives the ping to set in CS2, and no longer tells you to queue again in the middle of a match.
+- Installer: nothing moves under the mouse, "Choose your modules" with "6 of 9 selected", and the usage stats note in short blocks with titles (same text, same defaults).
+- Crash report and Feature ideas: shorter, clearer lines on what is sent and what is kept.
+- Keyboard and screen readers: player chips take the focus (Shift+F10 opens their menu), rows and text boxes say what they are, group titles are headings, the focused text box and some small texts have more contrast, and Tab now stops once in the Accounts, Player flags, Idle and Achievements lists (the arrow keys move between rows).
 - The tour (Show me around, or Settings > General > Show the tour again) now starts with what works without a phone: Regions and Accounts first, then Status, Change IP, Automations and Phone setup. Pages you turned off at the install or in Settings > Modules are left out of it, and with the phone's pages off it ends with Done instead of opening Phone setup.
 - Install, Setup options: "Pick one to go on" goes away once you pick an answer for usage stats.
 - German: the first start's Show me around now reads "Kurze Tour".
@@ -26,6 +44,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Data updates (Settings > Updates > Data updates): the app can now get signed data it already knows how to read without a new version: a new Valve relay country or city name, a new phone maker, a few timings within limits built into the app (how often the server you are on is asked, CS2's default max ping, how long a join waits for CS2), and a way to turn off a part that broke. Data updates can't install software, run scripts or change the Pickroute executable. Each revision is checked (its signature, every file's SHA-256 and size, the versions it is for, its expiry date), an older one is never taken again, and none applies during a match. The section shows the revision in use and when it was last checked, with View history, Check now, Reset to built-in data and a switch to turn them off. Each revision applied is one line in the Log. Once a day at most, only with Check for updates on.
 - Settings > Updates now has two parts: Application updates (a new version of the app, only with your OK) and Data updates.
 - The project can now also turn off Automations, the automations about the server you are on, and Steam cleanup if one of them breaks. Your own automations then don't run, and the app's built-in replies still do.
+- Automations editor: the steps that run only when no server of the chain fits sit under "If no server fits:", the editor keeps one width (Save no longer jumps), the template you picked folds into one line ("Template: … · Change"), and Name and Save stay in view at the bottom. Templates are named "Situation: action". Esc cancels, Enter in Name saves, and after moving or changing a step the keyboard stays where it was.
+- Automations editor: "Ask me before every run" replaces the "(asks once)" on each step, with one line that says which steps close CS2 or change your IP. "A server kicks or blocks me" is the trigger's new name, "1 free slot" reads right, and an empty chain says so on its own line when you press Save.
+- Automations: a chain can start from "My favorites (★)", and a map condition takes * (de_*) and Workshop maps by name (surf_mesa).
 
 ### Fixed
 - Phone setup over the USB cable said "not ready" until USB debugging was on, even with USB tethering already on. Now the phone tool and USB debugging wait for Change IP, and the setup says you can play.
