@@ -254,7 +254,7 @@ public partial class MainWindow
     {
         if (_demo) { Toast(Loc.T("Demo: CS2 reopened with its console log."), true); return; }
         if (Steam.Cs2Running && !await Ask(Loc.T("Close and reopen CS2?"),
-                Loc.T("CS2 closes and opens again with -condebug, so kicks and bans are seen. Steam stays open.") + "\n\n" + ReopenWarning(_consoleServer, _kicks.OnValve),
+                Loc.T("CS2 closes and opens again with its console log on, so the app sees kicks and bans. Steam stays open.") + "\n\n" + ReopenWarning(_consoleServer, _kicks.OnValve),
                 Loc.T("Close and reopen CS2"), Loc.T("Not now")))
             return;
         if (Steam.Cs2Running) Toast(Loc.T("Closing CS2…"), Tone.Info);   // it can take a few seconds, then CS2 takes its own time to open

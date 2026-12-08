@@ -66,6 +66,9 @@ public static class Installer
         return from != null && Path.IsPathFullyQualified(from) && Directory.Exists(from) ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(from)) : null;
     }
 
+    /// <summary>A copy whose SHA-256 isn't the app's: shown after "Couldn't install:", with the way on.</summary>
+    public const string CopyMismatchText = "the copy doesn't match the app. Restart the PC and run the installer again.";
+
     /// <summary>
     /// Step 1: copies the held, checked exe to <see cref="StageDir"/> (made admin-only, and refused if it isn't) and returns the copy.
     /// </summary>
@@ -238,7 +241,7 @@ public static class Installer
         }
         if (!Directory.Exists(data)) return (0, 0, false);
         var partial = toData + ".partial";
-        if (Directory.Exists(partial) && !SRT.Program.DeleteTree(partial)) throw new IOException(Loc.F("{0} is left from an earlier try and can't be removed", partial));
+        if (Directory.Exists(partial) && !SRT.Program.DeleteTree(partial)) throw new IOException(Loc.F("{0} is left from an earlier try and can't be removed. Restart the PC and run the installer again.", partial));
         var locked = LockedFromStart(partial, target);
         var (files, skipped) = CopyData(data, partial);
         if (files < 0)
@@ -391,7 +394,7 @@ public static class Installer
             want = sha.GetHashAndReset();
         }
         using (var check = File.OpenRead(tmp))
-            if (!SHA256.HashData(check).AsSpan().SequenceEqual(want)) { File.Delete(tmp); throw new IOException(Loc.T("the copy doesn't match the app")); }
+            if (!SHA256.HashData(check).AsSpan().SequenceEqual(want)) { File.Delete(tmp); throw new IOException(Loc.T(CopyMismatchText)); }
     }
 
     /// <summary>Files never copied: owned.json (the routes the app added, read only from an admin-only folder: one planted in the old

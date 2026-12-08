@@ -435,6 +435,9 @@ public partial class MainWindow
         System.Windows.Automation.AutomationProperties.SetName(AccUnhideBtn, HiddenBtnText(_showHidden));
         AccUnhideBtn.ToolTip = HiddenBtnTip(_showHidden);
         AccountsEmpty.Visibility = AccEmptyShows(_accounts.Count, _showHidden, _accHiddenItems.Count) ? Visibility.Visible : Visibility.Collapsed;
+        // the search or a filter hid every account: said, so an empty list doesn't look like the accounts were lost
+        var narrowed = q.Length > 0 || new[] { FReady, FFav, FClean, FBan, FCool, FOut }.Any(f => f.IsChecked == true) || _dropFilter != DropFilter.All;
+        AccNoMatch.Visibility = NoMatch(narrowed ? "x" : "", _accounts.Count, _accShown.Count > 0) ? Visibility.Visible : Visibility.Collapsed;
         if (_s.AccountsView == null) ApplyAccountView();   // by itself, the view follows the number of accounts
         ShowAccHead();
         UpdateQuickInfo();
@@ -547,7 +550,7 @@ public partial class MainWindow
         var skipped = _accounts.Where(a => !a.Usable).Select(a =>
             $"{a.Name} ({(a.Excluded ? "not in rotation" : a.InCooldown ? "cooldown" : "ban")})").ToList();   // Log only
         if (skipped.Count > 0) Log.Info("Left out of the rotation: " + string.Join(", ", skipped));
-        if (next == null) { Toast(server == null ? Loc.T("No account to switch to: all are out of rotation, on cooldown or banned.") : Loc.F("No account left for {0}: the others are out of rotation, on cooldown or banned (also by this server's community).", server.Title), false); return null; }
+        if (next == null) { Toast(NoNextAccountText(server?.Title), false); return null; }
         if (next.Meta.ExcludeQuick) { Log.Error("Picked an account that is not in rotation; cancelled."); return null; }
         return next;
     }
@@ -685,9 +688,23 @@ public partial class MainWindow
             }));
             return true;
         }
-        catch (Exception ex) { Log.Error("Account switch: " + Loc.En(ex.Message)); Toast(ex.Message, Tone.Error); return false; }
+        catch (Exception ex) { Log.Error("Account switch: " + Loc.En(ex.Message)); Toast(SwitchErrorText(ex), Tone.Error); return false; }
         finally { a.Busy = false; _switching = false; UpdateQuickInfo(); }
     }
+
+    /// <summary>Next account with none to pick: why, then how to have one (it only said why).</summary>
+    public static string NoNextAccountText(string server) =>
+        (server == null ? Loc.T("No account to switch to: all are out of rotation, on cooldown or banned.")
+            : Loc.F("No account left for {0}: the others are out of rotation, on cooldown or banned (also by this server's community).", server))
+        + " " + Loc.T("Tick In rotation on an account in Accounts, or add another one.");
+
+    /// <summary>
+    /// A switch that threw. Steam's account file that couldn't be opened or written is almost always held by Steam or another program
+    /// (it was Windows' words alone, in English); anything else gets the step after it.
+    /// </summary>
+    public static string SwitchErrorText(Exception ex) => ex is IOException or UnauthorizedAccessException
+        ? Loc.F("Couldn't change Steam's account file: {0} Close Steam and any program using its folder, then try again.", EndSentence(ex.Message))
+        : Loc.F("{0} Try again. The Log has the details.", EndSentence(Loc.T(ex.Message)));
 
     /// <summary>
     /// The end of the Log's "Switched to" line: CS2 opening, or why CS2 that was asked for wasn't opened (the toast said it, the Log

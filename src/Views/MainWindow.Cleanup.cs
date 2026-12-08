@@ -27,6 +27,10 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ Texts and rules (static, so the tests read them without a window)
 
+    /// <summary>A clean that threw: why, then what to do, and that what already moved is safe in the Recycle Bin.</summary>
+    public static string CleanErrorText(string error) =>
+        Loc.F("Couldn't clean: {0} Close Steam and press Clean again. What already moved is in the Recycle Bin.", EndSentence(error));
+
     /// <summary>The row's name.</summary>
     public static string CleanName(CleanupKind k) => k switch
     {
@@ -329,7 +333,7 @@ public partial class MainWindow
             // what moved is unticked: Steam makes the folder again, and it shouldn't be offered again at once
             foreach (var i in picked.Where(i => !r.Left.Any(l => l.Item.Path == i.Path))) _cleanPicked.Remove(i.Path);
         }
-        catch (Exception ex) { Log.Error("Steam cleanup: " + Loc.En(ex.Message)); Toast(Loc.T("Couldn't clean: ") + ex.Message, Tone.Error); }
+        catch (Exception ex) { Log.Error("Steam cleanup: " + Loc.En(ex.Message)); Toast(CleanErrorText(ex.Message), Tone.Error); }
         finally
         {
             HideProgress();

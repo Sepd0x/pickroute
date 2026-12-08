@@ -172,6 +172,7 @@ public partial class MainWindow
         FlagSearch.Visibility = _flags.Count >= FlagSearchFrom || !string.IsNullOrWhiteSpace(FlagSearch.Text) ? Visibility.Visible : Visibility.Collapsed;
         FlagCount.Text = FlagCountText(searching && _flagView != null ? _flagView.Count : _flags.Count, _flags.Count, searching);
         FlagsLink.Content = FlagsLinkText(_flags.Count);
+        FlagNoMatch.Visibility = NoMatch(searching ? "x" : "", _flags.Count, _flagView == null || _flagView.Count > 0) ? Visibility.Visible : Visibility.Collapsed;
         FillLabelFilter();
         UpdatePickBar();
     }

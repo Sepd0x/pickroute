@@ -222,6 +222,94 @@ public static class Cs2LaunchOptions
     static readonly string[] SteamSection = { "UserLocalConfigStore", "Software", "Valve", "Steam" };
     const string Apps = "apps", AppId = "730", Key = "LaunchOptions";
 
+    /// <summary>
+    /// The options with the console flags the app added taken out: each of <see cref="Needed"/> that <paramref name="original"/> (the
+    /// options before the app's first write) didn't have. Everything else stays as it was, spaces included.
+    /// </summary>
+    public static string Strip(string options, string original)
+    {
+        if (options == null) return null;
+        var had = Words(original);
+        var t = options;
+        foreach (var n in Needed)
+            if (!had.Any(x => x.Equals(n, StringComparison.OrdinalIgnoreCase)))
+                t = System.Text.RegularExpressions.Regex.Replace(t, @"(?:^|[ \t]+)" + System.Text.RegularExpressions.Regex.Escape(n) + @"(?=[ \t]|$)", "",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        return t == options ? options : t.TrimStart(' ', '\t');
+    }
+
+    /// <summary>
+    /// localconfig.vdf with the flags the app added taken out of 730's LaunchOptions (<see cref="Strip"/>), the same one-line way as
+    /// <see cref="Patch"/>: every other byte stays. Changed false when there is nothing of the app's there, or a file it can't keep exactly.
+    /// </summary>
+    public static Patched Unpatch(string vdf, string original)
+    {
+        if (string.IsNullOrWhiteSpace(vdf)) return new(null, null, null, false, "the file is empty");
+        var root = Spans.Read(vdf);
+        if (root == null) return new(null, null, null, false, CantKeep);
+        var steam = root.At(SteamSection, out var twice);
+        if (twice || steam == null) return new(null, null, null, false, CantKeep);
+        var apps = steam.Child(Apps, out twice);
+        if (twice) return new(null, null, null, false, CantKeep);
+        var cs2 = apps?.Child(AppId, out twice);
+        if (twice) return new(null, null, null, false, CantKeep);
+        var value = cs2?.Value(Key, out twice);
+        if (twice) return new(null, null, null, false, CantKeep);
+        if (value == null) return new(null, null, null, false, "no launch options", Already: true);
+        var raw = vdf[(value.Start + 1)..(value.End - 1)];
+        var stripped = Strip(raw, original);
+        if (stripped == raw) return new(null, value.Text, value.Text, false, "none of the app's", Already: true);
+        var text = vdf[..value.Start] + "\"" + stripped + "\"" + vdf[value.End..];
+        // Read back the way Steam will: none of the app's flags left, and the file still reads
+        var check = Spans.Read(text)?.At(SteamSection, out _)?.Child(Apps, out _)?.Child(AppId, out _)?.Value(Key, out _);
+        if (check == null || Strip(check.Text, original) != check.Text) return new(null, null, null, false, CantKeep);
+        return new(text, value.Text, check.Text, true, null);
+    }
+
+    /// <summary>
+    /// Remove (Settings > Remove everything and quit, Installed apps > Uninstall): every account the app ever wrote (it has a backup in
+    /// <paramref name="backupDir"/>, and the oldest one is the file as it was before the app) gets its launch options back without the
+    /// flags the app added. Accounts the app never wrote, and flags that were there before it, are left alone. Only with Steam closed:
+    /// Steam writes the file back from memory when it exits. A copy of each file goes to the backup folder before it is written.
+    /// </summary>
+    public static List<AccountResult> RemoveAll(string userData, string backupDir, Func<bool> steamRunning)
+    {
+        var results = new List<AccountResult>();
+        if (userData == null || !Directory.Exists(userData) || backupDir == null || !Directory.Exists(backupDir) || Paths.IsLink(backupDir)) return results;
+        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        var firsts = Directory.GetFiles(backupDir, "*-localconfig-*.vdf")
+            .GroupBy(f => Path.GetFileName(f)[..Path.GetFileName(f).IndexOf("-localconfig-", StringComparison.Ordinal)], StringComparer.OrdinalIgnoreCase)
+            .Select(g => (Id: g.Key, First: g.OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal).First()))
+            .ToList();
+        foreach (var (id, first) in firsts)
+        {
+            if (!uint.TryParse(id, out var n) || n == 0) continue;
+            var cfgDir = Path.Combine(userData, id, "config");
+            if (!File.Exists(Path.Combine(cfgDir, "localconfig.vdf"))) continue;
+            try
+            {
+                // what the account had before the app: no options at all is fine (null), a copy that can't be read leaves the account alone
+                var before = File.ReadAllText(Paths.NoLink(first, backupDir), new UTF8Encoding(false));
+                var old = Spans.Read(before);
+                if (old == null) { results.Add(new(id, false, null, null, CantKeep)); continue; }
+                var original = old.At(SteamSection, out _)?.Child(Apps, out _)?.Child(AppId, out _)?.Value(Key, out _)?.Text;
+                using var held = SafeFile.Hold(cfgDir);
+                string text;
+                using (var f = SafeFile.OpenRead(Path.Combine(held.Real, "localconfig.vdf")))
+                using (var r = new StreamReader(f, new UTF8Encoding(false)))
+                    text = r.ReadToEnd();
+                var p = Unpatch(text, original);
+                if (!p.Changed) { results.Add(new(id, false, p.Before, p.After, p.Why, p.Already)); continue; }
+                if (steamRunning()) { results.Add(new(id, false, p.Before, p.Before, "Steam opened meanwhile")); break; }
+                SafeFile.Write(Path.Combine(backupDir, $"{id}-localconfig-{stamp}.vdf"), new UTF8Encoding(false).GetBytes(text));
+                SafeFile.Write(held.Real, "localconfig.vdf", new UTF8Encoding(false).GetBytes(p.Text));
+                results.Add(new(id, true, p.Before, p.After, null));
+            }
+            catch (Exception ex) { results.Add(new(id, false, null, null, Cs2ConfigStore.Why(ex))); }
+        }
+        return results;
+    }
+
     /// <summary>CS2's launch options in a parsed localconfig.vdf, or null when the file has none.</summary>
     public static string Of(VdfNode root) => root.At(SteamSection.Append(Apps).Append(AppId))?.Get(Key);
 

@@ -67,6 +67,13 @@ public partial class MainWindow
         _ = PingRegions(quiet: true);
     }
 
+    /// <summary>
+    /// A region rule Windows Firewall didn't take: what it said, that the app tries again by itself (RetryAt, 2 minutes later), and
+    /// what to look at meanwhile.
+    /// </summary>
+    public static string RegionsRuleErrorText(string error) =>
+        Loc.F("Couldn't change the Firewall ({0}). The app tries again in 2 minutes. Check that Windows Firewall is on and not managed by another security app.", (error ?? "").Trim().TrimEnd('.'));
+
     /// <summary>The page is on screen, its list was read, and the pings are older than 2 minutes (or were never measured).</summary>
     public static bool RegionsPingDue(bool pageVisible, bool listReady, DateTime pingedAt, DateTime now) =>
         pageVisible && listReady && (now - pingedAt).TotalMinutes >= 2;
@@ -713,7 +720,7 @@ public partial class MainWindow
                 catch (Exception ex) { return (ex.InnerException ?? ex).Message; }
             });
             var was = state.Error;
-            state.Error = err == null ? null : Loc.F("Couldn't change the Firewall: {0}", err);
+            state.Error = err == null ? null : RegionsRuleErrorText(err);
             state.RuleOn = err == null && rule != null;
             if (err != null) state.RetryAt = DateTime.Now.AddMinutes(2);
             if (err == null)

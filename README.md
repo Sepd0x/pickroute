@@ -174,7 +174,7 @@ Every detail of the setup (where the exe can run, the phone, ADB, launch options
 
 ## Is it safe?
 
-**It doesn't touch the game.** It never touches the game process or its memory. In CS2's folder it only adds the Game State Integration file Valve made for apps like this, and takes it out when you remove the app. It changes Windows routes and firewall rules, which Steam account logs in, and adds `-condebug -conclearlog` to CS2's launch options so it sees kicks and bans. If you use them, Configs copies CS2's own config files (the same files CS2 writes when you change a setting) and Profiles changes your Steam profiles. It won't hide a cheat from VAC or any other anti-cheat, so don't use it for that.
+**It doesn't touch the game.** It never touches the game process or its memory. In CS2's folder it only adds the Game State Integration file Valve made for apps like this, and takes it out when you remove the app. It changes Windows routes and firewall rules, which Steam account logs in, and adds `-condebug -conclearlog` to CS2's launch options so it sees kicks and bans (removing the app takes out the ones it added, with Steam closed). If you use them, Configs copies CS2's own config files (the same files CS2 writes when you change a setting) and Profiles changes your Steam profiles. It won't hide a cheat from VAC or any other anti-cheat, so don't use it for that.
 
 **Why it needs admin.** Routes and firewall rules are system settings, and Windows only lets admins change them. For the same reason the exe only runs from a folder only admins can change. Started anywhere else, it offers to install itself there.
 

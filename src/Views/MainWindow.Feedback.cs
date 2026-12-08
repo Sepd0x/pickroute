@@ -37,7 +37,8 @@ public partial class MainWindow
         text = Loc.T(text);   // a text the caller already translated stays as it is
         if (_autoJoining && tone != Tone.Ok) _autoToast = text;   // why an automation's join stopped, for its record
         // What the notification said stays in the Log after it fades (in English)
-        Log.Notice(tone switch { Tone.Ok => LogLevel.Ok, Tone.Error => LogLevel.Error, Tone.Info => LogLevel.Info, _ => LogLevel.Warn }, Loc.En(text));
+        var english = Loc.En(text);
+        Log.Notice(tone switch { Tone.Ok => LogLevel.Ok, Tone.Error => LogLevel.Error, Tone.Info => LogLevel.Info, _ => LogLevel.Warn }, english);
         NoteNotice(text, tone.ToString());   // the notice center (MainWindow.Extras.cs), only with the extras on
         // From here on it is on screen: with Hide usernames on, its IPs (the phone's new IP, a server's) as ••• (the Log keeps them)
         text = Screen(text);
@@ -53,8 +54,27 @@ public partial class MainWindow
             Until = now + ToastStack.Life(tone.ToString(), text.Length, action != null), ActionText = action == null ? null : Loc.T(action), Action = run,
         }, now);
         ShowToasts();
-        if (action == null && item != null && item == _toasts.Newest) LinkToSettings(text);   // "… Settings > Privacy …" gets Open Settings
+        if (action == null && item != null && item == _toasts.Newest)
+        {
+            LinkToSettings(text);   // "… Settings > Privacy …" gets Open Settings
+            OfferReport(item, english);
+        }
     }
+
+    /// <summary>
+    /// An error with no button of its own gets Report a problem: the form opens with the error already written (as the Log has it,
+    /// in English, with the home IP, names and the Windows user hidden), so the one who hit it has a way on.
+    /// </summary>
+    void OfferReport(ToastItem item, string english)
+    {
+        if (!ReportsErrors(item.Tone, item.Action != null)) return;
+        item.Action = () => { ReportError(english); return Task.CompletedTask; };
+        item.ActionText = Loc.T("Report a problem");
+        ShowToasts();
+    }
+
+    /// <summary>Which toasts get Report a problem: errors that have no other button.</summary>
+    public static bool ReportsErrors(string tone, bool hasAction) => tone == nameof(Tone.Error) && !hasAction;
 
     /// <summary>A toast with one button (beta.11). It stays a little longer, so there is time to press it.</summary>
     void Toast(string text, Tone tone, string action, Func<Task> run) => PushToast(text, tone, action, run);

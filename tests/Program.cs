@@ -1162,6 +1162,8 @@ TourPontosAplicadosTests.Run(Check);
 await Seguranca121Tests.Run(Check);
 // O editor das automações: o senão da cadeia à vista, largura fixa, plurais, nomes dos modelos, Esc e Enter, foco, rodapé no ecrã, favoritos e mapas com * (UiEditorAutomacoesTests.cs)
 UiEditorAutomacoesTests.Run(Check);
+// Erros com saída: o que fazer e Report a problem, Help no Ctrl+K, listas que a procura esvazia, o Remove e as launch options, o Steam pergunta (ErrosComSaidaTests.cs)
+ErrosComSaidaTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

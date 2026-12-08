@@ -438,40 +438,34 @@ public sealed class SetupWindow : Window
         (Loc.T("If you don't send"), Loc.T(Telemetry.NoticeDontSend)),
     ];
 
+    /// <summary>
+    /// Step 3 in layers: on screen before the two answers, what the stats are and what is (and is never) sent; behind See the full
+    /// list, who keeps them, what Don't send does, and the full list. The blocks are the notice's, split, never reworded.
+    /// </summary>
+    public static (List<(string Title, string Text)> First, List<(string Title, string Text)> Later) StatsLayers(List<(string Title, string Text)> blocks) =>
+        (blocks.Take(2).ToList(), blocks.Skip(2).ToList());
+
     void BuildOptions()
     {
         _body.Children.Add(Check(Loc.T("Create a desktop shortcut"), Loc.T("Pickroute is always added to the Start menu."), Desktop, on => Desktop = on, "Switch"));
         _body.Children.Add(Check(Loc.T("Start with Windows"), Loc.T("Starts in the notification area when you sign in, without another administrator prompt."), StartWithWindows, on => StartWithWindows = on, "Switch"));
         _body.Children.Add(Sub(Loc.T(Telemetry.NoticeTitle)));
-        // The notice word for word, in short blocks with a title each, easier to read than one wall of text
+        // The notice word for word, in layers: what it is and what is sent, then the two answers at once (people missed them under
+        // 14 lines and pressed a grey Next); who keeps them, what Don't send does and the full list behind See the full list.
+        // Nothing is taken out of the notice, only the order on screen.
         var blocks = StatsBlocks();
-        for (var i = 0; i < blocks.Count; i++)
+        var (first, later) = StatsLayers(blocks);
+        void AddBlock(Panel to, (string Title, string Text) b, double after)
         {
-            if (blocks[i].Title != null)
+            if (b.Title != null)
             {
-                var title = new TextBlock { Text = blocks[i].Title, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 2) };
+                var title = new TextBlock { Text = b.Title, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 2) };
                 title.SetResourceReference(TextBlock.ForegroundProperty, "Text");
-                _body.Children.Add(title);
+                to.Children.Add(title);
             }
-            _body.Children.Add(Para(blocks[i].Text, null, i == blocks.Count - 1 ? 12 : 10));
+            to.Children.Add(Para(b.Text, null, after));
         }
-        // a link in the accent, as the app's other words to click in a step (+ Add a condition), so it doesn't read as a heading
-        // over the two answers
-        var more = new Button { Content = Loc.T(_listOpen ? "Hide the full list" : "See the full list"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(0) };
-        more.SetResourceReference(StyleProperty, "LinkBtn");
-        more.SetResourceReference(ForegroundProperty, "Accent");
-        var list = new ScrollViewer { MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 4, 0, 8), Visibility = _listOpen ? Visibility.Visible : Visibility.Collapsed };
-        var listText = new TextBlock { Text = Loc.T(Telemetry.NoticeList), TextWrapping = TextWrapping.Wrap, LineHeight = 19 };
-        listText.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
-        list.Content = listText;
-        more.Click += (_, _) =>
-        {
-            _listOpen = !_listOpen;
-            list.Visibility = _listOpen ? Visibility.Visible : Visibility.Collapsed;
-            more.Content = Loc.T(_listOpen ? "Hide the full list" : "See the full list");
-        };
-        _body.Children.Add(more);
-        _body.Children.Add(list);
+        for (var i = 0; i < first.Count; i++) AddBlock(_body, first[i], i == first.Count - 1 ? 12 : 10);
         // Two answers of the same weight, none picked for you (the notice's even buttons)
         // "Pick one to go on" says why Next is grey: it goes once an answer is picked (it stayed under the answer until Back)
         TextBlock pick = null;
@@ -479,6 +473,26 @@ public sealed class SetupWindow : Window
         _body.Children.Add(Choice("stats", Loc.T("Send usage stats"), null, Stats == true, () => Picked(true)));
         _body.Children.Add(Choice("stats", Loc.T("Don't send usage stats"), null, Stats == false, () => Picked(false)));
         if (Stats == null) _body.Children.Add(pick = Para(Loc.T("Pick one to go on. Settings > Privacy changes it later."), "Faint", 12));
+        // a link in the accent, as the app's other words to click in a step (+ Add a condition), so it doesn't read as a heading
+        // over the two answers
+        var more = new Button { Content = Loc.T(_listOpen ? "Hide the full list" : "See the full list"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(0) };
+        more.SetResourceReference(StyleProperty, "LinkBtn");
+        more.SetResourceReference(ForegroundProperty, "Accent");
+        var rest = new StackPanel { Margin = new Thickness(0, 6, 0, 8), Visibility = _listOpen ? Visibility.Visible : Visibility.Collapsed };
+        foreach (var b in later) AddBlock(rest, b, 10);
+        var list = new ScrollViewer { MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var listText = new TextBlock { Text = Loc.T(Telemetry.NoticeList), TextWrapping = TextWrapping.Wrap, LineHeight = 19 };
+        listText.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+        list.Content = listText;
+        rest.Children.Add(list);
+        more.Click += (_, _) =>
+        {
+            _listOpen = !_listOpen;
+            rest.Visibility = _listOpen ? Visibility.Visible : Visibility.Collapsed;
+            more.Content = Loc.T(_listOpen ? "Hide the full list" : "See the full list");
+        };
+        _body.Children.Add(more);
+        _body.Children.Add(rest);
         // Check for updates, on as the app sets it, with what it does: once a day, and nothing installs until you click Update.
         // The daily update check is counted apart, whatever the answer above: its own switch, here as in Settings > Updates,
         // and like there it waits while there is no check to count

@@ -197,7 +197,7 @@ public static class Texts
     /// </summary>
     public const string TetherNoDriver = "On in the phone, but Windows doesn't see it? Windows hasn't made a network connection for the phone yet. Turn USB tethering off and on again. Still nothing: plug into another USB port, then look in Device Manager for a line with a yellow mark: its Properties say what Windows found wrong.";
     /// <summary>Code 28 (no driver) on an Android: often the tethering's own driver (RNDIS), which Windows has but doesn't pick.</summary>
-    public const string RndisFix = "If the line is \"RNDIS\" or \"Remote NDIS\": Update driver > Browse my computer > Let me pick > Network adapters > Microsoft > \"Remote NDIS Compatible Device\".";
+    public const string RndisFix = "Still failing? Open Device Manager and find the phone's line with a yellow mark (it may say \"RNDIS\"). Then Update driver > Browse my computer > Let me pick > Network adapters > Microsoft > \"Remote NDIS Compatible Device\".";
     public const string IphoneTrustReset = "Tapped Don't Trust, or no question? On the iPhone, open Settings, then General > Transfer or Reset iPhone > Reset > Reset Location & Privacy, then plug it in again. This also resets location and privacy permissions for other apps.";
 
     // ------------------------------------------------------------ Did Pickroute work on this phone? (1.2.0)
@@ -292,7 +292,7 @@ public static class Texts
     public const string TourLater = "Later";
     public const string TourOpenSetup = "Open Phone setup";
     public const string TourAgain = "Show the tour again";
-    public const string TourAgainTip = "The short tour of the app from the first start: Regions, Accounts, Status, Change IP, Automations and Phone setup.";
+    public const string TourAgainTip = "The short tour of the app from the first start: Regions, Accounts, Connection, Change IP, Automations and Phone setup.";
     public const string TourAgainHint = "Again in Settings > General > Show the tour again.";
 
     public static string TourCount(int step, int of) => Loc.F("{0} of {1}", step, of);
@@ -304,7 +304,7 @@ public static class Texts
     {
         new("NavRegions", "Regions", "Pick the matchmaking regions CS2 may use. Works with or without the phone."),
         new("NavAccounts", "Accounts", "Your Steam accounts, one click to log in. Next account at the top changes the IP (with the phone), logs in to the next account and rejoins your last server."),
-        new("Hero", "Status", "What servers see right now. Today that's your home IP. With the phone connected and protection on, they see the phone's IP, and if the phone drops they are blocked instead of seeing your home IP."),
+        new("Hero", "Connection", "What servers see right now. Today that's your home IP. With the phone connected and protection on, they see the phone's IP, and if the phone drops they are blocked instead of seeing your home IP."),
         new("ChangeIpBtn", "Change IP", "Once the phone is set up, this gets a new IP from your carrier in a few seconds. Change IP & rejoin also takes you back to the server."),
         new("NavAutomations", "Automations", "Things the app can do by itself, like a new IP when you're banned or closer regions when the ping is high. Pick one, try it with Test, then turn it on."),
         new("PhoneGroup", "Phone setup", "The phone is what changes your IP. Plug it in with a USB data cable and open Phone setup: it installs the phone tool and checks each step for you."),
