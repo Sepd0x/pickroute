@@ -109,6 +109,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Player flags: Export writes letters with accents as they are (ç, ã), no longer as codes.
 
 ### Security
+- Regions: a relay list that isn't Valve's can no longer make the app block your router or home network. Relays with an address that isn't on the internet (your PC, home or carrier networks, multicast, broadcast) are left out, and the Log says how many.
 - Lines another program writes into CS2's console.log can no longer make the app block your router, your DNS or any address that isn't a game server: a ban's firewall rule only takes a public game server's IP and a port from 1024 up, and a "Connected to" line with a local address is never taken as the server you are on.
 - A map name typed in the chat (or written by a server plugin) no longer counts as the map loading, so it can't fire an automation that moves you to another server.
 - Another program listening on the phone tool's port can no longer make your home connection pass for the phone: the phone's USB address only marks an adapter when the app's own adb (or Google's) answers there.
