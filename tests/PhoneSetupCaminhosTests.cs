@@ -70,6 +70,11 @@ static class PhoneSetupCaminhosTests
         var onHotspot = PhoneSetup.Steps(Nada with { Hotspot = true, Path = SetupPath.Auto });
         check("Automático: no hotspot o ADB só espera pelo Change IP, sem a saída", onHotspot.All(i => i.Second == null), "");
 
+        // O cabo sem ADB fica pronto (tour, 2.ª ronda) fora do automático; no automático escolhido a depuração continua a ser o passo
+        var tetheredNoAdb = android with { AdbTool = true, Tethered = true };
+        check("Automático: escolhido, com o tethering à mão a depuração USB continua a ser o passo, com a saída",
+            !PhoneSetup.CableWithoutAdb(tetheredNoAdb) && PhoneSetup.Current(PhoneSetup.Steps(tetheredNoAdb)) is { Step: PhoneStep.NoUsbDebugging, Second: not null }, "");
+        check("Automático: sem caminho escolhido, o cabo sem ADB fica pronto como na tour", PhoneSetup.CableWithoutAdb(tetheredNoAdb with { Path = null }), "");
         var tether = PhoneSetup.Steps(android with { AdbTool = true, AdbState = "device", TetherFailed = true }).First(i => i.Step == PhoneStep.TetherOff);
         check("Automático: o telemóvel que recusa o tethering diz para o ligar nas definições, com Try again",
             tether.Detail.StartsWith(Texts.TetherAutoFailed) && tether.Detail.Contains("Mobile Hotspot and Tethering") && tether.Action == Texts.AdbTryAgain, tether.Detail);
@@ -122,7 +127,7 @@ static class PhoneSetupCaminhosTests
         var phone = Src("Views", "MainWindow.Phone.cs");
         check("Hotspot: Wi-Fi list antes de pedir abre a lista e fica à espera da rede", phone.Contains("case PhoneStep.TetherOff when _setupState?.Path == SetupPath.Hotspot:"), "");
         check("Hotspot: sem casa, diz que o Game only não separa e não muda o modo sozinho",
-            phone.Contains("now == null && st.Hotspot && st.HomeLost ? Loc.T(Texts.HotspotNoHome)") && Texts.HotspotNoHome.Contains("Game only") && Texts.HotspotNoHome.Contains("USB tethering"), "");
+            phone.Contains("now == null && st.Hotspot && st.HomeLost ?") && phone.Contains("\"\\n\" + Loc.T(Texts.HotspotNoHome)") && Texts.HotspotNoHome.Contains("Game only") && Texts.HotspotNoHome.Contains("USB tethering"), "");
     }
 
     static Adapter A(string name, bool wifi, bool up = true, string gw = "192.0.2.1", string desc = null, bool phone = false, bool vpn = false) =>

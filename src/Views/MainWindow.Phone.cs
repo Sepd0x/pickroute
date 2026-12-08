@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -80,7 +81,8 @@ public partial class MainWindow
         }
         Telemetry.Phone(info);
         DiagPhone(info);
-        if (info == null) SetPhone(Ui.Bad, Loc.T("ADB failed to start"), Loc.T("Try reinstalling ADB."));
+        // Not "Try reinstalling ADB": there is no button for that here. What helps, and Phone setup tries again
+        if (info == null) SetPhone(Ui.Bad, Loc.T("Phone tool didn't start"), Loc.T(AdbNoStartText));
         else if (info.State == "none")
         {
             // ADB sees nothing: Windows may still see the phone, with its USB driver failed (code 10 until a restart, on Samsung).
@@ -610,7 +612,11 @@ public partial class MainWindow
         PartWanted(AppPart.Phone, "Phone setup opened");   // before the setup reads the phone
         SetupSteps.ItemsSource = _setupRows;
         if (!wasOpen) ResetSetupAsk();
+        if (!wasOpen) _focusBeforeSetup = Keyboard.FocusedElement;
         SetupPane.Visibility = Visibility.Visible;
+        // The keyboard into the panel (the button that opened it is under the shade now): its first control, then Tab goes round
+        // inside it and Esc closes it (MainWindow.Layers.cs)
+        if (!wasOpen) _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => { if (TopLayer() == SetupPane) FocusTopLayer(); }));
         if (_demo) { DemoPhoneSetup(); return; }
         if (wasOpen) return;
         Log.Info("Phone setup opened.");
@@ -700,23 +706,63 @@ public partial class MainWindow
         }
         var seconds = (int)(DateTime.UtcNow - _setupStepSince).TotalSeconds;
         DemoSetupSeconds(ref seconds);
-        _setupRows.Clear();
-        foreach (var i in steps)
-            _setupRows.Add(new SetupStepRow(i, now, _setupBusy == i.Step ? _setupBusyText : null, _setupBusy == null,
-                i == now ? PhoneSetup.LiveDetail(i, seconds, st.Iphone) : null, _setupBusy == i.Step ? _setupPercent : null));
+        var rows = steps.Select(i => new SetupStepRow(i, now, _setupBusy == i.Step ? _setupBusyText : null, _setupBusy == null,
+            i == now ? PhoneSetup.LiveDetail(i, seconds, st.Iphone) : null, _setupBusy == i.Step ? _setupPercent : null)).ToList();
+        // Only when something on screen changed: it is read every 2 s, and drawing the rows again took the keyboard off a step's
+        // button (Install, Try again) and made a screen reader read the list again
+        if (SetupRowsChanged(_setupRows.Select(r => r.Key), rows.Select(r => r.Key)))
+        {
+            var focused = (Keyboard.FocusedElement as Button)?.Content as string;
+            var hadFocus = SetupSteps.IsKeyboardFocusWithin;
+            _setupRows.Clear();
+            foreach (var r in rows) _setupRows.Add(r);
+            if (hadFocus) Dispatcher.BeginInvoke(() =>
+            {
+                // back on the button with the same words, else on the panel's first control
+                var same = SetupButtons().FirstOrDefault(b => b.IsVisible && b.Content as string == focused);
+                if (same != null) same.Focus(); else FocusTopLayer();
+            }, DispatcherPriority.Loaded);
+        }
         ShowSetupAsk(st, steps, now, seconds);
         ShowGuide(now?.Step == PhoneStep.NoUsbDebugging && _setupBusy == null && !st.SeenBefore ? st : null);
-        SetupSummary.Text = SetupSummaryText(steps, now, st.Hotspot && !st.Iphone, _protOn);
+        var summary = SetupSummaryText(steps, now, st.Hotspot && !st.Iphone, _protOn, PhoneSetup.CableWithoutAdb(st));
+        if (summary != SetupSummary.Text)
+        {
+            SetupSummary.Text = summary;
+            // said out loud when it changes (it is set every 2 s): the person is looking at the phone, not at the list
+            try { UIElementAutomationPeer.CreatePeerForElement(SetupSummary)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged); } catch { }
+        }
         SetupFoot.Text = _s.NoPhone ? Loc.T("You picked No phone under What goes through the phone, so the app isn't using the phone right now.")
             // On the hotspot with no home connection left: said, never changed by itself (Whole PC or USB is the person's choice)
-            : now == null && st.Hotspot && st.HomeLost ? Loc.T(Texts.HotspotNoHome)
-            : now == null ? Loc.T("For less lag in game:") + " " + NetReport.Tips(_last?.Egress?.IsWifi == true)
-            : Loc.T("Updates by itself. Do the red step and it turns green.");
+            : now == null && st.Hotspot && st.HomeLost ? SetupNextText(_protOn, st.Iphone || st.AdbState == "device", _s.HotkeyRejoin) + "\n" + Loc.T(Texts.HotspotNoHome)
+            : now == null ? SetupNextText(_protOn, st.Iphone || st.AdbState == "device", _s.HotkeyRejoin) + "\n" + Loc.T("For less lag in game:") + " " + NetReport.Tips(_last?.Egress?.IsWifi == true)
+            : Loc.T("Updates by itself. Do the highlighted step: the list moves on when it's done.");
         ShowAdbOffer(st, now == null);
         var (closeText, closePrimary, turnOn) = SetupEnd(now == null, _protOn, _s.NoPhone);
         SetupCloseBtn.Content = Loc.T(closeText);
         SetupCloseBtn.Style = (Style)FindResource(closePrimary ? "Primary" : "Btn");
         SetupTurnOnBtn.Visibility = turnOn ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>The rows are drawn again only when what they show changed (each row's <see cref="SetupStepRow.Key"/>).</summary>
+    public static bool SetupRowsChanged(IEnumerable<string> before, IEnumerable<string> now) => !before.SequenceEqual(now);
+
+    /// <summary>The buttons of the steps on screen now.</summary>
+    IEnumerable<Button> SetupButtons()
+    {
+        for (var i = 0; i < SetupSteps.Items.Count; i++)
+            if (SetupSteps.ItemContainerGenerator.ContainerFromIndex(i) is DependencyObject row)
+                foreach (var b in Kids<Button>(row)) yield return b;
+    }
+
+    static IEnumerable<T> Kids<T>(DependencyObject d) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++)
+        {
+            var c = VisualTreeHelper.GetChild(d, i);
+            if (c is T t) yield return t;
+            foreach (var k in Kids<T>(c)) yield return k;
+        }
     }
 
     /// <summary>
@@ -741,12 +787,26 @@ public partial class MainWindow
     /// The line at the top of Phone setup: what is next, or that the phone is ready. On the hotspot the ADB rows only wait for
     /// Change IP, so nothing left to do there is ready too (it said "3 of 6 done" for good before).
     /// </summary>
-    public static string SetupSummaryText(IReadOnlyList<PhoneSetup.SetupItem> steps, PhoneSetup.SetupItem now, bool hotspot, bool protOn)
+    public static string SetupSummaryText(IReadOnlyList<PhoneSetup.SetupItem> steps, PhoneSetup.SetupItem now, bool hotspot, bool protOn, bool cableNoAdb = false)
     {
         var ok = steps.Count(i => i.State == PhoneSetup.StepState.Ok);
         if (now != null) return Loc.F("{0} of {1} done. Next: {2}.", ok, steps.Count, now.Title);
         if (steps.All(i => i.State == PhoneSetup.StepState.Ok)) return SetupReadyText(protOn);
-        return hotspot ? Loc.T(Texts.HotspotReady) + (protOn ? "" : " " + Loc.T("Turn on protection so servers see its IP instead of your home IP.")) : Loc.F("{0} of {1} done.", ok, steps.Count);
+        var protect = protOn ? "" : " " + Loc.T("Turn on protection so servers see its IP instead of your home IP.");
+        // Over the cable with tethering on and no phone tool: ready to play, as on the hotspot (USB debugging only waits for Change IP)
+        return hotspot ? Loc.T(Texts.HotspotReady) + protect : cableNoAdb ? Loc.T(Texts.CableReady) + protect : Loc.F("{0} of {1} done.", ok, steps.Count);
+    }
+
+    /// <summary>
+    /// Phone setup's last words with nothing left to do: where to go next (CS2 and a server, after Turn on protection when it is
+    /// off), and how to get a new IP when Change IP works here (the phone tool on, or an iPhone); the in-game key when one is set.
+    /// </summary>
+    public static string SetupNextText(bool protOn, bool canChangeIp, string hotkey)
+    {
+        var next = Loc.T(protOn ? Texts.SetupNextOn : Texts.SetupNextOff);
+        if (!canChangeIp) return next;
+        next += " " + Loc.T(Texts.SetupNextChangeIp);
+        return string.IsNullOrWhiteSpace(hotkey) ? next : next + " " + Loc.F(Texts.SetupNextHotkey, hotkey);
     }
 
     /// <summary>Phone setup with every step done. With protection off servers still see the home IP, so it says what is left.</summary>
@@ -769,10 +829,17 @@ public partial class MainWindow
         _ => "last",
     };
 
+    IInputElement _focusBeforeSetup;
+
     void SetupClose_Click(object sender, RoutedEventArgs e)
     {
         SetupPane.Visibility = Visibility.Collapsed;
         _setupTimer?.Stop();
+        // The keyboard back to the button that opened it (Phone setup on Connection, the doors' button), or to the layer on top
+        var back = _focusBeforeSetup as UIElement;
+        _focusBeforeSetup = null;
+        if (back is { IsVisible: true, Focusable: true, IsEnabled: true } && (TopLayer() is not { } top || top.IsAncestorOf(back))) Keyboard.Focus(back);
+        else FocusTopLayer();
         if (_demo || _setupFirstTodo == null) return;
         CountSetupClosed();
         Log.Info("Phone setup closed" + (PhoneSetup.Current(PhoneSetup.Steps(_setupState ?? new PhoneSetupState())) is { } left ? " at the " + SetupStepName(left.Step) + " step (" + PhoneSetup.Key(left.Step) + ")." : ": the phone is ready."));
@@ -896,7 +963,7 @@ public partial class MainWindow
                     break;
             }
         }
-        catch (Exception ex) { Log.Error("Phone setup: " + ex.Message); why = Loc.T("Something failed:") + " " + ex.Message; }
+        catch (Exception ex) { Log.Error("Phone setup: " + ex.Message); why = SetupStepErrorText(ex.Message); }
         finally { _setupBusy = null; _setupBusyText = null; }
         if (why != null) Toast(why, false);
         await ReadSetupNow();
@@ -1376,13 +1443,22 @@ public partial class MainWindow
     {
         const string back = "Turned data off but could not turn it back on: ", hand = " (turn it on manually on the phone)";
         if (err == Adb.Gone) return Loc.T("The phone isn't connected any more (the cable or USB debugging dropped).");
-        if (err.StartsWith(Adb.Refused, StringComparison.Ordinal)) return Loc.T("The phone refused the command:") + " " + err[Adb.Refused.Length..];
+        // The phone's own words (a java.lang.SecurityException) stay in the Log; the toast says what to try
+        if (err.StartsWith(Adb.Refused, StringComparison.Ordinal)) return Loc.T(PhoneRefusedText);
         // Not adb's own words ("* daemon not running…"): what it means, and that the app finishes it when the phone is back (ResendPendingOn)
         if (err.StartsWith(back, StringComparison.Ordinal) && err.EndsWith(hand, StringComparison.Ordinal)) return Loc.T(DataStillOffText);
         return err;
     }
 
-    public const string DataStillOffText = "The phone stopped answering while its data was off (or airplane mode on). The app turns it back on as soon as the phone answers again; if it doesn't, turn it on by hand on the phone.";
+    public const string AdbNoStartText = "Close other Android tools (Android Studio, scrcpy), then open Phone setup. Restarting the PC also helps.";
+
+    /// <summary>A Phone setup step that threw: which way on, after what went wrong (it was "Something failed:" and the message).</summary>
+    public static string SetupStepErrorText(string error) =>
+        Loc.F("This step didn't finish: {0} Press its button again. If it fails again, unplug the phone and plug it back in.", EndSentence(error));
+
+    public const string PhoneRefusedText ="The phone didn't allow the change. Pick the other method in Connection > Page settings > Change IP > Method, then press Change IP again.";
+
+    public const string DataStillOffText ="The phone stopped answering while its data was off (or airplane mode on). The app turns it back on as soon as the phone answers again; if it doesn't, turn it on by hand on the phone.";
 
     /// <summary>A Change IP the cable cut while the phone's data was off: true until the IP it came back with is in the Log.</summary>
     bool _changeCut;
@@ -1574,9 +1650,17 @@ public sealed class SetupStepRow
     public bool HasSecond => Item.Second != null && Item.State == PhoneSetup.StepState.Todo && !_later;
     /// <summary>A second way (Use the hotspot) shows even while an earlier step is still to do (the phone tool downloading): it doesn't need it.</summary>
     public bool HasQuietAction => Item.Action != null && Item.Quiet && Item.State == PhoneSetup.StepState.Todo;
-    public Brush Brush => _later ? Ui.Faint : Item.State switch { PhoneSetup.StepState.Ok => Ui.Good, PhoneSetup.StepState.Todo => Busy != null ? Ui.Warn : Ui.Bad, _ => Ui.Faint };
+    /// <summary>Something went wrong on this step (the phone tool failed, a driver error, the phone not answering): the only red.</summary>
+    public bool Failed => Item.State == PhoneSetup.StepState.Todo && PhoneSetup.IsFailure(Item);
+    /// <summary>A step to do is amber (its mark a diamond), not red: red is only for a step that failed. Done is green, waiting grey.</summary>
+    public Brush Brush => _later ? Ui.Faint : Item.State switch { PhoneSetup.StepState.Ok => Ui.Good, PhoneSetup.StepState.Todo => Failed && Busy == null ? Ui.Bad : Ui.Warn, _ => Ui.Faint };
     public Brush TitleBrush => _later || Item.State == PhoneSetup.StepState.Waiting ? Ui.Faint : Ui.Text;
     public Brush DetailBrush => Busy != null ? Ui.Warn : Current ? Ui.Text : Ui.Faint;
-    /// <summary>The step to do now gets a faint red band, so it is the first thing you see.</summary>
-    public Brush RowBack => Current ? Ui.BadSoft : Brushes.Transparent;
+    /// <summary>The step to do now gets a faint band in its colour and a 2 px edge, so it is the first thing you see (the band alone was 1.2:1).</summary>
+    public Brush RowBack => !Current ? Brushes.Transparent : Failed ? Ui.BadSoft : Ui.WarnSoft;
+    public Visibility EdgeVisibility => Current ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>Everything the row shows, to tell whether it changed since the last read.</summary>
+    public string Key => string.Join("\u001f", Item.Step, Item.State, Title, Detail, Action, Current, _later, Idle, Busy, Percent, Failed, HasQuietAction);
+    /// <summary>What a screen reader says for the row: its title and where it stands ("USB cable, done").</summary>
+    public string SpokenName => Title + ", " + Loc.T(Item.State == PhoneSetup.StepState.Ok ? "done" : Failed ? "failed" : Current ? "do this now" : "waiting");
 }

@@ -30,7 +30,7 @@ public partial class MainWindow
 
     /// <summary>The question: Send or Don't send (the same weight; Escape and closing are Don't send), the report in full under it.</summary>
     internal NoticeWindow CrashAskWindow(string report) =>
-        new(Loc.T("Pickroute closed by itself last time"), Loc.T("Send the report? It helps fix what went wrong. Below is everything it contains: your Windows user, accounts, Steam names and IPs are taken out. Nothing is sent unless you press Send."),
+        new(Loc.T("Pickroute closed by itself last time"), Loc.T("Send the report? It helps fix what went wrong. This is everything it sends. Your Windows user, accounts, Steam names and IPs are taken out. Nothing goes until you press Send."),
             Loc.T("Send"), Loc.T("Don't send"), more: report, even: true, moreShown: true) { Owner = IsLoaded ? this : null };
 
     async void AskCrashReport(CrashReport.Pending p)

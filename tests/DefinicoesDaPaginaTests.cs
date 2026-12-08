@@ -14,7 +14,7 @@ static class DefinicoesDaPaginaTests
         var strip = System.Text.RegularExpressions.Regex.Match(xaml, "<Border x:Name=\"RegionsInfo\"[\\s\\S]*?</Border>").Value;
         check("Page settings: a roda da Regions abre a faixa na página, fechada por defeito, com o que mexe nas regiões",
             strip.Contains("Visibility=\"Collapsed\"") && strip.Contains("Blocks stay until Allow all") && strip.Contains("Needs Windows Firewall on")
-            && strip.Contains("Click=\"OpenFirewall_Click\"") && strip.Contains("Ping goes the way CS2 goes") && strip.Contains("Click=\"RegionsInfoMode_Click\"")
+            && strip.Contains("Click=\"OpenFirewall_Click\"") && strip.Contains("Ping uses the same route as CS2") && strip.Contains("Click=\"RegionsInfoMode_Click\"")
             && strip.Contains("Click=\"RegionsInfo_Click\""), "");
         check("Page settings: Esc fecha a faixa da Regions só quando está aberta e a Regions está à vista",
             MainWindow.RegionsInfoEsc(true, true, System.Windows.Input.Key.Escape) && !MainWindow.RegionsInfoEsc(false, true, System.Windows.Input.Key.Escape)

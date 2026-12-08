@@ -152,7 +152,7 @@ static class PrimeiroArranqueTests
     static void Textos(Action<string, bool, string> check)
     {
         var keys = new[] { Texts.SafeTitle, Texts.SafeSub, Texts.SafeAdmin, Texts.SafeAdminText, Texts.SafeUndo, Texts.SafeUndoText, Texts.SafeCheckText, Texts.SafeContinue,
-            "Check this file", "Privacy and security" };
+            Texts.SafeVacText, "Check this file", "Privacy and security" };
         var falta = Langs.SelectMany(l => { var t = Loc.Load(l); return keys.Where(k => !t.ContainsKey(k) || string.IsNullOrWhiteSpace(t[k])).Select(k => l + ": " + k); }).ToList();
         check("Seguro: os textos da página estão nas 4 línguas", falta.Count == 0, string.Join(" | ", falta));
         check("Seguro: o admin e a firewall em palavras simples (o que faz e porquê)",
@@ -160,8 +160,9 @@ static class PrimeiroArranqueTests
             && Texts.SafeAdminText.Contains("open without admin unless you tick As admin"), "");
         check("Seguro: nada diz que os programas nunca abrem como admin (o Open with CS2 tem a caixa As admin)",
             !Src("MainWindow.xaml").Contains("never as admin") && !Texts.SafeAdminText.Contains("never as admin") && Src("MainWindow.xaml").Contains("Programs you add open without admin unless you tick As admin."), "");
+        // 7 dez.: o Check this file explica o Unknown publisher (sem certificado pago) e aponta para o hash, o VirusTotal e a attestation
         check("Seguro: curta (as linhas em menos de 220 caracteres cada, três linhas de texto na caixa)",
-            Texts.SafeAdminText.Length < 220 && Texts.SafeUndoText.Length < 220 && Texts.SafeCheckText.Length < 100,
+            Texts.SafeAdminText.Length < 220 && Texts.SafeUndoText.Length < 220 && Texts.SafeCheckText.Length < 220 && Texts.SafeVacText.Length < 220,
             Texts.SafeAdminText.Length + " " + Texts.SafeUndoText.Length);
         var all = keys.Concat(Langs.SelectMany(l => keys.Select(k => Loc.Load(l).GetValueOrDefault(k) ?? ""))).ToList();
         check("Seguro: sem travessões", all.All(s => !s.Contains('—') && !s.Contains('–')), "");

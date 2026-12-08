@@ -137,7 +137,7 @@ public static class MaxPing
     {
         if (text == null) return null;
         var m = Convar.Match(text);
-        return m.Success && int.TryParse(m.Groups[1].Value, out var v) ? v : Cs2Default;
+        return m.Success && int.TryParse(m.Groups[1].Value, out var v) ? v : DataNow.Value(DataParam.Cs2MaxPingDefault);
     }
 
     /// <summary>
@@ -148,7 +148,7 @@ public static class MaxPing
     {
         foreach (var text in new[] { machine, user })
             if (text != null && Convar.Match(text) is { Success: true } m && int.TryParse(m.Groups[1].Value, out var v)) return v;
-        return machine == null && user == null ? null : Cs2Default;
+        return machine == null && user == null ? null : DataNow.Value(DataParam.Cs2MaxPingDefault);
     }
 
     /// <summary>

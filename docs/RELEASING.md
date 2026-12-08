@@ -131,6 +131,12 @@ When a part on the fixed list breaks (Idle, Achievements, Discord, Feature ideas
 4. `sign` also wrote the same block to `config/pickroute-config.sig`: commit it and push it to main, for the copies with Count my daily update check off, which read it from GitHub once a day. To take a config away there, delete the file in a commit.
 5. The copies take it at their next daily check and say it in their Log ("Project config 12: Idle turned off").
 
+## Data updates without a release
+
+Lists, numbers within their limits and parts turned off, signed with the data key and served from `site/data/v1/` (GitHub Pages):
+`node tools/data-key.mjs new` once, then `check`, `sign --note "…"` and `show` for each revision, and push `site/data/` to `main`.
+A revision lasts 90 days by default, so sign a new one before it expires. The steps and the rules: [DATA-UPDATES.md](DATA-UPDATES.md).
+
 ## Once: the live signal's secret (from 1.2.0)
 
 The live signal (`/v1/live`) is kept under a key made from the install ID with a secret, never the ID (`worker/stats/src/livekey.js`). Both Workers need the same one. Without it the stats Worker keeps no live signal (it answers 204) and the dashboard says "Live off: LIVE_SALT missing".

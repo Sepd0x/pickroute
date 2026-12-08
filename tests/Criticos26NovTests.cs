@@ -51,7 +51,7 @@ static class Criticos26NovTests
         // Contas: o "Checking 1/4…" no botão partia os filtros; Regiões: países em inglês e cortados
         check("Contas e regiões: o progresso do Refresh vai para a linha do título", MainWindow.CheckingText(1, 4) == " · Checking 1/4…" && xaml.Contains("x:Name=\"AccChecking\"")
             && !Src("Views", "MainWindow.Accounts.cs").Contains("AccRefreshText.Text = Loc.F(\"Checking"), MainWindow.CheckingText(1, 4));
-        var continentOf = (Dictionary<string, string>)typeof(Regions).GetField("ContinentOf", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+        var continentOf = (Dictionary<string, string>)typeof(Regions).GetField("BuiltInContinentOf",System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
         var regionsCs = Src("Core", "Network", "Regions.cs");
         var noName = continentOf.Keys.Where(c => !regionsCs.Contains($"\"{c}\" => Loc.T(\"{c}\")")).ToList();
         check("Contas e regiões: cada país das regiões passa pela tradução", noName.Count == 0, string.Join(", ", noName));

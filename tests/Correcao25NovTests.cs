@@ -442,7 +442,7 @@ static class Correcao25NovTests
         var now = PhoneSetup.Current(steps);
         ((ItemsControl)root.FindName("SetupSteps")).ItemsSource = steps.Select(i => new SetupStepRow(Item(i), Item(now), null, true, i == now ? P(PhoneSetup.LiveDetail(i, seconds)) : null)).ToList();
         ((TextBlock)root.FindName("SetupSummary")).Text = P(MainWindow.SetupSummaryText(steps, now, st.Hotspot && !st.Iphone, false));
-        ((TextBlock)root.FindName("SetupFoot")).Text = P(Loc.T("Updates by itself. Do the red step and it turns green."));
+        ((TextBlock)root.FindName("SetupFoot")).Text = P(Loc.T("Updates by itself. Do the highlighted step: the list moves on when it's done."));
         ((Button)root.FindName("SetupCloseBtn")).Content = P(Loc.T("Close setup"));
         Layout(root, WinW, PaneH);
         // As linhas enchem-se por ligações aos dados: deixa-as correr e mede outra vez

@@ -147,6 +147,7 @@ static class Atualizacao111Tests
         ("GameStateOn", true, "o GSI do CS2 ligado, como numa instalação nova (Settings > Integrations desliga e tira o cfg)"),
         ("DropReminders", false, "lembrete das drops semanais só se a pessoa o pedir"),
         ("ProjectNews", true, "notícias do projeto, uma por semana no máximo; as de segurança aparecem sempre"),
+        ("DataUpdates", true, "Data updates ligados: dados assinados para esta versão, uma vez por dia com a procura de atualizações"),
         ("SystemUndone", false, "Undo system changes nunca foi usado"),
         ("SettingsSection", null, "Settings abre em General"),
         ("LastProjectConfigFetch", null, "a config do projeto nunca foi lida do GitHub"),

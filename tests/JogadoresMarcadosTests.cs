@@ -133,7 +133,7 @@ static class JogadoresMarcadosTests
         var labels = PlayerFlags.Labels(list);
         check("Marcados: o filtro oferece cada etiqueta uma vez", labels.Count == 2 && labels.Contains("Cheater") && labels.Any(l => l.Equals("staff", StringComparison.OrdinalIgnoreCase)), string.Join(",", labels));
         check("Marcados: a linha de baixo diz quando foi adicionada e quando foi vista",
-            b.Detail.Contains("Added " + PlayerFlags.Day(b.Added)) && b.Detail.Contains("Seen ") && !new PlayerFlag { Name = "x" }.Detail.Contains("Added"), b.Detail);
+            b.Detail.Contains("Added " + PlayerFlags.ShortDay(b.Added, AppClock.Now)) && b.Detail.Contains("Seen ") && !new PlayerFlag { Name = "x" }.Detail.Contains("Added"), b.Detail);
         var players = Src("Views", "MainWindow.Players.cs");
         check("Marcados: a vista ordena e filtra sem tocar na lista inteira (que encontra os jogadores)",
             players.Contains("_flagView.CustomSort = PlayerFlags.Comparer(sort);") && players.Contains("o => PlayerFlags.Shown(o as PlayerFlag, q, label, followed)"), "");

@@ -129,7 +129,7 @@ Heuristics look at what a program can do, not why. Every sensitive thing the app
 | `GetExtendedTcpTable`, `SetTcpEntry` | Closes Steam's own connections so Steam reconnects through the phone after an IP change. Steam only, never CS2 |
 | `IcmpSendEcho2Ex` | Pings to Valve's relays and servers |
 | `OpenProcess` with `PROCESS_QUERY_LIMITED_INFORMATION` only | Finds where `cs2.exe` is installed. The app never reads or writes CS2's memory and never injects anything |
-| `Process.Kill` on `cs2.exe`, `steam.exe` | Closes CS2 or Steam when you switch account or restart Steam through the phone. It asks first |
+| `Process.Kill` on `cs2.exe`, `steam.exe` | Closes CS2 or Steam when you switch account or restart Steam through the phone. It asks first, except once when a new Steam account logs in: then it closes Steam, adds CS2's launch options and opens Steam again, and says so |
 | Registry `HKCU\Software\Valve\Steam` (`AutoLoginUser`, `RememberPassword`) | Switches the Steam account, the same keys Steam's login screen sets |
 | `schtasks` (scheduled task "Pickroute") | Start with Windows, only if you turn it on and only for the installed copy. The task runs `Pickroute.exe --logon-start` as the SYSTEM account at your sign-in; that start only opens the app in your session with your admin rights (`WTSQueryUserToken`, `CreateProcessAsUser`) and ends |
 | `powershell.exe` (System32), once, after Remove | Waits for the app to close, then deletes the files it still used, one by one (never a folder with what is in it) |
@@ -153,13 +153,22 @@ The app installs an update only if the exe matches the release's SHA-256 and tha
 
 From 1.2.0 the answer to the update check can carry a small config in a header (`X-Pickroute-Config`). It exists so a part that broke can be turned off in hours, instead of waiting for everyone to update. What makes it safe is how little it can do:
 
-- **Only turns off, from a fixed list:** Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs, CS2 match info. It never turns anything on. It has no way to touch protection, the kill switch, routes, firewall rules, `--restore` or Remove, to run code or open a link, or to stop the app from opening. A stolen key could only turn those parts off and write a notice.
+- **Only turns off, from a fixed list:** Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs, CS2 match info, and in versions after 1.2.0 also Automations, the automations about the server you are on and Steam cleanup. It never turns anything on. It has no way to touch protection, the kill switch, routes, firewall rules, `--restore` or Remove, to run code or open a link, or to stop the app from opening. A stolen key could only turn those parts off and write a notice.
 - **Signed on the maintainer's own PC**, with a key of its own (not the release key), by [`tools/config-key.mjs`](../tools/config-key.mjs). The server holds no key and only hands the bytes over, so someone who got into the server's account couldn't sign one.
 - **Checked before it counts:** ECDSA P-256 signature, a number that only goes up (an older block can't come back), a date it expires (60 days at most; then everything is as it came), 8 KB at most. Fields the app doesn't know are left alone.
 - **Said, not hidden:** where a part is off the app says "Turned off by the project" and why. Every change goes in the Log, for example "Project config 12: Idle turned off".
 - **Kept on your PC** in `project-config.json` (the last good block, checked again at each start), so it works without the network. Notices you put away with Got it are in `project-notices.json`.
 - **Notices:** a security notice shows as a band at the top of the window and can't be turned off. Other notices are one a week at most, never while CS2 is open, and each shows until you click Got it. No pop-ups, no Windows notifications.
 - **Who gets it:** every copy with Check for updates on. With Count my daily update check on it comes with our server's answer; with the count off the app reads the same block once a day from `config/pickroute-config.sig` in this repository on GitHub (raw.githubusercontent.com), with nothing in the request but the file's address, under the same rules. With the update check off, nothing is asked.
+
+## Data updates
+
+Signed data the app already knows how to read, never software: parts turned off (the same list as above), numbers within limits
+built into the app, and entries added to the lists that change with Valve and Steam. Read once a day from
+`https://sepd0x.github.io/pickroute/data/v1/` with Check for updates and Data updates on (only `GET`s of those files, nothing about
+you), checked with a key of its own, its files' SHA-256 and sizes, its versions and expiry, never older than the newest taken, and
+never applied during a match. Kept in `%ProgramData%\Pickroute\data-updates`, where only admins can write. Data updates can't install
+software, run scripts or change the Pickroute executable. The details, and every revision: [DATA-UPDATES.md](DATA-UPDATES.md).
 
 ## Known limits
 
