@@ -603,7 +603,7 @@ public partial class MainWindow
             Afk = t.Only == KickOnly.Afk, Server = _s.LastServer,
         },
         AutoTrigger.LinkSample => new(t.Trigger, DateTime.Now) { PingMs = s.PingMs },
-        AutoTrigger.Cs2Closed => new(t.Trigger, DateTime.Now) { Exit = t.Closes == CloseKind.Crash ? Cs2Exit.Crash : Cs2Exit.Normal },
+        AutoTrigger.Cs2Closed => new(t.Trigger, DateTime.Now) { Exit = t.Closes == CloseKind.Crash ? Cs2Exit.Crash : Cs2Exit.Normal, Server = _consoleServer ?? _s.LastServer },
         AutoTrigger.PlayerJoined or AutoTrigger.FewPlayers or AutoTrigger.MapLoaded or AutoTrigger.FollowedSeen or AutoTrigger.ServerLag or AutoTrigger.SlotOpened => ServerPretend(t, s),
         // the connection to the last server lost (CS2's console)
         AutoTrigger.ConnectionLost => new(t.Trigger, DateTime.Now) { Server = _consoleServer ?? _s.LastServer },

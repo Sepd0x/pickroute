@@ -1310,6 +1310,7 @@ public partial class MainWindow
         // Started on a connection that came back from a drop with nothing through it since (checked before trust goes below)
         var staleTether = TetherStale(_droppedSinceAnswer, _noAnswerSince != null, hotspot);
         (string Ip, string Range, bool SameRange)? newIp = null;   // a new IP came: checked through the phone before it turns green
+        (_ipChangeStartAt, _ipChangeEndAt) = (DateTime.Now, null);   // a timeout CS2 writes just after the change is the change's (LostToOwnChange)
         _changingIp = true;
         ShowCancel();
         // Everything after the flag runs inside the try: an error in the sync below would leave "Still busy with Change IP" until the app restarts
@@ -1427,6 +1428,7 @@ public partial class MainWindow
         {
             _changingIp = false;
             ShowCancel();
+            _ipChangeEndAt = DateTime.Now;
             ChangeIpBtn.Content = Loc.T("Change IP");
             UpdatePhoneCheck();
             // A new IP: "Checking new IP…" until the check through the phone; the same IP or a failure said their own way above

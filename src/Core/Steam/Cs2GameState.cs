@@ -136,6 +136,9 @@ public static class GameStateJson
 public sealed class MatchTracker
 {
     public static readonly TimeSpan Quiet = TimeSpan.FromSeconds(90);
+    /// <summary>The app ticks every 5 s: a longer gap between two ticks is the PC asleep or the clock moving, not CS2.</summary>
+    public static readonly TimeSpan TickGap = TimeSpan.FromSeconds(30);
+    DateTime _tickAt;
 
     /// <summary>The last thing CS2 said (null: nothing yet, or it went quiet).</summary>
     public GameSnapshot Last { get; private set; }
@@ -175,7 +178,12 @@ public sealed class MatchTracker
     public IReadOnlyList<MatchEvent> Tick(DateTime nowUtc, bool cs2Running)
     {
         var events = new List<MatchEvent>();
+        // The app itself didn't tick for a while (the PC asleep, the clock moved forward) or the clock went back: CS2's silence in that
+        // time isn't CS2's. It gets its Quiet again from now, so a match isn't ended as "stopped sending" on waking up
+        var jumped = _tickAt != default && (nowUtc - _tickAt > TickGap || nowUtc < _tickAt) || nowUtc < _lastAt;
+        _tickAt = nowUtc;
         if (Last == null) return events;
+        if (jumped) _lastAt = nowUtc;
         if (!cs2Running || nowUtc - _lastAt > Quiet)
         {
             if (InMatch) End(events, Last, cs2Running ? "CS2 stopped sending" : "CS2 closed");

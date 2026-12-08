@@ -49,6 +49,7 @@ public partial class MainWindow
         var path = Cs2ConsoleLog();
         if (path == null) return;
         CheckCondebug(path);
+        if (!_cs2Console.Reading(path)) CatchUpConsole(path);
         // One disconnect writes several lines, and the first one isn't always the clearest ("kicked", then the ban code):
         // the strongest of the batch counts, with the furthest the join got and what the server said just before.
         foreach (var line in _cs2Console.ReadNew(path))
@@ -69,9 +70,11 @@ public partial class MainWindow
             _appJoin.ConsoleSaid(line);   // the menu or another server: the server the app opened is no longer where CS2 is (Discord)
             if (Cs2Console.IsConnectLine(line))
             {
+                var serverBefore = _consoleServer;
                 _consoleServer = _kicks.Server;
-                // beta.13: CS2 joined a server (only how many times, never which one); the menu and local maps aren't one
-                if (Cs2Console.IsJoin(line)) Telemetry.Count("join");
+                // beta.13: CS2 joined a server (only how many times, never which one); the menu and local maps aren't one, nor the
+                // same server again at its map change
+                if (CountsAsJoin(line, serverBefore)) Telemetry.Count("join");
                 // a kick or a crash before this join is no longer where you are (automations read it)
                 if (Cs2Console.IsJoin(line)) _joinedAt = DateTime.Now;
                 WarnBannedIpJoin(_consoleServer);
@@ -94,8 +97,32 @@ public partial class MainWindow
         if (_kicks.Take(DateTime.Now) is Disconnect d) OnKicked(d);
     }
 
+    /// <summary>
+    /// The tail's first read of this CS2 starts at the file's end. With CS2 already running (the app opened, or came back from an update,
+    /// mid-match) where CS2 is comes from the last "Connected to" it wrote since it started: without it a Valve match's disconnect was
+    /// taken as a community kick (its toast, the automations, a kick in the history). Only where it is: no kick, join or match from old lines.
+    /// </summary>
+    void CatchUpConsole(string path)
+    {
+        if (_cs2StartedAt is not DateTime since) return;
+        if (Cs2Console.LastConnectSince(ConsoleTail.LastLines(path), since, DateTime.Now) is not string line) return;
+        _kicks.Feed(line, DateTime.Now);
+        _joinWatch.Feed(line);
+        _consoleServer = _kicks.Server;
+        if (_kicks.OnValve) Log.Info("CS2 is on a Valve server: kicks and bans there are left alone.");
+        else if (_consoleServer != null) Log.Info($"CS2 is on {_consoleServer} (from its console, before the app opened).");
+    }
+
     readonly DisconnectTracker _kicks = new();
     readonly HashSet<string> _addOffered = new();
+
+    /// <summary>
+    /// A join for the stats: CS2 joined a server, and not the community server it was already on. At every map change of a community
+    /// server (the same map loaded again after a match too) CS2 leaves it and connects to it again: that is no new join. Back from the
+    /// menu to the same server is (the menu leaves no server).
+    /// </summary>
+    public static bool CountsAsJoin(string line, string serverBefore) =>
+        Cs2Console.IsJoin(line) && (Cs2Console.ConnectedServer(line) is not string now || now != serverBefore);
 
     /// <summary>
     /// People know a server by its name, not its IP: CS2 joined a community server that isn't in your list, so the
@@ -323,7 +350,9 @@ public partial class MainWindow
         // One disconnect can come over two reads: within 20 s only something stronger still counts (a ban after a kick or a timeout).
         if (SameDisconnect(_lastKickKind, _lastKickAt, kind, DateTime.Now, _s.LastServerAt)) { Log.Info($"CS2 console ({what}): " + Cut(line)); return; }
         // The app's own IP change or the phone dropping also time the game out: that's not the server, and it doesn't count.
-        if (kind == KickKind.NoAnswer && (_changingIp || _rejoining || (_last?.Egress == null && _last?.Unprotected != true))) { Log.Info("CS2 lost the server while the connection was changing. Console: " + Cut(line)); return; }
+        // CS2 says it about 30 s after the server stops answering, so a change that just ended still counts (no join since it started)
+        if (kind == KickKind.NoAnswer && (_changingIp || _rejoining || (_last?.Egress == null && _last?.Unprotected != true)
+            || LostToOwnChange(_ipChangeStartAt, _ipChangeEndAt, _joinedAt, DateTime.Now))) { Log.Info("CS2 lost the server while the connection was changing. Console: " + Cut(line)); return; }
         _lastKickAt = DateTime.Now;
         _lastKickKind = kind;
         // With the phone features off, the Log and the ban mark on Accounts only
@@ -480,6 +509,17 @@ public partial class MainWindow
     /// </summary>
     public static bool LostConnection(Disconnect d) => d is { Kind: KickKind.NoAnswer } && d.Why != KickReason.NeverAnswered
         && Cs2Console.EngineCode(d.Line) != null && d.SignOn is null or >= 6;
+
+    /// <summary>How long after the app's own Change IP a timeout of the server CS2 was on is still that change's.</summary>
+    public static readonly TimeSpan LostToChangeFor = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// A timeout of the server CS2 was on when the app's own Change IP started: CS2 writes it some 30 s after the server stops
+    /// answering, so after the change has ended. Only with no join since the change started (a server joined after it is a new
+    /// connection) and within <see cref="LostToChangeFor"/> of its end; a clock set back is not.
+    /// </summary>
+    public static bool LostToOwnChange(DateTime? changeStart, DateTime? changeEnd, DateTime joinedAt, DateTime now) =>
+        changeStart is { } s && changeEnd is { } e && e >= s && joinedAt < s && now >= e && now - e <= LostToChangeFor;
 
     /// <summary>The account Steam is on, also one it logged in to a moment ago (the list is read again for it).</summary>
     AccountItem KickAccount()
