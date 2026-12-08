@@ -899,7 +899,7 @@
  "Off while Check for updates is off.": "Güncellemeleri denetle kapalıyken kapalı.",
  "Off: the app doesn't look for new data.": "Kapalı: uygulama yeni veri aramaz.",
  "Only needed for your own Discord application. You can change the name above without it. Make one in Discord's Developer Portal and paste its Application ID here. It's public, not a password.": "Yalnızca kendi Discord uygulaman için gerekir. Yukarıdaki adı onsuz da değiştirebilirsin. Discord'un Developer Portal'ında bir tane oluştur ve Application ID'sini buraya yapıştır. Herkese açıktır, şifre değildir.",
- "For less lag in game:": "Oyunda daha az lag için:",
+ "If the game lags:": "Oyun kasarsa:",
  "For streams: hides usernames, your home IP in the Log page and the Steam API key": "Yayınlar için: kullanıcı adlarını, Günlük sayfasındaki ev IP'ni ve Steam API anahtarını gizler",
  "France": "Fransa",
  "Frankfurt": "Frankfurt",

@@ -66,9 +66,10 @@ static class Correcoes27NoiteTests
                 var pt1 = MainWindow.CfgLastResultText(at, "manual", new[] { 1, 1, 0, 0 });
                 Loc.Init("es"); var es = MainWindow.CfgLastResultText(at, "manual", new[] { 2, 3, 0, 0 });
                 Loc.Init("ru"); var ru = MainWindow.CfgLastResultText(at, "manual", new[] { 2, 0, 0, 0 });
+                var ru5 = MainWindow.CfgLastResultText(at, "manual", new[] { 5, 1, 0, 3 });
                 Loc.Init("en"); var en = MainWindow.CfgLastResultText(at, "manual", new[] { 2, 3, 0, 0 });
                 return pt.Contains("2 copiadas") && pt.Contains("3 já estão iguais") && pt.Contains("2 não mudaram") && pt1.Contains("1 copiada,") && pt1.Contains("1 já está igual")
-                    && es.Contains("2 copiadas") && es.Contains("3 ya son iguales") && ru.Contains("2: скопировано") && en.Contains("2 copied, 3 already the same");
+                    && es.Contains("2 copiadas") && es.Contains("3 ya son iguales") && ru.Contains("2 скопированы") && ru5.Contains("5 скопировано") && ru5.Contains("1 уже совпадает") && ru5.Contains("3 не изменены (см. «Журнал»)") && en.Contains("2 copied, 3 already the same");
             }
             finally { Loc.Init(before); }
         });

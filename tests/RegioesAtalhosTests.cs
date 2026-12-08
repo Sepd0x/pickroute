@@ -100,6 +100,12 @@ static class RegioesAtalhosTests
         check("Bandeja: o preset de arranque continua a parar a leitura da lista quando foi tentado (como antes)",
             Body(presets, "async Task<bool> ApplyPendingRegionPreset(") is var pending && pending.Contains("var applied = await ApplyRegionPreset(state, preset, onStart: true);")
             && pending.Contains("return applied != null;"), "");
+        // Depois de Undo system changes o preset de arranque não volta a pôr a regra das regiões (como o --restore)
+        check("Undo: depois de Undo system changes o preset de arranque fica parado",
+            MainWindow.StartPresetHeld(false, systemUndone: true) && MainWindow.StartPresetHeld(true, false) && !MainWindow.StartPresetHeld(false, false), "");
+        check("Undo: o jogo a abrir e o preset à espera perguntam os dois por SystemUndone",
+            Body(presets, "async Task<bool> ApplyPendingRegionPreset(").Contains("if (StartPresetHeld(_restored, _s.SystemUndone)")
+            && Body(presets, "async void RegionGameStarted(").Contains("if (StartPresetHeld(_restored, _s.SystemUndone)"), "");
         var tray = Src("Views", "MainWindow.Tray.cs");
         check("Bandeja: o menu continua a pedir também state.Error nulo", Body(tray, "async Task TrayRegionCommand(").Contains("await ApplyRegionPresetNow(state, preset) && state.Error == null"), "");
 

@@ -203,10 +203,16 @@ public partial class MainWindow
         return await SetBlocked(selection.Blocked, keep: selection.Keep, onStart: onStart, state: state);
     }
 
+    /// <summary>
+    /// The startup preset ("Apply when the game starts") stays still after --restore and after Undo system changes: nothing puts the
+    /// regions rule back by itself until protection is turned on again (Settings.SystemUndone).
+    /// </summary>
+    public static bool StartPresetHeld(bool restored, bool systemUndone) => restored || systemUndone;
+
     async void RegionGameStarted(RegionGameState state, int pid, DateTime startedAt)
     {
         var settings = state.Settings;
-        if (_restored || startedAt < _regionPresetWatchSince || startedAt < state.PresetSetAt ||
+        if (StartPresetHeld(_restored, _s.SystemUndone) || startedAt < _regionPresetWatchSince || startedAt < state.PresetSetAt ||
             RegionPresets.OnStart(settings.RegionPresets, settings.RegionPresetOnStart) is not { } preset) return;
         state.PendingPreset = (pid, startedAt, preset.Id);
         if (!_regionRulesReady || state.Loading) return;
@@ -219,7 +225,7 @@ public partial class MainWindow
         if (state.PendingPreset is not { } pending) return false;
         state.PendingPreset = null;
         var settings = state.Settings;
-        if (_restored || pending.Id != settings.RegionPresetOnStart ||
+        if (StartPresetHeld(_restored, _s.SystemUndone) || pending.Id != settings.RegionPresetOnStart ||
             RegionPresets.OnStart(settings.RegionPresets, pending.Id) is not { } preset) return false;
         try
         {

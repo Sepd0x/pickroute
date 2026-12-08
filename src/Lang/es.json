@@ -897,7 +897,7 @@
  "Off while Check for updates is off.": "Desactivado mientras Buscar actualizaciones esté desactivado.",
  "Off: the app doesn't look for new data.": "Desactivado: la aplicación no busca datos nuevos.",
  "Only needed for your own Discord application. You can change the name above without it. Make one in Discord's Developer Portal and paste its Application ID here. It's public, not a password.": "Solo hace falta para tu propia aplicación de Discord. Puedes cambiar el nombre de arriba sin ella. Crea una en el portal de desarrolladores de Discord y pega aquí su ID de aplicación. Es público, no es una contraseña.",
- "For less lag in game:": "Para menos lag en el juego:",
+ "If the game lags:": "Si el juego va con lag:",
  "For streams: hides usernames, your home IP in the Log page and the Steam API key": "Para streams: oculta nombres de usuario, tu IP de casa en la página Registro y la clave de la Steam API",
  "France": "Francia",
  "Frankfurt": "Frankfurt",

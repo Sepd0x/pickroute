@@ -39,17 +39,19 @@ public partial class MainWindow
         OpenFeedback("problem");
         var hide = FeedbackOffline ? new List<string>() : HomeIpsToHide().ToList();
         var personal = FeedbackOffline ? new List<string>() : PersonalWords().ToList();
-        FeedbackInput.Text = ErrorReportText(error, hide, personal);
+        FeedbackInput.Text = ErrorReportText(error, hide, personal, maskIps: HideLogins);
         FeedbackInput.CaretIndex = FeedbackInput.Text.Length;
     }
 
     /// <summary>
     /// What the form starts with when an error opened it: the error as the app said it, cleaned as the report's .zip is (the home IP as
     /// home-ip, logins, Steam names, the Windows user and this PC's names as (hidden)), then a line to say what you were doing.
+    /// With Hide usernames on (<paramref name="maskIps"/>), every other IP too, as the toast showed it (Fmt.MaskIps): the box is on screen.
     /// </summary>
-    public static string ErrorReportText(string error, IEnumerable<string> hide, IEnumerable<string> personal)
+    public static string ErrorReportText(string error, IEnumerable<string> hide, IEnumerable<string> personal, bool maskIps = false)
     {
         var said = Report.Clean((error ?? "").Replace("\r\n", " ").Replace('\n', ' ').Trim(), hide, personal);
+        if (maskIps) said = Fmt.MaskIps(said);
         if (said.Length > 600) said = PlainText.Cut(said, 600).TrimEnd();
         return Loc.T("The app said:") + " " + said + "\n\n" + Loc.T("What I was doing:") + " ";
     }
