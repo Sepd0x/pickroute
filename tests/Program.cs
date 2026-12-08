@@ -863,6 +863,8 @@ Check("No Steam logon no chat não conta", !Cs2Console.IsNoSteamLogon("[ALL] Bob
 
 // Regions: ver RegionTests.cs
 RegionTests.Run(Check, Env);
+// Relays da Valve só com endereços da internet (RelaysPublicosTests.cs)
+RelaysPublicosTests.Run((n, ok, d) => Check(n, ok, d));
 // Configs do CS2 entre contas (pastas temporárias, nunca o Steam deste PC)
 ConfigTests.Run((n, ok, d) => Check(n, ok, d), (n, ok, d) => Env(n, ok, d));
 // Saídas do CS2: 0x103 (ainda a correr) não é saída, uma linha por saída (SaidasCs2Tests.cs)
