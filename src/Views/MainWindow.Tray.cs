@@ -159,20 +159,26 @@ public partial class MainWindow
         }
         finally { if (_trayAsks.Latest(ask)) _trayRegionsAsked = null; }   // the first to end no longer silences a later one
         if (!ok || state.Rows.Count == 0) return;   // what went wrong was said on the way; Allow all without the list says its own line
-        var (text, warn) = TrayRegionToast(state.Rows.Count, state.Rows.Count(r => !r.Allowed), state.Error != null, state.NoGame, _last?.FirewallProblem, state.Game.IsRunning);
+        var (text, warn) = TrayRegionToast(state.Rows.Count, state.Rows.Count(r => !r.Allowed), state.Error != null, state.NoGame, _last?.FirewallProblem, state.Game.IsRunning, _last?.FirewallIssue ?? FirewallIssue.Off);
         Toast(text, warn ? Tone.Warn : Tone.Ok);
     }
 
     /// <summary>
-    /// The notification after a region command of the menu. With Windows Firewall off it says what the page says, as a warning
-    /// (it said "CS2 can play in 3 of 30 regions" while nothing was enforced).
+    /// The notification after a region command of the menu. With Windows Firewall not enforcing the rule (off, its service stopped,
+    /// a group policy over it) it says what the page says, as a warning (it said "CS2 can play in 3 of 30 regions" while nothing was
+    /// enforced).
     /// </summary>
-    public static (string Text, bool Warn) TrayRegionToast(int total, int off, bool failed, bool noGame, string firewallProblem, bool gameOpen)
+    public static (string Text, bool Warn) TrayRegionToast(int total, int off, bool failed, bool noGame, string firewallProblem, bool gameOpen, FirewallIssue issue = FirewallIssue.Off)
     {
         var fwOff = off > 0 ? firewallProblem?.TrimEnd('.') : null;
-        if (fwOff != null) return (Loc.F("{0}. The rule is in place, but Windows doesn't enforce it until the Firewall is back on.", fwOff), true);
+        if (fwOff != null) return (RegionsNotEnforced(fwOff, issue), true);
         return (TrayRegionLine(total, off, failed, noGame, false) + (gameOpen ? " " + Cs2OpenRegionsText(off) : ""), false);
     }
+
+    /// <summary>The Regions rule is written and read back, but Windows Firewall doesn't enforce it: why, on the page and in the tray's toast.</summary>
+    public static string RegionsNotEnforced(string problem, FirewallIssue issue) => issue is FirewallIssue.Off or FirewallIssue.None
+        ? Loc.F("{0}. The rule is in place, but Windows doesn't enforce it until the Firewall is back on.", problem)
+        : Loc.F("{0}. The rule is in place, but Windows doesn't enforce it.", problem);
 
     /// <summary>
     /// What a line of the menu does, by its key. Before any phone was checked on this PC "on" is "setup" too (Phone setup,

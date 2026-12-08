@@ -4822,5 +4822,18 @@
  "A friend I follow is playing: warn me": "Друг, за которым я слежу, играет: предупредить меня",
  "This backup wouldn't restore, so it wasn't made: {0}": "Эту копию нельзя было бы восстановить, поэтому она не создана: {0}",
  "You have {0} profile templates, the most a backup holds. Delete some to add more.": "У вас {0} шаблонов профиля: это максимум для резервной копии. Удалите часть, чтобы добавить новые.",
- "Games are still starting. Try again in a moment.": "Игры ещё запускаются. Попробуйте чуть позже."
+ "Games are still starting. Try again in a moment.": "Игры ещё запускаются. Попробуйте чуть позже.",
+ "The Base Filtering Engine service isn't running, so Windows Firewall blocks nothing": "Служба базовой фильтрации не запущена, поэтому брандмауэр Windows ничего не блокирует",
+ "The Windows Defender Firewall service isn't running, so Windows Firewall blocks nothing": "Служба брандмауэра Защитника Windows не запущена, поэтому брандмауэр Windows ничего не блокирует",
+ "A group policy runs Windows Firewall on this PC and ignores the app's rules": "Брандмауэром Windows на этом ПК управляет групповая политика, и она игнорирует правила приложения",
+ "Windows Firewall isn't running": "Брандмауэр Windows не работает",
+ "Windows Firewall couldn't be checked": "Не удалось проверить брандмауэр Windows",
+ "A group policy overrides the app's rules": "Групповая политика отменяет правила приложения",
+ "Without it {0}: open Services (services.msc), set Base Filtering Engine and Windows Defender Firewall to Automatic and start them, or restart the PC.": "Без неё {0}: откройте Службы (services.msc), поставьте для служб базовой фильтрации и брандмауэра Защитника Windows тип запуска «Автоматически» и запустите их или перезагрузите ПК.",
+ "Until it can be read, {0}: restart the PC and check Windows Security > Firewall.": "Пока его не удаётся прочитать, {0}: перезагрузите ПК и проверьте Безопасность Windows > Брандмауэр.",
+ "Your work or school manages this PC's firewall, so {0}: ask them to allow local firewall rules, or use a PC they don't manage.": "Брандмауэром этого ПК управляет ваша работа или учебное заведение, поэтому {0}: попросите разрешить локальные правила брандмауэра или используйте ПК, которым они не управляют.",
+ "Not every route to your servers was confirmed. Another VPN may be interfering.": "Подтверждены не все маршруты к вашим серверам. Возможно, мешает другой VPN.",
+ "Protection not confirmed": "Защита не подтверждена",
+ "The app couldn't read back everything protection needs. Check the Log.": "Приложению не удалось проверить всё, что нужно для защиты. Проверьте раздел «Журнал».",
+ "{0}. The rule is in place, but Windows doesn't enforce it.": "{0}. Правило создано, но Windows его не применяет."
 }

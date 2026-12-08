@@ -4825,5 +4825,18 @@
  "A friend I follow is playing: warn me": "Um amigo que sigo está jogando: me avisar",
  "This backup wouldn't restore, so it wasn't made: {0}": "Este backup não poderia ser restaurado, por isso não foi feito: {0}",
  "You have {0} profile templates, the most a backup holds. Delete some to add more.": "Você tem {0} modelos de perfil, o máximo que um backup guarda. Apague alguns para adicionar mais.",
- "Games are still starting. Try again in a moment.": "Os jogos ainda estão iniciando. Tente de novo em instantes."
+ "Games are still starting. Try again in a moment.": "Os jogos ainda estão iniciando. Tente de novo em instantes.",
+ "The Base Filtering Engine service isn't running, so Windows Firewall blocks nothing": "O serviço Mecanismo de Filtragem Base não está rodando, então o Firewall do Windows não bloqueia nada",
+ "The Windows Defender Firewall service isn't running, so Windows Firewall blocks nothing": "O serviço Firewall do Windows Defender não está rodando, então o Firewall do Windows não bloqueia nada",
+ "A group policy runs Windows Firewall on this PC and ignores the app's rules": "Uma política de grupo controla o Firewall do Windows neste PC e ignora as regras do app",
+ "Windows Firewall isn't running": "O Firewall do Windows não está rodando",
+ "Windows Firewall couldn't be checked": "Não deu para verificar o Firewall do Windows",
+ "A group policy overrides the app's rules": "Uma política de grupo anula as regras do app",
+ "Without it {0}: open Services (services.msc), set Base Filtering Engine and Windows Defender Firewall to Automatic and start them, or restart the PC.": "Sem ele {0}: abra Serviços (services.msc), coloque Mecanismo de Filtragem Base e Firewall do Windows Defender em Automático e inicie os dois, ou reinicie o PC.",
+ "Until it can be read, {0}: restart the PC and check Windows Security > Firewall.": "Enquanto não der para ler, {0}: reinicie o PC e veja Segurança do Windows > Firewall.",
+ "Your work or school manages this PC's firewall, so {0}: ask them to allow local firewall rules, or use a PC they don't manage.": "Seu trabalho ou escola gerencia o firewall deste PC, então {0}: peça para liberarem regras locais do firewall, ou use um PC que eles não gerenciem.",
+ "Not every route to your servers was confirmed. Another VPN may be interfering.": "Nem todas as rotas para seus servidores foram confirmadas. Outra VPN pode estar atrapalhando.",
+ "Protection not confirmed": "Proteção não confirmada",
+ "The app couldn't read back everything protection needs. Check the Log.": "O app não conseguiu conferir tudo o que a proteção precisa. Veja o Log.",
+ "{0}. The rule is in place, but Windows doesn't enforce it.": "{0}. A regra está criada, mas o Windows não a aplica."
 }

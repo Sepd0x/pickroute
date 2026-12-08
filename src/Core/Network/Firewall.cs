@@ -13,6 +13,29 @@ public sealed class FirewallRules : List<string>
     public string ErrorText => Error == null ? null : "(could not read the Firewall: " + Error + ")";
 }
 
+/// <summary>Why Windows Firewall doesn't enforce the app's rules (<see cref="Firewall.Check"/>).</summary>
+public enum FirewallIssue { None, Off, ServiceStopped, Unreadable, GroupPolicy }
+
+/// <summary>What failed, and the line that says it. A text alone (the tests' Firewall) is a Firewall that is off.</summary>
+public sealed record FirewallCheck(FirewallIssue Issue, string Text)
+{
+    public static implicit operator FirewallCheck(string text) => text == null ? null : new(FirewallIssue.Off, text);
+}
+
+/// <summary>
+/// What Windows says about its Firewall: its two services (null = Windows couldn't say), the profiles in use and those with the
+/// Firewall on (bits 1 Domain, 2 Private, 4 Public), LocalPolicyModifyState, and the error when the Firewall couldn't be read.
+/// </summary>
+public sealed record FirewallState
+{
+    public bool? BfeRunning { get; init; }
+    public bool? MpsRunning { get; init; }
+    public int Profiles { get; init; }
+    public int EnabledProfiles { get; init; }
+    public int ModifyState { get; init; }
+    public string ReadError { get; init; }
+}
+
 /// <summary>
 /// Windows Firewall through COM (HNetCfg): much faster than Get-NetFirewallRule.
 ///
@@ -187,20 +210,100 @@ public static class Firewall
     static object Call(object o, string name, params object[] args) =>
         o.GetType().InvokeMember(name, BindingFlags.InvokeMethod, null, o, args);
 
-    /// <summary>Returns null if the Firewall is on in every profile in use; otherwise, the explanation.</summary>
-    public static string CheckEnabled()
+    /// <summary>Returns null if Windows Firewall enforces the app's rules now (<see cref="Check"/>); otherwise, the explanation.</summary>
+    public static string CheckEnabled() => Check()?.Text;
+
+    /// <summary>
+    /// Whether Windows Firewall enforces the app's rules right now, read without admin: its two services running, the Firewall on in
+    /// every profile in use, and no group policy that ignores local rules. Null when all of it holds; otherwise what failed, in words.
+    /// The one check every sync makes (Guard.Sync), so nothing turns green over a Firewall that blocks nothing.
+    /// </summary>
+    public static FirewallCheck Check()
     {
+        var state = new FirewallState { BfeRunning = ServiceRunning("BFE"), MpsRunning = ServiceRunning("MpsSvc") };
         try
         {
             var p = Policy();
             var current = (int)Get(p, "CurrentProfileTypes");
-            var off = new List<string>();
-            foreach (var (bit, name) in new[] { (1, "Domain"), (2, "Private"), (4, "Public") })
-                if ((current & bit) != 0 && !(bool)Get(p, "FirewallEnabled", bit)) off.Add(name);
-            return off.Count == 0 ? null : Loc.F("Windows Firewall is off for the profile: {0}", string.Join(", ", off));
+            var enabled = 0;
+            foreach (var bit in new[] { 1, 2, 4 })
+                if ((current & bit) != 0 && (bool)Get(p, "FirewallEnabled", bit)) enabled |= bit;
+            state = state with { Profiles = current, EnabledProfiles = enabled, ModifyState = Convert.ToInt32(Get(p, "LocalPolicyModifyState")) };
         }
-        catch (Exception ex) { return Loc.F("Could not read Windows Firewall: {0}", ex.Message); }
+        catch (Exception ex) { state = state with { ReadError = ex.Message }; }
+        return Judge(state);
     }
+
+    /// <summary>
+    /// What <see cref="Check"/> makes of what Windows said, in this order: the Base Filtering Engine (Windows Firewall runs on it), the
+    /// Windows Defender Firewall service, a Firewall that couldn't be read, a profile in use with the Firewall off, and a group policy
+    /// that ignores local rules (LocalPolicyModifyState 1). "Inbound rules have no effect" (2) is fine: the app only writes outbound
+    /// rules. A service that couldn't be asked counts as not running: never green without checking.
+    /// </summary>
+    public static FirewallCheck Judge(FirewallState s)
+    {
+        if (s.BfeRunning != true) return new(FirewallIssue.ServiceStopped, Loc.T("The Base Filtering Engine service isn't running, so Windows Firewall blocks nothing"));
+        if (s.MpsRunning != true) return new(FirewallIssue.ServiceStopped, Loc.T("The Windows Defender Firewall service isn't running, so Windows Firewall blocks nothing"));
+        if (s.ReadError != null) return new(FirewallIssue.Unreadable, Loc.F("Could not read Windows Firewall: {0}", s.ReadError));
+        var off = new[] { (1, "Domain"), (2, "Private"), (4, "Public") }
+            .Where(x => (s.Profiles & x.Item1) != 0 && (s.EnabledProfiles & x.Item1) == 0).Select(x => x.Item2).ToList();
+        if (off.Count > 0) return new(FirewallIssue.Off, Loc.F("Windows Firewall is off for the profile: {0}", string.Join(", ", off)));
+        if (s.ModifyState == GpOverride) return new(FirewallIssue.GroupPolicy, Loc.T("A group policy runs Windows Firewall on this PC and ignores the app's rules"));
+        return null;
+    }
+
+    /// <summary>NET_FW_MODIFY_STATE_GP_OVERRIDE: a group policy overrides the local Firewall settings, so local rules do nothing.</summary>
+    public const int GpOverride = 1;
+
+    /// <summary>The Status title for a Firewall that doesn't enforce the app's rules.</summary>
+    public static string IssueTitle(FirewallIssue issue) => issue switch
+    {
+        FirewallIssue.ServiceStopped => Loc.T("Windows Firewall isn't running"),
+        FirewallIssue.Unreadable => Loc.T("Windows Firewall couldn't be checked"),
+        FirewallIssue.GroupPolicy => Loc.T("A group policy overrides the app's rules"),
+        _ => Loc.T("Windows Firewall is off"),
+    };
+
+    /// <summary>
+    /// What to do about it. <paramref name="without"/> is what doesn't work meanwhile ("nothing is blocked if the phone drops");
+    /// <paramref name="products"/> the other firewalls Windows knows about, for a Firewall that is off.
+    /// </summary>
+    public static string IssueHint(FirewallIssue issue, IEnumerable<string> products, string without) => issue switch
+    {
+        FirewallIssue.ServiceStopped => Loc.F("Without it {0}: open Services (services.msc), set Base Filtering Engine and Windows Defender Firewall to Automatic and start them, or restart the PC.", without),
+        FirewallIssue.Unreadable => Loc.F("Until it can be read, {0}: restart the PC and check Windows Security > Firewall.", without),
+        FirewallIssue.GroupPolicy => Loc.F("Your work or school manages this PC's firewall, so {0}: ask them to allow local firewall rules, or use a PC they don't manage.", without),
+        _ => OffHint(products, without),
+    };
+
+    /// <summary>Whether a Windows service runs (query rights only, no admin). Null when Windows couldn't say.</summary>
+    public static bool? ServiceRunning(string name)
+    {
+        var scm = OpenSCManagerW(null, null, SC_MANAGER_CONNECT);
+        if (scm == IntPtr.Zero) return null;
+        try
+        {
+            var svc = OpenServiceW(scm, name, SERVICE_QUERY_STATUS);
+            if (svc == IntPtr.Zero) return null;
+            try { return QueryServiceStatus(svc, out var st) ? st.CurrentState == SERVICE_RUNNING : null; }
+            finally { CloseServiceHandle(svc); }
+        }
+        finally { CloseServiceHandle(scm); }
+    }
+
+    const uint SC_MANAGER_CONNECT = 0x0001, SERVICE_QUERY_STATUS = 0x0004, SERVICE_RUNNING = 4;
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    struct ServiceStatus { public uint ServiceType, CurrentState, ControlsAccepted, Win32ExitCode, ServiceExitCode, CheckPoint, WaitHint; }
+
+    [System.Runtime.InteropServices.DllImport("advapi32.dll", SetLastError = true, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    static extern IntPtr OpenSCManagerW(string machine, string database, uint access);
+    [System.Runtime.InteropServices.DllImport("advapi32.dll", SetLastError = true, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    static extern IntPtr OpenServiceW(IntPtr scm, string name, uint access);
+    [System.Runtime.InteropServices.DllImport("advapi32.dll", SetLastError = true)]
+    static extern bool QueryServiceStatus(IntPtr service, out ServiceStatus status);
+    [System.Runtime.InteropServices.DllImport("advapi32.dll", SetLastError = true)]
+    static extern bool CloseServiceHandle(IntPtr handle);
 
     /// <summary>Rule by name, or null if it does not exist. "Item" is a COM method (not a property).</summary>
     static object Item(object rules, string name)

@@ -69,6 +69,8 @@ public sealed class GuardReport
     /// <summary>The candidate is there and isn't trusted (<see cref="Distrust"/> says why).</summary>
     public bool Distrusted => Distrust != Distrust.None;
     public string FirewallProblem { get; init; }
+    /// <summary>Why the Firewall doesn't enforce the app's rules (None with no <see cref="FirewallProblem"/>): the title and what to do.</summary>
+    public FirewallIssue FirewallIssue { get; init; }
     public bool KillSwitchOk { get; init; }
     public bool? Cs2LockOk { get; init; }
     public Dictionary<string, bool> RouteOk { get; init; } = new();
@@ -257,10 +259,16 @@ public sealed class Guard
     /// Reads the Firewall (COM in the app): whether it is on, whether a rule reads back as written, and which of the app's rules are
     /// there. Writing goes through the broker. The tests pass a Firewall in memory that the broker writes to.
     /// </summary>
-    public sealed record FirewallView(Func<string> CheckEnabled, Func<Firewall.FwRule, bool> Verify, Func<FirewallRules> Remaining)
+    public sealed record FirewallView(Func<FirewallCheck> Check, Func<Firewall.FwRule, bool> Verify, Func<FirewallRules> Remaining)
     {
-        public static readonly FirewallView Windows = new(Firewall.CheckEnabled, Firewall.Verify, Firewall.Remaining);
+        public static readonly FirewallView Windows = new(Firewall.Check, Firewall.Verify, Firewall.Remaining);
     }
+
+    /// <summary>
+    /// Why the Firewall of the last sync didn't enforce the app's rules (None when it did). HomeMode reads it for its report; Off by
+    /// default, so a problem handed in without a reason is a Firewall that is off.
+    /// </summary>
+    FirewallIssue _fwIssue = FirewallIssue.Off;
     readonly FirewallView _fw;
 
     /// <summary>The adapters as Windows lists them now (<see cref="Net.Scan"/>); the tests pass their own.</summary>
@@ -559,7 +567,11 @@ public sealed class Guard
         // Said once the rules are written (below): with Windows Firewall refusing them nothing is blocked, and the line says so
         var blockedLine = Problems.Next(mode is "home" or "off", problem, distrust);
         if (mode is "home" or "off") _killLine = null;   // back on protection the kill switch line is said again
-        var fwProblem = _fw.CheckEnabled();
+        // Services, every profile in use and the group policy, every sync: Turn on, the start, back from sleep, a network change and
+        // the tick all come through here, and nothing below writes a rule or says "protected" over a Firewall that blocks nothing
+        var fwCheck = _fw.Check();
+        var fwProblem = fwCheck?.Text;
+        _fwIssue = fwCheck?.Issue ?? FirewallIssue.None;
         if (mode is "home" or "off") return await HomeMode(s, ips, adapters, HomePhone(phonePart, candidate), fwProblem, force, mode, distrust);
         var cs2 = s.LockCs2 && (s.PhoneSeen || egress != null) ? Steam.FindCs2(s.Cs2Path) : null;
         var legacyCleaned = false;
@@ -691,6 +703,7 @@ public sealed class Guard
             Distrust = candidate != null ? distrust : Distrust.None,
             CandidateKey = KeyOf(candidate),
             FirewallProblem = fwProblem,
+            FirewallIssue = _fwIssue,
             KillSwitchOk = killOk,
             Cs2LockOk = cs2Ok,
             RouteOk = routeOk,
@@ -961,6 +974,7 @@ public sealed class Guard
             CandidateKey = off ? KeyOf(phone) : null,
             Distrust = off && phone != null ? distrust : Distrust.None,
             FirewallProblem = fwProblem,
+            FirewallIssue = fwProblem == null ? FirewallIssue.None : _fwIssue,
             EffectiveMode = mode,
             PcDefaultName = adapters.FirstOrDefault(a => a.Index == pcIdx)?.Name ?? "—",
             PcDefaultIndex = pcIdx,

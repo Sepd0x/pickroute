@@ -156,6 +156,8 @@ if (args is ["--consola-bans"]) { ConsolaBansTests.Run(Check); return fails == 0
 if (args is ["--chat-nao-e-ban"]) { ChatNaoEBanTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--guard-firewall": só os da Firewall do Guard por comportamento (GuardFirewallTests.cs)
 if (args is ["--guard-firewall"]) { await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--protecao-verde": só os do verde "Protected" verificado (ProtecaoVerdeTests.cs e a parte do Guard em GuardFirewallTests.cs)
+if (args is ["--protecao-verde"]) { ProtecaoVerdeTests.Run(Check); await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--fugas": só o oráculo de fugas e as sequências ao acaso (LeakInvariantTests.cs)
 if (args is ["--fugas"]) { await LeakInvariantTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--protecao-modo": só os do TurnProtectionOff e do SetMode (ProtecaoModoTests.cs)
@@ -1132,6 +1134,8 @@ BugsLogicosTests.Run(Check);
 TourPrimeiroCaminhoTests.Run(Check);
 // Achados que ficaram da varredura por áreas, confirmados no código e corrigidos (CorrecoesPassagemTests.cs)
 CorrecoesPassagemTests.Run(Check);
+// O verde "Protected" só depois de verificar a Firewall (serviços, perfis, política de grupo), as regras e as rotas, por um só caminho (ProtecaoVerdeTests.cs)
+ProtecaoVerdeTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

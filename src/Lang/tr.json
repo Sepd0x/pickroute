@@ -4825,5 +4825,18 @@
  "A friend I follow is playing: warn me": "Takip ettiğim bir arkadaşım oynuyor: bana haber ver",
  "This backup wouldn't restore, so it wasn't made: {0}": "Bu yedek geri yüklenemeyecekti, bu yüzden oluşturulmadı: {0}",
  "You have {0} profile templates, the most a backup holds. Delete some to add more.": "{0} profil şablonun var, bir yedeğin alabileceği en fazla sayı bu. Yenisini eklemek için bazılarını sil.",
- "Games are still starting. Try again in a moment.": "Oyunlar hâlâ başlatılıyor. Birazdan tekrar dene."
+ "Games are still starting. Try again in a moment.": "Oyunlar hâlâ başlatılıyor. Birazdan tekrar dene.",
+ "The Base Filtering Engine service isn't running, so Windows Firewall blocks nothing": "Temel Filtreleme Altyapısı hizmeti çalışmıyor, bu yüzden Windows Güvenlik Duvarı hiçbir şeyi engellemiyor",
+ "The Windows Defender Firewall service isn't running, so Windows Firewall blocks nothing": "Windows Defender Güvenlik Duvarı hizmeti çalışmıyor, bu yüzden Windows Güvenlik Duvarı hiçbir şeyi engellemiyor",
+ "A group policy runs Windows Firewall on this PC and ignores the app's rules": "Bu bilgisayarda Windows Güvenlik Duvarı'nı bir grup ilkesi yönetiyor ve uygulamanın kurallarını yok sayıyor",
+ "Windows Firewall isn't running": "Windows Güvenlik Duvarı çalışmıyor",
+ "Windows Firewall couldn't be checked": "Windows Güvenlik Duvarı kontrol edilemedi",
+ "A group policy overrides the app's rules": "Bir grup ilkesi uygulamanın kurallarını geçersiz kılıyor",
+ "Without it {0}: open Services (services.msc), set Base Filtering Engine and Windows Defender Firewall to Automatic and start them, or restart the PC.": "Bu hizmet olmadan {0}: Hizmetler'i (services.msc) aç, Temel Filtreleme Altyapısı ile Windows Defender Güvenlik Duvarı'nı Otomatik yapıp başlat ya da bilgisayarı yeniden başlat.",
+ "Until it can be read, {0}: restart the PC and check Windows Security > Firewall.": "Okunamadığı sürece {0}: bilgisayarı yeniden başlat ve Windows Güvenliği > Güvenlik duvarı'na bak.",
+ "Your work or school manages this PC's firewall, so {0}: ask them to allow local firewall rules, or use a PC they don't manage.": "Bu bilgisayarın güvenlik duvarını işyerin ya da okulun yönetiyor, bu yüzden {0}: yerel güvenlik duvarı kurallarına izin vermelerini iste ya da yönetmedikleri bir bilgisayar kullan.",
+ "Not every route to your servers was confirmed. Another VPN may be interfering.": "Sunucularına giden rotaların hepsi doğrulanmadı. Başka bir VPN karışıyor olabilir.",
+ "Protection not confirmed": "Koruma doğrulanmadı",
+ "The app couldn't read back everything protection needs. Check the Log.": "Uygulama korumanın gerektirdiği her şeyi geri okuyamadı. Günlük'e bak.",
+ "{0}. The rule is in place, but Windows doesn't enforce it.": "{0}. Kural eklendi ama Windows kuralı uygulamıyor."
 }

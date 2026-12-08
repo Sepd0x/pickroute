@@ -4825,5 +4825,18 @@
  "A friend I follow is playing: warn me": "Znajomy, którego obserwuję, gra: powiadom mnie",
  "This backup wouldn't restore, so it wasn't made: {0}": "Tej kopii zapasowej nie dałoby się przywrócić, więc nie została utworzona: {0}",
  "You have {0} profile templates, the most a backup holds. Delete some to add more.": "Masz {0} szablonów profilu, najwięcej, ile mieści kopia zapasowa. Usuń kilka, żeby dodać nowe.",
- "Games are still starting. Try again in a moment.": "Gry wciąż się uruchamiają. Spróbuj ponownie za chwilę."
+ "Games are still starting. Try again in a moment.": "Gry wciąż się uruchamiają. Spróbuj ponownie za chwilę.",
+ "The Base Filtering Engine service isn't running, so Windows Firewall blocks nothing": "Usługa Aparat filtrowania podstawowego nie działa, więc Zapora Windows niczego nie blokuje",
+ "The Windows Defender Firewall service isn't running, so Windows Firewall blocks nothing": "Usługa Zapora Windows Defender nie działa, więc Zapora Windows niczego nie blokuje",
+ "A group policy runs Windows Firewall on this PC and ignores the app's rules": "Zasady grupy sterują Zaporą Windows na tym komputerze i pomijają reguły aplikacji",
+ "Windows Firewall isn't running": "Zapora Windows nie działa",
+ "Windows Firewall couldn't be checked": "Nie udało się sprawdzić Zapory Windows",
+ "A group policy overrides the app's rules": "Zasady grupy pomijają reguły aplikacji",
+ "Without it {0}: open Services (services.msc), set Base Filtering Engine and Windows Defender Firewall to Automatic and start them, or restart the PC.": "Bez niej {0}: otwórz Usługi (services.msc), ustaw Aparat filtrowania podstawowego i Zaporę Windows Defender na Automatyczny i uruchom je albo uruchom komputer ponownie.",
+ "Until it can be read, {0}: restart the PC and check Windows Security > Firewall.": "Dopóki nie da się jej odczytać, {0}: uruchom komputer ponownie i sprawdź Zabezpieczenia Windows > Zapora.",
+ "Your work or school manages this PC's firewall, so {0}: ask them to allow local firewall rules, or use a PC they don't manage.": "Zaporą tego komputera zarządza twoja praca lub szkoła, więc {0}: poproś ich o zezwolenie na lokalne reguły zapory albo użyj komputera, którym nie zarządzają.",
+ "Not every route to your servers was confirmed. Another VPN may be interfering.": "Nie potwierdzono wszystkich tras do twoich serwerów. Może przeszkadzać inny VPN.",
+ "Protection not confirmed": "Ochrona niepotwierdzona",
+ "The app couldn't read back everything protection needs. Check the Log.": "Aplikacja nie zdołała sprawdzić wszystkiego, czego potrzebuje ochrona. Sprawdź Dziennik.",
+ "{0}. The rule is in place, but Windows doesn't enforce it.": "{0}. Reguła jest na miejscu, ale Windows jej nie stosuje."
 }

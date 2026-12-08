@@ -463,6 +463,9 @@ there.
   dial's lit arc are the flat accent, and no other fill is a gradient. Everything else uses the one accent.
 - A state shows with `StatusMark` (a filled square when all is well, other shapes for the rest, so it reads without its
   colour), not a dot. Green, amber and red only for a state, a ping against Regions > Ping under, or a ban.
+- Connection's green "Protected" (the Status box, the top bar, the tray's tip, the route in colour) goes up through one gate:
+  only when the last check read everything back (Windows Firewall running, on and not overridden by a group policy, the block,
+  the routes, the CS2 lock). Otherwise the Status box says which part failed and what to do, in red or amber, never green.
 - Fields are `FieldBox`, `FieldCombo` and `FieldPwd` (28 px, `Field`, rounded 6; a box with no style looks the same), ticks
   `Check` (a 14 px square rounded 3, Regions too), switches the Settings `Switch` (32 x 18), tabs `Tabs` (the game
   tabs on Regions), filters a capsule of radio buttons (the one picked in `Surface3`, SemiBold). See the table under Shape and space.
@@ -566,7 +569,7 @@ there.
   puts its extra room between Route and Join, so the numbers stay next to their server; "—" (nothing yet) in
   Map, Players and Ping is the same mono dash.
 - **Searches:** 200 px on every page (Servers, Accounts, Configs, Crosshairs, Idle, Achievements, Log).
-- **Regions:** the title's line counts (8 allowed · best 24 ms · region blocking on), the list's source and Refresh on its right;
+- **Regions:** the title's line counts (8 allowed · best 24 ms · region blocking on; "on" only while Windows Firewall enforces the rule), the list's source and Refresh on its right;
   the bar with the game tabs, Preset (a pill that opens the presets; the preset's name in a 96 px slot, so the pills after
   it never move; in it two rows of buttons, the picker with Apply preset and Save current selection, then Copy share link,
   Import preset… and Manage (a menu: Rename preset, then Remove preset under a line), then Apply when CS2 starts) and the

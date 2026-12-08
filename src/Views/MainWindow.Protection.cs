@@ -213,11 +213,17 @@ public partial class MainWindow
     /// <summary>At the start: Windows Firewall is off for the network in use (or couldn't be read), with what to do. Once per start.</summary>
     void FirewallOffAtStart(string problem) => FirewallOffWarn(problem, "At the start");
 
-    /// <summary>Windows Firewall is off for the network in use: the toast with what to do and a Log line saying when it was seen.</summary>
+    /// <summary>
+    /// Windows Firewall doesn't enforce the app's rules (off for the network in use, its service stopped, a group policy over them):
+    /// the toast with what to do and a Log line saying when it was seen.
+    /// </summary>
     void FirewallOffWarn(string problem, string when)
     {
-        var text = problem.TrimEnd('.') + ". " + FirewallHint(Loc.T("nothing is blocked if the phone drops"));
-        Log.Warn(when + ": " + problem.TrimEnd('.') + ". Nothing is blocked if the phone drops until Windows Firewall is on.");
+        var issue = _last?.FirewallIssue ?? FirewallIssue.Off;
+        var text = problem.TrimEnd('.') + ". " + FirewallHint(issue, Loc.T("nothing is blocked if the phone drops"));
+        Log.Warn(when + ": " + problem.TrimEnd('.') + (issue is FirewallIssue.Off or FirewallIssue.None
+            ? ". Nothing is blocked if the phone drops until Windows Firewall is on."
+            : ". Nothing is blocked if the phone drops until Windows Firewall enforces the app's rules."));
         Toast(text, Tone.Warn);
     }
 
@@ -395,7 +401,7 @@ public partial class MainWindow
         IphoneWatch(rep, home);   // an iPhone gone while protected: the app reconnects it over USB
 
         // Alert when protection drops (with a sound if CS2 is open).
-        var protectedNow = rep.Egress != null && rep.FirewallProblem == null && rep.KillSwitchOk;
+        var protectedNow = ProtectionCheck.Holds(rep);
         var cs2WaitsNow = _s.LockCs2 && rep.Cs2LockOk == false;
         // No phone mode is your choice, not a drop: no alarm, and none when you go back to the phone either.
         if (home) { _wasProtected = false; _everProtected = false; }
@@ -409,7 +415,7 @@ public partial class MainWindow
             {
                 case DropNotice.Full:
                     if (Steam.Cs2Running) NeedsYou(Tones.Kind.Alert);
-                    ToastKind(NoticeKind.Protection, DropToast(rep.EgressProblem, safe, Cs2Locked(rep)), safe ? Tone.Warn : Tone.Error);
+                    ToastKind(NoticeKind.Protection, DropToast(DropReason(rep), safe, Cs2Locked(rep)), safe ? Tone.Warn : Tone.Error);
                     break;
                 case DropNotice.Counter:
                     ToastKind(NoticeKind.Protection, DropCounterText(n, Cs2Locked(rep)), Tone.Warn);
@@ -562,7 +568,7 @@ public partial class MainWindow
             SetHero("warn", warnTitle, warnSub);
         }
         if (rep.FirewallProblem != null)
-            SetHero("bad", Loc.T("Windows Firewall is off"), rep.FirewallProblem + ". " + FirewallHint(Loc.T("nothing is blocked if the phone drops")));
+            SetHero("bad", Firewall.IssueTitle(rep.FirewallIssue), rep.FirewallProblem + ". " + FirewallHint(rep.FirewallIssue, Loc.T("nothing is blocked if the phone drops")));
         else if (rep.Distrust == Distrust.Unchecked)
         {
             var (title, sub) = UncheckedHero(NoAnswerTooLong(_noAnswerSince, DateTime.Now), Blocked(rep));
@@ -717,7 +723,7 @@ public partial class MainWindow
         PcRouteText.Text = onPhone ? RestOfPc(rep).Detail : Loc.F("Everything stays on: {0}", rep.PcDefaultName);
         var regions = BlockingNow(_s.BlockedRegions?.Count ?? 0, _cs2Regions?.RuleOn == true, _cs2Regions?.Error);
         if (rep.FirewallProblem != null)
-            SetHero("bad", Loc.T("Windows Firewall is off"), rep.FirewallProblem + ". " + FirewallHint(Loc.T("the Regions block does nothing")));
+            SetHero("bad", Firewall.IssueTitle(rep.FirewallIssue), rep.FirewallProblem + ". " + FirewallHint(rep.FirewallIssue, Loc.T("the Regions block does nothing")));
         else if (off)
             SetHero(OffHeroKind(_s.UseWithProtectionOff), OffHeroTitle(_s.UseWithProtectionOff),
                 (_s.UseWithProtectionOff ? Loc.T("Use the app with protection off is on: Servers, Join and Log in use your home connection.") + " " : "")
@@ -823,6 +829,12 @@ public partial class MainWindow
     /// The phone dropped with the block confirmed. CS2's traffic is said blocked only when CS2 is locked too: without it CS2 goes out
     /// from home. No absolute promise ("your IP can't leak"): what was blocked, and why.
     /// </summary>
+    /// <summary>
+    /// Why protection went away, for the alarm: Windows Firewall that stopped enforcing the rules (its service, a profile, a group
+    /// policy) while the phone is still there is no "phone connection dropped".
+    /// </summary>
+    public static string DropReason(GuardReport rep) => rep.FirewallProblem != null ? rep.FirewallProblem.TrimEnd('.') + "." : rep.EgressProblem;
+
     public static string DropToast(string problem, bool safe, bool cs2Locked) =>
         (problem ?? Loc.T("The phone connection dropped.")) + " "
         + (!safe ? Loc.T("The block isn't confirmed: don't join a server, check the Log.")
@@ -859,6 +871,9 @@ public partial class MainWindow
 
     void SetHero(string kind, string title, string sub)
     {
+        // The one gate in front of green (the Status box, the top bar, the tray's tip and the route all come from here): "Protected"
+        // only over a report that read everything back, whichever path asked for it
+        if (kind == "good") (kind, title, sub) = GreenOrWhy(kind, title, sub);
         _heroWanted = (kind, title, sub);
         if (kind == "good") { Telemetry.ProtectedNow(); if (!_demo) Telemetry.First("firstprot"); }   // 1.2.0: the first Protected ever, once
         if (_changingTitle != null)
@@ -882,6 +897,22 @@ public partial class MainWindow
         SideState.Text = kind == "good" ? side : Screen(title);
         if (_tray != null) _tray.Tip = TrayTip(SideState.Text);
     }
+
+    /// <summary>What green would cover isn't all read back: the Status box says what failed instead, and the Log says so once.</summary>
+    ProtectionGap _greenHeld;
+
+    (string Kind, string Title, string Sub) GreenOrWhy(string kind, string title, string sub)
+    {
+        var gap = ProtectionCheck.Gap(_last, _servers.Select(s => s.Ip).Distinct().Count(), _s.LockCs2);
+        if (gap != _greenHeld && gap != ProtectionGap.None) Log.Warn($"Status stays off green: {gap} isn't confirmed in the last check.");
+        _greenHeld = gap;
+        if (gap == ProtectionGap.None) return (kind, title, sub);
+        var (t, s) = ProtectionCheck.Text(gap, _last);
+        return (GapKind(gap), t, gap == ProtectionGap.Firewall ? s + " " + FirewallHint(_last.FirewallIssue, Loc.T("nothing is blocked if the phone drops")) : s);
+    }
+
+    /// <summary>Red where your home IP could show (the Firewall, the block, an error); amber for the rest.</summary>
+    public static string GapKind(ProtectionGap gap) => gap is ProtectionGap.Firewall or ProtectionGap.Block or ProtectionGap.Error ? "bad" : "warn";
 
     /// <summary>The Status box's title and text as SetHero last drew them, whole: drawn again when Hide usernames or the eye changes.</summary>
     (string Title, string Sub) _heroShown;
@@ -1436,9 +1467,13 @@ public partial class MainWindow
 
     List<string> _otherFirewalls;
 
-    /// <summary>What to do with Windows Firewall off. The other firewalls are asked once (WMI, off the UI thread); until then the plain text.</summary>
-    string FirewallHint(string without)
+    /// <summary>
+    /// What to do when Windows Firewall doesn't enforce the app's rules (<paramref name="issue"/>: off, its service stopped, a group
+    /// policy). With it off, the other firewalls are asked once (WMI, off the UI thread); until then the plain text.
+    /// </summary>
+    string FirewallHint(FirewallIssue issue, string without)
     {
+        if (issue is not (FirewallIssue.Off or FirewallIssue.None)) return Firewall.IssueHint(issue, null, without);
         if (_otherFirewalls == null)
         {
             _otherFirewalls = new();
