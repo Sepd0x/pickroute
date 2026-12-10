@@ -29,3 +29,5 @@ Fixes and small things after 1.2.0. Protection only shows green once Windows rea
 ### The download
 - This release has only `Pickroute.exe`, with its `.sha256` and signature. 1.0.0 and newer update themselves as before.
 - To check the download, compare its SHA-256 with the one on the website or in the README (Check your download), or run `gh attestation verify Pickroute.exe -R Sepd0x/pickroute --signer-workflow Sepd0x/pickroute/.github/workflows/release.yml`.
+
+VirusTotal: flagged by [0 of 68 engines](https://www.virustotal.com/gui/file/37135ccef95d9d0e1187f4f7195541efea4b2edaa16692c07b99f13915a76ca5/detection).
