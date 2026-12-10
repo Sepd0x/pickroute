@@ -4488,6 +4488,7 @@
  "automations already moved you {0} times in 10 min.": "otomasyonlar seni 10 dakikada zaten {0} kez taşıdı.",
  "Not done: {0} (you're on a Valve server)": "Yapılmadı: {0} (bir Valve sunucusundasın)",
  "you're on a Valve server": "bir Valve sunucusundasın",
+ "CS2's console doesn't say which server you are on: join a community server, or close and reopen CS2 so it writes its console log": "CS2'nin konsolu hangi sunucuda olduğunu söylemiyor: bir topluluk sunucusuna gir ya da konsol günlüğünü yazması için CS2'yi kapatıp yeniden aç",
  "{0} joined {1}": "{0}, {1} sunucusuna girdi",
  "your server": "sunucun",
  "{0} had fewer than {1} players for {2}": "{0} {2} boyunca {1} oyuncudan azdı",

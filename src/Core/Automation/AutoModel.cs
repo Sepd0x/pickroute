@@ -82,6 +82,11 @@ public sealed record AutoEvent(AutoTrigger Trigger, DateTime At)
     public int LossPct { get; init; }
     /// <summary>SlotOpened: the free slots the server has now.</summary>
     public int Free { get; init; }
+    /// <summary>
+    /// Test only: why the app wouldn't see this event now (the server you are on isn't asked: not in your list, Servers off, a Valve
+    /// server, a console that doesn't say the server), in the app's language. Then the real one never fires, and Test says so.
+    /// </summary>
+    public string Unread { get; init; }
 }
 
 /// <summary>

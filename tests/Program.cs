@@ -1176,6 +1176,8 @@ UiEditorAutomacoesTests.Run(Check);
 ErrosComSaidaTests.Run(Check);
 // Correções pequenas do jogo e da ligação: a app aberta a meio de uma partida, o servidor do crash, o jogo de outro utilizador, o timeout da troca de IP, o PC a dormir, o mapa que não é entrada (CenCorrecoesTests.cs)
 CenCorrecoesTests.Run(Check);
+// Correções da 1.2.3 nas configs e automações: a cópia original, Undo last sync, a fila, o Preset depois de Undo system changes, o rejoin de outra sessão, o staff que entra sem disparar (Correcoes123AutomacoesTests.cs)
+await Correcoes123AutomacoesTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

@@ -40,7 +40,7 @@ public sealed class PresenceGate
     {
         if (!string.Equals(server, _server, StringComparison.Ordinal) || _last is { } last && (at - last > MaxGap || at < last))
         {
-            _seen.Clear(); _gone.Clear(); _fired.Clear();
+            _seen.Clear(); _gone.Clear(); _fired.Clear(); _held.Clear();
             _server = server;
         }
         _last = at;
@@ -50,7 +50,7 @@ public sealed class PresenceGate
         {
             _seen.Remove(name);
             _gone[name] = _gone.GetValueOrDefault(name) + 1;
-            if (_gone[name] >= Reads) { _fired.Remove(name); _gone.Remove(name); }
+            if (_gone[name] >= Reads) { _fired.Remove(name); _gone.Remove(name); _held.Remove(name); }
         }
         var arrived = new List<SeenPlayer>();
         foreach (var (name, p) in now)
@@ -61,6 +61,33 @@ public sealed class PresenceGate
             if (_seen[name] >= _arrive && _fired.Add(name)) arrived.Add(p);
         }
         return arrived;
+    }
+
+    /// <summary>Arrivals a limit held back (the gap between runs, a run still on): they were said once already, until they run or leave.</summary>
+    readonly HashSet<string> _held = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The run for these arrivals was held by a limit: they aren't spent, so the next answer that still has them counts them again
+    /// (before, a staff held by the minute between runs never counted again while they stayed). True when one of them wasn't held
+    /// before, so the record says it once and not at every answer.
+    /// </summary>
+    public bool Hold(IEnumerable<SeenPlayer> arrived)
+    {
+        var first = false;
+        foreach (var p in arrived ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(p?.Name)) continue;
+            var name = p.Name.Trim();
+            _fired.Remove(name);
+            first |= _held.Add(name);
+        }
+        return first;
+    }
+
+    /// <summary>These arrivals went on to their run: held again later, they are said again.</summary>
+    public void Ran(IEnumerable<SeenPlayer> arrived)
+    {
+        foreach (var p in arrived ?? []) if (!string.IsNullOrWhiteSpace(p?.Name)) _held.Remove(p.Name.Trim());
     }
 }
 

@@ -4488,6 +4488,7 @@
  "automations already moved you {0} times in 10 min.": "as automações já mudaram você de servidor {0} vezes em 10 min.",
  "Not done: {0} (you're on a Valve server)": "Não feito: {0} (você está num servidor da Valve)",
  "you're on a Valve server": "você está num servidor da Valve",
+ "CS2's console doesn't say which server you are on: join a community server, or close and reopen CS2 so it writes its console log": "O console do CS2 não diz em que servidor você está: entre em um servidor da comunidade ou feche e reabra o CS2 para ele gravar o log do console",
  "{0} joined {1}": "{0} entrou em {1}",
  "your server": "o seu servidor",
  "{0} had fewer than {1} players for {2}": "{0} teve menos de {1} jogadores durante {2}",
