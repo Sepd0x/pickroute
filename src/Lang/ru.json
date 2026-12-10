@@ -3859,6 +3859,7 @@
  "Asked whether to go to the next account: you said not now": "Спросило, перейти ли на следующий аккаунт: вы ответили «не сейчас»",
  "The app opened CS2": "Приложение открыло CS2",
  "Couldn't open {0} (the Log says why)": "Не удалось открыть {0} (причина в Журнале)",
+ "{0} couldn't be opened when Pickroute started (another program had it open). Changes you make now won't be saved: close Pickroute and open it again.": "Не удалось открыть {0} при запуске Pickroute (файл был открыт другой программой). Изменения, сделанные сейчас, не сохранятся: закройте Pickroute и откройте снова.",
  "Opened {0}": "Открыто: {0}",
  "Every program on the list was already open": "Все программы из списка уже были открыты",
  "The phone's connection turned weak: {0}": "Соединение телефона ослабло: {0}",
