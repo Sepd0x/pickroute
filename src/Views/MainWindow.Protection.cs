@@ -1408,7 +1408,9 @@ public partial class MainWindow
             }
             _homeCached = false;
             // h is only ever measured through a home connection (HomeIf), never a phone's
-            if (_s.LastHomeIp != h || !_s.LastHomeIpFromHome) { NoteHomeIps(); _s.LastHomeIp = h; _s.LastHomeIpFromHome = true; SaveSettings(); }
+            // with when (HomeIpFresh), saved again at most every 10 minutes while the IP stays the same
+            if (_s.LastHomeIp != h || !_s.LastHomeIpFromHome || HomeIpStampDue(_s.LastHomeIpAt, DateTime.UtcNow))
+            { NoteHomeIps(); _s.LastHomeIp = h; _s.LastHomeIpFromHome = true; _s.LastHomeIpAt = DateTime.UtcNow; SaveSettings(); }
         }
         else if (_s.LastHomeIp != null)
         {
@@ -1457,15 +1459,28 @@ public partial class MainWindow
     /// has no home network to compare IPs with, and no home IP was ever measured through a home connection. Status says so instead of
     /// "Protected". Not an iPhone (it shares only mobile data), not the hotspot (the PC is on the phone's own network). An adapter only
     /// taken for a phone by its driver name ("UsbNcm Host Device" is also some USB Ethernet adapters) lands here too.
+    /// <paramref name="iphone"/> (an iPhone on the cable now) vouches only for its own adapter (Apple's driver name): an iPhone only
+    /// charging next to an Android that makes the connection says nothing about the Android's Wi-Fi.
+    /// <paramref name="homeIpFromHome"/>: a home IP measured through a home connection, recently (<see cref="HomeIpFresh"/>).
     /// </summary>
     public static bool MobileUnconfirmed(bool? hasHome, Adapter exit, bool iphone, bool adbReady, bool homeIpFromHome) =>
-        hasHome == false && exit is { IsPhone: true, IsWifi: false } && !iphone && !PhoneUsb.IsIphone(exit) && !adbReady && !homeIpFromHome;
+        hasHome == false && exit is { IsPhone: true, IsWifi: false } && !PhoneUsb.IsIphone(exit) && !adbReady && !homeIpFromHome;
+
+    /// <summary>How long a home IP measured through a home connection stands in for one when the PC has none: a router that restarts gets a new one.</summary>
+    public static readonly TimeSpan HomeIpMaxAge = TimeSpan.FromHours(12);
+
+    /// <summary>The saved home IP was measured recently enough to compare the phone's with (<paramref name="at"/> UTC; null = no date, too old).</summary>
+    public static bool HomeIpFresh(DateTime? at, DateTime nowUtc) => at is DateTime t && nowUtc - t < HomeIpMaxAge && t <= nowUtc + TimeSpan.FromMinutes(5);
+
+    /// <summary>The home IP's date is saved again: none yet, or 10 minutes since.</summary>
+    public static bool HomeIpStampDue(DateTime? at, DateTime nowUtc) => at is not DateTime t || nowUtc - t > TimeSpan.FromMinutes(10) || t > nowUtc;
 
     // The phone's adapter whether trusted or not (Exit): once blocked for this, the report has no Egress, only the Candidate.
     // Only an iPhone on the cable now counts (_appleOnUsb), never the kind saved from an earlier session.
     // ADB vouches only with a Wi-Fi read as a value, from a trusted adb, for the phone the PC really goes out through (PhoneLink).
     bool MobileUnconfirmedNow(GuardReport rep) =>
-        MobileUnconfirmed(rep?.HasHome, PhoneLink.Exit(rep), _appleOnUsb, AdbVouches(rep), _s.LastHomeIp != null && _s.LastHomeIpFromHome);
+        MobileUnconfirmed(rep?.HasHome, PhoneLink.Exit(rep), _appleOnUsb, AdbVouches(rep),
+            _s.LastHomeIp != null && _s.LastHomeIpFromHome && HomeIpFresh(_s.LastHomeIpAt, DateTime.UtcNow));
 
     bool AdbVouches(GuardReport rep) =>
         PhoneLink.AdbConfirms(_phone, _adbTrusted)

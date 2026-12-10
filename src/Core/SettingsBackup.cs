@@ -92,7 +92,7 @@ public static class SettingsBackup
     public static readonly string[] SettingsLeftOut =
     {
         "SteamApiKey", "SteamApiKeySealed",
-        "LastHomeIp", "LastHomeIpFromHome", "IpHistory", "LastServer", "LastServerAt",
+        "LastHomeIp", "LastHomeIpFromHome", "LastHomeIpAt", "IpHistory", "LastServer", "LastServerAt",
         "EgressAdapterId", "EgressSsid", "Cs2Path", "WholePcBeforeWeak",
         "DataMonth", "DataMonthBytes", "DataWarnedMonth", "DataNearMonth",
         "LastUpdateCheck", "LastGithubCheck", "UpdateLatest", "UpdateLatestTest", "CountUpdateCheck",
