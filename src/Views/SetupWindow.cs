@@ -204,8 +204,16 @@ public sealed class SetupWindow : Window
                 await RunInstall();
                 break;
             case Step.Install when Exe != null:
-                try { Installer.Start(Exe); Close(); }
-                catch (Exception ex) { Say(Loc.F("Installed, but couldn't start it ({0}). Start {1} yourself.", ex.Message, Exe), bad: true); }
+                {
+                    // A refusal by Windows waits and tries again (Installer.Start): off the window's thread, with the buttons off meanwhile
+                    Working = true;
+                    Exception failed = null;
+                    try { await Task.Run(() => Installer.Start(Exe)); }
+                    catch (Exception ex) { failed = ex; }
+                    Working = false;
+                    if (failed == null) Close();
+                    else Say(Loc.F("Installed, but couldn't start it ({0}). Start {1} yourself.", failed.Message, Exe), bad: true);
+                }
                 break;
             case Step.Install:
                 await RunInstall();

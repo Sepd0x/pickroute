@@ -3859,6 +3859,7 @@
  "The app opened CS2": "O app abriu o CS2",
  "Couldn't open {0} (the Log says why)": "Não deu para abrir {0} (o Log diz por quê)",
  "{0} couldn't be opened when Pickroute started (another program had it open). Changes you make now won't be saved: close Pickroute and open it again.": "Não deu para abrir {0} quando o Pickroute começou (outro programa estava com ele aberto). O que mudar agora não será salvo: feche o Pickroute e abra de novo.",
+ "Windows didn't let the Install window open yet (Windows error {0}). It is still checking this new file: wait a minute and start {1} again.": "O Windows ainda não deixou abrir a janela de instalação (erro do Windows {0}). Ele ainda está verificando este arquivo novo: espere um minuto e abra o {1} de novo.",
  "Opened {0}": "Abriu {0}",
  "Every program on the list was already open": "Todos os programas da lista já estavam abertos",
  "The phone's connection turned weak: {0}": "A conexão do celular ficou fraca: {0}",

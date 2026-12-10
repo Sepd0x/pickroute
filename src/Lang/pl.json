@@ -3863,6 +3863,7 @@
  "The app opened CS2": "Aplikacja uruchomiła CS2",
  "Couldn't open {0} (the Log says why)": "Nie udało się otworzyć {0} (powód w Dzienniku)",
  "{0} couldn't be opened when Pickroute started (another program had it open). Changes you make now won't be saved: close Pickroute and open it again.": "Nie udało się otworzyć {0} przy starcie Pickroute (inny program miał go otwartego). To, co teraz zmienisz, nie zostanie zapisane: zamknij Pickroute i otwórz go ponownie.",
+ "Windows didn't let the Install window open yet (Windows error {0}). It is still checking this new file: wait a minute and start {1} again.": "Windows jeszcze nie pozwolił otworzyć okna instalacji (błąd Windows {0}). Nadal sprawdza ten nowy plik: odczekaj minutę i uruchom {1} ponownie.",
  "Opened {0}": "Otwarto {0}",
  "Every program on the list was already open": "Każdy program z listy był już otwarty",
  "The phone's connection turned weak: {0}": "Połączenie telefonu osłabło: {0}",

@@ -41,6 +41,56 @@ static class Correcoes123InstalacaoTests
         PcDa121(check);
         SettingsPorLer(check);
         ListaDaValve(check);
+        SmartAppControl(check);
+    }
+
+    // ------------------------------------------------------------ A cópia de instalação recusada à primeira pelo Windows
+
+    // O Smart App Control recusa à primeira um ficheiro novo (4580/4581) e deixa-o arrancar segundos depois. O Update já tentava outra
+    // vez; a cópia de instalação fazia um só Process.Start e a caixa mandava copiar à mão para Program Files. O Process.Start e a
+    // espera vão por delegados: a recusa é uma Win32Exception com o código do Windows.
+    static void SmartAppControl(Action<string, bool, string> check)
+    {
+        var psi = new System.Diagnostics.ProcessStartInfo(Path.Combine(Path.GetTempPath(), AppIds.ExeName));
+        var lines = new List<string>();
+        void Note(LogEntry e) { lock (lines) lines.Add(e.Text); }
+        Log.Added += Note;
+        try
+        {
+            // Recusado duas vezes, à terceira arranca
+            int calls = 0;
+            var waits = new List<TimeSpan>();
+            Installer.StartAgainIfBlocked(psi, "Install", _ => ++calls <= 2 ? throw new System.ComponentModel.Win32Exception(4581) : (System.Diagnostics.Process)null, waits.Add);
+            var tried = lines.Where(l => l.StartsWith("Install: Windows didn't let", StringComparison.Ordinal)).ToList();
+            check("Instalação: a cópia recusada pelo Windows à primeira tenta outra vez como o Update, e o Log diz cada recusa, o código e a nova tentativa",
+                calls == 3 && waits.SequenceEqual(Updater.BlockedWaits.Take(2)) && tried.Count == 2 && tried.All(l => l.Contains("4581") && l.Contains("Trying again")),
+                $"{calls} tentativas, esperas {string.Join(",", waits.Select(w => w.TotalSeconds))} | {string.Join(" | ", tried)}");
+
+            // Outro erro não espera nem tenta outra vez; recusado sempre, lança a última recusa depois de todas as tentativas
+            int other = 0, always = 0;
+            Exception otherEx = null, alwaysEx = null;
+            try { Installer.StartAgainIfBlocked(psi, "Install", _ => { other++; throw new System.ComponentModel.Win32Exception(2); }, _ => { }); }
+            catch (Exception ex) { otherEx = ex; }
+            lines.Clear();
+            try { Installer.StartAgainIfBlocked(psi, "Install", _ => { always++; throw new System.ComponentModel.Win32Exception(4580); }, _ => { }); }
+            catch (Exception ex) { alwaysEx = ex; }
+            check("Instalação: outro erro não tenta outra vez; uma recusa que fica lança depois de todas as tentativas, com uma linha no Log",
+                other == 1 && otherEx != null && !Updater.BlockedByWindows(otherEx) && always == Updater.BlockedWaits.Length + 1 && Updater.BlockedByWindows(alwaysEx)
+                && lines.Any(l => l.Contains("also after")), $"{other} {always}");
+        }
+        finally { Log.Added -= Note; }
+
+        // Lido na fonte: a cópia dos Downloads e o arranque da cópia instalada só correm como admin e com o Windows a sério
+        var stage = Body(Src("Program.cs"), "static int StageInstall(");
+        var start = Src("Core", "Installer.cs");
+        var setup = Src("Views", "SetupWindow.cs");
+        var prog = Src("Program.cs");
+        check("Instalação: a cópia dos Downloads arranca a de instalação pelo StartAgainIfBlocked, e a caixa de uma recusa que fica não manda copiar à mão",
+            stage.Contains("Installer.StartAgainIfBlocked(psi, \"Install\");") && !stage.Contains("Process.Start(psi)")
+            && stage.Contains("Updater.BlockedByWindows(ex) ? StageBlockedText(") && !SRT.Program.StageBlockedText(4581).Contains("copy"), "");
+        check("Instalação: a cópia instalada arranca pelo mesmo StartAgainIfBlocked, fora da linha da janela nos dois sítios",
+            start.Contains("public static void Start(string exe) =>\n        StartAgainIfBlocked(") && setup.Contains("await Task.Run(() => Installer.Start(Exe));")
+            && prog.Contains("await Task.Run(() => Installer.Start(r.Exe));") && !prog.Contains("try { Installer.Start(r.Exe); }"), "");
     }
 
     // ------------------------------------------------------------ Remove com Keep noutro disco e reinstalar
