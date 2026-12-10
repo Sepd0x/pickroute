@@ -1176,6 +1176,8 @@ UiEditorAutomacoesTests.Run(Check);
 ErrosComSaidaTests.Run(Check);
 // Correções pequenas do jogo e da ligação: a app aberta a meio de uma partida, o servidor do crash, o jogo de outro utilizador, o timeout da troca de IP, o PC a dormir, o mapa que não é entrada (CenCorrecoesTests.cs)
 CenCorrecoesTests.Run(Check);
+// Instalação e definições da 1.2.3: reinstalar depois de Remove com Keep noutro disco, o que uma instalação partida deixou, um settings.json por ler e a lista da Valve (Correcoes123InstalacaoTests.cs)
+Correcoes123InstalacaoTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

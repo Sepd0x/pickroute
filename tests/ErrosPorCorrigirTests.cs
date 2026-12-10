@@ -67,19 +67,15 @@ static class ErrosPorCorrigirTests
         await Guarded(check, "1 fim de sessão", () => { FimDeSessao(check); return Task.CompletedTask; });
         await Guarded(check, "2 hotspot e métrica", () => HotspotMetrica(check));
         await Guarded(check, "3 arranque", () => { Arranque(check); return Task.CompletedTask; });
-        await Guarded(check, "4 reinstalar noutro disco", () => { ReinstalarNoutroDisco(check); return Task.CompletedTask; });
-        await Guarded(check, "5 PC da 1.2.1", () => { PcDa121(check); return Task.CompletedTask; });
         await Guarded(check, "6 cópia original", () => { CopiaOriginal(check); return Task.CompletedTask; });
         await Guarded(check, "7 undo por cima do jogo", () => { UndoPorCima(check); return Task.CompletedTask; });
         await Guarded(check, "8 mira tira a Copy", () => { MiraTiraCopy(check); return Task.CompletedTask; });
         await Guarded(check, "9 Undo system changes", () => { DepoisDoUndoSystem(check); return Task.CompletedTask; });
         await Guarded(check, "10 rejoin de outra sessão", () => { RejoinDeOutraSessao(check); return Task.CompletedTask; });
-        await Guarded(check, "12 lista da Valve", () => { ListaDaValve(check); return Task.CompletedTask; });
         await Guarded(check, "13 chaveta no nome", () => { ChavetaNoNome(check); return Task.CompletedTask; });
         await Guarded(check, "14 outros jogos ao trocar de conta", () => { OutrosJogos(check); return Task.CompletedTask; });
         await Guarded(check, "15 idle do CS2", () => { IdleDoCs2(check); return Task.CompletedTask; });
         await Guarded(check, "16 loginusers.vdf", () => { LoginUsers(check); return Task.CompletedTask; });
-        await Guarded(check, "17 settings.json por ler", () => { SettingsPorLer(check); return Task.CompletedTask; });
         await Guarded(check, "18 dongle NCM", () => { DongleNcm(check); return Task.CompletedTask; });
         await Guarded(check, "19 Wi-Fi por ler", () => WifiPorLer(check));
         await Guarded(check, "20 adb sem servidor", () => AdbSemServidor(check));
@@ -163,42 +159,6 @@ static class ErrosPorCorrigirTests
         var guarded = start.Contains("finally") || Regex.IsMatch(start, @"try\s*\{\s*await SyncNow\(force: true\);");
         check("Arranque: se a primeira sync lança, o tick, as mudanças de rede e o PowerModeChanged começam na mesma",
             start.Length > 0 && (before || guarded), "");
-    }
-
-    // ------------------------------------------------------------ 4. Remove com Keep noutro disco e reinstalar
-
-    // Remove com Keep tira a entrada do registo e o exe, mas deixa D:\Program Files\Pickroute\SRT_Dados. Reinstalar: o Setup.Existing só
-    // lê o registo e o Setup.Needed dá instalação nova no C:, longe dos dados guardados. A instalação tem de procurar o SRT_Dados que
-    // ficou nos Program Files dos outros discos. Lido na fonte: precisa do registo da máquina (HKLM) e de discos a sério.
-    static void ReinstalarNoutroDisco(Action<string, bool, string> check)
-    {
-        var run = Body(Src("Program.cs"), "static int RunInstall(");
-        var cut = run.IndexOf("Setup.Needed(", StringComparison.Ordinal);
-        var before = cut < 0 ? run : run[..cut];
-        var existing = Body(Src("Core", "Setup.cs"), "public static string Existing(");
-        bool LooksElsewhere(string t) => t.Contains("FixedRoots") || t.Contains("HomeOn") || t.Contains("HasData");
-        check("Reinstalar depois de Remove com Keep noutro disco: a instalação encontra o SRT_Dados que ficou nesse disco em vez de instalar de novo no C:",
-            run.Length > 0 && (LooksElsewhere(before) || LooksElsewhere(existing)), "");
-    }
-
-    // ------------------------------------------------------------ 5. O PC que a 1.2.1 deixou
-
-    // A 1.2.1 deixava o exe nos Program Files e o SRT_Dados vazio, sem entrada no registo nem escolhas guardadas: reinstalar tem de
-    // mostrar os passos, como numa instalação nova.
-    static void PcDa121(Action<string, bool, string> check)
-    {
-        var tmp = Temp("setup");
-        try
-        {
-            var from = Path.Combine(tmp, "Downloads");
-            var target = Path.Combine(tmp, "Program Files", "Pickroute");
-            Directory.CreateDirectory(from);
-            Directory.CreateDirectory(Path.Combine(target, AppIds.DataFolder));
-            File.WriteAllText(Path.Combine(target, AppIds.ExeName), "");
-            check("Instalar por cima do que a 1.2.1 deixou (exe e SRT_Dados vazio, sem registo): mostra os passos de uma instalação nova",
-                Setup.Needed(from, target, null, existing: null), "");
-        }
-        finally { Drop(tmp); }
     }
 
     // ------------------------------------------------------------ 6 a 8. Configs do CS2
@@ -318,35 +278,6 @@ static class ErrosPorCorrigirTests
             plan.Length > 0 && run.Length > 0 && ThisSession(plan) && ThisSession(run), "");
     }
 
-    // ------------------------------------------------------------ 12. A lista de relays da Valve
-
-    // Um relay ou um pop com o tipo errado (um número em vez de objeto, ipv4 em número, desc em número, geo em texto) fica de fora e o
-    // resto da lista lê-se, como um port_range mau. Antes deitava a lista inteira fora.
-    static void ListaDaValve(Action<string, bool, string> check)
-    {
-        static string Sdr(string bad) =>
-            "{\"revision\":7,\"pops\":{\"tst\":{\"desc\":\"Test City\",\"geo\":[-9.1,38.7],\"relays\":[{\"ipv4\":\"203.0.113.10\",\"port_range\":[27015,27060]}]},\"bad\":" + bad + "}}";
-        var cases = new (string What, string Pop)[]
-        {
-            ("relay em número", "{\"desc\":\"Bad\",\"relays\":[5]}"),
-            ("ipv4 em número", "{\"desc\":\"Bad\",\"relays\":[{\"ipv4\":3405803787,\"port_range\":[27015,27060]}]}"),
-            ("desc em número", "{\"desc\":7,\"relays\":[{\"ipv4\":\"203.0.113.11\",\"port_range\":[27015,27060]}]}"),
-            ("geo em texto", "{\"desc\":\"Bad\",\"geo\":[\"a\",\"b\"],\"relays\":[{\"ipv4\":\"203.0.113.12\",\"port_range\":[27015,27060]}]}"),
-            ("pop em texto", "\"x\""),
-        };
-        var broke = new List<string>();
-        foreach (var (what, pop) in cases)
-        {
-            try
-            {
-                var cfg = Regions.Parse(Sdr(pop), DateTime.UnixEpoch);
-                if (!cfg.Pops.Any(p => p.Code == "tst")) broke.Add(what + ": a cidade boa saiu");
-            }
-            catch (Exception ex) { broke.Add(what + ": " + ex.GetType().Name); }
-        }
-        check("Regiões: um relay ou pop com o tipo errado fica de fora e o resto da lista da Valve lê-se", broke.Count == 0, string.Join(" | ", broke));
-    }
-
     // ------------------------------------------------------------ 13. Uma chaveta no nome da conta
 
     // Um PersonaName "{" ou "}" entre aspas é texto, como o Steam o lê: as contas a seguir continuam na lista e o loginusers.vdf dá a
@@ -425,20 +356,6 @@ static class ErrosPorCorrigirTests
         var backup = Body(Src("Core", "Steam", "SteamAccounts.cs"), "static string BackupLoginUsers(");
         check("Contas: a cópia .srt-backup do loginusers.vdf vai ao disco (Flush(true)) antes de o ficheiro ser escrito",
             backup.Length > 0 && backup.Contains("Flush(true)"), "");
-    }
-
-    // ------------------------------------------------------------ 17. Um settings.json que não se leu no arranque
-
-    // O Store salta em silêncio as gravações de um ficheiro que não se leu no arranque: o Log diz uma vez, mas a janela não, e cada
-    // mudança nas definições perde-se ao reiniciar. Lido na fonte: o aviso é da janela.
-    static void SettingsPorLer(Action<string, bool, string> check)
-    {
-        var src = Path.Combine(SecurityTests.Repo(), "src");
-        var files = Directory.GetFiles(Path.Combine(src, "Views"), "*.cs").Append(Path.Combine(src, "MainWindow.xaml.cs"))
-            .Where(f => !f.EndsWith("MainWindow.Telemetry.cs", StringComparison.OrdinalIgnoreCase));
-        var seen = files.Where(f => Regex.IsMatch(File.ReadAllText(f), @"Store\.(HeldSaves|Held\w*|IsHeld\w*|Unreadable\w*)")).Select(f => Path.GetFileName(f)).ToList();
-        check("Definições: um settings.json que não se leu no arranque diz na janela que as mudanças não ficam guardadas (não só no Log)",
-            seen.Count > 0, string.Join(", ", seen));
     }
 
     // ------------------------------------------------------------ 18. Um dongle Ethernet com o driver UsbNcm

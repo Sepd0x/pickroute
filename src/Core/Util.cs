@@ -365,6 +365,16 @@ public static class Store
     /// <summary>How many saves on this thread were skipped for a file that couldn't be read at start. Compare before and after a save.</summary>
     public static int HeldSaves => _held;
 
+    /// <summary>The file couldn't be read at start, so nothing is saved over it until the app restarts: the window says so.</summary>
+    public static bool IsHeld(string path)
+    {
+        lock (Unreadable) return path != null && Unreadable.Contains(path);
+    }
+
+    /// <summary>What the window says about a file <see cref="IsHeld"/>: the changes made now are lost, and how to get saving back.</summary>
+    public static string HeldText(string path) =>
+        Loc.F("{0} couldn't be opened when Pickroute started (another program had it open). Changes you make now won't be saved: close Pickroute and open it again.", Path.GetFileName(path));
+
     /// <summary>Writes to a .tmp file flushed to the disk, then swaps it in and keeps the file before as .prev, so a power
     /// loss leaves either the old or the new file, never an empty one.</summary>
     public static void Save<T>(string path, T value)

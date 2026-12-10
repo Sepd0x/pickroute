@@ -47,7 +47,8 @@ public static class Regions
     /// Reads the API's JSON. Pops without relays stay out (nothing to ping or block there). A relay whose address isn't on the
     /// internet (<see cref="PublicHosts.IsPublic"/>) is left out too: these addresses go into the firewall rule and the pings, and a
     /// list that isn't Valve's could otherwise block the router or the home network. A relay whose port_range isn't two ports in
-    /// 1..65535, low first, is left out the same way (one bad relay never throws the whole list away).
+    /// 1..65535, low first, is left out the same way (one bad relay never throws the whole list away), and so is a relay or a pop of the
+    /// wrong type (a number for a relay, an address that isn't text); a desc or geo of the wrong type reads as missing.
     /// </summary>
     public static SdrConfig Parse(string json, DateTime fetchedAt, bool fromCache = false, RegionGame game = null)
     {
@@ -59,11 +60,13 @@ public static class Regions
         var ignored = 0;
         foreach (var p in pops.EnumerateObject())
         {
+            if (p.Value.ValueKind != JsonValueKind.Object) continue;   // a pop that isn't an object has nothing to read
             var relays = new List<Relay>();
             if (p.Value.TryGetProperty("relays", out var rs) && rs.ValueKind == JsonValueKind.Array)
                 foreach (var r in rs.EnumerateArray())
                 {
-                    if (!r.TryGetProperty("ipv4", out var ip) || !IPAddress.TryParse(ip.GetString(), out var a) || a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) continue;
+                    if (r.ValueKind != JsonValueKind.Object) { ignored++; continue; }
+                    if (!r.TryGetProperty("ipv4", out var ip) || ip.ValueKind != JsonValueKind.String || !IPAddress.TryParse(ip.GetString(), out var a) || a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) continue;
                     if (!PublicHosts.IsPublic(a)) { ignored++; continue; }
                     int lo = 0, hi = 0;
                     if (r.TryGetProperty("port_range", out var pr) && !PortRange(pr, out lo, out hi)) { ignored++; continue; }
@@ -71,13 +74,15 @@ public static class Regions
                 }
             if (relays.Count == 0) continue;
             double lon = 0, lat = 0;
-            if (p.Value.TryGetProperty("geo", out var geo) && geo.ValueKind == JsonValueKind.Array && geo.GetArrayLength() == 2) { lon = geo[0].GetDouble(); lat = geo[1].GetDouble(); }
-            var desc = p.Value.TryGetProperty("desc", out var d) ? d.GetString() : p.Name;
+            // A geo or desc of the wrong type is left out as if it weren't there: the pop keeps its relays
+            if (p.Value.TryGetProperty("geo", out var geo) && geo.ValueKind == JsonValueKind.Array && geo.GetArrayLength() == 2
+                && geo[0].ValueKind == JsonValueKind.Number && geo[1].ValueKind == JsonValueKind.Number && geo[0].TryGetDouble(out var x) && geo[1].TryGetDouble(out var y)) { lon = x; lat = y; }
+            var desc = p.Value.TryGetProperty("desc", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString() : p.Name;
             list.Add(new Pop(p.Name, desc, lon, lat, relays));
         }
         if (ignored > 0) Log.WarnOnce(IgnoredLogKey(game), $"The relay list has {ignored} relay(s) that aren't on the internet or have a bad port range: left out ({(game ?? RegionGames.Cs2).Name})");
         if (list.Count == 0) throw new InvalidDataException("The relay list is empty");
-        var rev = root.TryGetProperty("revision", out var rv) && rv.TryGetInt64(out var n) ? n : 0;
+        var rev = root.TryGetProperty("revision", out var rv) && rv.ValueKind == JsonValueKind.Number && rv.TryGetInt64(out var n) ? n : 0;
         return new SdrConfig { Revision = rev, Pops = list, FetchedAt = fetchedAt, FromCache = fromCache, IgnoredRelays = ignored };
     }
 
