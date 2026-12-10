@@ -50,6 +50,17 @@ public partial class MainWindow
         : !serversOn ? "Servers is off in Settings > Modules, so no server is asked"
         : null;
 
+    /// <summary>
+    /// <see cref="WatchBlock"/> for Test, in the app's language: why the server a test pretends on wouldn't be asked now, so the real
+    /// event never comes. With CS2 closed only what is known without it (Servers off, a server not in your list). Null: it would be asked.
+    /// </summary>
+    public static string WatchBlockText(bool cs2Running, bool onValve, string consoleServer, bool inList, bool serversOn) =>
+        cs2Running && onValve ? Loc.T("you're on a Valve server")
+        : cs2Running && consoleServer == null ? Loc.T("CS2's console doesn't say which server you are on: join a community server, or close and reopen CS2 so it writes its console log")
+        : !inList ? Loc.T("The server isn't in your Servers list")
+        : !serversOn ? Loc.T("Servers is off in Settings > Modules")
+        : null;
+
     /// <summary>What the watch said for the server you are on, so the Log says each reason once there (a new server: once again).</summary>
     readonly HashSet<string> _watchSaid = new();
     string _watchSaidFor;
@@ -99,29 +110,44 @@ public partial class MainWindow
                 if (ms >= 0) _lagCountedAt = srv.AnsweredAt;
                 AutoRaise(new AutoEvent(AutoTrigger.ServerLag, DateTime.Now) { Server = key, PingMs = ms });
             }
-            // no answer is not "nobody there": nothing is raised
-            if (srv.Answered != true || DateTime.Now - srv.AnsweredAt > every + TimeSpan.FromSeconds(15))
-            {
-                WatchSay(key, $"{key} didn't answer through the phone, so who is on it isn't known");
-                return;
-            }
-            // the second source: flags with a SteamID whose public Steam profile says they are on this server. In the background: a
-            // slow steamcommunity.com held the watch up to 2 min, so two answers never came close enough to count a name
+            // the second source: flags with a SteamID whose public Steam profile says they are on this server. Read whether or not the
+            // server answers (it is the source that needs no answer: a server not routed yet, protection off, a blocked query). In the
+            // background: a slow steamcommunity.com held the watch up to 2 min, so two answers never came close enough to count a name
             if (joinedOn) _ = RefreshAutoProfiles();
             var byId = ByProfileOn(key);
-            var present = Flagged(srv);
-            var players = Math.Max(0, srv.PlayerCount - srv.Bots);
-            if (joinedOn && present == null && byId.Count == 0) WatchSay(key, $"{key} doesn't share its player list, so a flagged player can't be seen by name there");
+            var fresh = srv.Answered == true && DateTime.Now - srv.AnsweredAt <= every + TimeSpan.FromSeconds(15);
+            var present = fresh ? Flagged(srv) : null;
+            // no answer is not "nobody there": only the profiles say who is on it then
+            if (!fresh) WatchSay(key, $"{key} didn't answer through the phone, so who is on it isn't known" + (joinedOn && byId.Count > 0 ? " by name (their Steam profiles still say it)" : ""));
+            else if (joinedOn && present == null && byId.Count == 0) WatchSay(key, $"{key} doesn't share its player list, so a flagged player can't be seen by name there");
             if (joinedOn) foreach (var p in (present ?? []).Concat(byId).Where(p => AutoSetups.Any(s => s is { On: true } && AutoCatalog.Of(s)?.Trigger == AutoTrigger.PlayerJoined && s.LabelCounts(p.Label))))
                 WatchSay(key, SeenText(p, key));
-            // a server that hides its player list says nothing about who came (only the profiles can)
-            if (joinedOn && (present != null || byId.Count > 0))
-                AutoRaise(new AutoEvent(AutoTrigger.PlayerJoined, DateTime.Now) { Server = key, Present = (present ?? []).Concat(byId).ToList(), Players = players });
-            if (on.Contains(AutoTrigger.FewPlayers))
-                AutoRaise(new AutoEvent(AutoTrigger.FewPlayers, DateTime.Now) { Server = key, Present = present, Players = players });
+            foreach (var raised in WatchStep(key, DateTime.Now, fresh, present, byId, Math.Max(0, srv.PlayerCount - srv.Bots), joinedOn, on.Contains(AutoTrigger.FewPlayers)))
+                AutoRaise(raised);
         }
         catch (Exception ex) { Log.WarnOnce("auto-server|" + ex.GetType().Name, "Automations: asking the server you are on failed: " + ex.Message); }
         finally { _autoServerBusy = false; }
+    }
+
+    /// <summary>
+    /// What one ask of the watch raises, from what it read of the server you are on (<paramref name="key"/>): <paramref name="answered"/>,
+    /// a fresh answer; <paramref name="present"/>, the flagged players its name list has (null: a hidden list, or no answer);
+    /// <paramref name="byId"/>, the flags whose Steam profile says they are on it, which need no answer. A flagged player raises
+    /// PlayerJoined with the answer or, without one, from the profiles alone (then nobody counts as gone from it: the names weren't
+    /// read). Few players only from an answer.
+    /// </summary>
+    public static List<AutoEvent> WatchStep(string key, DateTime now, bool answered, IReadOnlyList<SeenPlayer> present, IReadOnlyList<SeenPlayer> byId,
+        int players, bool joinedOn, bool fewOn)
+    {
+        var raised = new List<AutoEvent>();
+        if (!answered) present = null;
+        byId ??= [];
+        // a server that hides its player list says nothing about who came (only the profiles can)
+        if (joinedOn && (present != null || byId.Count > 0))
+            raised.Add(new AutoEvent(AutoTrigger.PlayerJoined, now) { Server = key, Present = (present ?? []).Concat(byId).ToList(), Players = answered ? players : 0, Partial = !answered });
+        if (fewOn && answered)
+            raised.Add(new AutoEvent(AutoTrigger.FewPlayers, now) { Server = key, Present = present, Players = players });
+        return raised;
     }
 
     /// <summary>
@@ -634,6 +660,14 @@ public partial class MainWindow
     {
         var server = _consoleServer ?? _s.LastServer;
         var who = new SeenPlayer(Loc.T("a player you flagged"), s.Labels?.FirstOrDefault() ?? _flags.FirstOrDefault()?.Label);
+        // what the watch reads (a flagged player, few players, the lag): Test says when it wouldn't ask this server now, as the watch does
+        var unread = AutoCatalog.FromServer(t.Trigger)
+            ? WatchBlockText(Steam.Cs2Running, _kicks.OnValve, _consoleServer, ListServer(server) != null, ServersAsked(_s.Parts)) : null;
+        return PretendOn(t, s, server, who) with { Unread = unread };
+    }
+
+    AutoEvent PretendOn(AutoTemplate t, AutoSetup s, string server, SeenPlayer who)
+    {
         return t.Trigger switch
         {
             AutoTrigger.PlayerJoined => new AutoEvent(t.Trigger, DateTime.Now) { Server = server, Present = [who], Who = [who] },

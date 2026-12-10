@@ -871,7 +871,7 @@ public sealed class Cs2ConfigStore
         var cats = job.Categories.Where(Cs2Config.Categories.Contains).Distinct().ToList();
         if (Cs2Running())
         {
-            State.Pending.RemoveAll(j => j.Target == job.Target);   // the newest copy for an account replaces the older one
+            State.Pending.RemoveAll(j => j.Target == job.Target && QueueReplaces(job, j));   // the newest copy of a kind replaces the older one
             if (job.At == default) job.At = AppClock.Now;            // when it was decided: a change in game after that wins (FlushPending)
             job.TargetHadConfig ??= HadOwnConfig(job);
             State.Pending.Add(job);
@@ -957,6 +957,18 @@ public sealed class Cs2ConfigStore
         }
         finally { foreach (var h in held) h.Dispose(); }
         return new CfgResult(CfgOutcome.Copied, job.Target, Cs2Config.Categories.Where(done.Contains).ToList());
+    }
+
+    /// <summary>
+    /// A copy that goes to the queue takes out an older one for the same account only of its kind: a sync replaces a sync, a crosshair
+    /// a crosshair, a Copy a Copy of the same things or fewer. A Copy or a crosshair the player asked for is never taken out by a sync or
+    /// by the other kind (as <see cref="DropQueued"/> keeps them); the queue runs them in the order they came.
+    /// </summary>
+    static bool QueueReplaces(CfgJob newer, CfgJob older)
+    {
+        static bool Kept(string reason) => reason is CfgTrigger.Copy or CfgTrigger.Crosshair;
+        if (!Kept(newer.Reason) && !Kept(older.Reason)) return true;
+        return newer.Reason == older.Reason && (older.Categories ?? new()).All((newer.Categories ?? new()).Contains);
     }
 
     /// <summary>
@@ -1047,10 +1059,12 @@ public sealed class Cs2ConfigStore
         Store.Save(Path.Combine(bdir, "backup.json"), b);
         try
         {
-            // The newest ones, plus the oldest: the account's config from before the app ever changed it. The one just made counts
-            // as the newest whatever the clock says (put back a little, it dated it before the others and it went).
+            // The newest ones, plus the original: the account's config from before the app ever changed it. The one just made counts
+            // as the newest whatever the clock says (put back a little, it dated it before the others and it went). The original is
+            // the first by name, as Backups marks it: a folder whose creation time is wrong (a clock set by hand, a copy) isn't it.
             var dirs = Paths.NewestFirst(Directory.GetDirectories(Path.GetDirectoryName(bdir)!), justMade: bdir);
-            foreach (var old in dirs.Skip(Math.Max(1, KeepBackups)).Take(Math.Max(0, dirs.Count - Math.Max(1, KeepBackups) - 1)))
+            var original = dirs.MinBy(d => Path.GetFileName(d), StringComparer.Ordinal);
+            foreach (var old in dirs.Skip(Math.Max(1, KeepBackups)).Where(d => d != original).ToList())
                 Directory.Delete(old, true);
         }
         catch (Exception ex) { Log.Warn("Could not tidy the old config backups: " + Why(ex)); }
@@ -1172,6 +1186,24 @@ public sealed class Cs2ConfigStore
     /// <summary>The same, from a list of backups already read (the Configs page reads them once per visit).</summary>
     public bool CanUndoWith(IEnumerable<CfgBackup> backups) => State.LastSyncId is string last && backups.Any(b => b.SyncId == last);
 
+    /// <summary>
+    /// A file the sync wrote to the account no longer holds what it wrote (<see cref="CfgState.Written"/>): the player changed it in
+    /// game since, or removed it. Only the files the backup covers count.
+    /// </summary>
+    bool ChangedSinceSync(CfgBackup b)
+    {
+        if (Dir(b.SteamId) is not string d || !State.Written.TryGetValue(b.SteamId, out var mine)) return false;
+        var rels = b.Files.Concat(b.Created).Where(Safe).Select(r => r.Replace('/', '\\')).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in Enum.GetValues<CfgPart>())
+        {
+            var local = Cs2Config.PathsOf(p).Local;
+            if (!rels.Contains(local) || !mine.TryGetValue(p.ToString(), out var sha)) continue;
+            var path = Path.Combine(d, local);
+            if (!File.Exists(path) || ShaNow(path) != sha) return true;
+        }
+        return false;
+    }
+
     public int UndoLast(string syncId, List<string> failed = null)
     {
         if (State.LastSyncId == null) return 0;
@@ -1181,6 +1213,14 @@ public sealed class Cs2ConfigStore
         var done = 0;
         foreach (var b in list)
         {
+            // Changed in game since the sync: putting the whole file back would lose that without a word. It stays as it is, and
+            // Backups still has what was there before the sync.
+            if (ChangedSinceSync(b))
+            {
+                Log.Warn("Config undo: an account was changed in game after the last sync, so it stayed as it is. Its backup is under Backups.");
+                failed?.Add(b.SteamId);
+                continue;
+            }
             try { if (Restore(b, syncId)) done++; else failed?.Add(b.SteamId); }
             catch (Exception ex) { Log.Warn($"Config undo: an account stayed as it was: {Why(ex)}"); failed?.Add(b.SteamId); }
         }

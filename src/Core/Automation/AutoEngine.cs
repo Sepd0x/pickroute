@@ -334,9 +334,11 @@ public sealed class AutoEngine
         if (t == null)
             return new AutoRun { Id = s.Key, Name = s.Name ?? Loc.Key("My automation"), Test = true, At = _now(), When = "", End = RunEnd.NotRun, Result = Loc.T("It has no steps yet.") };
         var run = new AutoRun { Id = t.Id, Name = t.Name, Test = true, At = _now(), When = Loc.F("Simulated trigger: {0}", When(e, s)) };
+        // the event itself wouldn't be seen now (the server you are on isn't asked): the real one never comes, whatever the rest says
+        if (e.Unread != null) run.Lines.Add(new(false, e.Unread));
         var held = Held(s, t, e, test: true);
         if (held != null) run.Lines.Add(new(false, Loc.F("Right now it would be held: {0}", held)));
-        var ok = held == null;
+        var ok = held == null && e.Unread == null;
         foreach (var c in t.Conditions)
         {
             var (good, text) = Cond(c, s, e, t);
@@ -409,9 +411,11 @@ public sealed class AutoEngine
                 if (!gate.FeedBad(e.Players < s.FewUnder, TimeSpan.FromSeconds(s.ForSeconds), e.At)) continue;
             }
             // a flagged player with one of its labels, seen in two answers in a row; once per arrival
+            PresenceGate presence = null;
             if (t.Trigger == AutoTrigger.PlayerJoined && commit)
             {
                 if (!_presence.TryGetValue(t.Id, out var gate)) _presence[t.Id] = gate = new PresenceGate();
+                presence = gate;
                 var arrived = gate.Feed(e.Server, (e.Present ?? []).Where(p => s.LabelCounts(p.Label)), e.At, e.Partial);
                 if (arrived.Count == 0) continue;
                 e = e with { Who = arrived };
@@ -432,11 +436,14 @@ public sealed class AutoEngine
             if (held != null)
             {
                 if (!commit) continue;
+                // an arrival held by a limit isn't spent: the next answer that still has them counts again, and the record says it once
+                if (presence != null && !presence.Hold(e.Who)) continue;
                 run.End = RunEnd.NotRun;
                 run.Result = Loc.F("Skipped: {0}", held);
                 Done(run, notRun);
                 continue;
             }
+            presence?.Ran(e.Who);
             var ok = true;
             foreach (var c in t.Conditions)
             {

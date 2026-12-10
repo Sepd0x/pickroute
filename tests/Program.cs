@@ -1184,6 +1184,8 @@ Correcoes123ContasTests.Run(Check);
 await Correcoes123TelemovelTests.Run(Check);
 // 1.2.3, rede: fim de sessão com Keep, restauro e crash com Save mobile data, arranque com uma sync que lança, Firewall desligada num perfil, netsh noutra língua (Correcoes123RedeTests.cs)
 await Correcoes123RedeTests.Run(Check);
+// Correções da 1.2.3 nas configs e automações: a cópia original, Undo last sync, a fila, o Preset depois de Undo system changes, o rejoin de outra sessão, o staff que entra sem disparar (Correcoes123AutomacoesTests.cs)
+await Correcoes123AutomacoesTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

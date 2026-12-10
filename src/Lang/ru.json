@@ -4492,6 +4492,7 @@
  "automations already moved you {0} times in 10 min.": "автоматизации уже переносили вас {0} раз за 10 мин.",
  "Not done: {0} (you're on a Valve server)": "Не сделано: {0} (вы на сервере Valve)",
  "you're on a Valve server": "вы на сервере Valve",
+ "CS2's console doesn't say which server you are on: join a community server, or close and reopen CS2 so it writes its console log": "Консоль CS2 не сообщает, на каком сервере вы находитесь: зайдите на сервер сообщества или закройте и перезапустите CS2, чтобы он писал лог консоли",
  "{0} joined {1}": "{0} зашёл на {1}",
  "your server": "ваш сервер",
  "{0} had fewer than {1} players for {2}": "на {0} было меньше {1} игроков в течение {2}",
