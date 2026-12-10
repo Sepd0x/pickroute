@@ -1098,8 +1098,9 @@ __ldGet('../../assets/guides/world.min.js',964648,function(){window.__gw&&window
     hit('view');
     d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&/\/releases\/(latest\/)?download\//.test(a.href))hit('download')});
   }
-  /* a click on Download opens "what comes next" by it (or the first on the page), so the browser's and Windows' questions are no surprise */
-  d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||!/\/releases\/(latest\/)?download\//.test(a.href))return;var b=a.closest('.get-desk,.end,section,.beat'),n=b&&b.querySelector('details.next')||d.querySelector('details.next');if(n)n.open=true});
+  /* a click on Download opens "what comes next" by it, so the browser's and Windows' questions are no surprise; a Download with
+     none by it (the one in the header) opens the one nearest the screen that shows, never one that is hidden */
+  d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||!/\/releases\/(latest\/)?download\//.test(a.href))return;var n=null,p=a.parentNode;for(;p&&!/^(BODY|MAIN|HTML)$/.test(p.tagName)&&!(n=p.querySelector('details.next'));p=p.parentNode);if(!n||n.offsetParent===null){var h=innerHeight,g=1/0;n=null;[].forEach.call(d.querySelectorAll('details.next'),function(x){if(x.offsetParent===null)return;var r=x.getBoundingClientRect(),k=r.bottom<0?-r.bottom:r.top>h?r.top-h:0;if(k<g){g=k;n=x}})}if(n)n.open=true});
   /* if the motion script could not load, show the page as it is */
   addEventListener('load',function(){if(!window.CS2Readout)d.documentElement.classList.remove('fx')});
   /* /shared */
