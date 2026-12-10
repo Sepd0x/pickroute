@@ -59,6 +59,15 @@ public static class Paths
     public static string NoLink(string path, string top = null)
     {
         if (ReadOnly) throw new IOException("This copy of the app writes nothing in its folder.");
+        return LinkFree(path, top);
+    }
+
+    /// <summary>
+    /// The checks of <see cref="NoLink"/> without <see cref="ReadOnly"/>: for a write outside this copy's own folder, like the Install
+    /// copy (always read-only) writing the first start's choices into the folder it just installed to.
+    /// </summary>
+    public static string LinkFree(string path, string top = null)
+    {
         var full = Path.GetFullPath(path);
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(top ?? AppDir));
         for (var d = Path.GetDirectoryName(full); d != null && d.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase); d = Path.GetDirectoryName(d))

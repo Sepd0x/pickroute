@@ -48,14 +48,17 @@ public static class Setup
             + (c.Check is bool u ? ";check=" + (u ? "on" : "off") : "");
     }
 
-    /// <summary>The install writes the line into the new install's SRT_Dados (made now, in the admin-only folder; never through a link).</summary>
+    /// <summary>
+    /// The install writes the line into the new install's SRT_Dados (made now, in the admin-only folder; never through a link). It runs
+    /// in the Install copy, which writes nothing in its own folder (Paths.ReadOnly): the link checks are made against the target instead.
+    /// </summary>
     public static void Write(string target, Choices c)
     {
         var data = Path.Combine(target, AppIds.DataFolder);
         if (Paths.IsLink(data)) throw new IOException(Loc.F("{0} can be changed by programs without admin rights, so nothing was copied there.", data));
         Directory.CreateDirectory(data);
         var file = Path.Combine(data, AppIds.Files.Setup);
-        Paths.NoLink(file);
+        Paths.LinkFree(file, target);
         File.WriteAllText(file, ToText(c));
     }
 

@@ -29,6 +29,7 @@ static class InstaladorTests
         Perfis(check);
         Escolhas(check);
         Seguranca(check);
+        CopiaDeInstalacao(check);
         Atalhos(check);
         Janela(check);
         Portas(check);
@@ -204,8 +205,65 @@ static class InstaladorTests
         check("Segurança: uma cópia noutro disco continua a não correr de uma pasta que outros possam mudar (FolderProblem no arranque)",
             prog.Contains("folderWhy = FolderProblem(Paths.AppDir, Paths.Data)"), "");
         check("Segurança: o ficheiro das escolhas fica no SRT_Dados da pasta instalada, nunca por um link",
-            Body(setup, "public static void Write(").Contains("Paths.IsLink(data)") && Body(setup, "public static void Write(").Contains("Paths.NoLink(file)")
+            Body(setup, "public static void Write(").Contains("Paths.IsLink(data)") && Body(setup, "public static void Write(").Contains("Paths.LinkFree(file, target)")
             && Body(setup, "public static Choices ReadNew(").Contains("Paths.IsLink(setupFile)"), "");
+    }
+
+    // ------------------------------------------------------------ 1.2.2: a cópia de instalação grava as escolhas
+
+    // Uma instalação nova corre na cópia em ProgramData\Pickroute\install, que liga Paths.ReadOnly (Program.Main, staged). Na 1.2.0 e
+    // na 1.2.1 o Setup.Write passava pelo Paths.NoLink, que recusa tudo com ReadOnly: o exe ficava copiado e a instalação acabava em
+    // "the choices couldn't be saved". As escolhas vão para a pasta instalada, não para a da cópia: os links verificam-se lá.
+    static void CopiaDeInstalacao(Action<string, bool, string> check)
+    {
+        var tmp = Path.Combine(Path.GetTempPath(), $"pickroute-inst-{Environment.ProcessId}-{Guid.NewGuid():N}");
+        var target = Path.Combine(tmp, "Pickroute");
+        var c = new Setup.Choices("pt-BR", Setup.PartsOf(SetupProfile.Player), false);
+        var antes = Paths.ReadOnly;
+        try
+        {
+            Directory.CreateDirectory(target);
+            Paths.ReadOnly = true;
+            string erro = null;
+            try { Setup.Write(target, c); } catch (Exception ex) { erro = ex.Message; }
+            var file = Path.Combine(target, AppIds.DataFolder, AppIds.Files.Setup);
+            check("Cópia de instalação: com Paths.ReadOnly o Setup.Write grava as escolhas na pasta instalada",
+                erro == null && File.Exists(file) && Setup.Parse(File.ReadAllText(file)) == c, erro ?? "");
+            var noLink = false;
+            try { Paths.NoLink(file); } catch (IOException) { noLink = true; }
+            check("Cópia de instalação: o Paths.NoLink continua a recusar tudo com ReadOnly (a pasta da própria cópia)", noLink, "");
+
+            // Um SRT_Dados que é um link continua recusado, mesmo com ReadOnly
+            var other = Path.Combine(tmp, "Pickroute2");
+            var elsewhere = Path.Combine(tmp, "outro");
+            Directory.CreateDirectory(other);
+            Directory.CreateDirectory(elsewhere);
+            var link = Path.Combine(other, AppIds.DataFolder);
+            using (var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), $"/c mklink /J \"{link}\" \"{elsewhere}\"")
+                { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true }))
+                p!.WaitForExit(10000);
+            if (!Directory.Exists(link)) check("Cópia de instalação: junção de teste criada (mklink /J)", false, "");
+            else
+            {
+                var recusou = false;
+                try { Setup.Write(other, c); } catch (IOException) { recusou = true; }
+                check("Cópia de instalação: um SRT_Dados que é uma junção continua recusado com ReadOnly, e nada vai parar ao outro lado",
+                    recusou && !File.Exists(Path.Combine(elsewhere, AppIds.Files.Setup)), "");
+                Directory.Delete(link);
+            }
+        }
+        finally
+        {
+            Paths.ReadOnly = antes;
+            try { Directory.Delete(tmp, true); } catch { }
+        }
+
+        var prog = Src("Program.cs");
+        check("Cópia de instalação: a cópia em ProgramData liga Paths.ReadOnly e é ela que corre os passos (por isso o Setup.Write não pode depender dele)",
+            prog.Contains("var staged = Installer.SameDir(Paths.AppDir, Installer.StageDir);") && prog.Contains("if (folderWhy != null || staged || appDirUnsafe || dataUnsafe) Paths.ReadOnly = true;")
+            && Body(prog, "static async Task<string> SetupInstall(").Contains("Setup.Write(target, w.Choices)"), "");
+        check("Cópia de instalação: o Setup.Write não passa pelo Paths.NoLink",
+            !Body(Src("Core", "Setup.cs"), "public static void Write(").Contains("Paths.NoLink("), "");
     }
 
     // ------------------------------------------------------------ Atalho só se pedido; Remove tira tudo o que a instalação pôs
