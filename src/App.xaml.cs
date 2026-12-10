@@ -86,6 +86,10 @@ public partial class App : Application
             if (entry != null) Log.Warn("The entry in Windows Settings > Installed apps couldn't be written: " + entry);
             // In the Start menu (and Windows search), also for copies installed before Install made the link
             if (Shortcuts.KeepStartMenu(Environment.ProcessPath) is string link) Log.Warn("The Start menu shortcut couldn't be made: " + link);
+            // A later version's network service left behind by going back to this one (Core/NewerLeftovers.cs)
+            if (Adb.Elevated && NewerLeftovers.RemoveOrphanedService() is string service) Log.Warn("At start: " + service + " stayed.");
+            // and its Firewall rules under the app's prefix that this version doesn't write (its own and other programs' stay)
+            if (Adb.Elevated) NewerLeftovers.RemoveLaterRules(Firewall.Remaining(), NetworkBroker.Current);
             // A copy that moved from the older install folder: what still points there follows it (Core/Relocate.cs)
             if (Adb.Elevated)
                 try { Relocate.Last = await Relocate.Finish(Relocate.Real, Environment.ProcessPath, entry == null); }
@@ -223,6 +227,8 @@ public partial class App : Application
         // CS2's Game State Integration cfg goes too (it stops CS2 posting to a port the app no longer listens on); only the Log says it
         if (Uninstall.RemoveGameState(Store.Peek<Settings>(Paths.File(AppIds.Files.Settings))?.Cs2Path) is string gsi)
             Log.Warn("--restore: CS2's " + Cs2GameState.CfgName + " stayed: " + gsi);
+        // A later version's pickroute:// links go too (only those that start the app)
+        if (NewerLeftovers.RemoveLinks(Environment.ProcessPath) is string links) Log.Warn("--restore: pickroute:// links stayed: " + links);
         // Start with Windows goes too: --restore is the way out, the task would start the app (and its rules) again at sign-in.
         // Off the UI thread: Proc.Run's awaits would come back to this thread, which is blocked waiting here.
         // Said on its own: "restart the PC to clear routes" is no help for a task.

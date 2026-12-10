@@ -99,6 +99,18 @@ public static class Firewall
         name != null && (name.StartsWith(AppIds.RulePrefix + " - ", StringComparison.OrdinalIgnoreCase)
             || AppIds.LegacyRulePrefixes.Any(p => name.StartsWith(p, StringComparison.OrdinalIgnoreCase)));
 
+    /// <summary>A rule this version writes: under its name now or from before, its "(updating ...)" copy, or a banned-IP port's rule.</summary>
+    public static bool IsOwnRule(string name) =>
+        BaseName(Current(name)) is string b && (AllNames.Contains(b) || b.StartsWith(BannedIpRuleName + " (port ", StringComparison.Ordinal));
+
+    /// <summary>
+    /// Under the app's prefix ("Pickroute - ", or "CS2 IP Changer - " from before) but no rule this version writes: a later version's
+    /// (going back to this one leaves them, and nothing here would ever lift them).
+    /// </summary>
+    public static bool IsLaterRule(string name) =>
+        name != null && (name.StartsWith(AppIds.RulePrefix + " - ", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith(AppIds.FormerRulePrefix + " - ", StringComparison.OrdinalIgnoreCase)) && !IsOwnRule(name);
+
     /// <summary>A name from before (any rule under AppIds.LegacyRulePrefixes, known or not).</summary>
     public static bool IsLegacyName(string name) =>
         name != null && AppIds.LegacyRulePrefixes.Any(p => name.StartsWith(p, StringComparison.OrdinalIgnoreCase));

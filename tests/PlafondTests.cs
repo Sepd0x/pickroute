@@ -116,9 +116,10 @@ static class PlafondTests
             && xaml.IndexOf("<TextBlock Text=\"Plan renews on day\"/>", StringComparison.Ordinal) > xaml.IndexOf("<TextBlock Text=\"Monthly data plan\"/>", StringComparison.Ordinal)
             && xaml.Contains("<TextBlock Text=\"1 to 31 · the day your carrier's month starts\" Style=\"{StaticResource OptSub}\"/>"), "");
 
-        // ---------------- A ligação limitada do Windows ficou de fora (sem via suportada para a escrever): nada no registo nem no broker
+        // ---------------- A ligação limitada do Windows ficou de fora (sem via suportada para a escrever): nada no registo nem no broker.
+        // Só Core/NewerLeftovers.cs lhe toca, para pôr de volta a marca que uma versão mais nova deixou (Correcoes123VoltarTests.cs)
         var all = string.Join("\n", Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src"), "*.cs", SearchOption.AllDirectories)
-            .Where(f => !f.Contains(Path.DirectorySeparatorChar + "Privado" + Path.DirectorySeparatorChar)).Select(File.ReadAllText));
+            .Where(f => !f.Contains(Path.DirectorySeparatorChar + "Privado" + Path.DirectorySeparatorChar) && Path.GetFileName(f) != "NewerLeftovers.cs").Select(File.ReadAllText));
         check("Plafond: a app não escreve o custo da ligação no Windows", !all.Contains("DusmSvc") && !all.Contains("DefaultMediaCost") && !all.Contains("UserCost"), "");
     }
 }
