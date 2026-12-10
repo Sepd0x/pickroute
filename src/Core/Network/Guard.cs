@@ -240,7 +240,10 @@ public sealed class Guard
         return Math.Abs((st.Boot.ToUniversalTime() - bootNow).TotalMinutes) <= 2;
     }
 
-    public Guard() : this(Paths.File(AppIds.Files.Owned)) { Live = this; }
+    public Guard() : this(Paths.File(AppIds.Files.Owned), later: NewerLeftovers.Undo.Windows) { Live = this; }
+
+    /// <summary>A later version's service and metered mark, taken by the restores that undo everything (Core/NewerLeftovers.cs).</summary>
+    readonly NewerLeftovers.Undo _later;
 
     /// <summary>
     /// Every change the Guard makes in Windows (rules, routes, the metric) goes through here; reading doesn't need admin and stays
@@ -287,8 +290,9 @@ public sealed class Guard
     /// the Guard reads, the tests' own (by default the Windows Firewall and <see cref="Net.Scan"/>).
     /// </summary>
     public Guard(string ownedFile, Func<string, int, Task<ProcResult>> powershell = null, RouteTable routes = null, INetworkBroker net = null,
-        FirewallView firewall = null, Func<List<Adapter>> scan = null)
+        FirewallView firewall = null, Func<List<Adapter>> scan = null, NewerLeftovers.Undo later = null)
     {
+        _later = later ?? NewerLeftovers.Undo.None;
         _fw = firewall ?? FirewallView.Windows;
         _scan = scan ?? Net.Scan;
         _routes = routes ?? RouteTable.Windows;
@@ -1243,10 +1247,15 @@ public sealed class Guard
             // What Windows already dropped is no longer the app's; a route it refused to delete stays (the check below says so)
             foreach (var key in GoneFrom(OwnedKeys(), routes)) _ownedRoutes.Remove(key.ToString());
             SaveOwned();
+            var left = new List<string>();
+            // A later version's network service goes first when everything is undone: it writes rules of its own
+            if (!keepRegions && Later(_later.Service) is string service) left.Add(service);
             _net.RemoveAll(keepRegions);
+            // A later version's rules under the app's prefix: this one never writes them, and nothing else would lift them
+            NewerLeftovers.RemoveLaterRules(_fw.Remaining(), _net);
+            if (!keepRegions && Later(_later.Metered) is string metered) left.Add(metered);
             await RestoreMetric();
             var phones = SaveDataAdapters(adapters);
-            var left = new List<string>();
             // With owned.json lost, this is the only thing that gives the phone back its default route.
             // When it fails the restore isn't done: without another network the PC still has no internet through the phone, so it
             // is said instead of "Network restored".
@@ -1276,4 +1285,10 @@ public sealed class Guard
         }
         finally { _gate.Release(); }
     });
+
+    static string Later(Func<string> step)
+    {
+        try { return step(); }
+        catch (Exception ex) { return ex.Message.TrimEnd('.'); }
+    }
 }
