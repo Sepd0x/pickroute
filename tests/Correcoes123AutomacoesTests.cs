@@ -62,6 +62,55 @@ static class Correcoes123AutomacoesTests
         await Guarded(check, "Test da automação de staff", () => { TestDoStaff(check); return Task.CompletedTask; });
         await Guarded(check, "perfis Steam sem resposta", () => PerfisSemResposta(check));
         await Guarded(check, "chegada retida", () => ChegadaRetida(check));
+        await Guarded(check, "espera por vaga noutro jogo", () => { VagaNoutroJogo(check); return Task.CompletedTask; });
+        await Guarded(check, "Join com o CS2 a carregar", () => { JoinACarregar(check); return Task.CompletedTask; });
+    }
+
+    // ------------------------------------------------------------ A espera por uma vaga e o Join com o CS2 a carregar
+
+    // A espera por uma vaga (a barra do Join e o passo Wait for a slot) continuava depois de o CS2 entrar num jogo da Valve ou noutro
+    // servidor, e quando a vaga abria fazia Join: tirava-te de um Premier (abandono e cooldown) ou de outro jogo. Agora acaba, como a
+    // nova tentativa num servidor cheio; o servidor onde já jogavas quando a espera começou e o menu não a acabam.
+    static void VagaNoutroJogo(Action<string, bool, string> check)
+    {
+        const string x = "192.0.2.30:27015", y = "192.0.2.31:27015", z = "192.0.2.32:27015";
+        check("Vaga: a espera acaba quando o CS2 entra num jogo da Valve, noutro servidor ou no próprio",
+            MainWindow.SlotWaitStops(x, null, null, true) && MainWindow.SlotWaitStops(x, null, z, false) && MainWindow.SlotWaitStops(x, null, x, false)
+            && MainWindow.SlotWaitStops(x, y, z, false) && MainWindow.SlotWaitStops(x, y, null, true), "");
+        check("Vaga: o menu e o servidor onde já estavas quando a espera começou não a acabam",
+            !MainWindow.SlotWaitStops(x, null, null, false) && !MainWindow.SlotWaitStops(x, y, y, false) && !MainWindow.SlotWaitStops(null, null, z, true), "");
+        // Lido na fonte: a espera vive na janela (o relógio de 5 s, a consola do CS2, o Join)
+        var watch = Body(Src("Views", "MainWindow.Kick.cs"), "void WatchCs2Console()");
+        var slot = Body(Src("Views", "MainWindow.Servers.cs"), "async Task SlotCheck()");
+        var step = Body(Src("Views", "MainWindow.AutomationServer.cs"), "async Task<AutoDone> WaitSlot(");
+        int At(string t, string what) => t.IndexOf(what, StringComparison.Ordinal);
+        check("Vaga: a consola acaba a espera quando o CS2 entra noutro sítio, e o relógio lê-o outra vez antes de entrar",
+            watch.Contains("SlotWaitStopsNow(waiting)) EndSlotWaitElsewhere(waiting.Key)")
+            && At(slot, "SlotWaitStopsNow(s)") > 0 && At(slot, "SlotWaitStopsNow(s)") < At(slot, "await Join(s, fromSlotWait: true)")
+            && slot.IndexOf("SlotWaitStopsNow(s)", At(slot, "QueryOne(s, eg)"), StringComparison.Ordinal) > 0, "");
+        check("Vaga: o passo Wait for a slot vê a cada volta e antes do Join se o CS2 foi para outro jogo",
+            step.Contains("SlotWaitStops(to.Key, startedOn, _consoleServer, _kicks.OnValve)") && At(step, "if (Elsewhere() is { } gone) return gone;") > 0
+            && At(step, "if (Elsewhere() is { } left) return left;") > 0 && At(step, "if (Elsewhere() is { } left) return left;") < At(step, "await AutoJoin(to, true"), "");
+    }
+
+    // Join com o CS2 aberto mas ainda a carregar mandava o steam://connect logo, e ele perdia-se antes do menu; "CS2 opens: join the
+    // fullest in my chain" dizia "Joined" a verde com o CS2 no menu. Agora espera pelo menu, como com o CS2 fechado.
+    static void JoinACarregar(Action<string, bool, string> check)
+    {
+        var now = new DateTime(2026, 12, 7, 21, 0, 0);
+        check("Join: com o CS2 aberto há pouco e sem menu na consola, espera pelo menu",
+            MainWindow.WaitForMenu(true, false, now.AddSeconds(-10), now), "");
+        check("Join: com o menu visto, o CS2 aberto há muito, sem hora de arranque ou fechado, entra logo como antes",
+            !MainWindow.WaitForMenu(true, true, now.AddSeconds(-10), now) && !MainWindow.WaitForMenu(true, false, now.AddMinutes(-10), now)
+            && !MainWindow.WaitForMenu(true, false, null, now) && !MainWindow.WaitForMenu(false, false, now.AddSeconds(-10), now), "");
+        // Lido na fonte: o Join precisa da janela, do Steam e do CS2
+        var connect = Body(Src("Views", "MainWindow.Servers.cs"), "async Task<bool> Connect(ServerItem s");
+        var watch = Body(Src("Views", "MainWindow.Kick.cs"), "void WatchCs2Console()");
+        int At(string what) => connect.IndexOf(what, StringComparison.Ordinal);
+        check("Join: com o CS2 a carregar, o connect só sai depois do menu (ConnectWhenMenuReady), e a consola diz quando chegou ao menu",
+            At("WaitForMenu(Steam.Cs2Running, _cs2MenuSeen") > 0 && At("ConnectWhenMenuReady(s, loading, menu, full, alreadyOpen: true)") > At("WaitForMenu(")
+            && At("ConnectWhenMenuReady(s, loading, menu, full, alreadyOpen: true)") < connect.LastIndexOf("Steam.OpenUrl(ConnectUrl(s.Key, full));", StringComparison.Ordinal)
+            && watch.Contains("_cs2MenuSeen = true;") && watch.Contains("_cs2MenuSeen = false;"), "");
     }
 
     // ------------------------------------------------------------ Configs do CS2
