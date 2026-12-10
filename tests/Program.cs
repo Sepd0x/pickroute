@@ -1182,6 +1182,8 @@ Correcoes123InstalacaoTests.Run(Check);
 Correcoes123ContasTests.Run(Check);
 // Correções da ligação do telemóvel: a placa é a do telemóvel que o adb lê, o adb só confirma com o Wi-Fi lido e de confiança, erro do adb não é "sem telemóvel", Wi-Fi do telemóvel no hotspot (Correcoes123TelemovelTests.cs)
 await Correcoes123TelemovelTests.Run(Check);
+// 1.2.3, rede: fim de sessão com Keep, restauro e crash com Save mobile data, arranque com uma sync que lança, Firewall desligada num perfil, netsh noutra língua (Correcoes123RedeTests.cs)
+await Correcoes123RedeTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

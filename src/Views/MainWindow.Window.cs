@@ -652,9 +652,12 @@ public partial class MainWindow
                 : $"Windows is signing out during {_steamStepWhat}; it didn't finish.");
         if (_demo || !_protOn || _restored || _closingDone) return;
         _tick.Stop();
-        var all = CleanAtSessionEnd(_s.CleanupOnExit, _protOn, Steam.Cs2Running);
-        var done = _guard.RemoveRulesNow(all ? Firewall.RulesToRemove(keepRegions: true) : Firewall.WholePcRules, TimeSpan.FromSeconds(2));
-        Log.Info("Windows is signing out: " + (all ? "protection turned off" : "the Whole PC rules removed, the block stays") + (done ? "." : " (not confirmed in time)."));
+        var cs2 = Steam.Cs2Running;
+        var all = CleanAtSessionEnd(_s.CleanupOnExit, _protOn, cs2);
+        // With Keep, as when closing with Keep: with CS2 closed the block stays and lets nothing through until the app opens again
+        var done = _guard.SessionEnding(all, cs2, TimeSpan.FromSeconds(2));
+        Log.Info("Windows is signing out: " + (all ? "protection turned off" : cs2 ? "the Whole PC rules removed, the block stays"
+            : "the Whole PC rules removed, the block stays and blocks every connection until the app opens again") + (done ? "." : " (not confirmed in time)."));
     }
 
     async void OnClosing(object sender, CancelEventArgs e)

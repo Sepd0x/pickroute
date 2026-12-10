@@ -16,8 +16,8 @@ rem Start with Windows: the app's scheduled task (Autostart.TaskName and LegacyT
 schtasks /Query /TN "Pickroute" >nul 2>&1 && schtasks /Delete /TN "Pickroute" /F >nul 2>&1 && echo Removed the Start with Windows task.
 schtasks /Query /TN "CS2 IP Changer" >nul 2>&1 && schtasks /Delete /TN "CS2 IP Changer" /F >nul 2>&1 && echo Removed the older Start with Windows task.
 
-rem Save mobile data: a phone adapter that ignores its default route gets it back (and its automatic metric).
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command "$p = Get-NetAdapter | Where-Object { $_.InterfaceDescription -match 'Remote NDIS|RNDIS|Internet Sharing Device|Mobile USB|Android|Apple Mobile Device Ethernet|iPhone|UsbNcm' } | ForEach-Object { Get-NetIPInterface -InterfaceIndex $_.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue } | Where-Object IgnoreDefaultRoutes -eq 'Enabled'; if ($p) { $p | Set-NetIPInterface -AutomaticMetric Enabled -IgnoreDefaultRoutes Disabled; Write-Host 'Phone connection set back to normal.' }"
+rem Save mobile data: a phone adapter, or a Wi-Fi adapter (the phone's hotspot; NdisPhysicalMedium 9 is Wi-Fi), that ignores its default route gets it back (and its automatic metric).
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command "$p = Get-NetAdapter | Where-Object { $_.InterfaceDescription -match 'Remote NDIS|RNDIS|Internet Sharing Device|Mobile USB|Android|Apple Mobile Device Ethernet|iPhone|UsbNcm' -or $_.NdisPhysicalMedium -eq 9 } | ForEach-Object { Get-NetIPInterface -InterfaceIndex $_.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue } | Where-Object IgnoreDefaultRoutes -eq 'Enabled'; if ($p) { $p | Set-NetIPInterface -AutomaticMetric Enabled -IgnoreDefaultRoutes Disabled; Write-Host 'Phone or Wi-Fi connection set back to normal.' }"
 
 echo Restart the PC to clear any routes the app added.
 pause

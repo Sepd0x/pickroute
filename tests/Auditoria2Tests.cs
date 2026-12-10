@@ -69,9 +69,14 @@ static class Auditoria2Tests
         Task<ProcResult> Ps(string a, int ms) { calls.Add(a); return Task.FromResult(new ProcResult(0, "")); }
         var routes = new Guard.RouteTable(() => Task.FromResult(new List<Net.Route>()), _ => { deletes++; return Task.FromResult(new ProcResult(0, "")); });
         var s = new Settings { PartPhone = false, KeepPcOffPhone = true, Mode = "servers" };
-        // fwProblem posto: o teste nunca chama a Firewall deste PC (a regra do teste de IP só se escreve com a Firewall ligada e um telemóvel)
-        async Task<GuardReport> HomeMode(Guard g) => await (Task<GuardReport>)typeof(Guard).GetMethod("HomeMode", Inst)!
-            .Invoke(g, new object?[] { s, new List<string>(), adapters, Guard.HomePhone(s.PartPhone, phone), "Windows Firewall is off (test).", false, "off", Distrust.None })!;
+        // fwProblem posto com o serviço da Firewall parado: o teste nunca chama a Firewall deste PC (a regra do teste de IP só se escreve
+        // com a Firewall ligada e um telemóvel; desligada só num perfil, as regras já saem)
+        async Task<GuardReport> HomeMode(Guard g)
+        {
+            Set(g, "_fwIssue", FirewallIssue.ServiceStopped);
+            return await (Task<GuardReport>)typeof(Guard).GetMethod("HomeMode", Inst)!
+                .Invoke(g, new object?[] { s, new List<string>(), adapters, Guard.HomePhone(s.PartPhone, phone), "The Windows Defender Firewall service isn't running (test).", false, "off", Distrust.None })!;
+        }
 
         var clean = new Guard(OwnedFile(-1), Ps, routes);
         var rep = await HomeMode(clean);

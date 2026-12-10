@@ -64,9 +64,6 @@ static class ErrosPorCorrigirTests
 
     public static async Task Run(Action<string, bool, string> check)
     {
-        await Guarded(check, "1 fim de sessão", () => { FimDeSessao(check); return Task.CompletedTask; });
-        await Guarded(check, "2 hotspot e métrica", () => HotspotMetrica(check));
-        await Guarded(check, "3 arranque", () => { Arranque(check); return Task.CompletedTask; });
         await Guarded(check, "6 cópia original", () => { CopiaOriginal(check); return Task.CompletedTask; });
         await Guarded(check, "7 undo por cima do jogo", () => { UndoPorCima(check); return Task.CompletedTask; });
         await Guarded(check, "8 mira tira a Copy", () => { MiraTiraCopy(check); return Task.CompletedTask; });
@@ -75,82 +72,6 @@ static class ErrosPorCorrigirTests
         await Guarded(check, "22 Test da automação de staff", () => { TestDoStaff(check); return Task.CompletedTask; });
         await Guarded(check, "23 perfis Steam sem resposta", () => { PerfisSemResposta(check); return Task.CompletedTask; });
         await Guarded(check, "24 chegada retida", () => ChegadaRetida(check));
-    }
-
-    // ------------------------------------------------------------ 1. Windows a desligar com Keep
-
-    // Com Keep (ou o CS2 aberto) o kill switch e o cadeado do CS2 ficam, e com a app fechada nada vigia o IP local do telemóvel: passam a
-    // bloquear de qualquer ligação, como no fecho com Keep e no crash (Guard.ClosedRules). Lido na fonte: o fim de sessão do Windows
-    // só acontece com a janela aberta e o Windows a sério.
-    static void FimDeSessao(Action<string, bool, string> check)
-    {
-        var end = Body(Src("Views", "MainWindow.Window.cs"), "void OnSessionEnding()");
-        check("Fim de sessão do Windows com Keep: o kill switch e o cadeado do CS2 passam a bloquear de qualquer ligação, como no fecho com Keep e no crash",
-            end.Length > 0 && (end.Contains("ClosedRules") || end.Contains("BlockEverySource")), "");
-    }
-
-    // ------------------------------------------------------------ 2. Save mobile data num hotspot, e depois de um crash
-
-    /// <summary>O broker que só guarda as placas que o restauro pediu para repor.</summary>
-    sealed class Broker : INetworkBroker
-    {
-        public readonly List<int> Reset = new();
-        public void ApplyRule(Firewall.FwRule rule) { }
-        public void RemoveRule(string name) { }
-        public int BlockEverySource(string name) => 0;
-        public void RemoveBannedIpExcept(IEnumerable<string> keep) { }
-        public (int Removed, int Left) RemoveLegacyRules() => (0, 0);
-        public Task<ProcResult> AddRoute(string prefix, Adapter via, int metric = 1) => Task.FromResult(new ProcResult(0, ""));
-        public Task<ProcResult> DeleteRoute(Net.Route route) => Task.FromResult(new ProcResult(0, ""));
-        public Task<ProcResult> KeepPcOffAdapter(int index, bool on) => Task.FromResult(new ProcResult(0, ""));
-        public Task<ProcResult> ResetPhoneAdapters(IReadOnlyCollection<int> indexes)
-        {
-            lock (Reset) Reset.AddRange(indexes);
-            return Task.FromResult(new ProcResult(0, ""));
-        }
-    }
-
-    // O Save mobile data também se aplica a um hotspot (PcOffPhoneNext aceita IsWifi). Sem owned.json, o restauro é o que lhe devolve
-    // a rota por defeito: tem de pedir também a placa Wi-Fi, não só as IsPhone. E um crash não devolve a métrica como o fecho com Keep.
-    static async Task HotspotMetrica(Action<string, bool, string> check)
-    {
-        var hotspot = new Adapter { Index = 9931, Name = "Wi-Fi test", Id = "{wifi-hotspot-test}", Up = true, IsWifi = true, LocalIp = "192.0.2.30", Gateway = "192.0.2.1", Ssid = "Hotspot test" };
-        var home = new Adapter { Index = 9932, Name = "Home test", Id = "{home-erros-test}", Up = true, LocalIp = "198.51.100.20", Gateway = "198.51.100.1" };
-        // O caso que o restauro tem de desfazer: num hotspot o Save mobile data aplica-se
-        var applies = Guard.PcOffPhoneNext(true, "servers", "servers", hotspot, true, -1, true, 999) == Guard.PcOffPhoneStep.Apply;
-
-        var dir = Path.Combine(Path.GetTempPath(), "pickroute-erros-guard-" + Guid.NewGuid().ToString("N")[..8]);
-        Untangle12Tests.OwnedDir(dir);
-        var net = new Broker();
-        var g = new Guard(Path.Combine(dir, "owned.json"),
-            routes: new Guard.RouteTable(() => Task.FromResult(new List<Net.Route>()), _ => Task.FromResult(new ProcResult(0, ""))),
-            net: net, firewall: new Guard.FirewallView(() => null, _ => true, () => new FirewallRules()), scan: () => new List<Adapter> { hotspot, home });
-        try { await g.RestoreAll(Array.Empty<string>(), keepRegions: false); }
-        finally { Drop(dir); }
-        check("Restauro sem owned.json: a placa Wi-Fi do hotspot também recebe de volta a rota por defeito (não só as placas IsPhone)",
-            applies && net.Reset.Contains(hotspot.Index), $"aplica-se no hotspot {applies}, placas pedidas: {string.Join(",", net.Reset)}");
-
-        // Lido na fonte: o crash só se vê com o processo a cair, e o RemoveOnCrash é estático, sem a placa a que a métrica foi aplicada
-        var crash = Between(Src("App.xaml.cs"), "AppDomain.CurrentDomain.UnhandledException +=", "Telemetry.Fatal(");
-        var onCrash = Body(Src("Core", "Network", "Guard.cs"), "public static bool RemoveOnCrash(");
-        var both = crash + onCrash;
-        check("Crash com Save mobile data ligado: a placa do telemóvel recebe de volta a rota por defeito e a métrica automática, como no fecho com Keep",
-            crash.Length > 0 && (both.Contains("KeepPcOffAdapter") || both.Contains("Metric") || both.Contains("PcOffPhone")), "");
-    }
-
-    // ------------------------------------------------------------ 3. O arranque com uma sync que lança
-
-    // Uma sync que lança no arranque (o SyncNow volta a lançar o erro) não pode deixar a app sem o tick de 5 s, sem ouvir as mudanças
-    // de rede e sem o PowerModeChanged. Lido na fonte: o Startup só corre com a janela.
-    static void Arranque(Action<string, bool, string> check)
-    {
-        var start = Body(Src("MainWindow.xaml.cs"), "async Task Startup()");
-        int sync = start.IndexOf("await SyncNow(force: true)", StringComparison.Ordinal), tick = start.IndexOf("_tick.Start()", StringComparison.Ordinal),
-            net = start.IndexOf("NetworkAddressChanged", StringComparison.Ordinal), power = start.IndexOf("PowerModeChanged", StringComparison.Ordinal);
-        var before = sync >= 0 && tick >= 0 && net >= 0 && power >= 0 && tick < sync && net < sync && power < sync;
-        var guarded = start.Contains("finally") || Regex.IsMatch(start, @"try\s*\{\s*await SyncNow\(force: true\);");
-        check("Arranque: se a primeira sync lança, o tick, as mudanças de rede e o PowerModeChanged começam na mesma",
-            start.Length > 0 && (before || guarded), "");
     }
 
     // ------------------------------------------------------------ 6 a 8. Configs do CS2

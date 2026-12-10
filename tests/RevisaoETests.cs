@@ -194,7 +194,7 @@ static class RevisaoETests
         check("Sem nada a sobrar, como antes (muda, reescreve; pedido, reescreve)",
             Guard.HomeRewriteDue(false, true, t0, default) && !Guard.HomeRewriteDue(false, false, t0, default) && Guard.HomeRewriteDue(true, false, t0, t0.AddSeconds(60)), "");
         check("A assinatura do modo desligado só fica sem bloqueio a sobrar (lido, sem contar um Firewall ilegível)",
-            Body(guard, "async Task<GuardReport> HomeMode(").Contains("if (fwProblem == null && Firewall.BlockLeft(_fw.Remaining(), unreadableCounts: false))")   // _fw: a Firewall do Windows (GuardFirewallTests)
+            Body(guard, "async Task<GuardReport> HomeMode(").Contains("if (removable && Firewall.BlockLeft(_fw.Remaining(), unreadableCounts: false))")   // _fw: a Firewall do Windows (GuardFirewallTests)
             && Body(guard, "async Task<GuardReport> HomeMode(").Contains("errors.Add(\"a protection rule is still there\");"), "");
 
         // Ao acordar do sono o telemóvel é medido outra vez

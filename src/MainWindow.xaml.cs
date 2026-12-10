@@ -252,18 +252,23 @@ public partial class MainWindow : Window
             else if (!_protOn) Log.Info("Protection is off. Turn it on in Connection (or the tray icon) when you want to play through the phone.");
             else Log.Info(_justUpdated ? "Protection stays on after the update." : leftOn ? "CS2 is open with the block from the last run still on: protection stays on, so the match isn't moved to your home IP."
                 : "Protection turns on by itself (Connection > Page settings > Protection > Turn on protection when the app starts).");
-            StartupDev();
-            ImportStartupFile();
-            WatchStreaming();   // OBS already open: usernames hidden before the list shows them
-            LoadAccounts();
-            ShowLastServer();
-            InitLaunchOptions();
-            WatchSteamLog();
-            await SyncNow(force: true);
-            // Turned on by itself (not a block left from the last run, nor kept over an update): the same check as Turn on protection
-            if (_protOn && !leftOn && !_justUpdated) await ProtectionRefused();
-            // Windows Firewall off for the network in use: said at the start, before anyone counts on the block
-            if (_last?.FirewallProblem is string fwOff) FirewallOffAtStart(fwOff);
+            // A step here that throws (the first sync, settings Windows won't let the app write) is said like any other error, and the
+            // start goes on: without the 5 s check, the network changes and the wake from sleep below, the window never measured the IP again
+            await App.StartPart(async () =>
+            {
+                StartupDev();
+                ImportStartupFile();
+                WatchStreaming();   // OBS already open: usernames hidden before the list shows them
+                LoadAccounts();
+                ShowLastServer();
+                InitLaunchOptions();
+                WatchSteamLog();
+                await SyncNow(force: true);
+                // Turned on by itself (not a block left from the last run, nor kept over an update): the same check as Turn on protection
+                if (_protOn && !leftOn && !_justUpdated) await ProtectionRefused();
+                // Windows Firewall off for the network in use: said at the start, before anyone counts on the block
+                if (_last?.FirewallProblem is string fwOff) FirewallOffAtStart(fwOff);
+            });
             _ = RefreshPhone();
             _ = RefreshPublicIps();
             _tick.Start();

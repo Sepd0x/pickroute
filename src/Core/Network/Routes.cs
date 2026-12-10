@@ -47,12 +47,13 @@ public static partial class Net
     public static async Task<ProcResult> AddRoute(string prefix, Adapter via, int metric = 1)
     {
         var hop = via.Gateway ?? "0.0.0.0";
-        var r = await Proc.Run("netsh", $"interface ipv4 add route prefix={prefix} interface={via.Index} nexthop={hop} metric={metric} store=active");
+        var r = await Proc.Run("netsh", $"interface ipv4 add route prefix={prefix} interface={via.Index} nexthop={hop} metric={metric} store=active", output: Proc.Oem);
         // "Already exists" counts as success. netsh says it in the Windows language, so the route table is read instead of the text.
         if (!r.Ok && (await ListRoutes())?.Any(rt => rt.Prefix == prefix && rt.Index == via.Index && (via.Gateway == null || rt.NextHop == hop)) == true) return new ProcResult(0, r.Output);
         return r;
     }
 
+    /// <summary>netsh's answer read in the Windows language's own code page (<see cref="Proc.Oem"/>), so a refusal is said as Windows wrote it.</summary>
     public static Task<ProcResult> DeleteRoute(Route route) =>
-        Proc.Run("netsh", $"interface ipv4 delete route prefix={route.Prefix} interface={route.Index} nexthop={route.NextHop} store=active");
+        Proc.Run("netsh", $"interface ipv4 delete route prefix={route.Prefix} interface={route.Index} nexthop={route.NextHop} store=active", output: Proc.Oem);
 }
