@@ -319,10 +319,11 @@ static class Untangle12Tests
         // 8 e 14 mudaram com o Cs2LaunchOptions.Patch que muda só a linha do 730: os dois continuam sem escrever nada, só a razão
         // mudou ("a\nb" já não é "can't keep exactly", é "isn't a Steam localconfig.vdf"; "b sem fechar passou a "can't keep exactly").
         // 12 e 13 mudaram quando um "{" ou "}" entre aspas passou a ser texto no dialeto do Steam, como o Steam o lê (antes abria ou
-        // fechava uma secção: um nome "{" escondia as contas a seguir); o do CS2 já era assim
+        // fechava uma secção: um nome "{" escondia as contas a seguir); o do CS2 já era assim. O 12 mudou outra vez quando as launch
+        // options deixaram de recusar um "}" entre aspas: já não é "can't keep exactly", é "isn't a Steam localconfig.vdf"
         "BE88300335721EE6", "37AD33A47FA6FE09", "990FC7B1DAF7B785", "69A796092F15817C", "FC65196CE766F32C", "DC97B8AEBFA26D7E",
         "AEFD98D26BF92F0C", "DEB47A8E35CE97FC", "F5C169D5BE5505E7", "69AE862E3E7853D1", "8524258EBF2ED92D", "BAA173F1013B303D",
-        "04A74239C719D97B", "F3ED131FC605D8D1", "E655328BC16BEB0B", "2EEBDF2EEC133B0A", "B86CB6E36849B4A1", "B86CB6E36849B4A1",
+        "3E1252837DCDEB6E", "F3ED131FC605D8D1", "E655328BC16BEB0B", "2EEBDF2EEC133B0A", "B86CB6E36849B4A1", "B86CB6E36849B4A1",
         "0ED7445AF46AA4F5", "39386D3A48AC26DA", "77484F3091861C61", "399CD08E600DC446", "BBA1A62EBD83C4A6", "9A186A0491041611",
         "E9F2963F7E62EBF1", "A61776DA8CF96D8F", "599896E73643A44C", "C315A85FFD414CED", "D23DAA6A578701D4", "E530316C47DC6E22",
     };

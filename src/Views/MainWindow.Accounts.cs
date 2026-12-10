@@ -539,14 +539,20 @@ public partial class MainWindow
     {
         UpdateQuickInfo();
         var steps = QuickChoice;
-        return RunCommand(_quickName, Loc.T("starting…"), async () =>
-        {
-            // Dota 2 or Deadlock close with Steam: asked (or, in an automation, nothing runs) before the IP changes, not after it
-            if (steps.Account && !_demo && !await OtherGamesMayClose(from)) return false;
-            // the games you said yes to: the switch inside doesn't ask again for them (an automation is never told yes)
-            if (!_autoStep.Value) _otherGamesOk.Value = string.Join(",", Steam.OtherGamesOpen());
-            return await RunSwitch(steps, from, ipLeftOut: SwitchChoice.Ip && !steps.Ip ? IpLeftOutWhy : null, recentOnly: true);
-        });
+        return RunCommand(_quickName, Loc.T("starting…"), () => OtherGamesFirst(from, steps.Account,
+            () => RunSwitch(steps, from, ipLeftOut: SwitchChoice.Ip && !steps.Ip ? IpLeftOutWhy : null, recentOnly: true)));
+    }
+
+    /// <summary>
+    /// A switch with an account step (Next account, the rejoin after a ban): Dota 2 or Deadlock, which close with Steam, are asked
+    /// about (or, in an automation, nothing runs) before the IP changes, not after it. The switch inside doesn't ask again for the
+    /// games you said yes to (an automation is never told yes).
+    /// </summary>
+    async Task<bool> OtherGamesFirst(string from, bool account, Func<Task<bool>> run)
+    {
+        if (account && !_demo && !await OtherGamesMayClose(from)) return false;
+        if (!_autoStep.Value) _otherGamesOk.Value = string.Join(",", Steam.OtherGamesOpen());
+        return await run();
     }
 
     /// <summary>The games a Next account already asked you about (and you said yes): the switch inside it doesn't ask again.</summary>

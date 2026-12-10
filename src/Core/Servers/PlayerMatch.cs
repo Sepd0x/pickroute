@@ -6,7 +6,8 @@ namespace SRT.Core;
 public static class PlayerMatch
 {
     static readonly Regex Spaces = new(@"\s+", RegexOptions.Compiled);
-    static readonly Regex ProfileUrl = new(@"steamcommunity\.com/profiles/(" + SteamIds.Id64Pattern + ")", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    // The number ends the link's part (a digit more after it is another person's SteamID cut short, not this one)
+    static readonly Regex ProfileUrl = new(@"steamcommunity\.com/profiles/(" + SteamIds.Id64Pattern + @")(?!\d)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
     static readonly Regex VanityUrl = new(@"steamcommunity\.com/id/([A-Za-z0-9_-]{2,32})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
     static readonly Regex VanityName = new(@"^[A-Za-z0-9_-]{2,32}$", RegexOptions.Compiled);
 

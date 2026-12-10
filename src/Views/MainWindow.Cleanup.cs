@@ -305,6 +305,8 @@ public partial class MainWindow
         if (!Steam.Closed)
         {
             if (!await Ask(Loc.T("Close Steam?"), CleanAskText(closeOnly, Steam.Cs2Running), closeOnly ? Loc.T("Close Steam") : Loc.T("Close Steam and clean"), Loc.T("Not now"))) return;
+            // Dota 2 or Deadlock close with Steam: said and asked too (the question above only names CS2)
+            if (!await OtherGamesMayClose("Steam cleanup")) return;
             closed = true;
         }
         // The Steam the page measured, picked by hand when Windows doesn't name it: closed and opened again from there

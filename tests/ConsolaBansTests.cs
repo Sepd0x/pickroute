@@ -78,7 +78,10 @@ static class ConsolaBansTests
         check("Consola: dois 730 ficam como estão", Left(Local(Apps730.Replace("\t\t\t\t}\n", "\t\t\t\t\t\"730\"\n\t\t\t\t\t{\n\t\t\t\t\t}\n\t\t\t\t}\n"))) == cant);
         check("Consola: palavras sem aspas ficam como estão", Left(Local(Apps730) + "#include x\n") == cant);
         check("Consola: uma secção que não fecha fica como está", Left(Local(Apps730).TrimEnd('\n', '}')) == cant);
-        check("Consola: um { entre aspas fica como está", Left(Local(Apps730.Replace("\"1764800000\"", "\"{\""))) == cant);
+        // Um { entre aspas é texto, como a Steam o lê: o ficheiro recebe a linha e o resto fica igual
+        var chaveta = Local(Apps730.Replace("\"1764800000\"", "\"{\""));
+        var pc = Cs2LaunchOptions.Patch(chaveta);
+        check("Consola: um { entre aspas é texto e a conta recebe as opções, só com uma linha a mais", pc.Changed && Without(pc.Text ?? "", linha) == chaveta, pc.Why ?? "");
         check("Consola: um nome sem valor antes do } fica como está", Left(Local(Apps730.Replace("\t\t\t\t\t\t\"LastPlayed\"\t\t\"1764800000\"\n", "\t\t\t\t\t\t\"LastPlayed\"\n"))) == cant);
         check("Consola: outro ficheiro e um vazio continuam de fora",
             Left("\"users\"\n{\n}\n") == "it isn't a Steam localconfig.vdf" && Left("") == "the file is empty");
@@ -139,7 +142,7 @@ static class ConsolaBansTests
         check("Conta nova já: com o localconfig sem as opções (a Steam já o escreveu) também reinicia", F(cfg: Local(Apps730)) == (R, null));
         check("Conta nova já: com o localconfig que já as tem não reinicia (e não diz nada)", F(cfg: Local(Apps730.Replace("\"LastPlayed\"\t\t\"1764800000\"", "\"LaunchOptions\"\t\t\"-novid -condebug -conclearlog\""))) == (D, null));
         check("Conta nova já: um localconfig que a app não consegue manter igual não reinicia a Steam por nada",
-            F(cfg: Local(Apps730.Replace("\"1764800000\"", "\"{\""))) is (Cs2LaunchOptions.NewAccountStep.Drop, string w1) && w1.Contains("can't keep") && !w1.Contains("so it was left"));
+            F(cfg: Local(Apps730) + "#include x\n") is (Cs2LaunchOptions.NewAccountStep.Drop, string w1) && w1.Contains("can't keep") && !w1.Contains("so it was left"));
         check("Conta nova já: a Steam ainda a entrar (menos de 10 s), noutra conta ou a app a fechar a Steam para outra coisa: espera",
             F(since: TimeSpan.FromSeconds(3)) == (W, null) && F(inUse: "76561198000000002") == (W, null) && F(inUse: null) == (W, null) && F(busy: true) == (W, null));
         check("Conta nova já: com o CS2 já aberto não fecha nada (fica para o próximo fecho da Steam, com a razão)",
