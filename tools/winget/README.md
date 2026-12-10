@@ -6,7 +6,9 @@ and keeps it in the user's own folder, with no admin to install). The app asks f
 ## After a release
 
 1. `node tools/site-pages.mjs --release vX.Y.Z --vt N/M` (site/release.json now has the release).
-2. `node tools/winget/make.mjs --out <folder>` writes `manifests/s/Sepd0x/Pickroute/X.Y.Z/` with the three files.
+2. `node tools/winget/make.mjs --out <folder>` writes `manifests/s/Sepd0x/Pickroute/X.Y.Z/` with the three files. It asks
+   GitHub first and writes nothing for a draft, a pre-release, a release without its `.sig` or GitHub's digest, a digest or
+   size that isn't the one in `site/release.json`, or a version in `tools/known-bad.json` (`tools/release-gate.mjs`).
 3. `winget validate --manifest <folder>/manifests/s/Sepd0x/Pickroute/X.Y.Z` must say "Manifest validation succeeded."
 4. Optional, as admin once: `winget settings --enable LocalManifestFiles`, then from a normal (not admin) terminal
    `winget install --manifest <that folder>` to try it.
