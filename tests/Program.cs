@@ -1176,6 +1176,8 @@ UiEditorAutomacoesTests.Run(Check);
 ErrosComSaidaTests.Run(Check);
 // Correções pequenas do jogo e da ligação: a app aberta a meio de uma partida, o servidor do crash, o jogo de outro utilizador, o timeout da troca de IP, o PC a dormir, o mapa que não é entrada (CenCorrecoesTests.cs)
 CenCorrecoesTests.Run(Check);
+// Correções da ligação do telemóvel: a placa é a do telemóvel que o adb lê, o adb só confirma com o Wi-Fi lido e de confiança, erro do adb não é "sem telemóvel", Wi-Fi do telemóvel no hotspot (Correcoes123TelemovelTests.cs)
+await Correcoes123TelemovelTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

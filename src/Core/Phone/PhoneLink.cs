@@ -20,10 +20,27 @@ public static class PhoneLink
     /// The phone's own Wi-Fi is on a network, so USB tethering may be sharing the home network instead of mobile data: the phone
     /// isn't trusted. Wi-Fi on but on no network doesn't count (some phones turn it on for a second or two to scan, and blocking
     /// then moved Steam and the whole PC off the phone and back); unknown (Android 10 and older) still counts. On the hotspot the PC
-    /// is on the phone's own network (<paramref name="exitIsWifi"/>), so the phone's Wi-Fi says nothing.
+    /// is on the phone's own network (<paramref name="exitIsWifi"/>): only a Wi-Fi the phone says it is connected to counts, since a
+    /// phone that keeps its Wi-Fi on a network while its hotspot is on can share that network instead of mobile data.
     /// </summary>
     public static bool WifiOn(PhoneInfo phone, bool? exitIsWifi) =>
-        phone?.Ready == true && phone.WifiOn && phone.WifiConnected != false && exitIsWifi != true;
+        phone?.Ready == true && phone.WifiOn && (exitIsWifi == true ? phone.WifiConnected == true : phone.WifiConnected != false);
+
+    /// <summary>
+    /// What ADB says about the phone can stand for mobile data: the phone is ready, its Wi-Fi was read as a value (a timeout or an
+    /// adb error is not "Wi-Fi off"), and adb's port is the app's own adb or Google's (<paramref name="serverTrusted"/>; any program
+    /// can listen there first and answer "Wi-Fi off").
+    /// </summary>
+    public static bool AdbConfirms(PhoneInfo phone, bool serverTrusted) => phone?.Ready == true && !phone.WifiUnknown && serverTrusted;
+
+    /// <summary>
+    /// The USB connection the PC goes out through is the phone ADB reads: its gateway is one of the phone's own USB tethering
+    /// addresses. When the phone lists none (a name for its interface the app doesn't know), only while it says USB tethering is on
+    /// and no other adapter is named like a phone: a USB-C Ethernet adapter with the NCM driver, or a second phone, is not it.
+    /// </summary>
+    public static bool AdbPhoneIsExit(Adapter exit, IReadOnlyCollection<string> phoneUsbIps, bool? tetherOn, int phoneAdapters) =>
+        exit is { IsWifi: false, Gateway: not null }
+        && (phoneUsbIps?.Count > 0 ? phoneUsbIps.Contains(exit.Gateway) : tetherOn == true && phoneAdapters <= 1);
 
     /// <summary>
     /// The PC has a home connection: another active adapter with a gateway that isn't <paramref name="phone"/> (the phone's

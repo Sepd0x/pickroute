@@ -80,10 +80,6 @@ static class ErrosPorCorrigirTests
         await Guarded(check, "15 idle do CS2", () => { IdleDoCs2(check); return Task.CompletedTask; });
         await Guarded(check, "16 loginusers.vdf", () => { LoginUsers(check); return Task.CompletedTask; });
         await Guarded(check, "17 settings.json por ler", () => { SettingsPorLer(check); return Task.CompletedTask; });
-        await Guarded(check, "18 dongle NCM", () => { DongleNcm(check); return Task.CompletedTask; });
-        await Guarded(check, "19 Wi-Fi por ler", () => WifiPorLer(check));
-        await Guarded(check, "20 adb sem servidor", () => AdbSemServidor(check));
-        await Guarded(check, "21 hotspot com Wi-Fi", () => { HotspotComWifi(check); return Task.CompletedTask; });
         await Guarded(check, "22 Test da automação de staff", () => { TestDoStaff(check); return Task.CompletedTask; });
         await Guarded(check, "23 perfis Steam sem resposta", () => { PerfisSemResposta(check); return Task.CompletedTask; });
         await Guarded(check, "24 chegada retida", () => ChegadaRetida(check));
@@ -439,75 +435,6 @@ static class ErrosPorCorrigirTests
         var seen = files.Where(f => Regex.IsMatch(File.ReadAllText(f), @"Store\.(HeldSaves|Held\w*|IsHeld\w*|Unreadable\w*)")).Select(f => Path.GetFileName(f)).ToList();
         check("Definições: um settings.json que não se leu no arranque diz na janela que as mudanças não ficam guardadas (não só no Log)",
             seen.Count > 0, string.Join(", ", seen));
-    }
-
-    // ------------------------------------------------------------ 18. Um dongle Ethernet com o driver UsbNcm
-
-    // O "UsbNcm Host Device" também é o driver de dongles Ethernet USB-C, que ficam IsPhone pelo nome. Com o endereço do telemóvel lido
-    // pelo adb, a saída é a placa cujo gateway é o do telemóvel, não a primeira IsPhone da lista.
-    static void DongleNcm(Action<string, bool, string> check)
-    {
-        var dongle = new Adapter { Index = 5, Name = "Ethernet 3", Description = "UsbNcm Host Device", Id = "{dongle-ncm-test}", Up = true, IsPhone = true, LocalIp = "198.51.100.50", Gateway = "198.51.100.1" };
-        var phone = new Adapter { Index = 12, Name = "Ethernet 4", Description = "Remote NDIS based Internet Sharing Device", Id = "{rndis-test}", Up = true, IsPhone = true, LocalIp = "192.0.2.20", Gateway = "192.0.2.129" };
-        var was = Net.PhoneUsbIps.ToArray();
-        Net.SetPhoneUsbIps(new[] { "192.0.2.129" });
-        try
-        {
-            var exit = Net.PickEgress(new List<Adapter> { dongle, phone }, null, null);
-            check("Ligação: com um dongle UsbNcm à frente, a saída é a placa com o gateway do telemóvel lido pelo adb",
-                exit?.Index == phone.Index, "saída " + (exit?.Index.ToString() ?? "nenhuma"));
-        }
-        finally { Net.SetPhoneUsbIps(was); }
-    }
-
-    // ------------------------------------------------------------ 19 e 20. O adb que não responde
-
-    // O telemóvel aparece no "adb devices" mas a leitura do Wi-Fi dá timeout: fica Ready com o Wi-Fi por ler (WifiOn false), e isso
-    // contava como dados móveis confirmados. Sem rede de casa, o Wi-Fi por ler não pode confirmar nada. Comportamento pelo adb falso e
-    // pelas regras públicas; o adbReady que a janela passa ao MobileUnconfirmed lê-se na fonte (MobileUnconfirmedNow), porque a
-    // correção tanto pode ser no Adb como aí.
-    static async Task WifiPorLer(Action<string, bool, string> check)
-    {
-        var was = Adb.TestRun;
-        PhoneInfo info;
-        Adb.TestRun = a => Task.FromResult(a == "devices" ? new ProcResult(0, "List of devices attached\nR58TESTE01\tdevice\n") : new ProcResult(-2, "Timed out"));
-        try { info = await Adb.Status("adb.exe"); }
-        finally { Adb.TestRun = was; }
-        var reads = 0;
-        var steady = Adb.SteadyWifi(info, null, ref reads);
-        var exit = new Adapter { Index = 9941, Name = "Phone test", Description = "Remote NDIS based Internet Sharing Device", Id = "{phone-erros-test}", Up = true, IsPhone = true, LocalIp = "192.0.2.40", Gateway = "192.0.2.129" };
-        var d = MainWindow.DistrustNow(false, PhoneLink.WifiOn(steady, exit.IsWifi), false,
-            MainWindow.MobileUnconfirmed(false, exit, false, steady?.Ready == true, false));
-        var window = Expr(Src("Views", "MainWindow.Protection.cs"), "bool MobileUnconfirmedNow(GuardReport rep)");
-        check("Telemóvel: com o Wi-Fi por ler (timeout) e sem rede de casa, os dados móveis não contam como confirmados",
-            d != Distrust.None || window.Contains("WifiUnknown"), $"Ready {steady?.Ready}, WifiUnknown {steady?.WifiUnknown}, desconfiança {d}");
-    }
-
-    // O adb sai com 1 e "cannot connect to daemon" (o servidor do adb não arrancou): não é "nenhum telemóvel", é um adb que não respondeu.
-    static async Task AdbSemServidor(Action<string, bool, string> check)
-    {
-        var was = Adb.TestRun;
-        PhoneInfo info;
-        Adb.TestRun = a => Task.FromResult(new ProcResult(1, "* daemon not running; starting now at tcp:5037\nerror: cannot bind to 127.0.0.1:5037\nadb.exe: cannot connect to daemon"));
-        try { info = await Adb.Status("adb.exe"); }
-        finally { Adb.TestRun = was; }
-        check("Telemóvel: um adb que não chega ao seu servidor (exit 1, cannot connect to daemon) não dá \"nenhum telemóvel\"",
-            info?.State != "none", "estado " + (info?.State ?? "nenhum (adb sem resposta)"));
-    }
-
-    // ------------------------------------------------------------ 21. Hotspot com o Wi-Fi do telemóvel numa rede
-
-    // No hotspot, com o adb a dizer que o Wi-Fi do próprio telemóvel está ligado a uma rede, o hotspot pode estar a partilhar essa rede
-    // (partilha de Wi-Fi) e não os dados móveis. O PhoneLink.WifiOn ignorava o Wi-Fi num hotspot e o MobileUnconfirmed exige IsWifi
-    // false: sem rede de casa, nada desconfiava.
-    static void HotspotComWifi(Action<string, bool, string> check)
-    {
-        var hotspot = new Adapter { Index = 9951, Name = "Wi-Fi test", Id = "{wifi-hotspot-test2}", Up = true, IsWifi = true, LocalIp = "192.0.2.50", Gateway = "192.0.2.1", Ssid = "Phone hotspot test" };
-        var phone = new PhoneInfo("R58TESTE01", "device", "Test phone", null, null, 80, WifiOn: true, WifiSsid: "Home test", WifiConnected: true);
-        var d = MainWindow.DistrustNow(false, PhoneLink.WifiOn(phone, hotspot.IsWifi), false,
-            MainWindow.MobileUnconfirmed(false, hotspot, false, adbReady: true, homeIpFromHome: false));
-        check("Hotspot: com o Wi-Fi do telemóvel ligado a uma rede e sem rede de casa, a ligação não conta como dados móveis confirmados",
-            d != Distrust.None, "desconfiança " + d);
     }
 
     // ------------------------------------------------------------ 22. O Test de uma automação de staff

@@ -1463,8 +1463,13 @@ public partial class MainWindow
 
     // The phone's adapter whether trusted or not (Exit): once blocked for this, the report has no Egress, only the Candidate.
     // Only an iPhone on the cable now counts (_appleOnUsb), never the kind saved from an earlier session.
+    // ADB vouches only with a Wi-Fi read as a value, from a trusted adb, for the phone the PC really goes out through (PhoneLink).
     bool MobileUnconfirmedNow(GuardReport rep) =>
-        MobileUnconfirmed(rep?.HasHome, PhoneLink.Exit(rep), _appleOnUsb, _phone?.Ready == true, _s.LastHomeIp != null && _s.LastHomeIpFromHome);
+        MobileUnconfirmed(rep?.HasHome, PhoneLink.Exit(rep), _appleOnUsb, AdbVouches(rep), _s.LastHomeIp != null && _s.LastHomeIpFromHome);
+
+    bool AdbVouches(GuardReport rep) =>
+        PhoneLink.AdbConfirms(_phone, _adbTrusted)
+        && PhoneLink.AdbPhoneIsExit(PhoneLink.Exit(rep), Net.PhoneUsbIps, _phoneTetherOn, rep?.Adapters?.Count(a => a.IsPhone && !a.IsWifi && a.Up) ?? 0);
 
     /// <summary>The Status for <see cref="MobileUnconfirmed"/>.</summary>
     public static (string Title, string Sub) UnconfirmedHero() => (Loc.T("Mobile data not confirmed"),
