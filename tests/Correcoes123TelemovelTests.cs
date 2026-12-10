@@ -18,6 +18,66 @@ static class Correcoes123TelemovelTests
         AdbNaoConfiavel(check);
         await AdbSemServidor(check);
         HotspotComWifi(check);
+        GameOnlyPorIp(check);
+        IphoneACarregar(check);
+        IpDeCasaComIdade(check);
+    }
+
+    // ------------------------------------------------------------ Um iPhone a carregar ao lado do Android que faz a ligação
+
+    // Sem rede de casa e sem adb, um Android em USB tethering pode partilhar o Wi-Fi de casa: "Mobile data not confirmed". Com um iPhone
+    // também no cabo (só a carregar), o resultado era false para qualquer saída, mesmo a do Android: verde com o IP de casa.
+    static void IphoneACarregar(Action<string, bool, string> check)
+    {
+        var android = new Adapter { Index = 9941, Name = "Ethernet test", IsPhone = true, Up = true, Description = "Remote NDIS based Internet Sharing Device", LocalIp = "192.0.2.42", Gateway = "192.0.2.129" };
+        var iphone = new Adapter { Index = 9942, Name = "Ethernet iPhone test", IsPhone = true, Up = true, Description = "Apple Mobile Device Ethernet", LocalIp = "192.0.2.52", Gateway = "192.0.2.1" };
+        var comIphone = MainWindow.MobileUnconfirmed(false, android, iphone: true, adbReady: false, homeIpFromHome: false);
+        var saidaIphone = MainWindow.MobileUnconfirmed(false, iphone, iphone: true, adbReady: false, homeIpFromHome: false);
+        check("Ligação: um iPhone no cabo a carregar não confirma os dados móveis de um Android sem adb (a saída do iPhone continua confirmada)",
+            comIphone && !saidaIphone, $"android={comIphone} iphone={saidaIphone}");
+        var window = (MainWindow)RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
+        typeof(MainWindow).GetField("_s", Instance)!.SetValue(window, new Settings());
+        typeof(MainWindow).GetField("_appleOnUsb", Instance)!.SetValue(window, true);
+        var report = new GuardReport { HasHome = false, Candidate = android, Adapters = new List<Adapter> { android, iphone } };
+        check("Ligação: o mesmo pela janela, com o iPhone no cabo",
+            (bool)typeof(MainWindow).GetMethod("MobileUnconfirmedNow", Instance)!.Invoke(window, new object[] { report })!, "");
+    }
+
+    // ------------------------------------------------------------ O IP de casa medido uma vez, sem rede de casa
+
+    // Sem rede de casa e sem adb, um IP de casa medido "once" valia para sempre: o router reinicia, o IP de casa muda, o Android volta
+    // ao Wi-Fi de casa e a comparação com o IP velho dá "diferente": verde com o IP de casa novo. Agora tem data e um prazo.
+    static void IpDeCasaComIdade(Action<string, bool, string> check)
+    {
+        var now = new DateTime(2026, 1, 10, 12, 0, 0, DateTimeKind.Utc);
+        check("IP de casa: medido há pouco serve, há 3 dias ou sem data não serve",
+            MainWindow.HomeIpFresh(now.AddMinutes(-30), now) && !MainWindow.HomeIpFresh(now.AddDays(-3), now) && !MainWindow.HomeIpFresh(null, now)
+            && !MainWindow.HomeIpFresh(now.AddDays(2), now), "");
+        check("IP de casa: a data grava-se na primeira medição e depois de 10 minutos, não a cada medição",
+            MainWindow.HomeIpStampDue(null, now) && !MainWindow.HomeIpStampDue(now.AddMinutes(-2), now) && MainWindow.HomeIpStampDue(now.AddMinutes(-11), now), "");
+
+        bool Unconfirmed(DateTime? at)
+        {
+            var android = new Adapter { Index = 9943, Name = "Ethernet test", IsPhone = true, Up = true, Description = "Remote NDIS based Internet Sharing Device", LocalIp = "192.0.2.43", Gateway = "192.0.2.129" };
+            var window = (MainWindow)RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
+            typeof(MainWindow).GetField("_s", Instance)!.SetValue(window, new Settings { LastHomeIp = "203.0.113.77", LastHomeIpFromHome = true, LastHomeIpAt = at });
+            var report = new GuardReport { HasHome = false, Candidate = android, Adapters = new List<Adapter> { android } };
+            return (bool)typeof(MainWindow).GetMethod("MobileUnconfirmedNow", Instance)!.Invoke(window, new object[] { report })!;
+        }
+        check("IP de casa: sem rede de casa e sem adb, um IP de casa de há 3 dias (ou sem data) já não confirma os dados móveis; um de agora confirma",
+            Unconfirmed(DateTime.UtcNow.AddDays(-3)) && Unconfirmed(null) && !Unconfirmed(DateTime.UtcNow.AddMinutes(-5)), "");
+    }
+
+    // ------------------------------------------------------------ Game only: o aviso de bloqueado compara por IP
+
+    // O Firewall e as rotas trabalham por IP (/32): outra porta de um IP da lista entra pelo telemóvel, e a app dizia "Game only blocked".
+    static void GameOnlyPorIp(Action<string, bool, string> check)
+    {
+        var listed = new[] { "203.0.113.44:60001" };
+        check("Game only: outra porta de um IP da lista entra pelo telemóvel e não se diz bloqueada",
+            !MainWindow.BlockedByGameOnly("203.0.113.44:60020", listed, "servers", false, false, true, true), "");
+        check("Game only: um IP fora da lista continua bloqueado",
+            MainWindow.BlockedByGameOnly("198.51.100.44:60001", listed, "servers", false, false, true, true), "");
     }
 
     static Adapter Dongle() => new() { Index = 5, Name = "Ethernet 3", Description = "UsbNcm Host Device", Id = "{dongle-ncm-test}", Up = true, IsPhone = true, LocalIp = "198.51.100.50", Gateway = "198.51.100.1" };
