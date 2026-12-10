@@ -55,9 +55,13 @@ static class RotasRegioesTests
         var server = new Net.Route("203.0.113.50/32", 7, "192.168.42.129");  // um servidor da lista, mas não posto pela app
         var s = new Settings { PartPhone = false, KeepPcOffPhone = false, Mode = "servers" };
         Task<ProcResult> Ps(string a, int ms) => Task.FromResult(new ProcResult(0, ""));
-        // fwProblem posto: o teste nunca chama a Firewall deste PC
-        async Task HomeMode(Guard g) => await (Task<GuardReport>)typeof(Guard).GetMethod("HomeMode", Inst)!
-            .Invoke(g, new object?[] { s, new List<string> { "203.0.113.50" }, adapters, null, "Windows Firewall is off (test).", false, "home", Distrust.None })!;
+        // fwProblem posto com o serviço da Firewall parado: o teste nunca chama a Firewall deste PC (desligada num perfil, as regras já saem)
+        async Task HomeMode(Guard g)
+        {
+            Set(g, "_fwIssue", FirewallIssue.ServiceStopped);
+            await (Task<GuardReport>)typeof(Guard).GetMethod("HomeMode", Inst)!
+                .Invoke(g, new object?[] { s, new List<string> { "203.0.113.50" }, adapters, null, "The Windows Defender Firewall service isn't running (test).", false, "home", Distrust.None })!;
+        }
         string? Sig(Guard g) => (string?)Get(g, "_fwSignature");
 
         // Só sai a rota do owned.json

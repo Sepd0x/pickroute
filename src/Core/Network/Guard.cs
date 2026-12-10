@@ -240,7 +240,7 @@ public sealed class Guard
         return Math.Abs((st.Boot.ToUniversalTime() - bootNow).TotalMinutes) <= 2;
     }
 
-    public Guard() : this(Paths.File(AppIds.Files.Owned)) { }
+    public Guard() : this(Paths.File(AppIds.Files.Owned)) { Live = this; }
 
     /// <summary>
     /// Every change the Guard makes in Windows (rules, routes, the metric) goes through here; reading doesn't need admin and stays
@@ -532,11 +532,35 @@ public sealed class Guard
     /// The kill switch line after the rules are written, or null when it would say again what the last one said: each forced sync
     /// (every change of trust) rewrote the rules and wrote the same line, three times in 3 s. Rules that were found missing or wrong (<paramref name="repaired"/>) are always said.
     /// </summary>
-    /// <summary>Windows answered that the route isn't there (English or Portuguese Windows, or the error code): it already went.</summary>
-    public static bool RouteAlreadyGone(string output) =>
+    /// <summary>
+    /// Windows answered that the route isn't there: in English, in Portuguese, with the error code, or in this Windows' own language
+    /// (Windows' text for ERROR_NOT_FOUND, which is what netsh prints): it already went.
+    /// </summary>
+    public static bool RouteAlreadyGone(string output) => RouteAlreadyGone(output, NotFoundText.Value);
+
+    /// <summary><see cref="RouteAlreadyGone(string)"/> with <paramref name="windowsText"/> as Windows' own "Element not found" text.</summary>
+    public static bool RouteAlreadyGone(string output, string windowsText) =>
         output != null && (output.Contains("Element not found", StringComparison.OrdinalIgnoreCase)
             || output.Contains("Elemento não encontrado", StringComparison.OrdinalIgnoreCase)
-            || output.Contains("0x80070490", StringComparison.OrdinalIgnoreCase));
+            || output.Contains("0x80070490", StringComparison.OrdinalIgnoreCase)
+            || windowsText != null && output.Contains(windowsText, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Windows' own text for an error code, in the Windows language and without the final full stop (what netsh prints for it), or null
+    /// when Windows has none.
+    /// </summary>
+    public static string WindowsText(int code)
+    {
+        try
+        {
+            var t = new System.ComponentModel.Win32Exception(code).Message.Trim().TrimEnd('.').Trim();
+            return t.Length < 4 || t.StartsWith("Unknown error", StringComparison.OrdinalIgnoreCase) ? null : t;
+        }
+        catch { return null; }
+    }
+
+    static readonly Lazy<string> NotFoundText = new(() => WindowsText(1168));     // ERROR_NOT_FOUND
+    static readonly Lazy<string> ExistsText = new(() => WindowsText(5010));       // ERROR_OBJECT_ALREADY_EXISTS
 
     /// <summary>
     /// The kill switch line, once. While everything stays blocked, the reason going back and forth ("no connection", "the phone isn't
@@ -846,44 +870,73 @@ public sealed class Guard
     /// True when every rule was changed in time. <paramref name="remove"/>: the broker's RemoveRule, <paramref name="close"/>: the
     /// broker's BlockEverySource (tests pass their own).
     /// </summary>
-    public static bool RemoveOnCrash(TimeSpan limit, Action<string> remove = null, Action<string> close = null)
+    public static bool RemoveOnCrash(TimeSpan limit, Action<string> remove = null, Action<string> close = null, int metricIf = -1)
     {
         remove ??= NetworkBroker.Current.RemoveRule;
         close ??= n => NetworkBroker.Current.BlockEverySource(n);
+        // Save mobile data (<paramref name="metricIf"/>, the adapter it is on): the phone's adapter gets its default route back, as when
+        // closing with Keep, or once the home network is gone the PC has no internet through the phone until a restart. PowerShell
+        // takes longer than the rules, so it starts first and gets its own wait.
+        Task metric = null;
+        if (metricIf >= 0) metric = Task.Run(() => NetworkBroker.Current.KeepPcOffAdapter(metricIf, false));
+        bool done;
         try
         {
-            return Task.Run(() =>
+            done = Task.Run(() =>
             {
                 foreach (var n in ClosedRules(cs2Running: true, crash: true)) close(n);
                 foreach (var n in Firewall.WholePcRules) remove(n);
             }).Wait(limit);
         }
-        catch { return false; }
+        catch { done = false; }
+        try { metric?.Wait(limit + limit); } catch { }
+        return done;
     }
+
+    /// <summary>The adapter Save mobile data is on right now (-1 = none), for a crash (<see cref="RemoveOnCrash"/>).</summary>
+    public int MetricIf => _metricAppliedTo;
+
+    /// <summary>The app's own Guard (made without a file of its own, <see cref="Guard()"/>): what a crash reads the Save mobile data adapter from.</summary>
+    public static Guard Live { get; private set; }
 
     /// <summary>
     /// Windows is signing out or shutting down and closes the app without waiting: only the Firewall rules <paramref name="names"/>
     /// (COM in the app, fast, and they are what survives a restart), within <paramref name="limit"/>. Routes and the metric go with
     /// a restart. No sync writes anything after this. True when it finished in time.
     /// </summary>
-    public bool RemoveRulesNow(IReadOnlyCollection<string> names, TimeSpan limit)
+    public bool RemoveRulesNow(IReadOnlyCollection<string> names, TimeSpan limit, IReadOnlyCollection<string> closeFirst = null)
     {
         _released = true;
+        void Change()
+        {
+            foreach (var n in closeFirst ?? []) _net.BlockEverySource(n);
+            foreach (var n in names) _net.RemoveRule(n);
+        }
         var work = Task.Run(async () =>
         {
             var got = await _gate.WaitAsync(limit / 2);
-            try { foreach (var n in names) _net.RemoveRule(n); }
+            try { Change(); }
             finally { if (got) _gate.Release(); }
             // M1 (1.1.2): a sync held the gate, and may have written a rule back between its check and ours: once it ends (within the
             // time left), they go again
             if (!got && await _gate.WaitAsync(limit / 3))
             {
-                try { foreach (var n in names) _net.RemoveRule(n); }
+                try { Change(); }
                 finally { _gate.Release(); }
             }
         });
         try { return work.Wait(limit); } catch { return false; }
     }
+
+    /// <summary>
+    /// Windows signing out or shutting down with protection on. With Turn off when closing (<paramref name="cleanAll"/>) every rule of
+    /// the protection goes. Otherwise it is closing with Keep: the Whole PC rules go and, with CS2 closed, the kill switch and the CS2
+    /// lock first block from every connection (<see cref="ClosedRules"/>), since nothing watches the phone's local IP once the app is
+    /// gone. Only Firewall rules, within <paramref name="limit"/>. True when it finished in time.
+    /// </summary>
+    public bool SessionEnding(bool cleanAll, bool cs2Running, TimeSpan limit) => cleanAll
+        ? RemoveRulesNow(Firewall.RulesToRemove(keepRegions: true), limit)
+        : RemoveRulesNow(Firewall.WholePcRules, limit, ClosedRules(cs2Running));
 
     /// <summary>
     /// Gives the phone's adapter its default route and automatic metric back. When PowerShell fails the adapter stays marked as
@@ -914,6 +967,13 @@ public sealed class Guard
     public static bool MetricGone(int appliedTo, IEnumerable<Adapter> adapters) => appliedTo >= 0 && !adapters.Any(a => a.Index == appliedTo);
 
     /// <summary>
+    /// The app's rules can still be taken off with this Firewall problem: Windows Firewall off for a profile (the rules keep blocking
+    /// on the profiles where it is on) or a group policy over it, with its service running. Not with the service stopped or a Firewall
+    /// that couldn't be read.
+    /// </summary>
+    public static bool RulesRemovable(FirewallIssue issue) => issue is FirewallIssue.None or FirewallIssue.Off or FirewallIssue.GroupPolicy;
+
+    /// <summary>
     /// No phone mode: the kill switch, the IP test rule, the CS2 lock, whole PC and every route of the app are taken off, so CS2 and
     /// the servers use the home connection. The Regions rule is not the guard's and stays. Done again only when something changed.
     /// </summary>
@@ -926,12 +986,14 @@ public sealed class Guard
     async Task<GuardReport> HomeMode(Settings s, List<string> ips, List<Adapter> adapters, Adapter phone, string fwProblem, bool force, string mode, Distrust distrust)
     {
         var off = mode == "off";
-        // With Windows Firewall off the old rules can't be removed: the signature changes when it is back on, and they go then
+        // With Windows Firewall stopped or unreadable the old rules can't be removed: the signature changes when it is back, and they
+        // go then. Off for one profile (or a group policy) still removes them: they keep blocking on the other profiles
+        var removable = fwProblem == null || RulesRemovable(_fwIssue);
         var sig = (off ? "off|" + phone?.LocalIp : "home") + (fwProblem != null ? "|fw-off" : "");
         if (HomeRewriteDue(force, _fwSignature != sig, DateTime.Now, _homeRetryAt))
         {
             var was = _fwSignature;
-            if (fwProblem == null) _net.RemoveProtection();
+            if (removable) _net.RemoveProtection();
             // Only the routes owned.json says are the app's. A /32 through the phone's gateway may be
             // another program's; --restore still finds the app's routes by their shape when owned.json was lost.
             var routes = await _routes.List();
@@ -943,7 +1005,7 @@ public sealed class Guard
             var errors = new List<string>();
             // A rule Windows didn't remove (the Firewall busy for a moment) is tried again, once a minute, and said once
             var ruleLeft = false;
-            if (fwProblem == null && Firewall.BlockLeft(_fw.Remaining(), unreadableCounts: false))
+            if (removable && Firewall.BlockLeft(_fw.Remaining(), unreadableCounts: false))
             {
                 errors.Add("a protection rule is still there");
                 ruleLeft = true;
@@ -1062,11 +1124,15 @@ public sealed class Guard
         return added;
     }
 
-    /// <summary>Windows answered that the route exists already (English or Portuguese Windows, or the error code).</summary>
-    public static bool RouteAlreadyThere(string output) =>
+    /// <summary>Windows answered that the route exists already (English or Portuguese Windows, the error code, or this Windows' own language).</summary>
+    public static bool RouteAlreadyThere(string output) => RouteAlreadyThere(output, ExistsText.Value);
+
+    /// <summary><see cref="RouteAlreadyThere(string)"/> with <paramref name="windowsText"/> as Windows' own "The object already exists" text.</summary>
+    public static bool RouteAlreadyThere(string output, string windowsText) =>
         output != null && (output.Contains("already exists", StringComparison.OrdinalIgnoreCase)
             || output.Contains("já existe", StringComparison.OrdinalIgnoreCase)
-            || output.Contains("0x80071392", StringComparison.OrdinalIgnoreCase));
+            || output.Contains("0x80071392", StringComparison.OrdinalIgnoreCase)
+            || windowsText != null && output.Contains(windowsText, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The adapter is still there and up with the same local IP (read again now, not from the sync's start).</summary>
     static bool StillUp(Adapter a) => a != null && StillUp(a, Net.Scan());
@@ -1138,6 +1204,13 @@ public sealed class Guard
         (on ? "-InterfaceMetric 900 -IgnoreDefaultRoutes Enabled" : "-AutomaticMetric Enabled -IgnoreDefaultRoutes Disabled") + " -PolicyStore ActiveStore -ErrorAction Stop");
 
     /// <summary>
+    /// The adapters Save mobile data can be applied to (<see cref="PcOffPhoneNext"/>): a USB phone, or a Wi-Fi adapter on the phone's
+    /// hotspot. A restore without owned.json gives every one of them its default route back, the Wi-Fi too: after a crash on the
+    /// hotspot the same Wi-Fi joins the home router and, still ignoring its default route, leaves the PC without internet.
+    /// </summary>
+    public static List<int> SaveDataAdapters(IEnumerable<Adapter> adapters) => adapters.Where(a => a.IsPhone || a.IsWifi).Select(a => a.Index).ToList();
+
+    /// <summary>
     /// For --restore: every phone adapter still ignoring its default route (the app's, if owned.json was lost) gets it back.
     /// </summary>
     public static string ResetPhonesArgs(IEnumerable<int> indexes) => NetTcpIpArgs($"NetTCPIP\\Get-NetIPInterface -InterfaceIndex {string.Join(",", indexes)} " +
@@ -1172,7 +1245,7 @@ public sealed class Guard
             SaveOwned();
             _net.RemoveAll(keepRegions);
             await RestoreMetric();
-            var phones = adapters.Where(a => a.IsPhone).Select(a => a.Index).ToList();
+            var phones = SaveDataAdapters(adapters);
             var left = new List<string>();
             // With owned.json lost, this is the only thing that gives the phone back its default route.
             // When it fails the restore isn't done: without another network the PC still has no internet through the phone, so it

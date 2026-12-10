@@ -97,8 +97,9 @@ public partial class App : Application
             Crash.Write(a.ExceptionObject as Exception, "fatal");
             // 1.1.2: the report the next start asks to send (type, message, the whole stack, the errors inside; cleaned)
             if (!AppIds.Args.IsDemo(args)) CrashReport.Fatal(a.ExceptionObject as Exception);
-            // Whole PC's DNS and IPv6 rules would leave the PC without names once the phone is gone (2 s at most; kill switch and CS2 lock stay)
-            if (Adb.Elevated && !AppIds.Args.IsDemo(args)) Guard.RemoveOnCrash(TimeSpan.FromSeconds(2));
+            // Whole PC's DNS and IPv6 rules would leave the PC without names once the phone is gone (2 s at most; kill switch and CS2 lock stay),
+            // and Save mobile data gives the phone's adapter its default route back (4 s more at most)
+            if (Adb.Elevated && !AppIds.Args.IsDemo(args)) Guard.RemoveOnCrash(TimeSpan.FromSeconds(2), metricIf: Guard.Live?.MetricIf ?? -1);
             // A crash in the seconds Change IP has the phone's data or airplane mode off: the phone gets it back, as on a normal exit (6 s at most)
             Adb.SendPendingOn();
             Telemetry.Fatal(a.ExceptionObject as Exception);
@@ -411,13 +412,30 @@ public partial class App : Application
         // An error never closes the app: it goes to the log and the window carries on. Handled first: an error while writing it down
         // must not turn it into one that closes the app.
         e.Handled = true;
+        SayUiError(e.Exception);
+    }
+
+    /// <summary>An error of the window, said: the Log, the crash file, the error count and the window's own error line. Never throws.</summary>
+    static void SayUiError(Exception ex)
+    {
         try
         {
-            Log.Error(e.Exception.GetBaseException().Message);
-            Crash.Write(e.Exception, "ui");
-            Telemetry.Error(e.Exception);
-            (Current?.MainWindow as MainWindow)?.SayError(e.Exception.GetBaseException().Message);   // a click that failed says so
+            Log.Error(ex.GetBaseException().Message);
+            Crash.Write(ex, "ui");
+            Telemetry.Error(ex);
+            (Current?.MainWindow as MainWindow)?.SayError(ex.GetBaseException().Message);   // a click that failed says so
         }
         catch { }
+    }
+
+    /// <summary>
+    /// A part of the start that can throw (the first sync, a settings file Windows won't let the app write): its error is said like any
+    /// other error of the window (<paramref name="said"/>, by default the Log and the window), and the start goes on, so what comes after
+    /// it (the 5 s check, the network changes, the wake from sleep) still starts. False when it threw.
+    /// </summary>
+    public static async Task<bool> StartPart(Func<Task> part, Action<Exception> said = null)
+    {
+        try { await part(); return true; }
+        catch (Exception ex) { (said ?? SayUiError)(ex); return false; }
     }
 }
