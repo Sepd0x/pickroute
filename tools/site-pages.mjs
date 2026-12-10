@@ -508,10 +508,10 @@ ${CODE_ROWS.map(([what, where]) => `<tr><td>${what}</td><td>${where.map((w) => i
 
 // The other server pickers, read in their code at the commit of the version you download, through
 // GitHub's API, without running any of them (the versions, dates, sizes and stars read again with gh api). Every cell that says something about another picker links to its lines (a
-// permanent link: the commit, not main). Pickroute's column is the 1.2.1 release (a920014), read again on 10 Dec 2026.
+// permanent link: the commit, not main). Pickroute's column is the 1.2.2 release (facc399), read again on 10 Dec 2026.
 // Read them again before changing a cell; nothing here was measured yet (benchmarks/windows-region-blocking).
 const AT = {
-  us: 'https://github.com/Sepd0x/pickroute/blob/a9200142fc61d94bc1cc726ef48cdb110bec1eae/',
+  us: 'https://github.com/Sepd0x/pickroute/blob/facc399b089d7d03df54f1f603c979c743030736/',
   spx: 'https://github.com/FN-FAL113/server-picker-x/blob/29709bfb4defd8b399762ef40ded939bf41884b6/',
   srt: 'https://github.com/eyyMinda/SteamRouteTool/blob/5f918d71dab99e39f507c349541fee830d5991b3/',
   crp: 'https://github.com/oqyh/cs2-Region-Picker/blob/b4d5230bca376a514b43a8abea5beefe613dff61/',
@@ -588,7 +588,7 @@ const VS_ROWS = [
     `${lnk('https://github.com/eyyMinda/SteamRouteTool/releases/tag/v2.2.1', '4 Nov 2026')} (2.2.1)`,
     `${lnk('https://github.com/oqyh/cs2-Region-Picker/releases/tag/1.0.2', '9 Aug 2026')} (1.0.2)`],
 ];
-const vsTable = `<div class="tbl vs"><table><thead><tr><td></td><th scope="col" class="us">Pickroute 1.2.1</th><th scope="col">Server Picker X 1.2.0</th><th scope="col">Steam Route Tool 2.2.1</th><th scope="col">CS2 Region Picker 1.0.2</th></tr></thead><tbody>
+const vsTable = `<div class="tbl vs"><table><thead><tr><td></td><th scope="col" class="us">Pickroute 1.2.2</th><th scope="col">Server Picker X 1.2.0</th><th scope="col">Steam Route Tool 2.2.1</th><th scope="col">CS2 Region Picker 1.0.2</th></tr></thead><tbody>
 ${VS_ROWS.map(([topic, us, ...them]) => `<tr><th scope="row">${topic}</th><td class="us">${us}</td>${them.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('\n')}
 </tbody></table></div>`;
 // The drawing: the same three games and the same relays, above a rule with
@@ -686,8 +686,8 @@ export const pages = [
     wide: true,
     mentions: [['Server Picker X', 'https://github.com/FN-FAL113/server-picker-x'], ['Steam Route Tool', 'https://github.com/eyyMinda/SteamRouteTool'], ['CS2 Region Picker', 'https://github.com/oqyh/cs2-Region-Picker']],
     sections: [
-      ['Who wrote this, and what was checked', `<p>This page is written by Sepd0x, who makes Pickroute, so it is one side's page. To make it something you can check, every cell that says something about another picker links to the lines of its code, at the commit of the version you download today. Where we did not check something, the cell says so. There are no scores and no measured numbers here: the measurements on a PC with CS2 are not done yet.</p><p>Read on 28 Nov 2026 through GitHub, without running any of them, and Pickroute again on 10 Dec 2026 at 1.2.1:</p><div class="tbl"><table><thead><tr><td></td><th scope="col">Version read</th><th scope="col">Released</th><th scope="col">Commit</th><th scope="col">Stars on 5 Dec 2026</th></tr></thead><tbody>
-<tr><th scope="row"><a href="${REPO}">Pickroute</a>, by Sepd0x</th><td>1.2.1</td><td>8 Dec 2026</td><td><a href="https://github.com/Sepd0x/pickroute/tree/a9200142fc61d94bc1cc726ef48cdb110bec1eae"><code>a920014</code></a></td><td>22</td></tr>
+      ['Who wrote this, and what was checked', `<p>This page is written by Sepd0x, who makes Pickroute, so it is one side's page. To make it something you can check, every cell that says something about another picker links to the lines of its code, at the commit of the version you download today. Where we did not check something, the cell says so. There are no scores and no measured numbers here: the measurements on a PC with CS2 are not done yet.</p><p>Read on 28 Nov 2026 through GitHub, without running any of them, and Pickroute again on 10 Dec 2026 at 1.2.2:</p><div class="tbl"><table><thead><tr><td></td><th scope="col">Version read</th><th scope="col">Released</th><th scope="col">Commit</th><th scope="col">Stars on 5 Dec 2026</th></tr></thead><tbody>
+<tr><th scope="row"><a href="${REPO}">Pickroute</a>, by Sepd0x</th><td>1.2.2</td><td>10 Dec 2026</td><td><a href="https://github.com/Sepd0x/pickroute/tree/facc399b089d7d03df54f1f603c979c743030736"><code>facc399</code></a></td><td>22</td></tr>
 <tr><th scope="row"><a href="https://github.com/FN-FAL113/server-picker-x">Server Picker X</a>, by FN-FAL113</th><td>1.2.0</td><td>25 Aug 2026</td><td><a href="https://github.com/FN-FAL113/server-picker-x/tree/29709bfb4defd8b399762ef40ded939bf41884b6"><code>29709bf</code></a></td><td>207</td></tr>
 <tr><th scope="row"><a href="https://github.com/eyyMinda/SteamRouteTool">Steam Route Tool</a>, by eyyMinda</th><td>2.2.1</td><td>4 Nov 2026</td><td><a href="https://github.com/eyyMinda/SteamRouteTool/tree/5f918d71dab99e39f507c349541fee830d5991b3"><code>5f918d7</code></a></td><td>9</td></tr>
 <tr><th scope="row"><a href="https://github.com/oqyh/cs2-Region-Picker">CS2 Region Picker</a>, by oqyh</th><td>1.0.2</td><td>9 Aug 2026</td><td><a href="https://github.com/oqyh/cs2-Region-Picker/tree/b4d5230bca376a514b43a8abea5beefe613dff61"><code>b4d5230</code></a></td><td>5</td></tr>

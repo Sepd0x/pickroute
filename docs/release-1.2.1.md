@@ -1,5 +1,7 @@
 ## Pickroute 1.2.1
 
+> **A new install of 1.2.1 fails at its last step ("the choices couldn't be saved"). Download [1.2.2](https://github.com/Sepd0x/pickroute/releases/tag/v1.2.2) instead.** Updates from older versions were not affected.
+
 Fixes and small things after 1.2.0. Protection only shows green once Windows really blocks, automations you can make by asking your AI chat, three new automation triggers, Phone setup with three ways to connect, errors that say what to do, and Data updates. Nothing to do when you update: your settings, servers, regions, accounts and presets carry over.
 
 ### What's new

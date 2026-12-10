@@ -1,5 +1,7 @@
 ## Pickroute 1.2.0
 
+> **A new install of 1.2.0 fails at its last step ("the choices couldn't be saved"). Download [1.2.2](https://github.com/Sepd0x/pickroute/releases/tag/v1.2.2) instead.** Updates from older versions were not affected.
+
 A Network test that says whether you can play, Automations (also for the community server you are on), player flags that do much more, Regions that checks where each Valve match really went, Crosshairs, Discord, Steam cleanup, weekly drops on Accounts, backups, share links, a notifications bell, a new installer and the app in Polish and German. It also brings everything from the 1.1.2 fixes, which didn't come out on their own. Nothing to do when you update: your settings, servers, regions, accounts and presets carry over, and the app moves itself to its new folder at the first start.
 
 <img src="https://raw.githubusercontent.com/Sepd0x/pickroute/v1.2.0/docs/assets/shots/network-test.png" alt="Pickroute 1.2.0 Network test: Playable with issues, what to do first, and the phone against home under load" width="49%"> <img src="https://raw.githubusercontent.com/Sepd0x/pickroute/v1.2.0/docs/assets/shots/crosshairs.png" alt="Pickroute 1.2.0 Crosshairs: CS2 crosshair codes kept by name, each with a preview and Apply" width="49%">
