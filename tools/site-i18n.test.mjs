@@ -77,6 +77,34 @@ test('i18n: sitemap.xml lists every page in every language, each with all its al
   }
 });
 
+// A translation used to take the English page's lastmod and dateModified: a page translated again kept the old date in every
+// language, and search engines had no reason to read it again
+test('i18n: a translation that changes gets its own date in the sitemap and its dateModified; the others keep theirs', () => {
+  const lastmod = (map, u) => new RegExp(`<loc>${u}</loc>\\s*<lastmod>([^<]+)</lastmod>`).exec(map)?.[1];
+  const g = 'cs2-ip-ban', day = '2099-01-01';
+  const enDate = lastmod(read('sitemap.xml'), `${BASE}${g}/`);
+  // one text of one guide changes in German only
+  const dicts = loadDicts(), key = Object.keys(dicts.de[g]).find((k) => files[`de/${g}/index.html`].includes(dicts.de[g][k]));
+  assert.ok(key, `no German text of ${g} found as is on its page`);
+  dicts.de[g][key] += ' (neu)';
+  const one = build({ dicts, today: day }).files;
+  assert.equal(lastmod(one['sitemap.xml'], `${BASE}de/${g}/`), day, 'the German page that changed');
+  assert.match(one[`de/${g}/index.html`], /"dateModified": "2099-01-01"/, 'its dateModified');
+  assert.equal(lastmod(one['sitemap.xml'], `${BASE}${g}/`), enDate, 'the English page did not change');
+  for (const u of [`pl/${g}/`, `pt-br/${g}/`, 'de/hide-ip-cs2/', 'de/']) assert.notEqual(lastmod(one['sitemap.xml'], BASE + u), day, `${u} did not change`);
+  // nothing changed: no page takes today's date
+  assert.ok(!build({ today: day }).files['sitemap.xml'].includes(day), 'an unchanged site got a new date');
+  // the date a translation had (in the sitemap before the English one was written over it) stays while it doesn't change,
+  // and the English page's date wins only when it is later
+  const before = read('sitemap.xml').replace(new RegExp(`(<loc>${BASE}de/${g}/</loc>\\s*<lastmod>)[^<]+`), '$12098-06-01');
+  const kept = build({ today: day, before }).files;
+  assert.equal(lastmod(kept['sitemap.xml'], `${BASE}de/${g}/`), '2098-06-01');
+  assert.match(kept[`de/${g}/index.html`], /"dateModified": "2098-06-01"/);
+  assert.equal(lastmod(kept['sitemap.xml'], `${BASE}es/${g}/`), enDate);
+  const older = read('sitemap.xml').replace(new RegExp(`(<loc>${BASE}de/${g}/</loc>\\s*<lastmod>)[^<]+`), '$12000-01-01');
+  assert.equal(lastmod(build({ today: day, before: older }).files['sitemap.xml'], `${BASE}de/${g}/`), enDate);
+});
+
 // what the Pages workflow adds to img/ (.github/workflows/pages.yml): the screenshots and pictures from docs/, with a WebP each
 test('i18n: the line that offers a language shows for a browser in that language (its pattern, as the page runs it)', () => {
   // the page builds new RegExp(m) from the JSON it carries: a '\b' written with one backslash in the source is a backspace there,

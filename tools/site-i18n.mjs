@@ -453,7 +453,9 @@ export function translate(enHtml, L, page, all, dict, report, site = SITE) {
 }
 
 // ------------------------------------------------------------ sitemap.xml with the alternates
-export function sitemap(enMap, all) {
+// modified(L, page): the date a translated page last changed, when build() knows it; its lastmod is that date or the English
+// page's, the later of the two (a translation can change while the English page stays the same)
+export function sitemap(enMap, all, modified = () => undefined) {
   const urls = [...enMap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]);
   const byUrl = new Map(all.filter((p) => !p.abs).map((p) => [BASE + p.url, p]));
   const alt = (p) => LANGS.map((L) => `    <xhtml:link rel="alternate" hreflang="${L.hreflang}" href="${fullUrl(L, p)}"/>`).join('\n') + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${fullUrl(LANGS[0], p)}"/>`;
@@ -461,7 +463,8 @@ export function sitemap(enMap, all) {
   for (const L of LANGS) for (const u of urls) {
     const loc = /<loc>([^<]+)<\/loc>/.exec(u)[1], p = byUrl.get(loc);
     if (!p) throw new Error(`sitemap.xml: ${loc} is not a page of the site`);
-    const mod = /<lastmod>([^<]+)<\/lastmod>/.exec(u)?.[1];
+    const en = /<lastmod>([^<]+)<\/lastmod>/.exec(u)?.[1];
+    const mod = L.code === 'en' ? en : [en, modified(L, p)].filter(Boolean).sort().pop();
     const imgs = [...u.matchAll(/<image:image>[\s\S]*?<\/image:image>/g)].map((m) => `    ${m[0]}`).join('\n');
     out.push(`  <url>\n    <loc>${fullUrl(L, p)}</loc>\n${mod ? `    <lastmod>${mod}</lastmod>\n` : ''}${alt(p)}\n${imgs ? imgs + '\n' : ''}  </url>`);
   }
@@ -470,19 +473,36 @@ export function sitemap(enMap, all) {
 
 // ------------------------------------------------------------ everything, in memory
 /** Every file this script writes, as { 'site/<path>': text }, and what is missing. Nothing is written here. */
-export function build({ site = SITE, dicts = loadDicts() } = {}) {
+// before: the sitemap.xml as it was before tools/site-pages.mjs wrote its English one (it has the translated pages' dates)
+export function build({ site = SITE, dicts = loadDicts(), today = new Date().toISOString().slice(0, 10), before } = {}) {
   const all = pagesOf(site);
   PAGE_DIRS = new Set(all.filter((p) => p.dir).map((p) => `/${p.dir}`));
   const files = {}, report = { used: [], missing: [], bad: [] };
+  const map = text(join(site, 'sitemap.xml'));
+  // Each translated page keeps its date until it changes, like the English pages: compared with the copy on disk without its
+  // dates, a changed page gets today's date, an unchanged one the date it had in the last sitemap. The English page's date
+  // still counts when it is later. The guides' dateModified says the same date (the home's is the release's, left alone).
+  const had = new Map([...(before ?? map).matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g)].map((m) => [m[1], m[2]]));
+  const noDates = (s) => s.replace(/\r\n/g, '\n').replace(/("dateModified": ?)"[^"]*"/g, '$1""');
+  const mods = new Map();
   for (const page of all) {
     const en = stamp(text(join(site, page.file)), LANGS[0], page, all);
     files[page.file] = en;
-    for (const L of OTHER) files[`${L.code}/${page.file}`] = translate(en, L, page, all, dicts[L.code], report, site);
+    for (const L of OTHER) {
+      const f = `${L.code}/${page.file}`;
+      let html = translate(en, L, page, all, dicts[L.code], report, site);
+      if (!page.abs) {
+        const old = existsSync(join(site, f)) ? text(join(site, f)) : '';
+        const date = !old || noDates(old) !== noDates(html) ? today : had.get(fullUrl(L, page));
+        mods.set(f, date);
+        if (page.group !== 'index' && date) html = html.replace(/("dateModified": ?)"(\d{4}-\d\d-\d\d)"/g, (m, k, d) => `${k}"${d > date ? d : date}"`);
+      }
+      files[f] = html;
+    }
   }
-  const map = text(join(site, 'sitemap.xml'));
   // the English sitemap as tools/site-pages.mjs writes it is the list; written again with every language
   const enOnly = map.includes('xmlns:xhtml') ? map.replace(/<url>\s*<loc>https:\/\/sepd0x\.github\.io\/pickroute\/(pt-br|es|ru|tr|de|pl)\/[\s\S]*?<\/url>\s*/g, '').replace(/\s*<xhtml:link[^>]*\/>/g, '') : map;
-  files['sitemap.xml'] = sitemap(enOnly, all);
+  files['sitemap.xml'] = sitemap(enOnly, all, (L, p) => mods.get(`${L.code}/${p.file}`));
   // the same addresses as plain text, one per line (Search Console kept saying "Couldn't fetch" for the XML
   // of this github.io project site; a text sitemap is the simplest thing a crawler can read, and robots.txt names both)
   files['sitemap.txt'] = [...files['sitemap.xml'].matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).filter((u) => !u.includes('/img/')).join('\n') + '\n';

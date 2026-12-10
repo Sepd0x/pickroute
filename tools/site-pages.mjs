@@ -2267,9 +2267,11 @@ ${p.gallery ? p.gallery.map(([s]) => imageTag(s)).join('\n') : imageTag(p.crop[0
   </url>
 </urlset>
 `;
+// the sitemap as it was, with the translated pages' dates, for tools/site-i18n.mjs to keep the ones that did not change
+const sitemapBefore = existsSync(join(site, 'sitemap.xml')) ? readText(join(site, 'sitemap.xml')) : '';
 put(join(site, 'sitemap.xml'), sitemap);
 // the same pages in the other languages, and the sitemap again with them (tools/site-i18n.mjs)
-const langs = writeLanguages({ site });
+const langs = writeLanguages({ site, before: sitemapBefore });
 if (langs.report.missing.length) console.log(`site-i18n: ${new Set(langs.report.missing.map((m) => m.key)).size} texts have no translation yet (node tools/site-i18n.mjs --todo <folder>)`);
 const long = pages.filter((p) => p.title.length > 60 || p.desc.length > 155).map((p) => p.slug);
 console.log(`${pages.length} pages and sitemap.xml written (titles ${pages.map((p) => p.title.length).join(' ')}; descriptions ${pages.map((p) => p.desc.length).join(' ')})${long.length ? `; too long: ${long.join(', ')}` : ''}`);
