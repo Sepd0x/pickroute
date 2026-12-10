@@ -120,7 +120,8 @@ static class InstalarComJogoAbertoTests
             && !install.Contains("UseShellExecute = true") && !updater.Contains("runas") && !install.Contains("Verb"), "");
         var installer = Read("src", "Core", "Installer.cs");
         check("Instalar sem segundo UAC: a cópia instalada arranca sem ShellExecute nem runas",
-            installer.Contains("Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false") && !installer.Contains("runas"), "");
+            // pelo StartAgainIfBlocked (tenta outra vez uma recusa do Windows), com o mesmo ProcessStartInfo
+            installer.Contains("StartAgainIfBlocked(new ProcessStartInfo(exe) { UseShellExecute = false") && !installer.Contains("runas") && !installer.Contains("Verb"), "");
         var program = Read("src", "Program.cs");
         var stage = Body(program, "static int StageInstall(bool singleFile, string why)");
         check("Instalar sem segundo UAC: a cópia das Transferências abre a janela Install sem ShellExecute nem runas",
