@@ -129,7 +129,8 @@ public partial class MainWindow
         // restart can start (_launchOptsManual).
         _launchOptsManual = true;
         bool yes;
-        try { yes = await Ask(Loc.T(RestartSteamTitle), Loc.F(RestartSteamText, name), Loc.T("Restart Steam"), Loc.T("Not now")); }
+        // Dota 2 or Deadlock close with Steam: asked too, while no other restart can start (no: as Not now)
+        try { yes = await Ask(Loc.T(RestartSteamTitle), Loc.F(RestartSteamText, name), Loc.T("Restart Steam"), Loc.T("Not now")) && await OtherGamesMayClose("CS2 launch options for a new account"); }
         finally { _launchOptsManual = false; }
         if (!yes) { Log.Info($"CS2 launch options: {name} is new on this PC; Steam wasn't restarted (Not now). They go in the next time Steam closes."); return; }
         // Steam is closed from here until it opens again: closing the app waits for that (FinishSwitchThenClose)
@@ -234,6 +235,8 @@ public partial class MainWindow
                     + (Steam.Cs2Running ? "\n\n" + Loc.T("CS2 is open: it closes too. If you are in a match, you will drop.") : ""),
                     Loc.T("Close Steam and add"), Loc.T("Not now")))
                 return;
+            // Dota 2 or Deadlock close with Steam: asked too (the question above only names CS2)
+            if (!await OtherGamesMayClose("CS2 launch options")) return;
             reopen = true;
         }
         // Settings has no progress line (it is on Connection): the button says what is happening until Steam is back

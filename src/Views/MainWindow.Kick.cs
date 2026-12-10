@@ -659,7 +659,7 @@ public partial class MainWindow
     }
 
     /// <summary>New IP, the next account the server hasn't banned (nor its community), back to the last server.</summary>
-    Task<bool> RejoinAfterBan(string from) => RunCommand(Loc.T("Next account"), Loc.T("starting…"), () => RunSwitch(new SwitchSteps(true, true, true, true, Ban: true), from));
+    Task<bool> RejoinAfterBan(string from) => RunCommand(Loc.T("Next account"), Loc.T("starting…"), () => OtherGamesFirst(from, true, () => RunSwitch(new SwitchSteps(true, true, true, true, Ban: true), from)));
 
     /// <summary>The account in use has a ban mark on the last server (or its community).</summary>
     bool BannedOnLast() =>
