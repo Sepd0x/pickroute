@@ -1178,6 +1178,8 @@ ErrosComSaidaTests.Run(Check);
 CenCorrecoesTests.Run(Check);
 // Instalação e definições da 1.2.3: reinstalar depois de Remove com Keep noutro disco, o que uma instalação partida deixou, um settings.json por ler e a lista da Valve (Correcoes123InstalacaoTests.cs)
 Correcoes123InstalacaoTests.Run(Check);
+// Contas Steam: um nome "{" ou "}", o Dota 2 e o Deadlock ao fechar o Steam, o idle do CS2 ao abrir o CS2, o loginusers.vdf nunca vazio (Correcoes123ContasTests.cs)
+Correcoes123ContasTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

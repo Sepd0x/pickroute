@@ -603,6 +603,7 @@ public partial class MainWindow
             if (!Steam.Cs2Running && Steam.Exe is string steam && File.Exists(steam))
             {
                 // With CS2 closed, a connect sent at launch gets lost while the main menu loads: open CS2, wait for the menu, then connect.
+                await StopCs2IdleBeforeLaunch();
                 if (openWith) OpenWithCs2();
                 var log = Cs2ConsoleLog();
                 var menu = new ConsoleTail();
@@ -881,6 +882,8 @@ public partial class MainWindow
 
     async Task<bool> RestartSteamAndConnect(ServerItem s, bool openWith = true)
     {
+        // Dota 2 or Deadlock close with Steam: asked first (the restart after Next account asks nothing else), never by an automation
+        if (!await OtherGamesMayClose("Restart Steam")) return false;
         // Steam is closed from here until it opens again: closing the app waits for that (FinishSwitchThenClose)
         if (SteamStepBegins("Restart Steam") is not { } held) return false;
         ShowProgress(Loc.T("Restarting Steam through the phone…"));

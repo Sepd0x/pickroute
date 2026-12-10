@@ -287,6 +287,7 @@ public partial class MainWindow
         if (Steam.Cs2Running) Toast(Loc.T("Closing CS2…"), Tone.Info);   // it can take a few seconds, then CS2 takes its own time to open
         await _cs2.Close("reopening it with its console log");
         if (Steam.Cs2Running) { Toast(Loc.T("CS2 didn't close. Close it yourself, then open it again."), Tone.Error); return; }
+        await StopCs2IdleBeforeLaunch();
         try
         {
             Steam.Launch(Cs2Launch.SteamArgs);

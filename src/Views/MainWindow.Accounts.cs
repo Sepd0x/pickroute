@@ -539,8 +539,18 @@ public partial class MainWindow
     {
         UpdateQuickInfo();
         var steps = QuickChoice;
-        return RunCommand(_quickName, Loc.T("starting…"), () => RunSwitch(steps, from, ipLeftOut: SwitchChoice.Ip && !steps.Ip ? IpLeftOutWhy : null, recentOnly: true));
+        return RunCommand(_quickName, Loc.T("starting…"), async () =>
+        {
+            // Dota 2 or Deadlock close with Steam: asked (or, in an automation, nothing runs) before the IP changes, not after it
+            if (steps.Account && !_demo && !await OtherGamesMayClose(from)) return false;
+            // the games you said yes to: the switch inside doesn't ask again for them (an automation is never told yes)
+            if (!_autoStep.Value) _otherGamesOk.Value = string.Join(",", Steam.OtherGamesOpen());
+            return await RunSwitch(steps, from, ipLeftOut: SwitchChoice.Ip && !steps.Ip ? IpLeftOutWhy : null, recentOnly: true);
+        });
     }
+
+    /// <summary>The games a Next account already asked you about (and you said yes): the switch inside it doesn't ask again.</summary>
+    readonly AsyncLocal<string> _otherGamesOk = new();
 
     /// <summary>The account quick switch would use now (also for Switch), or null with the reason shown.</summary>
     AccountItem PickQuick(ServerItem server = null)
@@ -608,6 +618,8 @@ public partial class MainWindow
         }
         // Before CS2 is closed for it: a switch Steam won't let happen closes nothing
         if (SwitchProblem(a) is string cant) { Log.Warn("Account switch: " + Loc.En(cant)); Toast(cant, Tone.Error); return false; }
+        // Dota 2 or Deadlock close with Steam: asked even when the switch doesn't ask about CS2 (Next account), never by an automation
+        if (!await OtherGamesMayClose($"Account switch to {a.Name}")) return false;
         if (Steam.Cs2Running)
         {
             if (ask && !await Ask(Loc.T("CS2 is open"), Loc.F("CS2 and Steam have to close to log in to {0}. Continue?", a.Name), Loc.T("Close and log in"))) return false;
@@ -719,6 +731,38 @@ public partial class MainWindow
     public static bool OpensCs2OnLogin(bool protOn, bool lockCs2, bool onHome, bool egress, bool distrust) =>
         onHome || protOn && (lockCs2 || egress && !distrust);
 
+    public enum OtherGamesStep { Go, Ask, Refuse }
+
+    /// <summary>
+    /// Closing Steam with Dota 2 or Deadlock open (<paramref name="open"/> of them): none, go on; from you (a click, a hotkey, Next
+    /// account), asked first, as with CS2; from an automation's step, never: the game stays open and nothing closes.
+    /// </summary>
+    public static OtherGamesStep OtherGamesWhen(int open, bool automation) => open == 0 ? OtherGamesStep.Go : automation ? OtherGamesStep.Refuse : OtherGamesStep.Ask;
+
+    /// <summary>
+    /// Before the app closes Steam (account switch, Add account, Restart Steam): Dota 2 or Deadlock open close with it. True when Steam
+    /// may close. <paramref name="what"/>: what didn't happen, for the Log (English).
+    /// </summary>
+    async Task<bool> OtherGamesMayClose(string what)
+    {
+        var open = Steam.OtherGamesOpen();
+        // Asked at the start of Next account, and the answer was yes: not again for the switch inside it (a game opened since: asked)
+        if (open.Count > 0 && _otherGamesOk.Value == string.Join(",", open)) return true;
+        var names = string.Join(Loc.T(" and "), open);
+        switch (OtherGamesWhen(open.Count, _autoStep.Value))
+        {
+            case OtherGamesStep.Go: return true;
+            case OtherGamesStep.Refuse:
+                Log.Warn($"{what}: {string.Join(" and ", open)} is open, so Steam wasn't closed (an automation never closes the game).");
+                Toast(Loc.F("{0} is open, so Steam wasn't closed: an automation never closes the game. Close {0} first.", names), Tone.Error);
+                return false;
+            default:
+                if (await Ask(Loc.F("{0} is open", names), Loc.F("Steam has to close for this, and {0} closes with it: in a match, you leave it. Continue?", names), Loc.T("Close Steam"))) return true;
+                Log.Info($"{what}: not done, {string.Join(" and ", open)} stays open.");
+                return false;
+        }
+    }
+
     /// <summary>Why Steam can't switch to <paramref name="a"/> now (null = it can), asked before anything is closed or changed for it.</summary>
     static string SwitchProblem(AccountItem a)
     {
@@ -741,6 +785,7 @@ public partial class MainWindow
     {
         if (_demo) return;
         if (!await Ask(Loc.T("Add account"), Loc.T("Steam will close and open on the login screen. Log in with the new account and check \"Remember me\". Then come back here and it shows up in the list."), Loc.T("Open login"))) return;
+        if (!await OtherGamesMayClose("Add account")) return;
         // Steam is closed from here until it opens on the login screen: closing the app waits for that (FinishSwitchThenClose)
         if (SteamStepBegins("Add account") is not { } held) return;
         // Steam takes 5 to 15 s to close and open on its login screen: the button says so meanwhile
