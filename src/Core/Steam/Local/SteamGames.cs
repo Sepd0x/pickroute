@@ -266,6 +266,23 @@ public sealed class SteamGames : IDisposable
         return stop;
     }
 
+    /// <summary>
+    /// The app is about to open CS2 (Join, Reopen) with a helper on 730 (its idle, or a read of its achievements): Steam counts the
+    /// helper as CS2 running and refuses to open the real game next to it, so CS2 never opened and the tick never stopped the idle.
+    /// </summary>
+    public static bool StopsBeforeCs2Opens(IEnumerable<(uint AppId, GameRunState State)> games) =>
+        games.Any(g => g.AppId == Cs2AppId && g.State is GameRunState.Running or GameRunState.Starting);
+
+    /// <summary>Stops the helper on 730 before the app opens CS2 (see <see cref="StopsBeforeCs2Opens"/>). True when one was stopped.</summary>
+    public async Task<bool> StopBeforeCs2Opens()
+    {
+        bool live;
+        lock (_lock) live = StopsBeforeCs2Opens(_games.Values.Select(g => (g.AppId, g.State)));
+        if (!live) return false;
+        await Stop(Cs2AppId, "CS2 opened: the game itself counts the hours now.").ConfigureAwait(false);
+        return true;
+    }
+
     /// <summary>The app's tick (every few seconds): applies <see cref="ToStop"/>.</summary>
     public async Task Tick(bool cs2Running, string activeSteamId, bool steamRunning)
     {

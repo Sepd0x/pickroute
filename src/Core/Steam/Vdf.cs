@@ -51,11 +51,12 @@ public sealed class VdfNode
 /// The two dialects differ in the quotes:
 /// <list type="bullet">
 /// <item><see cref="Steam"/>: a backslash escapes the next character (\" and \\ inside a name), and the writer escapes them back.
-/// As the app always read it, a quoted "{" or "}" still opens or closes a section, and a bare word runs up to a space or a brace.
-/// A file where either matters never round-trips, so it is never written.</item>
+/// A bare word runs up to a space or a brace; a file with one never round-trips, so it is never written.</item>
 /// <item><see cref="Cs2"/>: no escapes. CS2 saves a bind on the \ key as "\" (seen on a real keys file), so a quote always ends the
-/// text, a value can't hold a quote (the writer throws), and only bare braces count.</item>
+/// text, and a value can't hold a quote (the writer throws).</item>
 /// </list>
+/// In both, only bare braces open or close a section: a quoted "{" or "}" is text, as Steam reads it (a Steam name "{" hid every
+/// account after it and made loginusers.vdf one the app wouldn't write).
 /// </summary>
 public sealed class KeyValues
 {
@@ -69,7 +70,7 @@ public sealed class KeyValues
     /// <summary>One token. <paramref name="Raw"/>: a quoted text as it is in the file (escapes included).</summary>
     readonly record struct Token(string Text, bool Quoted, string Raw)
     {
-        public bool Is(string brace, bool quotedCounts) => Text == brace && (!Quoted || quotedCounts);
+        public bool Is(string brace) => Text == brace && !Quoted;
     }
 
     List<Token> Tokens(string t)
@@ -128,10 +129,10 @@ public sealed class KeyValues
         while (i < k.Count)
         {
             var key = k[i++];
-            if (key.Is("}", _escapes)) return node;
+            if (key.Is("}")) return node;
             if (i >= k.Count) return node;
             var v = k[i++];
-            if (v.Is("{", _escapes)) node.Items.Add(new(key.Text, Body(k, ref i, depth + 1)));
+            if (v.Is("{")) node.Items.Add(new(key.Text, Body(k, ref i, depth + 1)));
             else node.Items.Add(new(key.Text, v.Text));
         }
         return node;

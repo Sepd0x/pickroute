@@ -75,10 +75,6 @@ static class ErrosPorCorrigirTests
         await Guarded(check, "9 Undo system changes", () => { DepoisDoUndoSystem(check); return Task.CompletedTask; });
         await Guarded(check, "10 rejoin de outra sessão", () => { RejoinDeOutraSessao(check); return Task.CompletedTask; });
         await Guarded(check, "12 lista da Valve", () => { ListaDaValve(check); return Task.CompletedTask; });
-        await Guarded(check, "13 chaveta no nome", () => { ChavetaNoNome(check); return Task.CompletedTask; });
-        await Guarded(check, "14 outros jogos ao trocar de conta", () => { OutrosJogos(check); return Task.CompletedTask; });
-        await Guarded(check, "15 idle do CS2", () => { IdleDoCs2(check); return Task.CompletedTask; });
-        await Guarded(check, "16 loginusers.vdf", () => { LoginUsers(check); return Task.CompletedTask; });
         await Guarded(check, "17 settings.json por ler", () => { SettingsPorLer(check); return Task.CompletedTask; });
         await Guarded(check, "18 dongle NCM", () => { DongleNcm(check); return Task.CompletedTask; });
         await Guarded(check, "19 Wi-Fi por ler", () => WifiPorLer(check));
@@ -345,86 +341,6 @@ static class ErrosPorCorrigirTests
             catch (Exception ex) { broke.Add(what + ": " + ex.GetType().Name); }
         }
         check("Regiões: um relay ou pop com o tipo errado fica de fora e o resto da lista da Valve lê-se", broke.Count == 0, string.Join(" | ", broke));
-    }
-
-    // ------------------------------------------------------------ 13. Uma chaveta no nome da conta
-
-    // Um PersonaName "{" ou "}" entre aspas é texto, como o Steam o lê: as contas a seguir continuam na lista e o loginusers.vdf dá a
-    // volta igual (sem isso a troca de conta recusa escrever o ficheiro).
-    static void ChavetaNoNome(Action<string, bool, string> check)
-    {
-        static string Users(string persona) => "\"users\"\n{\n\t\"76561198000000051\"\n\t{\n\t\t\"AccountName\"\t\t\"ana\"\n\t\t\"PersonaName\"\t\t\"" + persona
-            + "\"\n\t\t\"MostRecent\"\t\t\"1\"\n\t}\n\t\"76561198000000052\"\n\t{\n\t\t\"AccountName\"\t\t\"bia\"\n\t\t\"PersonaName\"\t\t\"b\"\n\t}\n}\n";
-        string Read(string persona)
-        {
-            var a = Steam.ParseAccounts(Users(persona));
-            var ok = a.Count == 2 && a[0].PersonaName == persona && a[1].AccountName == "bia" && VdfNode.RoundTrips(Users(persona));
-            return ok ? null : $"\"{persona}\": {a.Count} conta(s), ida e volta {VdfNode.RoundTrips(Users(persona))}";
-        }
-        var bad = new[] { Read("{"), Read("}") }.Where(x => x != null).ToList();
-        check("Contas: um PersonaName \"{\" ou \"}\" entre aspas é texto: as contas a seguir leem-se e o loginusers.vdf dá a volta igual",
-            bad.Count == 0, string.Join(" | ", bad));
-    }
-
-    // ------------------------------------------------------------ 14. Outros jogos abertos ao trocar de conta
-
-    // A troca de conta fecha o Steam (-shutdown e, passados 20 s, Kill): só perguntava com o CS2 aberto, e o Dota 2 ou o Deadlock
-    // abertos morriam sem pergunta. Lido na fonte: a pergunta é da janela e os jogos são processos a sério.
-    static void OutrosJogos(Action<string, bool, string> check)
-    {
-        var sw = Body(Src("Views", "MainWindow.Accounts.cs"), "async Task<bool> SwitchTo(AccountItem a");
-        check("Trocar de conta com o Dota 2 ou o Deadlock abertos pergunta antes de fechar o Steam, como com o CS2",
-            sw.Length > 0 && (sw.Contains("RegionGames") || sw.Contains("Dota") || sw.Contains("Deadlock") || sw.Contains("OtherGames")), "");
-    }
-
-    // ------------------------------------------------------------ 15. Abrir o CS2 com o idle do CS2 a correr
-
-    // Com o idle do 730 a correr o Steam recusa abrir o CS2 ao lado do helper (SteamGames): Join e Reopen paravam esse idle antes do
-    // Steam.Launch. Lido na fonte: abrir o CS2 precisa do Steam e da janela.
-    static void IdleDoCs2(Action<string, bool, string> check)
-    {
-        var connect = Body(Src("Views", "MainWindow.Servers.cs"), "async Task<bool> Connect(ServerItem s");
-        var reopen = Body(Src("Views", "MainWindow.Kick.cs"), "async Task ReopenCs2WithConsole()");
-        bool StopsIdle(string t) => t.Contains("Cs2AppId") || t.Contains("_games") || t.Contains("StopIdle");
-        check("Join e Reopen com o idle do CS2 a correr: o idle do 730 para antes de o Steam abrir o CS2",
-            connect.Length > 0 && reopen.Length > 0 && StopsIdle(connect) && StopsIdle(reopen), $"Join {StopsIdle(connect)}, Reopen {StopsIdle(reopen)}");
-    }
-
-    // ------------------------------------------------------------ 16. Escrever o loginusers.vdf
-
-    /// <summary>Um ficheiro aberto onde a escrita falha (disco cheio): o que já tinha sido cortado fica cortado.</summary>
-    sealed class FailingWrite : FileStream
-    {
-        public FailingWrite(string path) : base(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read) { }
-        public override void Write(ReadOnlySpan<byte> buffer) => throw new IOException("There is not enough space on the disk.");
-        public override void Write(byte[] buffer, int offset, int count) => throw new IOException("There is not enough space on the disk.");
-    }
-
-    // O WriteAll cortava o ficheiro (SetLength(0)) e só depois escrevia: uma escrita que falha deixava o loginusers.vdf vazio. E a cópia
-    // .srt-backup de antes não ia ao disco (sem Flush(true)).
-    static void LoginUsers(Action<string, bool, string> check)
-    {
-        var dir = Temp("loginusers");
-        try
-        {
-            var path = Path.Combine(dir, "loginusers.vdf");
-            const string before = "\"users\"\n{\n\t\"76561198000000061\"\n\t{\n\t\t\"AccountName\"\t\t\"ana\"\n\t}\n}\n";
-            File.WriteAllText(path, before);
-            try
-            {
-                using var fs = new FailingWrite(path);
-                Steam.WriteAll(fs, Encoding.UTF8.GetBytes(before.Replace("ana", "bia")));
-            }
-            catch (IOException) { }
-            var now = File.ReadAllText(path);
-            check("Contas: uma escrita do loginusers.vdf que falha deixa o ficheiro como estava, nunca vazio", now == before, $"{now.Length} caracteres");
-        }
-        finally { Drop(dir); }
-
-        // Lido na fonte: que a cópia chegou ao disco só se vê cortando a energia a meio
-        var backup = Body(Src("Core", "Steam", "SteamAccounts.cs"), "static string BackupLoginUsers(");
-        check("Contas: a cópia .srt-backup do loginusers.vdf vai ao disco (Flush(true)) antes de o ficheiro ser escrito",
-            backup.Length > 0 && backup.Contains("Flush(true)"), "");
     }
 
     // ------------------------------------------------------------ 17. Um settings.json que não se leu no arranque

@@ -1176,6 +1176,8 @@ UiEditorAutomacoesTests.Run(Check);
 ErrosComSaidaTests.Run(Check);
 // Correções pequenas do jogo e da ligação: a app aberta a meio de uma partida, o servidor do crash, o jogo de outro utilizador, o timeout da troca de IP, o PC a dormir, o mapa que não é entrada (CenCorrecoesTests.cs)
 CenCorrecoesTests.Run(Check);
+// Contas Steam: um nome "{" ou "}", o Dota 2 e o Deadlock ao fechar o Steam, o idle do CS2 ao abrir o CS2, o loginusers.vdf nunca vazio (Correcoes123ContasTests.cs)
+Correcoes123ContasTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
