@@ -89,6 +89,8 @@ void Check(string name, bool ok, string detail = "")
     Console.WriteLine($"{(ok ? "OK  " : "FALHA")} {name} {detail}");
     if (!ok) fails++;
 }
+// "--por-corrigir": só os erros ainda por corrigir, um teste por erro, que falham até à correção (ErrosPorCorrigirTests.cs); fora da corrida completa
+if (args is ["--por-corrigir"]) { await ErrosPorCorrigirTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--cartao": só os testes do cartão para partilhar e do CS2 max ping (CartaoPartilharTests.cs); "--cartao <pasta>": as versões em PNG
 if (args is ["--cartao"]) { CartaoPartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 if (args is ["--cartao", var cartaoDir]) return CartaoPartilharTests.Shots(cartaoDir);
