@@ -34,9 +34,18 @@ Older copies: beta.11 already leaves the pre-releases out, so it only gets stabl
    ([SMOKE.md](SMOKE.md)), and the [smoke test](SMOKE.md) on the release candidate, on the real PC with the phone: nothing goes
    out that broke what worked before. If the Workers changed, deploy them before the tag ([Deploying the Workers](#deploying-the-workers)):
    a new version sends what only the new Worker takes.
+
+   **Nothing is published before a clean install.** Every path a user runs (the install, which runs from the read-only Install
+   copy; the first start with no data; the app with and without admin rights; the update) has a test in the suite that runs it the
+   way the user does, not only its parts. And the exe people will download, the one on the draft release (step 2), is tried on new
+   Windows virtual machines before step 3: on one that never had the app, go the way a new user goes (download it, run it, finish
+   the install steps, check that the installed app opens with the choices from the steps and sends what it counts); on another
+   with the previous stable version installed, update from it. The tag and the draft may exist before that, since no channel and
+   no Download link sees a draft. Until both results have been read and are fine, the release is not signed or published, not as
+   a pre-release and not as stable.
 1. Bump `<Version>` in `src/ServerRouteTool.csproj`, then `node tools/shots.mjs` (the app's sidebar shows the version, and `tests/DesignSyncTests.cs` fails in CI and in the Release workflow until the captures are of the new one; the 3D renders and `node tools/shots.mjs --renders` too if Connection changed). Turn `[Unreleased]` in the CHANGELOG into `[<version>] - <date>` (a new empty `[Unreleased]` above it), write the release notes in `docs/release-<version>.md` (the Release workflow publishes them; `tests/VersaoTests.cs` fails without them), commit all of it, push the tag `v<version>`.
 2. The Release workflow runs the tests, builds the exe, attests it and puts it on a **draft** release as `Pickroute.exe`, with its `.sha256`. From 1.1.0 that is the only exe on a release (1.0.1 was the last release that also had the older `CS2IPChanger.exe`). The build makes `Pickroute.exe` itself, and the installed copy has the same name in `C:\Program Files\Pickroute`; an older installed copy moves there by itself at its first start after the update (`src/Core/Relocate.cs`). 1.0.0 and newer update from it; the betas up to beta.14 say the release has no `CS2IPChanger.exe`, open the release page, and are updated by downloading `Pickroute.exe` there.
-3. On your PC:
+3. Only after the clean install and the update above have been read and are fine, on your PC:
 
    ```
    node tools/release-key.mjs sign v<version>

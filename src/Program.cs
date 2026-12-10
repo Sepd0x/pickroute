@@ -368,20 +368,26 @@ public static class Program
     /// Install, from the steps: the exe to the picked place (checked again: only admins can change it), what was picked for the first
     /// start, the Start menu link, and the desktop link and the sign-in task when picked. Null = done; else why not.
     /// </summary>
-    static async Task<string> SetupInstall(SetupWindow w)
+    static Task<string> SetupInstall(SetupWindow w) => SetupInstall(w, (from, target, version) => Installer.Install(from, target, version), null);
+
+    /// <summary>
+    /// <see cref="SetupInstall(SetupWindow)"/> with the copy step and the Start menu folder given: the tests run the rest as the Install
+    /// copy runs it (Paths.ReadOnly on), with a folder only admins can change standing in for the copy and a Start menu of their own.
+    /// </summary>
+    public static async Task<string> SetupInstall(SetupWindow w, Func<string, string, string, Installer.Result> install, string programs)
     {
         var target = w.Target;
         // Only a place the steps offered, and it is checked again now: a folder that became writable meanwhile is refused
         if (!w.Places.Any(p => Installer.SameDir(p, target))) return Loc.T("that folder isn't one of the places offered");
         w.Say(Loc.F("Copying to {0}…", target));
         Installer.Result r;
-        try { r = await Task.Run(() => Installer.Install(w.From, target, AppInfo.Version)); }
+        try { r = await Task.Run(() => install(w.From, target, AppInfo.Version)); }
         catch (Exception ex) { return ex.Message; }
         if (r.DataError != null) return DataNotCopiedText(r.DataError, r.Exe);
         try { Setup.Write(target, w.Choices); }
         catch (Exception ex) { return Loc.F("the choices couldn't be saved ({0})", ex.Message); }
         var note = "";
-        if (Shortcuts.KeepStartMenu(r.Exe, target: target) is string sm) note += Loc.F("Couldn't add it to the Start menu ({0}).", sm) + " ";
+        if (Shortcuts.KeepStartMenu(r.Exe, programs, target) is string sm) note += Loc.F("Couldn't add it to the Start menu ({0}).", sm) + " ";
         if (w.Desktop && Shortcuts.AddDesktop(r.Exe) is string dk) note += Loc.F("Couldn't put a shortcut on the desktop ({0}).", dk) + " ";
         if (w.StartWithWindows && await Autostart.TurnOn(r.Exe) is string task) note += Loc.F("Couldn't set it to start with Windows ({0}). Settings > General can try again.", task) + " ";
         w.Exe = r.Exe;

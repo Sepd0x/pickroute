@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using SRT;
 using SRT.Core;
 
@@ -198,7 +199,9 @@ static class InstaladorTests
         var prog = Src("Program.cs");
         var inst = Body(prog, "static async Task<string> SetupInstall(");
         check("Segurança: o Install dos passos só aceita um sítio da lista e passa pelo Installer.Install (que volta a testar a pasta)",
-            inst.Contains("w.Places.Any(p => Installer.SameDir(p, target))") && inst.Contains("Installer.Install(w.From, target, AppInfo.Version)")
+            inst.Contains("w.Places.Any(p => Installer.SameDir(p, target))") && inst.Contains("install(w.From, target, AppInfo.Version)")
+            && prog.Contains("static Task<string> SetupInstall(SetupWindow w) => SetupInstall(w, (from, target, version) => Installer.Install(from, target, version), null);")
+            && prog.Contains("=> new(from, places, SetupInstall);")
             && Src("Core", "Installer.cs").Contains("if (TargetProblem(target) is string after) throw new IOException(after);"), "");
         check("Segurança: a lista vem do TargetProblem e dos discos fixos NTFS",
             prog.Contains("Setup.Places(Installer.Target, Setup.FixedRoots(), Installer.TargetProblem)") && setup.Contains("d.DriveType == DriveType.Fixed") && setup.Contains("d.DriveFormat == \"NTFS\""), "");
@@ -258,6 +261,60 @@ static class InstaladorTests
             try { Directory.Delete(tmp, true); } catch { }
         }
 
+        // O SetupInstall inteiro, como a cópia de instalação o corre (Paths.ReadOnly ligado), numa janela de passos a sério: só a cópia
+        // do exe (que pede uma pasta só de administradores) e a pasta do menu Iniciar são de teste. Com o Setup.Write da 1.2.1 acabava em
+        // "the choices couldn't be saved".
+        var tmp2 = Path.Combine(Path.GetTempPath(), $"pickroute-setup-{Environment.ProcessId}-{Guid.NewGuid():N}");
+        var target2 = Path.Combine(tmp2, "Pickroute");
+        var programs = Path.Combine(tmp2, "Start");
+        string fim = "não correu", erro2 = null, exe2 = null, copiou = null;
+        Setup.Choices escolhas = null;
+        List<string> textos = null;
+        var th = new Thread(() =>
+        {
+            var antes2 = Paths.ReadOnly;
+            try
+            {
+                var dispatcher = Dispatcher.CurrentDispatcher;
+                SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
+                Paths.ReadOnly = true;
+                var w = new SetupWindow(Path.Combine(tmp2, "Downloads"), new[] { target2 }, _ => Task.FromResult<string>(null))
+                    { Target = target2, Desktop = false, StartWithWindows = false };
+                escolhas = w.Choices;
+                var task = global::SRT.Program.SetupInstall(w, (from, t, version) =>
+                {
+                    copiou = t;
+                    Directory.CreateDirectory(t);
+                    var exe = Path.Combine(t, AppIds.ExeName);
+                    File.WriteAllBytes(exe, new byte[] { 0x4D, 0x5A });
+                    return new Installer.Result(exe, null, 1, 0, false);
+                }, programs);
+                var frame = new DispatcherFrame();
+                task.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+                using (new System.Threading.Timer(_ => frame.Continue = false, null, 20000, Timeout.Infinite))
+                    Dispatcher.PushFrame(frame);
+                fim = task.IsCompleted ? task.Result : "não acabou em 20 s";
+                exe2 = w.Exe;
+                textos = w.Texts();
+            }
+            catch (Exception ex) { erro2 = ex.ToString(); }
+            finally { Paths.ReadOnly = antes2; }
+        });
+        th.SetApartmentState(ApartmentState.STA);
+        th.Start();
+        th.Join();
+        try
+        {
+            var file2 = Path.Combine(target2, AppIds.DataFolder, AppIds.Files.Setup);
+            check("Cópia de instalação: o SetupInstall inteiro, com Paths.ReadOnly, acaba sem erro e grava as escolhas dos passos na pasta instalada",
+                erro2 == null && fim == null && Installer.SameDir(copiou ?? "", target2) && File.Exists(file2) && Setup.Parse(File.ReadAllText(file2)) == escolhas,
+                erro2 ?? fim ?? "");
+            check("Cópia de instalação: depois das escolhas, o menu Iniciar aponta para o exe instalado e a janela diz que está instalado",
+                exe2 == Path.Combine(target2, AppIds.ExeName) && File.Exists(Shortcuts.StartMenu(programs)) && textos != null && textos.Contains("Pickroute is installed"),
+                string.Join(" | ", textos ?? new()));
+        }
+        finally { try { Directory.Delete(tmp2, true); } catch { } }
+
         var prog = Src("Program.cs");
         check("Cópia de instalação: a cópia em ProgramData liga Paths.ReadOnly e é ela que corre os passos (por isso o Setup.Write não pode depender dele)",
             prog.Contains("var staged = Installer.SameDir(Paths.AppDir, Installer.StageDir);") && prog.Contains("if (folderWhy != null || staged || appDirUnsafe || dataUnsafe) Paths.ReadOnly = true;")
@@ -272,7 +329,7 @@ static class InstaladorTests
     {
         var inst = Body(Src("Program.cs"), "static async Task<string> SetupInstall(");
         check("Atalho: o do ambiente de trabalho só se pedido; o menu Iniciar sempre",
-            inst.Contains("if (w.Desktop && Shortcuts.AddDesktop(r.Exe)") && inst.Contains("Shortcuts.KeepStartMenu(r.Exe, target: target)"), "");
+            inst.Contains("if (w.Desktop && Shortcuts.AddDesktop(r.Exe)") && inst.Contains("Shortcuts.KeepStartMenu(r.Exe, programs, target)"), "");
         check("Arrancar com o Windows: só se pedido, pela mesma tarefa do Settings",
             inst.Contains("if (w.StartWithWindows && await Autostart.TurnOn(r.Exe)"), "");
         check("Opções: o atalho vem ligado (como antes) e arrancar com o Windows desligado",

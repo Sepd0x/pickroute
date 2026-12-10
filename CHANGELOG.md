@@ -4,6 +4,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-10
+
 ### Fixed
 - A new install no longer stops at "the choices couldn't be saved". In 1.2.0 and 1.2.1 the install copied Pickroute to its folder and then failed to save what you picked in the steps, so it ended with an error. Updates were not affected. If this happened to you, run the new version's exe and install again.
 

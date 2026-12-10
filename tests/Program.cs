@@ -98,6 +98,8 @@ if (args is ["--funcionamento"]) { FuncionamentoPaginasTests.Run(Check); return 
 if (args is ["--partilhar"]) { PartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--marcadores": só a procura de marcadores de conflito deixados por um merge (MarcadoresConflitoTests.cs)
 if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--instalador": só os da instalação nova (InstaladorTests.cs), com a cópia de instalação a correr os passos como no PC de quem instala
+if (args is ["--instalador"]) { InstaladorTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--fecho-limpo": só os dos avisos de crash falsos e das gravações que um crash não estraga (FechoLimpoTests.cs)
 if (args is ["--fecho-limpo"]) { FechoLimpoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--camadas": só os do que pode abrir por cima de quê (CamadasTests.cs) e do sino
