@@ -6,7 +6,9 @@ no admin to install. The app asks for admin when it runs.
 ## After a release
 
 1. `node tools/site-pages.mjs --release vX.Y.Z --vt N/M` (site/release.json now has the release).
-2. `node tools/scoop/make.mjs --out <folder>` writes `<folder>/pickroute.json`.
+2. `node tools/scoop/make.mjs --out <folder>` writes `<folder>/pickroute.json`. It asks GitHub first and writes nothing for a
+   draft, a pre-release, a release without its `.sig` or GitHub's digest, a digest or size that isn't the one in
+   `site/release.json`, or a version in `tools/known-bad.json` (`tools/release-gate.mjs`).
 3. Try it from a normal (not admin) terminal: `scoop install <folder>\pickroute.json`, then `scoop uninstall pickroute`.
 4. Put the file in the project's own bucket: a public repository made once for it (for example `scoop-pickroute`), with the
    file at `bucket/pickroute.json`, one commit per version. People then run `scoop bucket add pickroute <that repository>` and

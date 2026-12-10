@@ -16,6 +16,7 @@ import { stamp, pagesOf, LANGS, same, write as writeLanguages } from './site-i18
 import { shotFile, shotAlt } from './shot-names.mjs';
 import { readPhones, phonesHtml } from './site-phones.mjs';
 import { withVt } from './release-notes.mjs';
+import { checkRelease, knownBad, EXE as GATE_EXE } from './release-gate.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -30,15 +31,13 @@ const put = (file, s) => { if (!existsSync(file) || !same(readFileSync(file, 'ut
 // ------------------------------------------------------------ the latest release, from one file
 const RELEASE = join(site, 'release.json');
 if (arg('--release')) {
-  // Read from GitHub's public API, so the size, the date and the SHA-256 are the release's own.
+  // Read from GitHub's public API, so the size, the date and the SHA-256 are the release's own. Only a release that is published,
+  // stable, signed, has GitHub's own digest of Pickroute.exe and isn't in tools/known-bad.json (tools/release-gate.mjs); the SHA-256
+  // is that digest, never the .sha256 next to the exe (whoever makes a fake exe makes its .sha256 too).
   const tag = arg('--release'), vt = arg('--vt'), was = JSON.parse(readFileSync(RELEASE, 'utf8'));
-  const r = await (await fetch(`https://api.github.com/repos/Sepd0x/pickroute/releases/tags/${encodeURIComponent(tag)}`, { headers: { accept: 'application/vnd.github+json' } })).json();
-  // From 1.0.1 a release has the exe as Pickroute.exe too (.github/workflows/release.yml): the links take that name when it is there
-  const exe = ['Pickroute.exe', was.asset].map((n) => r.assets?.find((a) => a.name === n)).find(Boolean);
-  if (!exe) throw new Error(`${tag}: no Pickroute.exe or ${was.asset} in the release (is it published?)`);
-  let sha = exe.digest?.startsWith('sha256:') ? exe.digest.slice(7) : null;
-  if (!sha) { const s = r.assets.find((a) => a.name === `${exe.name}.sha256`); sha = s && (await (await fetch(s.browser_download_url)).text()).split(/\s/)[0]; }
-  if (!/^[0-9a-f]{64}$/.test(sha || '')) throw new Error(`${tag}: no SHA-256 found`);
+  const r = await checkRelease(tag);
+  const exe = r.assets.find((a) => a.name === GATE_EXE);
+  const sha = exe.digest.slice('sha256:'.length);
   const m = /^(\d+)\/(\d+)$/.exec(vt || '');
   if (!m && sha !== was.sha256) throw new Error('--vt <flagged>/<engines> is needed for a new exe (from the VirusTotal run of this release)');
   const next = { ...was, asset: exe.name, tag, version: tag.replace(/^v/, ''), published: r.published_at.slice(0, 10), size: exe.size, sha256: sha,
@@ -47,6 +46,7 @@ if (arg('--release')) {
   console.log(`site/release.json: ${next.tag}, ${next.size} bytes, ${next.sha256.slice(0, 12)}…, VirusTotal ${next.virustotal.flagged}/${next.virustotal.engines}`);
 }
 const rel = JSON.parse(readFileSync(RELEASE, 'utf8'));
+if (knownBad(rel.version)) throw new Error(`site/release.json: ${knownBad(rel.version)}. Point it to a good release: node tools/site-pages.mjs --release v<version> --vt <flagged>/<engines>`);
 // The exe of that one release, with its tag in the address, never releases/latest/download: a release someone else marks
 // Latest doesn't change what the buttons give, and the file a button gives is the one whose SHA-256 the site shows.
 const EXE = `${REPO}/releases/download/${rel.tag}/${rel.asset}`;
