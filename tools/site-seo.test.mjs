@@ -107,6 +107,8 @@ test('SEO: the questions people search have their answer on the right page', () 
   const llms = read('llms.txt');
   for (const w of ['## What people use it for', '## Short answers', 'Is a VAC ban an IP ban?', 'server picker', `${BASE}cs2-server-picker-comparison/`]) assert.ok(llms.includes(w), `llms.txt: "${w}"`);
   assert.ok(read('cs2-region-picker/index.html').includes('id="cs2-server-pickers-compared"'), "the comparison keeps the anchor llms.txt points to");
+  // the repository's root has the same llms.txt (AI tools ask raw.githubusercontent.com for it), written by site-pages.mjs
+  assert.equal(readFileSync(join(ROOT, 'llms.txt'), 'utf8').replace(/\r\n/g, '\n'), llms.replace(/\r\n/g, '\n'), 'llms.txt at the root is not the site\'s (node tools/site-pages.mjs)');
 });
 
 test('SEO: the Pages workflow tells IndexNow with the key that is on the site, and robots.txt names the sitemap', () => {

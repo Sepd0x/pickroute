@@ -132,6 +132,8 @@ const vtLinks = (s) => s.replace(/https:\/\/www\.virustotal\.com\/gui\/file\/[0-
     .replace(/^Download: .*$/m, `Download: ${EXE} (${rel.asset}, ${size}, SHA-256 ${rel.sha256}, VirusTotal: flagged by ${vtText}, ${VT})`)
     .replace(/(latest release: )https:\/\/github\.com\/Sepd0x\/(?:cs2-ip-changer|pickroute)\/releases\/(?:latest|tag\/v[0-9A-Za-z.+-]+)/, `$1${NOTES}`);
   put(file, s);
+  // the same file at the root of the repository, where readers of llms.txt also look for it (raw.githubusercontent.com/<repo>/main/llms.txt)
+  put(join(root, 'llms.txt'), s);
 }
 // docs/release-<version>.md, the notes of that release: its VirusTotal line (tools/release-notes.mjs). Older notes keep theirs.
 {
@@ -249,10 +251,10 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
    (1250 px for the footer from 760 to 999 px, 120 for the last line everywhere) the page got shorter as the end came on
    screen, and on a tablet held upright or a phone in Desktop site the name at the end jumped */
 .gtext{content-visibility:auto;contain-intrinsic-size:auto 3400px}.gfaq{content-visibility:auto;contain-intrinsic-size:auto 19rem}.gmore{content-visibility:auto;contain-intrinsic-size:auto 45rem}footer .fgrid{content-visibility:auto;contain-intrinsic-size:auto 22.6rem}
-@media (min-width:600px){.gmore{contain-intrinsic-size:auto 34.5rem}}@media (min-width:760px){.gmore{contain-intrinsic-size:auto 31rem}footer .fgrid{contain-intrinsic-size:auto 78.4rem}}@media (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 49.9rem}}@media (min-width:1000px){.gtext{contain-intrinsic-size:auto 2100px}.gmore{contain-intrinsic-size:auto 20rem}}.gshot{content-visibility:auto;contain-intrinsic-size:auto 400px}.gtoc-m{content-visibility:auto;contain-intrinsic-size:auto 260px}footer .legal{content-visibility:auto;contain-intrinsic-size:auto 6rem}
+@media (min-width:600px){.gmore{contain-intrinsic-size:auto 34.5rem}}@media (min-width:760px){.gmore{contain-intrinsic-size:auto 31rem}footer .fgrid{contain-intrinsic-size:auto 83.5rem}}@media (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 52.5rem}}@media (min-width:1000px){.gtext{contain-intrinsic-size:auto 2100px}.gmore{contain-intrinsic-size:auto 20rem}}.gshot{content-visibility:auto;contain-intrinsic-size:auto 400px}.gtoc-m{content-visibility:auto;contain-intrinsic-size:auto 260px}footer .legal{content-visibility:auto;contain-intrinsic-size:auto 6rem}
 @media (min-width:600px){footer .legal{contain-intrinsic-size:auto 4.6rem}}@media (min-width:820px){footer .legal{contain-intrinsic-size:auto 3.3rem}}@media (min-width:1000px){footer .legal{contain-intrinsic-size:auto 1.3rem}}
 /* a touch screen: the links are 44 px rows, so the guides list and the footer are taller */
-@media (pointer:coarse){.gmore{contain-intrinsic-size:auto 50rem}}@media (pointer:coarse) and (min-width:600px){.gmore{contain-intrinsic-size:auto 37rem}}@media (pointer:coarse) and (min-width:760px){.gmore{contain-intrinsic-size:auto 32.5rem}footer .fgrid{contain-intrinsic-size:auto 82.6rem}}@media (pointer:coarse) and (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 53.2rem}}
+@media (pointer:coarse){.gmore{contain-intrinsic-size:auto 50rem}}@media (pointer:coarse) and (min-width:600px){.gmore{contain-intrinsic-size:auto 37rem}}@media (pointer:coarse) and (min-width:760px){.gmore{contain-intrinsic-size:auto 32.5rem}footer .fgrid{contain-intrinsic-size:auto 88.1rem}}@media (pointer:coarse) and (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 56rem}}
 .gtext h2::before{content:counter(sec,decimal-leading-zero);content:counter(sec,decimal-leading-zero) / "";display:inline-block;width:3.2rem;font:400 .8rem/1 var(--mono);letter-spacing:0;color:var(--ink3);vertical-align:.55em}
 .gtext h2{background:linear-gradient(var(--t-accent),var(--t-accent)) 0 0/3rem 2px no-repeat;counter-increment:sec;color:var(--ink);font:500 clamp(1.7rem,1.1rem + 1.7vw,2.8rem)/1.06 var(--disp);letter-spacing:-.035em;margin:clamp(3.25rem,2.4rem + 2.6vw,5rem) 0 1.2rem;padding-top:clamp(1rem,.8rem + .6vw,1.4rem);border-top:0}
 .gtext h2:first-child{margin-top:0;padding-top:clamp(1rem,.8rem + .6vw,1.4rem)}
@@ -438,7 +440,7 @@ const shared = home.match(/\/\* shared \*\/([\s\S]*?)\/\* \/shared \*\//)[1];
 const footerOf = (h) => h.match(/<footer>[\s\S]*?<\/footer>/)[0].replace(/(href|src)="(?!https?:|#|\.\.\/)([^"]*)"/g, (m, a, u) => `${a}="../${u.replace(/^\.\//, '')}"`);
 let footer = footerOf(home);   // taken again once the guides are in their groups (below)
 // The trust line, the same as under the home page's buttons. Facts as in the README (the license isn't open source, so "Public source").
-const checks = `<ul class="checks" aria-label="At a glance"><li>Free</li><li>Public source</li><li>No account</li><li>Doesn't touch cs2.exe</li><li><a href="${VT}">VirusTotal report</a></li></ul>`;
+const checks = `<ul class="checks" aria-label="At a glance"><li>Free</li><li>Public source, not open source</li><li>No account</li><li>Doesn't touch cs2.exe</li><li><a href="${VT}">VirusTotal report</a></li></ul>`;
 const safe = (here) => `Windows may warn first: the .exe isn't code-signed yet. Updates are checked with a signature. ${here ? '<a href="#check-your-download">Check your download</a>' : '<a href="../is-it-safe/">How to check it</a>'}`;
 
 // On a phone the tables turn into one block per row, so each body cell gets its column's name (from the table head) as data-label.
@@ -785,11 +787,18 @@ export const pages = [
     related: ['cs2-iphone-hotspot', 'cs2-ip-ban', 'is-it-safe'],
     sections: [
       ['What you need', `<ul><li>Windows 10 or 11 (64-bit) and admin rights: routes and firewall rules are system settings.</li><li>Windows Firewall turned on. Third-party firewalls that turn it off (some antivirus suites) leave the app without a kill switch, and it says so.</li><li>An Android phone or iPhone with mobile data, and a USB cable or the phone's Wi-Fi hotspot (<a href="../cs2-mobile-data/">what ping and how much data to expect</a>).</li><li>USB debugging on the phone, only if you want to change IP from the PC.</li></ul>`],
+      ['USB tethering alone, or with Pickroute', `<p>USB tethering on its own already puts a PC on the phone's mobile data. What it doesn't do:</p><div class="tbl"><table><thead><tr><th scope="col"></th><th scope="col">USB tethering alone</th><th scope="col">With Pickroute</th></tr></thead><tbody>
+<tr><td>What uses the phone</td><td>Windows picks the connection, for everything at once. It has no setting to send one app through the phone.</td><td>CS2, Steam and your servers. The browser, Discord and downloads stay on your home connection. Or the whole PC, if you choose.</td></tr>
+<tr><td>If the phone drops</td><td>The game can go on over your home connection, and the server sees your home IP.</td><td>The kill switch blocks the game until the phone is back, so your home IP doesn't show.</td></tr>
+<tr><td>A new IP after a ban</td><td>Turn mobile data off and on, on the phone, and rejoin by hand.</td><td>Change IP from the PC (Android, with USB debugging), and Change IP &amp; rejoin from inside the game.</td></tr>
+<tr><td>Checking it worked</td><td>Up to you.</td><td>Connection checks that the IP servers see is not your home IP, and Run leak test checks again.</td></tr>
+</tbody></table></div><p>Your ping is the phone's either way: the app doesn't make mobile data faster. It decides what goes through the phone and what happens when it drops.</p>`],
       ['Set it up', `<ol><li><b>Download <code>Pickroute.exe</code></b> from the <a href="${NOTES}">latest release</a> into a folder only admins can change, like <code>C:\\Program Files\\Pickroute</code>. It runs as admin, so it doesn't run from Downloads: started there, it offers to install itself in that folder in four short steps. Windows may warn first: the exe isn't code-signed yet, so SmartScreen may ask first. More info &gt; Run anyway, or <a href="../is-it-safe/#check-your-download">check the download</a> first. Updates are checked with a signature.</li><li><b>Plug the phone in by USB,</b> turn on USB tethering (Personal Hotspot on an iPhone) and turn off the phone's Wi-Fi, so it shares mobile data and not your home Wi-Fi. While the phone's Wi-Fi is on, the app keeps your servers and CS2 blocked.</li><li><b>Run the app.</b> Protection starts off, so nothing is blocked yet. Paste the servers you play on into Servers: <code>IP:port</code>, <code>connect IP:port</code> or <code>steam://connect</code> links (an IP without a port gets the Default port, 27015 unless you change it).</li><li><b>Something missing?</b> Phone setup under Phone lists the steps (the cable and its driver, USB debugging, tethering, the phone's Wi-Fi, where other apps go). Each one checks itself and turns green, and where the app can do it there is a button.</li><li><b>Turn on protection</b> on Connection. With CS2 and Steam running, every check should be green, including Phone IP is not your home IP. Run leak test to be sure.</li></ol><p>On the hotspot instead of a cable? Connect the PC to it and pick it under Connection &gt; How the PC connects to the phone.</p>`],
       ['Change IP from the PC', `<p>On an iPhone, switch Airplane Mode on and off on the phone instead: only Android lets a PC do it (<a href="../cs2-iphone-hotspot/">CS2 with an iPhone</a>). On Android, turn on USB debugging on the phone and allow the PC when the phone asks. If ADB isn't installed, the app can download Google's platform-tools for you (about 7 MB).</p><p>Change IP then turns mobile data (or airplane mode) off and on until the carrier hands you a new IP, and keeps the old IPs in a list so you can see it changed. It also tells you if the new IP is in a new /16 range, because some admins ban whole ranges; Settings &gt; Keep changing until the IP is in a new range keeps going until it is. On the hotspot, Change IP works if the phone is also plugged in by USB with USB debugging on.</p>`],
       ['Game only, whole PC or no phone', `<ul><li><b>Game only:</b> CS2, Steam and your servers use the phone. The browser, Discord and downloads stay on your home connection and don't eat mobile data. CS2's game traffic only leaves through the phone, so a community server that isn't on your list may not connect until you add it, and matchmaking needs Steam through the phone (on by default).</li><li><b>Whole PC:</b> everything goes through the phone, DNS included, and IPv6 is blocked so nothing leaves from home.</li><li><b>No phone:</b> play on your home connection. Nothing is blocked, servers see your home IP, and the app says so. Accounts, Configs, Profiles and Regions keep working.</li></ul><p>Once a phone has been connected, the kill switch (Block if the phone drops, in Checks) keeps your servers and CS2's game traffic on it: a pulled cable cuts CS2 off instead of falling back to your home IP. Before that, CS2 isn't locked, so trying the app without a phone never leaves CS2 unable to connect at home.</p>`],
     ],
     faq: [
+      ['Why use Pickroute instead of plain USB tethering?', 'Tethering alone leaves it to Windows which connection every app uses, and if the phone drops the game can go on over your home connection. Pickroute sends only CS2, Steam and your servers through the phone, blocks the game when the phone drops, and gets a new IP from the PC on Android. It doesn\'t make the phone\'s connection faster.'],
       ['Can Windows send only CS2 through my phone\'s hotspot?', 'Not by itself: when you tether a phone, Windows has no setting to pick one app for it. Pickroute adds the routes for CS2, Steam and your servers, so only they use the phone and the rest of the PC stays on your home internet. You can still send the whole PC through the phone if you want.'],
       ['My carrier uses CGNAT. Is that a problem?', 'No. You share a public IP with other customers and servers see that shared one. Change IP still works, and when the carrier gives you the same IP back, the app keeps trying.'],
       ['Will my ping be worse?', 'Usually, yes. Mobile data adds latency and jitter, so expect a higher ping than at home. A good 4G or 5G signal helps a lot: put the phone near a window and keep it charging. The ping in Servers is measured through the phone, so you see it before you join, and Connection quality tells you when the connection itself is weak. While it is weak, Whole PC drops to Game only so CS2 doesn\'t share the phone with the rest of the PC; turn off Fall back to Game only on a weak connection in Settings > Mobile data to stop that.'],
@@ -1096,7 +1105,7 @@ export const pages = [
     h1: 'Dota 2 and Deadlock region picker: choose where you play',
     lead: "Dota 2 and Deadlock find matches over Valve's relays (Steam Datagram Relay), like CS2. The Regions page of Pickroute has a Game box: pick Dota 2 or Deadlock and you get that game's own regions, with the ping of each one, and the ones you turn off are blocked for that game only.",
     crop: ['regions', 566, 160, 672, 594, 'The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones over the limit blocked for the game'],
-    related: ['cs2-region-picker', 'cs2-server-picker-not-working', 'cs2-ping-test'],
+    related: ['cs2-region-picker', 'cs2-server-picker-not-working', 'deadlock-server-picker'],
     sections: [
       ['How it works for each game', `<ul><li><b>Each game's own list.</b> The regions come from Valve's relay list for that game (<code>GetSDRConfig</code>, app 570 for Dota 2 and app 1422450 for Deadlock), grouped by city and continent. On 19 Nov 2026 the list had 30 regions for Dota 2 and 29 for Deadlock.</li><li><b>One rule per game, for its exe only.</b> Dota 2's turned-off regions are blocked for <code>dota2.exe</code> and Deadlock's for <code>deadlock.exe</code>, on Valve's relay IPs only, with the rules "Pickroute - Dota 2 regions turned off" and "Pickroute - Deadlock regions turned off". Steam, your friends list and your other games are not touched. A server picker whose rule names no program blocks Dota 2 and Deadlock too when you turn off a CS2 region, because the three games use the same relays (<a href="../cs2-server-picker-comparison/">CS2 server pickers compared</a>).</li><li><b>Separate from CS2.</b> Each game keeps its own regions, ping limit and presets. Turning regions off for Dota 2 changes nothing in CS2 or Deadlock.</li><li><b>Found where it is installed.</b> The app looks for the game in your Steam libraries.</li></ul>`],
       ['Things to know', `<ul><li>Change regions between matches. If the game keeps using the previous regions, restart it.</li><li>Leaving too few regions on can make the queue longer.</li><li>Only the game's access to Valve's relays changes. Valve can still send a match to a blocked region through a relay you allow.</li><li>Windows Firewall has to be on. If it's off, the block is in place but not enforced (<a href="../cs2-server-picker-not-working/">what to check when a server picker doesn't work</a>).</li><li>It works with or without the phone, like the CS2 regions.</li></ul>`],
@@ -1115,6 +1124,42 @@ export const pages = [
       ['Is there a server picker for Deadlock?', 'Yes. Pick Deadlock in the Game box of the Regions page: Deadlock\'s regions are listed with their ping, and the ones you turn off are blocked for deadlock.exe only.'],
       ['Does blocking Dota 2 regions change CS2?', 'No. Each game has its own rule and its own regions. CS2, Dota 2 and Deadlock can each have different regions off at the same time.'],
       ['Can it get me banned in Dota 2 or Deadlock?', 'It doesn\'t touch the game, its files or its memory: it adds one outbound Windows Firewall rule for the game\'s exe. We can\'t speak for Valve and can\'t promise anything about how they treat it.'],
+      ['Do I need the phone for this?', 'No. Regions works with or without the phone, for all three games.'],
+    ],
+  },
+  {
+    // Deadlock alone ("deadlock server picker", "deadlock region"): the same Regions page as the guide above, with Deadlock's
+    // facts only (src/Core/Network/RegionGames.cs: app 1422450, deadlock.exe, its rule's name; the relay list saved in
+    // tests/fixtures/sdr-1422450-valve-2026-11-19.json, 29 regions by city). Nothing on how Deadlock's own matchmaking picks a
+    // region: not checked.
+    slug: 'deadlock-server-picker',
+    title: 'Deadlock server picker: choose your region, free',
+    desc: "Free server picker for Deadlock on Windows: see your ping to each of Valve's regions and block the ones you don't want, for deadlock.exe only.",
+    nav: 'Deadlock server picker',
+    blurb: 'Deadlock regions by ping, blocked for deadlock.exe only.',
+    eyebrow: 'Deadlock server picker',
+    h1: 'Deadlock server picker: choose the regions you play in',
+    lead: "Deadlock finds matches over Valve's relays (Steam Datagram Relay), like CS2 and Dota 2. Pick Deadlock in the Game box of Pickroute's Regions page: you see Deadlock's regions with your ping to each one, and the ones you turn off are blocked for deadlock.exe only. Steam and your other games are not touched.",
+    crop: ['regions', 566, 160, 672, 594, 'The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones over the limit blocked for the game'],
+    related: ['dota-2-deadlock-region-picker', 'cs2-server-picker-not-working', 'cs2-ping-test'],
+    sections: [
+      ['What it does for Deadlock', `<ul><li><b>Deadlock's own list.</b> The regions come from Valve's relay list for Deadlock (<code>GetSDRConfig</code>, app 1422450), grouped by city and continent. On 19 Nov 2026 the list had 29 regions, in Europe, North and South America, the Middle East, India, Asia and Oceania.</li><li><b>A rule for deadlock.exe only.</b> The regions you turn off are blocked for <code>deadlock.exe</code>, on Valve's relay IPs only, with the rule "Pickroute - Deadlock regions turned off". Steam, your friends list, CS2 and Dota 2 are not touched.</li><li><b>Its own regions and presets.</b> Deadlock keeps its own regions, ping limit and presets, apart from CS2 and Dota 2.</li><li><b>Found where it is installed.</b> The app looks for the game in your Steam libraries.</li></ul>`],
+      ['Things to know', `<ul><li>Change regions between matches. If the game keeps using the previous regions, restart it.</li><li>Leaving too few regions on can make the queue longer.</li><li>Only the game's access to Valve's relays changes. Valve can still send a match to a blocked region through a relay you allow.</li><li>Windows Firewall has to be on. If it's off, the block is in place but not enforced (<a href="../cs2-server-picker-not-working/">what to check when a server picker doesn't work</a>).</li><li>A CS2 server picker whose rule names no program blocks Deadlock's relays too, because CS2, Dota 2 and Deadlock use the same relays (<a href="../cs2-server-picker-comparison/">CS2 server pickers compared</a>).</li><li>It works with or without the phone, like the CS2 regions.</li></ul>`],
+    ],
+    howto: { h: 'How to pick your Deadlock regions, step by step', id: 'pick-your-regions-step-by-step', steps: [
+      ['Get the app', 'Download Pickroute.exe and run it. It asks for admin, because firewall rules are a system setting. You don\'t need the phone for Regions.',
+        'Download Pickroute.exe and run it. It asks for admin, because firewall rules are a system setting (<a href="../is-it-safe/">what it changes on your PC</a>). You don\'t need the phone for Regions.'],
+      ['Pick Deadlock', 'Open Regions and choose Deadlock in the Game box. The page shows Deadlock\'s regions.'],
+      ['Measure the ping', 'Press Refresh: the app reads Valve\'s relay list for the game again and measures the ping to every region.'],
+      ['Turn off the regions you don\'t want', 'Untick them one by one, or use a shortcut: Only this region, Closest 3, your continent only or Ping under X ms. Keep at least one region on.'],
+      ['Save it as a preset', 'A preset keeps the selection under a name, and Apply when the game starts puts it back each time you launch the game.'],
+      ['Undo it', 'Click Allow all with the game picked. Pickroute.exe --restore removes every rule the app made.'],
+    ] },
+    faq: [
+      ['What is a Deadlock server picker?', 'A tool that blocks the matchmaking regions you don\'t want, so Deadlock finds matches in the ones you keep. Pickroute does it with one Windows Firewall rule for deadlock.exe only. It is free, for Windows 10 and 11.'],
+      ['How do I choose my region in Deadlock?', 'Pick Deadlock in the Game box of the Regions page of Pickroute, turn off the regions you don\'t want and restart Deadlock. Keep at least one region on.'],
+      ['Does it change Steam, CS2 or Dota 2?', 'No. The rule names deadlock.exe only. CS2 and Dota 2 have their own regions and their own rules.'],
+      ['Can it get me banned in Deadlock?', 'It doesn\'t touch the game, its files or its memory: it adds one outbound Windows Firewall rule for the game\'s exe. We can\'t speak for Valve and can\'t promise anything about how they treat it.'],
       ['Do I need the phone for this?', 'No. Regions works with or without the phone, for all three games.'],
     ],
   },
@@ -1213,13 +1258,13 @@ export const pages = [
     // The Crosshairs page (CHANGELOG [Unreleased] > Added > Crosshairs, src/Views/MainWindow.Crosshairs.cs). Nothing about how
     // Steam Cloud treats a crosshair that Apply writes: not checked.
     slug: 'cs2-crosshair-codes',
-    title: 'Save CS2 crosshair codes and put one on every account',
-    desc: 'Keep the CS2 crosshairs you use by name and put one on all your Steam accounts at once, with a backup first. Old CSGO codes converted. Free.',
+    title: 'Convert CS2 crosshair codes and put one on every account',
+    desc: "Paste an old CSGO- crosshair code and get today's CS2 code, then put it on all your Steam accounts at once, with a backup first. Free.",
     nav: 'CS2 crosshair codes',
-    blurb: 'Keep them by name, put one on every account.',
+    blurb: 'Convert old codes, put one on every account.',
     eyebrow: 'CS2 crosshairs',
-    h1: 'Keep your CS2 crosshair codes and put one on every account',
-    lead: 'CS2 keeps one crosshair per Steam account, and a share code moves it to one account at a time. The Crosshairs page of Pickroute keeps the crosshairs you use by name, draws each one, and puts one on any of your accounts in one go, with a backup first.',
+    h1: 'Convert your CS2 crosshair codes and put one on every account',
+    lead: "CS2 keeps one crosshair per Steam account, and a share code moves it to one account at a time. The Crosshairs page of Pickroute turns old CSGO- codes into today's CS2 code, keeps the crosshairs you use by name, draws each one, and puts one on all your accounts in one go, with a backup first.",
     crop: ['crosshairs', 104, 40, 680, 460, 'The Crosshairs page: saved crosshairs by name, each drawn with its length, gap, thickness and colour, and its CS2 code'],
     related: ['cs2-crosshair-code-not-working', 'copy-cs2-config', 'steam-account-switcher'],
     sections: [
@@ -1228,6 +1273,7 @@ export const pages = [
       ['Only the crosshair, or the whole config', `<p>Apply to accounts changes the crosshair and nothing else: binds, sensitivity and video stay as each account has them. To copy the rest too, use the Configs page (<a href="../copy-cs2-config/">copy your CS2 settings to another account</a>). CS2 keeps the crosshair in <code>cs2_user_convars_0_slot0.vcfg</code>, in each account's own cfg folder (<a href="../cs2-config-file-location/">where CS2 saves your config</a>).</p>`],
     ],
     faq: [
+      ['Is there a tool that converts old CS2 crosshair codes and puts them on all my accounts?', "Yes. The Crosshairs page of Pickroute turns an old CSGO- code into today's CS2 code, and Apply to accounts puts it on every Steam account you tick, with a backup first. It is free, for Windows 10 and 11."],
       ['How do I use the same crosshair on all my CS2 accounts?', 'On the Crosshairs page of Pickroute, click the crosshair and use Apply to accounts: tick the accounts and press Apply. Each one gets it, with a backup first.'],
       ['Can I import a pro player\'s crosshair code?', 'Yes. Paste the code into Add crosshair. An old CSGO- code is turned into today\'s CS2 code, and the crosshair is drawn so you see it before you use it.'],
       ['Where does CS2 save my crosshair?', 'In cs2_user_convars_0_slot0.vcfg, in each Steam account\'s cfg folder: Steam\\userdata\\(account ID)\\730\\local\\cfg.'],
@@ -1298,7 +1344,7 @@ export const pages = [
     // closed, 14 days for the refund question; SteamHelper.cs and HelperLauncher.cs: one helper per game, without admin, ended with
     // the app). No word on trading cards or on how Valve treats idling: not the app's to say.
     slug: 'steam-idle-hours',
-    title: 'Idle Steam games for hours, without a website login',
+    title: 'Idle Steam games for hours, no password to any website',
     desc: 'Idle up to 32 Steam games at once on your own PC, and Steam counts the hours while you do something else. No password, no website. Free for Windows.',
     nav: 'Idle Steam hours',
     blurb: 'Steam counts hours, no password asked.',
@@ -1431,7 +1477,7 @@ const bySlug = Object.fromEntries(pages.map((p) => [p.slug, p]));
 // order everywhere: the home's list and the footer (below), README.md > Guides, site/llms.txt > Guides and each guide's
 // related guides (sorted by it). No address changes. tools/site-seo.test.mjs checks that all five follow it.
 export const GROUPS = [
-  ['Server picker and network test', ['cs2-region-picker', 'cs2-server-picker-comparison', 'cs2-server-picker-not-working', 'cs2-ping-test', 'cs2-packet-loss-test', 'cs2-network-test', 'cs2-failed-to-reach-official-servers', 'dota-2-deadlock-region-picker']],
+  ['Server picker and network test', ['cs2-region-picker', 'cs2-server-picker-comparison', 'cs2-server-picker-not-working', 'cs2-ping-test', 'cs2-packet-loss-test', 'cs2-network-test', 'cs2-failed-to-reach-official-servers', 'dota-2-deadlock-region-picker', 'deadlock-server-picker']],
   ['Community servers over mobile data', ['change-ip-with-phone', 'cs2-iphone-hotspot', 'cs2-mobile-data', 'hide-ip-cs2', 'cs2-ip-ban', 'phones-that-work']],
   ['Steam accounts', ['steam-account-switcher', 'steam-profile-editor', 'steam-idle-hours']],
   ['CS2 configs and crosshairs', ['copy-cs2-config', 'cs2-config-file-location', 'cs2-crosshair-code-not-working', 'cs2-crosshair-codes']],
@@ -1496,6 +1542,7 @@ const SIG = {
   'steam-profile-editor': ['6/8', 'Accounts picked for one template', 'Example', 'From the Profiles page of the app, with example names.'],
   'cs2-server-picker-not-working': ['8/30', 'Regions CS2 can play in', 'Example', 'From the Regions page of the app, with the block on.'],
   'dota-2-deadlock-region-picker': ['3', 'Games on the Regions page', 'CS2, Dota 2, Deadlock', 'Each game with its own regions and its own rule.'],
+  'deadlock-server-picker': ['1', 'Program the Deadlock rule blocks', 'deadlock.exe', 'Steam, CS2 and Dota 2 are not touched.'],
   'screenshots': [String(GALLERY.length), 'Pages of the app on this page', 'Real screenshots', 'Taken from the app, with example IPs and names.'],
   'cs2-crosshair-code-not-working': ['CS+44', 'Characters in a CS2 crosshair code', 'Since 30 Sep 2026', 'The code CS2 makes today. Pickroute turns old CSGO- codes into it.'],
   'cs2-crosshair-codes': ['6', 'Crosshairs saved by name', 'Example', 'From the Crosshairs page of the app, with example names.'],
@@ -1529,6 +1576,7 @@ const WORLD = {
   'steam-profile-editor': ['profiles', "Example: one template goes onto the accounts you pick, one after another, after a preview.", 'Play it again'],
   'cs2-server-picker-not-working': ['regions', "Example: the regions you turn off go dark, blocked for cs2.exe only; CS2 matches in the ones left on.", 'Play it again'],
   'dota-2-deadlock-region-picker': ['regions', "Example: the regions you turn off go dark, blocked for the game's exe only; it matches in the ones left on.", 'Play it again'],
+  'deadlock-server-picker': ['regions', "Example: the regions you turn off go dark, blocked for the game's exe only; it matches in the ones left on.", 'Play it again'],
   'screenshots': ['phone', "Only CS2, Steam and your servers take the phone; the browser, Discord and downloads stay home. Example IP.", 'Play it again'],
   'phones-that-work': ['phone', "Only CS2, Steam and your servers take the phone; the browser, Discord and downloads stay home. Example IP.", 'Play it again'],
   // the new pages take the nearest scene there is; a scene of their own is still to come

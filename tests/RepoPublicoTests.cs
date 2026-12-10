@@ -6,7 +6,8 @@ using System.Text.RegularExpressions;
 // Guarda do repositório público: nenhum ficheiro de texto seguido pelo git fala do dono, de AIs ou ferramentas de trabalho, de
 // pacotes de um plano, de caminhos deste PC, nem tem IPv4 públicos que não sejam de documentação (RFC 5737) ou da lista abaixo,
 // cada um com o porquê. Fora da procura: este ficheiro, as secções já publicadas do CHANGELOG, as notas das releases já
-// publicadas, site/llms.txt e tests/fixtures/ (a configuração pública dos relays da Valve, guardada tal como veio).
+// publicadas, site/llms.txt e a cópia dele na raiz (llms.txt, igual por teste em tools/site-seo.test.mjs) e tests/fixtures/
+// (a configuração pública dos relays da Valve, guardada tal como veio).
 static class RepoPublicoTests
 {
     // Palavras e nomes que não podem aparecer (ignora maiúsculas onde a palavra é comum).
@@ -72,7 +73,7 @@ static class RepoPublicoTests
         var hits = new List<string>();
         foreach (var f in files)
         {
-            if (binary.Contains(Path.GetExtension(f).ToLowerInvariant()) || f == "tests/RepoPublicoTests.cs" || f == "site/llms.txt"
+            if (binary.Contains(Path.GetExtension(f).ToLowerInvariant()) || f == "tests/RepoPublicoTests.cs" || f == "site/llms.txt" || f == "llms.txt"
                 || f.StartsWith("tests/fixtures/") || Publicada(f, version)) continue;
             var path = Path.Combine(repo, f);
             if (!File.Exists(path)) continue;

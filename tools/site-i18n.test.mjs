@@ -172,7 +172,7 @@ test('i18n: Turkish names the iPhone menus as the rule says, and "public source"
       if (i >= 0) assert.ok(t.slice(i, i + menu.length + 40).includes(own), `tr/${p.file}: the first "${menu}" has no "${own}" next to it: ${t.slice(i, i + 60)}`);
     }
   }
-  assert.equal(tr.index["Change your CS2 IP with your phone's mobile data"], "CS2 IP'ni telefonunun mobil verisiyle değiştir");
+  assert.equal(tr.index["Pick where CS2 plays, or get a new IP from your phone"], "CS2'nin nerede oynayacağını seç ya da telefonundan yeni IP al");
   const source = Object.entries(tr).flatMap(([g, d]) => Object.entries(d)).filter(([k]) => /public source/i.test(k));
   assert.ok(source.length >= 5, 'the texts that say "public source"');
   for (const [k, v] of source) assert.ok(!/açık/i.test(v), `"${k.slice(0, 50)}" reads as open source in Turkish: ${v.slice(0, 80)}`);

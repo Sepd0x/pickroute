@@ -15,6 +15,7 @@ https://sepd0x.github.io/pickroute/hide-ip-cs2/
 https://sepd0x.github.io/pickroute/is-it-safe/
 https://sepd0x.github.io/pickroute/cs2-server-picker-not-working/
 https://sepd0x.github.io/pickroute/dota-2-deadlock-region-picker/
+https://sepd0x.github.io/pickroute/deadlock-server-picker/
 https://sepd0x.github.io/pickroute/screenshots/
 https://sepd0x.github.io/pickroute/phones-that-work/
 https://sepd0x.github.io/pickroute/cs2-crosshair-code-not-working/
@@ -42,6 +43,7 @@ https://sepd0x.github.io/pickroute/pt-br/hide-ip-cs2/
 https://sepd0x.github.io/pickroute/pt-br/is-it-safe/
 https://sepd0x.github.io/pickroute/pt-br/cs2-server-picker-not-working/
 https://sepd0x.github.io/pickroute/pt-br/dota-2-deadlock-region-picker/
+https://sepd0x.github.io/pickroute/pt-br/deadlock-server-picker/
 https://sepd0x.github.io/pickroute/pt-br/screenshots/
 https://sepd0x.github.io/pickroute/pt-br/phones-that-work/
 https://sepd0x.github.io/pickroute/pt-br/cs2-crosshair-code-not-working/
@@ -69,6 +71,7 @@ https://sepd0x.github.io/pickroute/es/hide-ip-cs2/
 https://sepd0x.github.io/pickroute/es/is-it-safe/
 https://sepd0x.github.io/pickroute/es/cs2-server-picker-not-working/
 https://sepd0x.github.io/pickroute/es/dota-2-deadlock-region-picker/
+https://sepd0x.github.io/pickroute/es/deadlock-server-picker/
 https://sepd0x.github.io/pickroute/es/screenshots/
 https://sepd0x.github.io/pickroute/es/phones-that-work/
 https://sepd0x.github.io/pickroute/es/cs2-crosshair-code-not-working/
@@ -96,6 +99,7 @@ https://sepd0x.github.io/pickroute/ru/hide-ip-cs2/
 https://sepd0x.github.io/pickroute/ru/is-it-safe/
 https://sepd0x.github.io/pickroute/ru/cs2-server-picker-not-working/
 https://sepd0x.github.io/pickroute/ru/dota-2-deadlock-region-picker/
+https://sepd0x.github.io/pickroute/ru/deadlock-server-picker/
 https://sepd0x.github.io/pickroute/ru/screenshots/
 https://sepd0x.github.io/pickroute/ru/phones-that-work/
 https://sepd0x.github.io/pickroute/ru/cs2-crosshair-code-not-working/
@@ -123,6 +127,7 @@ https://sepd0x.github.io/pickroute/tr/hide-ip-cs2/
 https://sepd0x.github.io/pickroute/tr/is-it-safe/
 https://sepd0x.github.io/pickroute/tr/cs2-server-picker-not-working/
 https://sepd0x.github.io/pickroute/tr/dota-2-deadlock-region-picker/
+https://sepd0x.github.io/pickroute/tr/deadlock-server-picker/
 https://sepd0x.github.io/pickroute/tr/screenshots/
 https://sepd0x.github.io/pickroute/tr/phones-that-work/
 https://sepd0x.github.io/pickroute/tr/cs2-crosshair-code-not-working/
@@ -150,6 +155,7 @@ https://sepd0x.github.io/pickroute/de/hide-ip-cs2/
 https://sepd0x.github.io/pickroute/de/is-it-safe/
 https://sepd0x.github.io/pickroute/de/cs2-server-picker-not-working/
 https://sepd0x.github.io/pickroute/de/dota-2-deadlock-region-picker/
+https://sepd0x.github.io/pickroute/de/deadlock-server-picker/
 https://sepd0x.github.io/pickroute/de/screenshots/
 https://sepd0x.github.io/pickroute/de/phones-that-work/
 https://sepd0x.github.io/pickroute/de/cs2-crosshair-code-not-working/
@@ -177,6 +183,7 @@ https://sepd0x.github.io/pickroute/pl/hide-ip-cs2/
 https://sepd0x.github.io/pickroute/pl/is-it-safe/
 https://sepd0x.github.io/pickroute/pl/cs2-server-picker-not-working/
 https://sepd0x.github.io/pickroute/pl/dota-2-deadlock-region-picker/
+https://sepd0x.github.io/pickroute/pl/deadlock-server-picker/
 https://sepd0x.github.io/pickroute/pl/screenshots/
 https://sepd0x.github.io/pickroute/pl/phones-that-work/
 https://sepd0x.github.io/pickroute/pl/cs2-crosshair-code-not-working/

@@ -39,7 +39,7 @@
     <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="docs/assets/demo-mobile.png">
     <source media="(max-width: 600px)" srcset="docs/assets/demo-mobile.gif">
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/demo.png">
-    <img src="docs/assets/demo.gif" alt="Pickroute for CS2. Banned on a community server, on the IP and the Steam account. One click on Change IP & rejoin: the phone gets a new IP, the app logs in to the next account the server hasn't banned, and CS2 is back on the server. Your home IP never reaches the server." width="900">
+    <img src="docs/assets/demo.gif" alt="Pickroute, a CS2 server picker (one firewall rule for cs2.exe only, and CS2's console confirms where each match went) that also keeps your home IP private and gets a new IP through your phone. This demo: banned on a community server, on the IP and the Steam account. One click on Change IP & rejoin: the phone gets a new IP, the app logs in to the next account the server hasn't banned, and CS2 is back on the server. Your home IP never reaches the server." width="900">
   </picture>
 </p>
 
@@ -447,6 +447,7 @@ Step by step, on the website:
 - [CS2 network test](https://sepd0x.github.io/pickroute/cs2-network-test/): Can you play now, and what to fix first.
 - [Failed to reach official servers](https://sepd0x.github.io/pickroute/cs2-failed-to-reach-official-servers/): What to check, in order, when CS2 can't connect.
 - [Dota 2 and Deadlock regions](https://sepd0x.github.io/pickroute/dota-2-deadlock-region-picker/): The same region picker for Dota 2 and Deadlock.
+- [Deadlock server picker](https://sepd0x.github.io/pickroute/deadlock-server-picker/): Deadlock regions by ping, blocked for deadlock.exe only.
 
 **Community servers over mobile data**
 
@@ -468,7 +469,7 @@ Step by step, on the website:
 - [Copy CS2 settings](https://sepd0x.github.io/pickroute/copy-cs2-config/): Crosshair, binds and video on every account.
 - [CS2 config file location](https://sepd0x.github.io/pickroute/cs2-config-file-location/): Where the cfg folder is, and what each file holds.
 - [Crosshair code not working](https://sepd0x.github.io/pickroute/cs2-crosshair-code-not-working/): Old CSGO- codes and the new CS code.
-- [CS2 crosshair codes](https://sepd0x.github.io/pickroute/cs2-crosshair-codes/): Keep them by name, put one on every account.
+- [CS2 crosshair codes](https://sepd0x.github.io/pickroute/cs2-crosshair-codes/): Convert old codes, put one on every account.
 
 **The app**
 

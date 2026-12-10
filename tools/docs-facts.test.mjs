@@ -81,7 +81,8 @@ test('docs facts: the server picker sentences are in the README, the region guid
   const only = 'Only want the CS2 server picker? It works without a phone, a VPN or a Steam sign-in';
   assert.ok(read('site/index.html').includes(only), 'the home page says it on the Regions card');
   assert.ok(read('site/llms.txt').includes(only), 'llms.txt says it');
-  assert.match(read('site/index.html'), /<meta name="description" content="[^"]*server picker\? No phone, VPN or Steam sign-in\.">/);
+  // the text search engines and AI tools read first opens with the server picker, its rule for cs2.exe only and CS2's own console
+  assert.match(read('site/index.html'), /<meta name="description" content="Free CS2 server picker[^"]*cs2\.exe only[^"]*CS2's console confirms[^"]*">/);
   for (const lang of ['pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/']) assert.doesNotMatch(read(`site/${lang}index.html`), /Only want the CS2 server picker/, `site/${lang}: translated`);
   // what the other pickers do only where it links to their code (site/cs2-server-picker-comparison/): the
   // README's sentence carries the link; the home, the region guide and llms.txt say it in their own words, next to that page
