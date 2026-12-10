@@ -191,7 +191,7 @@ static class RevisaoATests
               && p10 < phone.IndexOf("else if (tethered) SetPhone(Ui.Good, Loc.T(\"iPhone connected\")"), "");
 
         // No hotspot o botão Turn off phone Wi-Fi não aparece
-        check("O Turn off phone Wi-Fi segue a regra do bloqueio (escondido no hotspot)", phone.Contains("WifiOffBtn.Visibility = info?.Ready == true && PhoneWifiOn ?") && !phone.Contains("WifiOffBtn.Visibility = info?.Ready == true && info.WifiOn"), "");
+        check("O Turn off phone Wi-Fi segue a regra do bloqueio (escondido no hotspot)", phone.Contains("WifiOffBtn.Visibility = info?.Ready == true && PhoneWifiOn && !PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi) ?") && !phone.Contains("WifiOffBtn.Visibility = info?.Ready == true && info.WifiOn"), "");
 
         // O tooltip do tethering diz o tempo que a app espera
         check("O tooltip do Turn on USB tethering diz o tempo de espera certo", xaml.Contains($"waits up to {MainWindow.TetherWait.TotalSeconds:0} s for Windows to see it"), "");

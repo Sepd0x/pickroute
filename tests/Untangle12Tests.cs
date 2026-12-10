@@ -597,7 +597,8 @@ static class Untangle12Tests
     {
         var onHome = new PhoneInfo("S1", "device", "Pixel", "MEO", "5G", 80, WifiOn: true, WifiSsid: "Casa", WifiConnected: true);
         check("Ligação do telemóvel: Wi-Fi do telemóvel numa rede, por cabo: não é de confiança", PhoneLink.WifiOn(onHome, null) && PhoneLink.WifiOn(onHome, false), "");
-        check("Ligação do telemóvel: no hotspot (a ligação é Wi-Fi) o Wi-Fi do telemóvel não conta", !PhoneLink.WifiOn(onHome, true), "");
+        check("Ligação do telemóvel: no hotspot (a ligação é Wi-Fi) só conta o Wi-Fi do telemóvel ligado a uma rede",
+            PhoneLink.WifiOn(onHome, true) && !PhoneLink.WifiOn(onHome with { WifiConnected = false }, true) && !PhoneLink.WifiOn(onHome with { WifiConnected = null }, true), "");
         check("Ligação do telemóvel: Wi-Fi ligado sem rede (a procurar) não conta", !PhoneLink.WifiOn(onHome with { WifiConnected = false }, null), "");
         check("Ligação do telemóvel: Android antigo que não diz se está numa rede conta", PhoneLink.WifiOn(onHome with { WifiConnected = null }, null), "");
         check("Ligação do telemóvel: telemóvel por autorizar ou sem telemóvel não conta", !PhoneLink.WifiOn(onHome with { State = "unauthorized" }, null) && !PhoneLink.WifiOn(null, null), "");
