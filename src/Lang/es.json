@@ -2883,6 +2883,7 @@
  "Waiting for Steam to get a Valve session again…": "Esperando que Steam vuelva a obtener una sesión de Valve…",
  "Waiting for Steam to get a Valve session again… {0} s": "Esperando que Steam vuelva a obtener una sesión de Valve… {0} s",
  "Waiting for a slot on {0} ({1}).": "Esperando un cupo en {0} ({1}).",
+ "Stopped waiting for a slot on {0}: CS2 is in another game now.": "Se dejó de esperar un cupo en {0}: CS2 está en otra partida ahora.",
  "Waiting for a slot on {0}. {1}": "Esperando un cupo en {0}. {1}",
  "Waiting for a slot on {0}: no connection.": "Esperando un cupo en {0}: sin conexión.",
  "Waiting for a slot on {0}: protection is off.": "Esperando un espacio libre en {0}: la protección está desactivada.",

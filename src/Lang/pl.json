@@ -2887,6 +2887,7 @@
  "Waiting for Steam to get a Valve session again…": "Czekanie, aż Steam znów uzyska sesję Valve…",
  "Waiting for Steam to get a Valve session again… {0} s": "Czekanie, aż Steam znów uzyska sesję Valve… {0} s",
  "Waiting for a slot on {0} ({1}).": "Czekanie na miejsce na {0} ({1}).",
+ "Stopped waiting for a slot on {0}: CS2 is in another game now.": "Przestano czekać na miejsce na {0}: CS2 jest teraz w innej grze.",
  "Waiting for a slot on {0}. {1}": "Czekanie na miejsce na {0}. {1}",
  "Waiting for a slot on {0}: no connection.": "Czekanie na miejsce na {0}: brak połączenia.",
  "Waiting for a slot on {0}: protection is off.": "Czekanie na miejsce na {0}: ochrona jest wyłączona.",
