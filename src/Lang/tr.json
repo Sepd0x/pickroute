@@ -2887,6 +2887,7 @@
  "Waiting for Steam to get a Valve session again…": "Steam'in Valve oturumunu yeniden alması bekleniyor…",
  "Waiting for Steam to get a Valve session again… {0} s": "Steam'in Valve oturumunu yeniden alması bekleniyor… {0} sn",
  "Waiting for a slot on {0} ({1}).": "{0} sunucusunda boş yer bekleniyor ({1}).",
+ "Stopped waiting for a slot on {0}: CS2 is in another game now.": "{0} sunucusunda boş yer beklemesi durdu: CS2 şimdi başka bir oyunda.",
  "Waiting for a slot on {0}. {1}": "{0} sunucusunda boş yer bekleniyor. {1}",
  "Waiting for a slot on {0}: no connection.": "{0} sunucusunda boş yer bekleniyor: bağlantı yok.",
  "Waiting for a slot on {0}: protection is off.": "{0} sunucusunda boş yer bekleniyor: koruma kapalı.",

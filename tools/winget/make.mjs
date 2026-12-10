@@ -6,9 +6,12 @@
 // A portable package: winget downloads Pickroute.exe, checks its SHA-256 and keeps it in the user's own folder (no admin to
 // install). The app asks for admin when it runs. It updates itself, so RequireExplicitUpgrade keeps it out of
 // winget upgrade --all. Check the result with: winget validate --manifest <folder>
+// Only for a release that is published, stable, signed, with GitHub's own digest equal to release.json's SHA-256 and size, and
+// not in tools/known-bad.json (tools/release-gate.mjs asks GitHub before anything is written).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkRelease, knownBad } from '../release-gate.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const ID = 'Sepd0x.Pickroute', SCHEMA = '1.28.0';
@@ -19,6 +22,7 @@ export function manifests(rel) {
   if (!/^\d+\.\d+\.\d+$/.test(rel.version)) throw new Error(`winget: ${rel.version} is not a stable version (no test builds on winget)`);
   if (!/^[0-9a-f]{64}$/.test(rel.sha256)) throw new Error('winget: no SHA-256 in release.json');
   if (rel.asset !== 'Pickroute.exe') throw new Error(`winget: the release's exe is ${rel.asset}, not Pickroute.exe`);
+  if (knownBad(rel.version)) throw new Error(`winget: ${knownBad(rel.version)}`);
   const head = (type) => `# Created with tools/winget/make.mjs\n# yaml-language-server: $schema=https://aka.ms/winget-manifest.${type}.${SCHEMA}.schema.json\n\n`;
   const tail = (type) => `ManifestType: ${type}\nManifestVersion: ${SCHEMA}\n`;
   const common = `PackageIdentifier: ${ID}\nPackageVersion: ${rel.version}\n`;
@@ -71,7 +75,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const i = process.argv.indexOf('--out');
   const base = i > 0 ? resolve(process.argv[i + 1]) : join(ROOT, 'tools', 'winget', 'manifests');
   const dir = join(base, 's', 'Sepd0x', 'Pickroute', rel.version);
+  const files = manifests(rel);
+  try { await checkRelease(rel.tag, { sha256: rel.sha256, size: rel.size }); }
+  catch (e) { console.error('winget: nothing written. ' + e.message); process.exit(1); }
   mkdirSync(dir, { recursive: true });
-  for (const [name, text] of Object.entries(manifests(rel))) writeFileSync(join(dir, name), text);
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
   console.log(`winget: ${ID} ${rel.version} in ${dir}`);
 }

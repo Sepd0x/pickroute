@@ -2887,6 +2887,7 @@
  "Waiting for Steam to get a Valve session again…": "Ждём, пока Steam снова получит сессию Valve…",
  "Waiting for Steam to get a Valve session again… {0} s": "Ждём, пока Steam снова получит сессию Valve… {0} с",
  "Waiting for a slot on {0} ({1}).": "Ждём место на {0} ({1}).",
+ "Stopped waiting for a slot on {0}: CS2 is in another game now.": "Ожидание места на {0} остановлено: CS2 сейчас в другой игре.",
  "Waiting for a slot on {0}. {1}": "Ждём место на {0}. {1}",
  "Waiting for a slot on {0}: no connection.": "Ждём место на {0}: нет подключения.",
  "Waiting for a slot on {0}: protection is off.": "Ждём место на {0}: защита выключена.",

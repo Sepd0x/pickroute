@@ -229,6 +229,11 @@ public sealed partial class Settings
     /// off), so only this one is compared with the phone's IP when the PC has no home network now.
     /// </summary>
     public bool LastHomeIpFromHome { get; set; }
+    /// <summary>
+    /// When LastHomeIp was last measured through a home connection (UTC; null = never, or saved before this was kept). A home IP
+    /// changes (the router restarts): an old one no longer stands in for a home network when the PC has none (MainWindow.HomeIpFresh).
+    /// </summary>
+    public DateTime? LastHomeIpAt { get; set; }
     public string LastServer { get; set; }                // IP:port of the last server you joined through the app
     public DateTime? LastServerAt { get; set; }
     public string AccountSort { get; set; } = "recent";

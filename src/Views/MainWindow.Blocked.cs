@@ -17,10 +17,11 @@ public partial class MainWindow
 
     /// <summary>
     /// A server CS2 went to is blocked by the mode: Game only (not Whole PC while CS2 is open), protection on and CS2 only through the
-    /// phone on, and the server isn't on the list. Valve's servers, the menu and local maps have no address and never count.
+    /// phone on, and the server's IP isn't on the list. Valve's servers, the menu and local maps have no address and never count.
+    /// By IP, as the Firewall and the routes are: another port of a listed IP goes through the phone and isn't blocked.
     /// </summary>
     public static bool BlockedByGameOnly(string server, IEnumerable<string> listed, string mode, bool gameMode, bool noPhone, bool protOn, bool lockCs2) =>
-        server != null && mode != "all" && !gameMode && !noPhone && protOn && lockCs2 && !listed.Contains(server);
+        server != null && mode != "all" && !gameMode && !noPhone && protOn && lockCs2 && !listed.Any(l => ServerNetwork.Ip(l) == ServerNetwork.Ip(server));
 
     /// <summary>The Game only card's count and the Checks row: "1 blocked", "1 server blocked by Game only".</summary>
     public static string BlockedCardText(int n) => n <= 0 ? "" : Loc.F("{0} blocked", n);

@@ -178,7 +178,8 @@ static class Protecao112Tests
         check("U1: a atestação tem de ser desse commit (fonte e workflow)", sign.Contains("'--source-digest', commit, '--signer-digest', commit"));
         var shown = sign.IndexOf("console.log(`About to sign ${tag}: commit ${commit}", StringComparison.Ordinal);
         check("U1: o commit e o SHA-256 aparecem antes da frase-passe", shown > 0 && shown < sign.IndexOf("ask('Passphrase: ', true)", StringComparison.Ordinal)
-            && sign.IndexOf("localCommit(tag)", StringComparison.Ordinal) < sign.IndexOf("gh(['release', 'download'", StringComparison.Ordinal));
+            && key.Contains("gh(['release', 'download', tag,")
+            && sign.IndexOf("localCommit(tag)", StringComparison.Ordinal) is >= 0 and var lc && lc < sign.IndexOf("downloadRelease(tag)", StringComparison.Ordinal));
         var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("node", $"--check \"{path}\"") { UseShellExecute = false, RedirectStandardError = true })!;
         var err = p.StandardError.ReadToEnd();
         p.WaitForExit(20000);

@@ -42,7 +42,7 @@ static class Rede15NovTests
             !MainWindow.MobileUnconfirmed(false, android, false, true, false) && !MainWindow.MobileUnconfirmed(true, android, false, false, false)
             && !MainWindow.MobileUnconfirmed(null, android, false, false, false) && !MainWindow.MobileUnconfirmed(false, android, false, false, true), "");
         check("O iPhone (só partilha dados móveis) e o hotspot (o PC está na rede do telemóvel) não mudam",
-            !MainWindow.MobileUnconfirmed(false, iphone, false, false, false) && !MainWindow.MobileUnconfirmed(false, android, true, false, false)
+            !MainWindow.MobileUnconfirmed(false, iphone, false, false, false) && !MainWindow.MobileUnconfirmed(false, iphone, true, false, false)
             && !MainWindow.MobileUnconfirmed(false, hotspot, false, false, false) && !MainWindow.MobileUnconfirmed(false, null, false, false, false), "");
         check("Um adaptador NCM de casa tomado por telemóvel, sozinho e sem ADB, também não diz Protected",
             MainWindow.MobileUnconfirmed(false, ncm, false, false, false), "");

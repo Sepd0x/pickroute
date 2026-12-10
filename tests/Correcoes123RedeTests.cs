@@ -170,7 +170,7 @@ static class Correcoes123RedeTests
         var handler = app[app.IndexOf("AppDomain.CurrentDomain.UnhandledException +=", StringComparison.Ordinal)..];
         check("Crash: o tratamento do erro fatal passa a placa do Guard da app", handler[..handler.IndexOf("};", StringComparison.Ordinal)]
             .Contains("Guard.RemoveOnCrash(TimeSpan.FromSeconds(2), metricIf: Guard.Live?.MetricIf ?? -1);"), "");
-        check("Crash: o Guard da app é o que a janela faz (sem ficheiro próprio)", Src("Core", "Network", "Guard.cs").Contains("public Guard() : this(Paths.File(AppIds.Files.Owned)) { Live = this; }")
+        check("Crash: o Guard da app é o que a janela faz (sem ficheiro próprio)", Src("Core", "Network", "Guard.cs").Contains("public Guard() : this(Paths.File(AppIds.Files.Owned), later: NewerLeftovers.Undo.Windows) { Live = this; }")
             && Src("MainWindow.xaml.cs").Contains("readonly Guard _guard = new();"), "");
     }
 

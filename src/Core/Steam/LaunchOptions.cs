@@ -50,7 +50,7 @@ public static class Cs2LaunchOptions
     /// or a file the app can't keep exactly). A missing apps or 730 section is made, as Steam does when you type launch options.
     /// Only that one line changes: every other byte of the file stays as it was. Rewriting the whole file left out any account whose
     /// file the parser couldn't write back exactly (an escape such as \n in a friend's text, say), and that account then opened CS2
-    /// without its console log. Still left as it is: words without quotes, a quoted brace, a section that doesn't close, or two
+    /// without its console log. Still left as it is: words without quotes, a section that doesn't close, or two
     /// sections with the same name on the way to 730 (which one Steam reads is a guess).
     /// </summary>
     public static Patched Patch(string vdf)
@@ -103,8 +103,8 @@ public static class Cs2LaunchOptions
     /// <summary>
     /// Steam's localconfig.vdf read with where each piece is, so one line can change and the rest stays byte for byte.
     /// The same reading as <see cref="KeyValues.Steam"/> (a backslash takes the next character, // comments skipped), but stricter:
-    /// anything that reader would have to guess at (a word without quotes, a quoted "{" or "}", a key with no value, a section left
-    /// open, nesting past 32) gives null, and the file is not written.
+    /// anything that reader would have to guess at (a word without quotes, a key with no value, a section left open, nesting past 32)
+    /// gives null, and the file is not written. A quoted "{" or "}" is text in both, as in Steam.
     /// </summary>
     internal static class Spans
     {
@@ -210,9 +210,8 @@ public static class Cs2LaunchOptions
                     sb.Append(t[p++]);
                 }
                 if (p >= t.Length) return null;   // a quote never closed
-                var s = sb.ToString();
-                if (s is "{" or "}") return null;   // the app's own reader takes it as a brace, Steam as text
-                list.Add(new(s, true, start, ++p));
+                // a quoted "{" or "}" is text, as Steam and the app's own reader take it (a friend's name "{" left the file unwritten)
+                list.Add(new(sb.ToString(), true, start, ++p));
             }
             return list;
         }

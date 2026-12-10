@@ -35,6 +35,45 @@ static class Correcoes123ContasTests
         OutrosJogos(check);
         IdleDoCs2(check);
         LoginUsers(check);
+        PaginaDeErroLimpaBan(check);
+        LinkComDigitoAMais(check);
+    }
+
+    // Sem chave da API, o game ban só se lê no HTML do perfil (o XML público só tem o VAC). Qualquer resposta 200 contava como "bans
+    // lidos", mesmo a página de erro ou de "muitos pedidos" do Steam: GameBans ficava 0 e a conta banida voltava a "Clean" e à rotação.
+    static void PaginaDeErroLimpaBan(Action<string, bool, string> check)
+    {
+        const string id = "76561198000000071";
+        string Page(string id64, string box) => "<html><script>g_rgProfileData = {\"url\":\"https:\\/\\/steamcommunity.com\\/profiles\\/" + id64
+            + "\\/\",\"steamid\":\"" + id64 + "\",\"personaname\":\"ana\",\"summary\":\"\"};</script><div class=\"profile_ban_status\">" + box
+            + "</div><span class=\"friendPlayerLevelNum\">12</span></html>";
+        var banned = Steam.BansFromPage(Page(id, "1 game ban on record | 30 day(s) since last ban"), id);
+        var clean = Steam.BansFromPage(Page(id, ""), id);
+        var error = Steam.BansFromPage("<html><title>Steam Community :: Error</title><h3>An error was encountered while processing your request:</h3>"
+            + "<a href=\"https://steamcommunity.com/login/home/?goto=profiles%2F" + id + "%2F\">Sign in</a></html>", id);
+        var tooMany = Steam.BansFromPage("<html>Too Many Requests</html>", id);
+        var other = Steam.BansFromPage(Page("76561198000000072", ""), id);
+        check("Contas: a página do perfil só conta como bans lidos se for o perfil desta conta (uma página de erro não limpa o game ban)",
+            banned is { GameBans: 1, DaysSinceLastBan: 30, Level: 12 } && clean is { GameBans: 0, VacBans: 0 } && error == null && tooMany == null && other == null,
+            $"banido {banned}, limpo {clean}, erro {error}, muitos {tooMany}, outro {other}");
+
+        // Lido na fonte: o FetchProfile usa o HttpClient estático e precisaria da rede
+        var fetch = Body(Src("Core", "Steam", "SteamProfiles.cs"), "public static async Task<SteamProfile> FetchProfile(");
+        check("Contas: o FetchProfile lê os bans da página só pelo BansFromPage, e só aí os dá por lidos",
+            Before(fetch, "if (BansFromPage(html, steamId) is { } b)", "bansKnown = true;") && !fetch.Contains("BanCount(GameBanRe.Match(html))"), "");
+    }
+
+    // A expressão do link não estava ancorada ao fim do número: "…/profiles/765611980000000012" (18 dígitos, colado mal) lia os 17
+    // primeiros, que são o SteamID de outra pessoa, e a marca ia para ela.
+    static void LinkComDigitoAMais(Action<string, bool, string> check)
+    {
+        var mau = PlayerMatch.ParseProfile("https://steamcommunity.com/profiles/765611980000000012");
+        var bom = PlayerMatch.ParseProfile("https://steamcommunity.com/profiles/76561198000000001/?l=english");
+        var semBarra = PlayerMatch.ParseProfile("https://steamcommunity.com/profiles/76561198000000001");
+        var comTexto = PlayerMatch.ParseProfile("steamcommunity.com/profiles/76561198000000001?tab=all");
+        check("Jogadores: um link de perfil com um dígito a mais não dá o SteamID de outra pessoa (o certo continua a ler-se)",
+            mau.SteamId == null && bom.SteamId == "76561198000000001" && semBarra.SteamId == "76561198000000001" && comTexto.SteamId == "76561198000000001",
+            $"mau={mau.SteamId ?? "null"} bom={bom.SteamId ?? "null"}");
     }
 
     // Um PersonaName "{" ou "}" entre aspas é texto, como o Steam o lê: as contas a seguir continuam na lista e o loginusers.vdf dá a
@@ -59,6 +98,22 @@ static class Correcoes123ContasTests
         var after = Steam.ParseAccounts(doc.Write());
         check("Contas: com um nome \"{\" a troca marca a conta seguinte e o nome fica igual",
             after.Count == 2 && after[0].PersonaName == "{" && after[1].MostRecent && !after[0].MostRecent, string.Join(";", after.Select(x => $"{x.AccountName},{x.MostRecent}")));
+
+        // O localconfig.vdf com um amigo chamado "{" ou "}": a conta recebe as launch options, só com a linha delas a mais, e lê-as no sítio
+        static string Local(string friend) => "\"UserLocalConfigStore\"\n{\n\t\"friends\"\n\t{\n\t\t\"76561198000000053\"\n\t{\n\t\t\t\"name\"\t\t\"" + friend
+            + "\"\n\t\t}\n\t}\n\t\"Software\"\n\t{\n\t\t\"Valve\"\n\t\t{\n\t\t\t\"Steam\"\n\t\t\t{\n\t\t\t\t\"apps\"\n\t\t\t\t{\n\t\t\t\t\t\"730\"\n\t\t\t\t\t{\n"
+            + "\t\t\t\t\t\t\"LastPlayed\"\t\t\"1764800000\"\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n";
+        const string line = "\t\t\t\t\t\t\"LaunchOptions\"\t\t\"-condebug -conclearlog\"\n";
+        string Launch(string friend)
+        {
+            var before = Local(friend);
+            var p = Cs2LaunchOptions.Patch(before);
+            var i = p.Text?.IndexOf(line, StringComparison.Ordinal) ?? -1;
+            var ok = p.Changed && i > 0 && p.Text!.Remove(i, line.Length) == before && Cs2LaunchOptions.Of(VdfNode.Parse(p.Text)) == "-condebug -conclearlog";
+            return ok ? null : $"\"{friend}\": {p.Why}";
+        }
+        var lo = new[] { Launch("{"), Launch("}") }.Where(x => x != null).ToList();
+        check("Contas: um localconfig.vdf com um amigo chamado \"{\" ou \"}\" recebe as launch options, só com a linha delas a mais", lo.Count == 0, string.Join(" | ", lo));
 
         // As chavetas sem aspas continuam a abrir e fechar secções, e as que sobram continuam a recusar a escrita
         check("Contas: chavetas sem aspas a mais continuam a não dar a volta (o ficheiro não se escreve)",
@@ -90,9 +145,23 @@ static class Correcoes123ContasTests
         check("Outros jogos: a decisão vem do passo de automação (_autoStep), a recusa diz porquê e a pergunta tem Close Steam",
             may.Contains("OtherGamesWhen(open.Count, _autoStep.Value)") && may.Contains("Tone.Error") && may.Contains("Loc.T(\"Close Steam\")"), "");
         var quick = Body(acc, "Task<bool> QuickSwitch(string from)");
-        check("Outros jogos: Next account pergunta (ou, numa automação, não corre) antes de mudar o IP, e a troca lá dentro não pergunta outra vez",
-            Before(quick, "OtherGamesMayClose(from)", "RunSwitch(") && quick.Contains("if (!_autoStep.Value) _otherGamesOk.Value")
-            && may.Contains("_otherGamesOk.Value == string.Join(\",\", open)"), "");
+        var first = Body(acc, "async Task<bool> OtherGamesFirst(");
+        var ban = Src("Views", "MainWindow.Kick.cs") is var kick && kick.IndexOf("Task<bool> RejoinAfterBan(string from)", StringComparison.Ordinal) is var bi && bi >= 0
+            ? kick[bi..kick.IndexOf('\n', bi)] : "";
+        check("Outros jogos: Next account e o rejoin depois de um ban perguntam (ou, numa automação, não correm) antes de mudar o IP, e a troca lá dentro não pergunta outra vez",
+            Before(quick, "OtherGamesFirst(from, steps.Account,", "RunSwitch(") && Before(ban, "OtherGamesFirst(from, true,", "RunSwitch(")
+            && Before(first, "OtherGamesMayClose(from)", "return await run();") && first.Contains("if (!_autoStep.Value) _otherGamesOk.Value")
+            && may.Contains("_otherGamesOk.Value == string.Join(\",\", open)"), ban);
+
+        // Steam cleanup e as launch options (botão e conta nova): a pergunta do Dota 2 e do Deadlock antes de fechar o Steam
+        var clean = Body(Src("Views", "MainWindow.Cleanup.cs"), "async Task CleanGo(bool closeOnly)");
+        var lo = Src("Views", "MainWindow.LaunchOptions.cs");
+        var loNew = Body(lo, "async Task RestartSteamForLaunchOptions(string name)");
+        var loBtn = Body(lo, "async void LaunchOpts_Click(");
+        check("Outros jogos: Steam cleanup e as launch options (o botão e a conta nova) perguntam antes de fechar o Steam",
+            Before(clean, "OtherGamesMayClose(\"Steam cleanup\")", "closed = true;") && Before(clean, "OtherGamesMayClose(", "Steam.Close(")
+            && Before(loNew, "OtherGamesMayClose(", "if (!yes)") && Before(loNew, "OtherGamesMayClose(", "Steam.Close(")
+            && Before(loBtn, "OtherGamesMayClose(", "reopen = true;") && Before(loBtn, "OtherGamesMayClose(", "Steam.Close("), "");
     }
 
     // Com o idle do 730 a correr o Steam recusa abrir o CS2 ao lado do helper: Join e Reopen param esse idle antes do Steam.Launch.

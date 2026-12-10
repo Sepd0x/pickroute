@@ -30,7 +30,8 @@ static class Untangle1106Tests
         // Um 429 a meio do refresh não pode limpar os bans de uma conta
         var prof = Src("Core", "Steam", "SteamProfiles.cs");
         check("Bans: sem página nem API, o refresh conta erro e a conta fica como estava", prof.Contains("if (!bansKnown) throw new HttpRequestException(BansUnknown);"), "");
-        check("Bans: a página lida marca os bans como lidos", prof.Contains("p.CommunityBan = CommunityBanRe.IsMatch(html);\n            bansKnown = true;"), "");
+        // só a página que é mesmo o perfil da conta (BansFromPage); uma página de erro não (Correcoes123ContasTests)
+        check("Bans: a página lida marca os bans como lidos", prof.Contains("p.CommunityBan = b.CommunityBan;\n                bansKnown = true;"), "");
 
         // A nova tentativa no servidor cheio para quando entras noutro
         check("Servidor cheio: entrar noutro servidor para a nova tentativa", MainWindow.FullRetryStops("1.2.3.4:27015", "5.6.7.8:27015"), "");

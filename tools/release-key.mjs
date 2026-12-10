@@ -7,6 +7,16 @@
 //                                                      its .sha256 and its build attestation (built from the commit the tag
 //                                                      has in this clone, on main or a release/ branch), signs the .sha256, uploads
 //                                                      Pickroute.exe.sha256.sig, publishes it as a pre-release (the test channel)
+//   node tools/release-key.mjs stable <tag>            after the update from inside the app was tried on it: makes the signed
+//                                                      pre-release stable and Latest
+//
+// Neither runs without the proof from the test virtual machines that this exe, byte for byte, works for people: the file
+// publish/provas/<SHA-256 of the exe, lower case>.json (outside git), which the VM scripts write. Each run is a key with
+// {"veredicto":"OK|FALHA|BLOQUEADO","quando":"<ISO 8601>","saida":"<folder>","checkpoint":"<name>","release":true,"ensaio":false}:
+//   fase3  a new install on a clean VM, from the download to the app open and sending its count      sign and stable
+//   fase4  the update over an installed previous version, by the new exe                              sign and stable
+//   fase5  the update from inside the app, which needs the signed pre-release on GitHub              stable
+// Each has to be OK, of the Release exe, not a rehearsal, and run after the exe was put on the release.
 //
 // The private key never goes in the repo or on GitHub (the tool refuses a path inside the repo, and *.pem is in .gitignore).
 // Keep a copy somewhere offline: losing it means the installed apps can't update by themselves any more.
@@ -19,6 +29,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { knownBad } from './release-gate.mjs';
 
 const REPO = 'Sepd0x/pickroute';
 // From 1.1.0 a release carries only Pickroute.exe, with its .sha256 and .sig (.github/workflows/release.yml: the
@@ -28,6 +39,40 @@ const EXES = ['Pickroute.exe'];
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const KEY_CS = path.join(ROOT, 'src', 'Core', 'UpdateKey.cs');
 const DEFAULT_KEY = path.join(os.homedir(), 'cs2ipchanger-release-key.pem');
+export const PROOF_DIR = path.join(ROOT, 'publish', 'provas');
+export const VM_RUNS = {
+  fase3: 'the new install on a clean VM',
+  fase4: 'the update over the previous version by the new exe',
+  fase5: 'the update from inside the app',
+};
+export const SIGN_RUNS = ['fase3', 'fase4'], STABLE_RUNS = ['fase3', 'fase4', 'fase5'];
+
+/**
+ * What the proof from the test VMs lacks for the exe with this SHA-256 ([] when nothing): in <dir>/<sha>.json, each of the runs
+ * OK, of the Release exe, not a rehearsal, and later than `since` (when the exe was put on the release). Anything else refuses.
+ */
+export function proofProblems(dir, sha, since, runs) {
+  if (!/^[0-9a-f]{64}$/i.test(sha ?? '')) return ['no SHA-256 of the exe'];
+  const file = path.join(dir, `${sha.toLowerCase()}.json`);
+  if (!fs.existsSync(file)) return [`no proof from the test VMs: ${file} isn't there (run ${runs.join(', ')} on this exe first)`];
+  let proof;
+  try { proof = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); } catch { return [`${file} isn't valid JSON`]; }
+  const after = Date.parse(since ?? '');
+  if (Number.isNaN(after)) return [`no time for when the exe was put on the release (${since})`];
+  const out = [];
+  for (const k of runs) {
+    const p = proof?.[k];
+    const what = `${k} (${VM_RUNS[k] ?? k})`;
+    if (!p || typeof p !== 'object') { out.push(`${what}: no result`); continue; }
+    if (p.veredicto !== 'OK') out.push(`${what}: ${JSON.stringify(p.veredicto ?? null)}, not OK (see ${p.saida ?? 'its output'})`);
+    if (p.release !== true) out.push(`${what}: not a run of the Release exe`);
+    if (p.ensaio !== false) out.push(`${what}: a rehearsal, not a real run`);
+    const t = /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(p.quando ?? '') ? Date.parse(p.quando) : NaN;
+    if (Number.isNaN(t)) out.push(`${what}: no valid time`);
+    else if (t <= after) out.push(`${what}: run at ${p.quando}, before this exe was on the release (${since})`);
+  }
+  return out;
+}
 
 const [cmd, ...rest] = process.argv.slice(2);
 const opt = (name) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : undefined; };
@@ -106,20 +151,20 @@ async function newKey() {
   console.log('Now keep a copy of the .pem offline (a USB stick, your password manager). Without it the apps can\'t update by themselves.');
 }
 
-async function sign() {
-  const tag = rest.find((a) => !a.startsWith('--') && a !== opt('--key'));
-  if (!tag || !/^v\d+\.\d+\.\d+/.test(tag)) fail('usage: node tools/release-key.mjs sign v1.2.3 [--key <file>] [--no-publish]');
-  const pub = publicKeyInRepo();
-  if (!pub) fail('the repo has no public key yet: run "node tools/release-key.mjs new" first');
-  const { commit, branches } = localCommit(tag);
-
-  const view = gh(['release', 'view', tag, '--json', 'isDraft,tagName']);
+/**
+ * The release of a tag as gh sees it (drafts too), with Pickroute.exe and its .sha256 (and the extra files asked for) downloaded,
+ * checked against each other, and the time the exe was put on it (the latest of the release's and the exe's own times).
+ */
+function downloadRelease(tag, extra = []) {
+  const view = gh(['release', 'view', tag, '--json', 'isDraft,isPrerelease,tagName,createdAt,assets']);
   if (view.status !== 0) fail(`no release ${tag} on GitHub yet (did the Release workflow finish?)`);
-  const { isDraft } = JSON.parse(view.stdout);
+  const v = JSON.parse(view.stdout);
+  const exeAsset = (v.assets || []).find((a) => a.name === EXES[0]);
+  const since = [v.createdAt, exeAsset?.createdAt, exeAsset?.updatedAt].filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b)).pop();
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cs2ipc-sign-'));
   console.log(`Downloading ${EXES.join(' and ')} and their .sha256 from ${tag}…`);
-  if (gh(['release', 'download', tag, ...EXES.flatMap((e) => ['-p', e, '-p', `${e}.sha256`]), '-D', dir], { quiet: true }).status !== 0) fail('download failed');
+  if (gh(['release', 'download', tag, ...EXES.flatMap((e) => ['-p', e, '-p', `${e}.sha256`]), ...extra.flatMap((e) => ['-p', e]), '-D', dir], { quiet: true }).status !== 0) fail('download failed');
   const files = EXES.map((name) => {
     const exe = path.join(dir, name);
     if (!fs.existsSync(exe) || !fs.existsSync(`${exe}.sha256`)) fail(`the release has no ${name} or no ${name}.sha256`);
@@ -131,6 +176,25 @@ async function sign() {
     return { name, exe, shaFile, actual };
   });
   if (new Set(files.map((f) => f.actual)).size !== 1) fail(`${EXES.join(' and ')} are not the same file`);
+  return { ...v, dir, files, since };
+}
+
+/** Stops unless the test VMs proved these runs on this very exe, after it was put on the release (docs/RELEASING.md). */
+function needProof(files, since, runs, what) {
+  const lack = proofProblems(PROOF_DIR, files[0].actual, since, runs);
+  if (lack.length) fail(`not ${what}: the proof from the test VMs for SHA-256 ${files[0].actual} isn't complete:\n - ${lack.join('\n - ')}`);
+  console.log(`Proof from the test VMs: ${runs.join(', ')} OK on this exe, after ${since}.`);
+}
+
+async function sign() {
+  const tag = rest.find((a) => !a.startsWith('--') && a !== opt('--key'));
+  if (!tag || !/^v\d+\.\d+\.\d+/.test(tag)) fail('usage: node tools/release-key.mjs sign v1.2.3 [--key <file>] [--no-publish]');
+  const pub = publicKeyInRepo();
+  if (!pub) fail('the repo has no public key yet: run "node tools/release-key.mjs new" first');
+  const { commit, branches } = localCommit(tag);
+
+  const { isDraft, dir, files, since } = downloadRelease(tag);
+  needProof(files, since, SIGN_RUNS, 'signing');
 
   console.log(`Checking that the exe was built by this repo's Release workflow, from this tag and from commit ${commit} (attestation)…`);
   for (const { name, exe } of files) {
@@ -159,17 +223,46 @@ async function sign() {
   console.log(`Signed: ${sigs.map((f) => path.basename(f)).join(' and ')} uploaded to ${tag} (SHA-256 ${files[0].actual}).`);
   if (isDraft && !flag('--no-publish')) {
     // Published as a pre-release, the test channel (docs/RELEASING.md): only copies with Get test versions on see it. It becomes
-    // stable (Latest) once it has been tested, with gh release edit <tag> --prerelease=false --latest.
+    // stable (Latest) once the update from inside the app was tried on it, with node tools/release-key.mjs stable <tag>.
     if (gh(['release', 'edit', tag, '--draft=false', '--prerelease']).status !== 0) fail('the release is signed but still a draft; publish it on GitHub as a pre-release');
-    console.log('Published as a pre-release (test version). After the test rounds: gh release edit ' + tag + ' --prerelease=false --latest');
+    console.log(`Published as a pre-release (test version). After fase5 on it: node tools/release-key.mjs stable ${tag}`);
   } else if (isDraft) console.log('Left as a draft (--no-publish).');
 }
 
-if (cmd === 'new') await newKey();
-else if (cmd === 'sign') await sign();
-else {
-  console.log('node tools/release-key.mjs new [--out <file>]');
-  console.log('node tools/release-key.mjs sign <tag> [--key <file>] [--no-publish]');
-  process.exit(cmd ? 1 : 0);
+async function stable() {
+  const tag = rest.find((a) => !a.startsWith('--'));
+  if (!tag || !/^v\d+\.\d+\.\d+$/.test(tag)) fail('usage: node tools/release-key.mjs stable v1.2.3');
+  if (knownBad(tag)) fail(knownBad(tag));
+  const pub = publicKeyInRepo();
+  if (!pub) fail('the repo has no public key yet');
+  const sigName = `${EXES[0]}.sha256.sig`;
+  const { isDraft, isPrerelease, dir, files, since } = downloadRelease(tag, [sigName]);
+  if (isDraft) fail(`${tag} is still a draft: sign it first (node tools/release-key.mjs sign ${tag})`);
+  // The .sig on it has to be the project's signature of this .sha256 for this version, as the app checks it
+  for (const { name, shaFile } of files) {
+    const sigFile = path.join(dir, `${name}.sha256.sig`);
+    if (!fs.existsSync(sigFile)) fail(`${tag} has no ${name}.sha256.sig: sign it first`);
+    let ok = false;
+    try { ok = crypto.verify('sha256', message(tag, shaFile), { key: Buffer.from(pub, 'base64'), format: 'der', type: 'spki' }, Buffer.from(fs.readFileSync(sigFile, 'utf8').trim(), 'base64')); }
+    catch { ok = false; }
+    if (!ok) fail(`the ${name}.sha256.sig on ${tag} isn't the project's signature of its .sha256`);
+  }
+  needProof(files, since, STABLE_RUNS, 'making it stable');
+  if (!isPrerelease) console.log(`${tag} is already stable; marking it Latest.`);
+  if (gh(['release', 'edit', tag, '--prerelease=false', '--latest']).status !== 0) fail('gh release edit failed: the release is as it was');
+  console.log(`${tag} is stable and Latest. Next: node tools/site-pages.mjs --release ${tag} --vt <flagged>/<engines>`);
 }
-rl?.close();
+
+// Only when run, not when a test imports proofProblems
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (cmd === 'new') await newKey();
+  else if (cmd === 'sign') await sign();
+  else if (cmd === 'stable') await stable();
+  else {
+    console.log('node tools/release-key.mjs new [--out <file>]');
+    console.log('node tools/release-key.mjs sign <tag> [--key <file>] [--no-publish]');
+    console.log('node tools/release-key.mjs stable <tag>');
+    process.exit(cmd ? 1 : 0);
+  }
+  rl?.close();
+}
