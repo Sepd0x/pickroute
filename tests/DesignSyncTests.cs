@@ -202,7 +202,8 @@ static class DesignSyncTests
         var homeH1 = Un(Regex.Match(homeHtml, "<h1[^>]*>([^<]*)</h1>").Groups[1].Value);
         var sameH1 = guides.Where(f => Un(Regex.Match(pagesHtml[f], "<h1[^>]*>([^<]*)</h1>").Groups[1].Value) == homeH1).ToList();
         check("SEO: nenhuma guia repete o h1 da home", homeH1.Length > 0 && sameH1.Count == 0, string.Join(", ", sameH1));
-        var noSs = pagesHtml.Where(kv => Regex.Matches(kv.Value, @"Download for Windows\s*</a>").Count > Regex.Matches(kv.Value, "class=\"rel-ss[^\"]*\">Windows may say \"Windows protected your PC\": click More info, then Run anyway. <a href=\"(\\.\\./)?is-it-safe/\">").Count).Select(kv => kv.Key).ToList();
+        // a caixa "Windows may warn you" diz o browser, o SmartScreen (com a ligação ao is-it-safe), o Sim do admin e os passos da instalação
+        var noSs = pagesHtml.Where(kv => Regex.Matches(kv.Value, @"Download for Windows\s*</a>").Count > Regex.Matches(kv.Value, @"<details class=""next[^""]*""><summary>Windows may warn you: what comes next, click by click</summary><ol><li><b>Your browser\.</b>[^<]*</li><li><b>Windows SmartScreen\.</b> ""Windows protected your PC"": click More info, then Run anyway\.[^<]*<a href=""(\.\./)?is-it-safe/"">").Count).Select(kv => kv.Key).ToList();
         check("SEO: debaixo de cada Download, o que fazer no aviso do SmartScreen", noSs.Count == 0, string.Join(", ", noSs));
         var noRef = pagesHtml.Where(kv => !kv.Value.Contains("if(!/^[a-z0-9-]{1,20}$/.test(rq))rq=''") || !kv.Value.Contains("sp.delete('ref')") || !kv.Value.Contains("if(!rf&&rq)rf='ref:'+rq")).Select(kv => kv.Key).ToList();
         check("SEO: o contador usa o ?ref= (só [a-z0-9-], até 20) e tira-o da barra", noRef.Count == 0, string.Join(", ", noRef));

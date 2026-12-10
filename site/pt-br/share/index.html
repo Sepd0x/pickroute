@@ -220,6 +220,13 @@ main>*,footer{position:relative;z-index:1}
 /* under Download, what to do at the SmartScreen warning (the .exe is not code-signed yet) */
 .rel-ss,.beat p.rel-ss{color:var(--ink3);font-size:.78rem;line-height:1.45;margin:.3rem 0 0;max-width:34rem}
 .rel-ss a{color:var(--ink2)}@media (hover:hover){.rel-ss a:hover{color:var(--ink)}}
+/* after Download: the browser's and Windows' questions, in order (opened by the click on Download) */
+details.next{border:0;counter-increment:none;margin:.45rem 0 0;max-width:34rem}
+details.next summary{font:500 .8rem/1.45 var(--sans);letter-spacing:0;padding:.3rem 1.6rem .3rem 0;color:var(--ink2)}
+details.next summary::before,details.next summary::after{width:9px;right:.3rem}
+details.next ol{margin:.2rem 0 0;padding-left:1.15rem;color:var(--ink3);font-size:.78rem;line-height:1.45}
+details.next li+li{margin-top:.3rem}details.next b{color:var(--ink2);font-weight:500}
+details.next p{padding:.45rem 0 0;font-size:.78rem;line-height:1.45;color:var(--ink3)}details.next a{color:var(--ink2)}
 .nowrap-bits a{white-space:nowrap}
 .req,.safe{color:var(--ink3);font-size:.88rem;line-height:1.5;margin:.8rem 0 0}
 .req{margin-top:.45rem}
@@ -974,7 +981,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
     </div>
     <aside class="sh-get gcard" aria-label="Baixar">
       <p class="sh-no">Ainda não tem o Pickroute? É grátis, para Windows 10 e 11.</p>
-      <div class="get-desk"><a class="btn" href="https://github.com/Sepd0x/pickroute/releases/download/v1.2.2/Pickroute.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Baixar para Windows</a><p class="rel">v1.2.2 · 61,7 MB · 10 de dez. de 2026 · <a href="https://github.com/Sepd0x/pickroute/releases/tag/v1.2.2">Notas da versão e checksums</a></p><p class="rel-ss">O Windows pode mostrar "O Windows protegeu seu computador": clique em Mais informações e depois em Executar assim mesmo. <a href="../is-it-safe/">Por que é seguro</a></p><p class="rel-ss">Ele roda como administrador porque as regras do firewall e as rotas que usa precisam disso. Desfazer mudanças no sistema, no app, ou desinstalar, tira todas.</p></div>
+      <div class="get-desk"><a class="btn" href="https://github.com/Sepd0x/pickroute/releases/download/v1.2.2/Pickroute.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Baixar para Windows</a><p class="rel">v1.2.2 · 61,7 MB · 10 de dez. de 2026 · <a href="https://github.com/Sepd0x/pickroute/releases/tag/v1.2.2">Notas da versão e checksums</a></p><details class="next"><summary>O Windows pode avisar: o que vem depois, clique a clique</summary><ol><li><b>Seu navegador.</b> O Edge pode dizer que o Pickroute.exe não é baixado com frequência ("isn't commonly downloaded"): abra o menu … ao lado dele, escolha Manter, depois Mostrar mais e Manter mesmo assim.</li><li><b>Windows SmartScreen.</b> "O Windows protegeu seu computador": clique em Mais informações e depois em Executar assim mesmo. O .exe ainda não tem assinatura de código (<a href="../is-it-safe/">por que é seguro</a>).</li><li><b>Admin.</b> O Windows pergunta se você quer permitir que um app de um editor desconhecido faça alterações: clique em Sim.</li><li><b>Instalação.</b> Quatro passos curtos: idioma, módulos, opções (estatísticas de uso: enviar ou não, você escolhe) e local. Depois, Instalar e Abrir o Pickroute.</li></ol><p>Controle Inteligente de Aplicativos ativado? Onde ele está ativado (Windows 11, Segurança do Windows &gt; Controle de aplicativos e do navegador), o Windows bloqueia apps sem assinatura de código e não oferece Executar assim mesmo, então o Pickroute não consegue abrir ali.</p></details><p class="rel-ss">Ele roda como administrador porque as regras do firewall e as rotas que usa precisam disso. Desfazer mudanças no sistema, no app, ou desinstalar, tira todas.</p></div>
           <div class="get-phone"><p class="get-note">É um app para Windows. Abra esta página no seu PC:</p><div class="copyrow"><code class="url"><span class="nw">sepd0x.github.io</span>/<wbr><span class="nw">pickroute</span>/<wbr><span class="nw">pt-br</span>/<wbr><span class="nw">share</span></code><button class="btn" type="button" data-share data-copy="https://sepd0x.github.io/pickroute/pt-br/share/">Enviar ao PC</button></div><a class="link" href="https://github.com/Sepd0x/pickroute/releases/download/v1.2.2/Pickroute.exe">Baixar o .exe mesmo assim</a></div>
       <ul class="checks" aria-label="Resumo"><li>Grátis</li><li>Código público</li><li>Sem conta</li><li>Não mexe no cs2.exe</li><li><a href="https://www.virustotal.com/gui/file/b3190f0d406988fcb479ff555f2ea58ea4e7ad60d3f965c6860b5080b0ac983a/detection">Relatório do VirusTotal</a></li></ul>
       <p class="req">Windows 10/11 · Android ou iPhone, por cabo USB ou hotspot · usa dados móveis · admin · app em português (e em English, Español, Русский, Türkçe, Deutsch, Polski)</p>
@@ -1080,6 +1087,8 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
     hit('view');
     d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&/\/releases\/(latest\/)?download\//.test(a.href))hit('download')});
   }
+  /* a click on Download opens "what comes next" by it (or the first on the page), so the browser's and Windows' questions are no surprise */
+  d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||!/\/releases\/(latest\/)?download\//.test(a.href))return;var b=a.closest('.get-desk,.end,section,.beat'),n=b&&b.querySelector('details.next')||d.querySelector('details.next');if(n)n.open=true});
   /* if the motion script could not load, show the page as it is */
   addEventListener('load',function(){if(!window.CS2Readout)d.documentElement.classList.remove('fx')});
   /* /shared */
