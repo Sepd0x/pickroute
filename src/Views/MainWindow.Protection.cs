@@ -596,9 +596,11 @@ public partial class MainWindow
         // Where it would say "Protected", it says that mobile data can't be confirmed (nothing is blocked for it)
         var unconfirmed = MobileUnconfirmedNow(rep);
         if (unconfirmed != _unconfirmedSaid) { _unconfirmedSaid = unconfirmed; if (unconfirmed) Log.Warn(UnconfirmedLog); }
+        // ... nor when the home IP standing in for a home network is old (MobileUnprovenNow): no "Protected", nothing blocked for it
+        var unproven = unconfirmed || MobileUnprovenNow(rep);
         void Good(string title, string sub)
         {
-            if (!unconfirmed) { SetHero("good", title, sub); return; }
+            if (!unproven) { SetHero("good", title, sub); return; }
             var (warnTitle, warnSub) = UnconfirmedHero();
             SetHero("warn", warnTitle, warnSub);
         }
@@ -1478,7 +1480,13 @@ public partial class MainWindow
     // The phone's adapter whether trusted or not (Exit): once blocked for this, the report has no Egress, only the Candidate.
     // Only an iPhone on the cable now counts (_appleOnUsb), never the kind saved from an earlier session.
     // ADB vouches only with a Wi-Fi read as a value, from a trusted adb, for the phone the PC really goes out through (PhoneLink).
+    // This one blocks (Distrust.Unconfirmed); a home IP measured at home once still counts here, however old.
     bool MobileUnconfirmedNow(GuardReport rep) =>
+        MobileUnconfirmed(rep?.HasHome, PhoneLink.Exit(rep), _appleOnUsb, AdbVouches(rep), _s.LastHomeIp != null && _s.LastHomeIpFromHome);
+
+    // Not "Protected": also when that home IP is older than HomeIpMaxAge (the home IP may have changed). The age alone blocks nothing:
+    // a PC with only the phone and no USB debugging never measures it again, and would stay blocked for good, mid-match too.
+    bool MobileUnprovenNow(GuardReport rep) =>
         MobileUnconfirmed(rep?.HasHome, PhoneLink.Exit(rep), _appleOnUsb, AdbVouches(rep),
             _s.LastHomeIp != null && _s.LastHomeIpFromHome && HomeIpFresh(_s.LastHomeIpAt, DateTime.UtcNow));
 
