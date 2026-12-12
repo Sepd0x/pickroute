@@ -35,6 +35,11 @@ public sealed class BackupPlan
     public string SnapshotsLeftIn { get; set; }
     /// <summary>Undo last restore: this PC's own recovery copy, so its settings come back as they were (protection included).</summary>
     internal bool Ours { get; init; }
+    /// <summary>
+    /// Undo last restore with CS2 open: a protection setting the copy has covering less than now stays as it is now, as for any backup
+    /// (<see cref="SettingsBackup.CoversLess"/>), so the match doesn't go on through the home connection.
+    /// </summary>
+    internal bool KeepsCover { get; set; }
 
     // What the restore writes, checked: settings as JSON to merge, the rest as the typed lists, files by their place in the data folder
     internal JsonObject Settings;
@@ -771,8 +776,9 @@ public static class SettingsBackup
                 var missing = ProtectionSettings.Where(p => !s.Any(kv => kv.Key.Equals(p, StringComparison.OrdinalIgnoreCase)));
                 // One that covers less than here (Whole PC in the backup as servers only, CS2's whole PC off) stays as it is here
                 JsonNode Of(JsonObject o, string k) => o?.FirstOrDefault(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)).Value;
-                // Not for Undo last restore: your own copy puts back what you had, No phone and the phone part off included
-                var less = ProtectionSettings.Where(p => !plan.Ours && current != null && CoversLess(p, Of(s, p), Of(current, p)));
+                // Not for Undo last restore: your own copy puts back what you had, No phone and the phone part off included (with CS2
+                // closed; with it open, the match stays protected)
+                var less = ProtectionSettings.Where(p => (!plan.Ours || plan.KeepsCover) && current != null && CoversLess(p, Of(s, p), Of(current, p)));
                 foreach (var k in SettingsLeftOut.Concat(plan.KeptHere).Concat(missing).Concat(less).Distinct(StringComparer.OrdinalIgnoreCase).ToList())
                     if (current?.FirstOrDefault(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)) is { Key: not null } kv)
                         s[kv.Key] = kv.Value?.DeepClone();
@@ -870,14 +876,25 @@ public static class SettingsBackup
     /// <summary>
     /// Undo last restore: the recovery folder <paramref name="asideName"/> of <paramref name="dataDir"/> read and checked as a backup,
     /// plus what that restore added where there was nothing (<see cref="AddedFile"/>), which moves aside again so it is as before. The
-    /// profile templates keep their pictures.
+    /// profile templates keep their pictures. <paramref name="cs2Open"/>: CS2 is open, so protection settings that would cover less
+    /// than now stay as they are (<see cref="BackupPlan.KeepsCover"/>), and the question says so.
     /// </summary>
-    public static BackupPlan UndoPlan(string dataDir, string asideName, DateTime now)
+    public static BackupPlan UndoPlan(string dataDir, string asideName, DateTime now, bool cs2Open = false)
     {
         var aside = Path.Combine(dataDir, asideName);
         // The templates' pictures stay in the data folder through a restore: read from there, the templates come back with them
         var bytes = Build(aside, now, out var parts, out var leftOut, avatarsFrom: Rel(dataDir, AvatarsDir));
         var plan = parts.Count > 0 ? Inspect(new MemoryStream(bytes), ours: true) : new BackupPlan { Ours = true };
+        // With CS2 open, No phone, Game only for Whole PC, CS2 not locked or Steam not through the phone would move the match to the home
+        // connection: those stay as they are now, as for any backup, and the question lists them the same way
+        if (cs2Open && plan.Settings != null)
+        {
+            plan.KeepsCover = true;
+            static JsonNode Of(JsonObject o, string k) => o?.FirstOrDefault(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)).Value;
+            var current = Store.PeekOrFail<JsonObject>(Rel(dataDir, SettingsFile));
+            plan.KeptHere.AddRange(ProtectionSettings.Where(p => current != null && CoversLess(p, Of(plan.Settings, p), Of(current, p))));
+            if (plan.KeptHere.Any(k => k != "ProtectOnStart")) plan.ComesBackOff.Add(Loc.T("Protection settings: they stay as they are on this PC"));
+        }
         // Past the limit a restore takes, some snapshots don't come back: they stay in the recovery folder, and the question says so
         if (leftOut.Count > 0)
         {

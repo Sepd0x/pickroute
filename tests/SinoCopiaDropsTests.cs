@@ -158,7 +158,7 @@ static class SinoCopiaDropsTests
             Pos("SettingsBackup.Inspect(dlg.FileName)") < Pos("if (!plan.Ok)") && Pos("if (!plan.Ok)") < Pos("await Ask(Loc.T(\"Restore settings\")")
             && Pos("await Ask(Loc.T(\"Restore settings\")") < Pos("SettingsBackup.Restore(plan"), "");
         check("Undo last restore: a cópia de recuperação lê-se e verifica-se como um backup, pergunta-se e volta pelo mesmo caminho (com cópia própria)",
-            Pos("plan = SettingsBackup.UndoPlan(Paths.Data, name, DateTime.Now);") is int b0 and > 0 && b0 < Pos("if (!plan.Ok)", b0)
+            Pos("plan = SettingsBackup.UndoPlan(Paths.Data, name, DateTime.Now, Steam.Cs2Running);") is int b0 and > 0 && b0 < Pos("if (!plan.Ok)", b0)
             && Pos("if (!plan.Ok)", b0) < Pos("await Ask(Loc.T(\"Undo last restore\")")
             && Pos("await Ask(Loc.T(\"Undo last restore\")") < Pos("RestoreAndRestart(plan, \"Last restore undone\");"), "");
         check("Cópia e restauro: na demo não escrevem nada", Regex.Matches(bk, "if \\(_demo\\) \\{ Toast\\(").Count == 3, "");

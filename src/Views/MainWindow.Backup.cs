@@ -204,7 +204,7 @@ public partial class MainWindow
         {
             BackupPlan plan;
             // The recovery copy as a backup, and what the restore added where there was nothing goes again
-            try { plan = SettingsBackup.UndoPlan(Paths.Data, name, DateTime.Now); }
+            try { plan = SettingsBackup.UndoPlan(Paths.Data, name, DateTime.Now, Steam.Cs2Running); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
             {
                 Toast(Loc.F("Nothing restored: {0}", ex.Message), Tone.Error);
