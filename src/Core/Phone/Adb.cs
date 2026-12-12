@@ -648,10 +648,14 @@ public static class Adb
     }
 
     /// <summary>The phone says USB tethering is on (rndis, or ncm on newer phones).</summary>
-    public static async Task<bool> TetheringOn(string adb, string serial)
+    public static async Task<bool> TetheringOn(string adb, string serial) => await TetherState(adb, serial) == true;
+
+    /// <summary>The same, with null when adb didn't answer (an error, a timeout): not read is not "off".</summary>
+    public static async Task<bool?> TetherState(string adb, string serial)
     {
         var r = await Run(adb, $"-s {serial} shell getprop sys.usb.state", 6000);
-        var on = r.Code == 0 && TetherInUsbState(r.Output);
+        if (r.Code != 0) return null;
+        var on = TetherInUsbState(r.Output);
         if (on) TetherBack(serial);
         return on;
     }
@@ -698,11 +702,12 @@ public static class Adb
         return list;
     }
 
-    /// <summary>The phone's addresses on its sharing interfaces (<see cref="ParseAddresses"/>); empty when adb doesn't answer.</summary>
+    /// <summary>The phone's addresses on its sharing interfaces (<see cref="ParseAddresses"/>); null when adb doesn't answer (an error,
+    /// a timeout), so a read that failed isn't taken for a phone with no addresses.</summary>
     public static async Task<List<PhoneAddress>> SharingAddresses(string adb, string serial)
     {
         var r = await Run(adb, $"-s {serial} shell ip -4 -o addr show", 6000);
-        return r.Code == 0 ? ParseAddresses(r.Output) : new();
+        return r.Code == 0 ? ParseAddresses(r.Output) : null;
     }
 
     /// <summary>

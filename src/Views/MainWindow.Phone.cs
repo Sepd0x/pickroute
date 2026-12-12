@@ -1257,14 +1257,17 @@ public partial class MainWindow
         _phoneAddrsAt = DateTime.UtcNow;
         try
         {
+            // A read that failed (an adb error, a timeout) says nothing: the phone's addresses and tethering stay as they were, as the
+            // Wi-Fi does (Adb.SteadyWifi). Taken as "none", it moved the PC's way out and blocked the game until the next read
             var list = await Adb.SharingAddresses(_adb, serial);
+            if (list == null) return _phoneAddrs;
             var usb = list.Where(a => !a.Wifi).Select(a => a.Ip).ToList();
             // Only answers from the app's adb (or Google's) mark an adapter as the phone's: another program listening on adb's port
             // could name the home router as the phone's address and have the home connection taken for the phone
             if (usb.Count > 0 && !await Task.Run(AdbServerTrusted)) usb.Clear();
             if (!usb.ToHashSet().SetEquals(Net.PhoneUsbIps)) Net.SetPhoneUsbIps(usb);
-            // No USB address listed: whether the phone says USB tethering is on (PhoneLink.AdbPhoneIsExit)
-            _phoneTetherOn = usb.Count > 0 ? true : await Adb.TetheringOn(_adb, serial);
+            // No USB address listed: whether the phone says USB tethering is on (PhoneLink.AdbPhoneIsExit); not read, as it was
+            if ((usb.Count > 0 ? true : await Adb.TetherState(_adb, serial)) is bool tether) _phoneTetherOn = tether;
             _phoneAddrs = list;
         }
         catch (Exception ex) { Log.Warn("Could not read the phone's addresses: " + ex.Message); }

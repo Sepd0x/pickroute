@@ -1196,6 +1196,8 @@ Correcoes123PastaGuardadaTests.Run(Check);
 await Correcoes123PrimeiraAberturaTests.Run(Check);
 // Wait for a slot pedido num jogo da Valve continua nesse jogo e acaba noutro servidor ou noutro jogo depois de sair (Correcoes123VagaValveTests.cs)
 Correcoes123VagaValveTests.Run(Check);
+// Uma leitura do adb que falhou não muda os endereços do telemóvel nem a partilha USB; só uma resposta lida os muda (Correcoes123LeituraAdbTests.cs)
+await Correcoes123LeituraAdbTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
