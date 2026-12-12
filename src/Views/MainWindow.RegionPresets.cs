@@ -209,6 +209,17 @@ public partial class MainWindow
     /// </summary>
     public static bool StartPresetHeld(bool restored, bool systemUndone) => restored || systemUndone;
 
+    /// <summary>
+    /// Settings.SystemUndone after you change the regions by hand (a preset, a region, a shortcut, Allow all). In No phone mode Turn on
+    /// protection refuses, so this is how the app's rules come back there; elsewhere Turn on protection still does it.
+    /// </summary>
+    public static bool UndoneAfterRegionsByHand(bool systemUndone, bool noPhone) => systemUndone && !noPhone;
+
+    /// <summary>Why a Preset step waits after Undo system changes: in No phone mode Turn on protection isn't there, the Regions page is.</summary>
+    public static string PresetHeldText(bool noPhone) => noPhone
+        ? Loc.T("System changes undone. Apply a preset or pick regions in Regions to bring the rules back.")
+        : Loc.T("System changes undone. Turn on protection brings the app's rules back.");
+
     async void RegionGameStarted(RegionGameState state, int pid, DateTime startedAt)
     {
         var settings = state.Settings;

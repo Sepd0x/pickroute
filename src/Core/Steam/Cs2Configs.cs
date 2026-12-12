@@ -1209,20 +1209,41 @@ public sealed class Cs2ConfigStore
         if (State.LastSyncId == null) return 0;
         if (Cs2Running()) return -1;
         var last = State.LastSyncId;
-        var list = Backups().Where(b => b.SyncId == last).GroupBy(b => b.SteamId).Select(g => g.OrderBy(b => b.At).First()).ToList();
+        // The queue can put more than one copy into an account in one sync (a Copy and a crosshair), each with its backup: every file
+        // goes back to what it was before the first copy of the sync that touched it.
+        var list = Backups().Where(b => b.SyncId == last).GroupBy(b => b.SteamId)
+            .Select(g => g.OrderBy(b => b.At).ThenBy(b => b.Dir, StringComparer.Ordinal).ToList()).ToList();
+        static string Key(string rel) => rel.Replace('/', '\\');
         var done = 0;
-        foreach (var b in list)
+        foreach (var g in list)
         {
+            var id = g[0].SteamId;
             // Changed in game since the sync: putting the whole file back would lose that without a word. It stays as it is, and
             // Backups still has what was there before the sync.
-            if (ChangedSinceSync(b))
+            if (g.Any(ChangedSinceSync))
             {
                 Log.Warn("Config undo: an account was changed in game after the last sync, so it stayed as it is. Its backup is under Backups.");
-                failed?.Add(b.SteamId);
+                failed?.Add(id);
                 continue;
             }
-            try { if (Restore(b, syncId)) done++; else failed?.Add(b.SteamId); }
-            catch (Exception ex) { Log.Warn($"Config undo: an account stayed as it was: {Why(ex)}"); failed?.Add(b.SteamId); }
+            try
+            {
+                var put = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var ok = true;
+                foreach (var b in g)
+                {
+                    // Only the files an earlier copy of this sync didn't save (Backups gives copies: the backup.json stays as it is)
+                    var files = b.Files.Where(r => !put.Contains(Key(r))).ToList();
+                    var created = b.Created.Where(r => !put.Contains(Key(r))).ToList();
+                    foreach (var r in b.Files.Concat(b.Created)) put.Add(Key(r));
+                    if (files.Count + created.Count == 0) continue;
+                    b.Files = files;
+                    b.Created = created;
+                    if (!Restore(b, syncId)) { ok = false; break; }
+                }
+                if (ok) done++; else failed?.Add(id);
+            }
+            catch (Exception ex) { Log.Warn($"Config undo: an account stayed as it was: {Why(ex)}"); failed?.Add(id); }
         }
         // The undo's own backups would make it "the last sync": a second Undo would put the sync back. Nothing left to undo
         // (the button greys out); the undo itself can still be reverted from Backups. Untouched when nothing went back, to try again.

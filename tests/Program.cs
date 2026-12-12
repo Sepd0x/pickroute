@@ -1200,6 +1200,8 @@ Correcoes123VagaValveTests.Run(Check);
 await Correcoes123LeituraAdbTests.Run(Check);
 // 1.2.3, rede: o Windows a desligar com o CS2 aberto fecha o kill switch e o cadeado do CS2 a todas as origens; o fecho com Keep não muda (Correcoes123FimDeSessaoTests.cs)
 await Correcoes123FimDeSessaoTests.Run(Check);
+// Desfazer na 1.2.3: Undo last sync com duas cópias na fila para a mesma conta, o preset depois de Undo system changes em No phone (Correcoes123DesfazerTests.cs)
+Correcoes123DesfazerTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

@@ -2404,6 +2404,7 @@
  "Sync status": "Synchronizacja",
  "Sync uses the same ticks.": "Synchronizacja używa tych samych zaznaczeń.",
  "Synced": "Zsynchronizowano",
+ "System changes undone. Apply a preset or pick regions in Regions to bring the rules back.": "Cofnięto zmiany systemowe. Zastosuj preset lub wybierz regiony w Regiony, aby przywrócić reguły.",
  "System changes undone. Turn on protection brings the app's rules back.": "Cofnięto zmiany systemowe. Włącz ochronę przywraca reguły aplikacji.",
  "System32": "System32",
  "T style": "Styl T",
