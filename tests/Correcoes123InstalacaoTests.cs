@@ -110,7 +110,9 @@ static class Correcoes123InstalacaoTests
             File.WriteAllText(Path.Combine(Home("D"), AppIds.DataFolder, AppIds.Files.Settings), "{}");
             Directory.CreateDirectory(Path.Combine(tmp, "E", "Program Files"));   // sem a pasta da app
             var homes = new[] { Home("C"), Home("D"), Path.Combine(tmp, "E", "Program Files", AppIds.InstallFolder) };
-            var found = Setup.Kept(homes, _ => true);
+            // As pastas temporárias são do utilizador que corre os testes: a verificação de quem pode mudar a pasta (TargetProblem)
+            // é dada como boa, tal como o "é um sítio de instalação"
+            var found = Setup.Kept(homes, _ => true, _ => null);
             var notHome = Setup.Kept(homes, _ => false);
             var none = Setup.Kept(new[] { Home("C") }, _ => true);
             var from = Path.Combine(tmp, "Downloads");

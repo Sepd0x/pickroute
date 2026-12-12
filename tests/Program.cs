@@ -1190,6 +1190,8 @@ await Correcoes123AutomacoesTests.Run(Check);
 await Correcoes123VoltarTests.Run(Check);
 // Backups e relatório da 1.2.3: Undo last restore devolve o que tinhas, o backup automático não fica preso, nomes de contas que saíram fora do .zip (Correcoes123BackupsTests.cs)
 Correcoes123BackupsTests.Run(Check);
+// Instalar: um SRT_Dados numa pasta que outros podem mudar não vira o alvo da instalação (Correcoes123PastaGuardadaTests.cs)
+Correcoes123PastaGuardadaTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

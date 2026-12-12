@@ -155,16 +155,19 @@ public static class Setup
     /// <summary>
     /// Remove with Keep takes the exe and the Installed apps entry away and leaves SRT_Dados in its folder, on whichever disk it was:
     /// the first of <paramref name="homes"/> (Program Files folders) that kept one, when it is a place an install may be
-    /// (<paramref name="isHome"/>, Installer.IsHome by default). Null when none did.
+    /// (<paramref name="isHome"/>, Installer.IsHome by default) and <paramref name="problem"/> (Installer.TargetProblem by default) has
+    /// nothing against it, as in <see cref="Places"/>: a folder others can change is skipped, so the install goes to Program Files
+    /// instead of failing there. Null when none did.
     /// </summary>
-    public static string Kept(IEnumerable<string> homes, Func<string, bool> isHome = null)
+    public static string Kept(IEnumerable<string> homes, Func<string, bool> isHome = null, Func<string, string> problem = null)
     {
         isHome ??= Installer.IsHome;
+        problem ??= Installer.TargetProblem;
         foreach (var dir in homes ?? [])
         {
             try
             {
-                if (dir != null && Path.IsPathFullyQualified(dir) && Keeps(dir) && isHome(dir)) return Path.TrimEndingDirectorySeparator(dir);
+                if (dir != null && Path.IsPathFullyQualified(dir) && Keeps(dir) && isHome(dir) && problem(dir) == null) return Path.TrimEndingDirectorySeparator(dir);
             }
             catch { }
         }
