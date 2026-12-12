@@ -56,8 +56,13 @@ Older copies: beta.11 already leaves the pre-releases out, so it only gets stabl
    `fase3` the new install on a clean machine, `fase4` the update by the new exe over the previous stable version installed,
    `fase5` the update from inside the app (only possible once the signed pre-release is on GitHub). `release-key.mjs sign`
    (step 3) needs `fase3` and `fase4`, and `release-key.mjs stable` (step 6) all three: each OK, of the Release exe, not a
-   rehearsal, and run after the exe was put on the draft. A Windows block (SmartScreen, Smart App Control, a Code Integrity
-   refusal) is BLOQUEADO, never worked around, and stops the release like a FALHA.
+   rehearsal, and run after the exe was put on the draft. `fase4` and `fase5` also carry
+   `"de":{"versao":"1.2.2","sha256":"<SHA-256 of the exe they updated from, lower case>"}`: it has to be the stable version
+   before this one on GitHub (the newest release below this tag that is neither a draft nor a pre-release) and the hash in
+   its `Pickroute.exe.sha256`, since that is where people update from. Both tools read it from GitHub, so a run from an
+   older version is refused; a run without `de`, or with `"de":null`, is refused too. `fase3` has no `de`. A Windows block
+   (SmartScreen, Smart App Control, a Code Integrity refusal) is BLOQUEADO, never worked around, and stops the release like
+   a FALHA.
 1. Bump `<Version>` in `src/ServerRouteTool.csproj`, then `node tools/shots.mjs` (the app's sidebar shows the version, and `tests/DesignSyncTests.cs` fails in CI and in the Release workflow until the captures are of the new one; the 3D renders and `node tools/shots.mjs --renders` too if Connection changed). Turn `[Unreleased]` in the CHANGELOG into `[<version>] - <date>` (a new empty `[Unreleased]` above it), write the release notes in `docs/release-<version>.md` (the Release workflow publishes them; `tests/VersaoTests.cs` fails without them), commit all of it, push the tag `v<version>`.
 2. The Release workflow runs the tests, builds the exe, attests it and puts it on a **draft** release as `Pickroute.exe`, with its `.sha256`. From 1.1.0 that is the only exe on a release (1.0.1 was the last release that also had the older `CS2IPChanger.exe`). The build makes `Pickroute.exe` itself, and the installed copy has the same name in `C:\Program Files\Pickroute`; an older installed copy moves there by itself at its first start after the update (`src/Core/Relocate.cs`). 1.0.0 and newer update from it; the betas up to beta.14 say the release has no `CS2IPChanger.exe`, open the release page, and are updated by downloading `Pickroute.exe` there.
 3. Only after the clean install and the update above have been read and are fine, on your PC:

@@ -16,7 +16,9 @@
 //   fase3  a new install on a clean VM, from the download to the app open and sending its count      sign and stable
 //   fase4  the update over an installed previous version, by the new exe                              sign and stable
 //   fase5  the update from inside the app, which needs the signed pre-release on GitHub              stable
-// Each has to be OK, of the Release exe, not a rehearsal, and run after the exe was put on the release.
+// Each has to be OK, of the Release exe, not a rehearsal, and run after the exe was put on the release. fase4 and fase5 also
+// carry "de":{"versao":"1.2.2","sha256":"<SHA-256 of the exe they started from, lower case>"}, which has to be the stable
+// version on GitHub before this one and its Pickroute.exe: that is where people update from.
 //
 // The private key never goes in the repo or on GitHub (the tool refuses a path inside the repo, and *.pem is in .gitignore).
 // Keep a copy somewhere offline: losing it means the installed apps can't update by themselves any more.
@@ -46,12 +48,34 @@ export const VM_RUNS = {
   fase5: 'the update from inside the app',
 };
 export const SIGN_RUNS = ['fase3', 'fase4'], STABLE_RUNS = ['fase3', 'fase4', 'fase5'];
+/** The runs that update an installed version, and so say which one they started from. */
+const UPDATE_RUNS = ['fase4', 'fase5'];
+
+const versionOf = (tag, exact) => (exact ? /^v?(\d+)\.(\d+)\.(\d+)$/ : /^v?(\d+)\.(\d+)\.(\d+)/).exec(tag ?? '')?.slice(1).map(Number);
+
+/**
+ * The stable version before this tag ("1.2.2"), from GitHub's list of releases ({ tagName, isDraft, isPrerelease }): the newest
+ * plain vX.Y.Z that is neither a draft nor a pre-release and is lower than the tag. null when there is none.
+ */
+export function previousStable(releases, tag) {
+  const mine = versionOf(tag, false);
+  if (!mine) return null;
+  const lower = (a, b) => (a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) < 0;
+  let best = null;
+  for (const r of releases ?? []) {
+    if (r?.isDraft !== false || r?.isPrerelease !== false) continue;
+    const v = versionOf(r.tagName, true);
+    if (v && lower(v, mine) && (!best || lower(best, v))) best = v;
+  }
+  return best ? best.join('.') : null;
+}
 
 /**
  * What the proof from the test VMs lacks for the exe with this SHA-256 ([] when nothing): in <dir>/<sha>.json, each of the runs
- * OK, of the Release exe, not a rehearsal, and later than `since` (when the exe was put on the release). Anything else refuses.
+ * OK, of the Release exe, not a rehearsal, and later than `since` (when the exe was put on the release). fase4 and fase5 also
+ * started from `from` ({ versao, sha256 }: the stable version before this one and its exe's SHA-256). Anything else refuses.
  */
-export function proofProblems(dir, sha, since, runs) {
+export function proofProblems(dir, sha, since, runs, from) {
   if (!/^[0-9a-f]{64}$/i.test(sha ?? '')) return ['no SHA-256 of the exe'];
   const file = path.join(dir, `${sha.toLowerCase()}.json`);
   if (!fs.existsSync(file)) return [`no proof from the test VMs: ${file} isn't there (run ${runs.join(', ')} on this exe first)`];
@@ -70,6 +94,12 @@ export function proofProblems(dir, sha, since, runs) {
     const t = /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(p.quando ?? '') ? Date.parse(p.quando) : NaN;
     if (Number.isNaN(t)) out.push(`${what}: no valid time`);
     else if (t <= after) out.push(`${what}: run at ${p.quando}, before this exe was on the release (${since})`);
+    if (!UPDATE_RUNS.includes(k)) continue;
+    const de = p.de;
+    if (!de || typeof de !== 'object' || typeof de.versao !== 'string') out.push(`${what}: doesn't say which version it started from ("de")`);
+    else if (!from?.versao || !/^[0-9a-f]{64}$/.test(from.sha256 ?? '')) out.push(`${what}: no previous stable version to check it against`);
+    else if (de.versao !== from.versao) out.push(`${what}: started from ${de.versao}, not from ${from.versao}, the stable version before this one`);
+    else if (de.sha256 !== from.sha256) out.push(`${what}: started from an exe (${de.sha256 ?? 'no SHA-256'}) that is not the Pickroute.exe of ${from.versao} (${from.sha256})`);
   }
   return out;
 }
@@ -179,11 +209,24 @@ function downloadRelease(tag, extra = []) {
   return { ...v, dir, files, since };
 }
 
+/**
+ * The stable version before this tag on GitHub and the SHA-256 of its Pickroute.exe (its .sha256): where fase4 and fase5 have to
+ * start from. Read from GitHub, not typed in, so a run from an older version can't pass. Undefined when there is none.
+ */
+function stableBefore(tag) {
+  const list = gh(['release', 'list', '--limit', '200', '--json', 'tagName,isDraft,isPrerelease'], { quiet: true });
+  if (list.status !== 0) fail('could not list the releases on GitHub');
+  const versao = previousStable(JSON.parse(list.stdout), tag);
+  if (!versao) return undefined;
+  const sha = gh(['release', 'download', `v${versao}`, '-p', `${EXES[0]}.sha256`, '-O', '-'], { quiet: true });
+  return { versao, sha256: new RegExp(`^([0-9a-f]{64})  ${EXES[0].replace('.', '\\.')}\\n?$`).exec(sha.stdout ?? '')?.[1] };
+}
+
 /** Stops unless the test VMs proved these runs on this very exe, after it was put on the release (docs/RELEASING.md). */
-function needProof(files, since, runs, what) {
-  const lack = proofProblems(PROOF_DIR, files[0].actual, since, runs);
+function needProof(files, since, runs, what, from) {
+  const lack = proofProblems(PROOF_DIR, files[0].actual, since, runs, from);
   if (lack.length) fail(`not ${what}: the proof from the test VMs for SHA-256 ${files[0].actual} isn't complete:\n - ${lack.join('\n - ')}`);
-  console.log(`Proof from the test VMs: ${runs.join(', ')} OK on this exe, after ${since}.`);
+  console.log(`Proof from the test VMs: ${runs.join(', ')} OK on this exe, after ${since}, the update from ${from.versao}.`);
 }
 
 async function sign() {
@@ -194,7 +237,7 @@ async function sign() {
   const { commit, branches } = localCommit(tag);
 
   const { isDraft, dir, files, since } = downloadRelease(tag);
-  needProof(files, since, SIGN_RUNS, 'signing');
+  needProof(files, since, SIGN_RUNS, 'signing', stableBefore(tag));
 
   console.log(`Checking that the exe was built by this repo's Release workflow, from this tag and from commit ${commit} (attestation)…`);
   for (const { name, exe } of files) {
@@ -247,7 +290,7 @@ async function stable() {
     catch { ok = false; }
     if (!ok) fail(`the ${name}.sha256.sig on ${tag} isn't the project's signature of its .sha256`);
   }
-  needProof(files, since, STABLE_RUNS, 'making it stable');
+  needProof(files, since, STABLE_RUNS, 'making it stable', stableBefore(tag));
   if (!isPrerelease) console.log(`${tag} is already stable; marking it Latest.`);
   if (gh(['release', 'edit', tag, '--prerelease=false', '--latest']).status !== 0) fail('gh release edit failed: the release is as it was');
   console.log(`${tag} is stable and Latest. Next: node tools/site-pages.mjs --release ${tag} --vt <flagged>/<engines>`);
