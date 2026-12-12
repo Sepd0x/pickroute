@@ -15,7 +15,7 @@ const SINCE = '2026-12-10T15:37:01Z';   // when the exe was put on the draft
 // the stable version on GitHub before this one, and its exe: fase4 and fase5 start from it
 const FROM = { versao: '1.2.2', sha256: 'fedcba9876543210'.repeat(4) };
 const run = (k, over = {}) => ({ veredicto: 'OK', quando: '2026-12-10T16:05:00Z', saida: `out-${k}`, checkpoint: 'limpo', release: true, ensaio: false,
-  ...(k === 'fase3' ? {} : { de: { ...FROM } }), ...over });
+  ...(k === 'fase3' ? {} : { de: { ...FROM, instalada: 'passos' } }), ...over });
 const check = (d, sha, since, runs, from = FROM) => proofProblems(d, sha, since, runs, from);
 const dirWith = (proof, name = `${SHA}.json`) => {
   const d = mkdtempSync(join(tmpdir(), 'provas-'));
@@ -80,6 +80,10 @@ test('release key: fase4 and fase5 have to start from the stable version before 
   one(lack({ versao: '1.2.2', sha256: SHA }), /not the Pickroute\.exe of 1\.2\.2/);
   one(lack({ versao: '1.2.2', sha256: FROM.sha256.toUpperCase() }), /not the Pickroute\.exe of 1\.2\.2/);
   one(lack({ versao: '1.2.2' }), /not the Pickroute\.exe of 1\.2\.2/);
+  // the right exe, but not installed through its install steps before the update (null: the steps didn't finish)
+  one(lack({ ...FROM }), /^fase4 .*: 1\.2\.2 wasn't installed through the install steps/);
+  one(lack({ ...FROM, instalada: null }, 'fase5'), /^fase5 .*: 1\.2\.2 wasn't installed through the install steps .*null/);
+  one(lack({ ...FROM, instalada: 'atalho' }), /"atalho", not "passos"/);
   // no "de", or null (the run stopped before it read the exe it starts from)
   one(lack(undefined), /^fase4 .*: doesn't say which version it started from/);
   one(lack(null), /doesn't say which version it started from/);

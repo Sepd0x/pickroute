@@ -17,8 +17,9 @@
 //   fase4  the update over an installed previous version, by the new exe                              sign and stable
 //   fase5  the update from inside the app, which needs the signed pre-release on GitHub              stable
 // Each has to be OK, of the Release exe, not a rehearsal, and run after the exe was put on the release. fase4 and fase5 also
-// carry "de":{"versao":"1.2.2","sha256":"<SHA-256 of the exe they started from, lower case>"}, which has to be the stable
-// version on GitHub before this one and its Pickroute.exe: that is where people update from.
+// carry "de":{"versao":"1.2.2","sha256":"<SHA-256 of the exe they started from, lower case>","instalada":"passos"}, which has
+// to be the stable version on GitHub before this one and its Pickroute.exe, installed through its install steps: that is where
+// and how people update from.
 //
 // The private key never goes in the repo or on GitHub (the tool refuses a path inside the repo, and *.pem is in .gitignore).
 // Keep a copy somewhere offline: losing it means the installed apps can't update by themselves any more.
@@ -100,6 +101,8 @@ export function proofProblems(dir, sha, since, runs, from) {
     else if (!from?.versao || !/^[0-9a-f]{64}$/.test(from.sha256 ?? '')) out.push(`${what}: no previous stable version to check it against`);
     else if (de.versao !== from.versao) out.push(`${what}: started from ${de.versao}, not from ${from.versao}, the stable version before this one`);
     else if (de.sha256 !== from.sha256) out.push(`${what}: started from an exe (${de.sha256 ?? 'no SHA-256'}) that is not the Pickroute.exe of ${from.versao} (${from.sha256})`);
+    // installed the way people installed it (the install steps, with setup.txt, shortcuts and the start task), not by a shortcut
+    else if (de.instalada !== 'passos') out.push(`${what}: ${from.versao} wasn't installed through the install steps before the update ("de.instalada" is ${JSON.stringify(de.instalada ?? null)}, not "passos")`);
   }
   return out;
 }

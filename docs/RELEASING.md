@@ -57,10 +57,12 @@ Older copies: beta.11 already leaves the pre-releases out, so it only gets stabl
    `fase5` the update from inside the app (only possible once the signed pre-release is on GitHub). `release-key.mjs sign`
    (step 3) needs `fase3` and `fase4`, and `release-key.mjs stable` (step 6) all three: each OK, of the Release exe, not a
    rehearsal, and run after the exe was put on the draft. `fase4` and `fase5` also carry
-   `"de":{"versao":"1.2.2","sha256":"<SHA-256 of the exe they updated from, lower case>"}`: it has to be the stable version
-   before this one on GitHub (the newest release below this tag that is neither a draft nor a pre-release) and the hash in
-   its `Pickroute.exe.sha256`, since that is where people update from. Both tools read it from GitHub, so a run from an
-   older version is refused; a run without `de`, or with `"de":null`, is refused too. `fase3` has no `de`. A Windows block
+   `"de":{"versao":"1.2.2","sha256":"<SHA-256 of the exe they updated from, lower case>","instalada":"passos"}`: it has to
+   be the stable version before this one on GitHub (the newest release below this tag that is neither a draft nor a
+   pre-release) and the hash in its `Pickroute.exe.sha256`, since that is where people update from, installed through its
+   own install steps before the update (`"instalada":"passos"`), since that is how people installed it. Both tools read it
+   from GitHub, so a run from an older version is refused; a run without `de`, with `"de":null`, or with any other
+   `instalada` is refused too. `fase3` has no `de`. A Windows block
    (SmartScreen, Smart App Control, a Code Integrity refusal) is BLOQUEADO, never worked around, and stops the release like
    a FALHA.
 1. Bump `<Version>` in `src/ServerRouteTool.csproj`, then `node tools/shots.mjs` (the app's sidebar shows the version, and `tests/DesignSyncTests.cs` fails in CI and in the Release workflow until the captures are of the new one; the 3D renders and `node tools/shots.mjs --renders` too if Connection changed). Turn `[Unreleased]` in the CHANGELOG into `[<version>] - <date>` (a new empty `[Unreleased]` above it), write the release notes in `docs/release-<version>.md` (the Release workflow publishes them; `tests/VersaoTests.cs` fails without them), commit all of it, push the tag `v<version>`.
