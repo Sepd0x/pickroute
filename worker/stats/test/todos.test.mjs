@@ -8,7 +8,8 @@ import { seed } from './v4.test.mjs';
 import { fakeD1 } from './d1.mjs';
 import dashboard, { readBrief, DAILY_CRON, prune } from '../src/dashboard.js';
 import { pruneMemo } from '../src/memo.js';
-import { tally, readKept, dayPeaks, peopleOf, mergeFirsts, installsEver, milestone, mergeCountries, mergeRecords, TALLY_CRON, FIRSTS_KEY } from '../src/totals.js';
+import { tally, readKept, dayPeaks, peopleOf, mergeFirsts, installsEver, milestone, mergeCountries, mergeRecords, ownMap, OWN_DAY_CAP, TALLY_CRON, FIRSTS_KEY } from '../src/totals.js';
+import ingest from '../src/index.js';
 import { buildHome, wins, firstOpens, PEOPLE_LEGEND } from '../dashboard/v5/model.js';
 
 const NOW = Date.parse('2026-12-12T15:30:00Z');
@@ -72,6 +73,45 @@ test('everyone: a week that only grew by the developer\'s test machines is not "
   const G = seed(rows, { now: NOW });
   for (let d = 1; d <= 14; d++) checks(G, ago(d), d <= 7 ? 8 : 5);
   assert.match(buildHome({ B: await brief(G) }).headline.text, /^Semana a crescer: 9 pessoas por dia/);
+});
+
+test('everyone: made-up reports marked dev take a day down by OWN_DAY_CAP at most; the developer\'s own IDs always come off', async () => {
+  const now = Date.now(), today = new Date(now).toISOString().slice(0, 10);
+  const DB = fakeD1();
+  checks(DB, today, 20);
+  const post = (id) => { const r = new Request('https://stats.example/v1', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.7' },
+    body: JSON.stringify({ v: 1, id, app: '1.2.2', os: '10.0.26100.0', mode: 'game', link: 'usb', minutes: 1, dev: true, clicks: {}, counts: { accounts: 1 }, errors: [] }) });
+    Object.defineProperty(r, 'cf', { value: { country: 'PT' } }); return ingest.fetch(r, { DB }); };
+  for (let k = 1; k <= 30; k++) await post(k.toString(16).padStart(32, 'a'));
+  assert.ok(DB.raw.prepare('SELECT COUNT(DISTINCT id) n FROM pings WHERE dev = 1').get().n >= 20, 'the made-up reports were taken in');
+  const b = await brief(DB, now);
+  assert.equal(b.kpis.people.today, 20 - OWN_DAY_CAP, '30 made-up dev installs take off 8, not 20');
+  // Per day: the EXCLUDE_IDS ones always, dev = 1 up to the cap in all, and never a version that can't check through the Worker
+  const M = ownMap([{ day: 'd', ex: 1, app: '1.2.0', n: 2 }, { day: 'd', ex: 0, app: '1.2.2', n: 20 }, { day: 'd', ex: 0, app: '0.1.0-beta.13', n: 5 }, { day: 'd', ex: 0, app: '0.0.0-other', n: 1 },
+    { day: 'e', ex: 1, app: '1.2.1', n: 10 }, { day: 'f', ex: 0, app: '1.0.1', n: 3 }]);
+  assert.equal(M.get('d'), OWN_DAY_CAP);
+  assert.equal(M.get('e'), 10, 'the secret list is never capped: nobody outside can add to it');
+  assert.equal(M.get('f'), undefined, 'versions before 1.1.0 never asked the Worker: nothing to take off');
+});
+
+test('everyone: the week the first opens start counting is not "a crescer": both weeks are compared without them', async () => {
+  const rows = [];
+  for (let d = 1; d <= 14; d++) rows.push([d, 1, 'usb', { accounts: 1 }, '0.1.0-beta.13']);
+  const DB = seed(rows, { now: NOW });
+  for (let d = 1; d <= 14; d++) checks(DB, ago(d), 5);
+  firstTable(DB, [1, 2, 3].map((d) => [ago(d), 'stable', 4]));       // the count starts 3 days ago
+  const b = await brief(DB);
+  assert.equal(b.kpis.people.avg_with_first_opens, false);
+  assert.equal(b.kpis.people.d7_avg, b.kpis.people.prev7_avg, 'the same checks both weeks: the same people');
+  assert.equal(b.series.people[b.series.days.indexOf(ago(1))], 5 + 4 + 1, 'the day itself still has its first opens');
+  assert.doesNotMatch(buildHome({ B: b }).headline.text, /a crescer/);
+  // Once both weeks have them, they count in both
+  const F = seed(rows, { now: NOW });
+  for (let d = 1; d <= 14; d++) checks(F, ago(d), 5);
+  firstTable(F, [...Array(20)].map((_, i) => [ago(i + 1), 'stable', 4]));
+  const c = await brief(F);
+  assert.equal(c.kpis.people.avg_with_first_opens, true);
+  assert.equal(c.kpis.people.d7_avg, 10);
 });
 
 test('everyone: no first-open count yet is "-" (null, never 0); 150 first opens are counted and shown as "100+"', async () => {

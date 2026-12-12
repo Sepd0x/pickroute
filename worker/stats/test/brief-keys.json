@@ -388,6 +388,7 @@
  ".kpis.new_installs.yesterday",
  ".kpis.new_installs.yesterday_same_time",
  ".kpis.people",
+ ".kpis.people.avg_with_first_opens",
  ".kpis.people.d7_avg",
  ".kpis.people.first_opens_today",
  ".kpis.people.first_opens_yesterday",

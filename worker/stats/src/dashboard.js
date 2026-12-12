@@ -393,7 +393,7 @@ export function cachedSummary(db, opt, clock = opt.now) {
 }
 /** readOwn() (totals.js: the developer's installs that reported, a count per day) through the memo, like the summary. */
 export function cachedOwn(db, from, exclude, until, clock) {
-  const key = ['own', ymd(clock), from, until || '', exclude.length ? fnv(exclude.join(',')) : ''].join('|');
+  const key = ['own2', ymd(clock), from, until || '', exclude.length ? fnv(exclude.join(',')) : ''].join('|');
   return memo(db, { key, now: clock, maxAge: SUMMARY_MAX_AGE, compute: () => readOwn(db, from, exclude, until) });
 }
 /** impact() through the memo: one read of the kept pings, worked out again every SUMMARY_MAX_AGE (or a new UTC day). */
