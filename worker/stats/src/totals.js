@@ -8,6 +8,8 @@
 //   people on day D = update checks of D (1.1.0 or newer, one a day per install at most)
 //                   + installs with stats on a version before 1.1.0 that day (they never ask the Worker for updates)
 //                   + first opens of D (a new install's first day has no check through the Worker)
+//                   - the developer's PCs and dev builds that reported on D (EXCLUDE_IDS and dev = 1, one each: their checks and
+//                     first opens are in the counts with no ID too)
 // and never fewer than the installs with stats that day.
 
 import { readChecks, readOpen, OPEN_WINDOW_MS } from './latest.js';
@@ -63,10 +65,27 @@ export function dayPeaks(rows, before = Infinity) {
   return out;
 }
 
-/** People on one day: update checks + installs with stats before 1.1.0 + first opens, never fewer than those with stats. */
-export function peopleOf({ users = 0, usersCounted = 0, checks = 0, first = 0 }) {
-  return Math.max(users, (checks || 0) + Math.max(0, users - usersCounted) + (first || 0));
+/**
+ * People on one day: update checks + first opens - the developer's own installs that reported that day (one each), + installs with
+ * stats before 1.1.0, never fewer than those with stats (who are never the developer's: the summary leaves those out).
+ */
+export function peopleOf({ users = 0, usersCounted = 0, checks = 0, first = 0, own = 0 }) {
+  return Math.max(users, Math.max(0, (checks || 0) + (first || 0) - (own || 0)) + Math.max(0, users - usersCounted));
 }
+
+/**
+ * The developer's PCs (EXCLUDE_IDS) and dev builds (dev = 1) that reported on each UTC day from <from> on: [{ day, n }], n distinct
+ * installs. Only a count per day goes out, never an ID. Null when there is no pings table.
+ */
+export async function readOwn(db, from, exclude = [], until = null) {
+  const ex = exclude.length ? ` OR id IN (${exclude.map(() => '?').join(',')})` : '';
+  try {
+    return (await db.prepare(`SELECT day, COUNT(DISTINCT id) AS n FROM pings WHERE day >= ?${until ? ' AND day <= ?' : ''} AND (dev = 1${ex}) GROUP BY day`)
+      .bind(from, ...(until ? [until] : []), ...exclude).all()).results ?? [];
+  } catch (e) { if (noTable(e)) return null; throw e; }
+}
+/** readOwn's rows as a Map day -> n (an empty Map without rows). */
+export const ownMap = (rows) => new Map((Array.isArray(rows) ? rows : []).map((r) => [r.day, Number(r.n) || 0]));
 
 /** A kept day [fresh, first] as new installs: the first opens when they were counted that day, never fewer than those with stats. */
 export const newOf = (x) => (Array.isArray(x) ? (x[1] == null ? x[0] || 0 : Math.max(x[0] || 0, x[1])) : 0);
@@ -135,11 +154,11 @@ export async function readKept(db) {
 }
 
 /** Candidates for the records from what was read: people per day, the highest open window of each day and the live peak. */
-export function recordCandidates({ days = [], checks = null, firsts = null, openPeaks = null, live = null, until }) {
+export function recordCandidates({ days = [], checks = null, firsts = null, own = null, openPeaks = null, live = null, until }) {
   let people = null;
   if (checks) for (const x of days) {
     if (x.date > until) continue;
-    const n = peopleOf({ users: x.users, usersCounted: x.usersCounted, checks: checks.get(x.date) || 0, first: firsts ? firsts.get(x.date) || 0 : 0 });
+    const n = peopleOf({ users: x.users, usersCounted: x.usersCounted, checks: checks.get(x.date) || 0, first: firsts ? firsts.get(x.date) || 0 : 0, own: own ? own.get(x.date) || 0 : 0 });
     if (n > 0 && (!people || n > people.n)) people = { n, day: x.date };
   }
   let once = null;
@@ -159,19 +178,20 @@ export async function tally(db, now, { exclude = [] } = {}) {
   const period = K.firsts ? 30 : 90;
   const from = ymd(now - (period - 1) * 864e5);
   const rolledTo = await lastRolled(db).catch(() => null);
-  const [S, UC, FD, OW, LH] = await Promise.all([
+  const [S, UC, FD, OW, LH, OD] = await Promise.all([
     summary(db, { period, f: { version: 'all', country: 'all', mode: 'all', link: 'all' }, dev: false, now, exclude, rolledTo, clock: now }),
     readChecks(db, from).catch(() => null),
     readFirst(db, from).catch(() => null),
     readOpen(db, K.records ? now - 8 * 864e5 : now - 90 * 864e5).catch(() => null),
     db.prepare('SELECT hour, n FROM live_hourly WHERE dev = 0 ORDER BY n DESC, hour LIMIT 1').first().catch(() => null),
+    readOwn(db, from, exclude).catch(() => null),
   ]);
   const checks = perDay(UC), firsts = Array.isArray(FD) && FD.length ? perDay(FD) : null;   // no row yet: not counted, never 0
   const days = (S.days || []).filter((x) => x.date < today);
   const kept = {
     firsts: mergeFirsts(K.firsts, days, firsts, yesterday),
     countries: mergeCountries(K.countries, (S.countries || []).map((c) => c.k)),
-    records: mergeRecords(K.records, recordCandidates({ days, checks, firsts, openPeaks: dayPeaks(OW, Math.floor(now / OPEN_WINDOW_MS) * OPEN_WINDOW_MS), live: LH ? { n: LH.n, at: LH.hour * 3600_000 } : null, until: yesterday })),
+    records: mergeRecords(K.records, recordCandidates({ days, checks, firsts, own: ownMap(OD), openPeaks: dayPeaks(OW, Math.floor(now / OPEN_WINDOW_MS) * OPEN_WINDOW_MS), live: LH ? { n: LH.n, at: LH.hour * 3600_000 } : null, until: yesterday })),
   };
   const put = (k, v) => db.prepare('INSERT INTO memo (k, at, stamp, v) VALUES (?, ?, NULL, ?) ON CONFLICT (k) DO UPDATE SET at = excluded.at, v = excluded.v').bind(k, now, JSON.stringify(v));
   const all = () => db.batch([put(FIRSTS_KEY, kept.firsts), put(COUNTRIES_KEY, kept.countries), put(RECORDS_KEY, kept.records)]);

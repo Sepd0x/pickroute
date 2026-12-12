@@ -38,6 +38,42 @@ test('everyone: 5 update checks, 2 with stats on 1.2.x and 1 on beta.13 make 6 p
   assert.equal(peopleOf({ users: 4, usersCounted: 4, checks: 1 }), 4, 'never fewer than the installs with stats');
 });
 
+test('everyone: the developer\'s PCs (EXCLUDE_IDS) and dev builds that reported a day come off that day\'s checks, one each', async () => {
+  const DB = day1();
+  const own = 'f'.repeat(32);
+  const ping = DB.raw.prepare('INSERT INTO pings (day, ts, id, app, link, minutes, dev, country, mode) VALUES (?, ?, ?, ?, \'usb\', 10, ?, \'PT\', \'game\')');
+  ping.run(Y, NOW - 864e5, own, '1.2.1', 0);                       // one of the developer's PCs, by its ID
+  ping.run(Y, NOW - 864e5, own, '1.2.1', 0);                       // twice the same day: still one
+  ping.run(Y, NOW - 864e5, 'e'.repeat(32), '1.2.2', 1);            // a dev build
+  const b = await readBrief({ DB, EXCLUDE_IDS: own }, { now: NOW, fetchFn: noNet });
+  const i = b.series.days.indexOf(Y);
+  assert.equal(b.series.people[i], 6 - 2, '5 checks - 2 of the developer\'s + 1 old version with stats');
+  assert.equal(b.series.people_with_stats[i], 3, 'with stats, the developer\'s left out as before');
+  assert.equal(peopleOf({ users: 3, usersCounted: 2, checks: 1, own: 5 }), 3, 'never fewer than the installs with stats');
+  assert.ok(!/[0-9a-f]{32}/.test(JSON.stringify(b)), 'no ID goes out');
+  assert.match(buildHome({ B: b }).tiles[0].legend[0].text, /menos os teus PCs e as máquinas de teste que enviaram nesse dia \(cada um tira 1\)/);
+});
+
+test('everyone: a week that only grew by the developer\'s test machines is not "a crescer"', async () => {
+  const rows = [];
+  for (let d = 1; d <= 14; d++) rows.push([d, 1, 'usb', { accounts: 1 }, '0.1.0-beta.13']);
+  const DB = seed(rows, { now: NOW });
+  const ping = DB.raw.prepare('INSERT INTO pings (day, ts, id, app, link, minutes, dev, country, mode) VALUES (?, ?, ?, \'1.2.2\', \'usb\', 10, 1, \'PT\', \'game\')');
+  for (let d = 1; d <= 14; d++) {
+    checks(DB, ago(d), d <= 7 ? 8 : 5);                                   // 3 more checks a day this week...
+    if (d <= 7) for (const k of [1, 2, 3]) ping.run(ago(d), NOW - d * 864e5, String(k).repeat(32));   // ...all from 3 test machines
+  }
+  const b = await brief(DB);
+  assert.equal(b.kpis.people.d7_avg, b.kpis.people.prev7_avg, 'the same people a day once the test machines are off');
+  const H = buildHome({ B: b });
+  assert.doesNotMatch(H.headline.text, /a crescer/);
+  assert.match(H.headline.text, /6 pessoas por dia/);
+  // Without them, the week did grow: the title says so
+  const G = seed(rows, { now: NOW });
+  for (let d = 1; d <= 14; d++) checks(G, ago(d), d <= 7 ? 8 : 5);
+  assert.match(buildHome({ B: await brief(G) }).headline.text, /^Semana a crescer: 9 pessoas por dia/);
+});
+
 test('everyone: no first-open count yet is "-" (null, never 0); 150 first opens are counted and shown as "100+"', async () => {
   const b = await brief(day1());
   assert.equal(b.kpis.people.first_opens_yesterday, null);

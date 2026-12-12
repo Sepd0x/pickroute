@@ -334,7 +334,7 @@ export function buildHome({ B, G = null, L = null }) {
 
 // The legend of the two parts of each bar of "Pessoas por dia" (said what each number counts)
 export const PEOPLE_LEGEND = [
-  { part: 'all', text: 'Pessoas: as procuras de atualizações de cada dia, mais as versões antigas com estatísticas, mais as primeiras aberturas (desde a 1.2.3).' },
+  { part: 'all', text: 'Pessoas: as procuras de atualizações de cada dia, mais as versões antigas com estatísticas, mais as primeiras aberturas (desde a 1.2.3), menos os teus PCs e as máquinas de teste que enviaram nesse dia (cada um tira 1).' },
   { part: 'stats', text: 'Com estatísticas: as que escolheram Enviar.' },
 ];
 /** Um número sem fonte é "-", nunca 0 inventado. */
