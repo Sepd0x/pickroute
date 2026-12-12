@@ -3,7 +3,7 @@ using SRT;
 using SRT.Core;
 
 // Correções da 1.2.3 nas contas e nos backups: Next account sem passo de conta não conta como um sim para fechar o Dota 2 ou o Deadlock,
-// e Undo last restore com o CS2 aberto não baixa a proteção. Primeiro o comportamento; a fonte não conta como teste.
+// Undo last restore com o CS2 aberto não baixa a proteção, e os nomes nas linhas das configs não ficam no .zip. Primeiro o comportamento; a fonte não conta como teste.
 static class Correcoes123ContasBackupTests
 {
     /// <summary>Um teste que lança conta como falha com o erro, e os outros correm na mesma.</summary>
@@ -17,6 +17,7 @@ static class Correcoes123ContasBackupTests
     {
         Guarded(check, "Outros jogos: Next account sem passo de conta", () => NextSemConta(check));
         Guarded(check, "Backups: Undo last restore com o CS2 aberto", () => UndoComCs2(check));
+        Guarded(check, "Relatório: nomes nas configs", () => NomesNasConfigs(check));
     }
 
     // ------------------------------------------------------------ Next account sem passo de conta
@@ -83,4 +84,48 @@ static class Correcoes123ContasBackupTests
         }
     }
 
+    // ------------------------------------------------------------ Nomes nas linhas das configs e das launch options
+
+    // As linhas da Config sync e das launch options escrevem o nome da conta: uma conta que já saiu do Steam não está nas palavras
+    // tapadas ao exportar, e o nome ficava no .zip. Cada linha como a app a escreve (QueuedLine e CopiedLines são as da app).
+    static void NomesNasConfigs(Action<string, bool, string> check)
+    {
+        const string T = "2026-12-01 10:00:00 ";
+        var linhas = new List<string>
+        {
+            T + "[Info] Config (Sync now): velhaconta already has the same config.",
+            T + "[Info] Config (Sync now): velhaconta not changed: the folder is missing.",
+            T + "[Warn] Config (before login): velhaconta not changed: Access is denied.",
+            T + "[Info] " + MainWindow.QueuedLine("Sync now", new() { "velhaconta" }),
+            T + "[Info] " + MainWindow.QueuedLine("Sync now", new() { "velhaconta", "outraconta" }),
+            T + "[Info] Config sync: the main account is now velhaconta.",
+            T + "[Info] Config sync: from the main account (velhaconta).",
+            T + "[Info] Config sync: from the main account (velha (2)).",
+            T + "[Warn] Config undo: velhaconta, outraconta stayed as they were. Restore them from Backups.",
+            T + "[Ok] Config: restored the backup of velhaconta from 01/12 09:00.",
+            T + "[Ok] Config: saved snapshot \"Main\" from velhaconta.",
+            T + "[Info] CS2 launch options: velhaconta is new on this PC; they go in the next time Steam closes (CS2 is open).",
+            T + "[Info] CS2 launch options: velhaconta is new on this PC; Steam wasn't restarted (Not now). They go in the next time Steam closes.",
+            T + "[Info] CS2 launch options: velhaconta is new on this PC. Steam restarts once to add -condebug -conclearlog, as it only takes them while it is closed.",
+        };
+        linhas.AddRange(MainWindow.CopiedLines("Sync now", new()
+        {
+            ("video and binds", " from velhaconta", "outraconta"),
+            ("crosshair", " from snapshot Main", "velhaconta"),
+            ("game settings", " from outraconta", "c1"), ("game settings", " from outraconta", "c2"), ("game settings", " from outraconta", "c3"),
+            ("game settings", " from outraconta", "c4"), ("game settings", " from outraconta", "c5"), ("game settings", " from outraconta", "c6"),
+        }).Select(l => T + "[Ok] " + l));
+        var c = Report.Clean(string.Join("\n", linhas), null, null);
+        check("Relatório: o nome de uma conta que saiu não fica nas linhas das configs e das launch options",
+            !c.Contains("velhaconta") && !c.Contains("outraconta") && !c.Contains("velha (2)") && !System.Text.RegularExpressions.Regex.IsMatch(c, @"\bc[1-6]\b"), c.Replace("\n", " | "));
+        check("Relatório: o resto das linhas das configs e das launch options fica",
+            c.Contains("Config (Sync now): (hidden) already has the same config.") && c.Contains("(hidden) not changed: the folder is missing.")
+            && c.Contains("CS2 is open, so the copy to (hidden) waits until it closes.") && c.Contains("CS2 is open, so the copies to 2 accounts wait until it closes.")
+            && c.Contains("Config: restored the backup of (hidden) from 01/12 09:00.") && c.Contains("Config: saved snapshot \"Main\" from (hidden).")
+            && c.Contains("copied video and binds from (hidden) to (hidden). Backup saved.") && c.Contains("copied crosshair from snapshot Main to (hidden). Backup saved.")
+            && c.Contains("copied game settings from (hidden) to 6 accounts ((hidden) and 1 more). Backups saved.")
+            && c.Contains("Config undo: (hidden) stayed as they were.") && c.Contains("[Info] Config sync: from the main account ((hidden)).") && c.Contains("CS2 launch options: (hidden) is new on this PC; Steam wasn't restarted (Not now).")
+            && c.Contains("CS2 launch options: (hidden) is new on this PC. Steam restarts once"), c.Replace("\n", " | "));
+        check("Relatório: limpar duas vezes as linhas das configs dá o mesmo", Report.Clean(c, null, null) == c, "");
+    }
 }

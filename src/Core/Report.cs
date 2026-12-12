@@ -45,7 +45,20 @@ public static class Report
         @"|(?<=Profiles: signed out of )[^\r\n]+?(?= \(sign-in deleted\)\.)" +
         @"|(?<=Profiles: copied )[^\r\n]+?(?='s look)" +
         @"|(?<=Profiles: )[^\r\n]+?(?= is new; the auto template was skipped\.)" +
-        @"|(?<=Auto-join: following )[^\r\n]+(?= to \S+\.\r?$)",
+        @"|(?<=Auto-join: following )[^\r\n]+(?= to \S+\.\r?$)" +
+        // Config sync: an account with the same config or not changed, a copy that waits for CS2, the accounts a copy went from and to
+        // (up to 5 named, "and N more" stays), the main account, an undo that left some, a backup restored, a snapshot saved from one
+        @"|(?<=Config \([^)\r\n]*\): )[^\r\n]+?(?= already has the same config\.| not changed: )" +
+        @"|(?<=Config \([^)\r\n]*\): CS2 is open, so the copy to )[^\r\n]+?(?= waits until it closes\.)" +
+        @"|(?<=Config \([^)\r\n]*\): copied [^\r\n]*? from )(?!snapshot |crosshair )[^\r\n]+?(?= to [^\r\n]*\. Backups? saved\.\r?$)" +
+        @"|(?<=Config \([^)\r\n]*\): copied [^\r\n]*? to \d+ accounts \()[^\r\n]+?(?=(?: and \d+ more)?\)\. Backups saved\.\r?$)" +
+        @"|(?<=Config \([^)\r\n]*\): copied [^\r\n]*? to )(?!\d+ accounts \()[^\r\n]+?(?=\. Backup saved\.\r?$)" +
+        @"|(?<=Config sync: the main account is now )[^\r\n]+(?=\.\r?$)" +
+        @"|(?<=Config undo: )[^\r\n]+?(?= stayed as they were\.)" +
+        @"|(?<=Config: restored the backup of )[^\r\n]+(?= from [^\r\n]+\.\r?$)" +
+        @"|(?<=Config: saved snapshot ""[^""\r\n]*"" from )[^\r\n]+(?=\.\r?$)" +
+        // CS2 launch options for an account new on this PC
+        @"|(?<=CS2 launch options: )[^\r\n]+?(?= is new on this PC[;.])",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Multiline);
 
     /// <summary>The account and player names in the app's own Log lines, as (hidden).</summary>
