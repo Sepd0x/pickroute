@@ -1188,6 +1188,8 @@ await Correcoes123RedeTests.Run(Check);
 await Correcoes123AutomacoesTests.Run(Check);
 // Voltar de uma versão mais nova: o serviço órfão, as regras "blocked on mobile data", a marca DusmSvc e os links pickroute:// (Correcoes123VoltarTests.cs)
 await Correcoes123VoltarTests.Run(Check);
+// Backups e relatório da 1.2.3: Undo last restore devolve o que tinhas, o backup automático não fica preso, nomes de contas que saíram fora do .zip (Correcoes123BackupsTests.cs)
+Correcoes123BackupsTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

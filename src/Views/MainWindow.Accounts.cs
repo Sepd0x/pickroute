@@ -851,7 +851,7 @@ public partial class MainWindow
                     a.RefreshAll();
                     if (p.VacBans > 0 || p.GameBans > 0) Log.Warn($"{a.Name}: {p.VacBans} VAC, {Fmt.CountEn(p.GameBans, "game ban")}.");
                 }
-                catch (Exception ex) { errors++; Log.Warn($"{a.Name}: {ex.Message}"); }
+                catch (Exception ex) { errors++; Log.Warn($"Couldn't refresh {a.Name}'s profile: {ex.Message}"); }   // the name between fixed words: Report hides it after the account is gone
                 if (i % 5 == 4) SaveAccounts();
                 if (i < list.Count - 1) await Task.Delay(1100);
             }

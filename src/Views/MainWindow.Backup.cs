@@ -82,8 +82,16 @@ public partial class MainWindow
     {
         if (_demo || Paths.ReadOnly || _backingUp || _autoBackupRunning || !SettingsBackup.AutoDue(_s.AutoBackup, _s.LastAutoBackupAt, now)) return;
         if (_autoBackupRetry is DateTime r && now < r) return;
+        // The backup reads the files. Saved before the backup counts as running: a full disk or a read-only settings.json here left it
+        // running for good, and Restore and Undo last restore waited on it until the app restarted
+        try { SaveSettings(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _autoBackupRetry = now.AddHours(1);
+            Log.WarnOnce("auto-backup", "Automatic backup failed (" + ex.Message + "). Trying again in an hour.");
+            return;
+        }
         _autoBackupRunning = true;
-        SaveSettings();   // the backup reads the files
         var data = Paths.Data;
         Task.Run(() => SettingsBackup.AutoBackup(data, now)).ContinueWith(t => Dispatcher.BeginInvoke(() =>
         {
