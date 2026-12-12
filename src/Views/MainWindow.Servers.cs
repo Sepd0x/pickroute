@@ -800,6 +800,7 @@ public partial class MainWindow
     {
         _slotServer = s;
         _slotStartedOn = Steam.Cs2Running ? _consoleServer : null;
+        _slotStartedOnValve = Steam.Cs2Running && _kicks.OnValve;
         SlotAutoBox.IsChecked = true;
         SlotJoinBtn.Visibility = Visibility.Collapsed;
         SlotText.Text = Loc.F("Waiting for a slot on {0} ({1}).", s.Title, s.PlayersText);
@@ -852,15 +853,28 @@ public partial class MainWindow
     /// (<paramref name="startedOn"/>, the server CS2 was on then, null in the menu or closed): a Valve match (a free slot would pull you
     /// out of it: an abandon and its cooldown), another community server you went to (out of that game), or the one waited for (you are
     /// in). The menu doesn't end it, nor the server you were already playing on while you waited. As the retry on a full server
-    /// (FullRetryStops).
+    /// (FullRetryStops). A wait started in a Valve match (<paramref name="startedOnValve"/>, still that match: SlotStillOnStartValve)
+    /// goes on there, as you asked for it from that game.
     /// </summary>
-    public static bool SlotWaitStops(string slot, string startedOn, string consoleServer, bool onValve) =>
-        slot != null && (onValve || consoleServer != null && consoleServer != startedOn);
+    public static bool SlotWaitStops(string slot, string startedOn, string consoleServer, bool onValve, bool startedOnValve = false) =>
+        slot != null && (onValve && !startedOnValve || consoleServer != null && consoleServer != startedOn);
+
+    /// <summary>
+    /// The wait started in a Valve match and CS2 is still in it. Once CS2 leaves it (the menu, or closed), a Valve game after that is
+    /// another one, and ends the wait.
+    /// </summary>
+    public static bool SlotStillOnStartValve(bool startedOnValve, bool cs2Running, bool onValve) => startedOnValve && cs2Running && onValve;
 
     /// <summary>The server CS2 was on when the wait for a slot started (null: the menu, or CS2 closed).</summary>
     string _slotStartedOn;
+    /// <summary>The wait for a slot started in a Valve match, and CS2 hasn't left it since.</summary>
+    bool _slotStartedOnValve;
 
-    bool SlotWaitStopsNow(ServerItem s) => Steam.Cs2Running && SlotWaitStops(s?.Key, _slotStartedOn, _consoleServer, _kicks.OnValve);
+    bool SlotWaitStopsNow(ServerItem s)
+    {
+        _slotStartedOnValve = SlotStillOnStartValve(_slotStartedOnValve, Steam.Cs2Running, _kicks.OnValve);
+        return Steam.Cs2Running && SlotWaitStops(s?.Key, _slotStartedOn, _consoleServer, _kicks.OnValve, _slotStartedOnValve);
+    }
 
     /// <summary>The wait ended because CS2 went to a server by itself: the Log and a toast say where, and nothing joins.</summary>
     void EndSlotWaitElsewhere(string slot)

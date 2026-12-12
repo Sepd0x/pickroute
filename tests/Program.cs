@@ -1194,6 +1194,8 @@ Correcoes123BackupsTests.Run(Check);
 Correcoes123PastaGuardadaTests.Run(Check);
 // A primeira abertura contada sem ID (GET /v1/first), com Send e com Don't send, uma vez, de novo na abertura seguinte se falhou, nunca numa atualização (Correcoes123PrimeiraAberturaTests.cs)
 await Correcoes123PrimeiraAberturaTests.Run(Check);
+// Wait for a slot pedido num jogo da Valve continua nesse jogo e acaba noutro servidor ou noutro jogo depois de sair (Correcoes123VagaValveTests.cs)
+Correcoes123VagaValveTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
