@@ -1305,7 +1305,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - WPF's own files are unpacked to `%ProgramData%\CS2IPChanger\net`, a folder only admins can change, instead of your `%TEMP%`. To do that the exe starts itself a second time at launch.
 - Signing in for the Profiles page works like Steam's login page (password with Steam Guard, or a QR code from the Steam app). The password goes from a SecureString into Steam's RSA key and is wiped; it's never saved or logged. Only Steam's sign-in token is kept, DPAPI-encrypted for your Windows user (with the app's own entropy and the SteamID), one file per account that only your Windows user can read. Forget and Forget all sign-ins delete them.
 - The Profiles page only talks to Steam's hosts over HTTPS with normal certificate checks, never follows redirects on its own and sends the session cookies only to steamcommunity.com. Pictures are decoded and saved again as a new JPG, so no photo data reaches Steam.
-- Sign-in tokens are masked on screen in the recording build, in Export diagnostics and in Copy all, and are never written to the Log. Signing in is off in the recording build and the demo.
+- Sign-in tokens are masked in Export diagnostics and in Copy all, and are never written to the Log.
 
 ## [0.1.0-beta.4] - 2026-10-29
 

@@ -127,5 +127,20 @@ static class Correcoes123TextosPrivacidadeTests
         var explica = PrivacyTexts().Where(f => counts.Any(c => Read(f).Contains(c, StringComparison.OrdinalIgnoreCase)))
             .Concat(Contacts.All.Where(c => counts.Any(x => c.What.Contains(x, StringComparison.OrdinalIgnoreCase))).Select(c => "Contacts: " + c.What)).ToList();
         check("Sinal: nenhum texto de privacidade diz para que se conta o sinal (aberturas, instalações, apps abertas) nem como se protege o servidor", explica.Count == 0, string.Join(", ", explica));
+
+        // o que é de dentro do projeto não aparece nos documentos públicos; a autoridade de proteção de dados é a de cada um
+        var internas = new (string File, string[] Words)[]
+        {
+            ("README.md", new[] { "recording build", "demo never", "(in Portugal, the CNPD)" }),
+            ("docs/PRIVACY-AND-SECURITY.md", new[] { "recording build", "(in Portugal, the CNPD)" }),
+            ("docs/TELEMETRY.md", new[] { "recording build", "from the demo" }),
+            ("docs/DESIGN.md", new[] { "src/Privado", "publish/ui-mapa" }),
+            ("docs/SMOKE.md", new[] { "publish/", "src/Privado", "NoPrivado", "--demo" }),
+            ("docs/RELEASING.md", new[] { "publish/provas", "publish/config.json", "`fase3`", "`fase4`", "`fase5`" }),
+        };
+        var ficaram = internas.SelectMany(x => x.Words.Where(w => Read(x.File).Contains(w)).Select(w => x.File + ": " + w)).ToList();
+        check("Textos: os documentos públicos não falam do que é de dentro do projeto", ficaram.Count == 0, string.Join(", ", ficaram));
+        check("Textos: README e a página de privacidade mandam para a autoridade de proteção de dados de cada um",
+            new[] { "README.md", "docs/PRIVACY-AND-SECURITY.md" }.All(f => Read(f).Contains("You can also complain to your data protection authority.")), "");
     }
 }
