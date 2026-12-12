@@ -70,7 +70,11 @@ function drawChart(host, tile, markers) {
   const Y = (v) => T + (1 - v / top) * (base - T);
   const grid = [0, top / 2, top].map((g) => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(g).toFixed(1)}" y2="${Y(g).toFixed(1)}"/><text class="yl" x="${L - 8}" y="${(Y(g) + 4).toFixed(1)}">${num(g)}</text>`).join('');
   let marks = '';
-  if (tile.cumulative) {
+  // Pessoas por dia: each bar is everyone, with the part that sends stats at the bottom in the strong colour
+  const st = tile.stack ? tile.stack.map((p) => p.v) : null;
+  const low = (i, v) => { const y = Y(Math.min(v, vals[i] ?? v)); return base - y <= 0.5 ? '' : `M${X(i).toFixed(1)},${base}V${y.toFixed(1)}H${(X(i) + bw).toFixed(1)}V${base}Z`; };
+  if (st) marks = vals.map((v, i) => (v ? `<path class="bar b-all" data-i="${i}" d="${barPath(X(i), Y(v), bw, base)}"/>${st[i] ? `<path class="bar b-stats" data-i="${i}" d="${low(i, st[i])}"/>` : ''}` : '')).join('');
+  else if (tile.cumulative) {
     let d = '', area = '', s = null, pen = false;
     vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${CX(i).toFixed(1)},${Y(v).toFixed(1)}`; if (s == null) s = i; pen = true; });
     const e = vals.reduce((a, v, i) => (v != null ? i : a), -1);
@@ -94,7 +98,8 @@ function drawChart(host, tile, markers) {
     for (const b of $$('.bar', svg)) b.classList.toggle('on', +b.dataset.i === i);
     svg.classList.add('hovering');
     const m = markers.filter((x) => x.date === p.date).map((x) => x.label);
-    tip.innerHTML = `<div class="t-d">${dayPt(p.date)}</div><div class="t-v">${p.v == null ? 'sem dados' : `<b>${num(p.v)}</b> ${esc(unit(tile, p.v))}`}</div>${m.length ? `<div class="t-m">${esc(m.join(' · '))}</div>` : ''}`;
+    const sp = st && p.v != null && st[i] != null ? `<div class="t-m">${num(st[i])} com estatísticas · ${num(Math.max(0, p.v - st[i]))} sem</div>` : '';
+    tip.innerHTML = `<div class="t-d">${dayPt(p.date)}</div><div class="t-v">${p.v == null ? 'sem dados' : `<b>${num(p.v)}</b> ${esc(unit(tile, p.v))}`}</div>${sp}${m.length ? `<div class="t-m">${esc(m.join(' · '))}</div>` : ''}`;
     tip.hidden = false;
     const tx = r.left + (CX(i) / W) * r.width, tw = tip.offsetWidth;
     tip.style.left = `${Math.max(8, Math.min(innerWidth - tw - 8, tx - tw / 2)) + scrollX}px`;
@@ -158,7 +163,7 @@ function renderPanel() {
   const t = H.tiles.find((x) => x.id === metric);
   $('#panel').setAttribute('aria-labelledby', `t-${t.id}`);
   $('#panel').innerHTML = `<div class="p-h"><p>${esc(t.what)}, no último mês</p>${t.today != null ? `<p class="p-today">Hoje, até agora: <b>${num(t.today)}</b> ${esc(unit(t, t.today))}</p>` : ''}</div>
-    <div class="plotbox"></div>${H.markers.length ? '<p class="legend"><i class="lg-mk"></i>dia com versão nova ou vídeo</p>' : ''}`;
+    <div class="plotbox"></div>${t.legend ? `<div class="lg-parts">${t.legend.map((x) => `<p class="legend"><i class="lg-sw ${x.part === 'stats' ? 'sw-stats' : 'sw-all'}"></i><span>${esc(x.text)}</span></p>`).join('')}</div>` : ''}${H.markers.length ? '<p class="legend"><i class="lg-mk"></i>dia com versão nova ou vídeo</p>' : ''}`;
   drawChart($('#panel .plotbox'), t, H.markers);
 }
 function renderArrive() {
@@ -219,6 +224,21 @@ function renderQuality() {
   el.innerHTML = `<h2>A app a funcionar</h2><p class="lead">Últimos 7 dias completos</p>
     <div class="pr"><div class="ps"><span class="ps-n">${c.sessions >= 10 ? `${Math.floor(1000 * c.value) / 10}%`.replace('.', ',') : `${num(c.sessions - c.crashes)} de ${num(c.sessions)}`}</span><span class="ps-l">Sessões sem crash</span><span class="ps-s">${esc(q.text)}</span></div></div>
     <p class="note">Uma sessão é cada vez que a app abre. Os erros e onde a app fechou estão em <a href="/data#qualidade">Dados</a>; os relatórios que as pessoas enviaram (1.1.2 em diante), em <a href="/crashes">Crashes</a>; os problemas e as ideias enviados pelo formulário da app, com o .zip, em <a href="/feedback">Problemas</a>.</p>`;
+}
+// What makes the day, at the top, only from real numbers (model.js wins): since the start, the records, the next milestone and today.
+// No source: "-", never 0. The drops and the alarms stay further down ("O que mudou", the quality, the crashes).
+function renderWins() {
+  const w = H.wins, el = $('#wins');
+  if (!el) return;
+  el.hidden = !w || H.empty;
+  if (el.hidden) return;
+  const card = (c) => `<div class="w-c"><span class="w-n"${c.n != null ? ` data-count="${c.n}"` : ''}>${c.n != null ? (first ? '0' : num(c.n)) : esc(c.text)}</span><span class="w-l">${esc(c.label)}</span><span class="w-s">${esc(c.sub)}</span></div>`;
+  const g = w.goal;
+  el.innerHTML = `<h2>Desde o início</h2>
+    <div class="w-cs">${w.cards.map(card).join('')}</div>
+    ${g ? `<div class="w-goal"><p class="w-gt">${esc(g.text)}</p><span class="w-bar" role="img" aria-label="${esc(g.text)}"><i style="width:${(100 * g.share).toFixed(1)}%"></i></span>${g.sub ? `<p class="w-gs">${esc(g.sub)}</p>` : ''}</div>` : ''}
+    ${w.today ? `<p class="w-today"><span class="w-th">Hoje</span>${w.today.map((x) => `<span><b>${esc(x.text)}</b> ${esc(x.label)}</span>`).join('')}</p>` : ''}`;
+  counters(el);
 }
 // 1.1.0: what is counted and what is estimated, side by side and never mixed. The estimate shows its sum.
 function renderCounting() {
@@ -353,6 +373,7 @@ function render() {
   const cap = document.querySelector('.b-cap'); if (cap && H.cap) cap.textContent = H.cap;   // beta.13: the cards' days, said with their dates
   renderImpact($('#impact'), H.empty ? null : IX);
   renderOpen();
+  renderWins();
   if (H.empty) renderEmpty(); else { renderBoard(); renderCounting(); renderPath(); renderArrive(); renderJourney(); renderPages(); renderQuality(); }
   document.body.classList.add('ready');
   first = false;
