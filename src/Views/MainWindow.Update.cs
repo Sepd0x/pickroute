@@ -182,7 +182,7 @@ public partial class MainWindow
         var now = DateTime.UtcNow;
         if (!Updater.OpenSignalDue(_nextOpenSignal, now)) return;
         _nextOpenSignal = Updater.NextOpenSignal(now, Random.Shared.NextDouble());
-        if (!_openSignalSaid) { _openSignalSaid = true; Log.Info("Open-app count: while the app is open it tells the project's server every 30 minutes (no ID, no IP kept). Off with Count my daily update check."); }
+        if (!_openSignalSaid) { _openSignalSaid = true; Log.Info("Update signal: anonymous, no ID. Off with Count my daily update check."); }
         // Off the window's thread, like the update check (RunCheck): the request's setup doesn't hold the window
         var test = _s.TestVersions;
         _ = Task.Run(() => Updater.SignalOpen(worker, test));
@@ -216,9 +216,8 @@ public partial class MainWindow
         // Off the window's thread, like the open-app signal; what follows comes back to the thread that called it
         if (!await Task.Run(() => Updater.SignalFirst(worker, test, handler))) return false;
         s.FirstOpenPending = false;
-        Log.Info("First-start count: told the project's server once (no ID, no IP kept). Off with Count my daily update check.");
         try { save(); }
-        catch (Exception ex) { Log.Warn("Couldn't save that the first start was counted (" + ex.Message + "); it may be counted again at the next start."); }
+        catch (Exception ex) { Log.Warn("Couldn't save the settings (" + ex.Message + ")."); }
         return true;
     }
 

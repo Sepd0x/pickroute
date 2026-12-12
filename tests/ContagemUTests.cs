@@ -155,19 +155,19 @@ static class ContagemUTests
         var cu = xaml.IndexOf("x:Name=\"CheckUpdatesBox\"", StringComparison.Ordinal);
         check("Update check: o interruptor está logo a seguir ao Check for updates", cu > 0 && xaml.IndexOf("x:Name=\"CountUpdatesBox\"", StringComparison.Ordinal) is var cn && cn > cu
             && cn < xaml.IndexOf("x:Name=\"TestVersionsBox\"", StringComparison.Ordinal) && xaml.Contains("Text=\"Count my daily update check\""), "");
-        // O sinal de 30 em 30 min (apps abertas) vai com este interruptor: o texto diz isso, no subtítulo e no fim da dica
+        // O sinal anónimo (a procura e, com a app aberta, de vez em quando) vai com este interruptor: o subtítulo e a dica dizem isso, sem dizer para que se conta
         var cuBox = xaml[xaml.IndexOf("x:Name=\"CountUpdatesBox\"", StringComparison.Ordinal)..xaml.IndexOf("x:Name=\"TestVersionsBox\"", StringComparison.Ordinal)];
-        check("Update check: o interruptor diz que também conta as apps abertas a cada 30 min, e que desligar para isso",
-            cuBox.Contains("Text=\"Helps us know how many people use Pickroute. No ID and no IP kept. Off: the check asks GitHub instead.\"")
-            && cuBox.Contains("While the app is open it also tells our server every 30 minutes, so we can count how many apps are open. Turning this off stops that too.\">"), "");
+        check("Update check: o interruptor diz que é um sinal anónimo sem ID, também de vez em quando com a app aberta, e que desligado pergunta ao GitHub",
+            cuBox.Contains("Text=\"An anonymous signal with no ID. Off: the check asks GitHub instead.\"")
+            && cuBox.Contains("While the app is open it also sends that signal now and then. Off: the check asks GitHub (it also does once a week and when you check by hand).\">"), "");
         check("Update check: o Check for updates já não diz que é só no GitHub", !xaml.Contains("Once a day, on GitHub.") && xaml.Contains("Once a day at most."), "");
         check("Update check: o aviso diz a frase nova nas duas listas", Telemetry.NoticeShort.Contains(Telemetry.NoticeDontSend) && Telemetry.NoticeText.Contains(Telemetry.NoticeDontSend)
-            && Telemetry.NoticeDontSend == "Don't send turns off the usage stats. The daily update check is counted apart, with no ID and no IP kept: Settings > Updates > Count my daily update check.", "");
+            && Telemetry.NoticeDontSend == "Don't send turns off the usage stats. Apart from them, the app sends an anonymous signal with no ID to check for updates and now and then: Settings > Updates > Count my daily update check.", "");
         check("Update check: o NoticeVersion fica no 5", Telemetry.NoticeVersion == 5, "");
         foreach (var lang in LocTests.Translated)
         {
             var t = JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", lang + ".json"))!;
-            var keys = new[] { "Count my daily update check", "Helps us know how many people use Pickroute. No ID and no IP kept. Off: the check asks GitHub instead.", Telemetry.NoticeDontSend,
+            var keys = new[] { "Count my daily update check", "An anonymous signal with no ID. Off: the check asks GitHub instead.", Telemetry.NoticeDontSend,
                 "Once a day at most. Nothing installs without your OK and a matching SHA-256." };
             check($"Update check: {lang} tem os textos novos, e o aviso nomeia o interruptor como a Settings o chama", keys.All(k => t.TryGetValue(k, out var v) && v.Length > 0)
                 && t[Telemetry.NoticeDontSend].Contains(t["Count my daily update check"]) && t[Telemetry.NoticeDontSend].Contains(t["Settings"])
@@ -181,12 +181,13 @@ static class ContagemUTests
             ? System.Text.RegularExpressions.Regex.Matches(sec, @"^\| `([^`|]+)`", System.Text.RegularExpressions.RegexOptions.Multiline).Select(m => m.Groups[1].Value).ToList() : new();
         var sent = new Uri(Updater.LatestUrl(W, false)).Query.TrimStart('?').Split('&').Select(p => p.Split('=')[0]).ToList();
         check("Update check: docs/TELEMETRY.md > Update check tem cada campo enviado e nenhum a mais", rows.Count > 0 && rows.SequenceEqual(sent), string.Join(",", rows));
-        check("Update check: docs/TELEMETRY.md diz o pedido exato", sec != null && sec.Contains("`GET /v1/latest?ch=stable`"), "");
+        // os textos públicos dizem o servidor e não o caminho do pedido
+        check("Update check: docs/TELEMETRY.md diz o servidor, sem o caminho do pedido", sec != null && sec.Contains("`stats.cs2ipchanger.workers.dev`") && !sec.Contains("/v1/"), "");
         foreach (var (f, must) in new[] { ("README.md", "### Update check"), ("docs/PRIVACY-AND-SECURITY.md", "## The update check") })
         {
             var text = Read(f.Split('/'));
-            check($"Update check: {f} explica a contagem e a base legal", text.Contains(must) && text.Contains("legitimate interest (GDPR art. 6(1)(f))")
-                && text.Contains("The update check asks our server for the latest version once a day, at most."), f);
+            check($"Update check: {f} explica o sinal e a base legal", text.Contains(must) && text.Contains("legitimate interest (GDPR art. 6(1)(f))")
+                && text.Contains("Apart from the usage stats, the app sends an anonymous signal with no ID to check for updates, and now and then while it's open. Turn it off in Settings > Updates > Count my daily update check."), f);
         }
         check("Update check: a página de privacidade já não diz que a procura só fala com o GitHub", !Read("docs", "PRIVACY-AND-SECURITY.md").Contains("| api.github.com, github.com | Update check, once a day (can be turned off) |"), "");
         foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/", "de/", "pl/" })

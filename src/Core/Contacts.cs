@@ -31,9 +31,7 @@ public static class Contacts
     public static readonly Contact[] All =
     {
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
-            "The daily update check, counted per day and channel with no ID and no IP kept (Settings > Updates > Count my daily update check).", s => s.CheckUpdates && s.CountUpdates),
-        new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
-            "While the app is open, a signal every 30 minutes, counted per half hour and channel with no ID and no IP kept, to know how many apps are open (Settings > Updates > Count my daily update check).", s => s.CheckUpdates && s.CountUpdates),
+            "An anonymous signal with no ID, to check for updates and now and then while the app is open (Settings > Updates > Count my daily update check).", s => s.CheckUpdates && s.CountUpdates),
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
             "Usage stats, only with Settings > Privacy > Send usage stats on.", s => s.Stats),
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],

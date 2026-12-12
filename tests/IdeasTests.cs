@@ -187,6 +187,7 @@ static class IdeasTests
         check("Ideias: os cliques no painel não contam no mapa de calor da página por baixo", Read("src", "Views", "MainWindow.Telemetry.cs").Contains("IdeasPane.Visibility == Visibility.Visible"), "");
         check("Ideias: What the app contacts tem a linha das ideias", Contacts.All.Any(c => c.Hosts.Contains("stats.cs2ipchanger.workers.dev") && c.What.StartsWith("Feature ideas")), "");
         var readme = Read("README.md");
-        check("Ideias: o README diz o que vai nas ideias", readme.Contains("### Feature ideas") && readme.Contains("/v1/ideas"), "");
+        // o que vai, sem os caminhos dos pedidos (os textos públicos não os dizem)
+        check("Ideias: o README diz o que vai nas ideias", readme.Contains("### Feature ideas") && readme.Contains("a random ID made only for ideas") && !readme.Contains("/v1/ideas"), "");
     }
 }

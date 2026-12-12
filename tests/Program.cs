@@ -1206,6 +1206,7 @@ Correcoes123DesfazerTests.Run(Check);
 Correcoes123ContasBackupTests.Run(Check);
 // Os textos de privacidade dizem o verdadeiro: a app pergunta antes das estatísticas de uso; o sinal anónimo sem ID e o interruptor que o desliga (Correcoes123TextosPrivacidadeTests.cs)
 Correcoes123TextosPrivacidadeTests.Run(Check);
+await Correcoes123TextosPrivacidadeTests.RunSignal(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

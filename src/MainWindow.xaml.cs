@@ -138,7 +138,7 @@ public partial class MainWindow : Window
         if (MarkFirstOpen(_s, stats.FirstStart, _demo, Telemetry.OnDevPc, Updater.WorkerInUse))
         {
             try { SaveSettings(); }
-            catch (Exception ex) { Log.Warn("Couldn't save the first start's count (" + ex.Message + "); it is sent at this start only."); }
+            catch (Exception ex) { Log.Warn("Couldn't save the settings (" + ex.Message + ")."); }
         }
         // The install's What goes in step (Core/Setup.cs): which mix was picked, counted once with the first start
         if (stats.FirstStart && !_demo && _s.PartsChosen) Telemetry.Count(SetupCount(_s.Parts));

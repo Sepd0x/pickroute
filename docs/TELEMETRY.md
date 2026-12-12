@@ -1,8 +1,8 @@
 # What the usage stats send, field by field
 
 Pickroute sends usage stats only if you pick **Send stats** at the first start, or **Send usage stats** in the install's Setup options step (or turn on Settings > Privacy > Send usage stats later). The question opens with: "If you choose to send usage stats, Pickroute sends them when it opens and closes and every 30 minutes while it's open, so bugs get found and fixed."
-**Don't send**, <kbd>Esc</kbd> or closing the question sends no usage stats, and the app works the same. The daily update
-check, and the open-app signal every 30 minutes, are apart from the stats: [Update check](#update-check), at the end. Settings > Privacy >
+**Don't send**, <kbd>Esc</kbd> or closing the question sends no usage stats, and the app works the same. The update check's
+anonymous signal is apart from the stats: [Update check](#update-check), at the end. Settings > Privacy >
 **See what is sent** shows the next report exactly as it would go out, and when the last one went. Why the stats exist, who
 keeps them, for how long and how to delete them is in [README > Telemetry](../README.md#telemetry) and
 [the privacy page](PRIVACY-AND-SECURITY.md).
@@ -17,7 +17,7 @@ logins, names or IDs, your carrier or city, players' names, file paths, the text
 
 ## The report
 
-`POST /v1`. 20 seconds after the app opens, every 30 minutes while it stays open (only when something new was counted), before
+20 seconds after the app opens, every 30 minutes while it stays open (only when something new was counted), before
 the PC sleeps, when Windows signs out or shuts down, and when you close the app. At most one every 10 minutes (one more at close).
 Fields with nothing to say are left out.
 
@@ -31,7 +31,7 @@ Fields with nothing to say are left out.
 | `mode` | The mode: `game` (Game only), `cs2open` (Whole PC while CS2 is open), `always` (Whole PC always) or `nophone` | `"game"` |
 | `link` | How the phone was connected, the best seen since the last report: `usb`, `hotspot`, `other` or `none` | `"usb"` |
 | `minutes` | Minutes the app was open since the last report (24 hours at most) | `31` |
-| `dev` | The developer's own PCs and builds, so they stay out of the numbers | `false` |
+| `dev` | Marks test builds | `false` |
 | `exit` | The report was sent at close, sleep or sign-out, inside the 10 minutes | `true` |
 | `clicks` | How many times each button, menu item and hotkey was used, by the name of its code, never by what is written on it | `{"ChangeIp_Click": 4}` |
 | `counts` | The counters below | `{"app_start": 1, "tp_10_30": 1}` |
@@ -107,14 +107,11 @@ an exact number: the server refuses a name in a family below that isn't one of i
 | `tour_shown`, `tour_again`, `tour_done`, `tour_setup`, `tour_skip_<stop>` | The first-run tour was shown, opened again, read to the end (and Phone setup opened from it) or skipped at a stop (1 to 5) |
 | `pitch_shown` | The note on Regions about the phone was shown |
 
-The server keeps a few counters of its own made from the fields above, which the app can't send: `age_*`, `act_*`, `set_*`,
-`reg_*`, `data_*`, `scr_*`, `path_*`, `id_install`, `net_dc` and `rep_exit`.
+The server keeps a few totals of its own made from the fields above.
 
 ## The 15-minute signal
 
-`POST /v1/live`. Every 15 minutes while the app is open (and once 30 seconds after the start; every 5 minutes before 1.2.0), so the dashboard knows how many
-use the app right now. The server keeps only the last one of each install, deletes it a day or two after it came, at the next daily cleanup (from 1.2.0; before, 90 days), and from 1.2.0 not with the ID: under a key made from it
-with a secret only the server has (HMAC-SHA-256), so nothing in the database ties the time it keeps to the install's reports.
+Every 15 minutes while the app is open, with the stats on. The server keeps only the last one, not under the ID, and deletes it within a day or two.
 
 | Field | What it is | Example |
 |---|---|---|
@@ -127,11 +124,11 @@ with a secret only the server has (HMAC-SHA-256), so nothing in the database tie
 | `cs2` | CS2 is open | `false` |
 | `prot` | Status says Protected | `true` |
 | `tray` | The window is hidden in the notification area | `false` |
-| `dev` | The developer's own PCs and builds | `false` |
+| `dev` | Marks test builds | `false` |
 
 ## The setup report
 
-`POST /v1/env`. Once a UTC day, separate from the report and with **no ID and no country**, so nothing in it points at an install (on a day with very few installs a count can still be one person's).
+Once a UTC day, separate from the report and with **no ID and no country**, so nothing in it points at an install (on a day with very few installs a count can still be one person's).
 The server keeps only how many reports said each value that day.
 
 | Field | What it is | Example |
@@ -145,11 +142,11 @@ The server keeps only how many reports said each value that day.
 | `brand` | The phone's brand from a short list (never the model), or `other` | `"samsung"` |
 | `android` | The phone's Android version, the main number only | `"14"` |
 | `net` | The phone's network: `5g`, `4g`, `3g`, `2g` | `"4g"` |
-| `dev` | The developer's own PCs and builds | `false` |
+| `dev` | Marks test builds | `false` |
 
 ## Did Pickroute work on this phone?
 
-`POST /v1/phone`, since 1.2.0. Phones and ways of connecting differ a lot and only a few were tested, so the app asks one line,
+Since 1.2.0. Phones and ways of connecting differ a lot and only a few were tested, so the app asks one line,
 **Did Pickroute work on this phone?** with Yes and No, never in a window of its own: at the end of Phone setup (when every step is
 green and the app has checked the phone's connection, or when the same step stays red for 90 seconds) and on Connection under
 Phone (once the phone's connection is checked). Only with the usage stats on, once per phone and way of connecting (Yes and Not
@@ -169,17 +166,17 @@ combination that day.
 | `link` | How the phone is connected: `usb` (Android USB tethering), `hotspot` (the phone's Wi-Fi hotspot) or `iphone_usb` (an iPhone's Personal Hotspot over USB) | `"usb"` |
 | `ok` | Yes (`true`) or No (`false`) | `false` |
 | `step` | With No only, the Phone setup step it was at, by its short name (as in `phone_setup_<step>` above, `hotspot` for the hotspot's own row), or `done` when every step was green. `null` with Yes | `"tetheroff"` |
-| `dev` | The developer's own PCs and builds | `false` |
+| `dev` | Marks test builds | `false` |
 
 Never sent with it: the phone's serial number, IMEI, name, carrier, Wi-Fi network, battery or any IP. The server publishes the
-totals (`GET /v1/phones`) only for models with 3 answers or more, with no day, for the site's list of phones that work. Each
+totals only for models with 3 answers or more, with no day, for the site's list of phones that work. Each
 day's counts are deleted after 400 days.
 
 ## Delete my stats
 
-`POST /v1/forget`. Only when you click Settings > Delete my stats. The server deletes every row kept under the ID, and the app
+Only when you click Settings > Delete my stats. The server deletes every row kept under the ID, and the app
 makes a new one. The request is answered at once: the server writes the ID down and deletes its rows in small steps, starting within
-minutes (a long history, months of daily use, can take a few days, because the database allows a fixed number of deletes a day). If the new ID can't be saved on the PC (`SRT_Dados` can't be written), the app says so and sends nothing until
+minutes (a long history can take a few days). If the new ID can't be saved on the PC (`SRT_Dados` can't be written), the app says so and sends nothing until
 it is saved, so a restart can't go back to the old ID.
 
 | Field | What it is | Example |
@@ -190,11 +187,9 @@ it is saved, so a restart can't go back to the old ID.
 
 ## Update check
 
-`GET /v1/latest?ch=stable` (or `ch=test` with Settings > Updates > Get test versions), to the same server, since 1.1.0. Not part of
-the usage stats: it is how the app finds a new version, so it goes with Don't send too, as long as
-Settings > Updates > Count my daily update check is on (on for a new install, and for an install from before 1.1.0 whose stats were on; off for one that had said
-Don't send). The update check asks our server for the latest version once a day, at most. We count those requests per day and
-channel, keep no IP and no ID, and you can turn the count off (Settings > Updates > Count my daily update check) or the whole check off.
+Apart from the usage stats, the app sends an anonymous signal with no ID to check for updates, and now and then while it's open. Turn it off in Settings > Updates > Count my daily update check.
+It goes to the project's server (`stats.cs2ipchanger.workers.dev`), since 1.1.0. It is not part of the usage stats, so it goes with Don't send too (on for a new install, and for an install from
+before 1.1.0 whose stats were on; off for one that had said Don't send). No IP and no ID are kept.
 
 Only the query below, with the app's constant User-Agent (`Pickroute/0.1`, the same for every version): no body, no cookies, no ID, no
 version. The server answers with the newest tags only (`{"stable":"v1.1.0","test":"v1.2.0-beta.1"}`); the app checks them, never
@@ -206,38 +201,11 @@ are checked exactly as before. The release notes never come from this server. Fr
 |---|---|---|
 | `ch` | The channel asked for: `stable`, or `test` with Get test versions on | `stable` |
 
-The server keeps one number per UTC day and channel, adding 1 for each request, and nothing else: no IP, no country, no version,
-nothing per request. A sender over its per-IP limit gets the same answer and isn't counted. With the count off, a check by hand,
-once a week, or when the server doesn't answer, the app asks GitHub directly and nothing is counted.
-
-## Open apps
-
-From 1.2.0, while the app is open it also tells our server every 30 minutes, so we can count how many apps are open. We count those signals per half hour and channel, keep no IP and no ID, delete them after 90 days, and the same switches turn it off.
-
-`GET /v1/open?ch=stable` (or `ch=test`), to the same server, since 1.2.0: one when the app opens and then one every 30 minutes
-(a few minutes either way, so apps opened together don't all ask at once) while the app is open, in the notification area too. It
-goes only with Settings > Updates > Check for updates and Count my daily update check both on, and never from the demo. The real update
-check stays once a day.
-
-Only the query below, with the same constant User-Agent and a header `x-pickroute-open: 1` (a web page can't add it to a
-request to our server, so no page can make its visitors count as open apps): no body, no cookies, no ID, no version. The server
-answers 204 with nothing in it, counted or not.
-
-| Field | What it is | Example |
-|---|---|---|
-| `ch` | The channel: `stable`, or `test` with Get test versions on | `stable` |
-
-The server keeps one number per 30-minute UTC window and channel, adding 1 for each signal, and nothing else: no IP, no country,
-no version, nothing per request. Windows older than 90 days are deleted. Each open app sends one signal a half hour on average,
-so a window's number is about how many apps were open in it. There is no ID, so an app closed and opened again in the same half
-hour counts twice. A sender over its per-IP limit, a request from a browser or one without the header gets the same answer and
-isn't counted.
-
-When a new install opens for the first time, it also tells the project's server once that a first start happened (`/v1/first`): a number per day and channel, with no ID, no IP, no version and nothing else. Off with Count my daily update check, like the open-app count. It goes as `GET /v1/first?ch=stable` (or `ch=test`), with the same User-Agent and header as above, whatever the answer to the usage stats; one that doesn't arrive goes again at the next start. Days older than 400 are deleted.
+With the count off, a check by hand, once a week, or when the server doesn't answer, the app asks GitHub instead.
 
 ## Crash report
 
-`POST /v1/crash`, to the same server, since 1.2.0. Not part of the usage stats, and only when you say so: when the app closed by
+To the same server, since 1.2.0. Not part of the usage stats, and only when you say so: when the app closed by
 itself, the next start shows the whole report, in English, with **Send** and **Don't send** (the same weight; closing the window or
 <kbd>Esc</kbd> is Don't send). It goes only with Send, whether the usage stats are on or off, and either answer removes it from
 `SRT_Dados` (`crash.txt` keeps a copy on your PC, for Log > Save bug report). With Send, the text you saw waits in
@@ -269,12 +237,11 @@ You see the text exactly as it would go.
 | `summary` | The same type and place the usage stats get (`errors` above) | `"Fatal_Native_c0000005@wpfgfx_cor3.dll"` |
 | `text` | The report as you saw it, at most 16,000 characters | `"Pickroute crash report\nWhen: ..."` |
 
-No install ID, no IP kept (the per-IP limit uses a hash of it, as for the other requests), no country. The server keeps at most
-100 reports a day, apart from the usage stats' budget, and deletes each one after 90 days.
+No install ID, no IP kept, no country. The server deletes each one after 90 days.
 
 ## Report a problem
 
-`POST /v1/feedback`, to the same server, from 1.2.0. Not part of the usage stats, and only when you say so: Log > Report a problem
+To the same server, from 1.2.0. Not part of the usage stats, and only when you say so: Log > Report a problem
 opens a form in the app. You pick **Problem** or **Idea**, write what happened, and tick or untick **Attach diagnostic files**
 (ticked for a problem). **Review report** builds the .zip and shows, on a second step, your message, the .zip's name, files and size, and
 the versions; **Show technical details** lists every field below and every file in the .zip with its size, and **View diagnostic files**
@@ -304,18 +271,15 @@ lines can still hold a home IP you had before: look through it with **View diagn
 | Field | What it is | Example |
 |---|---|---|
 | `v` | The format's version | `1` |
-| `id` | A random ID made for this form the first time you send (`feedback.json`), never the usage stats or the ideas one. The server keeps only a hash of it with the day, for the limit of 3 a day, and deletes it the next day | `"5f0c…"` (32 hex) |
+| `id` | A random ID made for this form the first time you send (`feedback.json`), never the usage stats or the ideas one. The server keeps only a hash of it with the day and deletes it the next day | `"5f0c…"` (32 hex) |
 | `app` | The app's version | `"1.2.0"` |
 | `kind` | `problem` or `idea` | `"problem"` |
 | `win` | Windows' version | `"10.0.26100"` |
 | `text` | What you wrote, cleaned, at most 4,000 characters | `"Change IP gets stuck after the cable drops."` |
 | `zip` | The .zip in base64, only when ticked, at most 1 MB | |
 
-No IP kept in a report (the per-minute limit uses a hash of it, as for the other requests), no country, the hour and not the exact
-time. Only the developer reads them, on a page behind a sign-in; they are never listed for anyone else. The server takes at most
-3 a day from one PC and 3 a day from one address, 40 a day from everyone (20 of them with a .zip, and 3 MB of .zip files a day) and
-100 MB of .zip files at a time, and deletes each one after 30 days. To count the 3 a day from one address it keeps, apart from the
-reports and only until the next day, 16 bits of a hash of the IP with the day: a mark tens of thousands of addresses share.
+No IP kept in a report, no country, the hour and not the exact time. Only the developer reads them, on a page behind a sign-in;
+they are never listed for anyone else. The server limits how many reports it takes a day and deletes each one after 30 days.
 
 ## What the app contacts
 
@@ -328,8 +292,7 @@ code, so the test checks them against what the code accepts. `*.` is any name un
 
 | Service | Addresses | What for, and when |
 |---|---|---|
-| Pickroute's server | `stats.cs2ipchanger.workers.dev` | The daily update check, counted per day and channel with no ID and no IP kept (Settings > Updates > Count my daily update check) |
-| Pickroute's server | `stats.cs2ipchanger.workers.dev` | While the app is open, a signal every 30 minutes, counted per half hour and channel with no ID and no IP kept, to know how many apps are open (Settings > Updates > Count my daily update check) |
+| Pickroute's server | `stats.cs2ipchanger.workers.dev` | An anonymous signal with no ID, to check for updates and now and then while the app is open (Settings > Updates > Count my daily update check) |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Usage stats, only with Settings > Privacy > Send usage stats on |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Report a problem: what you write and, when ticked, the bug report's .zip, only when you press Send after checking it |

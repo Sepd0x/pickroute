@@ -213,10 +213,12 @@ static class Correcoes123PrimeiraAberturaTests
                 src.Contains("\"Usage stats turned off in the notice. No usage stats are counted or sent.\"") && src.Contains("\"Usage stats turned off. No usage stats are counted or sent.\""), "");
             var readme = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "README.md"));
             var row = readme.Split('\n').FirstOrDefault(l => l.StartsWith("| Checking for updates")) ?? "";
-            check("1.ª abertura: a tabela dos serviços do README tem a 1.ª abertura", row.Contains("`/v1/first`") && row.Contains("first time"), row);
+            // os textos públicos dizem o sinal anónimo sem ID e o interruptor, sem caminhos nem para que se conta
+            check("1.ª abertura: a tabela dos serviços do README diz o sinal anónimo sem ID", row.Contains("an anonymous signal with no ID") && !row.Contains("/v1/") && !row.Contains("first time"), row);
             foreach (var f in new[] { "README.md", "docs/TELEMETRY.md", "docs/PRIVACY-AND-SECURITY.md" })
-                check($"1.ª abertura: {f} diz o que vai e que se desliga com a contagem", File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo() }.Concat(f.Split('/')).ToArray()))
-                    .Contains("When a new install opens for the first time, it also tells the project's server once that a first start happened (`/v1/first`): a number per day and channel, with no ID, no IP, no version and nothing else. Off with Count my daily update check, like the open-app count."), f);
+                check($"1.ª abertura: {f} diz o sinal e o interruptor que o desliga", File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo() }.Concat(f.Split('/')).ToArray())) is var text
+                    && text.Contains("Apart from the usage stats, the app sends an anonymous signal with no ID to check for updates, and now and then while it's open. Turn it off in Settings > Updates > Count my daily update check.")
+                    && !text.Contains("/v1/first") && !text.Contains("opens for the first time"), f);
         }
     }
 }

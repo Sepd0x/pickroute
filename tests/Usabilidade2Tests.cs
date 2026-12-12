@@ -221,8 +221,8 @@ static class Usabilidade2Tests
             && Diagnosis.Dns(new[] { new DnsProbe("a", false, 0, false) }).Detail.StartsWith("Steam's addresses don't load"), string.Join(" | ", dnsWords));
 
         // St1, St2, St3: o porquê primeiro
-        check("St1: Count my daily update check diz para que serve",
-            xaml.Contains("Text=\"Helps us know how many people use Pickroute. No ID and no IP kept. Off: the check asks GitHub instead.\""), "");
+        check("St1: Count my daily update check diz o que é (um sinal anónimo sem ID) e o que faz desligado",
+            xaml.Contains("Text=\"An anonymous signal with no ID. Off: the check asks GitHub instead.\""), "");
         check("St2: What the project can turn off em frase simples",
             xaml.Contains("Text=\"If a part breaks for everyone, the project can turn it off (Idle, Achievements, Discord, Feature ideas, crash reports or applying crosshairs) and show a notice. It can't turn anything on, and never touches protection, routes or the firewall.\""), "");
         check("St3: o -condebug começa pelo porquê",
@@ -233,7 +233,7 @@ static class Usabilidade2Tests
 
         // as 6 línguas têm cada texto novo (CRLF, como as outras)
         var keys = new[] { "Open settings folder", "Run test", "Test each region", "Block missing", "Addresses (DNS)", "Steam's addresses load ({0} ms).",
-            "Helps us know how many people use Pickroute. No ID and no IP kept. Off: the check asks GitHub instead.",
+            "An anonymous signal with no ID. Off: the check asks GitHub instead.",
             "Your settings folder goes too: settings, servers, accounts list, saved Steam sign-ins, config backups and logs.",
             "A backup is made first: Configs > Undo last sync takes it back.", Telemetry.NoticeDontSend, MainWindow.TurnOnTip,
             "Reconnecting phone… attempt {0}/{1}", "Checking new IP… attempt {0}/{1}", "Checking new IP…", "Checking the new IP through the phone…", "New IP verified: {0}.",
