@@ -63,6 +63,18 @@ test('SEO: titles fit in 60 characters and descriptions in 155, in every languag
   assert.deepEqual(bad, []);
 });
 
+test('SEO: the tool pages (share) also fit a result whole, in every language', () => {
+  const bad = [];
+  for (const l of LANGS) for (const p of TOOL_PAGES) {
+    const f = `${l}${p}/index.html`, html = read(f);
+    const title = plain(html.match(/<title>([^<]*)<\/title>/)[1]), desc = plain(html.match(/<meta name="description" content="([^"]*)"/)[1]);
+    if (title.length > 60) bad.push(`${f}: title ${title.length}`);
+    if (desc.length > 155) bad.push(`${f}: description ${desc.length}`);
+    if (desc.length < 70) bad.push(`${f}: description only ${desc.length}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
 test('SEO: the structured data of every page is valid, and each FAQ question in it is on the page', () => {
   const bad = [];
   for (const l of LANGS) for (const p of ['', ...guides.map((g) => g + '/')]) {

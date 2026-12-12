@@ -36,8 +36,9 @@ test('v5 model: the six numbers are the brief\'s numbers, the chart has only com
   const H = buildHome({ B, G: GH_OK, L: null });
   assert.deepEqual(H.tiles.map((t) => t.id), ['active', 'new', 'downloads', 'matches', 'stars', 'visits']);
   const T = Object.fromEntries(H.tiles.map((t) => [t.id, t]));
-  assert.equal(T.active.value, B.kpis.active_installs.d7);
-  assert.equal(T.active.prev, B.kpis.active_installs.prev7);
+  // Everyone, also who sends no stats: an average a day of kpis.people (todos.test.mjs has the old brief's tile)
+  assert.equal(T.active.value, B.kpis.people.d7_avg);
+  assert.equal(T.active.prev, B.kpis.people.prev7_avg);
   assert.equal(T.new.value, B.kpis.new_installs.d7);
   assert.equal(T.downloads.value, B.kpis.exe_downloads.d7);
   assert.equal(T.visits.value, B.kpis.site_visits.d7);

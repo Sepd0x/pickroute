@@ -26,6 +26,7 @@ import { impact } from './impact.js';
 import { watchRelease, readReleaseWatch } from './release-watch.js';
 import { drainForget, cleanupUsed, addCleanup, pruneKey, CLEANUP_WRITES } from './forget.js';
 import { refreshPhones } from './index.js';
+import { tally, readKept, readFirst, readOwn, TALLY_CRON } from './totals.js';
 
 export { compareVersions };
 
@@ -65,6 +66,8 @@ export default {
   async scheduled(controller, env) {
     const now = controller?.scheduledTime || Date.now();
     const exclude = excludeIds(env.EXCLUDE_IDS);
+    // totals.js: the counts since the start (no ID) into the memo's keep| rows, in a run of its own
+    if (controller?.cron === TALLY_CRON) { await tally(env.DB, now, { exclude }); return; }
     if (controller?.cron === DAILY_CRON) {
       // Each on its own: a cleanup that fails never leaves the day without its GitHub picture (the run still ends as failed)
       let failed = null;
@@ -346,7 +349,7 @@ export async function readBrief(env, { now, dev = false, date = null, fetchFn = 
   const exclude = excludeIds(env.EXCLUDE_IDS);
   let at = now, historical = false;
   if (date && date < ymd(now) && date >= ymd(now - BRIEF_BACK_DAYS * 864e5)) { at = Date.parse(date + 'T23:59:59Z'); historical = true; }
-  const [S, L, G, GH, tables, UC, OW] = await Promise.all([
+  const [S, L, G, GH, tables, UC, OW, KP, FD, OD] = await Promise.all([
     cachedSummary(env.DB, { period: 30, f: ALL, dev, now: at, exclude, until: historical ? date : null }, now),
     historical ? null : liveKeys(env.LIVE_SALT, exclude).then((keys) => live(env.DB, { dev, now: at, exclude: keys, peaks: cachedPeaks(now), off: liveOff(env) })).catch(() => null),
     historical ? null : github(env, fetchFn, now).catch(() => null),
@@ -354,8 +357,12 @@ export async function readBrief(env, { now, dev = false, date = null, fetchFn = 
     tableNames(env.DB),
     updateChecks(env.DB, at, historical ? date : null).catch(() => null),
     openWindows(env.DB, at, historical).catch(() => null),
+    // totals.js: the counts kept since the start and the first opens (1.2.3) of the same days as the update checks
+    readKept(env.DB).catch(() => null),
+    readFirst(env.DB, ymd(at - 44 * 864e5), historical ? date : null).catch(() => null),
+    cachedOwn(env.DB, ymd(at - 44 * 864e5), exclude, historical ? date : null, now).catch(() => null),
   ]);
-  return buildBrief({ S, L, G, GH, tables, now: at, dev, excluded: exclude.length, historical, requested: date, UC, OW });
+  return buildBrief({ S, L, G, GH, tables, now: at, dev, excluded: exclude.length, historical, requested: date, UC, OW, KP, FD, OD });
 }
 // To stay inside D1's free reads (see memo.js): what a load reads, kept in the memo table. The summary is worked out again
 // when it is SUMMARY_MAX_AGE old and something was written since (the day's budget rows, the live share left out: it changes every
@@ -385,6 +392,11 @@ export function cachedSummary(db, opt, clock = opt.now) {
     return r;
   };
   return memo(db, { key, now: clock, maxAge: opt.until ? 6 * 3600_000 : SUMMARY_MAX_AGE, maxStale: SUMMARY_MAX_STALE, stamp, compute });
+}
+/** readOwn() (totals.js: the developer's installs that reported, a count per day) through the memo, like the summary. */
+export function cachedOwn(db, from, exclude, until, clock) {
+  const key = ['own', ymd(clock), from, until || '', exclude.length ? fnv(exclude.join(',')) : ''].join('|');
+  return memo(db, { key, now: clock, maxAge: SUMMARY_MAX_AGE, compute: () => readOwn(db, from, exclude, until) });
 }
 /** impact() through the memo: one read of the kept pings, worked out again every SUMMARY_MAX_AGE (or a new UTC day). */
 export function cachedImpact(db, { now, dev = false, exclude = [] }) {

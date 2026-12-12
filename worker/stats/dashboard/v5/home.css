@@ -59,7 +59,7 @@ h1, h2 { margin: 0; font-family: var(--font-d); }
 main { max-width: 1160px; margin: 0 auto; padding: 36px max(20px, env(safe-area-inset-left)) 48px; display: grid; gap: var(--gap); grid-template-columns: repeat(12, minmax(0, 1fr)); }
 .hero, .changes, .board, .welcome, .foot { grid-column: 1 / -1; }
 .arrive { grid-column: span 6; } .journey { grid-column: span 6; }
-.path, .pages, .quality, .counting, .open, .sent { grid-column: 1 / -1; }
+.path, .pages, .quality, .counting, .open, .sent, .wins { grid-column: 1 / -1; }
 body:not(.empty) .welcome, body.empty .board, body.empty .arrive, body.empty .journey, body.empty .path, body.empty .pages, body.empty .quality, body.empty .counting { display: none; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 24px; min-width: 0; box-shadow: var(--shadow); }
 .card h2 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
@@ -140,6 +140,13 @@ svg { display: block; }
 .hit { fill: transparent; cursor: crosshair; }
 .plot { clip-path: inset(0 0 0 0); transition: clip-path .8s cubic-bezier(.3,.7,.2,1); }
 .plot.draw { clip-path: inset(0 100% 0 0); transition: none; }
+/* Pessoas por dia: everyone (light) with the part that sends stats (strong) at the bottom of each bar */
+.bar.b-all { fill: var(--acc-bar2); }
+.bar.b-stats { fill: var(--acc-bar); }
+.lg-parts { margin-top: 8px; display: grid; gap: 2px; }
+.lg-parts .legend { align-items: baseline; margin: 0; }
+.lg-sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; transform: translateY(1px); }
+.lg-sw.sw-all { background: var(--acc-bar2); } .lg-sw.sw-stats { background: var(--acc-bar); }
 .legend { margin: 6px 0 0; color: var(--ink3); font-size: 12.5px; display: flex; align-items: center; gap: 8px; }
 .lg-mk { width: 7px; height: 7px; border-radius: 50%; background: var(--ink3); display: inline-block; }
 #tip { position: absolute; z-index: 30; pointer-events: none; background: var(--ink); color: var(--bg); border-radius: 8px; padding: 7px 10px; font-size: 12.5px; box-shadow: 0 8px 24px rgba(0,0,0,.18); white-space: nowrap; }
@@ -384,4 +391,32 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
   .op-t thead th { white-space: normal; font-size: 12px; }
   .op-t thead th:first-child { width: 22%; }
   .op-t thead th span { font-size: 10px; line-height: 1.25; }
+}
+
+/* ------------------------------------------------ desde o início: o que motiva, no topo, só com números reais */
+.wins h2 { margin: 0 0 14px; }
+.w-cs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
+.w-c { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 0 18px; border-left: 1px solid var(--line); }
+.w-c:first-child { padding-left: 0; border-left: 0; }
+.w-n { font-family: var(--font-d); font-size: 34px; line-height: 1.1; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.w-c:first-child .w-n { color: var(--acc); }
+.w-l { color: var(--ink); font-size: 13.5px; font-weight: 500; }
+.w-s { color: var(--ink3); font-size: 12.5px; line-height: 1.35; }
+.w-goal { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.w-gt { margin: 0 0 8px; font-size: 14.5px; font-weight: 500; }
+.w-bar { display: block; height: 10px; border-radius: 5px; background: var(--card2); overflow: hidden; }
+.w-bar i { display: block; height: 100%; border-radius: 5px; background: var(--acc-bar); transform-origin: left; animation: grow 1s cubic-bezier(.3,.7,.2,1) both; }
+.w-gs { margin: 8px 0 0; color: var(--ink3); font-size: 12.5px; }
+.w-today { margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; color: var(--ink2); font-size: 13.5px; }
+.w-today b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.w-th { color: var(--ink3); font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; }
+@media (max-width: 1020px) {
+  .w-cs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 0; }
+  .w-c:nth-child(3n+1) { padding-left: 0; border-left: 0; }
+}
+@media (max-width: 640px) {
+  .w-cs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .w-c, .w-c:nth-child(3n+1) { padding: 0 0 0 14px; border-left: 1px solid var(--line); }
+  .w-c:nth-child(2n+1) { padding-left: 0; border-left: 0; }
+  .w-n { font-size: 28px; }
 }
