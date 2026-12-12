@@ -13,7 +13,7 @@
 // and never fewer than the installs with stats that day.
 
 import { readChecks, readOpen, OPEN_WINDOW_MS } from './latest.js';
-import { summary } from './api.js';
+import { summary, compareVersions, COUNTED_FROM } from './api.js';
 import { lastRolled } from './roll.js';
 import { MEMO_TABLE } from './memo.js';
 
@@ -73,19 +73,40 @@ export function peopleOf({ users = 0, usersCounted = 0, checks = 0, first = 0, o
   return Math.max(users, Math.max(0, (checks || 0) + (first || 0) - (own || 0)) + Math.max(0, users - usersCounted));
 }
 
+// The most installs of the developer taken off one day. dev = 1 comes from the report itself, so anyone can send reports marked dev
+// with made-up IDs: without a cap they could take the people of a day down to those with stats. The IDs of EXCLUDE_IDS (a secret)
+// always come off; dev = 1 from other IDs only up to this many in all (the developer's PCs and test machines were 8 on the busiest day).
+export const OWN_DAY_CAP = 8;
+
 /**
- * The developer's PCs (EXCLUDE_IDS) and dev builds (dev = 1) that reported on each UTC day from <from> on: [{ day, n }], n distinct
- * installs. Only a count per day goes out, never an ID. Null when there is no pings table.
+ * The developer's PCs (EXCLUDE_IDS) and dev builds (dev = 1) that reported on each UTC day from <from> on, one row per install-day
+ * added up: [{ day, ex, app, n }], ex = 1 for the IDs of EXCLUDE_IDS, app the newest version that day. Only counts go out, never an
+ * ID. Null when there is no pings table.
  */
 export async function readOwn(db, from, exclude = [], until = null) {
-  const ex = exclude.length ? ` OR id IN (${exclude.map(() => '?').join(',')})` : '';
+  const q = exclude.map(() => '?').join(',');
+  const ex = exclude.length ? `MAX(CASE WHEN id IN (${q}) THEN 1 ELSE 0 END)` : '0';
+  const sql = `SELECT day, ex, app, COUNT(*) AS n FROM (SELECT day, id, ${ex} AS ex, MAX(app) AS app FROM pings WHERE day >= ?${until ? ' AND day <= ?' : ''}`
+    + ` AND (dev = 1${exclude.length ? ` OR id IN (${q})` : ''}) GROUP BY day, id) GROUP BY day, ex, app`;
   try {
-    return (await db.prepare(`SELECT day, COUNT(DISTINCT id) AS n FROM pings WHERE day >= ?${until ? ' AND day <= ?' : ''} AND (dev = 1${ex}) GROUP BY day`)
-      .bind(from, ...(until ? [until] : []), ...exclude).all()).results ?? [];
+    return (await db.prepare(sql).bind(...exclude, from, ...(until ? [until] : []), ...exclude).all()).results ?? [];
   } catch (e) { if (noTable(e)) return null; throw e; }
 }
-/** readOwn's rows as a Map day -> n (an empty Map without rows). */
-export const ownMap = (rows) => new Map((Array.isArray(rows) ? rows : []).map((r) => [r.day, Number(r.n) || 0]));
+/** A version that can make an update check through the Worker (1.1.0 on; a test exe newer than every tag reports 0.0.0-other). */
+const canCheck = (app) => String(app) === '0.0.0-other' || compareVersions(String(app), COUNTED_FROM) >= 0;
+/**
+ * readOwn's rows as a Map day -> installs to take off: the EXCLUDE_IDS ones, then dev = 1 up to OWN_DAY_CAP in all; only versions
+ * that can make a check (an old version never asked the Worker, so taking it off would take off someone else). Empty without rows.
+ */
+export function ownMap(rows) {
+  const by = new Map();
+  for (const r of Array.isArray(rows) ? rows : []) {
+    if (!canCheck(r.app)) continue;
+    const x = by.get(r.day) || by.set(r.day, { ex: 0, dev: 0 }).get(r.day);
+    x[Number(r.ex) ? 'ex' : 'dev'] += Number(r.n) || 0;
+  }
+  return new Map([...by].map(([d, x]) => [d, x.ex + Math.min(x.dev, Math.max(0, OWN_DAY_CAP - x.ex))]));
+}
 
 /** A kept day [fresh, first] as new installs: the first opens when they were counted that day, never fewer than those with stats. */
 export const newOf = (x) => (Array.isArray(x) ? (x[1] == null ? x[0] || 0 : Math.max(x[0] || 0, x[1])) : 0);
