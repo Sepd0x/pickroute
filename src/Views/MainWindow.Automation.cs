@@ -140,7 +140,7 @@ public partial class MainWindow
                 case AutoCatalog.Preset:
                 {
                     // after Undo system changes nothing comes back by itself until Turn on protection, as the preset of Apply when CS2 starts
-                    if (StartPresetHeld(w._restored, w._s.SystemUndone)) return new(false, Loc.T("System changes undone. Turn on protection brings the app's rules back."));
+                    if (StartPresetHeld(w._restored, w._s.SystemUndone)) return new(false, PresetHeldText(w._s.NoPhone));
                     var p = RegionPresets.OnStart(w._cs2Regions?.Settings.RegionPresets ?? w._s.RegionPresets, step.Preset ?? s.Preset);
                     if (p == null) return new(false, Loc.T("no preset picked"));
                     return new(true, Loc.F("apply the region preset {0}", p.Name), PresetLowers(p, w._cs2Regions?.Infos) ? AutoLevel.LowersProtection : null);
@@ -211,7 +211,7 @@ public partial class MainWindow
                 case AutoCatalog.Preset:
                 {
                     // read again: Undo system changes may have come during a wait before this step
-                    if (StartPresetHeld(w._restored, w._s.SystemUndone)) return new(false, Loc.T("System changes undone. Turn on protection brings the app's rules back.")) { Stop = true };
+                    if (StartPresetHeld(w._restored, w._s.SystemUndone)) return new(false, PresetHeldText(w._s.NoPhone)) { Stop = true };
                     var state = w._cs2Regions ?? w._regionGame;
                     var p = RegionPresets.OnStart(state?.Settings.RegionPresets ?? w._s.RegionPresets, step.Preset ?? s.Preset);
                     if (state == null || p == null) return new(false, Loc.T("The preset isn't there any more"));

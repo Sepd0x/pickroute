@@ -2404,6 +2404,7 @@
  "Sync status": "Senkronizasyon durumu",
  "Sync uses the same ticks.": "Senkronizasyonda da aynı seçimler kullanılır.",
  "Synced": "Senkronize",
+ "System changes undone. Apply a preset or pick regions in Regions to bring the rules back.": "Sistem değişiklikleri geri alındı. Kuralları geri getirmek için Bölgeler'de bir ön ayar uygula veya bölge seç.",
  "System changes undone. Turn on protection brings the app's rules back.": "Sistem değişiklikleri geri alındı. Korumayı aç uygulamanın kurallarını geri getirir.",
  "System32": "System32",
  "T style": "T stili",

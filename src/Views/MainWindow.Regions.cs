@@ -648,7 +648,12 @@ public partial class MainWindow
         }
         settings.BlockedRegions = blocked.OrderBy(x => x, StringComparer.Ordinal).ToList();
         settings.RegionsKeep = keep?.OrderBy(x => x, StringComparer.Ordinal).ToList();
+        // By hand in No phone mode, after Undo system changes: the app's rules are yours again (Turn on protection refuses there).
+        // The startup preset and an automation's Preset step never get here with the mark (StartPresetHeld).
+        var undoneByHand = !onStart && _s.SystemUndone && !UndoneAfterRegionsByHand(_s.SystemUndone, _s.NoPhone);
+        if (undoneByHand) _s.SystemUndone = false;
         SaveSettings();
+        if (undoneByHand) ApplyBannedIpBlock();   // held by the mark too (and only by it): back now, not at the next IP change
         foreach (var r in state.Rows) r.Allowed = !blocked.Contains(r.Id);
         ShowRegionsStatus();
         if (_demo) return true;

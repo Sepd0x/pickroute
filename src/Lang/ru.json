@@ -2404,6 +2404,7 @@
  "Sync status": "Статус синхронизации",
  "Sync uses the same ticks.": "При синхронизации учитываются те же отметки.",
  "Synced": "Синхронизирован",
+ "System changes undone. Apply a preset or pick regions in Regions to bring the rules back.": "Изменения в системе отменены. Примените пресет или выберите регионы в «Регионы», чтобы вернуть правила.",
  "System changes undone. Turn on protection brings the app's rules back.": "Изменения в системе отменены. «Включить защиту» вернёт правила приложения.",
  "System32": "System32",
  "T style": "Т-образный",

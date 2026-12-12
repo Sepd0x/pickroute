@@ -26,7 +26,9 @@ static class Correcoes123DesfazerTests
 
     public static void Run(Action<string, bool, string> check)
     {
-        Guarded(check, "Undo last sync com duas cópias na fila", () => UndoDuasCopias(check));    }
+        Guarded(check, "Undo last sync com duas cópias na fila", () => UndoDuasCopias(check));
+        Guarded(check, "preset depois de Undo system changes em No phone", () => PresetNoPhone(check));
+    }
 
     // ------------------------------------------------------------ Undo last sync com duas cópias na fila
 
@@ -123,5 +125,37 @@ static class Correcoes123DesfazerTests
                 && !store.CanUndo, $"{r.Outcome}, undo {n}, por repor {failed.Count}");
         }
         finally { Drop(root); }
+    }
+
+    // ------------------------------------------------------------ Preset depois de Undo system changes, com No phone
+
+    // Depois de Undo system changes o passo Preset de uma automação espera por Turn on protection, que em No phone recusa: ficava
+    // parado para sempre. O passo e o preset de início continuam parados com a marca em todos os modos; em No phone, mudar as regiões
+    // à mão (um preset, uma região, um atalho, Allow all) tira a marca, e o passo parado diz isso em vez de mandar ligar a proteção.
+    // Fora do No phone fica como estava (Turn on protection).
+    static void PresetNoPhone(Action<string, bool, string> check)
+    {
+        check("Depois de Undo system changes, em No phone com a marca o preset das regiões continua parado",
+            MainWindow.StartPresetHeld(false, systemUndone: true), "");
+        var depois = MainWindow.UndoneAfterRegionsByHand(systemUndone: true, noPhone: true);
+        check("Em No phone, mudar as regiões à mão tira a marca e o preset volta a correr",
+            !depois && !MainWindow.StartPresetHeld(false, depois), "");
+        var fora = MainWindow.UndoneAfterRegionsByHand(systemUndone: true, noPhone: false);
+        check("Fora do No phone, mudar as regiões à mão não tira a marca (é o Turn on protection que a tira, como antes)",
+            fora && MainWindow.StartPresetHeld(false, fora), "");
+        check("Sem a marca, mudar as regiões à mão não a põe", !MainWindow.UndoneAfterRegionsByHand(false, true) && !MainWindow.UndoneAfterRegionsByHand(false, false), "");
+
+        var noPhone = MainWindow.PresetHeldText(noPhone: true);
+        var phone = MainWindow.PresetHeldText(noPhone: false);
+        check("Em No phone o passo parado não manda fazer Turn on protection (lá recusa) e diz que Regions traz as regras",
+            !noPhone.Contains("Turn on protection") && noPhone.Contains("Regions"), noPhone);
+        check("Fora do No phone o passo parado continua a mandar fazer Turn on protection", phone.Contains("Turn on protection"), phone);
+
+        // Lido na fonte: o passo, as regiões à mão e a regra dos IPs banidos correm na janela.
+        var auto = Src("Views", "MainWindow.Automation.cs");
+        var setBlocked = Src("Views", "MainWindow.Regions.cs");
+        check("O plano e a corrida do passo Preset dizem o texto do modo; a mudança à mão em Regions tira a marca e volta a pôr a regra dos IPs banidos",
+            auto.Split("PresetHeldText(w._s.NoPhone)").Length - 1 == 2 && !auto.Contains("Turn on protection brings the app's rules back")
+            && setBlocked.Contains("UndoneAfterRegionsByHand(_s.SystemUndone, _s.NoPhone)") && setBlocked.Contains("if (undoneByHand) ApplyBannedIpBlock();"), "");
     }
 }
