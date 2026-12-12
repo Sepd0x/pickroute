@@ -6955,10 +6955,10 @@
                                         </CheckBox>
                                         <!-- Telemetry: on by default, answered once before the app opens (App.StatsGate), this switch turns it off, README > Telemetry -->
                                         <CheckBox x:Name="StatsBox" Style="{StaticResource Switch}" Click="StatsSwitch_Click"
-                                                  ToolTip="Off: nothing is counted or sent. The random ID stays, so turning it on again carries on with the same one.">
+                                                  ToolTip="Off: no usage stats are sent (or counted). The random ID stays, so turning it on again carries on with the same one.">
                                             <StackPanel>
                                                 <TextBlock Text="Send usage stats"/>
-                                                <TextBlock Text="Helps find and fix bugs. Off: nothing is sent and the app works the same." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="Helps find and fix bugs. Off: no usage stats are sent (or counted), and the app works the same." Style="{StaticResource OptSub}"/>
                                                 <!-- the same line as the one above it: what is sent, no name (its tooltip lists it, MainWindow.Settings.cs) -->
                                                 <TextBlock x:Name="StatsLine" Style="{StaticResource OptSub}" TextWrapping="Wrap" Margin="0" Background="Transparent"
                                                            Text="A random ID made for this install, with no name (never from your PC or you). Never IPs, servers, accounts or names."/>

@@ -86,7 +86,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
     "@id": "https://sepd0x.github.io/pickroute/tr/#author"
    },
    "datePublished": "2026-10-31",
-   "dateModified": "2026-12-10",
+   "dateModified": "2026-12-12",
    "breadcrumb": {
     "@id": "https://sepd0x.github.io/pickroute/tr/cs2-region-picker/#crumbs"
    },
@@ -1090,7 +1090,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
 <tr><td data-label="Uygulamanın verdiği söz">Kural her 30 saniyede bir geri okunur ve bir şey onu değiştirdiyse yeniden yazılır</td><td data-label="Nerede"><a href="https://github.com/Sepd0x/pickroute/blob/main/src/Views/MainWindow.Regions.cs"><code>src/Views/MainWindow.Regions.cs</code></a> (<code>KeepRegionRule</code>), <a href="https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Firewall.cs"><code>src/Core/Network/Firewall.cs</code></a> (<code>Verify</code>, <code>RemoteOk</code>)</td></tr>
 <tr><td data-label="Uygulamanın verdiği söz">Her şeyi geri al, yalnızca uygulamanın kuralları</td><td data-label="Nerede"><a href="https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Guard.cs"><code>src/Core/Network/Guard.cs</code></a> (<code>RestoreAll</code>), <a href="https://github.com/Sepd0x/pickroute/blob/main/tools/restore.cmd"><code>tools/restore.cmd</code></a></td></tr>
 <tr><td data-label="Uygulamanın verdiği söz">Güncellemeler: imza, SHA-256, asla daha eski bir sürüm</td><td data-label="Nerede"><a href="https://github.com/Sepd0x/pickroute/blob/main/src/Core/Updater.cs"><code>src/Core/Updater.cs</code></a> (<code>SignedByProject</code>, <code>Sha256Of</code>, <code>IsNewer</code>)</td></tr>
-<tr><td data-label="Uygulamanın verdiği söz">Kullanım istatistikleri: bir şey gönderilmeden önceki soru ve neyin gönderildiği</td><td data-label="Nerede"><a href="https://github.com/Sepd0x/pickroute/blob/main/src/App.xaml.cs"><code>src/App.xaml.cs</code></a> (<code>StatsGate</code>), <a href="https://github.com/Sepd0x/pickroute/blob/main/src/Core/Telemetry.cs"><code>src/Core/Telemetry.cs</code></a>, <a href="https://github.com/Sepd0x/pickroute/tree/main/worker/stats"><code>worker/stats</code></a></td></tr>
+<tr><td data-label="Uygulamanın verdiği söz">Kullanım istatistikleri: herhangi bir kullanım istatistiği gönderilmeden önceki soru ve neyin gönderildiği</td><td data-label="Nerede"><a href="https://github.com/Sepd0x/pickroute/blob/main/src/App.xaml.cs"><code>src/App.xaml.cs</code></a> (<code>StatsGate</code>), <a href="https://github.com/Sepd0x/pickroute/blob/main/src/Core/Telemetry.cs"><code>src/Core/Telemetry.cs</code></a>, <a href="https://github.com/Sepd0x/pickroute/tree/main/worker/stats"><code>worker/stats</code></a></td></tr>
 <tr><td data-label="Uygulamanın verdiği söz">Steam girişi (yalnızca Profiller): token'ın saklandığı yer</td><td data-label="Nerede"><a href="https://github.com/Sepd0x/pickroute/blob/main/src/Core/Steam/ProfileSwitcher.cs"><code>src/Core/Steam/ProfileSwitcher.cs</code></a> (<code>SessionStore</code>)</td></tr>
 <tr><td data-label="Uygulamanın verdiği söz">Windows ile başlat</td><td data-label="Nerede"><a href="https://github.com/Sepd0x/pickroute/blob/main/src/Core/Autostart.cs"><code>src/Core/Autostart.cs</code></a></td></tr>
 </tbody></table></div><p>Bölge kuralının testleri <a href="https://github.com/Sepd0x/pickroute/blob/main/tests/RegionTests.cs"><code>tests/RegionTests.cs</code></a> içinde ve CI onları her değişiklikte çalıştırır.</p>

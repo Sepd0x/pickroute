@@ -143,7 +143,7 @@ public partial class MainWindow
             : Loc.T("No report sent yet.");
         return (p.On
             ? Loc.T("Usage stats are on. This is the next report as it would go out now, with the 15-minute signal and the setup report.")
-            : Loc.T("Usage stats are off: nothing is sent. This is what would go out if you turned them on.")) + " " + last;
+            : Loc.T("Usage stats are off: no usage stats are sent (or counted). This is what would go out if you turned them on.")) + " " + last;
     }
 
     /// <summary>The three bodies, each under its name and indented to read; the fields and values are the ones sent.</summary>

@@ -160,14 +160,14 @@ test('docs facts: the home titles say server picker first and never ban or bypas
 });
 
 test('docs facts: README, the privacy page, llms.txt and the safety guide say what the first start does', () => {
-  const said = /first start asks, with Send stats and Don't send, before anything is sent/;
+  const said = /first start asks, with Send stats and Don't send, before any usage stats are sent/;
   for (const f of ['README.md', 'site/llms.txt']) assert.match(read(f), said, f);
   // a new install asks in its Setup options step: README and llms.txt say so, and the site says it in one sentence
   for (const f of ['README.md', 'site/llms.txt']) assert.match(read(f), /a new install asks in its Setup options step instead/, f);
-  const site = /you're asked once, when you install or at the first start, with Send stats and Don't send, before anything is sent/;
+  const site = /you're asked once, when you install or at the first start, with Send stats and Don't send, before any usage stats are sent/;
   for (const f of ['site/is-it-safe/index.html', 'site/index.html']) assert.match(read(f), site, f);
   assert.match(read('README.md'), /Closing the question counts as Don't send/);
-  assert.match(read('docs/PRIVACY-AND-SECURITY.md'), /only if you accept them at the first start \(the question comes before anything is sent/);
+  assert.match(read('docs/PRIVACY-AND-SECURITY.md'), /only if you accept them at the first start \(the question comes before any usage stats are sent/);
   // the code behind it: the notice is answered before the app opens, and closing it (false) is Don't send
   const app = read('src/App.xaml.cs');
   assert.match(app, /var on = ask\(\);\n\s*return new\(true, JustAccepted: true, AskedAgain: had > 0, Off: !on\);/);
