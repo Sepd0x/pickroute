@@ -1198,6 +1198,8 @@ await Correcoes123PrimeiraAberturaTests.Run(Check);
 Correcoes123VagaValveTests.Run(Check);
 // Uma leitura do adb que falhou não muda os endereços do telemóvel nem a partilha USB; só uma resposta lida os muda (Correcoes123LeituraAdbTests.cs)
 await Correcoes123LeituraAdbTests.Run(Check);
+// 1.2.3, rede: o Windows a desligar com o CS2 aberto fecha o kill switch e o cadeado do CS2 a todas as origens; o fecho com Keep não muda (Correcoes123FimDeSessaoTests.cs)
+await Correcoes123FimDeSessaoTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

@@ -934,13 +934,14 @@ public sealed class Guard
 
     /// <summary>
     /// Windows signing out or shutting down with protection on. With Turn off when closing (<paramref name="cleanAll"/>) every rule of
-    /// the protection goes. Otherwise it is closing with Keep: the Whole PC rules go and, with CS2 closed, the kill switch and the CS2
-    /// lock first block from every connection (<see cref="ClosedRules"/>), since nothing watches the phone's local IP once the app is
-    /// gone. Only Firewall rules, within <paramref name="limit"/>. True when it finished in time.
+    /// the protection goes. Otherwise (Keep, or CS2 open) the Whole PC rules go and the kill switch and the CS2 lock first block from
+    /// every connection, since nothing watches the phone's local IP once the app is gone. Also with CS2 open (<paramref name="cs2Running"/>):
+    /// Windows closes CS2 too, so no match needs the phone's way, and the shutdown can still be cancelled, so the kill switch never goes
+    /// with CS2 running. Only Firewall rules, within <paramref name="limit"/>. True when it finished in time.
     /// </summary>
     public bool SessionEnding(bool cleanAll, bool cs2Running, TimeSpan limit) => cleanAll
         ? RemoveRulesNow(Firewall.RulesToRemove(keepRegions: true), limit)
-        : RemoveRulesNow(Firewall.WholePcRules, limit, ClosedRules(cs2Running));
+        : RemoveRulesNow(Firewall.WholePcRules, limit, ClosedRules(cs2Running: false));
 
     /// <summary>
     /// Gives the phone's adapter its default route and automatic metric back. When PowerShell fails the adapter stays marked as

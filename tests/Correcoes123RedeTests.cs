@@ -26,7 +26,7 @@ static class Correcoes123RedeTests
         return src[i..];
     }
 
-    static string OwnedFile(int metricIf = -1)
+    internal static string OwnedFile(int metricIf = -1)
     {
         var dir = Path.Combine(Path.GetTempPath(), "pickroute-rede123-" + Guid.NewGuid().ToString("N")[..8]);
         Untangle12Tests.OwnedDir(dir);
@@ -35,10 +35,10 @@ static class Correcoes123RedeTests
         return file;
     }
 
-    static void Drop(string file) { try { Directory.Delete(Path.GetDirectoryName(file)!, true); } catch { } }
+    internal static void Drop(string file) { try { Directory.Delete(Path.GetDirectoryName(file)!, true); } catch { } }
 
     /// <summary>Um broker que grava cada pedido e guarda as regras numa Firewall em memória (o Guard lê-as daqui).</summary>
-    sealed class Gravador : INetworkBroker
+    internal sealed class Gravador : INetworkBroker
     {
         public readonly List<string> Calls = new();
         public readonly HashSet<string> Rules = new();
@@ -57,7 +57,7 @@ static class Correcoes123RedeTests
         public List<string> Seen() { lock (Calls) return Calls.ToList(); }
     }
 
-    static Guard.RouteTable NoRoutes => new(() => Task.FromResult(new List<Net.Route>()), _ => Task.FromResult(new ProcResult(0, "")));
+    internal static Guard.RouteTable NoRoutes => new(() => Task.FromResult(new List<Net.Route>()), _ => Task.FromResult(new ProcResult(0, "")));
 
     public static async Task Run(Action<string, bool, string> check)
     {
@@ -89,8 +89,9 @@ static class Correcoes123RedeTests
 
             var rec2 = new Gravador();
             new Guard(file, net: rec2, routes: NoRoutes).SessionEnding(cleanAll: false, cs2Running: true, TimeSpan.FromSeconds(2));
-            check("Fim de sessão com Keep e o CS2 aberto: a partida continua, o kill switch e o cadeado ficam como estão (como no fecho com Keep)",
-                !rec2.Seen().Any(c => c.StartsWith("block-all ", StringComparison.Ordinal)) && Firewall.WholePcRules.All(n => rec2.Seen().Contains("remove " + n)), string.Join(" | ", rec2.Seen()));
+            // O Windows fecha o CS2 também: com o CS2 aberto fecham-se como com ele fechado (o fecho com Keep sem o Windows a desligar não muda)
+            check("Fim de sessão com Keep e o CS2 aberto: o Windows fecha o CS2 também, o kill switch e o cadeado passam a bloquear de qualquer ligação",
+                rec2.Seen().Count(c => c.StartsWith("block-all ", StringComparison.Ordinal)) == 2 && Firewall.WholePcRules.All(n => rec2.Seen().Contains("remove " + n)), string.Join(" | ", rec2.Seen()));
 
             var rec3 = new Gravador();
             new Guard(file, net: rec3, routes: NoRoutes).SessionEnding(cleanAll: true, cs2Running: false, TimeSpan.FromSeconds(2));

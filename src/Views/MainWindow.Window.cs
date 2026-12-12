@@ -549,7 +549,10 @@ public partial class MainWindow
     /// <summary>What Turn off and close couldn't remove, said before the app goes (null: nothing to say). Never while Windows is shutting down.</summary>
     public static string CloseLeftText(string left, bool sessionEnding) => sessionEnding ? null : left;
 
-    /// <summary>Windows signing out or shutting down: with Turn off protection when closing, and CS2 closed, every protection rule goes.</summary>
+    /// <summary>
+    /// Windows signing out or shutting down: with Turn off protection when closing, and CS2 closed, every protection rule goes. With CS2
+    /// open the shutdown can still be cancelled, so the kill switch stays and blocks from every connection instead (Guard.SessionEnding).
+    /// </summary>
     public static bool CleanAtSessionEnd(bool cleanupOnExit, bool protOn, bool cs2Running) => cleanupOnExit && protOn && !cs2Running;
 
     bool _closeBusy;
@@ -640,7 +643,8 @@ public partial class MainWindow
     /// <summary>
     /// Windows is signing out or shutting down: WPF closes the window without waiting for anything after the first await, so the
     /// Firewall rules (they survive a restart) go here, first and with a short limit. Turn off protection when closing: all of them
-    /// (the Regions rule stays); Keep, or CS2 still open: the Whole PC rules, as closing with Keep does. Routes and the phone's
+    /// (the Regions rule stays); Keep, or CS2 still open: the Whole PC rules go and the kill switch and the CS2 lock block from every
+    /// connection (Guard.SessionEnding). Routes and the phone's
     /// metric go with a restart. Not for an update (the new copy keeps the rules) or a close already under way.
     /// </summary>
     void OnSessionEnding()
@@ -654,9 +658,9 @@ public partial class MainWindow
         _tick.Stop();
         var cs2 = Steam.Cs2Running;
         var all = CleanAtSessionEnd(_s.CleanupOnExit, _protOn, cs2);
-        // With Keep, as when closing with Keep: with CS2 closed the block stays and lets nothing through until the app opens again
+        // With Keep, or CS2 open (Windows closes it too): the block stays and lets nothing through until the app opens again
         var done = _guard.SessionEnding(all, cs2, TimeSpan.FromSeconds(2));
-        Log.Info("Windows is signing out: " + (all ? "protection turned off" : cs2 ? "the Whole PC rules removed, the block stays"
+        Log.Info("Windows is signing out: " + (all ? "protection turned off"
             : "the Whole PC rules removed, the block stays and blocks every connection until the app opens again") + (done ? "." : " (not confirmed in time)."));
     }
 
