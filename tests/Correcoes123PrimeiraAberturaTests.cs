@@ -163,8 +163,9 @@ static class Correcoes123PrimeiraAberturaTests
             catch (Exception ex) { sent = true; err = ex.Message; }
             Log.Added -= On;
             List<string> mine;
-            lock (seen) mine = seen.Where(t => t.Contains("First-start", StringComparison.OrdinalIgnoreCase) || t.Contains("first start", StringComparison.OrdinalIgnoreCase)).ToList();
-            check("1.ª abertura: 404: não lança, não conta como enviada, fica por contar e escreve no máximo uma linha no Log", !sent && err == "" && s.FirstOpenPending && mine.Count <= 1, err + " " + string.Join(" | ", mine));
+            // o sinal já não escreve no Log (nem enviado, nem por enviar): todas as linhas desta chamada contam, sem filtro
+            lock (seen) mine = seen.ToList();
+            check("1.ª abertura: 404: não lança, não conta como enviada, fica por contar e não escreve nada no Log", !sent && err == "" && s.FirstOpenPending && mine.Count == 0, err + " " + string.Join(" | ", mine));
             bool r; err = "";
             try { r = await Updater.SignalFirst(W, false, new FakeWorker { Answer = () => throw new HttpRequestException("no route") }); } catch (Exception ex) { r = true; err = ex.Message; }
             check("1.ª abertura: sem rede: não lança e não conta como enviada", !r && err == "", err);

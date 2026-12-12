@@ -54,8 +54,14 @@ static class Correcoes123TextosPrivacidadeTests
         check("Textos: a FAQ da home e o JSON-LD dizem o sinal anónimo sem ID e o interruptor", home.Split(S1 + " The full list is in the").Length == 3, "");
         foreach (var l in Langs.Skip(1))
         {
+            // a tradução da resposta (tools/i18n/<língua>.json), até ao link do README, tem de estar na página: na FAQ e no JSON-LD
+            var answer = System.Text.Json.JsonDocument.Parse(Read($"tools/i18n/{l.TrimEnd('/')}.json")).RootElement.GetProperty("index").EnumerateObject()
+                .Where(p => p.Name.StartsWith("It sends usage stats only if you accept them", StringComparison.Ordinal) && p.Name.Contains(S1)).Select(p => p.Value.GetString() ?? "").SingleOrDefault() ?? "";
+            var text = answer.Contains("<a1>") ? answer[..answer.IndexOf("<a1>", StringComparison.Ordinal)] : "";
             var page = Read($"site/{l}index.html");
-            check($"Textos: a FAQ da home em {l.TrimEnd('/')} tem o sinal na língua da página", !page.Contains(S1) && page.Contains("FAQPage"), l);
+            var times = text.Length > 0 ? page.Split(text).Length - 1 : 0;
+            check($"Textos: a FAQ da home em {l.TrimEnd('/')} tem o sinal na língua da página, também no JSON-LD", text.Length > 0 && !text.Contains(S1) && !page.Contains(S1)
+                && (text.Contains('"') || text.Contains('\\') ? times >= 1 : times >= 2), $"{l}: {times}");
         }
     }
 

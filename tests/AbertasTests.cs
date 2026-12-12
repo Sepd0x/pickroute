@@ -115,8 +115,14 @@ static class AbertasTests
             check($"Apps abertas: {f} diz o sinal e o interruptor, sem caminhos nem para que se conta", text.Contains(s1) && !text.Contains("/v1/open") && !text.Contains("how many apps are open"), f);
         }
         foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/", "de/", "pl/" })
-            check($"Apps abertas: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} fala do sinal sem ID", Read(("site/" + l + "is-it-safe/index.html").Split('/')) is var page
-                && (l != "" || page.Contains(s1)) && !page.Contains("how many apps are open"), l);
+        {
+            // nas outras línguas, a tradução do item do sinal (tools/i18n/<língua>.json) tem de estar na página, inteira
+            var item = l == "" ? s1 : System.Text.Json.JsonDocument.Parse(Read("tools", "i18n", l.TrimEnd('/') + ".json")).RootElement.GetProperty("is-it-safe").EnumerateObject()
+                .Where(p => p.Name.StartsWith(s1, StringComparison.Ordinal)).Select(p => p.Value.GetString() ?? "").SingleOrDefault() ?? "";
+            var page = Read(("site/" + l + "is-it-safe/index.html").Split('/'));
+            check($"Apps abertas: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} fala do sinal sem ID, na sua língua", item.Length > 0 && (l == "" || !item.Contains(s1))
+                && page.Contains(l == "" ? "<li>" + s1 : "<li>" + item + "</li>") && !page.Contains("how many apps are open"), l);
+        }
         var abertasLog = Read("CHANGELOG.md");
         check("Apps abertas: o CHANGELOG diz em [Unreleased] ou na 1.2.0", abertasLog[..abertasLog.IndexOf("## [1.1.1]", StringComparison.Ordinal)].Contains("sends the update check's anonymous signal now and then"), "");
     }

@@ -66,8 +66,8 @@ DNS: names like `ipwho.is` are looked up by Windows' normal DNS, which is your h
 
 - **What:** Apart from the usage stats, the app sends an anonymous signal with no ID to check for updates, and now and then while it's open. Turn it off in Settings > Updates > Count my daily update check. It is not part of the usage stats, so Don't send doesn't stop it; the whole check turns off with Settings > Check for updates. Field by field in [TELEMETRY.md](TELEMETRY.md#update-check).
 - **Why our server:** GitHub's API allows 60 requests an hour per IP, and mobile data puts many people behind one IP.
-- **Legal basis:** legitimate interest (GDPR art. 6(1)(f)): an anonymous signal the app already sends to check for updates, with no identifier and its own switch. For the ePrivacy rules (art. 5(3)), the app reads nothing from your PC for it beyond the channel (stable or test), which the check needs.
-- **Kept:** no IP and no ID. Nothing per request, so there is nothing to delete per install.
+- **Legal basis:** legitimate interest (GDPR art. 6(1)(f)): an anonymous signal with no ID that the app sends to check for updates, and now and then while it's open, with its own switch. For the ePrivacy rules (art. 5(3)), the app reads nothing from your PC for it beyond the channel (stable or test), which the check needs.
+- **Kept:** the server keeps only totals, with no IP and no ID.
 - **The project config rides on the same answer** (from 1.2.0): nothing more is sent for it. See [Project config](#project-config).
 
 ## What stays on your PC
