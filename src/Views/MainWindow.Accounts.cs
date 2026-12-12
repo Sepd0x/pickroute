@@ -550,10 +550,18 @@ public partial class MainWindow
     /// </summary>
     async Task<bool> OtherGamesFirst(string from, bool account, Func<Task<bool>> run)
     {
-        if (account && !_demo && !await OtherGamesMayClose(from)) return false;
-        if (!_autoStep.Value) _otherGamesOk.Value = string.Join(",", Steam.OtherGamesOpen());
+        var asked = account && !_demo;
+        if (asked && !await OtherGamesMayClose(from)) return false;
+        _otherGamesOk.Value = OtherGamesAccepted(asked, _autoStep.Value, Steam.OtherGamesOpen());
         return await run();
     }
+
+    /// <summary>
+    /// The games a Next account counts as said yes to (<see cref="_otherGamesOk"/>): the ones open when it asked. Null when it didn't
+    /// ask (no account step: the Restart Steam of its rejoin asks then) or in an automation (never told yes).
+    /// </summary>
+    public static string OtherGamesAccepted(bool asked, bool automation, IReadOnlyCollection<string> open) =>
+        asked && !automation ? string.Join(",", open) : null;
 
     /// <summary>The games a Next account already asked you about (and you said yes): the switch inside it doesn't ask again.</summary>
     readonly AsyncLocal<string> _otherGamesOk = new();

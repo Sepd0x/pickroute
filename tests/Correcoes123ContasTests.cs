@@ -150,7 +150,7 @@ static class Correcoes123ContasTests
             ? kick[bi..kick.IndexOf('\n', bi)] : "";
         check("Outros jogos: Next account e o rejoin depois de um ban perguntam (ou, numa automação, não correm) antes de mudar o IP, e a troca lá dentro não pergunta outra vez",
             Before(quick, "OtherGamesFirst(from, steps.Account,", "RunSwitch(") && Before(ban, "OtherGamesFirst(from, true,", "RunSwitch(")
-            && Before(first, "OtherGamesMayClose(from)", "return await run();") && first.Contains("if (!_autoStep.Value) _otherGamesOk.Value")
+            && Before(first, "OtherGamesMayClose(from)", "return await run();") && MainWindow.OtherGamesAccepted(true, false, new[] { "Dota 2" }) == "Dota 2"
             && may.Contains("_otherGamesOk.Value == string.Join(\",\", open)"), ban);
 
         // Steam cleanup e as launch options (botão e conta nova): a pergunta do Dota 2 e do Deadlock antes de fechar o Steam

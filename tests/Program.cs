@@ -1202,6 +1202,8 @@ await Correcoes123LeituraAdbTests.Run(Check);
 await Correcoes123FimDeSessaoTests.Run(Check);
 // Desfazer na 1.2.3: Undo last sync com duas cópias na fila para a mesma conta, o preset depois de Undo system changes em No phone (Correcoes123DesfazerTests.cs)
 Correcoes123DesfazerTests.Run(Check);
+// Contas e backups da 1.2.3: Next account sem passo de conta não fecha o Dota 2 nem o Deadlock sem perguntar (Correcoes123ContasBackupTests.cs)
+Correcoes123ContasBackupTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
