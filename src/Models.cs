@@ -231,7 +231,8 @@ public sealed partial class Settings
     public bool LastHomeIpFromHome { get; set; }
     /// <summary>
     /// When LastHomeIp was last measured through a home connection (UTC; null = never, or saved before this was kept). A home IP
-    /// changes (the router restarts): an old one no longer stands in for a home network when the PC has none (MainWindow.HomeIpFresh).
+    /// changes (the router restarts): with no home network on the PC, an old one no longer makes the Status say "Protected"
+    /// (MainWindow.HomeIpFresh); it blocks nothing by itself.
     /// </summary>
     public DateTime? LastHomeIpAt { get; set; }
     public string LastServer { get; set; }                // IP:port of the last server you joined through the app

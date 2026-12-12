@@ -56,16 +56,25 @@ static class Correcoes123TelemovelTests
         check("IP de casa: a data grava-se na primeira medição e depois de 10 minutos, não a cada medição",
             MainWindow.HomeIpStampDue(null, now) && !MainWindow.HomeIpStampDue(now.AddMinutes(-2), now) && MainWindow.HomeIpStampDue(now.AddMinutes(-11), now), "");
 
-        bool Unconfirmed(DateTime? at)
+        // (bloqueia, deixa de dizer Protected) pela janela, sem rede de casa e sem adb
+        (bool Blocks, bool NotProtected) Window(DateTime? at)
         {
             var android = new Adapter { Index = 9943, Name = "Ethernet test", IsPhone = true, Up = true, Description = "Remote NDIS based Internet Sharing Device", LocalIp = "192.0.2.43", Gateway = "192.0.2.129" };
             var window = (MainWindow)RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
             typeof(MainWindow).GetField("_s", Instance)!.SetValue(window, new Settings { LastHomeIp = "203.0.113.77", LastHomeIpFromHome = true, LastHomeIpAt = at });
             var report = new GuardReport { HasHome = false, Candidate = android, Adapters = new List<Adapter> { android } };
-            return (bool)typeof(MainWindow).GetMethod("MobileUnconfirmedNow", Instance)!.Invoke(window, new object[] { report })!;
+            bool Call(string name) => (bool)typeof(MainWindow).GetMethod(name, Instance)!.Invoke(window, new object[] { report })!;
+            var blocks = MainWindow.DistrustNow(false, false, false, Call("MobileUnconfirmedNow")) != Distrust.None;
+            return (blocks, blocks || Call("MobileUnprovenNow"));
         }
-        check("IP de casa: sem rede de casa e sem adb, um IP de casa de há 3 dias (ou sem data) já não confirma os dados móveis; um de agora confirma",
-            Unconfirmed(DateTime.UtcNow.AddDays(-3)) && Unconfirmed(null) && !Unconfirmed(DateTime.UtcNow.AddMinutes(-5)), "");
+        var old = Window(DateTime.UtcNow.AddDays(-3));
+        var noDate = Window(null);
+        var recent = Window(DateTime.UtcNow.AddMinutes(-5));
+        check("IP de casa: passado o prazo (ou sem data), sem rede de casa e sem adb, deixa de dizer Protected mas não bloqueia servidores nem o CS2",
+            old is { Blocks: false, NotProtected: true } && noDate is { Blocks: false, NotProtected: true }, $"velho {old}, sem data {noDate}");
+        check("IP de casa: medido há pouco, confirma como antes (Protected, sem bloqueio)", recent is { Blocks: false, NotProtected: false }, recent.ToString());
+        check("IP de casa: com o IP do telemóvel igual ao de casa guardado, bloqueia como antes, seja qual for a idade",
+            MainWindow.DistrustNow(MainWindow.SameAsHome("203.0.113.77", "203.0.113.77", hasHome: false, homeIpFromHome: true), false, false) == Distrust.SameIp, "");
     }
 
     // ------------------------------------------------------------ Game only: o aviso de bloqueado compara por IP
