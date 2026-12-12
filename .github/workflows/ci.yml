@@ -37,6 +37,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # the whole history: tools/site-pages.mjs reads each page's first date from git (datePublished), and a shallow
+          # clone made every page "new" on the day of the commit, so the site's date test failed on any day after the last change
+          fetch-depth: 0
 
       - name: Set up .NET 10
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
