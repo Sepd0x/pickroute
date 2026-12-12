@@ -119,6 +119,11 @@ public sealed partial class Settings
     /// decided once at the start (<see cref="CountDefault"/>), so nobody who said Don't send gets it turned on.
     /// </summary>
     public bool? CountUpdateCheck { get; set; }
+    /// <summary>
+    /// 1.2.3: this install's first start is still to be counted (Updater.SignalFirst, MainWindow.FirstOpenSignal). Set once at a new
+    /// install's first start with the count on, cleared when the server took it. False in a settings file from before: an update never counts as new.
+    /// </summary>
+    public bool FirstOpenPending { get; set; }
     /// <summary>The last check that asked GitHub itself (by hand, or the weekly one): the Worker is asked only within a week of it (Updater.ViaWorker).</summary>
     public DateTime? LastGithubCheck { get; set; }
 

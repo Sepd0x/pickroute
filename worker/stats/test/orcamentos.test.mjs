@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { fakeD1 } from './d1.mjs';
 import worker, { FORGET_ROWS, ALL_ROWS, DAILY_ROWS, SITE_ROWS, SITE_ORIGIN, netKey, LIVE_NEW_ROWS } from '../src/index.js';
 import { crashReport, CRASH_REQUESTS, CRASH_SEEN_ROWS, CRASH_CAP, CRASH_WRITES } from '../src/crash.js';
-import { LATEST_CAP, OPEN_CAP } from '../src/latest.js';
+import { LATEST_CAP, OPEN_CAP, FIRST_CAP } from '../src/latest.js';
 import { IDEAS_ROWS, IDEAS_FORGET_ROWS, IDEAS_PER_ID, VOTES_PER_IDEA_DAY, forgetIdeasMemo } from '../src/ideas.js';
 import { loadMiniflare } from '../tools/rows-read.mjs';
 import { SALT } from './live-key.mjs';
@@ -177,11 +177,11 @@ async function metered() {
 
 test('budget: every day cap at its real writes, the crons and the routes outside the sum stay under 95,000 of D1\'s free 100,000', () => {
   const site = (SITE_ROWS / 4) * 3;            // a visit costs 4 and writes at most 3
-  const checks = 2 * LATEST_CAP, opens = OPEN_CAP * 48 * 2;
+  const checks = 2 * LATEST_CAP, opens = OPEN_CAP * 48 * 2, firsts = FIRST_CAP * 2;
   // the 90-day cleanup and Delete my stats' queue (src/forget.js) stop at 15,000 writes a day together; live_hourly, gh_daily, memo, iday
   assert.ok(CLEANUP_WRITES === 15_000 && DRAIN_WRITES <= CLEANUP_WRITES);
   const crons = CLEANUP_WRITES + 5_000;
-  const total = ALL_ROWS + site + checks + opens + FORGET_ROWS + IDEAS_FORGET_ROWS + crons;
+  const total = ALL_ROWS + site + checks + opens + firsts + FORGET_ROWS + IDEAS_FORGET_ROWS + crons;
   assert.ok(total <= 95_000, `${total}`);
   // the routes inside the sum: each cap fits in it, so one route alone never closes the others
   assert.ok(DAILY_ROWS <= ALL_ROWS && IDEAS_ROWS <= ALL_ROWS && CRASH_REQUESTS * CRASH_WRITES <= ALL_ROWS);

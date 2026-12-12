@@ -233,6 +233,8 @@ so a window's number is about how many apps were open in it. There is no ID, so 
 hour counts twice. A sender over its per-IP limit, a request from a browser or one without the header gets the same answer and
 isn't counted.
 
+When a new install opens for the first time, it also tells the project's server once that a first start happened (`/v1/first`): a number per day and channel, with no ID, no IP, no version and nothing else. Off with Count my daily update check, like the open-app count. It goes as `GET /v1/first?ch=stable` (or `ch=test`), with the same User-Agent and header as above, whatever the answer to the usage stats; one that doesn't arrive goes again at the next start. Days older than 400 are deleted.
+
 ## Crash report
 
 `POST /v1/crash`, to the same server, since 1.2.0. Not part of the usage stats, and only when you say so: when the app closed by

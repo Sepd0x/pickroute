@@ -1192,6 +1192,8 @@ await Correcoes123VoltarTests.Run(Check);
 Correcoes123BackupsTests.Run(Check);
 // Instalar: um SRT_Dados numa pasta que outros podem mudar não vira o alvo da instalação (Correcoes123PastaGuardadaTests.cs)
 Correcoes123PastaGuardadaTests.Run(Check);
+// A primeira abertura contada sem ID (GET /v1/first), com Send e com Don't send, uma vez, de novo na abertura seguinte se falhou, nunca numa atualização (Correcoes123PrimeiraAberturaTests.cs)
+await Correcoes123PrimeiraAberturaTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

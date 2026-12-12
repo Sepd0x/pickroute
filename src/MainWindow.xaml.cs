@@ -109,7 +109,7 @@ public partial class MainWindow : Window
             _s.StatsAccepted = true;
             _s.StatsNotice = Telemetry.NoticeVersion;
             _s.StatsOff = stats.Off;
-            Log.Info(stats.Off ? "Usage stats turned off in the notice. Nothing is counted or sent." : "Usage stats accepted. README > Telemetry lists what is sent.");
+            Log.Info(stats.Off ? "Usage stats turned off in the notice. No usage stats are counted or sent." : "Usage stats accepted. README > Telemetry lists what is sent.");
             try { SaveSettings(); }
             catch (Exception ex) { Log.Warn("Couldn't save the answer to the usage stats notice (" + ex.Message + "); it shows again at the next start."); }
         }
@@ -134,6 +134,12 @@ public partial class MainWindow : Window
         // The day the notice was accepted: the dashboard's "new users" (also once for someone coming from beta.7, who sees it once;
         // not for an older notice accepted again, that's no first start)
         if (stats.FirstStart && !_demo) { Telemetry.Count("first_start"); Telemetry.FirstRunNow(); }   // 1.1.0: the clock of tr_ starts here
+        // 1.2.3: the first start counted once with no ID, whatever the answer above (MainWindow.Update.cs, FirstOpenSignal sends it)
+        if (MarkFirstOpen(_s, stats.FirstStart, _demo, Telemetry.OnDevPc, Updater.WorkerInUse))
+        {
+            try { SaveSettings(); }
+            catch (Exception ex) { Log.Warn("Couldn't save the first start's count (" + ex.Message + "); it is sent at this start only."); }
+        }
         // The install's What goes in step (Core/Setup.cs): which mix was picked, counted once with the first start
         if (stats.FirstStart && !_demo && _s.PartsChosen) Telemetry.Count(SetupCount(_s.Parts));
         if (stats.FirstStart && !_demo && !Rec.On) Loaded += (_, _) => FirstStartCheck();   // Steam and CS2 found?
