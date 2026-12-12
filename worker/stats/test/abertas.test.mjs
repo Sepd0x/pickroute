@@ -52,7 +52,9 @@ test('open apps: over the per-IP limit the answer is the same 204 but nothing is
   assert.deepEqual(rows(DB), []);
   const idx = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
   assert.match(idx, /url\.pathname === '\/v1\/open'[\s\S]{0,600}open\(url, env, \{ counted: openFromApp\(request\) && await ipAllowed\(request, env\.RL_OPEN\) \}\)/);
-  assert.equal(idx.match(/env\.RL_OPEN/g).length, 1, 'no other route uses RL_OPEN');
+  // 1.2.3: the first-start count (/v1/first, once an install) shares it; no other route uses it
+  assert.equal(idx.match(/env\.RL_OPEN/g).length, 2, 'only /v1/open and /v1/first use RL_OPEN');
+  assert.match(idx, /url\.pathname === '\/v1\/first'[\s\S]{0,600}first\(url, env, \{ counted: openFromApp\(request\) && await ipAllowed\(request, env\.RL_OPEN\) \}\)/);
   const wr = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
   assert.match(wr, /"name": "RL_OPEN", "namespace_id": "1110", "simple": \{ "limit": 6, "period": 60 \}/);
 });

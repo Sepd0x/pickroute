@@ -84,6 +84,10 @@ CREATE TABLE IF NOT EXISTS release_tags (ch TEXT PRIMARY KEY, tag TEXT, at INTEG
 -- open_windows: requests per 30-minute UTC window (at: its start, in ms) and channel, a number only (no IP, country, version or ID),
 -- stopped at OPEN_CAP. Windows older than 90 days are deleted by the dashboard Worker's daily cron. Same text as src/latest.js; made by the Worker if missing.
 CREATE TABLE IF NOT EXISTS open_windows (at INTEGER NOT NULL, ch TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (at, ch)) WITHOUT ROWID;
+-- 1.2.3 (src/latest.js, migrations/0013-first-opens.sql): how many new installs get the app running (GET /v1/first, once from a new
+-- install's first start). first_days: requests per UTC day and channel, a number only (no IP, country, version or ID), stopped at FIRST_CAP.
+-- Days older than 400 are deleted by the dashboard Worker's daily cron. Same text as src/latest.js; made by the Worker if missing.
+CREATE TABLE IF NOT EXISTS first_days (day TEXT NOT NULL, ch TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, ch)) WITHOUT ROWID;
 -- 1.2.0 (src/release-watch.js, migrations/0009-release-watch.sql): one row, the last check of the release GitHub marks Latest by the
 -- dashboard Worker's cron: fp (what was checked: the release and its three files), ok (signed with the project's key), tag, why
 -- (when not), at (when it was checked). No user data. Same text as src/release-watch.js; made by the Worker if missing.

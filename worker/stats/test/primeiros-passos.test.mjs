@@ -49,8 +49,10 @@ test('first steps: a report with them is taken and kept as counters, with nothin
   const names = rows.map((x) => x.name);
   for (const n of ['firstprot_lt10', 'firstip_10_60', 'back_d2']) assert.ok(names.includes(n), n);
   const tables = DB.raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((x) => x.name);
-  // (^|_)back: a table of returns, not feedback (the Report a problem form's tables)
-  assert.ok(!tables.some((t) => /first|funnel|(^|_)back/.test(t)), tables.join(','));
+  // (^|_)back: a table of returns, not feedback (the Report a problem form's tables); first_days: the count of first starts with no ID
+  // (GET /v1/first, src/latest.js), which no report writes to
+  assert.ok(!tables.some((t) => t !== 'first_days' && /first|funnel|(^|_)back/.test(t)), tables.join(','));
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) AS n FROM first_days').get().n, 0, 'a report never counts a first start');
 });
 
 test('first steps: the summary adds them up, and the returns', async () => {

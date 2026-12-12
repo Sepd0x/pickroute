@@ -174,3 +174,53 @@ export async function pruneOpen(db, now) {
   try { return Number((await db.prepare('DELETE FROM open_windows WHERE at < ?').bind(now - OPEN_KEEP_DAYS * 864e5).run())?.meta?.changes ?? 0); }
   catch (e) { if (/no such table/i.test(String(e && e.message))) return 0; throw e; }
 }
+
+// ------------------------------------------------------------ 1.2.3: how many new installs get the app running
+// GET /v1/first?ch=stable|test, once from a new install's first start, whatever its answer to the usage stats, under the same switches
+// as /v1/open (Updater.FirstUrl in the app) and with the same header. The Worker adds 1 to the UTC day and channel it arrives in: a
+// number, nothing else (no IP, no country, no version, no ID). Answered with 204 and nothing in it; above the per-IP limit (RL_OPEN, shared
+// with /v1/open) it answers the same, uncounted.
+// The most one day and channel can count: 100 × 2 channels = 200 writes a day at most (one a request below it, none above), outside the
+// sum of the day budgets (all.js ALL_ROWS) and added to it in test/orcamentos.test.mjs. Then raise it with that sum done again.
+export const FIRST_CAP = 100;
+// Days older than this are deleted by the dashboard Worker's daily cron (dashboard.js prune); only counts are in them
+export const FIRST_KEEP_DAYS = 400;
+export const FIRST_DAYS_DDL = 'CREATE TABLE IF NOT EXISTS first_days (day TEXT NOT NULL, ch TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, ch)) WITHOUT ROWID';
+
+/** One more first start in (day, channel), in one statement (atomic), and nothing past FIRST_CAP. */
+export async function countFirst(db, day, ch) {
+  const sql = `INSERT INTO first_days (day, ch, n) VALUES (?, ?, 1) ON CONFLICT (day, ch) DO UPDATE SET n = n + 1 WHERE n < ${FIRST_CAP}`;
+  try { await db.prepare(sql).bind(day, ch).run(); } catch (e) {
+    if (!/no such table/i.test(String(e && e.message))) throw e;
+    await db.prepare(FIRST_DAYS_DDL).run();
+    await db.prepare(sql).bind(day, ch).run();
+  }
+}
+
+/**
+ * GET /v1/first?ch=stable|test. Only that one query parameter; anything else is refused. 204 when counted, and also when it isn't on
+ * purpose (over FIRST_CAP, over the per-IP limit, not from the app). 503 when the database couldn't count it: the app sends it again at
+ * its next start, as it is sent only once.
+ */
+export async function first(url, env, { now = Date.now(), counted = true } = {}) {
+  const ch = url.searchParams.get('ch');
+  if ([...url.searchParams.keys()].length !== 1 || !CHANNELS.includes(ch)) return new Response('bad', { status: 400 });
+  if (counted) {
+    try { await countFirst(env.DB, new Date(now).toISOString().slice(0, 10), ch); }
+    catch { return new Response('later', { status: 503, headers: { 'retry-after': '3600', 'cache-control': 'no-store' } }); }
+  }
+  return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
+}
+
+/** For the dashboard: the first starts per UTC day and channel from <fromDay> on (through <untilDay> when given). Null when the table isn't there yet. */
+export async function readFirst(db, fromDay, untilDay = null) {
+  try {
+    return (await db.prepare(`SELECT day, ch, n FROM first_days WHERE day >= ?${untilDay ? ' AND day <= ?' : ''} ORDER BY day`).bind(...(untilDay ? [fromDay, untilDay] : [fromDay])).all()).results ?? [];
+  } catch (e) { if (/no such table/i.test(String(e && e.message))) return null; throw e; }
+}
+
+/** The daily cleanup: days older than FIRST_KEEP_DAYS. The number deleted (0 without the table). */
+export async function pruneFirst(db, now) {
+  try { return Number((await db.prepare('DELETE FROM first_days WHERE day < ?').bind(new Date(now - FIRST_KEEP_DAYS * 864e5).toISOString().slice(0, 10)).run())?.meta?.changes ?? 0); }
+  catch (e) { if (/no such table/i.test(String(e && e.message))) return 0; throw e; }
+}

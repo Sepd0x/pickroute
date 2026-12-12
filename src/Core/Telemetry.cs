@@ -299,6 +299,20 @@ public static class Telemetry
         catch { return devBuild; }   // a folder that can't be written only loses the mark on the release
     }
 
+    /// <summary>
+    /// This PC is the developer's, as the usage stats mark it (dev in each report: Dev || Mine): the development build, the mark it left
+    /// (<see cref="DevPc"/>, also under the older folder name), or an install already kept as Mine in <paramref name="telemetryFile"/>.
+    /// Only read, nothing written. Counts with no ID (the first-start count) are never sent from it.
+    /// </summary>
+    public static bool DevPcMarked(string marker, string legacyMarker, string telemetryFile, bool devBuild)
+    {
+        try { return devBuild || File.Exists(marker) || File.Exists(legacyMarker) || Store.Peek<State>(telemetryFile) is { Mine: true }; }
+        catch { return devBuild; }
+    }
+
+    /// <summary><see cref="DevPcMarked"/> for this build, this Windows user and this install.</summary>
+    public static bool OnDevPc { get { lock (Gate) if (_st is { Mine: true }) return true; return DevPcMarked(DevPcFile, LegacyDevPcFile, File_, Dev); } }
+
     static void TurnOn()
     {
         if (_on) return;

@@ -16,7 +16,7 @@ export { contract };
 import { IDAY_DDL } from './roll.js';
 import { ALL_ROWS, allKey } from './all.js';
 export { ALL_ROWS };
-import { latest, open, openFromApp } from './latest.js';
+import { latest, open, first, openFromApp } from './latest.js';
 import { withConfig } from './config.js';
 import { ideasRoute, IDEAS_PATHS } from './ideas.js';
 import { loadDown, loadUp, loadRefused } from './load.js';
@@ -696,6 +696,12 @@ export default {
     if (url.pathname === '/v1/open') {
       if (request.method !== 'GET') return new Response('GET only', { status: 405, headers: { allow: 'GET' } });
       return open(url, env, { counted: openFromApp(request) && await ipAllowed(request, env.RL_OPEN) });
+    }
+    // 1.2.3 (src/latest.js): a new install's first start, sent once. Counted per UTC day and channel, nothing else, under the same rules
+    // as /v1/open (the app's header, nothing a browser adds, RL_OPEN); anything else gets the same 204 and isn't counted
+    if (url.pathname === '/v1/first') {
+      if (request.method !== 'GET') return new Response('GET only', { status: 405, headers: { allow: 'GET' } });
+      return first(url, env, { counted: openFromApp(request) && await ipAllowed(request, env.RL_OPEN) });
     }
     // Feature ideas (src/ideas.js): the list, a new idea, a vote, Delete my votes; the same per-IP limit as the app's other routes
     if (IDEAS_PATHS.includes(url.pathname)) return await appAllowed(request, env, sideLimiter(env)) ? ideasRoute(request, env, url) : slowDown();

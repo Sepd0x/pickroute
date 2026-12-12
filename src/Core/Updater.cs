@@ -409,6 +409,35 @@ public static partial class Updater
         catch (Exception) { return false; }
     }
 
+    // ------------------------------------------------------------ 1.2.3: the first-start count
+
+    /// <summary>
+    /// A new install's first start, counted once: GET &lt;worker&gt;/v1/first?ch=stable or ?ch=test. The Worker adds 1 to the UTC day and
+    /// channel it arrives in: a number and nothing else (README > Telemetry > Open apps). Never the app's version, an ID or anything else.
+    /// </summary>
+    public static string FirstUrl(string worker, bool test) => worker.TrimEnd('/') + "/v1/first?ch=" + (test ? "test" : "stable");
+
+    /// <summary>
+    /// The first-start count: GET <see cref="FirstUrl"/>, sent like <see cref="SignalOpen"/> (its header, the constant User-Agent, no
+    /// cookies, no body, no redirects, 15 s at most). True when the server took it (204). Never throws: one that doesn't arrive is sent again
+    /// at the next start.
+    /// </summary>
+    public static async Task<bool> SignalFirst(string worker, bool test, HttpMessageHandler handler = null, CancellationToken ct = default)
+    {
+        try
+        {
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            limit.CancelAfter(TimeSpan.FromSeconds(15));
+            using var http = new HttpClient(handler ?? new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }, handler == null) { Timeout = Timeout.InfiniteTimeSpan };
+            using var req = new HttpRequestMessage(HttpMethod.Get, FirstUrl(worker, test));
+            req.Headers.UserAgent.ParseAdd(AppIds.UserAgent);
+            req.Headers.Add(OpenHeader, "1");
+            using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, limit.Token);
+            return resp.StatusCode == System.Net.HttpStatusCode.NoContent;
+        }
+        catch (Exception) { return false; }
+    }
+
     /// <summary>What one check found: the release (null: nothing newer from the Worker), and whether the Worker answered (then it was counted).</summary>
     public sealed record CheckResult(Release Release, bool Worker);
 

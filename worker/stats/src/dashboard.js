@@ -18,7 +18,7 @@ import { rollMissing, lastRolled } from './roll.js';
 import { ASSETS } from './assets.js';
 import { buildBrief, renderMd } from './brief.js';
 import { annotations } from './annotations.js';
-import { refreshTags, readChecks, readOpen, pruneOpen, windowOf, OPEN_WINDOW_MS } from './latest.js';
+import { refreshTags, readChecks, readOpen, pruneOpen, pruneFirst, windowOf, OPEN_WINDOW_MS } from './latest.js';
 import { ideasApi } from './ideas-admin.js';
 import { listCrashes, listCrashSeen, countCrashes, crashesPage, pruneCrashes } from './crash.js';
 import { listFeedback, countFeedback, feedbackZip, feedbackStore, feedbackPage, pruneFeedback } from './feedback.js';
@@ -77,6 +77,8 @@ export default {
       await pruneMemo(env.DB, now).catch(() => 0);
       // 1.2.0 (latest.js): the open-app windows, no ID in them, kept 90 days
       await pruneOpen(env.DB, now).catch(() => 0);
+      // 1.2.3 (latest.js): the first starts per day, counts only, kept 400 days
+      await pruneFirst(env.DB, now).catch(() => 0);
       // Crash reports, kept 90 days even when no new one comes to delete them
       await pruneCrashes(env.DB, now).catch(() => 0);
       // What people sent from the app's form, kept 30 days even when no new one comes to delete them
