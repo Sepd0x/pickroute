@@ -18,3 +18,5 @@ Going back to 1.2.2 by hand? Turn protection off in 1.2.3 first: 1.2.2 doesn't k
 ### The download
 - This release has only `Pickroute.exe`, with its `.sha256` and signature. 1.0.0 and newer update themselves as before.
 - To check the download, compare its SHA-256 with the one on the website or in the README (Check your download), or run `gh attestation verify Pickroute.exe -R Sepd0x/pickroute --signer-workflow Sepd0x/pickroute/.github/workflows/release.yml`.
+
+VirusTotal: flagged by [0 of 69 engines](https://www.virustotal.com/gui/file/a9b31440e3c5b88cf72d544e80f33526cf630ba291bb8850759864d94ab4d38c/detection).
