@@ -370,6 +370,8 @@ function Restore-Test([int]$before) {
 # one at itself)
 $TaskNames = 'Pickroute', 'CS2 IP Changer'
 function Save-Task {
+  # schtasks writes "cannot find the file" to stderr for a task that isn't there (no older copy): with Stop that ended phase 3
+  $ErrorActionPreference = 'Continue'
   $i = 0
   foreach ($n in $TaskNames) {
     $i++
@@ -378,6 +380,7 @@ function Save-Task {
   }
 }
 function Put-Task($saved) {
+  $ErrorActionPreference = 'Continue'
   foreach ($t in @($saved)) {
     if (-not $t) { continue }
     & schtasks /Create /TN $t.Name /XML $t.File /F 2>$null | Out-Null

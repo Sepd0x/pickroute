@@ -111,3 +111,24 @@ test('PowerShell parses the script', { skip: process.platform !== 'win32' }, () 
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout.trim(), '0', 'PowerShell found errors in tools/teste-real.ps1');
 });
+
+// Save-Task keeps the Start with Windows tasks of the real install; one that isn't there (no older copy, so no "CS2 IP Changer")
+// is skipped. Run as the script runs it (Stop), schtasks' "cannot find the file" on stderr ended the run before the real app.
+test('saving the Start with Windows tasks skips one that isn\'t there, under Stop', { skip: process.platform !== 'win32' }, () => {
+  const fn = (name) => {
+    const at = SCRIPT.indexOf(`function ${name}`);
+    assert.ok(at >= 0, `the script has ${name}`);
+    const end = SCRIPT.indexOf('\n}\n', at);
+    return SCRIPT.slice(at, end + 2);
+  };
+  const ps = [
+    "$ErrorActionPreference = 'Stop'",
+    "$Out = $env:TEMP",
+    "$TaskNames = 'Pickroute test task that is not there 7f3a'",
+    fn('Save-Task'),
+    "$r = @(Save-Task); 'saved ' + $r.Count",
+  ].join('\n');
+  const r = spawnSync('powershell', ['-NoProfile', '-Command', ps], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.trim(), 'saved 0', r.stdout + r.stderr);
+});
