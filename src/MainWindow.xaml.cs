@@ -241,22 +241,25 @@ public partial class MainWindow : Window
         else
         {
             var leftOn = false;
+            // Dota 2 or Deadlock in a match through their lock (the app closed with Keep): held like CS2 (rule 3)
+            var othersOpen = Guard.OtherGamesOpen();
+            var openNames = string.Join(", ", OpenGameNames(Steam.Cs2Running, othersOpen.Select(g => g.Name)));
             try
             {
-                if (Steam.Cs2Running)
+                if (Steam.Cs2Running || othersOpen.Count > 0)
                 {
                     // A Firewall that couldn't be read counts as the block still there: the match isn't moved to the home IP on a guess
                     var rules = Firewall.Remaining();
                     leftOn = Firewall.BlockLeft(rules);
-                    if (rules.Error != null) Log.Warn($"Couldn't read Windows Firewall ({rules.Error}) with CS2 open: protection stays on in case the block from the last run is still there.");
+                    if (rules.Error != null) Log.Warn($"Couldn't read Windows Firewall ({rules.Error}) with {openNames} open: protection stays on in case the block from the last run is still there.");
                 }
             }
             catch { }
-            _protOn = Guard.OnAtStart(_justUpdated, _startArgs, _s.ProtectOnStart, leftOn, Steam.Cs2Running, _s.NoPhone);
+            _protOn = Guard.OnAtStart(_justUpdated, _startArgs, _s.ProtectOnStart, leftOn, Steam.Cs2Running, _s.NoPhone, othersOpen.Count);
             if (_protOn) PartWanted(AppPart.Phone, "protection is on");   // protection uses the phone (the tick isn't running yet)
             if (_s.NoPhone) { }   // No phone mode says so itself (Guard.HomeMode)
             else if (!_protOn) Log.Info("Protection is off. Turn it on in Connection (or the tray icon) when you want to play through the phone.");
-            else Log.Info(_justUpdated ? "Protection stays on after the update." : leftOn ? "CS2 is open with the block from the last run still on: protection stays on, so the match isn't moved to your home IP."
+            else Log.Info(_justUpdated ? "Protection stays on after the update." : leftOn ? $"{openNames} is open with the block from the last run still on: protection stays on, so the match isn't moved to your home IP."
                 : "Protection turns on by itself (Connection > Page settings > Protection > Turn on protection when the app starts).");
             // A step here that throws (the first sync, settings Windows won't let the app write) is said like any other error, and the
             // start goes on: without the 5 s check, the network changes and the wake from sleep below, the window never measured the IP again

@@ -48,6 +48,16 @@ public static class Firewall
     public const string RuleName = AppIds.RulePrefix + " - kill switch";
     public const string EchoRuleName = AppIds.RulePrefix + " - IP check";
     public const string Cs2RuleName = AppIds.RulePrefix + " - CS2 only through the phone";
+    // Dota 2 and Deadlock, while they go through the phone: their game traffic (UDP) only from the phone's local IP, as the CS2 lock
+    public const string DotaLockRuleName = AppIds.RulePrefix + " - Dota 2 only through the phone";
+    public const string DeadlockLockRuleName = AppIds.RulePrefix + " - Deadlock only through the phone";
+
+    /// <summary>The lock rule of each game other than CS2, with the game (its exe).</summary>
+    public static IReadOnlyList<(RegionGame Game, string Rule)> GameLocks { get; } =
+        Array.AsReadOnly(new[] { (RegionGames.Dota2, DotaLockRuleName), (RegionGames.Deadlock, DeadlockLockRuleName) });
+
+    /// <summary>The names of <see cref="GameLocks"/>.</summary>
+    public static readonly string[] GameLockNames = { DotaLockRuleName, DeadlockLockRuleName };
     // Whole PC mode: DNS only through the protected connection, and no IPv6 at all (the routes only move IPv4).
     public const string DnsUdpRuleName = AppIds.RulePrefix + " - DNS UDP only through the phone";
     public const string DnsTcpRuleName = AppIds.RulePrefix + " - DNS TCP only through the phone";
@@ -73,7 +83,7 @@ public static class Firewall
     };
 
     /// <summary>Every rule name the app writes now.</summary>
-    public static IEnumerable<string> AllNames => Renamed.Select(r => r.New);
+    public static IEnumerable<string> AllNames => Renamed.Select(r => r.New).Concat(GameLockNames);
 
     /// <summary>The name a rule had before 1.0.0, or null (a name the app never used).</summary>
     public static string LegacyName(string name) => Renamed.FirstOrDefault(r => r.New == name).Old;
@@ -615,7 +625,7 @@ public static class Firewall
         foreach (var n in names.Distinct()) RemoveAllNamed(rules, n);
     }
 
-    static readonly string[] ProtectionRules = { RuleName, EchoRuleName, Cs2RuleName, DnsUdpRuleName, DnsTcpRuleName, Ipv6RuleName };
+    static readonly string[] ProtectionRules = { RuleName, EchoRuleName, Cs2RuleName, DotaLockRuleName, DeadlockLockRuleName, DnsUdpRuleName, DnsTcpRuleName, Ipv6RuleName };
 
     /// <summary>The protection rules (kill switch, IP test, CS2 lock, whole PC), as the broker's RemoveProtection removes them.</summary>
     public static IReadOnlyList<string> ProtectionRuleNames => ProtectionRules;
@@ -707,6 +717,9 @@ public static class Firewall
         RuleName => Loc.T("Protection: your servers only through the phone"),   // the name the cards and buttons use ("Kill switch" only here)
         EchoRuleName => Loc.T("The app's IP check only through the phone"),
         Cs2RuleName => Loc.T("CS2 only through the phone"),
+        // The CS2 lock's words with the game's name (every language keeps "CS2" as it is)
+        DotaLockRuleName => Loc.T("CS2 only through the phone").Replace("CS2", RegionGames.Dota2.Name, StringComparison.Ordinal),
+        DeadlockLockRuleName => Loc.T("CS2 only through the phone").Replace("CS2", RegionGames.Deadlock.Name, StringComparison.Ordinal),
         DnsUdpRuleName or DnsTcpRuleName => Loc.T("Whole PC: DNS only through the phone"),
         Ipv6RuleName => Loc.T("Whole PC: IPv6 blocked"),
         RegionsRuleName or RegionGames.DotaRule or RegionGames.DeadlockRule => Loc.T("Matchmaking regions you turned off"),

@@ -84,14 +84,14 @@ static class Correcoes123RedeTests
             var closed = calls.Where(c => c.StartsWith("block-all ", StringComparison.Ordinal)).Select(c => c[10..]).ToHashSet();
             var firstRemove = calls.FindIndex(c => c.StartsWith("remove ", StringComparison.Ordinal));
             check("Fim de sessão com Keep e o CS2 fechado: o kill switch e o cadeado do CS2 passam a bloquear de qualquer ligação, antes de tirar as do PC inteiro",
-                ok && closed.SetEquals(new[] { Firewall.RuleName, Firewall.Cs2RuleName }) && firstRemove > calls.FindLastIndex(c => c.StartsWith("block-all ", StringComparison.Ordinal))
+                ok && closed.SetEquals(new[] { Firewall.RuleName, Firewall.Cs2RuleName }.Concat(Firewall.GameLockNames)) && firstRemove > calls.FindLastIndex(c => c.StartsWith("block-all ", StringComparison.Ordinal))
                 && Firewall.WholePcRules.All(n => calls.Contains("remove " + n)), string.Join(" | ", calls));
 
             var rec2 = new Gravador();
             new Guard(file, net: rec2, routes: NoRoutes).SessionEnding(cleanAll: false, cs2Running: true, TimeSpan.FromSeconds(2));
             // O Windows fecha o CS2 também: com o CS2 aberto fecham-se como com ele fechado (o fecho com Keep sem o Windows a desligar não muda)
             check("Fim de sessão com Keep e o CS2 aberto: o Windows fecha o CS2 também, o kill switch e o cadeado passam a bloquear de qualquer ligação",
-                rec2.Seen().Count(c => c.StartsWith("block-all ", StringComparison.Ordinal)) == 2 && Firewall.WholePcRules.All(n => rec2.Seen().Contains("remove " + n)), string.Join(" | ", rec2.Seen()));
+                rec2.Seen().Count(c => c.StartsWith("block-all ", StringComparison.Ordinal)) == 2 + Firewall.GameLockNames.Length && Firewall.WholePcRules.All(n => rec2.Seen().Contains("remove " + n)), string.Join(" | ", rec2.Seen()));
 
             var rec3 = new Gravador();
             new Guard(file, net: rec3, routes: NoRoutes).SessionEnding(cleanAll: true, cs2Running: false, TimeSpan.FromSeconds(2));
@@ -171,7 +171,7 @@ static class Correcoes123RedeTests
         var handler = app[app.IndexOf("AppDomain.CurrentDomain.UnhandledException +=", StringComparison.Ordinal)..];
         check("Crash: o tratamento do erro fatal passa a placa do Guard da app", handler[..handler.IndexOf("};", StringComparison.Ordinal)]
             .Contains("Guard.RemoveOnCrash(TimeSpan.FromSeconds(2), metricIf: Guard.Live?.MetricIf ?? -1);"), "");
-        check("Crash: o Guard da app é o que a janela faz (sem ficheiro próprio)", Src("Core", "Network", "Guard.cs").Contains("public Guard() : this(Paths.File(AppIds.Files.Owned), later: NewerLeftovers.Undo.Windows) { Live = this; }")
+        check("Crash: o Guard da app é o que a janela faz (sem ficheiro próprio)", Src("Core", "Network", "Guard.cs").Contains("public Guard() : this(Paths.File(AppIds.Files.Owned), later: NewerLeftovers.Undo.Windows, findGame: RegionGames.FindInstalledExe) { Live = this; }")
             && Src("MainWindow.xaml.cs").Contains("readonly Guard _guard = new();"), "");
     }
 

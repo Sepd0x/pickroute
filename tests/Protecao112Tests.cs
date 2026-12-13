@@ -320,20 +320,24 @@ static class Protecao112Tests
     // ninguém a medir o IP. Um Android entra sozinho no Wi-Fi de casa sem mudar esse IP local, e os servidores viam o IP de casa.
     static void R2(CheckFn check)
     {
+        // As travas do Dota 2 e do Deadlock fecham com a do CS2 (1.2.3)
+        var locks = new[] { Firewall.RuleName, Firewall.Cs2RuleName }.Concat(Firewall.GameLockNames).ToArray();
         check("R2: Keep com o CS2 fechado fecha o kill switch e a trava do CS2 a todas as ligações",
-            Guard.ClosedRules(cs2Running: false).ToHashSet().SetEquals(new[] { Firewall.RuleName, Firewall.Cs2RuleName }));
-        check("R2: Keep com o CS2 aberto deixa-os (o jogo não é cortado; a app avisa antes)", Guard.ClosedRules(cs2Running: true).Length == 0);
-        check("R2: um crash fecha-os sempre, com ou sem CS2", Guard.ClosedRules(true, crash: true).Length == 2 && Guard.ClosedRules(false, crash: true).Length == 2);
+            Guard.ClosedRules(cs2Running: false).ToHashSet().SetEquals(locks));
+        // Cada trava segue o seu jogo: com o CS2 aberto e o Dota 2 e o Deadlock fechados, só as destes fecham
+        check("R2: Keep com o CS2 aberto deixa-os (o jogo não é cortado; a app avisa antes)",
+            Guard.ClosedRules(cs2Running: true).ToHashSet().SetEquals(Firewall.GameLockNames) && Guard.ClosedRules(true, gamesOpen: [RegionGames.Dota2, RegionGames.Deadlock]).Length == 0);
+        check("R2: um crash fecha-os sempre, com ou sem CS2", Guard.ClosedRules(true, crash: true).ToHashSet().SetEquals(locks) && Guard.ClosedRules(false, crash: true).ToHashSet().SetEquals(locks));
 
         var closed = new List<string>();
         var removed = new List<string>();
         var ok = Guard.RemoveOnCrash(TimeSpan.FromSeconds(2), n => { lock (removed) removed.Add(n); }, n => { lock (closed) { closed.Add(n); removed.Add("close:" + n); } });
         check("R2: no crash o kill switch e a trava ficam sem IP permitido, antes de tirar as regras do Whole PC",
-            ok && closed.ToHashSet().SetEquals(new[] { Firewall.RuleName, Firewall.Cs2RuleName }) && removed.Take(2).All(n => n.StartsWith("close:")) && removed.Count == 5, string.Join(", ", removed));
+            ok && closed.ToHashSet().SetEquals(locks) && removed.Take(locks.Length).All(n => n.StartsWith("close:")) && removed.Count == locks.Length + 3, string.Join(", ", removed));
 
         var guard = Src("Core/Network/Guard.cs");
-        var keep = Body(guard, "public Task KeepOnClose(bool cs2Running)");
-        check("R2: o KeepOnClose fecha-os primeiro, pelo broker (BlockEverySource)", keep.Contains("foreach (var n in ClosedRules(cs2Running)) _net.BlockEverySource(n);")
+        var keep = Body(guard, "public Task KeepOnClose(bool cs2Running,");
+        check("R2: o KeepOnClose fecha-os primeiro, pelo broker (BlockEverySource)", keep.Contains("foreach (var n in ClosedRules(cs2Running, gamesOpen: gamesOpen)) _net.BlockEverySource(n);")
             && keep.IndexOf("BlockEverySource", StringComparison.Ordinal) < keep.IndexOf("_fw.Remaining()", StringComparison.Ordinal) && !keep.Contains("Firewall.BlockEverySource"));
         var crash = Body(guard, "public static bool RemoveOnCrash(");
         check("R2: o crash fecha-os e tira as do Whole PC pelo broker", crash.Contains("remove ??= NetworkBroker.Current.RemoveRule;")
@@ -349,8 +353,8 @@ static class Protecao112Tests
             var done = Guard.RemoveOnCrash(TimeSpan.FromSeconds(2));
             var calls = rec.Calls.ToList();
             check("R2: no crash, pelo broker: o kill switch e a trava a todas as ligações, depois as 3 do Whole PC",
-                done && calls.Take(2).ToHashSet().SetEquals(new[] { "block-all " + Firewall.RuleName, "block-all " + Firewall.Cs2RuleName })
-                && calls.Skip(2).ToHashSet().SetEquals(Firewall.WholePcRules.Select(n => "remove " + n)) && calls.Count == 5, string.Join(", ", calls));
+                done && calls.Take(locks.Length).ToHashSet().SetEquals(locks.Select(n => "block-all " + n))
+                && calls.Skip(locks.Length).ToHashSet().SetEquals(Firewall.WholePcRules.Select(n => "remove " + n)) && calls.Count == locks.Length + 3, string.Join(", ", calls));
         }
         finally { NetworkBroker.Current = was; }
         var fw = Body(Src("Core/Network/Firewall.cs"), "public static int BlockEverySource(string name)");
@@ -374,13 +378,15 @@ static class Protecao112Tests
         var closing = Body(win, "async void OnClosing(");
         var branch = closing[closing.IndexOf("if (!_s.CleanupOnExit && _protOn)", StringComparison.Ordinal)..];
         check("R2: fechar com Keep e o CS2 aberto avisa antes de fechar (e Cancel deixa a app aberta)",
-            branch.IndexOf("go = await Ask(Loc.T(\"CS2 is still open\"), Cs2KeepWarning, Loc.T(\"Close anyway\"));", StringComparison.Ordinal) is > 0 and var a
+            // 1.2.3: a pergunta passa a nomear também o Dota 2 e o Deadlock abertos (OpenGameNames); só com o CS2 o texto é o mesmo
+            branch.IndexOf("go = await Ask(ForGames(Loc.T(\"CS2 is still open\"), open), KeepWarning(open), Loc.T(\"Close anyway\"));", StringComparison.Ordinal) is > 0 and var a
             && a < branch.IndexOf("await KeepAndClose();", StringComparison.Ordinal) && branch.Contains("if (!go) { _quitting = false; return; }")
-            && branch.Contains("if (Steam.Cs2Running && !_cs2KeepWarned && !_sessionEnding"));
+            && branch.Contains("var open = OpenGameNames(Steam.Cs2Running, OtherGamesOnPhone());") && branch.Contains("if (open.Count > 0 && !_cs2KeepWarned && !_sessionEnding")
+            && MainWindow.KeepWarning(MainWindow.OpenGameNames(true, null)) == MainWindow.Cs2KeepWarning);
         check("R2: a primeira pergunta do fecho já leva o aviso com o CS2 aberto (e não pergunta duas vezes)",
             MainWindow.CloseKeepText("Your servers", false, cs2Open: true).Contains(MainWindow.Cs2KeepWarning) && !MainWindow.CloseKeepText("Your servers", false).Contains(MainWindow.Cs2KeepWarning)
-            && closing.Contains("_cs2KeepWarned = cs2Open;"));
-        check("R2: 'Keep protection and close' com o CS2 aberto também o diz", closing.Contains("+ \"\\n\\n\" + Cs2KeepWarning, Loc.T(\"Keep protection and close\")"));
+            && closing.Contains("_cs2KeepWarned = cs2Open || others.Count > 0;"));
+        check("R2: 'Keep protection and close' com o CS2 aberto também o diz", closing.Contains("+ \"\\n\\n\" + KeepWarning(inMatch), Loc.T(\"Keep protection and close\")"));
         var text = MainWindow.CloseKeepText("Your servers", true);
         check("R2: a pergunta do fecho já não promete 'só fora do telemóvel'", !text.Contains("outside the phone") && text.Contains("through the phone too") && text.Contains("nothing watches the phone's connection"), text);
 

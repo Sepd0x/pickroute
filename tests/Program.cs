@@ -1207,6 +1207,8 @@ Correcoes123ContasBackupTests.Run(Check);
 // Os textos de privacidade dizem o verdadeiro: a app pergunta antes das estatísticas de uso; o sinal anónimo sem ID e o interruptor que o desliga (Correcoes123TextosPrivacidadeTests.cs)
 Correcoes123TextosPrivacidadeTests.Run(Check);
 await Correcoes123TextosPrivacidadeTests.RunSignal(Check);
+// 1.2.3, proteção: o Dota 2 e o Deadlock pelo telemóvel ganham um cadeado como o do CS2, que fecha, sai e é restaurado com ele (Correcoes123OutrosJogosTests.cs)
+await Correcoes123OutrosJogosTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

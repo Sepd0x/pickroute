@@ -240,7 +240,10 @@ public sealed class Guard
         return Math.Abs((st.Boot.ToUniversalTime() - bootNow).TotalMinutes) <= 2;
     }
 
-    public Guard() : this(Paths.File(AppIds.Files.Owned), later: NewerLeftovers.Undo.Windows) { Live = this; }
+    public Guard() : this(Paths.File(AppIds.Files.Owned), later: NewerLeftovers.Undo.Windows, findGame: RegionGames.FindInstalledExe) { Live = this; }
+
+    /// <summary>Where a game other than CS2 is installed (its exe, null = not found): Steam's libraries in the app, the tests' own.</summary>
+    readonly Func<RegionGame, string> _findGame;
 
     /// <summary>A later version's service and metered mark, taken by the restores that undo everything (Core/NewerLeftovers.cs).</summary>
     readonly NewerLeftovers.Undo _later;
@@ -287,11 +290,13 @@ public sealed class Guard
     /// With owned.json somewhere else (the admin tests use an admin-only folder). <paramref name="powershell"/> and
     /// <paramref name="routes"/>: the tests' own, written through a <see cref="DirectNetworkBroker"/>; <paramref name="net"/>: another
     /// broker. Without any of them, <see cref="NetworkBroker.Current"/>. <paramref name="firewall"/> and <paramref name="scan"/>: what
-    /// the Guard reads, the tests' own (by default the Windows Firewall and <see cref="Net.Scan"/>).
+    /// the Guard reads, the tests' own (by default the Windows Firewall and <see cref="Net.Scan"/>). <paramref name="findGame"/>: where
+    /// Dota 2 and Deadlock are (by default none here; the app's Guard looks in Steam's libraries).
     /// </summary>
     public Guard(string ownedFile, Func<string, int, Task<ProcResult>> powershell = null, RouteTable routes = null, INetworkBroker net = null,
-        FirewallView firewall = null, Func<List<Adapter>> scan = null, NewerLeftovers.Undo later = null)
+        FirewallView firewall = null, Func<List<Adapter>> scan = null, NewerLeftovers.Undo later = null, Func<RegionGame, string> findGame = null)
     {
+        _findGame = findGame ?? (_ => null);
         _later = later ?? NewerLeftovers.Undo.None;
         _fw = firewall ?? FirewallView.Windows;
         _scan = scan ?? Net.Scan;
@@ -474,14 +479,22 @@ public sealed class Guard
     //     in place (the app closed with Keep, or crashed): the match isn't moved to the home IP behind your back.
     //  4. Closing with it on: the question asked once (keep the block or turn it off), the answer in Settings.
 
-    /// <summary>Rule 3. <paramref name="leftOn"/>: the app's kill switch rule is still in the Firewall from the last run.</summary>
-    public static bool OnAtStart(bool justUpdated, IReadOnlyCollection<string> args, bool onAtStart, bool leftOn, bool cs2Running, bool noPhone)
+    /// <summary>Rule 3. <paramref name="leftOn"/>: the app's kill switch rule is still in the Firewall from the last run.
+    /// <paramref name="otherGamesOpen"/>: Dota 2 or Deadlock open now (<see cref="OtherGamesOpen"/>), whose match the block kept like CS2's.</summary>
+    public static bool OnAtStart(bool justUpdated, IReadOnlyCollection<string> args, bool onAtStart, bool leftOn, bool cs2Running, bool noPhone, int otherGamesOpen = 0)
     {
         if (noPhone) return false;
         // From beta.9: nothing = it was protected, --standby = it was still waiting for the phone (never turned on), --off = off
         if (justUpdated) return args.Contains(AppIds.Args.On) || !(args.Contains(AppIds.Args.Off) || args.Contains(AppIds.Args.Standby));
-        return onAtStart || (leftOn && cs2Running);
+        return onAtStart || (leftOn && (cs2Running || otherGamesOpen > 0));
     }
+
+    /// <summary>
+    /// A match the block has to keep: CS2 open, or Dota 2 or Deadlock open while their traffic goes through the phone
+    /// (<see cref="GamesOnPhone"/>). Without that, their lock isn't there and they play from home, so they hold nothing up.
+    /// </summary>
+    public static bool GameHeldOpen(bool cs2Running, int otherGamesOpen, string effectiveMode, bool steamOnEgress) =>
+        cs2Running || (otherGamesOpen > 0 && GamesOnPhone(effectiveMode, steamOnEgress));
 
     /// <summary>
     /// Windows sends the rest of the PC through the phone while it shouldn't (game only or no phone): the phone's adapter gets a
@@ -512,6 +525,32 @@ public sealed class Guard
     static Firewall.FwRule Cs2Rule(string cs2, string allow) => new(Firewall.Cs2RuleName, null, cs2, allow,
         "Managed by Pickroute. CS2's game traffic (UDP) can only go out through the protected connection: servers not in the list never see your home IP.",
         Firewall.NET_FW_IP_PROTOCOL_UDP);
+
+    /// <summary>Dota 2's or Deadlock's lock (<see cref="Firewall.GameLocks"/>): as <see cref="Cs2Rule"/>, for <paramref name="exe"/>.</summary>
+    static Firewall.FwRule GameRule(string rule, RegionGame game, string exe, string allow) => new(rule, null, exe, allow,
+        $"Managed by Pickroute. {game.Name}'s game traffic (UDP) can only go out through the protected connection: if the phone drops, the match never goes on from your home IP.",
+        Firewall.NET_FW_IP_PROTOCOL_UDP);
+
+    /// <summary>
+    /// Dota 2 and Deadlock go through the phone: in Whole PC (with CS2 open too), or with Steam through the protected connection (their
+    /// matches use Valve's relays, which then go through the phone). Then they get a lock like CS2's, so a phone that drops blocks them
+    /// instead of sending the match on from the home IP. In Game only without Steam on the phone they use the home network, unprotected.
+    /// </summary>
+    public static bool GamesOnPhone(string effectiveMode, bool steamOnEgress) => effectiveMode == "all" || steamOnEgress;
+
+    /// <summary>The games of <see cref="Firewall.GameLocks"/> found on this PC; one that can't be looked for counts as not found.</summary>
+    List<(string Rule, RegionGame Game, string Exe)> FindGames()
+    {
+        var found = new List<(string, RegionGame, string)>();
+        foreach (var (game, rule) in Firewall.GameLocks)
+        {
+            string exe;
+            try { exe = _findGame(game); }
+            catch { exe = null; }
+            if (!string.IsNullOrEmpty(exe)) found.Add((rule, game, exe));
+        }
+        return found;
+    }
 
     /// <summary>
     /// The app's own IP test (<see cref="Net.EchoIp"/>, the app's exe only) can only leave through <paramref name="allow"/>: the
@@ -602,6 +641,8 @@ public sealed class Guard
         _fwIssue = fwCheck?.Issue ?? FirewallIssue.None;
         if (mode is "home" or "off") return await HomeMode(s, ips, adapters, HomePhone(phonePart, candidate), fwProblem, force, mode, distrust);
         var cs2 = s.LockCs2 && (s.PhoneSeen || egress != null) ? Steam.FindCs2(s.Cs2Path) : null;
+        // Dota 2 and Deadlock under the same setting and the same wait for the phone as CS2's lock, while they go through the phone
+        var games = s.LockCs2 && (s.PhoneSeen || egress != null) && GamesOnPhone(mode, s.SteamOnEgress) ? FindGames() : new();
         var legacyCleaned = false;
         var rulesRenamed = false;
 
@@ -614,19 +655,22 @@ public sealed class Guard
         if (fwProblem == null)
         {
             var allow = egress?.LocalIp;
-            var sig = string.Join(",", ips.OrderBy(i => i)) + "|" + allow + "|" + candidate?.LocalIp + "|" + cs2 + "|" + (full != null);
+            var sig = string.Join(",", ips.OrderBy(i => i)) + "|" + allow + "|" + candidate?.LocalIp + "|" + cs2 + "|" + (full != null)
+                + "|" + string.Join(",", games.Select(g => g.Exe));
             var echoOk = false;
+            var gamesOk = true;
             // Every rule read back once per sync (and again only after they are rewritten).
             void ReadBack()
             {
                 killOk = _fw.Verify(new Firewall.FwRule(Firewall.RuleName, ips, null, allow, null));
                 echoOk = _fw.Verify(EchoRule(candidate?.LocalIp));
                 cs2Ok = cs2 != null ? _fw.Verify(Cs2Rule(cs2, allow)) : null;
+                gamesOk = games.All(g => _fw.Verify(GameRule(g.Rule, g.Game, g.Exe, allow)));
                 dnsOk = full != null ? _fw.Verify(full[0]) && _fw.Verify(full[1]) : null;
                 ipv6Ok = full != null ? _fw.Verify(full[2]) : null;
             }
             ReadBack();
-            var repaired = !killOk || !echoOk || cs2Ok == false || dnsOk == false || ipv6Ok == false;
+            var repaired = !killOk || !echoOk || cs2Ok == false || !gamesOk || dnsOk == false || ipv6Ok == false;
             // M1 (1.1.2): Windows signing out while this sync read the rules back (seconds with many rules): RemoveRulesNow took them off
             // without the gate, and nothing may be written after it (the whole PC's DNS and IPv6 rules would outlive the restart)
             if (_released) return new GuardReport { Error = Loc.T("The app is closing.") };
@@ -639,6 +683,12 @@ public sealed class Guard
                 Try(() => _net.ApplyRule(EchoRule(candidate?.LocalIp)));
                 if (cs2 != null) Try(() => _net.ApplyRule(Cs2Rule(cs2, allow)));
                 else _net.RemoveRule(Firewall.Cs2RuleName);
+                foreach (var (game, rule) in Firewall.GameLocks)
+                {
+                    var g = games.FirstOrDefault(x => x.Rule == rule);
+                    if (g.Exe != null) Try(() => _net.ApplyRule(GameRule(rule, game, g.Exe, allow)));
+                    else _net.RemoveRule(rule);
+                }
                 if (full != null) foreach (var r in full) { if (_released) break; Try(() => _net.ApplyRule(r)); }   // M1: not after a release
                 else foreach (var n in FullModeRuleNames) _net.RemoveRule(n);
                 _fwSignature = sig;
@@ -832,10 +882,17 @@ public sealed class Guard
     /// R2 (1.1.2): the rules that block from every local IP once the app stops watching the phone's connection. The kill switch and the
     /// CS2 lock let the phone's local IP through, and an Android phone can join a Wi-Fi network and keep that local IP: with nothing
     /// measuring the IP, servers would see the home IP until the app opens again. With CS2 open (closing with Keep) a match still runs
-    /// through the phone, so they stay as they are and the app said so before closing. A crash never keeps them open.
+    /// through the phone, so they stay as they are and the app said so before closing. A crash never keeps them open. Dota 2's and
+    /// Deadlock's locks follow their own game the same way (<paramref name="gamesOpen"/>: the ones open now).
     /// </summary>
-    public static string[] ClosedRules(bool cs2Running, bool crash = false) =>
-        cs2Running && !crash ? [] : [Firewall.RuleName, Firewall.Cs2RuleName];
+    public static string[] ClosedRules(bool cs2Running, bool crash = false, IReadOnlyCollection<RegionGame> gamesOpen = null) =>
+    [
+        .. crash || !cs2Running ? new[] { Firewall.RuleName, Firewall.Cs2RuleName } : Array.Empty<string>(),
+        .. Firewall.GameLocks.Where(g => crash || gamesOpen?.Contains(g.Game) != true).Select(g => g.Rule),
+    ];
+
+    /// <summary>The games of <see cref="Firewall.GameLocks"/> open now in this Windows session.</summary>
+    public static List<RegionGame> OtherGamesOpen() => Firewall.GameLocks.Select(g => g.Game).Where(g => g.IsRunning).ToList();
 
     /// <summary>
     /// Closing with Keep (also "Keep protection and close" with CS2 open): the kill switch and the CS2 lock stay, as the question says,
@@ -843,15 +900,16 @@ public sealed class Guard
     /// PC without internet once the phone is gone goes: the Whole PC
     /// rules (DNS only from the phone's local IP and IPv6 blocked, which survive a restart), the phone's default route (Save mobile
     /// data) and, with CS2 closed, the 0/1 and 128/1 routes (a match still open needs them; they go with the phone's adapter or a
-    /// restart). No sync writes anything after this one.
+    /// restart). No sync writes anything after this one. <paramref name="gamesOpen"/>: Dota 2 or Deadlock open (<see cref="OtherGamesOpen"/>),
+    /// whose lock and routes stay like CS2's.
     /// </summary>
-    public Task KeepOnClose(bool cs2Running) => Task.Run(async () =>
+    public Task KeepOnClose(bool cs2Running, IReadOnlyCollection<RegionGame> gamesOpen = null) => Task.Run(async () =>
     {
         _released = true;
         await _gate.WaitAsync();
         try
         {
-            foreach (var n in ClosedRules(cs2Running)) _net.BlockEverySource(n);
+            foreach (var n in ClosedRules(cs2Running, gamesOpen: gamesOpen)) _net.BlockEverySource(n);
             var rules = _fw.Remaining();
             foreach (var n in Firewall.WholePcRules) if (rules.Error != null || Firewall.Has(rules, n)) _net.RemoveRule(n);
             // The banned-IP block only holds while the app watches the IP: with the app closed the phone's IP can change under it
@@ -861,7 +919,7 @@ public sealed class Guard
             var stayed = left.Error != null ? new List<string>() : Firewall.WholePcRules.Where(n => Firewall.Has(left, n)).ToList();
             if (stayed.Count > 0) Log.Error("Closing with protection on: Windows Firewall didn't remove " + string.Join(", ", stayed)
                 + ". Until the app opens again, the rest of the PC may have no internet without the phone.");
-            if (!cs2Running) await RemoveSplitRoutes(_scan());
+            if (!cs2Running && !(gamesOpen?.Count > 0)) await RemoveSplitRoutes(_scan());
             await RestoreMetric();
         }
         finally { _gate.Release(); }

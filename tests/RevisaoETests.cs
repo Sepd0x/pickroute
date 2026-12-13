@@ -234,7 +234,7 @@ static class RevisaoETests
         var app = Src("App.xaml.cs");
         var closing = Body(win, "async void OnClosing(");
         var keep = Body(win, "async Task KeepAndClose()");
-        var onClose = Body(guard, "public Task KeepOnClose(bool cs2Running)");
+        var onClose = Body(guard, "public Task KeepOnClose(bool cs2Running,");
 
         // Whole PC: fechar com Keep tira as regras do DNS e do IPv6 (sobrevivem a reiniciar e deixam o PC sem nomes sem o telemóvel)
         check("As regras do Whole PC são o DNS e o IPv6, e só essas",
@@ -245,16 +245,17 @@ static class RevisaoETests
             && closing[closing.IndexOf("if (!_s.CleanupOnExit && _protOn)", StringComparison.Ordinal)..] is var keepBranch
             && keepBranch.IndexOf("await KeepAndClose();", StringComparison.Ordinal) is > 0 and var kc && kc < keepBranch.IndexOf("e.Cancel = true;\n        // Removing the block", StringComparison.Ordinal)
             && !closing.Contains("if (!_guard.PcOffPhoneApplied) return;")
-            && keep.Contains("await _guard.KeepOnClose(Steam.Cs2Running);"), "");
+            && keep.Contains("await _guard.KeepOnClose(Steam.Cs2Running, Guard.OtherGamesOpen());"), "");
         check("O Keep tira o DNS e o IPv6 e as rotas 0/1 e 128/1 só com o CS2 fechado (o jogo aberto precisa delas)",
             onClose.Contains("foreach (var n in Firewall.WholePcRules) if (rules.Error != null || Firewall.Has(rules, n)) _net.RemoveRule(n);")
-            && onClose.Contains("if (!cs2Running) await RemoveSplitRoutes(_scan());") && onClose.Contains("await RestoreMetric();")   // _scan: Net.Scan (GuardFirewallTests passa as suas)
+            && onClose.Contains("if (!cs2Running && !(gamesOpen?.Count > 0)) await RemoveSplitRoutes(_scan());") && onClose.Contains("await RestoreMetric();")   // 1.2.3: e com o Dota 2 e o Deadlock fechados; _scan: Net.Scan (GuardFirewallTests passa as suas)
             && !onClose.Contains("RemoveRule(Firewall.RuleName)") && !onClose.Contains("RemoveAll("), "");
         check("O kill switch que fica ainda mantém o jogo no arranque seguinte com o CS2 aberto",
             Guard.OnAtStart(false, Array.Empty<string>(), false, leftOn: Firewall.BlockLeft(new[] { Firewall.RuleName }), cs2Running: true, noPhone: false), "");
 
         // "Keep protection and close" com o CS2 aberto devolve a rota por defeito ao telemóvel, e o Quit do aviso depois de um update também
-        var cs2 = closing[closing.IndexOf("if (Steam.Cs2Running && !_restored && _protOn")..];
+        // 1.2.3: o mesmo ramo com o Dota 2 ou o Deadlock pelo telemóvel (inMatch = OpenGameNames(Steam.Cs2Running, OtherGamesOnPhone()))
+        var cs2 = closing[closing.IndexOf("if (inMatch.Count > 0 && !_restored && _protOn")..];
         check("Fechar com o CS2 aberto passa pelo Keep (rota por defeito do telemóvel e regras do Whole PC)",
             cs2.IndexOf("await KeepAndClose();") is var i && i > 0 && i < cs2.IndexOf("_closingDone = true;"), "");
 

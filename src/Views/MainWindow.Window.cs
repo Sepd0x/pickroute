@@ -297,10 +297,11 @@ public partial class MainWindow
 
     /// <summary>The first close with protection on. How the next start goes follows Turn on protection when the app starts (Guard.OnAtStart).</summary>
     /// <param name="cs2Open">R2 (1.1.2): CS2 is open, so its way through the phone stays open after the app closes (<see cref="Cs2KeepWarning"/>).</param>
-    public static string CloseKeepText(string blocked, bool protectOnStart, bool cs2Open = false) =>
+    /// <param name="others">Dota 2 or Deadlock open (their names): their way through the phone stays open too, and the warning names them.</param>
+    public static string CloseKeepText(string blocked, bool protectOnStart, bool cs2Open = false, IReadOnlyList<string> others = null) =>
         Loc.F("{0} stay blocked after you close the app, through the phone too, because nothing watches the phone's connection while the app is closed. They can connect again when you open the app {1}", blocked,
             protectOnStart ? Loc.T("(it starts with protection on: Connection > Page settings > Protection).") : Loc.T("(it starts with protection off, unless CS2 is still open)."))
-        + (cs2Open ? "\n\n" + Cs2KeepWarning : "")
+        + (OpenGameNames(cs2Open, others) is { Count: > 0 } open ? "\n\n" + KeepWarning(open) : "")
         + "\n\n" + Loc.T("The app remembers your answer. To change it: Connection > Page settings > Protection > Turn off protection when closing the app.");
 
     /// <summary>
@@ -308,6 +309,27 @@ public partial class MainWindow
     /// once the app is closed nothing notices the phone joining a Wi-Fi network (Guard.ClosedRules).
     /// </summary>
     public static string Cs2KeepWarning => Loc.T("CS2 is still open, so its way through the phone stays open after the app closes, and nothing watches the phone's connection: if the phone joins a Wi-Fi network, CS2 goes out through that network until you open the app again. To avoid it, close the app after the match.");
+
+    /// <summary>The games open now whose way through the phone stays open after a close with Keep: CS2 first, then Dota 2 and Deadlock.</summary>
+    public static List<string> OpenGameNames(bool cs2Open, IEnumerable<string> others) =>
+        (cs2Open ? new[] { RegionGames.Cs2.Name } : Array.Empty<string>()).Concat(others ?? Array.Empty<string>()).ToList();
+
+    /// <summary>
+    /// One of CS2's texts said for the games open (<paramref name="names"/>): every language keeps "CS2" as it is, so their names take
+    /// its place. With CS2 alone (or no name) the text stays as it is.
+    /// </summary>
+    public static string ForGames(string cs2Text, IReadOnlyList<string> names) =>
+        names == null || names.Count == 0 ? cs2Text : cs2Text.Replace(RegionGames.Cs2.Name, string.Join(", ", names), StringComparison.Ordinal);
+
+    /// <summary><see cref="Cs2KeepWarning"/> for the games open (<see cref="OpenGameNames"/>).</summary>
+    public static string KeepWarning(IReadOnlyList<string> open) => ForGames(Cs2KeepWarning, open);
+
+    /// <summary>
+    /// Dota 2 and Deadlock open now and going through the phone (Guard.GamesOnPhone), by name: a close with Keep leaves their way through
+    /// the phone open like CS2's, and turning protection off would move them to the home connection.
+    /// </summary>
+    List<string> OtherGamesOnPhone() => Guard.GamesOnPhone(_last?.EffectiveMode ?? _s.Mode, _s.SteamOnEgress)
+        ? Guard.OtherGamesOpen().Select(g => g.Name).ToList() : new List<string>();
 
     /// <summary>The CS2 warning was in the question already on screen for this close: not asked twice.</summary>
     bool _cs2KeepWarned;
@@ -656,7 +678,9 @@ public partial class MainWindow
                 : $"Windows is signing out during {_steamStepWhat}; it didn't finish.");
         if (_demo || !_protOn || _restored || _closingDone) return;
         _tick.Stop();
-        var cs2 = Steam.Cs2Running;
+        // Dota 2 or Deadlock open through the phone counts as CS2 open: the shutdown can still be cancelled, so their lock stays and
+        // blocks everything. Played from home (no lock), they don't stop Turn off when closing.
+        var cs2 = Guard.GameHeldOpen(Steam.Cs2Running, Guard.OtherGamesOpen().Count, _last?.EffectiveMode ?? _s.Mode, _s.SteamOnEgress);
         var all = CleanAtSessionEnd(_s.CleanupOnExit, _protOn, cs2);
         // With Keep, or CS2 open (Windows closes it too): the block stays and lets nothing through until the app opens again
         var done = _guard.SessionEnding(all, cs2, TimeSpan.FromSeconds(2));
@@ -730,8 +754,9 @@ public partial class MainWindow
             {
                 await AfterCancelledClose();
                 var cs2Open = Steam.Cs2Running;
-                keep = await Ask(Loc.T("Close the app"), CloseKeepText(Blocked(_last), _s.ProtectOnStart, cs2Open), Loc.T("Keep and close"), Loc.T("Turn off and close"));
-                _cs2KeepWarned = cs2Open;
+                var others = OtherGamesOnPhone();
+                keep = await Ask(Loc.T("Close the app"), CloseKeepText(Blocked(_last), _s.ProtectOnStart, cs2Open, others), Loc.T("Keep and close"), Loc.T("Turn off and close"));
+                _cs2KeepWarned = cs2Open || others.Count > 0;
             }
             finally { _closeAsking = false; }
             if (!keep && !_dialogCancelClicked) { _quitting = false; return; }   // Escape, or another question came up: the app stays open
@@ -749,15 +774,17 @@ public partial class MainWindow
         if (!_s.CleanupOnExit && _protOn)
         {
             e.Cancel = true;
-            // R2 (1.1.2): with CS2 open the phone's way stays open and nothing watches it once the app is closed: said before it closes
-            if (Steam.Cs2Running && !_cs2KeepWarned && !_sessionEnding && _last?.Unprotected != true)
+            // R2 (1.1.2): with CS2 open the phone's way stays open and nothing watches it once the app is closed: said before it closes.
+            // The same for Dota 2 and Deadlock going through the phone, by name
+            var open = OpenGameNames(Steam.Cs2Running, OtherGamesOnPhone());
+            if (open.Count > 0 && !_cs2KeepWarned && !_sessionEnding && _last?.Unprotected != true)
             {
                 _closeAsking = true;
                 bool go;
                 try
                 {
                     await AfterCancelledClose();
-                    go = await Ask(Loc.T("CS2 is still open"), Cs2KeepWarning, Loc.T("Close anyway"));
+                    go = await Ask(ForGames(Loc.T("CS2 is still open"), open), KeepWarning(open), Loc.T("Close anyway"));
                 }
                 finally { _closeAsking = false; }
                 if (!go) { _quitting = false; return; }
@@ -768,14 +795,16 @@ public partial class MainWindow
         e.Cancel = true;
         // Removing the block with CS2 still in a match would send its next packets out with the home IP. In No phone mode it already
         // goes through home, so there is nothing to ask (not ProtectionArmed: Whole PC with no servers and no CS2 lock still moves CS2).
-        if (Steam.Cs2Running && !_restored && _protOn && _last?.Unprotected != true)
+        // The same for Dota 2 and Deadlock going through the phone (their lock would go too), by name
+        var inMatch = OpenGameNames(Steam.Cs2Running, OtherGamesOnPhone());
+        if (inMatch.Count > 0 && !_restored && _protOn && _last?.Unprotected != true)
         {
             // Windows signing out or shutting down: no question may hold that up, so the block stays as with Keep
             if (!_sessionEnding)
             {
                 await AfterCancelledClose();
-                if (!await Ask(Loc.T("CS2 is still open"), Loc.T("Turning protection off now would send CS2's traffic through your home connection. Close CS2 first, or close the app and keep protection on this time.")
-                    + "\n\n" + Cs2KeepWarning, Loc.T("Keep protection and close"))) { _quitting = false; return; }
+                if (!await Ask(ForGames(Loc.T("CS2 is still open"), inMatch), ForGames(Loc.T("Turning protection off now would send CS2's traffic through your home connection. Close CS2 first, or close the app and keep protection on this time."), inMatch)
+                    + "\n\n" + KeepWarning(inMatch), Loc.T("Keep protection and close"))) { _quitting = false; return; }
             }
             await KeepAndClose();
             return;
@@ -816,7 +845,8 @@ public partial class MainWindow
         _restored = true;
         _tick.Stop();
         ClosingShows(Loc.T("Closing… protection stays on."));
-        try { await _guard.KeepOnClose(Steam.Cs2Running); }
+        // Dota 2 and Deadlock open keep their lock as it is, like CS2's (a match isn't cut without a question)
+        try { await _guard.KeepOnClose(Steam.Cs2Running, Guard.OtherGamesOpen()); }
         catch (Exception ex) { Log.Error("Closing: the Whole PC rules or the phone's default route weren't given back: " + ex.Message); }
         _closeBusy = false;
         Close();

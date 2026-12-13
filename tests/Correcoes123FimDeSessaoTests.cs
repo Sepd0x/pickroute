@@ -23,7 +23,7 @@ static class Correcoes123FimDeSessaoTests
             var closed = calls.Where(Closes).Select(c => c[10..]).ToHashSet();
             var firstRemove = calls.FindIndex(c => c.StartsWith("remove ", StringComparison.Ordinal));
             check("Fim de sessão com Keep e o CS2 aberto: o kill switch e o cadeado do CS2 passam a bloquear de qualquer ligação, antes de tirar as do PC inteiro",
-                ok && closed.SetEquals(new[] { Firewall.RuleName, Firewall.Cs2RuleName }) && firstRemove > calls.FindLastIndex(Closes)
+                ok && closed.SetEquals(new[] { Firewall.RuleName, Firewall.Cs2RuleName }.Concat(Firewall.GameLockNames)) && firstRemove > calls.FindLastIndex(Closes)
                 && Firewall.WholePcRules.All(n => calls.Contains("remove " + n)), string.Join(" | ", calls));
 
             // Turn off protection when closing e o CS2 aberto: o encerramento ainda pode ser cancelado, por isso o kill switch nunca sai com o
@@ -33,7 +33,7 @@ static class Correcoes123FimDeSessaoTests
             new Guard(file, net: rec2, routes: Correcoes123RedeTests.NoRoutes).SessionEnding(all, cs2Running: true, TimeSpan.FromSeconds(2));
             var calls2 = rec2.Seen();
             check("Fim de sessão com Turn off when closing e o CS2 aberto: o kill switch e o cadeado do CS2 ficam e passam a bloquear de qualquer ligação",
-                !all && calls2.Where(Closes).Select(c => c[10..]).ToHashSet().SetEquals(new[] { Firewall.RuleName, Firewall.Cs2RuleName })
+                !all && calls2.Where(Closes).Select(c => c[10..]).ToHashSet().SetEquals(new[] { Firewall.RuleName, Firewall.Cs2RuleName }.Concat(Firewall.GameLockNames))
                 && !calls2.Contains("remove " + Firewall.RuleName) && !calls2.Contains("remove " + Firewall.Cs2RuleName), string.Join(" | ", calls2));
 
             // Com o CS2 fechado fica como estava: Turn off when closing tira tudo
@@ -49,7 +49,8 @@ static class Correcoes123FimDeSessaoTests
             var g = new Guard(file, routes: Correcoes123RedeTests.NoRoutes, net: rec3, firewall: rec3.View, scan: () => new List<Adapter>());
             await g.KeepOnClose(cs2Running: true);
             check("Fechar com Keep e o CS2 aberto (sem o Windows a desligar): o kill switch e o cadeado ficam como estão",
-                !rec3.Seen().Any(Closes) && Firewall.WholePcRules.All(n => rec3.Seen().Contains("remove " + n)), string.Join(" | ", rec3.Seen()));
+                // os cadeados do Dota 2 e do Deadlock, fechados, passam a bloquear tudo (1.2.3); o kill switch e o do CS2 não
+                !rec3.Seen().Contains("block-all " + Firewall.RuleName) && !rec3.Seen().Contains("block-all " + Firewall.Cs2RuleName) && Firewall.WholePcRules.All(n => rec3.Seen().Contains("remove " + n)), string.Join(" | ", rec3.Seen()));
         }
         finally { Correcoes123RedeTests.Drop(file); }
     }

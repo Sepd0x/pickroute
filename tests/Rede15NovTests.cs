@@ -88,7 +88,8 @@ static class Rede15NovTests
     static void NomesDasRegras(Action<string, bool, string> check)
     {
         var names = new[] { Firewall.RuleName, Firewall.EchoRuleName, Firewall.Cs2RuleName, Firewall.DnsUdpRuleName, Firewall.DnsTcpRuleName,
-            Firewall.Ipv6RuleName, Firewall.RegionsRuleName, Firewall.BannedIpRuleName, RegionGames.DotaRule, RegionGames.DeadlockRule };
+            Firewall.Ipv6RuleName, Firewall.RegionsRuleName, Firewall.BannedIpRuleName, RegionGames.DotaRule, RegionGames.DeadlockRule,
+            Firewall.DotaLockRuleName, Firewall.DeadlockLockRuleName };
         check("O prefixo novo é o nome da app", AppIds.RulePrefix == "Pickroute" && AppIds.LegacyRulePrefixes.SequenceEqual(new[] { "ServerRouteTool v9", "CS2 IP Changer - " }), AppIds.RulePrefix);
         check("As regras começam pelo prefixo novo, nenhuma por um antigo, todas diferentes",
             names.All(n => n.StartsWith(AppIds.RulePrefix + " - ")) && !names.Any(n => AppIds.LegacyRulePrefixes.Any(p => n.StartsWith(p)))

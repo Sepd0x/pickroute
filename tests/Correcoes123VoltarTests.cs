@@ -142,7 +142,7 @@ static class Correcoes123VoltarTests
         check("Arranque: como admin, a app tira o serviço órfão",
             app.Contains("if (Adb.Elevated && NewerLeftovers.RemoveOrphanedService() is string service)"), "");
         check("O Guard da app (--restore, Remove, Undo system changes) usa o serviço e a marca do Windows",
-            Src("Core", "Network", "Guard.cs").Contains("public Guard() : this(Paths.File(AppIds.Files.Owned), later: NewerLeftovers.Undo.Windows)"), "");
+            Src("Core", "Network", "Guard.cs").Contains("public Guard() : this(Paths.File(AppIds.Files.Owned), later: NewerLeftovers.Undo.Windows, "), "");
     }
 
     static async Task ServicoNoRestauro(Action<string, bool, string> check)
@@ -162,17 +162,19 @@ static class Correcoes123VoltarTests
 
     // ------------------------------------------------------------ As regras com o prefixo da app
 
-    // As da versão mais nova (bloqueio nos dados móveis com a cópia de uma escrita interrompida, Dota 2 e Deadlock só pelo telemóvel,
-    // uma qualquer nova, uma com o prefixo antigo), as desta versão (com o nome de antes e a porta de um ban) e as de outros programas
+    // As da versão mais nova (bloqueio nos dados móveis com a cópia de uma escrita interrompida, uma qualquer nova, uma com o prefixo
+    // antigo), as desta versão (com o nome de antes e a porta de um ban; os cadeados do Dota 2 e do Deadlock são desta versão desde a
+    // 1.2.3) e as de outros programas
     static readonly string[] Later =
     {
         "Pickroute - blocked on mobile data (1a2b3c4d)", "Pickroute - blocked on mobile data (0f0f0f0f) (updating 3f2a)",
-        "Pickroute - Dota 2 only through the phone", "Pickroute - Deadlock only through the phone", "Pickroute - something new", "CS2 IP Changer - something new",
+        "Pickroute - something new", "CS2 IP Changer - something new",
     };
     static readonly string[] Own =
     {
         Firewall.RuleName, Firewall.Cs2RuleName, Firewall.RegionsRuleName, RegionGames.DotaRule, RegionGames.DeadlockRule, Firewall.BannedIpPortName(27015),
         Firewall.EchoRuleName + " (updating 77aa)", "CS2 IP Changer - kill switch",
+        "Pickroute - Dota 2 only through the phone", "Pickroute - Deadlock only through the phone",
     };
     static readonly string[] Others = { "Other app - blocked on mobile data (1a2b3c4d)", "Pickroute2 - kill switch", "Steam - Pickroute - x" };
 
@@ -187,7 +189,7 @@ static class Correcoes123VoltarTests
         foreach (var r in Later.Concat(Own).Concat(Others)) start.Rules.Add(r);
         var removed = NewerLeftovers.RemoveLaterRules(start.Remaining(), start);
         check("Arranque: as regras da versão mais nova saem; as desta versão e as de outros programas ficam",
-            removed == 6 && !start.Rules.Overlaps(Later) && start.Rules.IsSupersetOf(Own) && start.Rules.IsSupersetOf(Others),
+            removed == Later.Length && !start.Rules.Overlaps(Later) && start.Rules.IsSupersetOf(Own) && start.Rules.IsSupersetOf(Others),
             removed + " | " + string.Join(", ", start.Rules));
         var unread = new Firewall0();
         unread.Rules.Add(Later[0]);
