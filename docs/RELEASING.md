@@ -37,7 +37,7 @@ Older copies: beta.11 already leaves the pre-releases out, so it only gets stabl
 
    **Nothing is published before a clean install.** Every path a user runs (the install, which runs from the read-only Install
    copy; the first start with no data; the app with and without admin rights; the update) has a test in the suite that runs it the
-   way the user does, not only its parts. And the exe people will download, the one on the draft release (step 2), is tried on new
+   way the user does, not only its parts. The suite proves the install only from the read-only Install copy: the Release build's start (it asks for admin rights) and the copy of the exe into Program Files are only proved by the clean install of the draft's exe on a new VM. And the exe people will download, the one on the draft release (step 2), is tried on new
    Windows virtual machines before step 3: on one that never had the app, go the way a new user goes (download it, run it, finish
    the install steps, check that the installed app opens with the choices from the steps and sends what it counts); on another
    with the previous stable version installed, update from it. The tag and the draft may exist before that, since no channel and
@@ -118,6 +118,8 @@ Installed copies only update to the newest stable release (and the newest test o
 
 The whole way back, for a version that turns out critical once it is out (here 1.2.0, going back to 1.1.1). Steps 1 and 2 are minutes; do them first.
 
+Going back from 1.2.3 to 1.2.2 by hand: turn protection off in 1.2.3 first. 1.2.2 and its --restore don't know the Dota 2 and Deadlock rules and leave them, and those games then have no connection at home.
+
 1. **The release:** `gh release edit v1.2.0 --draft=true`. 1.1.1 is Latest again. The Worker's update check reads the releases every 10 minutes, so within about 15 minutes no copy is offered 1.2.0 any more, in either channel; the copies that ask GitHub themselves see it at once.
 2. **The site, the README and `llms.txt`:** `node tools/site-pages.mjs --release v1.1.1 --vt 0/66` (1.1.1's own VirusTotal result), commit, push to `main`. Every Download link gives 1.1.1 again. The winget pull request for 1.2.0: close it if it is still open; once merged, open one that removes that version. Scoop: revert the bucket's commit.
 3. **The copies already on 1.2.0** aren't offered 1.1.1 by the app (it never offers an older version). The project config reaches them ([Turning a part off](#turning-a-part-off-without-a-release-project-config-from-120)): turn off the broken part when it is on the fixed list, and show a security notice that says what to do. A notice is text only, no link, so it names the website:
@@ -187,13 +189,14 @@ The live signal (`/v1/live`) is kept under a key made from the install ID with a
 
 ## Deploying the Workers
 
-Two Workers share the database `cs2ipc-stats`: `stats` (`wrangler.jsonc`: what the app and the site send, the update check) and `stats-dashboard` (`wrangler.dashboard.jsonc`: the dashboard and its crons). From `worker/stats`, on `main`:
+Two Workers share the database `cs2ipc-stats`: `stats` (`wrangler.jsonc`: what the app and the site send, the update check) and `stats-dashboard` (`wrangler.dashboard.jsonc`: the dashboard and its crons). From `worker/stats`, on the commit the release merges into `main` (deploy before the tag):
 
+0. What goes live has to keep what is live. `npx wrangler@4.101.0 deployments list` (and with `-c wrangler.dashboard.jsonc`) shows the message of the version running now: the commit it was deployed from. `git merge-base --is-ancestor <that commit> HEAD` has to succeed for both Workers; if it fails, merge that commit first. Then deploy with `--message <git rev-parse --short HEAD>` so the next deploy can check the same.
 1. `node --test "test/*.test.mjs"` all OK.
 2. Keep the way back: `npx wrangler@4.101.0 deployments list` and `npx wrangler@4.101.0 deployments list -c wrangler.dashboard.jsonc` (the version id at the top of each is the one running now), and `npx wrangler@4.101.0 d1 time-travel info cs2ipc-stats` (a bookmark of the database as it is now). Write the two ids and the bookmark down outside the repo.
 3. The secrets a version needs, before its deploy (1.2.0: `LIVE_SALT` on both, [above](#once-the-live-signals-secret-from-120)). `npx wrangler@4.101.0 secret list` and the same with `-c wrangler.dashboard.jsonc` show their names, never their values.
 4. `npx wrangler@4.101.0 deploy`, then `npx wrangler@4.101.0 deploy -c wrangler.dashboard.jsonc`.
-5. The migrations of that version, in order, each once: `npx wrangler@4.101.0 d1 execute cs2ipc-stats --remote --file migrations/<file>.sql`. Each file says at the top what it does and whether it can be undone. For 1.2.0: `0009-release-watch.sql`, `0009-hours-not-times.sql` (can't be undone: the bookmark is the way back) and `0010-phones.sql`.
+5. The migrations of that version, in order, each once: `npx wrangler@4.101.0 d1 execute cs2ipc-stats --remote --file migrations/<file>.sql`. Each file says at the top what it does and whether it can be undone. For 1.2.0: `0009-release-watch.sql`, `0009-hours-not-times.sql` (can't be undone: the bookmark is the way back) and `0010-phones.sql`. For 1.2.3: `0013-first-opens.sql`, before the deploy (the old Worker doesn't read the table; safe to run twice).
 6. Check: the dashboard opens with no red band, and its live count fills again within 15 minutes.
 
 ## The recording build

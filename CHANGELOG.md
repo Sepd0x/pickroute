@@ -4,6 +4,60 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-13
+
+### Changed
+- A new install also sends the anonymous signal with no ID once, at its first start. Off with Settings > Updates > Count my daily update check.
+- Dota 2 and Deadlock now get the same lock as CS2 while their traffic goes through the phone (Steam through the phone, the default, or Whole PC): if the phone disconnects, they go offline instead of using your home network, and closing with Keep or shutting Windows down treats them like CS2. CS2 only through the phone covers them too. With protection on and the phone not connected, they can't reach their servers, like CS2. Going back to 1.2.2 by hand? Turn protection off first.
+- Settings and the privacy page now say plainly what the anonymous update check signal is: no ID, and no IP kept.
+- The website, winget and Scoop only point to a release once it is published as stable, signed and checked against GitHub's own hash; 1.2.0 and 1.2.1 (a new install didn't work) are never offered there again.
+
+### Fixed
+- Signing out, shutting down or restarting Windows with CS2 open no longer leaves the kill switch and the CS2 lock letting the phone's local IP through; they block every connection until the app opens again. If you cancel the shutdown, close and open Pickroute to connect again.
+- A phone read that timed out or failed no longer drops your connection mid-match: the app keeps the phone's USB address and tethering state until it gets a real answer.
+- A data folder kept from an earlier install in a place other users can change is no longer used by a new install; it installs to Program Files.
+- Undo last sync now takes back every copy that went in on that sync, also when a Copy and a crosshair were waiting for the same account while CS2 was open.
+- In No phone mode, after Undo system changes, changing your regions by hand (a preset, a region, a shortcut or Allow all) brings the app's rules back, so an automation's region preset step no longer waits for ever, and it now says what to do.
+- When Windows (Smart App Control) refuses the new install copy at first, the installer now waits and tries again, as Update does, instead of telling you to copy the app to Program Files by hand.
+- Installing again after removing Pickroute with "Keep my settings and accounts" from another disk now goes back to that disk and keeps your settings, instead of a new install on C:.
+- Running the installer on a PC where the 1.2.0 or 1.2.1 install failed half way now shows the install steps, as a new install.
+- When settings.json can't be opened at start (another program has it open), the window now says that changes won't be saved until Pickroute is opened again, not only the Log.
+- One relay or region of the wrong type in Valve's relay list no longer throws the whole list away; the rest is read.
+- Going back to 1.2 from a later version now cleans up what that version left: its network service, its Firewall rules (programs blocked on mobile data and the other games' phone-only rules), the metered setting on the phone's connection and the pickroute:// links. Before, --restore said a rule was left and Remove never finished.
+- When Windows signs out or shuts down with protection kept and CS2 closed, the block now lets nothing through until the app opens again, as when you close the app with Keep.
+- After a crash with Save mobile data on, the phone's adapter gets its default route back, so the PC keeps internet once the home network is gone.
+- --restore and tools\restore.cmd also give a Wi-Fi adapter on the phone's hotspot its default route back.
+- An error during the app's start no longer stops it from checking the connection every few seconds and after network changes or sleep.
+- Turning protection off removes leftover rules even when Windows Firewall is off for only one network profile.
+- "Route not found" and "route already exists" from Windows are understood in every Windows language, and route errors in the Log keep their accents.
+- With a USB-C Ethernet adapter or a second phone plugged in, the app could take it for your phone and say Protected while CS2 went out with your home IP. It now uses the adapter of the phone it reads over USB debugging, and says "Mobile data not confirmed" when it can't tell.
+- When the phone's Wi-Fi couldn't be read, or another program answered on the phone tool's port, the app counted it as mobile data. It no longer does.
+- When another program (HiSuite, Mi PC Suite) holds the phone tool's port, the app said no phone was found and Phone setup asked you to turn on USB debugging. It now says the phone tool can't start and to close the other tools.
+- On the phone's hotspot, a phone whose own Wi-Fi is connected to a network may share that network instead of mobile data: servers and CS2 are now blocked until the phone's Wi-Fi is off.
+- Game only no longer says it blocked a server when another port of the same IP is on your Servers list.
+- An iPhone only charging on the PC no longer hides "Mobile data not confirmed" for the Android that makes the connection.
+- With no home network on the PC, a home IP measured more than 12 hours ago no longer makes the app say Protected (the home IP may have changed); it doesn't block anything by itself. After updating, a PC with no home network and no USB debugging says Protected again once the home IP has been measured at home.
+- Switching account, Next account, adding an account, restarting Steam, Steam cleanup, adding CS2's launch options and the rejoin after a ban closed Dota 2 or Deadlock without asking. They ask now, as with CS2, and an automation never closes them.
+- A Steam name made of a single { or } hid the accounts after it, stopped every account switch and kept CS2's launch options from being added.
+- With CS2 idling, Join and Reopen couldn't open CS2. The idle stops first now.
+- A failed write of Steam's account file could leave it empty. It stays as it was, and the backup copy is saved to disk first.
+- Accounts > Refresh could mark a banned account as clean when Steam answered with an error page, putting it back in Next account's rotation.
+- A profile link with one digit too many flagged another player.
+- Cleaning up old CS2 config backups could delete the account's original config when the PC clock had been wrong.
+- Undo last sync no longer overwrites changes you made in game after the sync. That account stays as it is, and its backup is under Backups.
+- With CS2 open, a crosshair or an automatic sync no longer drops a Copy waiting in the queue.
+- After Undo system changes, an automation with a region preset step no longer puts the regions rule back before you turn protection on.
+- Change IP & rejoin in an automation no longer rejoins a server from an earlier CS2 session (for example after a crash). The button and the key still rejoin the last server.
+- Test on a server automation (a flagged player joins, few players, server lag) now says when the app can't read your server (not in your Servers list, Servers off, a Valve server, or CS2's console doesn't say the server), instead of "Would run now".
+- A flagged player found by their Steam profile now triggers the automation even when the server doesn't answer.
+- A flagged player whose run was held by the minute between runs now counts again once the minute has passed, if they are still on the server.
+- Wait for a slot now stops once CS2 goes to a Valve match or another server by itself, so a free slot no longer pulls you out of it. Started while you're already in a Valve match (deathmatch, casual), it keeps waiting while you stay in that match.
+- Join with CS2 still loading now waits for its menu, so the connect isn't lost and an automation no longer says Joined with CS2 in the menu.
+- Undo last restore with CS2 open, or Dota 2 or Deadlock in a match through the phone, no longer turns protection down mid-match: protection settings that would cover less stay as they are, and the question says so.
+- Undo last restore puts back what you had: No phone, the phone part off, your automations on and agreed, Discord with its buttons and Application ID, and Programs to open with CS2. Before, it treated your own copy like a backup from someone else and left those off.
+- If saving the settings failed during an automatic backup (a full disk), Restore and Undo last restore no longer say "an automatic backup is still being saved" until the app restarts. The backup tries again an hour later.
+- Bug reports no longer keep the name or login of an account that has left Steam, or of a player Auto-join followed, in the app's log lines, nor the names of accounts you removed in the Config sync and CS2 launch options lines.
+
 ## [1.2.2] - 2026-12-10
 
 ### Fixed
