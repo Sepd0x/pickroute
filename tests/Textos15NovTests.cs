@@ -157,8 +157,9 @@ static class Textos15NovTests
         check("Documentos: PRIVACY-AND-SECURITY não promete um lançador nativo 'para a 1.0'", !privacy.Contains("planned for 1.0"), "");
         // O Worker lê o IP para o limitador (worker/stats/src/index.js, ipAllowed), só em hash
         check("Documentos: o Worker lê mesmo o IP para o limitador", Repo("worker", "stats", "src", "index.js").Contains("cf-connecting-ip"), "");
-        check("Documentos: o README não diz que o Worker nunca lê o IP", !readme.Contains("never reads the IP") && readme.Contains("rate limit"), "");
-        check("Documentos: PRIVACY-AND-SECURITY diz que o IP só serve ao limitador, em hash", privacy.Contains("rate-limit") && privacy.Contains("SHA-256"), "");
+        // 1.2.3: os docs dizem para que serve o IP sem os pormenores do limitador (o hash e os limites saíram dos textos públicos)
+        check("Documentos: o README não diz que o Worker nunca lê o IP", !readme.Contains("never reads the IP") && readme.Contains("uses the IP only to slow down floods, and never writes or logs it"), "");
+        check("Documentos: PRIVACY-AND-SECURITY diz que o IP só serve para travar abusos e nunca se escreve", privacy.Contains("uses the IP only to slow down floods, and never writes or logs it"), "");
         // SRT_Dados fica: documentada como nome fixo
         check("Documentos: SETUP diz que SRT_Dados é um nome que fica", setup.Contains("it stays the same"), "");
     }

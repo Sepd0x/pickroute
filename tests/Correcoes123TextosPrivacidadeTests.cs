@@ -21,7 +21,8 @@ static class Correcoes123TextosPrivacidadeTests
     public static void Run(Action<string, bool, string> check)
     {
         // ---- o que deixou de ser verdade, em inglês e como as traduções o diziam
-        var old = new[] { "asks before it sends anything", "before anything is sent", "Off: nothing is sent", "nothing is counted or sent", "Usage stats are off: nothing is sent",
+        // "before anything is sent" alone is also the Profiles guide (the changes shown before they go to Steam): only the stats' sentence counts
+        var old = new[] { "asks before it sends anything", "Don't send, before anything is sent", "question comes before anything is sent","Off: nothing is sent", "nothing is counted or sent", "Usage stats are off: nothing is sent",
             "pergunta antes de enviar qualquer coisa", "antes de qualquer envio", "antes de enviar nada", "прежде чем что-либо отправить", "bir şey gönderilmeden önce",
             "bir şey göndermeden önce sorar", "bevor sie etwas sendet", "Vor deiner Zustimmung wird nichts gesendet", "bevor irgendetwas gesendet wird", "zanim cokolwiek wyśle" };
         var still = PrivacyTexts().Where(f => old.Any(o => Read(f).Contains(o))).ToList();
