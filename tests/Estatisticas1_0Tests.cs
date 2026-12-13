@@ -329,7 +329,7 @@ static class Estatisticas1_0Tests
         check("O interruptor diz ao utilizador quando a escolha não ficou guardada",
             click.Contains("is Exception") && click.Contains("Log.Warn(") && click.Contains("Toast(Loc.T(\"Couldn't save your usage stats choice."), "");
         check("Quem escolhe Turn off no aviso não lê \"Usage stats accepted\" no Log",
-            main.Contains("Log.Info(stats.Off ? \"Usage stats turned off in the notice. Nothing is counted or sent.\" : \"Usage stats accepted. README > Telemetry lists what is sent.\");")
+            main.Contains("Log.Info(stats.Off ? \"Usage stats turned off in the notice. No usage stats are counted or sent.\" : \"Usage stats accepted. README > Telemetry lists what is sent.\");")
             && !main.Contains("the usage stats notice was accepted"), "");
         var del = tel[tel.IndexOf("async void DeleteStats_Click(", StringComparison.Ordinal)..];
         del = del[..del.IndexOf("void TelemetryHook()", StringComparison.Ordinal)];

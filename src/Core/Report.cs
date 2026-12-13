@@ -25,7 +25,40 @@ public static class Report
         @"|(?<=Steam is now logged in to )[^\r\n]+(?=\.)" +
         @"|(?<=Followed player )[^\r\n]+?(?= is on )" +
         @"|(?<=Flagged player )[^\r\n]+?(?= is now called )|(?<= is now called )[^\r\n]+(?=\.)" +
-        @"|(?<=Flag removed from )[^\r\n]+(?=\.)",
+        @"|(?<=Flag removed from )[^\r\n]+(?=\.)" +
+        // Accounts: a switch stopped or tried again, the bans and errors of Refresh, a log in from a hotkey, the tray or an automation,
+        // the main account of Config sync, a cooldown or a ban marked on an account, the account a rejoin leaves (the name is the login
+        // when the account has no Steam name)
+        @"|(?<=Account switch to )[^\r\n]+?(?= stopped: )" +
+        @"|(?<=Steam came up on another account instead of )[^\r\n]+?(?=: trying once more\.)" +
+        @"|(?<=\] )[^\r\n]+?(?=: \d+ VAC, \d+ game bans?\.\r?$)" +
+        @"|(?<=Couldn't refresh )[^\r\n]+?(?='s profile: )" +
+        @"|(?<=: )[^\r\n]+?(?= is already the account in use\.)" +
+        @"|(?<=\blog in to )[^\r\n]+?(?=, rejoin |\.\r?$)" +
+        @"|(?<=Config sync: from the main account \()[^\r\n]+(?=\)\.)" +
+        @"|(?<=CS2 says )[^\r\n]+?(?= has a competitive cooldown\.)" +
+        @"|(?<= is marked on )[^\r\n]+(?=\.\r?$)" +
+        @"|(?<=\] )[^\r\n]+?(?= marked as banned on )" +
+        @"|(?<=: )[^\r\n]+?(?= is banned on [^\r\n]*, so the rejoin also switches account\.)" +
+        // Profiles: signed in and out, a look copied, a new account the template skipped; and the player Auto-join follows
+        @"|(?<=Profiles: signed in to )[^\r\n]+(?=\.\r?$)" +
+        @"|(?<=Profiles: signed out of )[^\r\n]+?(?= \(sign-in deleted\)\.)" +
+        @"|(?<=Profiles: copied )[^\r\n]+?(?='s look)" +
+        @"|(?<=Profiles: )[^\r\n]+?(?= is new; the auto template was skipped\.)" +
+        @"|(?<=Auto-join: following )[^\r\n]+(?= to \S+\.\r?$)" +
+        // Config sync: an account with the same config or not changed, a copy that waits for CS2, the accounts a copy went from and to
+        // (up to 5 named, "and N more" stays), the main account, an undo that left some, a backup restored, a snapshot saved from one
+        @"|(?<=Config \([^)\r\n]*\): )[^\r\n]+?(?= already has the same config\.| not changed: )" +
+        @"|(?<=Config \([^)\r\n]*\): CS2 is open, so the copy to )[^\r\n]+?(?= waits until it closes\.)" +
+        @"|(?<=Config \([^)\r\n]*\): copied [^\r\n]*? from )(?!snapshot |crosshair )[^\r\n]+?(?= to [^\r\n]*\. Backups? saved\.\r?$)" +
+        @"|(?<=Config \([^)\r\n]*\): copied [^\r\n]*? to \d+ accounts \()[^\r\n]+?(?=(?: and \d+ more)?\)\. Backups saved\.\r?$)" +
+        @"|(?<=Config \([^)\r\n]*\): copied [^\r\n]*? to )(?!\d+ accounts \()[^\r\n]+?(?=\. Backup saved\.\r?$)" +
+        @"|(?<=Config sync: the main account is now )[^\r\n]+(?=\.\r?$)" +
+        @"|(?<=Config undo: )[^\r\n]+?(?= stayed as they were\.)" +
+        @"|(?<=Config: restored the backup of )[^\r\n]+(?= from [^\r\n]+\.\r?$)" +
+        @"|(?<=Config: saved snapshot ""[^""\r\n]*"" from )[^\r\n]+(?=\.\r?$)" +
+        // CS2 launch options for an account new on this PC
+        @"|(?<=CS2 launch options: )[^\r\n]+?(?= is new on this PC[;.])",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Multiline);
 
     /// <summary>The account and player names in the app's own Log lines, as (hidden).</summary>

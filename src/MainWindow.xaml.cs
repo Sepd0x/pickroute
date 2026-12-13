@@ -89,6 +89,9 @@ public partial class MainWindow : Window
         _s = _demo ? new Settings() : Store.FillLists(Store.Load(Paths.File(AppIds.Files.Settings), Settings.NewInstall)).ChangeIpInRange().PinnedKnown();   // M4: no null lists; no file yet = a new install
         ApplyPartsAtStart();   // with the phone part off, nothing reaches the phone, the IP sites or ipwho.is
         PlaceAtStart();   // where the window was last time, while it still fits on a screen (MainWindow.Place.cs)
+        // settings.json couldn't be read (another program held it): nothing changed in this session is saved, and the window says so
+        // until it is closed, not only the Log
+        if (!_demo && Store.IsHeld(Paths.File(AppIds.Files.Settings))) Loaded += (_, _) => Toast(Store.HeldText(Paths.File(AppIds.Files.Settings)), Tone.Error);
         // A Whole PC mode dropped for a weak link in an earlier run never comes back by itself: the mode shown now is the one that stays
         if (ForgetOldWeakDrop(_s)) Log.Info("Earlier, the app switched Whole PC to Game only for a weak connection. Game only stays: pick Whole PC again in Connection if you want it back.");
         // Before beta.6 there was no PhoneSeen: an IP history means a phone was already checked on this PC
@@ -106,7 +109,7 @@ public partial class MainWindow : Window
             _s.StatsAccepted = true;
             _s.StatsNotice = Telemetry.NoticeVersion;
             _s.StatsOff = stats.Off;
-            Log.Info(stats.Off ? "Usage stats turned off in the notice. Nothing is counted or sent." : "Usage stats accepted. README > Telemetry lists what is sent.");
+            Log.Info(stats.Off ? "Usage stats turned off in the notice. No usage stats are counted or sent." : "Usage stats accepted. README > Telemetry lists what is sent.");
             try { SaveSettings(); }
             catch (Exception ex) { Log.Warn("Couldn't save the answer to the usage stats notice (" + ex.Message + "); it shows again at the next start."); }
         }
@@ -131,6 +134,12 @@ public partial class MainWindow : Window
         // The day the notice was accepted: the dashboard's "new users" (also once for someone coming from beta.7, who sees it once;
         // not for an older notice accepted again, that's no first start)
         if (stats.FirstStart && !_demo) { Telemetry.Count("first_start"); Telemetry.FirstRunNow(); }   // 1.1.0: the clock of tr_ starts here
+        // 1.2.3: the first start counted once with no ID, whatever the answer above (MainWindow.Update.cs, FirstOpenSignal sends it)
+        if (MarkFirstOpen(_s, stats.FirstStart, _demo, Telemetry.OnDevPc, Updater.WorkerInUse))
+        {
+            try { SaveSettings(); }
+            catch (Exception ex) { Log.Warn("Couldn't save the settings (" + ex.Message + ")."); }
+        }
         // The install's What goes in step (Core/Setup.cs): which mix was picked, counted once with the first start
         if (stats.FirstStart && !_demo && _s.PartsChosen) Telemetry.Count(SetupCount(_s.Parts));
         if (stats.FirstStart && !_demo && !Rec.On) Loaded += (_, _) => FirstStartCheck();   // Steam and CS2 found?
@@ -232,35 +241,43 @@ public partial class MainWindow : Window
         else
         {
             var leftOn = false;
+            // Dota 2 or Deadlock in a match through their lock (the app closed with Keep): held like CS2 (rule 3)
+            var othersOpen = Guard.OtherGamesOpen();
+            var openNames = string.Join(", ", OpenGameNames(Steam.Cs2Running, othersOpen.Select(g => g.Name)));
             try
             {
-                if (Steam.Cs2Running)
+                if (Steam.Cs2Running || othersOpen.Count > 0)
                 {
                     // A Firewall that couldn't be read counts as the block still there: the match isn't moved to the home IP on a guess
                     var rules = Firewall.Remaining();
                     leftOn = Firewall.BlockLeft(rules);
-                    if (rules.Error != null) Log.Warn($"Couldn't read Windows Firewall ({rules.Error}) with CS2 open: protection stays on in case the block from the last run is still there.");
+                    if (rules.Error != null) Log.Warn($"Couldn't read Windows Firewall ({rules.Error}) with {openNames} open: protection stays on in case the block from the last run is still there.");
                 }
             }
             catch { }
-            _protOn = Guard.OnAtStart(_justUpdated, _startArgs, _s.ProtectOnStart, leftOn, Steam.Cs2Running, _s.NoPhone);
+            _protOn = Guard.OnAtStart(_justUpdated, _startArgs, _s.ProtectOnStart, leftOn, Steam.Cs2Running, _s.NoPhone, othersOpen.Count);
             if (_protOn) PartWanted(AppPart.Phone, "protection is on");   // protection uses the phone (the tick isn't running yet)
             if (_s.NoPhone) { }   // No phone mode says so itself (Guard.HomeMode)
             else if (!_protOn) Log.Info("Protection is off. Turn it on in Connection (or the tray icon) when you want to play through the phone.");
-            else Log.Info(_justUpdated ? "Protection stays on after the update." : leftOn ? "CS2 is open with the block from the last run still on: protection stays on, so the match isn't moved to your home IP."
+            else Log.Info(_justUpdated ? "Protection stays on after the update." : leftOn ? $"{openNames} is open with the block from the last run still on: protection stays on, so the match isn't moved to your home IP."
                 : "Protection turns on by itself (Connection > Page settings > Protection > Turn on protection when the app starts).");
-            StartupDev();
-            ImportStartupFile();
-            WatchStreaming();   // OBS already open: usernames hidden before the list shows them
-            LoadAccounts();
-            ShowLastServer();
-            InitLaunchOptions();
-            WatchSteamLog();
-            await SyncNow(force: true);
-            // Turned on by itself (not a block left from the last run, nor kept over an update): the same check as Turn on protection
-            if (_protOn && !leftOn && !_justUpdated) await ProtectionRefused();
-            // Windows Firewall off for the network in use: said at the start, before anyone counts on the block
-            if (_last?.FirewallProblem is string fwOff) FirewallOffAtStart(fwOff);
+            // A step here that throws (the first sync, settings Windows won't let the app write) is said like any other error, and the
+            // start goes on: without the 5 s check, the network changes and the wake from sleep below, the window never measured the IP again
+            await App.StartPart(async () =>
+            {
+                StartupDev();
+                ImportStartupFile();
+                WatchStreaming();   // OBS already open: usernames hidden before the list shows them
+                LoadAccounts();
+                ShowLastServer();
+                InitLaunchOptions();
+                WatchSteamLog();
+                await SyncNow(force: true);
+                // Turned on by itself (not a block left from the last run, nor kept over an update): the same check as Turn on protection
+                if (_protOn && !leftOn && !_justUpdated) await ProtectionRefused();
+                // Windows Firewall off for the network in use: said at the start, before anyone counts on the block
+                if (_last?.FirewallProblem is string fwOff) FirewallOffAtStart(fwOff);
+            });
             _ = RefreshPhone();
             _ = RefreshPublicIps();
             _tick.Start();

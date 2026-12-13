@@ -182,10 +182,43 @@ public partial class MainWindow
         var now = DateTime.UtcNow;
         if (!Updater.OpenSignalDue(_nextOpenSignal, now)) return;
         _nextOpenSignal = Updater.NextOpenSignal(now, Random.Shared.NextDouble());
-        if (!_openSignalSaid) { _openSignalSaid = true; Log.Info("Open-app count: while the app is open it tells the project's server every 30 minutes (no ID, no IP kept). Off with Count my daily update check."); }
+        if (!_openSignalSaid) { _openSignalSaid = true; Log.Info("Update signal: anonymous, no ID. Off with Count my daily update check."); }
         // Off the window's thread, like the update check (RunCheck): the request's setup doesn't hold the window
         var test = _s.TestVersions;
         _ = Task.Run(() => Updater.SignalOpen(worker, test));
+        if (_s.FirstOpenPending && !_firstOpenTried) { _firstOpenTried = true; _ = FirstOpenSignal(_s, _demo, Telemetry.OnDevPc, worker, SaveSettings); }
+    }
+
+    // ------------------------------------------------------------ 1.2.3: the first-start count (Updater.SignalFirst)
+    bool _firstOpenTried;   // once per start: one that didn't arrive goes again at the next start
+
+    /// <summary>
+    /// At a new install's first start (<paramref name="firstStart"/>, whatever the answer to the usage stats), with the count on as for
+    /// the open-app signal (<see cref="Updater.OpenSignalOn"/>), and not on the developer's PC (<paramref name="devPc"/>, Telemetry.OnDevPc): the
+    /// first start is marked to be counted. True when it was marked (then save).
+    /// </summary>
+    public static bool MarkFirstOpen(Settings s, bool firstStart, bool demo, bool devPc, string worker)
+    {
+        if (!firstStart || devPc || !Updater.OpenSignalOn(s.CheckUpdates, s.CountUpdateCheck, demo, worker)) return false;
+        s.FirstOpenPending = true;
+        return true;
+    }
+
+    /// <summary>
+    /// One start's first-start count, beside the open-app signal and under the same switches: sent when still to be counted, and no longer
+    /// to be counted once the server took it (saved with <paramref name="save"/>). Anything else (no network, an older server) leaves it
+    /// for the next start, with nothing shown. Never from the developer's PC. True when the server took it.
+    /// </summary>
+    public static async Task<bool> FirstOpenSignal(Settings s, bool demo, bool devPc, string worker, Action save, HttpMessageHandler handler = null)
+    {
+        if (!s.FirstOpenPending || devPc || !Updater.OpenSignalOn(s.CheckUpdates, s.CountUpdateCheck, demo, worker)) return false;
+        var test = s.TestVersions;
+        // Off the window's thread, like the open-app signal; what follows comes back to the thread that called it
+        if (!await Task.Run(() => Updater.SignalFirst(worker, test, handler))) return false;
+        s.FirstOpenPending = false;
+        try { save(); }
+        catch (Exception ex) { Log.Warn("Couldn't save the settings (" + ex.Message + ")."); }
+        return true;
     }
 
     /// <summary>

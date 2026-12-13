@@ -42,7 +42,7 @@ static class Rede15NovTests
             !MainWindow.MobileUnconfirmed(false, android, false, true, false) && !MainWindow.MobileUnconfirmed(true, android, false, false, false)
             && !MainWindow.MobileUnconfirmed(null, android, false, false, false) && !MainWindow.MobileUnconfirmed(false, android, false, false, true), "");
         check("O iPhone (só partilha dados móveis) e o hotspot (o PC está na rede do telemóvel) não mudam",
-            !MainWindow.MobileUnconfirmed(false, iphone, false, false, false) && !MainWindow.MobileUnconfirmed(false, android, true, false, false)
+            !MainWindow.MobileUnconfirmed(false, iphone, false, false, false) && !MainWindow.MobileUnconfirmed(false, iphone, true, false, false)
             && !MainWindow.MobileUnconfirmed(false, hotspot, false, false, false) && !MainWindow.MobileUnconfirmed(false, null, false, false, false), "");
         check("Um adaptador NCM de casa tomado por telemóvel, sozinho e sem ADB, também não diz Protected",
             MainWindow.MobileUnconfirmed(false, ncm, false, false, false), "");
@@ -77,7 +77,7 @@ static class Rede15NovTests
         var handler = app[app.IndexOf("AppDomain.CurrentDomain.UnhandledException", StringComparison.Ordinal)..];
         handler = handler[..handler.IndexOf("};", StringComparison.Ordinal)];
         check("O handler do crash tira as regras do Whole PC com limite de 2 s, só como admin e fora do demo",
-            handler.Contains("Guard.RemoveOnCrash(TimeSpan.FromSeconds(2))") && handler.Contains("Adb.Elevated") && handler.Contains("AppIds.Args.IsDemo(args)")
+            handler.Contains("Guard.RemoveOnCrash(TimeSpan.FromSeconds(2), metricIf: Guard.Live?.MetricIf ?? -1)") && handler.Contains("Adb.Elevated") && handler.Contains("AppIds.Args.IsDemo(args)")
             && handler.IndexOf("Crash.Write", StringComparison.Ordinal) < handler.IndexOf("RemoveOnCrash", StringComparison.Ordinal), handler);
         check("O FAQ diz o que fazer depois de matar a app no Gestor de Tarefas ou de uma falta de luz",
             Repo("docs", "FAQ.md").Contains("ended in Task Manager or the PC loses power while Whole PC is on"), "");
@@ -88,7 +88,8 @@ static class Rede15NovTests
     static void NomesDasRegras(Action<string, bool, string> check)
     {
         var names = new[] { Firewall.RuleName, Firewall.EchoRuleName, Firewall.Cs2RuleName, Firewall.DnsUdpRuleName, Firewall.DnsTcpRuleName,
-            Firewall.Ipv6RuleName, Firewall.RegionsRuleName, Firewall.BannedIpRuleName, RegionGames.DotaRule, RegionGames.DeadlockRule };
+            Firewall.Ipv6RuleName, Firewall.RegionsRuleName, Firewall.BannedIpRuleName, RegionGames.DotaRule, RegionGames.DeadlockRule,
+            Firewall.DotaLockRuleName, Firewall.DeadlockLockRuleName };
         check("O prefixo novo é o nome da app", AppIds.RulePrefix == "Pickroute" && AppIds.LegacyRulePrefixes.SequenceEqual(new[] { "ServerRouteTool v9", "CS2 IP Changer - " }), AppIds.RulePrefix);
         check("As regras começam pelo prefixo novo, nenhuma por um antigo, todas diferentes",
             names.All(n => n.StartsWith(AppIds.RulePrefix + " - ")) && !names.Any(n => AppIds.LegacyRulePrefixes.Any(p => n.StartsWith(p)))

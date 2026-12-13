@@ -5,7 +5,7 @@ real PC, a real phone and a real Steam can show, the ones that broke between ver
 (`dotnet publish src/ServerRouteTool.csproj -c Release -o <folder>`) on the PC that plays CS2, with the phone, before the tag.
 About 20 minutes. Write down the result; anything that fails gets fixed with a test that failed first.
 
-`tools/teste-real.ps1` does the code, the exe and the steps below that a script can do on its own (1 to 5, 8, 9, 14, 17; Join with `-Jogo`), with one UAC prompt, and leaves `publish/testes-auto/<date>/relatorio.md` with pictures. The rest stays by hand.
+`tools/teste-real.ps1` does the code, the exe and the steps below that a script can do on its own (1 to 5, 8, 9, 14, 17; Join with `-Jogo`), with one UAC prompt, and leaves its report, with pictures, in a local folder outside git. The rest stays by hand.
 
 ## A clean Windows (every release)
 
@@ -26,7 +26,7 @@ It then compares what Windows had before the app with what it has after: Firewal
 Files, ProgramData, the user's folders and the registry. The Sandbox shuts itself down at the end (`-Fica` leaves it open). The Sandbox
 window goes to a second screen when there is one and never takes the focus.
 
-Output: `publish/pc-limpo/<date>/<sem-rede|com-rede>/relatorio.md` with the failures first (high: stops someone or leaves something
+Output: a report in a local folder outside git, with the failures first (high: stops someone or leaves something
 behind; medium: works but wrong or confusing; low), `capturas/`, `logs/` (the app's Log before Remove, the script's own log).
 `dentro.ps1 -Ensaio <Debug Pickroute.exe>` walks the same steps on this PC without admin, Install and Remove, to check the script.
 `node --test tools/sandbox-pc-limpo.test.mjs` checks the script against the app's names.
@@ -42,7 +42,7 @@ powershell -ExecutionPolicy Bypass -File tools\ui-smoke.ps1
 
 (or `dotnet run --project tests -- --ui-smoke`). What it does:
 
-- Builds the Debug app (`asInvoker`, so no admin) without `src/Privado` (`-p:NoPrivado=true`: what a user gets) into a new folder
+- Builds the Debug app (`asInvoker`, so no admin) without the private parts (what a user gets) into a new folder
   under `%TEMP%\pickroute-ui-smoke`, with a new `SRT_Dados` that holds only two settings: Hide usernames on (no login, no home
   IP on screen, also the real ones of this PC's Steam and network) and the sidebar as a list (`SideMode` Expanded: every group
   open, so every page is in reach at any window size). Otherwise it is the first start of a new user.
@@ -88,7 +88,6 @@ passes only when the smoke test catches all five. Run it after changing the smok
 runs from: a test build of another checkout holds it too, and this test would only bring that copy's window up. So the test waits up
 to a minute for the lock to go and then stops with "COULDN'T RUN: another copy of Pickroute is open (process ...) and holds the
 app's one-copy lock". Close that copy (also from the notification area) and run again; the test never closes what it didn't open.
-A copy started with `--demo` doesn't take the lock and doesn't make it wait.
 
 **Exit code** 0 passed, 1 failed, 2 couldn't run (the build failed, or the lock above stayed held for a minute). The run's folder has `result.txt`, `probe.tsv`, `build.log`
 and the app's `SRT_Dados` to look at.

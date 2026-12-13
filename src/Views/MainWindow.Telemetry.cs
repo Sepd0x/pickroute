@@ -85,7 +85,7 @@ public partial class MainWindow
             Log.Warn("Couldn't save the usage stats choice (" + ex.Message + "). It holds while the app is open.");
             Toast(Loc.T("Couldn't save your usage stats choice. It holds while the app is open; check this switch after the next start."), Tone.Warn);
         }
-        Log.Info(_s.StatsOff ? "Usage stats turned off. Nothing is counted or sent." : "Usage stats turned on.");
+        Log.Info(_s.StatsOff ? "Usage stats turned off. No usage stats are counted or sent." : "Usage stats turned on.");
         if (StatsPreview.Visibility == Visibility.Visible) ShowStatsPreview();   // what is shown follows the switch
         ShowContacts();   // What the app contacts says on or off with the switch
     }
@@ -143,7 +143,7 @@ public partial class MainWindow
             : Loc.T("No report sent yet.");
         return (p.On
             ? Loc.T("Usage stats are on. This is the next report as it would go out now, with the 15-minute signal and the setup report.")
-            : Loc.T("Usage stats are off: nothing is sent. This is what would go out if you turned them on.")) + " " + last;
+            : Loc.T("Usage stats are off: no usage stats are sent (or counted). This is what would go out if you turned them on.")) + " " + last;
     }
 
     /// <summary>The three bodies, each under its name and indented to read; the fields and values are the ones sent.</summary>

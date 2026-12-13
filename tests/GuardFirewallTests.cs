@@ -423,7 +423,8 @@ static class GuardFirewallTests
         var kill = fw3.Rules[Firewall.RuleName];
         await g3.KeepOnClose(cs2Running: true);
         check("Guard Firewall: com o CS2 aberto o kill switch fica como estava (o jogo segue pelo telemóvel)",
-            fw3.Rules[Firewall.RuleName] == kill && !fw3.Calls.Any(c => c.StartsWith("block-all ", StringComparison.Ordinal)), string.Join(" | ", fw3.Calls));
+            // 1.2.3: só os cadeados do Dota 2 e do Deadlock (fechados) passam a bloquear tudo; o kill switch e o do CS2 não
+            fw3.Rules[Firewall.RuleName] == kill && fw3.Calls.Where(c => c.StartsWith("block-all ", StringComparison.Ordinal)).All(c => Firewall.GameLockNames.Contains(c[10..])), string.Join(" | ", fw3.Calls));
 
         var (g2, fw2) = Make();
         await g2.Sync(S("all"), Trusted());

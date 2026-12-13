@@ -119,6 +119,11 @@ public sealed partial class Settings
     /// decided once at the start (<see cref="CountDefault"/>), so nobody who said Don't send gets it turned on.
     /// </summary>
     public bool? CountUpdateCheck { get; set; }
+    /// <summary>
+    /// 1.2.3: this install's first start is still to be counted (Updater.SignalFirst, MainWindow.FirstOpenSignal). Set once at a new
+    /// install's first start with the count on, cleared when the server took it. False in a settings file from before: an update never counts as new.
+    /// </summary>
+    public bool FirstOpenPending { get; set; }
     /// <summary>The last check that asked GitHub itself (by hand, or the weekly one): the Worker is asked only within a week of it (Updater.ViaWorker).</summary>
     public DateTime? LastGithubCheck { get; set; }
 
@@ -229,6 +234,12 @@ public sealed partial class Settings
     /// off), so only this one is compared with the phone's IP when the PC has no home network now.
     /// </summary>
     public bool LastHomeIpFromHome { get; set; }
+    /// <summary>
+    /// When LastHomeIp was last measured through a home connection (UTC; null = never, or saved before this was kept). A home IP
+    /// changes (the router restarts): with no home network on the PC, an old one no longer makes the Status say "Protected"
+    /// (MainWindow.HomeIpFresh); it blocks nothing by itself.
+    /// </summary>
+    public DateTime? LastHomeIpAt { get; set; }
     public string LastServer { get; set; }                // IP:port of the last server you joined through the app
     public DateTime? LastServerAt { get; set; }
     public string AccountSort { get; set; } = "recent";

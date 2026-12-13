@@ -15,6 +15,8 @@ public partial class MainWindow
     bool _condebugHinted, _cs2LogOk, _rejoining;
     string _consoleServer;
     int _disconnectSamples;
+    /// <summary>This CS2 got to its main menu (or a server) as its console says: a join sent before that gets lost while it loads.</summary>
+    bool _cs2MenuSeen;
 
     /// <summary>Every tick while CS2 runs: new console lines, looking for a kick or ban.</summary>
     void WatchCs2Console()
@@ -34,6 +36,7 @@ public partial class MainWindow
             _cs2StartedAt = _cs2LogSeenAt = null;
             _cs2LogLen = -1;
             _cs2LogOk = _condebugHinted = false;
+            _cs2MenuSeen = false;   // the next CS2 hasn't got to its menu yet
             _cs2Flags = null;
             _cs2FlagsAsked = false;
             return;
@@ -82,6 +85,10 @@ public partial class MainWindow
                 // You went to another server yourself: the retry on the full one stops, or it would pull you out of this one
                 // A Valve match has no server key (null): it stops the retry too, or 15 s later the app pulled you out of it
                 if (FullRetryStops(_fullServer, _consoleServer) || (_fullServer != null && _kicks.OnValve)) _fullServer = null;
+                _cs2MenuSeen = true;   // the menu (loopback) or a server: a join sent now isn't lost
+                // The same for a wait for a slot: a free slot later would join the server waited for and take you out of this game
+                // (a Valve match: an abandon and its cooldown)
+                if (_slotServer is { } waiting && SlotWaitStopsNow(waiting)) EndSlotWaitElsewhere(waiting.Key);
                 // Game only kept CS2 away from a server not on the list: Connection says so (MainWindow.Blocked.cs), not "you joined"
                 if (!NoteBlocked(_consoleServer))
                 {
@@ -106,6 +113,7 @@ public partial class MainWindow
     {
         if (_cs2StartedAt is not DateTime since) return;
         if (Cs2Console.LastConnectSince(ConsoleTail.LastLines(path), since, DateTime.Now) is not string line) return;
+        _cs2MenuSeen = true;
         _kicks.Feed(line, DateTime.Now);
         _joinWatch.Feed(line);
         _consoleServer = _kicks.Server;
@@ -287,6 +295,7 @@ public partial class MainWindow
         if (Steam.Cs2Running) Toast(Loc.T("Closing CS2…"), Tone.Info);   // it can take a few seconds, then CS2 takes its own time to open
         await _cs2.Close("reopening it with its console log");
         if (Steam.Cs2Running) { Toast(Loc.T("CS2 didn't close. Close it yourself, then open it again."), Tone.Error); return; }
+        await StopCs2IdleBeforeLaunch();
         try
         {
             Steam.Launch(Cs2Launch.SteamArgs);
@@ -658,7 +667,7 @@ public partial class MainWindow
     }
 
     /// <summary>New IP, the next account the server hasn't banned (nor its community), back to the last server.</summary>
-    Task<bool> RejoinAfterBan(string from) => RunCommand(Loc.T("Next account"), Loc.T("starting…"), () => RunSwitch(new SwitchSteps(true, true, true, true, Ban: true), from));
+    Task<bool> RejoinAfterBan(string from) => RunCommand(Loc.T("Next account"), Loc.T("starting…"), () => OtherGamesFirst(from, true, () => RunSwitch(new SwitchSteps(true, true, true, true, Ban: true), from)));
 
     /// <summary>The account in use has a ban mark on the last server (or its community).</summary>
     bool BannedOnLast() =>

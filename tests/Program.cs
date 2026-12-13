@@ -89,6 +89,8 @@ void Check(string name, bool ok, string detail = "")
     Console.WriteLine($"{(ok ? "OK  " : "FALHA")} {name} {detail}");
     if (!ok) fails++;
 }
+// "--por-corrigir": só os erros ainda por corrigir, um teste por erro, que falham até à correção (ErrosPorCorrigirTests.cs); fora da corrida completa
+if (args is ["--por-corrigir"]) { await ErrosPorCorrigirTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--cartao": só os testes do cartão para partilhar e do CS2 max ping (CartaoPartilharTests.cs); "--cartao <pasta>": as versões em PNG
 if (args is ["--cartao"]) { CartaoPartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 if (args is ["--cartao", var cartaoDir]) return CartaoPartilharTests.Shots(cartaoDir);
@@ -1174,6 +1176,39 @@ UiEditorAutomacoesTests.Run(Check);
 ErrosComSaidaTests.Run(Check);
 // Correções pequenas do jogo e da ligação: a app aberta a meio de uma partida, o servidor do crash, o jogo de outro utilizador, o timeout da troca de IP, o PC a dormir, o mapa que não é entrada (CenCorrecoesTests.cs)
 CenCorrecoesTests.Run(Check);
+// Instalação e definições da 1.2.3: reinstalar depois de Remove com Keep noutro disco, o que uma instalação partida deixou, um settings.json por ler e a lista da Valve (Correcoes123InstalacaoTests.cs)
+Correcoes123InstalacaoTests.Run(Check);
+// Contas Steam: um nome "{" ou "}", o Dota 2 e o Deadlock ao fechar o Steam, o idle do CS2 ao abrir o CS2, o loginusers.vdf nunca vazio (Correcoes123ContasTests.cs)
+Correcoes123ContasTests.Run(Check);
+// Correções da ligação do telemóvel: a placa é a do telemóvel que o adb lê, o adb só confirma com o Wi-Fi lido e de confiança, erro do adb não é "sem telemóvel", Wi-Fi do telemóvel no hotspot (Correcoes123TelemovelTests.cs)
+await Correcoes123TelemovelTests.Run(Check);
+// 1.2.3, rede: fim de sessão com Keep, restauro e crash com Save mobile data, arranque com uma sync que lança, Firewall desligada num perfil, netsh noutra língua (Correcoes123RedeTests.cs)
+await Correcoes123RedeTests.Run(Check);
+// Correções da 1.2.3 nas configs e automações: a cópia original, Undo last sync, a fila, o Preset depois de Undo system changes, o rejoin de outra sessão, o staff que entra sem disparar (Correcoes123AutomacoesTests.cs)
+await Correcoes123AutomacoesTests.Run(Check);
+// Voltar de uma versão mais nova: o serviço órfão, as regras "blocked on mobile data", a marca DusmSvc e os links pickroute:// (Correcoes123VoltarTests.cs)
+await Correcoes123VoltarTests.Run(Check);
+// Backups e relatório da 1.2.3: Undo last restore devolve o que tinhas, o backup automático não fica preso, nomes de contas que saíram fora do .zip (Correcoes123BackupsTests.cs)
+Correcoes123BackupsTests.Run(Check);
+// Instalar: um SRT_Dados numa pasta que outros podem mudar não vira o alvo da instalação (Correcoes123PastaGuardadaTests.cs)
+Correcoes123PastaGuardadaTests.Run(Check);
+// A primeira abertura contada sem ID (GET /v1/first), com Send e com Don't send, uma vez, de novo na abertura seguinte se falhou, nunca numa atualização (Correcoes123PrimeiraAberturaTests.cs)
+await Correcoes123PrimeiraAberturaTests.Run(Check);
+// Wait for a slot pedido num jogo da Valve continua nesse jogo e acaba noutro servidor ou noutro jogo depois de sair (Correcoes123VagaValveTests.cs)
+Correcoes123VagaValveTests.Run(Check);
+// Uma leitura do adb que falhou não muda os endereços do telemóvel nem a partilha USB; só uma resposta lida os muda (Correcoes123LeituraAdbTests.cs)
+await Correcoes123LeituraAdbTests.Run(Check);
+// 1.2.3, rede: o Windows a desligar com o CS2 aberto fecha o kill switch e o cadeado do CS2 a todas as origens; o fecho com Keep não muda (Correcoes123FimDeSessaoTests.cs)
+await Correcoes123FimDeSessaoTests.Run(Check);
+// Desfazer na 1.2.3: Undo last sync com duas cópias na fila para a mesma conta, o preset depois de Undo system changes em No phone (Correcoes123DesfazerTests.cs)
+Correcoes123DesfazerTests.Run(Check);
+// Contas e backups da 1.2.3: Next account sem passo de conta não fecha o Dota 2 nem o Deadlock sem perguntar, Undo last restore com o CS2 aberto não baixa a proteção, nomes de contas que saíram fora das linhas das configs no .zip (Correcoes123ContasBackupTests.cs)
+Correcoes123ContasBackupTests.Run(Check);
+// Os textos de privacidade dizem o verdadeiro: a app pergunta antes das estatísticas de uso; o sinal anónimo sem ID e o interruptor que o desliga (Correcoes123TextosPrivacidadeTests.cs)
+Correcoes123TextosPrivacidadeTests.Run(Check);
+await Correcoes123TextosPrivacidadeTests.RunSignal(Check);
+// 1.2.3, proteção: o Dota 2 e o Deadlock pelo telemóvel ganham um cadeado como o do CS2, que fecha, sai e é restaurado com ele (Correcoes123OutrosJogosTests.cs)
+await Correcoes123OutrosJogosTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

@@ -176,6 +176,8 @@ static class Atualizacao111Tests
         ("AdbOffers", 0, "o controlo automático ainda não foi oferecido depois de ligar à mão"),
         ("AdbNoThanks", false, "ninguém disse No thanks à oferta do controlo automático"),
         ("OldFolderAsked", false, "a pasta antiga ainda não foi perguntada: pergunta uma vez se só ficou pelo SRT_Dados"),
+        ("LastHomeIpAt", null, "o IP de casa guardado não tem data: sem rede de casa não confirma os dados móveis até ser medido outra vez"),
+        ("FirstOpenPending", false, "quem atualiza nunca conta como primeira abertura (GET /v1/first só numa instalação nova)"),
     ];
 
     /// <summary>

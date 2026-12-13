@@ -505,6 +505,15 @@ public static partial class Steam
     public static bool Cs2Running => Cs2Launch.Running;
 
     /// <summary>
+    /// The other games the app knows (Dota 2, Deadlock) open now, by name: closing Steam closes them too (in a Dota 2 match, an
+    /// abandon). The app asks before it closes Steam with one open, as it does with CS2, and an automation never closes them.
+    /// </summary>
+    public static List<string> OtherGamesOpen() => OtherGamesOpen(g => g.IsRunning);
+
+    public static List<string> OtherGamesOpen(Func<RegionGame, bool> running) =>
+        RegionGames.All.Where(g => g.AppId != RegionGames.Cs2.AppId && running(g)).Select(g => g.Name).ToList();
+
+    /// <summary>
     /// Closes Steam the clean way: "-shutdown", then up to 20 s for steam.exe and steamwebhelper.exe to exit by themselves. A Steam
     /// that was killed writes its own account back into loginusers.vdf when it starts again (seen with today's client), so the kill is
     /// only for one that hangs. steamservice.exe is a Windows service and is left alone. Then a second for the files to settle.
@@ -684,13 +693,27 @@ public static partial class Steam
         return string.Join(" ", new[] { extra?.Trim(), login }.Where(a => !string.IsNullOrEmpty(a)));
     }
 
-    /// <summary>The whole file replaced through the handle already open on it.</summary>
+    /// <summary>
+    /// The whole file replaced through the handle already open on it. Never cut first: it grows to the new size before a byte is
+    /// written (a full disk fails there, with the file as it was), the new text goes over the old, and only then is it cut to size.
+    /// A write that fails puts the old size back: cutting first left loginusers.vdf empty, and Steam with no accounts.
+    /// </summary>
     public static void WriteAll(FileStream file, byte[] bytes)
     {
-        file.Position = 0;
-        file.SetLength(0);
-        file.Write(bytes);
-        file.Flush(true);
+        var old = file.Length;
+        if (bytes.Length > old) file.SetLength(bytes.Length);
+        try
+        {
+            file.Position = 0;
+            file.Write(bytes);
+            file.SetLength(bytes.Length);
+            file.Flush(true);
+        }
+        catch
+        {
+            try { file.SetLength(old); } catch { }
+            throw;
+        }
     }
 
     /// <summary>
@@ -710,6 +733,8 @@ public static partial class Steam
         var copy = BackupName(name, DateTime.Now);
         using var f = folder.Open(copy, FileMode.CreateNew, FileAccess.Write);
         f.Write(bytes);
+        // On the disk before loginusers.vdf is written: a power cut in between leaves a whole copy, not one still in the cache
+        f.Flush(true);
         return copy;
     }
 

@@ -61,6 +61,24 @@ public static partial class Steam
         return b.ToString().Trim();
     }
 
+    /// <summary>What the profile page says about bans and level.</summary>
+    public sealed record PageBans(int VacBans, int GameBans, int? DaysSinceLastBan, int? Level, bool CommunityBan);
+
+    /// <summary>
+    /// The bans on <paramref name="steamId"/>'s profile page, or null when the page isn't that profile (Steam's error page, a "too many
+    /// requests" page, another profile): without the ban box a page reads as "no bans", and that must never clear a ban the account had.
+    /// The profile is the page whose g_rgProfileData names this SteamID.
+    /// </summary>
+    public static PageBans BansFromPage(string html, string steamId)
+    {
+        if (string.IsNullOrEmpty(html) || steamId == null || !html.Contains("g_rgProfileData", StringComparison.Ordinal)
+            || !html.Contains("\"steamid\":\"" + steamId + "\"", StringComparison.Ordinal)) return null;
+        var d = DaysRe.Match(html);
+        var lv = LevelRe.Match(html);
+        return new(BanCount(VacRe.Match(html)), BanCount(GameBanRe.Match(html)), d.Success ? int.Parse(d.Groups[1].Value) : null,
+            lv.Success ? int.Parse(lv.Groups[1].Value) : null, CommunityBanRe.IsMatch(html));
+    }
+
     public const string BansUnknown = "Steam didn't answer with the bans (try again in a minute); the account keeps what it had.";
 
     /// <summary>Public profile: XML (no key) + profile page (bans, level). With a Web API key, bans come from the official API.</summary>
@@ -89,15 +107,17 @@ public static partial class Steam
         try
         {
             var html = await Http.GetStringAsync($"https://steamcommunity.com/profiles/{steamId}/");
-            var vac = BanCount(VacRe.Match(html));
-            if (vac > 0) p.VacBans = vac;
-            p.GameBans = BanCount(GameBanRe.Match(html));
-            var d = DaysRe.Match(html);
-            if (d.Success) p.DaysSinceLastBan = int.Parse(d.Groups[1].Value);
-            var lv = LevelRe.Match(html);
-            if (lv.Success) p.Level = int.Parse(lv.Groups[1].Value);
-            p.CommunityBan = CommunityBanRe.IsMatch(html);
-            bansKnown = true;
+            // Only this account's own profile page counts: Steam's error or "too many requests" page also answers 200, and read as
+            // "no game ban" it put a banned account back in the rotation
+            if (BansFromPage(html, steamId) is { } b)
+            {
+                if (b.VacBans > 0) p.VacBans = b.VacBans;
+                p.GameBans = b.GameBans;
+                if (b.DaysSinceLastBan is int days) p.DaysSinceLastBan = days;
+                if (b.Level is int level) p.Level = level;
+                p.CommunityBan = b.CommunityBan;
+                bansKnown = true;
+            }
         }
         catch { }
 

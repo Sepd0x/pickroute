@@ -157,7 +157,7 @@ static class RevisaoATests
               prot.Contains("await Ask(Loc.T(\"Turn on protection now?\"), LeaveNoPhoneAsk(Steam.Cs2Running, _s.LockCs2 && PhoneKnown), Loc.T(\"Turn on\"), Loc.T(\"Not now\"))")
               && MainWindow.LeaveNoPhoneAsk(true, true) == MainWindow.TurnOnCs2Open(true) && MainWindow.LeaveNoPhoneAsk(false, true).Contains("Protection is off"), "");
         check("Fechar em No phone com o CS2 aberto não pergunta pelo tráfego que já vai por casa",
-              Src("Views", "MainWindow.Window.cs").Contains("if (Steam.Cs2Running && !_restored && _protOn && _last?.Unprotected != true)"), "");
+              Src("Views", "MainWindow.Window.cs").Contains("if (inMatch.Count > 0 && !_restored && _protOn && _last?.Unprotected != true)"), "");   // 1.2.3: inMatch = o CS2 e os outros jogos pelo telemóvel
 
         // Com a proteção desligada a linha Phone connection fica cinzenta e diz o estado
         check("Proteção desligada, Phone connection diz que não está em uso", MainWindow.OffPhoneRow(null, null, false, Distrust.None) == "Not in use: protection is off"
@@ -191,7 +191,7 @@ static class RevisaoATests
               && p10 < phone.IndexOf("else if (tethered) SetPhone(Ui.Good, Loc.T(\"iPhone connected\")"), "");
 
         // No hotspot o botão Turn off phone Wi-Fi não aparece
-        check("O Turn off phone Wi-Fi segue a regra do bloqueio (escondido no hotspot)", phone.Contains("WifiOffBtn.Visibility = info?.Ready == true && PhoneWifiOn ?") && !phone.Contains("WifiOffBtn.Visibility = info?.Ready == true && info.WifiOn"), "");
+        check("O Turn off phone Wi-Fi segue a regra do bloqueio (escondido no hotspot)", phone.Contains("WifiOffBtn.Visibility = info?.Ready == true && PhoneWifiOn && !PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi) ?") && !phone.Contains("WifiOffBtn.Visibility = info?.Ready == true && info.WifiOn"), "");
 
         // O tooltip do tethering diz o tempo que a app espera
         check("O tooltip do Turn on USB tethering diz o tempo de espera certo", xaml.Contains($"waits up to {MainWindow.TetherWait.TotalSeconds:0} s for Windows to see it"), "");

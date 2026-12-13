@@ -156,7 +156,7 @@ static class EstatisticasGTests
         lock (sent) sent.Clear();
         var off = Telemetry.NextSends();
         check("See what is sent: desligadas, diz que nada sai e mostra o que sairia", off != null && !off.On && sent.Count == 0 && off.Report.Contains("\"id\":")
-            && MainWindow.StatsPreviewHeadText(off, DateTime.UtcNow).StartsWith("Usage stats are off: nothing is sent. This is what would go out if you turned them on."), "");
+            && MainWindow.StatsPreviewHeadText(off, DateTime.UtcNow).StartsWith("Usage stats are off: no usage stats are sent (or counted). This is what would go out if you turned them on."), "");
         check("See what is sent: sem nenhum envio ainda, diz isso", MainWindow.StatsPreviewHeadText(off with { LastSent = null }, DateTime.UtcNow).EndsWith("No report sent yet."), "");
 
         // o texto da caixa: os três corpos com o seu nome, indentados mas com os mesmos campos e valores
@@ -341,6 +341,6 @@ static class EstatisticasGTests
         var ficaram = textos.Where(f => velhos.Any(Read(f.Split('/')).Contains)).ToList();
         check("Aviso das estatísticas: nenhum texto cita Accept e Turn off nas estatísticas", ficaram.Count == 0, string.Join(", ", ficaram));
         check("Aviso das estatísticas: o README, o llms.txt e a guia is-it-safe dizem os botões novos",
-            new[] { "README.md", "site/llms.txt", "site/is-it-safe/index.html" }.All(f => Read(f.Split('/')).Contains("with Send stats and Don't send, before anything is sent")), "");
+            new[] { "README.md", "site/llms.txt", "site/is-it-safe/index.html" }.All(f => Read(f.Split('/')).Contains("with Send stats and Don't send, before any usage stats are sent")), "");
     }
 }

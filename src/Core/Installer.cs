@@ -346,9 +346,38 @@ public static class Installer
         catch (Exception ex) { return ex.Message; }
     }
 
-    /// <summary>Starts the installed copy. It inherits this process's admin rights and its environment, already without the runtime variables.</summary>
+    /// <summary>Starts the installed copy. It inherits this process's admin rights and its environment, already without the runtime
+    /// variables. A new copy Windows refuses at first is tried again (<see cref="StartAgainIfBlocked"/>): it waits, so not on a window's thread.</summary>
     public static void Start(string exe) =>
-        Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! })?.Dispose();
+        StartAgainIfBlocked(new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! }, "Install");
+
+    /// <summary>
+    /// Starts <paramref name="psi"/>. Smart App Control asks Microsoft's cloud about a new unsigned file and can refuse it at first
+    /// (4580/4581) and let the same file start seconds later: a refusal is tried again as Update does (<see cref="Updater.StartAgainIfBlocked"/>,
+    /// <see cref="Updater.BlockedWaits"/>), each refusal and new try in the Log. Any other error, or the last refusal, is thrown.
+    /// <paramref name="start"/> and <paramref name="sleep"/> replace Process.Start and the wait (tests).
+    /// </summary>
+    public static void StartAgainIfBlocked(ProcessStartInfo psi, string what, Func<ProcessStartInfo, Process> start = null, Action<TimeSpan> sleep = null)
+    {
+        start ??= Process.Start;
+        var name = Path.GetFileName(psi.FileName);
+        Exception last = null;
+        try
+        {
+            Updater.StartAgainIfBlocked(() =>
+            {
+                try { return start(psi); }
+                catch (Exception ex) { last = ex; throw; }
+            }, Updater.BlockedWaits, sleep ?? Thread.Sleep,
+                (n, wait) => Log.Warn($"{what}: Windows didn't let {name} start yet (Windows error {Updater.WindowsBlockCode(last)}). Trying again in {wait.TotalSeconds:0} s ({n} of {Updater.BlockedWaits.Length}).")
+            )?.Dispose();
+        }
+        catch (Exception ex) when (Updater.BlockedByWindows(ex))
+        {
+            Log.Warn($"{what}: Windows didn't let {name} start (Windows error {Updater.WindowsBlockCode(ex)}), also after {Updater.BlockedWaits.Length} more tries.");
+            throw;
+        }
+    }
 
     /// <summary>
     /// The exe this process runs from, opened so nobody can change, rename or delete it while it's held, and checked to be the very

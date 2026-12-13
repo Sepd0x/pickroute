@@ -1096,7 +1096,7 @@ No sound for a click in the app: sounds stay for commands, the alert and the not
 
 ## Captures
 
-`node tools/shots.mjs` takes every capture of the app in one run, from the demo of the dev build (needs `src/Privado`;
+`node tools/shots.mjs` takes every capture of the app in one run, from the demo of the dev build (needs the capture build, not in this repository;
 the Debug build has no UAC prompt). The window is 1240x800:
 
 - `docs/screenshots/<page>.png` at **2x** (2480x1600, `--scale 2`): the site (the Pages workflow copies them to `img/`
@@ -1108,7 +1108,7 @@ the Debug build has no UAC prompt). The window is 1240x800:
 - `docs/assets/src/social-preview-status.png` and `docs/assets/social-preview.png`: the README/og card, rendered with
   Chrome (upload it by hand on GitHub: the repository's Settings, General, Social preview);
 - `worker/stats/dashboard/ui/<page>.png` at 1x: the dashboard's click map (1x so the Worker bundle stays small), packed by
-  `tools/dashboard-assets.mjs`. The button boxes of each page go to `publish/ui-mapa/*.json`, and the script lists the
+  `tools/dashboard-assets.mjs`. The button boxes of each page go to a local folder outside git, and the script lists the
   buttons of `ui-map.js` that moved: fix those by hand;
 - `docs/assets/shots.json`: the manifest. The app version, a fingerprint of every `src/*.xaml` and `src/Views/*.xaml`, and
   each file's size and SHA-256.

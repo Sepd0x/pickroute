@@ -132,12 +132,47 @@ public static class Setup
 
     /// <summary>
     /// A new install: no copy installed there or in the older folder, and no SRT_Dados to bring (in the install folder, the older one
-    /// or next to the exe that was started). Anything else is an update or a move, which only confirms.
+    /// or next to the exe that was started). Anything else is an update or a move, which only confirms. A copy in the install folder
+    /// whose SRT_Dados is empty is what an install that failed half way left (the exe, an empty SRT_Dados, no entry in Installed apps):
+    /// nothing was picked or saved there, so the steps are shown as for a new install.
     /// </summary>
     public static bool Needed(string from, string target, string legacy, string existing = null) =>
         existing == null
-        && !File.Exists(Path.Combine(target, AppIds.ExeName)) && !Relocate.HasData(target) && !Relocate.HasData(from)
+        && (!File.Exists(Path.Combine(target, AppIds.ExeName)) || EmptyData(target)) && !Keeps(target) && !Relocate.HasData(from)
         && (legacy == null || (!File.Exists(Path.Combine(legacy, AppIds.LegacyExeName)) && !File.Exists(Path.Combine(legacy, AppIds.ExeName)) && !Relocate.HasData(legacy)));
+
+    /// <summary>The folder's SRT_Dados is there with something in it. One that can't be listed counts as kept: nothing is set up over it.</summary>
+    public static bool Keeps(string dir)
+    {
+        if (!Relocate.HasData(dir)) return false;
+        try { return Directory.EnumerateFileSystemEntries(Path.Combine(dir, AppIds.DataFolder)).Any(); }
+        catch { return true; }
+    }
+
+    /// <summary>The folder's SRT_Dados is there and empty.</summary>
+    public static bool EmptyData(string dir) => Relocate.HasData(dir) && !Keeps(dir);
+
+    /// <summary>
+    /// Remove with Keep takes the exe and the Installed apps entry away and leaves SRT_Dados in its folder, on whichever disk it was:
+    /// the first of <paramref name="homes"/> (Program Files folders) that kept one, when it is a place an install may be
+    /// (<paramref name="isHome"/>, Installer.IsHome by default) and <paramref name="problem"/> (Installer.TargetProblem by default) has
+    /// nothing against it, as in <see cref="Places"/>: a folder others can change is skipped, so the install goes to Program Files
+    /// instead of failing there. Null when none did.
+    /// </summary>
+    public static string Kept(IEnumerable<string> homes, Func<string, bool> isHome = null, Func<string, string> problem = null)
+    {
+        isHome ??= Installer.IsHome;
+        problem ??= Installer.TargetProblem;
+        foreach (var dir in homes ?? [])
+        {
+            try
+            {
+                if (dir != null && Path.IsPathFullyQualified(dir) && Keeps(dir) && isHome(dir) && problem(dir) == null) return Path.TrimEndingDirectorySeparator(dir);
+            }
+            catch { }
+        }
+        return null;
+    }
 
     // ------------------------------------------------------------ Where: Program Files, of this disk or another one
 
@@ -176,17 +211,23 @@ public static class Setup
         }
     }
 
-    /// <summary>The folder an install of the app lives in (Installed apps' entry, which only admins can write), when it is one of the
-    /// places an install may be and its exe is there. Null otherwise: then the install goes to Program Files.</summary>
-    public static string Existing(RegistryKey root = null, string key = Installer.UninstallKey)
+    /// <summary>
+    /// The folder an install of the app lives in (Installed apps' entry, which only admins can write), when it is one of the places an
+    /// install may be and its exe is there. Without one, the folder that Remove with Keep left SRT_Dados in (<see cref="Kept"/>): the
+    /// system's Program Files, then each fixed disk's own (<paramref name="homes"/> in the tests; none with a <paramref name="root"/>
+    /// of their own). Null otherwise: then the install goes to Program Files.
+    /// </summary>
+    public static string Existing(RegistryKey root = null, string key = Installer.UninstallKey, IEnumerable<string> homes = null)
     {
         try
         {
             using var hk = root == null ? RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64) : null;
             using var k = (root ?? hk).OpenSubKey(key);
             var dir = k?.GetValue("InstallLocation") as string;
-            return dir != null && Path.IsPathFullyQualified(dir) && Installer.IsHome(dir) && File.Exists(Path.Combine(dir, AppIds.ExeName)) ? Path.TrimEndingDirectorySeparator(dir) : null;
+            if (dir != null && Path.IsPathFullyQualified(dir) && Installer.IsHome(dir) && File.Exists(Path.Combine(dir, AppIds.ExeName))) return Path.TrimEndingDirectorySeparator(dir);
         }
+        catch { }
+        try { return Kept(homes ?? (root == null ? FixedRoots().Select(HomeOn).Prepend(Installer.Target) : [])); }
         catch { return null; }
     }
 

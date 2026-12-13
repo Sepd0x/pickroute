@@ -139,6 +139,8 @@ public partial class MainWindow
                     return new(true, Loc.F("wait {0} min", step.Minutes ?? s.WaitMinutes));
                 case AutoCatalog.Preset:
                 {
+                    // after Undo system changes nothing comes back by itself until Turn on protection, as the preset of Apply when CS2 starts
+                    if (StartPresetHeld(w._restored, w._s.SystemUndone)) return new(false, PresetHeldText(w._s.NoPhone));
                     var p = RegionPresets.OnStart(w._cs2Regions?.Settings.RegionPresets ?? w._s.RegionPresets, step.Preset ?? s.Preset);
                     if (p == null) return new(false, Loc.T("no preset picked"));
                     return new(true, Loc.F("apply the region preset {0}", p.Name), PresetLowers(p, w._cs2Regions?.Infos) ? AutoLevel.LowersProtection : null);
@@ -208,6 +210,8 @@ public partial class MainWindow
                         : new(false, Loc.T("Next account didn't get there (the Log says why)"));
                 case AutoCatalog.Preset:
                 {
+                    // read again: Undo system changes may have come during a wait before this step
+                    if (StartPresetHeld(w._restored, w._s.SystemUndone)) return new(false, PresetHeldText(w._s.NoPhone)) { Stop = true };
                     var state = w._cs2Regions ?? w._regionGame;
                     var p = RegionPresets.OnStart(state?.Settings.RegionPresets ?? w._s.RegionPresets, step.Preset ?? s.Preset);
                     if (state == null || p == null) return new(false, Loc.T("The preset isn't there any more"));
@@ -225,6 +229,9 @@ public partial class MainWindow
                         ? new(true, AutoCatalog.IdleRunning(now)) : new(false, Loc.T("Idle didn't start a game (the Idle page says why)"));
                 }
                 case AutoCatalog.ChangeIpRejoin:
+                    // read again after a wait or a question: never the last server of another CS2 session (AutoRejoinPlan)
+                    if (w.RejoinElsewhereNow == NoRejoin.None && !AutoRejoinsLast(e.Trigger, e.Server, w._s.LastServer, w.LastServerRecent))
+                        return new(false, Loc.T("no server to rejoin")) { Stop = true };
                     // Its result counts: a rejoin that didn't get there is a failure, and 3 in a row stop the automation
                     return await w.ChangeIpAndRejoin("Automation") ? new(true, Loc.T("Ran Change IP & rejoin (the Log has each step)"))
                         : new(false, Loc.T("Change IP & rejoin didn't get there (the Log says why)"));
@@ -271,6 +278,9 @@ public partial class MainWindow
         if (line.Blocked) return new(false, line.Plain);
         // CS2 on a Valve server or on another server: the run changes the IP only (RunSwitch leaves the rejoin out), never the last server
         var away = RejoinElsewhereNow;
+        // In the menu or closed: only a server of this CS2 session (the event's own; after a crash the one it was on), never the last
+        // server saved from another one (yesterday's). The button and the key still go to the last server.
+        if (away == NoRejoin.None && !AutoRejoinsLast(e.Trigger, e.Server, _s.LastServer, LastServerRecent)) return new(false, Loc.T("no server to rejoin"));
         var banned = away == NoRejoin.None && BannedOnLast();
         if (RejoinHotkeyRefused(IphoneByHand, _s.NoPhone, _protOn, _s.UseWithProtectionOff, banned)) return new(false, Loc.T("an iPhone changes its IP by hand in the app"));
         var next = banned ? NextQuick(_servers.FirstOrDefault(x => x.Key == _s.LastServer)) : null;
@@ -282,6 +292,14 @@ public partial class MainWindow
             : banned ? Loc.F("new IP, log in to {0}, rejoin {1}", next.Name, _s.LastServer) : Loc.F("new IP, rejoin {0}", _s.LastServer);
         return new(true, asks ? Loc.F("{0} (asks you to turn protection on first)", what) : what);
     }
+
+    /// <summary>
+    /// Change IP &amp; rejoin from an automation goes back to the last server only when that is the event's server: after CS2 closed, the
+    /// server it was on (<see cref="CrashServer"/>, none from an earlier session); another trigger, its server, else the last one only
+    /// while it is from this CS2 session (<see cref="RejoinRecent"/>).
+    /// </summary>
+    public static bool AutoRejoinsLast(AutoTrigger trigger, string eventServer, string last, bool lastRecent) =>
+        last != null && RejoinTarget(trigger, eventServer, lastRecent ? last : null) == last;
 
     /// <summary>"Logged in to an account": the account Steam is on now, by its SteamID (a login never goes in settings.json for this).</summary>
     (bool Ok, string Text) AutoAccountCheck(string steamId)

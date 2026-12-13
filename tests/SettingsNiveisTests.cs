@@ -51,7 +51,7 @@ static class SettingsNiveisTests
             Group(xaml, "Updates").Contains("x:Name=\"CheckUpdatesBox\"") && Group(xaml, "Updates").Contains("x:Name=\"CheckNowBtn\"")
             && !Group(xaml, "General").Contains("CheckUpdatesBox") && Group(xaml, "Appearance").Contains("x:Name=\"SideModeBox\""), "");
         check("Settings em níveis: Privacy diz onde está o Count my daily update check, com um link",
-            Group(xaml, "Privacy").Contains("Text=\"Settings > Updates > Count my daily update check: a count per day, with no ID and no IP kept.\""), "");
+            Group(xaml, "Privacy").Contains("Text=\"Settings > Updates > Count my daily update check: an anonymous signal with no ID.\""), "");
 
         // the page level: the panel on the page
         check("Page settings: a Connection tem o que passa pelo telemóvel, a proteção e o Change IP; Servers as Player flags; Accounts a vista e os drops semanais",

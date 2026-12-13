@@ -86,7 +86,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
     "@id": "https://sepd0x.github.io/pickroute/de/#author"
    },
    "datePublished": "2026-11-28",
-   "dateModified": "2026-12-10",
+   "dateModified": "2026-12-12",
    "breadcrumb": {
     "@id": "https://sepd0x.github.io/pickroute/de/cs2-packet-loss-test/#crumbs"
    },
@@ -108,7 +108,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
     "@id": "https://sepd0x.github.io/pickroute/de/#author"
    },
    "datePublished": "2026-11-28",
-   "dateModified": "2026-12-10",
+   "dateModified": "2026-12-12",
    "mainEntityOfPage": {
     "@id": "https://sepd0x.github.io/pickroute/de/cs2-packet-loss-test/#page"
    },
@@ -1107,11 +1107,8 @@ __ldGet('../../assets/guides/world.min.js',964648,function(){window.__gw&&window
     if(!box){box=d.createElement('dialog');box.className='lightbox';box.setAttribute('aria-label',/*t*/'Screenshot');box.innerHTML=/*t*/'<button type="button" class="lb-x">Schließen</button><img alt="Screenshot von Pickroute"><span class="lb-hint" aria-hidden="true">Zum Zoomen mit zwei Fingern ziehen oder doppelt tippen</span>';box.addEventListener('click',function(e){if(!(coarse&&e.target.tagName==='IMG'))box.close()});box.addEventListener('close',function(){zreset();box.querySelector('img').style.opacity='';d.documentElement.classList.remove('lb-open');if(window.__lenis)__lenis.start();var f0=lbFrom;lbFrom=null;if(f0&&f0.focus)f0.focus({preventScroll:true});if(history.state&&history.state.lb){lbBack=f0;history.back()}});box.addEventListener('keydown',function(e){if(e.key==='Tab'){e.preventDefault();box.querySelector('.lb-x').focus()}});addEventListener('popstate',function(){if(box.open)box.close();if(lbY!==null){var yy=lbY;lbY=null;scrollTo(0,yy);requestAnimationFrame(function(){scrollTo(0,yy)})}if(lbBack){var fb=lbBack;lbBack=null;fb.focus({preventScroll:true});requestAnimationFrame(function(){if(d.activeElement!==fb)fb.focus({preventScroll:true})})}});d.body.appendChild(box);zoomer(box)}
     var img=box.querySelector('img'),src=a.querySelector('picture.on img')||a.querySelector('img');img.src=src?src.currentSrc||src.src:a.getAttribute('href');img.alt=src?src.alt:'';lbFrom=d.activeElement;lbY=scrollY;if(window.__lenis)__lenis.stop();box.showModal();d.documentElement.classList.add('lb-open');try{history.pushState({lb:1},'')}catch(x){}
   });
-  /* visit counter: which page, the site you came from (its name only) and clicks on Download, added up per day. No cookies,
-     no ID, nothing kept in your browser. Off with Do Not Track or Global Privacy Control. Code: worker/stats/src/index.js */
+  /* visit counter: no cookies, no ID; off with Do Not Track or GPC */
   var nv=navigator;
-  /* a link with ?ref=<name> (a TikTok bio, say: links from apps come with no referrer) counts as from that name: letters,
-     digits and dashes only, 20 at most, sent as ref:<name> so it never reads as a site; the parameter leaves the address bar at once, so a shared link doesn't carry it */
   var rq='';try{var sp=new URLSearchParams(location.search);if(sp.has('ref')){rq=(sp.get('ref')||'').toLowerCase();if(!/^[a-z0-9-]{1,20}$/.test(rq))rq='';sp.delete('ref');var qs=sp.toString();history.replaceState(history.state,'',location.pathname+(qs?'?'+qs:'')+location.hash)}}catch(x){}
   if(nv.sendBeacon&&location.hostname==='sepd0x.github.io'&&nv.doNotTrack!=='1'&&window.doNotTrack!=='1'&&nv.globalPrivacyControl!==true){
     var pg=location.pathname.replace(/^\/pickroute/,'').replace(/index\.html$/,'')||'/';

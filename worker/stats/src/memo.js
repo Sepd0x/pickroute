@@ -48,9 +48,10 @@ async function memoOnce(db, { key, now, maxAge, maxStale = Infinity, stamp = nul
   return data;
 }
 
-/** Old answers out (the daily cron): keys carry their UTC day, so yesterday's are never read again. */
+/** Old answers out (the daily cron): keys carry their UTC day, so yesterday's are never read again. The keep| rows (totals.js:
+ *  counts since the start, with no ID) are never old: they hold what the deleted days can no longer give. */
 export async function pruneMemo(db, now, keepMs = 2 * 864e5) {
-  try { return Number((await db.prepare('DELETE FROM memo WHERE at < ?').bind(now - keepMs).run())?.meta?.changes ?? 0); }
+  try { return Number((await db.prepare("DELETE FROM memo WHERE at < ? AND k NOT LIKE 'keep|%'").bind(now - keepMs).run())?.meta?.changes ?? 0); }
   catch (e) { if (noTable(e)) return 0; throw e; }
 }
 

@@ -86,6 +86,10 @@ public partial class App : Application
             if (entry != null) Log.Warn("The entry in Windows Settings > Installed apps couldn't be written: " + entry);
             // In the Start menu (and Windows search), also for copies installed before Install made the link
             if (Shortcuts.KeepStartMenu(Environment.ProcessPath) is string link) Log.Warn("The Start menu shortcut couldn't be made: " + link);
+            // A later version's network service left behind by going back to this one (Core/NewerLeftovers.cs)
+            if (Adb.Elevated && NewerLeftovers.RemoveOrphanedService() is string service) Log.Warn("At start: " + service + " stayed.");
+            // and its Firewall rules under the app's prefix that this version doesn't write (its own and other programs' stay)
+            if (Adb.Elevated) NewerLeftovers.RemoveLaterRules(Firewall.Remaining(), NetworkBroker.Current);
             // A copy that moved from the older install folder: what still points there follows it (Core/Relocate.cs)
             if (Adb.Elevated)
                 try { Relocate.Last = await Relocate.Finish(Relocate.Real, Environment.ProcessPath, entry == null); }
@@ -97,8 +101,9 @@ public partial class App : Application
             Crash.Write(a.ExceptionObject as Exception, "fatal");
             // 1.1.2: the report the next start asks to send (type, message, the whole stack, the errors inside; cleaned)
             if (!AppIds.Args.IsDemo(args)) CrashReport.Fatal(a.ExceptionObject as Exception);
-            // Whole PC's DNS and IPv6 rules would leave the PC without names once the phone is gone (2 s at most; kill switch and CS2 lock stay)
-            if (Adb.Elevated && !AppIds.Args.IsDemo(args)) Guard.RemoveOnCrash(TimeSpan.FromSeconds(2));
+            // Whole PC's DNS and IPv6 rules would leave the PC without names once the phone is gone (2 s at most; kill switch and CS2 lock stay),
+            // and Save mobile data gives the phone's adapter its default route back (4 s more at most)
+            if (Adb.Elevated && !AppIds.Args.IsDemo(args)) Guard.RemoveOnCrash(TimeSpan.FromSeconds(2), metricIf: Guard.Live?.MetricIf ?? -1);
             // A crash in the seconds Change IP has the phone's data or airplane mode off: the phone gets it back, as on a normal exit (6 s at most)
             Adb.SendPendingOn();
             Telemetry.Fatal(a.ExceptionObject as Exception);
@@ -222,6 +227,8 @@ public partial class App : Application
         // CS2's Game State Integration cfg goes too (it stops CS2 posting to a port the app no longer listens on); only the Log says it
         if (Uninstall.RemoveGameState(Store.Peek<Settings>(Paths.File(AppIds.Files.Settings))?.Cs2Path) is string gsi)
             Log.Warn("--restore: CS2's " + Cs2GameState.CfgName + " stayed: " + gsi);
+        // A later version's pickroute:// links go too (only those that start the app)
+        if (NewerLeftovers.RemoveLinks(Environment.ProcessPath) is string links) Log.Warn("--restore: pickroute:// links stayed: " + links);
         // Start with Windows goes too: --restore is the way out, the task would start the app (and its rules) again at sign-in.
         // Off the UI thread: Proc.Run's awaits would come back to this thread, which is blocked waiting here.
         // Said on its own: "restart the PC to clear routes" is no help for a task.
@@ -411,13 +418,30 @@ public partial class App : Application
         // An error never closes the app: it goes to the log and the window carries on. Handled first: an error while writing it down
         // must not turn it into one that closes the app.
         e.Handled = true;
+        SayUiError(e.Exception);
+    }
+
+    /// <summary>An error of the window, said: the Log, the crash file, the error count and the window's own error line. Never throws.</summary>
+    static void SayUiError(Exception ex)
+    {
         try
         {
-            Log.Error(e.Exception.GetBaseException().Message);
-            Crash.Write(e.Exception, "ui");
-            Telemetry.Error(e.Exception);
-            (Current?.MainWindow as MainWindow)?.SayError(e.Exception.GetBaseException().Message);   // a click that failed says so
+            Log.Error(ex.GetBaseException().Message);
+            Crash.Write(ex, "ui");
+            Telemetry.Error(ex);
+            (Current?.MainWindow as MainWindow)?.SayError(ex.GetBaseException().Message);   // a click that failed says so
         }
         catch { }
+    }
+
+    /// <summary>
+    /// A part of the start that can throw (the first sync, a settings file Windows won't let the app write): its error is said like any
+    /// other error of the window (<paramref name="said"/>, by default the Log and the window), and the start goes on, so what comes after
+    /// it (the 5 s check, the network changes, the wake from sleep) still starts. False when it threw.
+    /// </summary>
+    public static async Task<bool> StartPart(Func<Task> part, Action<Exception> said = null)
+    {
+        try { await part(); return true; }
+        catch (Exception ex) { (said ?? SayUiError)(ex); return false; }
     }
 }

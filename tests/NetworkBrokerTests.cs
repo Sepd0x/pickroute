@@ -76,7 +76,7 @@ static class NetworkBrokerTests
         var rec2 = new Recorder { Table = new List<Net.Route> { ours, new("198.51.100.0/24", 3, "192.0.2.9") } };
         var restore = new Guard(OwnedFile(7, RouteKey.Of(ours).ToString()), routes: new Guard.RouteTable(() => Task.FromResult(rec2.Table.ToList()), _ => throw new InvalidOperationException("only through the broker")), net: rec2);
         await restore.RestoreAll(Array.Empty<string>(), keepRegions: false);
-        var phones = Net.Scan().Where(a => a.IsPhone).Select(a => a.Index).ToList();
+        var phones = Guard.SaveDataAdapters(Net.Scan());
         check("Guard: o restauro apaga só a rota da app, pelo broker",
             rec2.Calls.Count(c => c.StartsWith("delete ", StringComparison.Ordinal)) == 1 && rec2.Calls.Contains("delete 203.0.113.5/32 7 192.0.2.1") && rec2.Table.Count == 1, string.Join(" | ", rec2.Calls));
         check("Guard: o restauro tira as regras todas e devolve a métrica pelo broker",

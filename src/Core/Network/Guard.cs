@@ -240,7 +240,13 @@ public sealed class Guard
         return Math.Abs((st.Boot.ToUniversalTime() - bootNow).TotalMinutes) <= 2;
     }
 
-    public Guard() : this(Paths.File(AppIds.Files.Owned)) { }
+    public Guard() : this(Paths.File(AppIds.Files.Owned), later: NewerLeftovers.Undo.Windows, findGame: RegionGames.FindInstalledExe) { Live = this; }
+
+    /// <summary>Where a game other than CS2 is installed (its exe, null = not found): Steam's libraries in the app, the tests' own.</summary>
+    readonly Func<RegionGame, string> _findGame;
+
+    /// <summary>A later version's service and metered mark, taken by the restores that undo everything (Core/NewerLeftovers.cs).</summary>
+    readonly NewerLeftovers.Undo _later;
 
     /// <summary>
     /// Every change the Guard makes in Windows (rules, routes, the metric) goes through here; reading doesn't need admin and stays
@@ -284,11 +290,14 @@ public sealed class Guard
     /// With owned.json somewhere else (the admin tests use an admin-only folder). <paramref name="powershell"/> and
     /// <paramref name="routes"/>: the tests' own, written through a <see cref="DirectNetworkBroker"/>; <paramref name="net"/>: another
     /// broker. Without any of them, <see cref="NetworkBroker.Current"/>. <paramref name="firewall"/> and <paramref name="scan"/>: what
-    /// the Guard reads, the tests' own (by default the Windows Firewall and <see cref="Net.Scan"/>).
+    /// the Guard reads, the tests' own (by default the Windows Firewall and <see cref="Net.Scan"/>). <paramref name="findGame"/>: where
+    /// Dota 2 and Deadlock are (by default none here; the app's Guard looks in Steam's libraries).
     /// </summary>
     public Guard(string ownedFile, Func<string, int, Task<ProcResult>> powershell = null, RouteTable routes = null, INetworkBroker net = null,
-        FirewallView firewall = null, Func<List<Adapter>> scan = null)
+        FirewallView firewall = null, Func<List<Adapter>> scan = null, NewerLeftovers.Undo later = null, Func<RegionGame, string> findGame = null)
     {
+        _findGame = findGame ?? (_ => null);
+        _later = later ?? NewerLeftovers.Undo.None;
         _fw = firewall ?? FirewallView.Windows;
         _scan = scan ?? Net.Scan;
         _routes = routes ?? RouteTable.Windows;
@@ -470,14 +479,22 @@ public sealed class Guard
     //     in place (the app closed with Keep, or crashed): the match isn't moved to the home IP behind your back.
     //  4. Closing with it on: the question asked once (keep the block or turn it off), the answer in Settings.
 
-    /// <summary>Rule 3. <paramref name="leftOn"/>: the app's kill switch rule is still in the Firewall from the last run.</summary>
-    public static bool OnAtStart(bool justUpdated, IReadOnlyCollection<string> args, bool onAtStart, bool leftOn, bool cs2Running, bool noPhone)
+    /// <summary>Rule 3. <paramref name="leftOn"/>: the app's kill switch rule is still in the Firewall from the last run.
+    /// <paramref name="otherGamesOpen"/>: Dota 2 or Deadlock open now (<see cref="OtherGamesOpen"/>), whose match the block kept like CS2's.</summary>
+    public static bool OnAtStart(bool justUpdated, IReadOnlyCollection<string> args, bool onAtStart, bool leftOn, bool cs2Running, bool noPhone, int otherGamesOpen = 0)
     {
         if (noPhone) return false;
         // From beta.9: nothing = it was protected, --standby = it was still waiting for the phone (never turned on), --off = off
         if (justUpdated) return args.Contains(AppIds.Args.On) || !(args.Contains(AppIds.Args.Off) || args.Contains(AppIds.Args.Standby));
-        return onAtStart || (leftOn && cs2Running);
+        return onAtStart || (leftOn && (cs2Running || otherGamesOpen > 0));
     }
+
+    /// <summary>
+    /// A match the block has to keep: CS2 open, or Dota 2 or Deadlock open while their traffic goes through the phone
+    /// (<see cref="GamesOnPhone"/>). Without that, their lock isn't there and they play from home, so they hold nothing up.
+    /// </summary>
+    public static bool GameHeldOpen(bool cs2Running, int otherGamesOpen, string effectiveMode, bool steamOnEgress) =>
+        cs2Running || (otherGamesOpen > 0 && GamesOnPhone(effectiveMode, steamOnEgress));
 
     /// <summary>
     /// Windows sends the rest of the PC through the phone while it shouldn't (game only or no phone): the phone's adapter gets a
@@ -509,6 +526,32 @@ public sealed class Guard
         "Managed by Pickroute. CS2's game traffic (UDP) can only go out through the protected connection: servers not in the list never see your home IP.",
         Firewall.NET_FW_IP_PROTOCOL_UDP);
 
+    /// <summary>Dota 2's or Deadlock's lock (<see cref="Firewall.GameLocks"/>): as <see cref="Cs2Rule"/>, for <paramref name="exe"/>.</summary>
+    static Firewall.FwRule GameRule(string rule, RegionGame game, string exe, string allow) => new(rule, null, exe, allow,
+        $"Managed by Pickroute. {game.Name}'s game traffic (UDP) can only go out through the protected connection: if the phone drops, the match never goes on from your home IP.",
+        Firewall.NET_FW_IP_PROTOCOL_UDP);
+
+    /// <summary>
+    /// Dota 2 and Deadlock go through the phone: in Whole PC (with CS2 open too), or with Steam through the protected connection (their
+    /// matches use Valve's relays, which then go through the phone). Then they get a lock like CS2's, so a phone that drops blocks them
+    /// instead of sending the match on from the home IP. In Game only without Steam on the phone they use the home network, unprotected.
+    /// </summary>
+    public static bool GamesOnPhone(string effectiveMode, bool steamOnEgress) => effectiveMode == "all" || steamOnEgress;
+
+    /// <summary>The games of <see cref="Firewall.GameLocks"/> found on this PC; one that can't be looked for counts as not found.</summary>
+    List<(string Rule, RegionGame Game, string Exe)> FindGames()
+    {
+        var found = new List<(string, RegionGame, string)>();
+        foreach (var (game, rule) in Firewall.GameLocks)
+        {
+            string exe;
+            try { exe = _findGame(game); }
+            catch { exe = null; }
+            if (!string.IsNullOrEmpty(exe)) found.Add((rule, game, exe));
+        }
+        return found;
+    }
+
     /// <summary>
     /// The app's own IP test (<see cref="Net.EchoIp"/>, the app's exe only) can only leave through <paramref name="allow"/>: the
     /// candidate, so the IP measured is the phone's. Other programs (1.0.0.1 is also a public DNS server) are left alone.
@@ -532,11 +575,35 @@ public sealed class Guard
     /// The kill switch line after the rules are written, or null when it would say again what the last one said: each forced sync
     /// (every change of trust) rewrote the rules and wrote the same line, three times in 3 s. Rules that were found missing or wrong (<paramref name="repaired"/>) are always said.
     /// </summary>
-    /// <summary>Windows answered that the route isn't there (English or Portuguese Windows, or the error code): it already went.</summary>
-    public static bool RouteAlreadyGone(string output) =>
+    /// <summary>
+    /// Windows answered that the route isn't there: in English, in Portuguese, with the error code, or in this Windows' own language
+    /// (Windows' text for ERROR_NOT_FOUND, which is what netsh prints): it already went.
+    /// </summary>
+    public static bool RouteAlreadyGone(string output) => RouteAlreadyGone(output, NotFoundText.Value);
+
+    /// <summary><see cref="RouteAlreadyGone(string)"/> with <paramref name="windowsText"/> as Windows' own "Element not found" text.</summary>
+    public static bool RouteAlreadyGone(string output, string windowsText) =>
         output != null && (output.Contains("Element not found", StringComparison.OrdinalIgnoreCase)
             || output.Contains("Elemento não encontrado", StringComparison.OrdinalIgnoreCase)
-            || output.Contains("0x80070490", StringComparison.OrdinalIgnoreCase));
+            || output.Contains("0x80070490", StringComparison.OrdinalIgnoreCase)
+            || windowsText != null && output.Contains(windowsText, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Windows' own text for an error code, in the Windows language and without the final full stop (what netsh prints for it), or null
+    /// when Windows has none.
+    /// </summary>
+    public static string WindowsText(int code)
+    {
+        try
+        {
+            var t = new System.ComponentModel.Win32Exception(code).Message.Trim().TrimEnd('.').Trim();
+            return t.Length < 4 || t.StartsWith("Unknown error", StringComparison.OrdinalIgnoreCase) ? null : t;
+        }
+        catch { return null; }
+    }
+
+    static readonly Lazy<string> NotFoundText = new(() => WindowsText(1168));     // ERROR_NOT_FOUND
+    static readonly Lazy<string> ExistsText = new(() => WindowsText(5010));       // ERROR_OBJECT_ALREADY_EXISTS
 
     /// <summary>
     /// The kill switch line, once. While everything stays blocked, the reason going back and forth ("no connection", "the phone isn't
@@ -574,6 +641,8 @@ public sealed class Guard
         _fwIssue = fwCheck?.Issue ?? FirewallIssue.None;
         if (mode is "home" or "off") return await HomeMode(s, ips, adapters, HomePhone(phonePart, candidate), fwProblem, force, mode, distrust);
         var cs2 = s.LockCs2 && (s.PhoneSeen || egress != null) ? Steam.FindCs2(s.Cs2Path) : null;
+        // Dota 2 and Deadlock under the same setting and the same wait for the phone as CS2's lock, while they go through the phone
+        var games = s.LockCs2 && (s.PhoneSeen || egress != null) && GamesOnPhone(mode, s.SteamOnEgress) ? FindGames() : new();
         var legacyCleaned = false;
         var rulesRenamed = false;
 
@@ -586,19 +655,22 @@ public sealed class Guard
         if (fwProblem == null)
         {
             var allow = egress?.LocalIp;
-            var sig = string.Join(",", ips.OrderBy(i => i)) + "|" + allow + "|" + candidate?.LocalIp + "|" + cs2 + "|" + (full != null);
+            var sig = string.Join(",", ips.OrderBy(i => i)) + "|" + allow + "|" + candidate?.LocalIp + "|" + cs2 + "|" + (full != null)
+                + "|" + string.Join(",", games.Select(g => g.Exe));
             var echoOk = false;
+            var gamesOk = true;
             // Every rule read back once per sync (and again only after they are rewritten).
             void ReadBack()
             {
                 killOk = _fw.Verify(new Firewall.FwRule(Firewall.RuleName, ips, null, allow, null));
                 echoOk = _fw.Verify(EchoRule(candidate?.LocalIp));
                 cs2Ok = cs2 != null ? _fw.Verify(Cs2Rule(cs2, allow)) : null;
+                gamesOk = games.All(g => _fw.Verify(GameRule(g.Rule, g.Game, g.Exe, allow)));
                 dnsOk = full != null ? _fw.Verify(full[0]) && _fw.Verify(full[1]) : null;
                 ipv6Ok = full != null ? _fw.Verify(full[2]) : null;
             }
             ReadBack();
-            var repaired = !killOk || !echoOk || cs2Ok == false || dnsOk == false || ipv6Ok == false;
+            var repaired = !killOk || !echoOk || cs2Ok == false || !gamesOk || dnsOk == false || ipv6Ok == false;
             // M1 (1.1.2): Windows signing out while this sync read the rules back (seconds with many rules): RemoveRulesNow took them off
             // without the gate, and nothing may be written after it (the whole PC's DNS and IPv6 rules would outlive the restart)
             if (_released) return new GuardReport { Error = Loc.T("The app is closing.") };
@@ -611,6 +683,12 @@ public sealed class Guard
                 Try(() => _net.ApplyRule(EchoRule(candidate?.LocalIp)));
                 if (cs2 != null) Try(() => _net.ApplyRule(Cs2Rule(cs2, allow)));
                 else _net.RemoveRule(Firewall.Cs2RuleName);
+                foreach (var (game, rule) in Firewall.GameLocks)
+                {
+                    var g = games.FirstOrDefault(x => x.Rule == rule);
+                    if (g.Exe != null) Try(() => _net.ApplyRule(GameRule(rule, game, g.Exe, allow)));
+                    else _net.RemoveRule(rule);
+                }
                 if (full != null) foreach (var r in full) { if (_released) break; Try(() => _net.ApplyRule(r)); }   // M1: not after a release
                 else foreach (var n in FullModeRuleNames) _net.RemoveRule(n);
                 _fwSignature = sig;
@@ -804,10 +882,17 @@ public sealed class Guard
     /// R2 (1.1.2): the rules that block from every local IP once the app stops watching the phone's connection. The kill switch and the
     /// CS2 lock let the phone's local IP through, and an Android phone can join a Wi-Fi network and keep that local IP: with nothing
     /// measuring the IP, servers would see the home IP until the app opens again. With CS2 open (closing with Keep) a match still runs
-    /// through the phone, so they stay as they are and the app said so before closing. A crash never keeps them open.
+    /// through the phone, so they stay as they are and the app said so before closing. A crash never keeps them open. Dota 2's and
+    /// Deadlock's locks follow their own game the same way (<paramref name="gamesOpen"/>: the ones open now).
     /// </summary>
-    public static string[] ClosedRules(bool cs2Running, bool crash = false) =>
-        cs2Running && !crash ? [] : [Firewall.RuleName, Firewall.Cs2RuleName];
+    public static string[] ClosedRules(bool cs2Running, bool crash = false, IReadOnlyCollection<RegionGame> gamesOpen = null) =>
+    [
+        .. crash || !cs2Running ? new[] { Firewall.RuleName, Firewall.Cs2RuleName } : Array.Empty<string>(),
+        .. Firewall.GameLocks.Where(g => crash || gamesOpen?.Contains(g.Game) != true).Select(g => g.Rule),
+    ];
+
+    /// <summary>The games of <see cref="Firewall.GameLocks"/> open now in this Windows session.</summary>
+    public static List<RegionGame> OtherGamesOpen() => Firewall.GameLocks.Select(g => g.Game).Where(g => g.IsRunning).ToList();
 
     /// <summary>
     /// Closing with Keep (also "Keep protection and close" with CS2 open): the kill switch and the CS2 lock stay, as the question says,
@@ -815,15 +900,16 @@ public sealed class Guard
     /// PC without internet once the phone is gone goes: the Whole PC
     /// rules (DNS only from the phone's local IP and IPv6 blocked, which survive a restart), the phone's default route (Save mobile
     /// data) and, with CS2 closed, the 0/1 and 128/1 routes (a match still open needs them; they go with the phone's adapter or a
-    /// restart). No sync writes anything after this one.
+    /// restart). No sync writes anything after this one. <paramref name="gamesOpen"/>: Dota 2 or Deadlock open (<see cref="OtherGamesOpen"/>),
+    /// whose lock and routes stay like CS2's.
     /// </summary>
-    public Task KeepOnClose(bool cs2Running) => Task.Run(async () =>
+    public Task KeepOnClose(bool cs2Running, IReadOnlyCollection<RegionGame> gamesOpen = null) => Task.Run(async () =>
     {
         _released = true;
         await _gate.WaitAsync();
         try
         {
-            foreach (var n in ClosedRules(cs2Running)) _net.BlockEverySource(n);
+            foreach (var n in ClosedRules(cs2Running, gamesOpen: gamesOpen)) _net.BlockEverySource(n);
             var rules = _fw.Remaining();
             foreach (var n in Firewall.WholePcRules) if (rules.Error != null || Firewall.Has(rules, n)) _net.RemoveRule(n);
             // The banned-IP block only holds while the app watches the IP: with the app closed the phone's IP can change under it
@@ -833,7 +919,7 @@ public sealed class Guard
             var stayed = left.Error != null ? new List<string>() : Firewall.WholePcRules.Where(n => Firewall.Has(left, n)).ToList();
             if (stayed.Count > 0) Log.Error("Closing with protection on: Windows Firewall didn't remove " + string.Join(", ", stayed)
                 + ". Until the app opens again, the rest of the PC may have no internet without the phone.");
-            if (!cs2Running) await RemoveSplitRoutes(_scan());
+            if (!cs2Running && !(gamesOpen?.Count > 0)) await RemoveSplitRoutes(_scan());
             await RestoreMetric();
         }
         finally { _gate.Release(); }
@@ -846,44 +932,74 @@ public sealed class Guard
     /// True when every rule was changed in time. <paramref name="remove"/>: the broker's RemoveRule, <paramref name="close"/>: the
     /// broker's BlockEverySource (tests pass their own).
     /// </summary>
-    public static bool RemoveOnCrash(TimeSpan limit, Action<string> remove = null, Action<string> close = null)
+    public static bool RemoveOnCrash(TimeSpan limit, Action<string> remove = null, Action<string> close = null, int metricIf = -1)
     {
         remove ??= NetworkBroker.Current.RemoveRule;
         close ??= n => NetworkBroker.Current.BlockEverySource(n);
+        // Save mobile data (<paramref name="metricIf"/>, the adapter it is on): the phone's adapter gets its default route back, as when
+        // closing with Keep, or once the home network is gone the PC has no internet through the phone until a restart. PowerShell
+        // takes longer than the rules, so it starts first and gets its own wait.
+        Task metric = null;
+        if (metricIf >= 0) metric = Task.Run(() => NetworkBroker.Current.KeepPcOffAdapter(metricIf, false));
+        bool done;
         try
         {
-            return Task.Run(() =>
+            done = Task.Run(() =>
             {
                 foreach (var n in ClosedRules(cs2Running: true, crash: true)) close(n);
                 foreach (var n in Firewall.WholePcRules) remove(n);
             }).Wait(limit);
         }
-        catch { return false; }
+        catch { done = false; }
+        try { metric?.Wait(limit + limit); } catch { }
+        return done;
     }
+
+    /// <summary>The adapter Save mobile data is on right now (-1 = none), for a crash (<see cref="RemoveOnCrash"/>).</summary>
+    public int MetricIf => _metricAppliedTo;
+
+    /// <summary>The app's own Guard (made without a file of its own, <see cref="Guard()"/>): what a crash reads the Save mobile data adapter from.</summary>
+    public static Guard Live { get; private set; }
 
     /// <summary>
     /// Windows is signing out or shutting down and closes the app without waiting: only the Firewall rules <paramref name="names"/>
     /// (COM in the app, fast, and they are what survives a restart), within <paramref name="limit"/>. Routes and the metric go with
     /// a restart. No sync writes anything after this. True when it finished in time.
     /// </summary>
-    public bool RemoveRulesNow(IReadOnlyCollection<string> names, TimeSpan limit)
+    public bool RemoveRulesNow(IReadOnlyCollection<string> names, TimeSpan limit, IReadOnlyCollection<string> closeFirst = null)
     {
         _released = true;
+        void Change()
+        {
+            foreach (var n in closeFirst ?? []) _net.BlockEverySource(n);
+            foreach (var n in names) _net.RemoveRule(n);
+        }
         var work = Task.Run(async () =>
         {
             var got = await _gate.WaitAsync(limit / 2);
-            try { foreach (var n in names) _net.RemoveRule(n); }
+            try { Change(); }
             finally { if (got) _gate.Release(); }
             // M1 (1.1.2): a sync held the gate, and may have written a rule back between its check and ours: once it ends (within the
             // time left), they go again
             if (!got && await _gate.WaitAsync(limit / 3))
             {
-                try { foreach (var n in names) _net.RemoveRule(n); }
+                try { Change(); }
                 finally { _gate.Release(); }
             }
         });
         try { return work.Wait(limit); } catch { return false; }
     }
+
+    /// <summary>
+    /// Windows signing out or shutting down with protection on. With Turn off when closing (<paramref name="cleanAll"/>) every rule of
+    /// the protection goes. Otherwise (Keep, or CS2 open) the Whole PC rules go and the kill switch and the CS2 lock first block from
+    /// every connection, since nothing watches the phone's local IP once the app is gone. Also with CS2 open (<paramref name="cs2Running"/>):
+    /// Windows closes CS2 too, so no match needs the phone's way, and the shutdown can still be cancelled, so the kill switch never goes
+    /// with CS2 running. Only Firewall rules, within <paramref name="limit"/>. True when it finished in time.
+    /// </summary>
+    public bool SessionEnding(bool cleanAll, bool cs2Running, TimeSpan limit) => cleanAll
+        ? RemoveRulesNow(Firewall.RulesToRemove(keepRegions: true), limit)
+        : RemoveRulesNow(Firewall.WholePcRules, limit, ClosedRules(cs2Running: false));
 
     /// <summary>
     /// Gives the phone's adapter its default route and automatic metric back. When PowerShell fails the adapter stays marked as
@@ -914,6 +1030,13 @@ public sealed class Guard
     public static bool MetricGone(int appliedTo, IEnumerable<Adapter> adapters) => appliedTo >= 0 && !adapters.Any(a => a.Index == appliedTo);
 
     /// <summary>
+    /// The app's rules can still be taken off with this Firewall problem: Windows Firewall off for a profile (the rules keep blocking
+    /// on the profiles where it is on) or a group policy over it, with its service running. Not with the service stopped or a Firewall
+    /// that couldn't be read.
+    /// </summary>
+    public static bool RulesRemovable(FirewallIssue issue) => issue is FirewallIssue.None or FirewallIssue.Off or FirewallIssue.GroupPolicy;
+
+    /// <summary>
     /// No phone mode: the kill switch, the IP test rule, the CS2 lock, whole PC and every route of the app are taken off, so CS2 and
     /// the servers use the home connection. The Regions rule is not the guard's and stays. Done again only when something changed.
     /// </summary>
@@ -926,12 +1049,14 @@ public sealed class Guard
     async Task<GuardReport> HomeMode(Settings s, List<string> ips, List<Adapter> adapters, Adapter phone, string fwProblem, bool force, string mode, Distrust distrust)
     {
         var off = mode == "off";
-        // With Windows Firewall off the old rules can't be removed: the signature changes when it is back on, and they go then
+        // With Windows Firewall stopped or unreadable the old rules can't be removed: the signature changes when it is back, and they
+        // go then. Off for one profile (or a group policy) still removes them: they keep blocking on the other profiles
+        var removable = fwProblem == null || RulesRemovable(_fwIssue);
         var sig = (off ? "off|" + phone?.LocalIp : "home") + (fwProblem != null ? "|fw-off" : "");
         if (HomeRewriteDue(force, _fwSignature != sig, DateTime.Now, _homeRetryAt))
         {
             var was = _fwSignature;
-            if (fwProblem == null) _net.RemoveProtection();
+            if (removable) _net.RemoveProtection();
             // Only the routes owned.json says are the app's. A /32 through the phone's gateway may be
             // another program's; --restore still finds the app's routes by their shape when owned.json was lost.
             var routes = await _routes.List();
@@ -943,7 +1068,7 @@ public sealed class Guard
             var errors = new List<string>();
             // A rule Windows didn't remove (the Firewall busy for a moment) is tried again, once a minute, and said once
             var ruleLeft = false;
-            if (fwProblem == null && Firewall.BlockLeft(_fw.Remaining(), unreadableCounts: false))
+            if (removable && Firewall.BlockLeft(_fw.Remaining(), unreadableCounts: false))
             {
                 errors.Add("a protection rule is still there");
                 ruleLeft = true;
@@ -1062,11 +1187,15 @@ public sealed class Guard
         return added;
     }
 
-    /// <summary>Windows answered that the route exists already (English or Portuguese Windows, or the error code).</summary>
-    public static bool RouteAlreadyThere(string output) =>
+    /// <summary>Windows answered that the route exists already (English or Portuguese Windows, the error code, or this Windows' own language).</summary>
+    public static bool RouteAlreadyThere(string output) => RouteAlreadyThere(output, ExistsText.Value);
+
+    /// <summary><see cref="RouteAlreadyThere(string)"/> with <paramref name="windowsText"/> as Windows' own "The object already exists" text.</summary>
+    public static bool RouteAlreadyThere(string output, string windowsText) =>
         output != null && (output.Contains("already exists", StringComparison.OrdinalIgnoreCase)
             || output.Contains("já existe", StringComparison.OrdinalIgnoreCase)
-            || output.Contains("0x80071392", StringComparison.OrdinalIgnoreCase));
+            || output.Contains("0x80071392", StringComparison.OrdinalIgnoreCase)
+            || windowsText != null && output.Contains(windowsText, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The adapter is still there and up with the same local IP (read again now, not from the sync's start).</summary>
     static bool StillUp(Adapter a) => a != null && StillUp(a, Net.Scan());
@@ -1138,6 +1267,13 @@ public sealed class Guard
         (on ? "-InterfaceMetric 900 -IgnoreDefaultRoutes Enabled" : "-AutomaticMetric Enabled -IgnoreDefaultRoutes Disabled") + " -PolicyStore ActiveStore -ErrorAction Stop");
 
     /// <summary>
+    /// The adapters Save mobile data can be applied to (<see cref="PcOffPhoneNext"/>): a USB phone, or a Wi-Fi adapter on the phone's
+    /// hotspot. A restore without owned.json gives every one of them its default route back, the Wi-Fi too: after a crash on the
+    /// hotspot the same Wi-Fi joins the home router and, still ignoring its default route, leaves the PC without internet.
+    /// </summary>
+    public static List<int> SaveDataAdapters(IEnumerable<Adapter> adapters) => adapters.Where(a => a.IsPhone || a.IsWifi).Select(a => a.Index).ToList();
+
+    /// <summary>
     /// For --restore: every phone adapter still ignoring its default route (the app's, if owned.json was lost) gets it back.
     /// </summary>
     public static string ResetPhonesArgs(IEnumerable<int> indexes) => NetTcpIpArgs($"NetTCPIP\\Get-NetIPInterface -InterfaceIndex {string.Join(",", indexes)} " +
@@ -1170,10 +1306,15 @@ public sealed class Guard
             // What Windows already dropped is no longer the app's; a route it refused to delete stays (the check below says so)
             foreach (var key in GoneFrom(OwnedKeys(), routes)) _ownedRoutes.Remove(key.ToString());
             SaveOwned();
-            _net.RemoveAll(keepRegions);
-            await RestoreMetric();
-            var phones = adapters.Where(a => a.IsPhone).Select(a => a.Index).ToList();
             var left = new List<string>();
+            // A later version's network service goes first when everything is undone: it writes rules of its own
+            if (!keepRegions && Later(_later.Service) is string service) left.Add(service);
+            _net.RemoveAll(keepRegions);
+            // A later version's rules under the app's prefix: this one never writes them, and nothing else would lift them
+            NewerLeftovers.RemoveLaterRules(_fw.Remaining(), _net);
+            if (!keepRegions && Later(_later.Metered) is string metered) left.Add(metered);
+            await RestoreMetric();
+            var phones = SaveDataAdapters(adapters);
             // With owned.json lost, this is the only thing that gives the phone back its default route.
             // When it fails the restore isn't done: without another network the PC still has no internet through the phone, so it
             // is said instead of "Network restored".
@@ -1203,4 +1344,10 @@ public sealed class Guard
         }
         finally { _gate.Release(); }
     });
+
+    static string Later(Func<string> step)
+    {
+        try { return step(); }
+        catch (Exception ex) { return ex.Message.TrimEnd('.'); }
+    }
 }

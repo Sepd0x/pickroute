@@ -198,7 +198,7 @@ static class TelemoveisTests
             Read("src", "Views", "MainWindow.Phone.cs").Contains("ShowSetupAsk(st, steps, now, seconds);") && Read("src", "Views", "MainWindow.Phone.cs").Contains("UpdateNetAsk();"), "");
         var tel = Read("docs", "TELEMETRY.md");
         check("Telemóveis: o TELEMETRY.md tem a secção do pedido e diz o que nunca sai",
-            tel.Contains("\n## Did Pickroute work on this phone?\n") && tel.Contains("`POST /v1/phone`") && tel.Contains("IMEI"), "");
+            tel.Contains("\n## Did Pickroute work on this phone?\n") && !tel.Contains("/v1/phone") && tel.Contains("IMEI"), "");
         var priv = Read("docs", "PRIVACY-AND-SECURITY.md");
         check("Telemóveis: a PRIVACY fala da pergunta", priv.Contains("Did Pickroute work on this phone?"), "");
         var log = Read("CHANGELOG.md");

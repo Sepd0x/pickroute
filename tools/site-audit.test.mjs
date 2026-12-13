@@ -51,10 +51,10 @@ test('Site facts: the README says what the website keeps in the browser (languag
 
 // The stats switch: the site once said the basis was accepting the notice while the
 // README and the privacy page said legitimate interest, and three sentences still read as when the stats were required.
-// The basis is consent, GDPR art. 6(1)(a), what the app does since 1.0.0 (it asks before it sends).
+// The basis is consent, GDPR art. 6(1)(a), what the app does since 1.0.0 (it asks before it sends any usage stats).
 test('Stats review: "Is it safe?" gives the legal basis the README and the privacy page give, in every language', () => {
   const basis = 'your consent (GDPR art. 6(1)(a))';
-  const sentence = `The legal basis is ${basis}: the app asks before it sends anything, you can change your answer any time in Settings > Send usage stats, and Delete my stats removes what was kept.`;
+  const sentence = `The legal basis is ${basis}: the app asks before it sends any usage stats, you can change your answer any time in Settings > Send usage stats, and Delete my stats removes what was kept.`;
   const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
   assert.ok(readme.includes(sentence), 'README > Telemetry');
   assert.ok(readFileSync(join(ROOT, 'docs', 'PRIVACY-AND-SECURITY.md'), 'utf8').includes(`**Legal basis:** ${basis}.`), 'docs/PRIVACY-AND-SECURITY.md');

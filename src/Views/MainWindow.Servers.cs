@@ -603,11 +603,13 @@ public partial class MainWindow
             if (!Steam.Cs2Running && Steam.Exe is string steam && File.Exists(steam))
             {
                 // With CS2 closed, a connect sent at launch gets lost while the main menu loads: open CS2, wait for the menu, then connect.
+                await StopCs2IdleBeforeLaunch();
                 if (openWith) OpenWithCs2();
                 var log = Cs2ConsoleLog();
                 var menu = new ConsoleTail();
                 menu.StartAt(log);
                 ConfigsBeforeCs2();
+                _cs2MenuSeen = false;   // this CS2 hasn't got to its menu yet, whatever the last one did
                 Steam.Launch(Cs2Launch.SteamArgs);
                 JoinStarted(s);
                 return await ConnectWhenMenuReady(s, log, menu, full);
@@ -619,6 +621,18 @@ public partial class MainWindow
                 Log.Warn($"Not joining {s.Key}: protection changed while the join was waiting.");
                 Toast(Loc.F("Not joining {0}: protection changed while the join was waiting.", s.Title), false);
                 return false;
+            }
+            // CS2 open but still loading (opened by hand or by Steam a moment ago): the connect would get lost before its menu, as with
+            // CS2 closed, and "CS2 opens: join…" said Joined with CS2 left in the menu. It waits for the menu first.
+            // (the Cs2Opened automations run as the process appears, before the console tick has read CS2's start; a CS2 known to
+            // write no console log has no menu to wait for)
+            if (_cs2Flags != false && WaitForMenu(Steam.Cs2Running, _cs2MenuSeen, _cs2StartedAt ?? Cs2Launch.StartedAt(), DateTime.Now) && Cs2ConsoleLog() is string loading)
+            {
+                var menu = new ConsoleTail();
+                menu.StartAt(loading);
+                Log.Info($"CS2 is still loading: joining {s.Key} once its menu is ready.");
+                JoinStarted(s);
+                return await ConnectWhenMenuReady(s, loading, menu, full, alreadyOpen: true);
             }
             Steam.OpenUrl(ConnectUrl(s.Key, full));
             JoinStarted(s);
@@ -688,6 +702,14 @@ public partial class MainWindow
 
     public enum Cs2OpenStep { Wait, SteamAsks, GiveUp, Join }
 
+    /// <summary>
+    /// A join with CS2 open waits for its menu first while it is still loading: its console hasn't shown the menu or a server since it
+    /// started, and it started less than the menu's wait ago (one that has run longer, or whose start Windows won't say, joins at once,
+    /// as before: a console log that is off would otherwise hold every join).
+    /// </summary>
+    public static bool WaitForMenu(bool cs2Running, bool menuSeen, DateTime? cs2StartedAt, DateTime now) =>
+        cs2Running && !menuSeen && cs2StartedAt is DateTime at && now >= at && now - at < TimeSpan.FromSeconds(DataNow.Value(DataParam.Cs2MenuWaitSeconds));
+
     /// <summary>Seconds without cs2.exe before the app says Steam may be asking something (Cloud Conflict, an update, a EULA).</summary>
     public const int Cs2SteamAsksAfter = 20;
     /// <summary>Seconds without cs2.exe before the join gives up. Room to answer Steam's question first.</summary>
@@ -713,7 +735,9 @@ public partial class MainWindow
         Loc.F("CS2 hasn't opened yet. Steam may be waiting for you: a Cloud Conflict (Cloud Save or Local Save), an update or an agreement. Answer it in Steam and the app joins {0} when CS2 opens. Cancel at the top stops the join.", server);
 
     /// <summary>After opening CS2: waits for its main menu (the console shows the menu's "loopback" map), then joins.</summary>
-    async Task<bool> ConnectWhenMenuReady(ServerItem s, string log, ConsoleTail menu, bool full = false)
+    /// <param name="alreadyOpen">CS2 was already open and loading (<see cref="WaitForMenu"/>): the app's own console reading may see the
+    /// menu first, between two of this wait's reads.</param>
+    async Task<bool> ConnectWhenMenuReady(ServerItem s, string log, ConsoleTail menu, bool full = false, bool alreadyOpen = false)
     {
         ShowProgress(Loc.F("Opening CS2. It joins {0} when the main menu is ready. Cancel at the top stops the join…", s.Title));
         using var wait = CommandWait();
@@ -732,6 +756,7 @@ public partial class MainWindow
                     // cs2.exe wasn't found before it opened (the join then waited the whole 2 min): the running CS2 says where it is
                     if (log == null && (log = Cs2ConsoleLog()) != null) menu.StartAt(log);
                     if (log != null) ready = menu.ReadNew(log).Any(Cs2Console.IsMenu);   // a new console.log (-conclearlog) is read from its start
+                    ready |= alreadyOpen && _cs2MenuSeen;
                 }
                 var step = Cs2OpenNext(sec, seen, ready);
                 if (step == Cs2OpenStep.Join) break;
@@ -774,6 +799,8 @@ public partial class MainWindow
     void StartSlotWait(ServerItem s)
     {
         _slotServer = s;
+        _slotStartedOn = Steam.Cs2Running ? _consoleServer : null;
+        _slotStartedOnValve = Steam.Cs2Running && _kicks.OnValve;
         SlotAutoBox.IsChecked = true;
         SlotJoinBtn.Visibility = Visibility.Collapsed;
         SlotText.Text = Loc.F("Waiting for a slot on {0} ({1}).", s.Title, s.PlayersText);
@@ -821,6 +848,43 @@ public partial class MainWindow
         SlotBar.Visibility = Visibility.Collapsed;
     }
 
+    /// <summary>
+    /// A wait for a slot on <paramref name="slot"/> ends once CS2 is somewhere else than where the wait started
+    /// (<paramref name="startedOn"/>, the server CS2 was on then, null in the menu or closed): a Valve match (a free slot would pull you
+    /// out of it: an abandon and its cooldown), another community server you went to (out of that game), or the one waited for (you are
+    /// in). The menu doesn't end it, nor the server you were already playing on while you waited. As the retry on a full server
+    /// (FullRetryStops). A wait started in a Valve match (<paramref name="startedOnValve"/>, still that match: SlotStillOnStartValve)
+    /// goes on there, as you asked for it from that game.
+    /// </summary>
+    public static bool SlotWaitStops(string slot, string startedOn, string consoleServer, bool onValve, bool startedOnValve = false) =>
+        slot != null && (onValve && !startedOnValve || consoleServer != null && consoleServer != startedOn);
+
+    /// <summary>
+    /// The wait started in a Valve match and CS2 is still in it. Once CS2 leaves it (the menu, or closed), a Valve game after that is
+    /// another one, and ends the wait.
+    /// </summary>
+    public static bool SlotStillOnStartValve(bool startedOnValve, bool cs2Running, bool onValve) => startedOnValve && cs2Running && onValve;
+
+    /// <summary>The server CS2 was on when the wait for a slot started (null: the menu, or CS2 closed).</summary>
+    string _slotStartedOn;
+    /// <summary>The wait for a slot started in a Valve match, and CS2 hasn't left it since.</summary>
+    bool _slotStartedOnValve;
+
+    bool SlotWaitStopsNow(ServerItem s)
+    {
+        _slotStartedOnValve = SlotStillOnStartValve(_slotStartedOnValve, Steam.Cs2Running, _kicks.OnValve);
+        return Steam.Cs2Running && SlotWaitStops(s?.Key, _slotStartedOn, _consoleServer, _kicks.OnValve, _slotStartedOnValve);
+    }
+
+    /// <summary>The wait ended because CS2 went to a server by itself: the Log and a toast say where, and nothing joins.</summary>
+    void EndSlotWaitElsewhere(string slot)
+    {
+        var where = _kicks.OnValve ? "a Valve server" : _consoleServer;
+        Log.Info(_consoleServer == slot ? $"Stopped waiting for a slot on {slot}: CS2 joined it." : $"Stopped waiting for a slot on {slot}: CS2 joined {where}, so a free slot won't take you out of it.");
+        StopSlotWait();
+        if (_consoleServer != slot) Toast(Loc.F("Stopped waiting for a slot on {0}: CS2 is in another game now.", ListServer(slot)?.Title ?? slot), Tone.Info);
+    }
+
     async void SlotTick(object sender, EventArgs e) => await SlotCheck();
 
     async Task SlotCheck()
@@ -829,6 +893,8 @@ public partial class MainWindow
         if (s == null || _slotChecking) return;
         if (!ServersAsked(_s.Parts)) return;   // Servers off asks no server, as QueryServers
         if (!_servers.Contains(s)) { StopSlotWait(); return; }
+        // CS2 went to a game by itself meanwhile (the console is read every tick; this catches one read before the wait's own check)
+        if (SlotWaitStopsNow(s)) { EndSlotWaitElsewhere(s.Key); return; }
         // On the home connection on purpose (No phone, or protection off with the option) the slot is checked from there, as Connect does
         if ((OnHome ? HomeAdapter : _last?.Egress) is not Adapter eg) { SlotText.Text = SlotNoLinkText(s.Title, OnHome, _protOn, _last); return; }
         _slotChecking = true;
@@ -837,6 +903,8 @@ public partial class MainWindow
             if (!await QueryOne(s, eg) || s.MaxPlayers == 0) return;
             // Cancel (or another wait) while the server was being asked: this answer no longer belongs to a wait, so nothing joins
             if (!ReferenceEquals(_slotServer, s)) return;
+            // read again after the server's answer, before a free slot joins or sounds
+            if (SlotWaitStopsNow(s)) { EndSlotWaitElsewhere(s.Key); return; }
             if (IsFull(s.PlayerCount, s.Bots, s.MaxPlayers)) { SlotText.Text = Loc.F("Waiting for a slot on {0} ({1}).", s.Title, s.PlayersText); return; }
             var auto = SlotAutoBox.IsChecked == true;
             // A command running (a join elsewhere, Change IP, a rejoin) ends by itself: the wait goes on and the next check joins,
@@ -881,6 +949,8 @@ public partial class MainWindow
 
     async Task<bool> RestartSteamAndConnect(ServerItem s, bool openWith = true)
     {
+        // Dota 2 or Deadlock close with Steam: asked first (the restart after Next account asks nothing else), never by an automation
+        if (!await OtherGamesMayClose("Restart Steam")) return false;
         // Steam is closed from here until it opens again: closing the app waits for that (FinishSwitchThenClose)
         if (SteamStepBegins("Restart Steam") is not { } held) return false;
         ShowProgress(Loc.T("Restarting Steam through the phone…"));

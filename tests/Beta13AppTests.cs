@@ -171,7 +171,7 @@ static class Beta13AppTests
             && Regex.Matches(a2sSrc, @"TimeSpan\.FromSeconds\(").Count == 1, "");
 
         // registo.log 2793 (00:04:09): "one account was left as it is (the file has something the app can't keep exactly, so it was left as it is)"
-        var naoVolta = Cs2LaunchOptions.Patch("\"UserLocalConfigStore\"\n{\n\t\"a\"\t\t\"{\"\n}\n");
+        var naoVolta = Cs2LaunchOptions.Patch("\"UserLocalConfigStore\"\n{\n\t\"a\"\t\t\"1\" [$WIN32]\n}\n");
         var linha = MainWindow.LeftText(naoVolta.Why);
         check("Zip: a linha das launch options não diz 'left as it is' duas vezes",
             !naoVolta.Changed && Regex.Matches(linha, "left as it is").Count == 1 && linha.EndsWith("(the file has something the app can't keep exactly)."), linha);

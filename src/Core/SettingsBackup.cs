@@ -33,6 +33,13 @@ public sealed class BackupPlan
     public List<string> SnapshotsLeftOut { get; } = new();
     /// <summary>The recovery folder that keeps <see cref="SnapshotsLeftOut"/> (its name in the data folder).</summary>
     public string SnapshotsLeftIn { get; set; }
+    /// <summary>Undo last restore: this PC's own recovery copy, so its settings come back as they were (protection included).</summary>
+    internal bool Ours { get; init; }
+    /// <summary>
+    /// Undo last restore with CS2 open: a protection setting the copy has covering less than now stays as it is now, as for any backup
+    /// (<see cref="SettingsBackup.CoversLess"/>), so the match doesn't go on through the home connection.
+    /// </summary>
+    internal bool KeepsCover { get; set; }
 
     // What the restore writes, checked: settings as JSON to merge, the rest as the typed lists, files by their place in the data folder
     internal JsonObject Settings;
@@ -92,10 +99,10 @@ public static class SettingsBackup
     public static readonly string[] SettingsLeftOut =
     {
         "SteamApiKey", "SteamApiKeySealed",
-        "LastHomeIp", "LastHomeIpFromHome", "IpHistory", "LastServer", "LastServerAt",
+        "LastHomeIp", "LastHomeIpFromHome", "LastHomeIpAt", "IpHistory", "LastServer", "LastServerAt",
         "EgressAdapterId", "EgressSsid", "Cs2Path", "WholePcBeforeWeak",
         "DataMonth", "DataMonthBytes", "DataWarnedMonth", "DataNearMonth",
-        "LastUpdateCheck", "LastGithubCheck", "UpdateLatest", "UpdateLatestTest", "CountUpdateCheck",
+        "LastUpdateCheck", "LastGithubCheck", "UpdateLatest", "UpdateLatestTest", "CountUpdateCheck", "FirstOpenPending",
         "StatsAccepted", "StatsNotice", "StatsOff",
         "LegacyCleaned", "RulesRenamed", "SystemUndone",
         // This PC's phone and its window: a backup with PhoneSeen false took the CS2 rule away while no phone was plugged in, one with
@@ -468,7 +475,9 @@ public static class SettingsBackup
 
     static BackupPlan Refused(string why) { var p = new BackupPlan(); p.Problems.Add(why); return p; }
 
-    public static BackupPlan Inspect(Stream zipStream)
+    /// <param name="ours">This PC's own recovery copy (Undo last restore, from the admin-only data folder): checked the same, but the
+    /// settings come back as they were, with no defence against someone else's file (<see cref="Tame"/>, Discord's links).</param>
+    public static BackupPlan Inspect(Stream zipStream, bool ours = false)
     {
         Dictionary<string, byte[]> entries;
         try { entries = ReadEntries(zipStream, out var why); if (why != null) return Refused(why); }
@@ -485,7 +494,7 @@ public static class SettingsBackup
         try { created = manifest["Created"]?.GetValue<DateTime>(); } catch (Exception ex) when (ex is FormatException or InvalidOperationException) { }
         string app = null;
         try { app = manifest["App"]?.GetValue<string>(); } catch (Exception ex) when (ex is FormatException or InvalidOperationException) { }
-        var plan = new BackupPlan { Created = created, App = NoticeCenter.Clean(app) is string a && a.Length <= 60 ? a : null };
+        var plan = new BackupPlan { Created = created, App = NoticeCenter.Clean(app) is string a && a.Length <= 60 ? a : null, Ours = ours };
 
         void Damaged(string name) => plan.Problems.Add(Loc.F("{0} in the backup is damaged.", name));
 
@@ -501,7 +510,14 @@ public static class SettingsBackup
         {
             JsonObject s = null;
             if (TryJson(sb, out s)) foreach (var k in SettingsLeftOut) RemoveKey(s, k);   // before anything reads it: a key in it is never opened
-            if (s != null && Store.TryParse<Settings>(s.ToJsonString(), out _))
+            var valid = s != null && Store.TryParse<Settings>(s.ToJsonString(), out _);
+            // Your own copy from before a restore: what you had on (the automations you agreed to, No phone, Discord's buttons) comes back on
+            if (valid && ours)
+            {
+                plan.Settings = s;
+                plan.Parts.Add(new("settings", Loc.T("Settings"), 1));
+            }
+            else if (valid)
             {
                 var (kept, openWith, template, automations) = Tame(s);
                 plan.KeptHere.AddRange(kept);
@@ -760,7 +776,9 @@ public static class SettingsBackup
                 var missing = ProtectionSettings.Where(p => !s.Any(kv => kv.Key.Equals(p, StringComparison.OrdinalIgnoreCase)));
                 // One that covers less than here (Whole PC in the backup as servers only, CS2's whole PC off) stays as it is here
                 JsonNode Of(JsonObject o, string k) => o?.FirstOrDefault(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)).Value;
-                var less = ProtectionSettings.Where(p => current != null && CoversLess(p, Of(s, p), Of(current, p)));
+                // Not for Undo last restore: your own copy puts back what you had, No phone and the phone part off included (with CS2
+                // closed; with it open, the match stays protected)
+                var less = ProtectionSettings.Where(p => (!plan.Ours || plan.KeepsCover) && current != null && CoversLess(p, Of(s, p), Of(current, p)));
                 foreach (var k in SettingsLeftOut.Concat(plan.KeptHere).Concat(missing).Concat(less).Distinct(StringComparer.OrdinalIgnoreCase).ToList())
                     if (current?.FirstOrDefault(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)) is { Key: not null } kv)
                         s[kv.Key] = kv.Value?.DeepClone();
@@ -858,14 +876,25 @@ public static class SettingsBackup
     /// <summary>
     /// Undo last restore: the recovery folder <paramref name="asideName"/> of <paramref name="dataDir"/> read and checked as a backup,
     /// plus what that restore added where there was nothing (<see cref="AddedFile"/>), which moves aside again so it is as before. The
-    /// profile templates keep their pictures.
+    /// profile templates keep their pictures. <paramref name="cs2Open"/>: CS2 is open, so protection settings that would cover less
+    /// than now stay as they are (<see cref="BackupPlan.KeepsCover"/>), and the question says so.
     /// </summary>
-    public static BackupPlan UndoPlan(string dataDir, string asideName, DateTime now)
+    public static BackupPlan UndoPlan(string dataDir, string asideName, DateTime now, bool cs2Open = false)
     {
         var aside = Path.Combine(dataDir, asideName);
         // The templates' pictures stay in the data folder through a restore: read from there, the templates come back with them
         var bytes = Build(aside, now, out var parts, out var leftOut, avatarsFrom: Rel(dataDir, AvatarsDir));
-        var plan = parts.Count > 0 ? Inspect(new MemoryStream(bytes)) : new BackupPlan();
+        var plan = parts.Count > 0 ? Inspect(new MemoryStream(bytes), ours: true) : new BackupPlan { Ours = true };
+        // With CS2 open, No phone, Game only for Whole PC, CS2 not locked or Steam not through the phone would move the match to the home
+        // connection: those stay as they are now, as for any backup, and the question lists them the same way
+        if (cs2Open && plan.Settings != null)
+        {
+            plan.KeepsCover = true;
+            static JsonNode Of(JsonObject o, string k) => o?.FirstOrDefault(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)).Value;
+            var current = Store.PeekOrFail<JsonObject>(Rel(dataDir, SettingsFile));
+            plan.KeptHere.AddRange(ProtectionSettings.Where(p => current != null && CoversLess(p, Of(plan.Settings, p), Of(current, p))));
+            if (plan.KeptHere.Any(k => k != "ProtectOnStart")) plan.ComesBackOff.Add(Loc.T("Protection settings: they stay as they are on this PC"));
+        }
         // Past the limit a restore takes, some snapshots don't come back: they stay in the recovery folder, and the question says so
         if (leftOut.Count > 0)
         {

@@ -126,7 +126,7 @@ static class RevisaoGTests
         var ending = Body(win, "void OnSessionEnding()");
         check("O SessionEnding chama o restauro síncrono", win.Contains("SessionEnding += (_, _) => OnSessionEnding();") && ending.Contains("_sessionEnding = true;"), "");
         check("Primeiro a Firewall (o que sobrevive a reiniciar), com limite curto, e não as rotas",
-            ending.Contains("_guard.RemoveRulesNow(all ? Firewall.RulesToRemove(keepRegions: true) : Firewall.WholePcRules, TimeSpan.FromSeconds(2))")
+            ending.Contains("_guard.SessionEnding(all, cs2, TimeSpan.FromSeconds(2))")
             && !ending.Contains("RestoreAll(") && !ending.Contains("FromSeconds(8)"), "");
         check("Nunca num update (a cópia nova fica com as regras) nem com um fecho já a correr",
             ending.Contains("if (_demo || !_protOn || _restored || _closingDone) return;"), "");

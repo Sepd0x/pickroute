@@ -236,6 +236,8 @@ public static class Uninstall
             var registry = installed ? new[] { Installer.Unregister(), Installer.Unregister(key: Installer.LegacyUninstallKey) }.FirstOrDefault(r => r != null) : null;
             // The Start menu and desktop links that open it, and the ones that opened the older installed exe
             if (installed) { Shortcuts.RemoveAll(exe); Shortcuts.RemoveAll(Relocate.LegacyExe(Relocate.Real)); }
+            // A later version's pickroute:// links (Core/NewerLeftovers.cs): gone with the app, when they open it
+            if (NewerLeftovers.RemoveLinks(exe) is string links) Log.Warn("pickroute:// links: couldn't remove them: " + links);
             if (everything) Paths.ReadOnly = true;   // nothing writes to SRT_Dados again on the way out (log, settings, crash marker)
             // The installed copy also takes the older install folder a move left behind (its exe would install the app again)
             var files = RemoveFiles(everything, exe, Paths.Data, oldDir: installed ? Relocate.Real.OldDir : null);

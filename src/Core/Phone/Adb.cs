@@ -648,10 +648,14 @@ public static class Adb
     }
 
     /// <summary>The phone says USB tethering is on (rndis, or ncm on newer phones).</summary>
-    public static async Task<bool> TetheringOn(string adb, string serial)
+    public static async Task<bool> TetheringOn(string adb, string serial) => await TetherState(adb, serial) == true;
+
+    /// <summary>The same, with null when adb didn't answer (an error, a timeout): not read is not "off".</summary>
+    public static async Task<bool?> TetherState(string adb, string serial)
     {
         var r = await Run(adb, $"-s {serial} shell getprop sys.usb.state", 6000);
-        var on = r.Code == 0 && TetherInUsbState(r.Output);
+        if (r.Code != 0) return null;
+        var on = TetherInUsbState(r.Output);
         if (on) TetherBack(serial);
         return on;
     }
@@ -698,11 +702,12 @@ public static class Adb
         return list;
     }
 
-    /// <summary>The phone's addresses on its sharing interfaces (<see cref="ParseAddresses"/>); empty when adb doesn't answer.</summary>
+    /// <summary>The phone's addresses on its sharing interfaces (<see cref="ParseAddresses"/>); null when adb doesn't answer (an error,
+    /// a timeout), so a read that failed isn't taken for a phone with no addresses.</summary>
     public static async Task<List<PhoneAddress>> SharingAddresses(string adb, string serial)
     {
         var r = await Run(adb, $"-s {serial} shell ip -4 -o addr show", 6000);
-        return r.Code == 0 ? ParseAddresses(r.Output) : new();
+        return r.Code == 0 ? ParseAddresses(r.Output) : null;
     }
 
     /// <summary>
@@ -722,12 +727,15 @@ public static class Adb
     }
 
     /// <param name="before">B11 (1.1.2): the last read. When "adb devices" times out (an adb server that hangs), nothing is known: the
-    /// last read stays instead of "no phone", which lifted the block that the phone's Wi-Fi being on had put in place.</param>
+    /// last read stays instead of "no phone", which lifted the block that the phone's Wi-Fi being on had put in place. The same for an
+    /// adb that exits with an error and no list (another program holds its port 5037: "cannot connect to daemon"): not "no phone",
+    /// which sent Phone setup to USB debugging; with no read before it, null, as for an adb that didn't start.</param>
     public static async Task<PhoneInfo> Status(string adb, PhoneInfo before = null)
     {
         var r = await Run(adb, "devices", 15000);
         if (r.Code == -1) return null;
         if (r.Code == -2 && before != null) return before;
+        if (r.Code > 0 && !(r.Output ?? "").Contains("List of devices attached", StringComparison.Ordinal)) return before;
         var pick = PickDevice(r.Output);
         if (pick == null) return new PhoneInfo(null, "none", null, null, null, null);
         var (serial, state) = pick.Value;
@@ -822,14 +830,15 @@ public static class Adb
 
     /// <summary>
     /// The Wi-Fi state the app acts on: an unknown reading keeps the one before, and "on" only counts on the second reading in a row
-    /// (one stray answer must not block servers and CS2; the home IP check is still the third barrier). Off counts at once.
+    /// (one stray answer must not block servers and CS2; the home IP check is still the third barrier). Off counts at once. The
+    /// reading kept is known only when the one before was: with none, WifiUnknown stays and the Wi-Fi off it shows confirms nothing.
     /// </summary>
     public static PhoneInfo SteadyWifi(PhoneInfo now, PhoneInfo before, ref int onReads)
     {
         if (now?.Ready != true) { onReads = 0; return now; }
         var wasOn = before?.Ready == true && before.WifiOn;
         if (now.WifiUnknown)
-            return before?.Ready == true ? now with { WifiOn = before.WifiOn, WifiSsid = before.WifiSsid, WifiConnected = before.WifiConnected } : now;
+            return before?.Ready == true ? now with { WifiOn = before.WifiOn, WifiSsid = before.WifiSsid, WifiConnected = before.WifiConnected, WifiUnknown = before.WifiUnknown } : now;
         if (!now.WifiOn) { onReads = 0; return now; }
         onReads++;
         return wasOn || onReads >= 2 ? now : now with { WifiOn = false, WifiSsid = null, WifiConnected = false };

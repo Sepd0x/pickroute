@@ -202,7 +202,9 @@ public static partial class Net
     public const string SsidLocationText = "Windows doesn't let the app read the Wi-Fi name: turn on Location in Windows Settings > Privacy & security > Location.";
 
     /// <summary>
-    /// Picks the protected connection: the adapter pinned in Settings, or the first active USB phone.
+    /// Picks the protected connection: the adapter pinned in Settings, or the active USB phone: the one whose gateway is the phone's
+    /// own USB tethering address read over ADB (<see cref="PhoneUsbIps"/>) when there is one, else the first. A USB-C Ethernet adapter
+    /// with Windows' NCM driver, or a second phone, is named like a phone too, and taking it first sent CS2 out through it.
     /// On a Wi-Fi adapter it only counts while connected to the saved hotspot: if the PC
     /// jumps to the home router, the same adapter stops counting.
     /// </summary>
@@ -222,7 +224,9 @@ public static partial class Net
             }
             return a;
         }
-        return all.FirstOrDefault(a => a.IsPhone && a.Up && a.LocalIp != null && a.Gateway != null);
+        var phones = all.Where(a => a.IsPhone && a.Up && a.LocalIp != null && a.Gateway != null).ToList();
+        var usb = _phoneUsbIps;
+        return phones.FirstOrDefault(a => !a.IsWifi && usb.Contains(a.Gateway)) ?? phones.FirstOrDefault();
     }
 
     public static Adapter PickEgress(List<Adapter> all, string fixedId, string fixedSsid) => PickEgress(all, fixedId, fixedSsid, out _);

@@ -313,16 +313,18 @@ static class FormularioTests
             Telemetry.NotCounted.Contains("FeedbackNext_Click") && Telemetry.NotCounted.Contains("FeedbackSend_Click") && contract.SetEquals(Telemetry.NotCounted), string.Join(",", contract));
         var tel = Read("docs", "TELEMETRY.md");
         var sec = tel[tel.IndexOf("## Report a problem", StringComparison.Ordinal)..tel.IndexOf("## What the app contacts", StringComparison.Ordinal)];
-        check("Formulário: docs/TELEMETRY.md diz cada campo, os limites e os 30 dias",
-            new[] { "`v`", "`id`", "`app`", "`kind`", "`win`", "`text`", "`zip`", "3 a day", "30 days", "1 MB", "3 MB of .zip files a day", "16 bits of a hash of the IP" }.All(sec.Contains), "");
+        // os limites do servidor já não se contam nos textos públicos: diz que há limite, não quais
+        check("Formulário: docs/TELEMETRY.md diz cada campo, que há limite por dia e os 30 dias",
+            new[] { "`v`", "`id`", "`app`", "`kind`", "`win`", "`text`", "`zip`", "limits how many reports it takes a day", "30 days", "1 MB" }.All(sec.Contains)
+            && !sec.Contains("16 bits") && !sec.Contains("3 MB of .zip files a day"), "");
         check("Formulário: a página de privacidade diz o que é enviado, quem guarda e por quanto tempo",
             Read("docs", "PRIVACY-AND-SECURITY.md") is var priv && priv.Contains("## Report a problem") && priv.Contains("Kept 30 days, then deleted"), "");
         check("Formulário: os botões do 2.º passo (detalhes, ver os ficheiros, voltar) também não contam com o ID das estatísticas",
             new[] { "FeedbackDetails_Click", "FeedbackOpenZip_Click", "FeedbackBack_Click" }.All(n => Telemetry.NotCounted.Contains(n) && contract.Contains(n) && xaml.Contains($"Click=\"{n}\"")), "");
         var part = priv[priv.IndexOf("## Report a problem", StringComparison.Ordinal)..priv.IndexOf("## The update check", StringComparison.Ordinal)];
-        check("Formulário: a página de privacidade chama o botão pelo nome que tem (View diagnostic files), diz 1 MB e o que fica do IP para o limite",
+        check("Formulário: a página de privacidade chama o botão pelo nome que tem (View diagnostic files), diz 1 MB e que há limite por dia",
             part.Contains("View diagnostic files") && !priv.Contains("Open the .zip") && xaml.Contains("Content=\"View diagnostic files\"") && part.Contains("at most 1 MB")
-            && part.Contains("16 bits of a hash of your IP with the day") && part.Contains("nothing you wrote on the Discord page"), "");
+            && part.Contains("The server limits how many reports it takes a day.") && !part.Contains("16 bits") && part.Contains("nothing you wrote on the Discord page"), "");
         var table = priv[priv.IndexOf("## What leaves your PC", StringComparison.Ordinal)..priv.IndexOf("Pings and A2S queries", StringComparison.Ordinal)];
         var contacts = Read("src", "Core", "Contacts.cs");
         check("Formulário: a tabela do que sai do PC tem o catbox.moe (só depois de Upload) e o site (só com o Discord ligado), como a lista da app",

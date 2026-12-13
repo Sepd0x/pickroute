@@ -1,10 +1,13 @@
 name: Pages
 
 # The project site (site/ plus the screenshots and pictures from docs/) on https://sepd0x.github.io/pickroute/.
+# Only after the CI workflow passed on a push to main, from the commit it tested: a site never goes out from a commit whose tests
+# failed. By hand (workflow_dispatch), only when the CI passed on that commit.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-    paths: ['site/**', 'docs/screenshots/**', 'docs/assets/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -16,11 +19,34 @@ concurrency:
 
 jobs:
   build:
+    # a push to main in this repo, never a pull request (one from a fork can have a branch called main too)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     steps:
+      - name: The CI passed on this commit
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?head_sha=$SHA&status=success&per_page=1" --jq '.total_count')
+          if [ "$n" -lt 1 ]; then echo "The CI hasn't passed on $SHA: no site from it"; exit 1; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
+      # The release the Download buttons give (site/release.json) is published, stable, signed, has GitHub's own digest with the
+      # same SHA-256 and size, and isn't in tools/known-bad.json (tools/release-gate.mjs)
+      - name: The release on the site is a good one
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/release-gate.mjs
       - name: Install cwebp
         run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends webp
       - name: Put the site together

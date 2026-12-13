@@ -1235,7 +1235,7 @@ test('medir: the daily cron deletes rows with an install ID older than 12 months
 
 test('medir: the crons are in wrangler.dashboard.jsonc, and scheduled() runs the right one', async () => {
   const cfg = readFileSync(new URL('../wrangler.dashboard.jsonc', import.meta.url), 'utf8');
-  assert.match(cfg, /"triggers": \{ "crons": \["\*\/10 \* \* \* \*", "7 3 \* \* \*"\] \}/);
+  assert.match(cfg, /"triggers": \{ "crons": \["\*\/10 \* \* \* \*", "7 3 \* \* \*", "37 3 \* \* \*"\] \}/);
   assert.ok(cfg.includes(`"${DAILY_CRON}"`));
   assert.ok(!/"triggers"/.test(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')), 'the ingest Worker has no cron');
   const DB = fakeD1();

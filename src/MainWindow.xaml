@@ -6955,10 +6955,10 @@
                                         </CheckBox>
                                         <!-- Telemetry: on by default, answered once before the app opens (App.StatsGate), this switch turns it off, README > Telemetry -->
                                         <CheckBox x:Name="StatsBox" Style="{StaticResource Switch}" Click="StatsSwitch_Click"
-                                                  ToolTip="Off: nothing is counted or sent. The random ID stays, so turning it on again carries on with the same one.">
+                                                  ToolTip="Off: no usage stats are sent (or counted). The random ID stays, so turning it on again carries on with the same one.">
                                             <StackPanel>
                                                 <TextBlock Text="Send usage stats"/>
-                                                <TextBlock Text="Helps find and fix bugs. Off: nothing is sent and the app works the same." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="Helps find and fix bugs. Off: no usage stats are sent (or counted), and the app works the same." Style="{StaticResource OptSub}"/>
                                                 <!-- the same line as the one above it: what is sent, no name (its tooltip lists it, MainWindow.Settings.cs) -->
                                                 <TextBlock x:Name="StatsLine" Style="{StaticResource OptSub}" TextWrapping="Wrap" Margin="0" Background="Transparent"
                                                            Text="A random ID made for this install, with no name (never from your PC or you). Never IPs, servers, accounts or names."/>
@@ -6992,7 +6992,7 @@
                                              thing to click: a group keeps 7 at most) -->
                                         <Border Style="{StaticResource SetRow}">
                                             <TextBlock Style="{StaticResource OptSub}" Margin="0" TextWrapping="Wrap"
-                                                       Text="Settings > Updates > Count my daily update check: a count per day, with no ID and no IP kept."/>
+                                                       Text="Settings > Updates > Count my daily update check: an anonymous signal with no ID."/>
                                         </Border>
                                     </StackPanel>
                                 </HeaderedContentControl>
@@ -7186,12 +7186,12 @@
                                                 <TextBlock Text="Once a day at most. Nothing installs without your OK and a matching SHA-256." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
-                                        <!-- The daily check asks our server, which counts it per day and channel. Off: GitHub, uncounted -->
+                                        <!-- The daily check asks our server, an anonymous signal with no ID. Off: GitHub -->
                                         <CheckBox x:Name="CountUpdatesBox" Style="{StaticResource Switch}" Click="CountUpdates_Click" ToolTipService.ShowOnDisabled="True"
-                                                  ToolTip="The update check asks our server for the latest version once a day, at most. We count those requests per day and channel, keep no IP and no ID, and you can turn the count off here or the whole check off. Off: the check asks GitHub. Once a week, and when you check by hand, it asks GitHub anyway. While the app is open it also tells our server every 30 minutes, so we can count how many apps are open. Turning this off stops that too.">
+                                                  ToolTip="The update check asks our server for the latest version once a day, at most, with no ID and no IP kept. While the app is open it also sends that signal now and then. Off: the check asks GitHub (it also does once a week and when you check by hand).">
                                             <StackPanel>
                                                 <TextBlock Text="Count my daily update check"/>
-                                                <TextBlock Text="Helps us know how many people use Pickroute. No ID and no IP kept. Off: the check asks GitHub instead." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="An anonymous signal with no ID. Off: the check asks GitHub instead." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <CheckBox x:Name="TestVersionsBox" Style="{StaticResource Switch}" Click="TestVersions_Click"

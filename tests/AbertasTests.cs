@@ -102,20 +102,28 @@ static class AbertasTests
         check("Apps abertas: o tick de 5 s chama-o, ao lado da procura diária", Read("src", "MainWindow.xaml.cs").Contains("OpenSignalTick();"), "");
         check("Apps abertas: a procura verdadeira continua uma vez por dia", mw.Contains("now - t >= TimeSpan.FromHours(24)"), "");
 
-        // ---- dito em todo o lado: What the app contacts, README, TELEMETRY, privacidade, as 4 línguas, o site
-        var line = Contacts.All.SingleOrDefault(c => c.What.StartsWith("While the app is open, a signal every 30 minutes"));
+        // ---- dito em todo o lado, como o sinal anónimo da procura (sem dizer para que se conta): What the app contacts, README, TELEMETRY, privacidade, o site
+        var line = Contacts.All.SingleOrDefault(c => c.What.StartsWith("An anonymous signal with no ID, to check for updates and now and then while the app is open"));
         check("Apps abertas: What the app contacts tem a linha, ligada só com os dois interruptores", line != null && line.Hosts.SequenceEqual(new[] { "stats.cs2ipchanger.workers.dev" })
             && line.On(new Contacts.State(true, true, false, false, false, false)) && !line.On(new Contacts.State(true, false, true, true, true, true)) && !line.On(new Contacts.State(false, true, true, true, true, true)), "");
         foreach (var l in LocTests.Translated)
             check($"Apps abertas: a linha está traduzida em {l}", line != null && Read("src", "Lang", l + ".json").Contains("\"" + line.What + "\": \""), l);
-        foreach (var (f, must) in new[] { ("README.md", "**Open apps (1.2.0):** `GET /v1/open?ch=stable`"), ("docs/TELEMETRY.md", "\n## Open apps\n"),("docs/PRIVACY-AND-SECURITY.md", "`GET /v1/open?ch=stable` or `ch=test`") })
+        const string s1 = "Apart from the usage stats, the app sends an anonymous signal with no ID to check for updates, and now and then while it's open. Turn it off in Settings > Updates > Count my daily update check.";
+        foreach (var f in new[] { "README.md", "docs/TELEMETRY.md", "docs/PRIVACY-AND-SECURITY.md" })
         {
             var text = Read(f.Split('/'));
-            check($"Apps abertas: {f} diz o que vai e o que fica", text.Contains(must) && text.Contains("every 30 minutes") && text.Contains("no IP and no ID"), f);
+            check($"Apps abertas: {f} diz o sinal e o interruptor, sem caminhos nem para que se conta", text.Contains(s1) && !text.Contains("/v1/open") && !text.Contains("how many apps are open"), f);
         }
         foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/", "de/", "pl/" })
-            check($"Apps abertas: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} fala do sinal de 30 em 30 minutos", Read(("site/" + l + "is-it-safe/index.html").Split('/')).Contains("30"), l);
+        {
+            // nas outras línguas, a tradução do item do sinal (tools/i18n/<língua>.json) tem de estar na página, inteira
+            var item = l == "" ? s1 : System.Text.Json.JsonDocument.Parse(Read("tools", "i18n", l.TrimEnd('/') + ".json")).RootElement.GetProperty("is-it-safe").EnumerateObject()
+                .Where(p => p.Name.StartsWith(s1, StringComparison.Ordinal)).Select(p => p.Value.GetString() ?? "").SingleOrDefault() ?? "";
+            var page = Read(("site/" + l + "is-it-safe/index.html").Split('/'));
+            check($"Apps abertas: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} fala do sinal sem ID, na sua língua", item.Length > 0 && (l == "" || !item.Contains(s1))
+                && page.Contains(l == "" ? "<li>" + s1 : "<li>" + item + "</li>") && !page.Contains("how many apps are open"), l);
+        }
         var abertasLog = Read("CHANGELOG.md");
-        check("Apps abertas: o CHANGELOG diz em [Unreleased] ou na 1.2.0", abertasLog[..abertasLog.IndexOf("## [1.1.1]", StringComparison.Ordinal)].Contains("tells our server every 30 minutes"), "");
+        check("Apps abertas: o CHANGELOG diz em [Unreleased] ou na 1.2.0", abertasLog[..abertasLog.IndexOf("## [1.1.1]", StringComparison.Ordinal)].Contains("sends the update check's anonymous signal now and then"), "");
     }
 }

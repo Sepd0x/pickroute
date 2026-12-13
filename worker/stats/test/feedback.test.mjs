@@ -150,13 +150,24 @@ test('feedback: the largest .zip is decoded once, kept byte for byte, and the wh
   // What the Worker does with the body before the database: bytes to text, JSON, the checks and the .zip's bytes
   const bytes = new TextEncoder().encode(text);
   const once = () => { const o = {}; const why = check(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)), o); return why || o.zip.length; };
-  for (let i = 0; i < 10; i++) once();
-  const times = [];
-  for (let i = 0; i < 31; i++) { const a = performance.now(); assert.equal(once(), FEEDBACK_ZIP); times.push(performance.now() - a); }
-  times.sort((x, y) => x - y);
-  t.diagnostic(`a ${FEEDBACK_ZIP} byte .zip: median ${times[15].toFixed(2)} ms, slowest ${times[30].toFixed(2)} ms (${typeof Uint8Array.fromBase64 === 'function' ? 'fromBase64' : 'atob'})`);
-  // A loose bound (other tests run beside this one): the decoding checked twice with a regular expression took 14 ms alone
-  assert.ok(times[0] < 10, `fastest ${times[0].toFixed(2)} ms`);
+  // The least any reading of the same bytes takes on this machine: text, JSON and Node's own base64 decoder, nothing of ours.
+  // Timed in turns with the Worker's reading, so a busy machine slows both alike; the median of 31 leaves out a stray pause.
+  const bare = () => Buffer.from(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)).zip, 'base64').length;
+  for (let i = 0; i < 10; i++) { once(); bare(); }
+  const times = [], base = [];
+  for (let i = 0; i < 31; i++) {
+    let a = performance.now(); assert.equal(once(), FEEDBACK_ZIP); times.push(performance.now() - a);
+    a = performance.now(); assert.equal(bare(), FEEDBACK_ZIP); base.push(performance.now() - a);
+  }
+  times.sort((x, y) => x - y); base.sort((x, y) => x - y);
+  const ratio = times[15] / base[15];
+  t.diagnostic(`a ${FEEDBACK_ZIP} byte .zip: median ${times[15].toFixed(2)} ms, slowest ${times[30].toFixed(2)} ms, ${ratio.toFixed(2)} times the bare reading (${base[15].toFixed(2)} ms) (${typeof Uint8Array.fromBase64 === 'function' ? 'fromBase64' : 'atob'})`);
+  // On any machine: about 2 times the bare reading; a regular expression over the base64, twice, made it 3.5 times
+  assert.ok(ratio < 3, `${ratio.toFixed(2)} times the bare reading (median ${times[15].toFixed(2)} ms against ${base[15].toFixed(2)} ms)`);
+  // And a loose bound in milliseconds (other tests run beside this one), on the fastest run: 10 ms here, where it takes about
+  // 2.5 ms; GitHub's Windows runner is several times slower (its fastest was 13 ms once), so 30 ms there
+  const limit = process.env.GITHUB_ACTIONS === 'true' ? 30 : 10;
+  assert.ok(times[0] < limit, `fastest ${times[0].toFixed(2)} ms (limit ${limit} ms)`);
   // a byte over is refused before anything is kept
   const over = Buffer.alloc(FEEDBACK_ZIP + 1, 7); over.set([0x50, 0x4b, 3, 4]);
   assert.equal(check(body({ zip: over.toString('base64') }), got), 'big');

@@ -30,6 +30,12 @@ public partial class MainWindow
     /// <summary>When the phone was last read in full (model, carrier, network, battery and Wi-Fi).</summary>
     DateTime _phoneFullAt;
 
+    /// <summary>adb's port is the app's own adb or Google's, at the last read of the phone (AdbServerTrusted).</summary>
+    bool _adbTrusted;
+
+    /// <summary>The phone says USB tethering is on (null = not read yet), read with its addresses (ReadPhoneAddresses).</summary>
+    bool? _phoneTetherOn;
+
     /// <summary>The phone is an iPhone (beta.11): no ADB, so the Phone box, Phone setup and Change IP have its own steps.</summary>
     bool _iphone;
 
@@ -67,6 +73,16 @@ public partial class MainWindow
         read = await RecoverAdb(read);
         var info = Adb.SteadyWifi(read, _phone, ref _wifiOnReads);
         _phone = info;   // SetPhone below redraws the buttons for it (PhoneFirstRun)
+        // Only answers from the app's adb (or Google's) on adb's port vouch for mobile data (MobileUnconfirmedNow)
+        _adbTrusted = info?.Ready == true && await Task.Run(AdbServerTrusted);
+        // The USB connection the PC goes out through has to be the phone ADB reads (a USB-C Ethernet adapter with the NCM driver, or a
+        // second phone, is named like one): its addresses are read on each full read, and a change is acted on at once
+        if (info?.Ready == true && full && !PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi))
+        {
+            var (ipsBefore, tetherBefore) = (Net.PhoneUsbIps.ToHashSet(), _phoneTetherOn);
+            await ReadPhoneAddresses(info.Serial);
+            if (!ipsBefore.SetEquals(Net.PhoneUsbIps) || tetherBefore != _phoneTetherOn) { await SyncNow(force: true); _ = RefreshPublicIps(); }
+        }
         if (info?.Ready == true) NotePhoneKind(false);
         // The phone left ADB after it was there (the cable out): when it is back with no connection, tethering goes on by itself once
         if (info?.Ready == true) _adbSeenReady = true;
@@ -110,7 +126,7 @@ public partial class MainWindow
         PhoneNotInUse();
         // The same rule as the block (PhoneWifiOn): on the hotspot the button stays hidden, since on some phones turning Wi-Fi off
         // also stops the hotspot (Change IP leaves it alone for that reason). The Phone box still warns when Wi-Fi is on.
-        WifiOffBtn.Visibility = info?.Ready == true && PhoneWifiOn ? Visibility.Visible : Visibility.Collapsed;
+        WifiOffBtn.Visibility = info?.Ready == true && PhoneWifiOn && !PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi) ? Visibility.Visible : Visibility.Collapsed;
         UpdatePhoneCheck();
         // No phone adapter by its name: the phone says which addresses it shares on, and an adapter with one as its gateway is the phone
         // (a driver name the app doesn't know). Read again at most every 5 s, only while there is none.
@@ -233,7 +249,8 @@ public partial class MainWindow
             _cPhoneData.Waiting = false;
             _cPhoneData.Detail = Loc.T("Off: no phone mode");
         }
-        else if (egress != null && egress.IsWifi)
+        // Through the hotspot the phone shares its data, unless it says its Wi-Fi is on a network: then it may share that one (the row below says so)
+        else if (egress != null && egress.IsWifi && !PhoneWifiOn)
         {
             _cPhoneData.Ok = null;
             _cPhoneData.Waiting = false;
@@ -1240,12 +1257,17 @@ public partial class MainWindow
         _phoneAddrsAt = DateTime.UtcNow;
         try
         {
+            // A read that failed (an adb error, a timeout) says nothing: the phone's addresses and tethering stay as they were, as the
+            // Wi-Fi does (Adb.SteadyWifi). Taken as "none", it moved the PC's way out and blocked the game until the next read
             var list = await Adb.SharingAddresses(_adb, serial);
+            if (list == null) return _phoneAddrs;
             var usb = list.Where(a => !a.Wifi).Select(a => a.Ip).ToList();
             // Only answers from the app's adb (or Google's) mark an adapter as the phone's: another program listening on adb's port
             // could name the home router as the phone's address and have the home connection taken for the phone
             if (usb.Count > 0 && !await Task.Run(AdbServerTrusted)) usb.Clear();
             if (!usb.ToHashSet().SetEquals(Net.PhoneUsbIps)) Net.SetPhoneUsbIps(usb);
+            // No USB address listed: whether the phone says USB tethering is on (PhoneLink.AdbPhoneIsExit); not read, as it was
+            if ((usb.Count > 0 ? true : await Adb.TetherState(_adb, serial)) is bool tether) _phoneTetherOn = tether;
             _phoneAddrs = list;
         }
         catch (Exception ex) { Log.Warn("Could not read the phone's addresses: " + ex.Message); }

@@ -36,7 +36,8 @@ static class SegundaPassagem27Tests
             var window = (MainWindow)RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
             typeof(MainWindow).GetField("_s", Instance)!.SetValue(window, new Settings());
             typeof(MainWindow).GetField("_appleOnUsb", Instance)!.SetValue(window, true);
-            var report = new GuardReport { HasHome = false, Candidate = new Adapter { IsPhone = true, Description = "Remote NDIS based Internet Sharing Device" } };
+            // the iPhone's own adapter: an iPhone only charging next to an Android doesn't vouch for the Android's (Correcoes123TelemovelTests)
+            var report = new GuardReport { HasHome = false, Candidate = new Adapter { IsPhone = true, Description = "Apple Mobile Device Ethernet" } };
             return !(bool)typeof(MainWindow).GetMethod("MobileUnconfirmedNow", Instance)!.Invoke(window, new object[] { report })!;
         });
 

@@ -1,0 +1,7 @@
+{
+ "note": "Releases the site, README, llms.txt, winget and Scoop must never point to again (tools/release-gate.mjs). A version goes here when it turns out broken for people who get it now, and stays here.",
+ "versions": {
+  "1.2.0": "a new install doesn't work: the install steps can't save their choices (fixed in 1.2.2)",
+  "1.2.1": "a new install doesn't work: the install steps can't save their choices (fixed in 1.2.2)"
+ }
+}

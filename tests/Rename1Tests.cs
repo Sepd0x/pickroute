@@ -33,9 +33,10 @@ static class Rename1Tests
             System.Text.Encoding.UTF8.GetString(Updater.SignedMessage("v1.0.1", sha)) == "CS2IPChanger 1.0.1\n" + new string('a', 64) + "  Pickroute.exe\n", "");
 
         var pages = Repo("tools", "site-pages.mjs");
-        check("Pickroute.exe: site-pages --release escolhe Pickroute.exe quando a release o tem e guarda-o em release.json",
-            pages.Contains("const exe = ['Pickroute.exe', was.asset].map((n) => r.assets?.find((a) => a.name === n)).find(Boolean);")
-            && pages.Contains("const next = { ...was, asset: exe.name,") && pages.Contains("a.name === `${exe.name}.sha256`"), "");
+        // a release sem Pickroute.exe, digest ou .sig é recusada antes (tools/release-gate.mjs, testado em tools/release-gate.test.mjs)
+        check("Pickroute.exe: site-pages --release usa o Pickroute.exe da release verificada e guarda-o em release.json",
+            pages.Contains("const exe = r.assets.find((a) => a.name === GATE_EXE);") && pages.Contains("const r = await checkRelease(tag);")
+            && pages.Contains("const next = { ...was, asset: exe.name,") && Repo("tools", "release-gate.mjs").Contains("export const EXE = 'Pickroute.exe';"), "");
         check("Pickroute.exe: os links de download escritos à mão no README seguem o mesmo exe",
             pages.Contains("const EXE = `${REPO}/releases/download/${rel.tag}/${rel.asset}`;") && pages.Contains("s = s.replaceAll(EXE_LINK, EXE)"), "");
         var readme = Repo("README.md");

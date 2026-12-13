@@ -365,6 +365,16 @@ public static class Store
     /// <summary>How many saves on this thread were skipped for a file that couldn't be read at start. Compare before and after a save.</summary>
     public static int HeldSaves => _held;
 
+    /// <summary>The file couldn't be read at start, so nothing is saved over it until the app restarts: the window says so.</summary>
+    public static bool IsHeld(string path)
+    {
+        lock (Unreadable) return path != null && Unreadable.Contains(path);
+    }
+
+    /// <summary>What the window says about a file <see cref="IsHeld"/>: the changes made now are lost, and how to get saving back.</summary>
+    public static string HeldText(string path) =>
+        Loc.F("{0} couldn't be opened when Pickroute started (another program had it open). Changes you make now won't be saved: close Pickroute and open it again.", Path.GetFileName(path));
+
     /// <summary>Writes to a .tmp file flushed to the disk, then swaps it in and keeps the file before as .prev, so a power
     /// loss leaves either the old or the new file, never an empty one.</summary>
     public static void Save<T>(string path, T value)
@@ -868,12 +878,33 @@ public static class Proc
         psi.Environment.Remove("PSExecutionPolicyPreference");
     }
 
+    /// <summary>
+    /// The OEM code page Windows' console programs write their messages in when the output goes to the app (850 on a Portuguese
+    /// Windows): read as UTF-8, netsh's "Elemento não encontrado" lost its accent. Null if Windows doesn't say which (then UTF-8).
+    /// </summary>
+    public static Encoding Oem => _oem.Value;
+
+    static readonly Lazy<Encoding> _oem = new(() =>
+    {
+        try
+        {
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            return Encoding.GetEncoding((int)GetOEMCP());
+        }
+        catch { return null; }
+    });
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    static extern uint GetOEMCP();
+
     /// <summary>The most characters <see cref="Run"/> keeps of a program's output (stdout and stderr together).</summary>
     public const int MaxOutput = 4 * 1024 * 1024;
 
     /// <summary>Runs a program with no window and without blocking the UI. Code -2: timed out; -3: more output than <see cref="MaxOutput"/>.</summary>
     /// <param name="setup">1.1.2: changes to the start before it runs (adb: its folder and PATH, Adb.StartIn).</param>
-    public static async Task<ProcResult> Run(string file, string args, int timeoutMs = 15000, CancellationToken ct = default, Action<ProcessStartInfo> setup = null)
+    /// <param name="output">How the program writes its output (<see cref="Oem"/> for netsh's messages); by default UTF-8.</param>
+    public static async Task<ProcResult> Run(string file, string args, int timeoutMs = 15000, CancellationToken ct = default, Action<ProcessStartInfo> setup = null,
+        Encoding output = null)
     {
         var psi = new ProcessStartInfo(Resolve(file), args)
         {
@@ -881,6 +912,8 @@ public static class Proc
             CreateNoWindow = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            StandardOutputEncoding = output,
+            StandardErrorEncoding = output,
         };
         if (IsPowerShell(psi.FileName)) SafePowerShell(psi);
         setup?.Invoke(psi);

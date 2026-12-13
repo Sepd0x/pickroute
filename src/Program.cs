@@ -271,16 +271,23 @@ public static class Program
                 Adb.SafeDir(SafeBase);
                 psi.Environment[ExtractBaseVar] = SafeBase;
             }
-            Process.Start(psi)?.Dispose();
+            // The copy is a new file: Smart App Control can refuse it at first and let it start seconds later, so it is tried again
+            Installer.StartAgainIfBlocked(psi, "Install");
             return 0;
         }
         catch (Exception ex)
         {
+            // Still refused by Windows: copying by hand (the folder message) wouldn't help, starting again later does
             MessageBoxW(IntPtr.Zero, Installer.StageBusy() ? Loc.T("The Install window of Pickroute is already open. Look for it in the taskbar.")
+                : Updater.BlockedByWindows(ex) ? StageBlockedText(Updater.WindowsBlockCode(ex))
                 : why + "\n\n" + Loc.F("(The Install window couldn't open: {0})", ex.Message), "Pickroute", 0x10);
             return 1;
         }
     }
+
+    /// <summary>The box when Windows still refused the Install copy after the tries: it is checking the new file, so start again later.</summary>
+    public static string StageBlockedText(int code) =>
+        Loc.F("Windows didn't let the Install window open yet (Windows error {0}). It is still checking this new file: wait a minute and start {1} again.", code, AppIds.ExeName);
 
     // Separate method: WPF's assemblies only load when this runs, after the check.
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -442,7 +449,7 @@ public static class Program
             // The Start menu and the desktop, so the app is easy to open again after you close it
             if (Shortcuts.KeepStartMenu(r.Exe, target: target) is string sm) note += Loc.F("Couldn't add it to the Start menu ({0}).", sm) + " ";
             if (Shortcuts.AddDesktop(r.Exe) is string dk) note += Loc.F("Couldn't put a shortcut on the desktop ({0}).", dk) + " ";
-            try { Installer.Start(r.Exe); }
+            try { await Task.Run(() => Installer.Start(r.Exe)); }   // a refusal by Windows waits and tries again: off the window's thread
             catch (Exception ex)
             {
                 w.Working = false;

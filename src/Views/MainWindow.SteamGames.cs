@@ -43,6 +43,19 @@ public partial class MainWindow
         _ = _games.Tick(Steam.Cs2Running, Steam.InUseSteamId(), Steam.IsRunning);
     }
 
+    /// <summary>
+    /// Before the app opens CS2 (Join, Reopen): CS2's idle stops first, or Steam refuses to open the game next to its helper
+    /// (<see cref="SteamGames.StopsBeforeCs2Opens"/>). Then a moment for Steam to see the helper gone.
+    /// </summary>
+    async Task StopCs2IdleBeforeLaunch()
+    {
+        if (_games == null) return;
+        try { if (!await _games.StopBeforeCs2Opens()) return; }
+        catch (Exception ex) { Log.Warn("Stopping CS2's idle before opening CS2: " + ex.Message); }
+        Log.Info("CS2's idle stopped: CS2 is opening.");
+        await Task.Delay(2000);
+    }
+
     // ------------------------------------------------------------ The library (Idle and Achievements list the same games)
 
     /// <summary>The games of the account signed in to Steam, installed or not (null = not read yet); the account; when; why the last read failed.</summary>
