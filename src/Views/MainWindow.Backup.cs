@@ -204,7 +204,8 @@ public partial class MainWindow
         {
             BackupPlan plan;
             // The recovery copy as a backup, and what the restore added where there was nothing goes again
-            try { plan = SettingsBackup.UndoPlan(Paths.Data, name, DateTime.Now, Steam.Cs2Running); }
+            // Dota 2 or Deadlock in a match through the phone counts as CS2 open: their match isn't moved to the home connection either
+            try { plan = SettingsBackup.UndoPlan(Paths.Data, name, DateTime.Now, Guard.GameHeldOpen(Steam.Cs2Running, Guard.OtherGamesOpen().Count, _last?.EffectiveMode ?? _s.Mode, _s.SteamOnEgress)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
             {
                 Toast(Loc.F("Nothing restored: {0}", ex.Message), Tone.Error);

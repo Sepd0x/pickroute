@@ -17,6 +17,7 @@ static class Correcoes123ContasBackupTests
     {
         Guarded(check, "Outros jogos: Next account sem passo de conta", () => NextSemConta(check));
         Guarded(check, "Backups: Undo last restore com o CS2 aberto", () => UndoComCs2(check));
+        Guarded(check, "Backups: Undo last restore com o Dota 2 pelo telemóvel", () => UndoComOutroJogo(check));
         Guarded(check, "Relatório: nomes nas configs", () => NomesNasConfigs(check));
     }
 
@@ -79,6 +80,39 @@ static class Correcoes123ContasBackupTests
                     check("Backups: a pergunta do Undo com o CS2 fechado não diz que nada fica desligado",
                         undo.Ok && undo.ComesBackOff.Count == 0 && undo.KeptHere.Count == 0, pergunta.Replace("\n", " | "));
                 }
+            }
+            finally { try { Directory.Delete(tmp, true); } catch { } }
+        }
+    }
+
+    // O mesmo com o Dota 2 (ou o Deadlock) numa partida pelo telemóvel e o CS2 fechado: com o cadeado deles, voltar ao No phone
+    // passava a partida para a rede de casa. A janela passa ao UndoPlan o Guard.GameHeldOpen, que conta esse jogo como o CS2.
+    static void UndoComOutroJogo(Action<string, bool, string> check)
+    {
+        foreach (var (steamOnEgress, segura) in new[] { (true, true), (false, false) })
+        {
+            var tmp = Path.Combine(Path.GetTempPath(), "pickroute-undo-dota-" + Guid.NewGuid().ToString("N")[..8]);
+            try
+            {
+                var outro = Path.Combine(tmp, "outro");
+                var aqui = Path.Combine(tmp, "aqui");
+                Directory.CreateDirectory(outro);
+                Directory.CreateDirectory(aqui);
+                File.WriteAllText(Path.Combine(aqui, "settings.json"), "{\"Mode\":\"home\",\"LockCs2\":false,\"Language\":\"tr\"}");
+                File.WriteAllText(Path.Combine(outro, "settings.json"), "{\"Mode\":\"servers\",\"LockCs2\":true,\"Language\":\"de\"}");
+                var t = new DateTime(2026, 12, 6, 9, 0, 0, DateTimeKind.Utc);
+                var plan = SettingsBackup.Inspect(new MemoryStream(SettingsBackup.Build(outro, t, out _)));
+                var aside = SettingsBackup.Restore(plan, aqui, t.AddHours(1));
+                // CS2 fechado, o Dota 2 aberto, Game only; o Steam pelo telemóvel (com cadeado) ou fora dele (o Dota 2 joga de casa)
+                var held = Guard.GameHeldOpen(cs2Running: false, otherGamesOpen: 1, "servers", steamOnEgress);
+                var undo = SettingsBackup.UndoPlan(aqui, Path.GetFileName(aside!), t.AddHours(2), held);
+                SettingsBackup.Restore(undo, aqui, t.AddHours(3));
+                var s = Store.Load(Path.Combine(aqui, "settings.json"), () => new Settings());
+                check(segura
+                        ? "Backups: Undo last restore com o Dota 2 numa partida pelo telemóvel (CS2 fechado) deixa a proteção como está"
+                        : "Backups: Undo last restore com o Dota 2 aberto a jogar de casa (sem cadeado) devolve o que tinhas",
+                    held == segura && (segura ? s.Mode == "servers" && s.LockCs2 : s.Mode == "home" && !s.LockCs2) && s.Language == "tr",
+                    $"held={held} Mode={s.Mode} LockCs2={s.LockCs2} Language={s.Language}");
             }
             finally { try { Directory.Delete(tmp, true); } catch { } }
         }
