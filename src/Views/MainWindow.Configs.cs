@@ -31,7 +31,11 @@ public partial class MainWindow
             if (_cfg != null && !CfgStale(_cfg.UserData, _demo, () => Steam.InstallDir())) return _cfg;
             var userData = _demo ? _cfgDemoUserData : Steam.InstallDir() is string d ? Path.Combine(d, "userdata") : null;
             var root = _demo ? _cfgDemoStore ?? Path.Combine(Path.GetTempPath(), AppIds.Name + "-demo", "configs") : Paths.File("configs");
-            _cfg = new Cs2ConfigStore(userData, root) { OwnLook = id => _s.ConfigOwnLook?.ContainsKey(id) == true };
+            _cfg = new Cs2ConfigStore(userData, root)
+            {
+                ProOf = id => _s.ConfigOwnLook != null && _s.ConfigOwnLook.TryGetValue(id, out var nick) ? nick : null,
+                MainId = () => _s.ConfigMode == CfgMode.Main ? _s.ConfigMainId : null,
+            };
             if (_demo) _cfg.Cs2Running = () => false;
             return _cfg;
         }
@@ -157,24 +161,34 @@ public partial class MainWindow
     /// </summary>
     void GiveProLooks(List<string> ids)
     {
+        // Crosshairs turned off by the project: nothing written on its own (only the Log says it, no toast for an automatic step)
+        if (XhOff(quiet: true)) return;
+        // one sync id for all of them: Undo last sync takes the whole batch back
+        var syncId = NewSyncId();
+        var results = new List<CfgResult>();
+        var jobs = new List<CfgJob>();
         foreach (var id in ids)
         {
             try
             {
                 if (Cfg.HasOwnCrosshair(id)) { Log.Info($"Config (new account): {CfgName(id)} already has a crosshair of its own, so it keeps it (no pro player's look)."); continue; }
                 if (ProLook.Choose(_s.ConfigProPick, id, _s.ConfigOwnLook?.Values, _s.XhProFavourites) is not ProPlayer p) return;
-                var results = Cfg.ApplyPro(p, new[] { id }, NewSyncId());
-                KeepProLooks(results, p);
-                ReportCfg(results, CfgTrigger.New, false, new() { new CfgJob { Target = id, Pro = p.Nick } });
+                var r = Cfg.ApplyPro(p, new[] { id }, syncId);
+                KeepProLooks(r, p, save: false);
+                results.AddRange(r);
+                jobs.Add(new CfgJob { Target = id, Pro = p.Nick });
             }
             catch (Exception ex) { Log.Warn("Pro player's look for a new account: " + Cs2ConfigStore.Why(ex)); }
         }
+        if (results.Count == 0) return;
+        SaveSettings();
+        ReportCfg(results, CfgTrigger.New, false, jobs);
     }
 
     /// <summary>An account's ⋯ > Another pro player's look: one it doesn't have, put on as a Copy (backup, the queue, Undo last sync).</summary>
     void CfgRowAnotherPro_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is not CfgAccountRow r) return;
+        if ((sender as FrameworkElement)?.DataContext is not CfgAccountRow r || XhOff()) return;
         try
         {
             if (ProLook.Another(r.SteamId, r.Pro) is not ProPlayer p) return;
@@ -215,17 +229,18 @@ public partial class MainWindow
         SaveSettings();
     }
 
+    /// <summary>"Pro crosshair · donk": after an account's name on Configs, and in Apply to accounts.</summary>
+    public static string ProTag(string nick) => Loc.F("Pro crosshair · {0}", nick);
+
     /// <summary>
     /// How many settings the sync would change on an account (its Sync status): an account with a pro's look keeps its crosshair and
     /// viewmodel through the sync, so those don't count ("Differs · syncs at next login" for a look that never syncs was wrong).
     /// </summary>
-    /// <summary>"Pro crosshair · donk": after an account's name on Configs, and in Apply to accounts.</summary>
-    public static string ProTag(string nick) => Loc.F("Pro crosshair · {0}", nick);
 
     public static int CfgSyncDiffs(IEnumerable<CfgDiff> diffs, bool ownLook) => diffs.Count(d => !ownLook || !ProLook.IsLookKey(d.Key));
 
     /// <summary>The accounts a pro look went on (or waits for CS2 to close) remember it: the sync keeps it, the Configs page names it.</summary>
-    void KeepProLooks(IEnumerable<CfgResult> results, ProPlayer p)
+    void KeepProLooks(IEnumerable<CfgResult> results, ProPlayer p, bool save = true)
     {
         var changed = false;
         foreach (var r in results.Where(r => r.Outcome is CfgOutcome.Copied or CfgOutcome.Same or CfgOutcome.Queued))
@@ -234,7 +249,7 @@ public partial class MainWindow
             _s.ConfigOwnLook[r.Target] = p.Nick;
             changed = true;
         }
-        if (changed) SaveSettings();
+        if (changed && save) SaveSettings();
     }
 
     /// <summary>After an Undo or a restore: each account's pro is the one its file has now (<see cref="ProLook.Match"/>), or none.</summary>
@@ -245,24 +260,13 @@ public partial class MainWindow
         foreach (var id in ids)
         {
             string now;
-            try { now = ProLook.Match(Cfg.Read(id).Get(CfgPart.Convars))?.Nick; } catch { continue; }
             _s.ConfigOwnLook.TryGetValue(id, out var was);
+            try { now = ProLook.Match(Cfg.Read(id).Get(CfgPart.Convars), was)?.Nick; } catch { continue; }
             if (now == was) continue;
             if (now == null) _s.ConfigOwnLook.Remove(id); else _s.ConfigOwnLook[id] = now;
             changed = true;
         }
         if (changed) SaveSettings();
-    }
-
-    /// <summary>
-    /// A crosshair or game settings the player put on accounts (Copy, a crosshair from the list): their look is the player's choice now,
-    /// so a pro look they had is forgotten and the sync treats them as before.
-    /// </summary>
-    void DropProLooks(IEnumerable<CfgResult> results)
-    {
-        var gone = results.Where(r => r.Outcome is CfgOutcome.Copied or CfgOutcome.Queued && r.Categories.Any(c => c is "crosshair" or "game"))
-            .Count(r => _s.ConfigOwnLook?.Remove(r.Target) == true);
-        if (gone > 0) SaveSettings();
     }
 
     void RunCfgJobs(List<CfgJob> jobs, string why, bool manual)
@@ -316,7 +320,6 @@ public partial class MainWindow
         string From(CfgResult r) => jobs?.FirstOrDefault(j => j.Target == r.Target) is CfgJob j ? " from " + CfgSourceLabel(j) : "";   // Log only
         var reason = CfgReasonText(why);
         var logReason = Loc.En(reason);   // the Log stays in English
-        if (why is CfgTrigger.Copy or CfgTrigger.Crosshair) DropProLooks(results);
         foreach (var r in results)
         {
             var who = CfgName(r.Target);
@@ -577,7 +580,9 @@ public partial class MainWindow
                 var sync = !_s.ConfigOptOut.Contains(a.SteamId);
                 var pending = Cfg.State.Pending.Any(j => j.Target == a.SteamId);
                 int? diffs = null;
-                if (mainSet != null && !isMain && !linked && !set.Empty) try { diffs = CfgSyncDiffs(Cs2Config.Diff(mainSet, set), _s.ConfigOwnLook?.ContainsKey(a.SteamId) == true); } catch { }
+                // the pro's look counts only while the account still has that pro's crosshair (changed in game: the sync takes it again)
+                var proLook = !linked && Cfg.HasProLook(a.SteamId, set.Get(CfgPart.Convars));
+                if (mainSet != null && !isMain && !linked && !set.Empty) try { diffs = CfgSyncDiffs(Cs2Config.Diff(mainSet, set), proLook); } catch { }
                 var (status, level) = CfgStatus(_s.ConfigMode, isMain, linked, set.Empty, pending, sync, diffs, _s.ConfigOnLogin);
                 _cfgRows.Add(new CfgAccountRow
                 {
@@ -591,7 +596,7 @@ public partial class MainWindow
                     CrosshairText = xhText,
                     ChangedText = changedText,
                     MakeCrosshair = size => CrosshairImage(xh, size),   // 36 px in the list's box, 20 px in Copy config… > To; drawn when shown
-                    Pro = _s.ConfigOwnLook != null && _s.ConfigOwnLook.TryGetValue(a.SteamId, out var pro) ? pro : null,
+                    Pro = proLook ? Cfg.ProOf(a.SteamId) : null,
                     GroupKey = set.Empty ? CfgAccountRow.NoConfig : Cs2Config.CrosshairSummary(set) ?? "default",
                     StatusText = status,
                     StatusBrush = level switch { "good" => Ui.Good, "warn" => Ui.Warn, "off" => Ui.Faint, _ => null },
@@ -807,7 +812,8 @@ public partial class MainWindow
         {
             var failed = new List<string>();
             // a pro look the last sync put on: once it is undone, the account has the pro it had before, or none
-            var pros = Cfg.Backups().Where(b => b.SyncId == Cfg.State.LastSyncId && b.Reason == CfgTrigger.Pro).Select(b => b.SteamId).ToList();
+            var pros = Cfg.Backups().Where(b => b.SyncId == Cfg.State.LastSyncId && (b.Reason == CfgTrigger.Pro || _s.ConfigOwnLook?.ContainsKey(b.SteamId) == true))
+                .Select(b => b.SteamId).Distinct().ToList();
             var n = Cfg.UndoLast(NewSyncId(), failed);
             if (n < 0) { Toast(Loc.T("Close CS2 first: it would save over the undo."), false); return; }
             if (n > 0) RelabelProLooks(pros.Except(failed));
@@ -832,7 +838,7 @@ public partial class MainWindow
         {
             if (!Cfg.Restore(row.Backup, NewSyncId())) { Toast(Loc.T("Close CS2 first: it would save over the restored files."), false); return; }
             // the files from before a pro look went on: the pro the account had then, or none
-            if (row.Backup.Reason == CfgTrigger.Pro) RelabelProLooks(new[] { row.Backup.SteamId });
+            if (row.Backup.Reason == CfgTrigger.Pro || _s.ConfigOwnLook?.ContainsKey(row.Backup.SteamId) == true) RelabelProLooks(new[] { row.Backup.SteamId });
             Log.Ok($"Config: restored the backup of {row.Account} from {row.When}.");
             Toast(Loc.F("{0}: config back as it was on {1}. Undo last sync reverts it.", row.Account, row.When), true);
             ShowConfigs();

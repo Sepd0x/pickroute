@@ -681,7 +681,7 @@ there.
   own bar (its search, 200 px; All | Starred as `Tabs`; how many in 11.5 px mono `Faint`; on the right in 12 px `Faint` that
   each is the look the player used in a recent match, not endorsed by them), a head (Player, Viewmodel) and the same 54 px rows:
   the crosshair drawn, the nick over its line in mono (24 px to the next column), a 270 px column with the viewmodel's numbers
-  in 12 px mono ("FOV 68 · 2.5 / 0 / -1.5") over "Seen in a match: 11 Dec 2026" in 11.5 px `Faint`, a star (`Faint`, filled
+  in 12 px mono ("FOV 68 · 2.5 / 0 / -1.5") over "Seen in a match: 11 Dec 2026" in 11.5 px `Muted`, a star (`Faint`, filled
   `Warn` when starred), Apply…, Copy and … (Apply to accounts…, Save to my crosshairs, Copy code, Copy console commands). No
   photos, team names or logos. Apply to accounts for a pro has the viewmodel on a line of its own under the crosshair's, and no
   Needs one CS2 launch group: an account without a settings file gets one with only the crosshair and the viewmodel; an account

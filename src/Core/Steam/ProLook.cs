@@ -133,10 +133,12 @@ public static class ProLook
         if (Clamp(p.Viewmodel) is not ProViewmodel v) return put;
         var root = Vcfg.Parse(put);
         if (root.Child("config")?.Child("convars") is not VdfNode d) return null;
-        d.Set("viewmodel_fov", Num(v.Fov));
-        d.Set("viewmodel_offset_x", Num(v.X));
-        d.Set("viewmodel_offset_y", Num(v.Y));
-        d.Set("viewmodel_offset_z", Num(v.Z));
+        // every line of a key goes (a file edited by hand can have one twice, and the last one is the one read), then one of each
+        d.Items.RemoveAll(i => i.Value is string && IsViewmodelKey(i.Key));
+        d.Items.Add(new("viewmodel_fov", Num(v.Fov)));
+        d.Items.Add(new("viewmodel_offset_x", Num(v.X)));
+        d.Items.Add(new("viewmodel_offset_y", Num(v.Y)));
+        d.Items.Add(new("viewmodel_offset_z", Num(v.Z)));
         return Cs2Config.Crlf(Vcfg.Write(root));
     }
 
@@ -160,25 +162,23 @@ public static class ProLook
     /// The pro whose crosshair and viewmodel an account's user convars have now (null: none), as after an Undo or a restore: the file
     /// says whose look it is, so donk, then ropz, then Undo is donk again.
     /// </summary>
-    public static ProPlayer Match(string convars)
+    public static ProPlayer Match(string convars, string prefer = null)
     {
         if (convars == null) return null;
-        foreach (var p in All)
-            if (Apply(convars, p) is string put && Cs2Config.SameSettings(CfgPart.Convars, put, convars)) return p;
-        return null;
+        // the crosshair says whose it is (a Copy of game settings may have changed the viewmodel since); two pros with the same
+        // crosshair: the one the account had, else the one whose viewmodel it has too
+        var same = All.Where(p => HasCrosshairOf(convars, p)).ToList();
+        return same.FirstOrDefault(p => string.Equals(p.Nick, prefer, StringComparison.OrdinalIgnoreCase))
+            ?? same.FirstOrDefault(p => Apply(convars, p) is string put && Cs2Config.SameSettings(CfgPart.Convars, put, convars))
+            ?? same.FirstOrDefault();
     }
+
+    /// <summary>The account's user convars have this pro's crosshair (putting it in changes nothing).</summary>
+    public static bool HasCrosshairOf(string convars, ProPlayer p) =>
+        convars != null && p != null && CrosshairCode.TryDecode(p.Code, out var x) && CrosshairCode.Apply(convars, x) is string put
+        && Cs2Config.SameSettings(CfgPart.Convars, put, convars);
 
     /// <summary>The day the player was seen with it, "11 Dec 2026" in the app's language (null when the date isn't one).</summary>
     public static string SeenDate(ProPlayer p, CultureInfo culture = null) =>
         DateTime.TryParseExact(p?.Seen, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d.ToString("d MMM yyyy", culture ?? CultureInfo.InvariantCulture) : null;
-
-    /// <summary>The viewmodel an account's user convars have (null when a key is missing or isn't a number).</summary>
-    public static ProViewmodel ReadViewmodel(CfgSet s)
-    {
-        var m = Cs2Config.Flatten(s?.Get(CfgPart.Convars), CfgPart.Convars);
-        if (m == null) return null;
-        double? N(string k) => m.TryGetValue(k, out var v) && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : null;
-        return N("viewmodel_fov") is double f && N("viewmodel_offset_x") is double x && N("viewmodel_offset_y") is double y && N("viewmodel_offset_z") is double z
-            ? new(f, x, y, z) : null;
-    }
 }

@@ -864,10 +864,18 @@ public sealed class Cs2ConfigStore
         : job.Snapshot != null ? ReadSnapshot(job.Snapshot) : Read(job.SourceId);
 
     /// <summary>
-    /// Accounts with a pro look (SteamID64): the sync never changes their crosshair and viewmodel, and never passes theirs to others.
-    /// The app's settings say which; a Copy or a crosshair the player puts on one still changes it.
+    /// The pro an account was given (SteamID64 -> the player's name, null: none), from the app's settings. The mark only counts while
+    /// the account's crosshair is still that pro's (<see cref="HasProLook"/>): changed in game, by a Copy or a restore, the account
+    /// follows the sync as before, and the mark counts again if the pro's crosshair comes back (an Undo).
     /// </summary>
-    public Func<string, bool> OwnLook { get; set; } = _ => false;
+    public Func<string, string> ProOf { get; set; } = _ => null;
+
+    /// <summary>The main account in "From a main account" (null in the other modes): it passes its look on even with a pro's.</summary>
+    public Func<string> MainId { get; set; } = () => null;
+
+    /// <summary>The account has the pro's look it was given: the mark, and that pro's crosshair in <paramref name="convars"/>.</summary>
+    public bool HasProLook(string steamId, string convars) =>
+        steamId != null && ProOf(steamId) is string nick && ProLook.Find(nick) is ProPlayer p && ProLook.HasCrosshairOf(convars, p);
 
     /// <summary>
     /// For a pro player's look: the target's own game settings file with the crosshair and viewmodel put in, or a file with only them
@@ -877,7 +885,10 @@ public sealed class Cs2ConfigStore
     {
         var set = new CfgSet();
         if (ProLook.Find(job.Pro) is not ProPlayer p) throw new InvalidDataException("that pro player isn't in this version's list");
-        set.Files[CfgPart.Convars] = ProLook.Apply(Read(job.Target).Get(CfgPart.Convars), p) ?? throw new InvalidDataException("its game settings file has content this version can't change");
+        var mine = Read(job.Target).Get(CfgPart.Convars);
+        // a file that is there but wasn't read (too big) is not "no file": a new one with only the look would replace it whole
+        if (mine == null && ConvarsOnDisk(job.Target)) throw new InvalidDataException("its game settings file couldn't be read, so it was left as it is");
+        set.Files[CfgPart.Convars] = ProLook.Apply(mine, p) ?? throw new InvalidDataException("its game settings file has content this version can't change");
         return set;
     }
 
@@ -913,8 +924,16 @@ public sealed class Cs2ConfigStore
             if (!File.Exists(path)) return false;
             if (Cs2Running() && Cs2StartedAt() is DateTime s && File.GetLastWriteTime(path) >= s) return false;
             var set = Read(steamId);
-            return set.ReadFailed || Cs2Config.ReadCrosshair(set) != null;
+            // there but not read (too big, or not the account's own file): counts as its own, never replaced
+            return set.ReadFailed || set.Get(CfgPart.Convars) == null || Cs2Config.ReadCrosshair(set) != null;
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
+    }
+
+    /// <summary>The account's user convars file is on disk (whether or not it could be read).</summary>
+    bool ConvarsOnDisk(string steamId)
+    {
+        try { return Dir(steamId) is string d && File.Exists(Path.Combine(d, Cs2Config.PathsOf(CfgPart.Convars).Local)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
     }
 
@@ -1053,8 +1072,10 @@ public sealed class Cs2ConfigStore
         if ((cross || game) && src.Get(CfgPart.Convars) is string conv)
         {
             var merged = Cs2Config.MergeConvars(conv, current.Get(CfgPart.Convars), cross, game);
-            // An account with a pro look keeps its crosshair and viewmodel through a sync, and never passes them on (Latest change wins)
-            if (merged != null && CfgTrigger.IsSync(job.Reason) && (OwnLook(job.Target) || (job.SourceId != null && OwnLook(job.SourceId))))
+            // An account with a pro look keeps its crosshair and viewmodel through a sync, and never passes them on (Latest change
+            // wins, the previous account); the main account picked by hand still does: a pro put on it is the look the others copy
+            if (merged != null && CfgTrigger.IsSync(job.Reason) && (HasProLook(job.Target, current.Get(CfgPart.Convars))
+                    || (job.SourceId != null && job.SourceId != MainId() && HasProLook(job.SourceId, conv))))
                 merged = ProLook.KeepLook(merged, current.Get(CfgPart.Convars));
             if (merged == null)
             {
@@ -1114,7 +1135,8 @@ public sealed class Cs2ConfigStore
     bool HadOwnConfig(CfgJob job)
     {
         if (Dir(job.Target) is not string d) return false;
-        var started = job.Reason == CfgTrigger.New ? Cs2StartedAt() : null;
+        // a pro's look is for a new account (or one the player picked now): what the CS2 open now wrote is its first-run config too
+        var started = job.Reason is CfgTrigger.New or CfgTrigger.Pro ? Cs2StartedAt() : null;
         foreach (var p in Enum.GetValues<CfgPart>())
         {
             var path = Path.Combine(d, Cs2Config.PathsOf(p).Local);

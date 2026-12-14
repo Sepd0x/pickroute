@@ -35,6 +35,18 @@ public partial class MainWindow
 
     bool XhCs2Open() { try { return Cfg.Cs2Running(); } catch { return false; } }
 
+    /// <summary>
+    /// Crosshairs turned off by the project: true, and nothing is written. Apply to accounts and Another one say why in a toast; a new
+    /// account's pro look (<paramref name="quiet"/>, the app on its own) only in the Log.
+    /// </summary>
+    bool XhOff(bool quiet = false)
+    {
+        var sw = ProjectSwitch.Crosshairs; if (ProjectSwitches.Off(sw) is not { } off) return false;
+        if (!quiet) return ProjectSays(sw);
+        Log.Info($"Config (new account): no pro player's look, {RemoteConfig.NameOf(sw)} is turned off by the project ({RemoteConfig.TextFor(off.Reason, "en")}).");
+        return true;
+    }
+
     // ------------------------------------------------------------ Texts (static, so the tests read them without a window)
 
     /// <summary>The line under the title: "6 saved", "6 accounts", "CS2 closed" (or "None saved yet" and the accounts when empty).</summary>
@@ -625,7 +637,7 @@ public partial class MainWindow
                 SteamId = a.SteamId, Name = CfgAccountRow.ShownName(a.Name),
                 MakeImage = fit == XhFit.NeedsLaunch ? null : () => CrosshairImage(Cs2Config.ReadCrosshair(set), 22),   // drawn when the row shows (none without a file)
                 Note = fit == XhFit.NeedsLaunch ? Loc.T("no CS2 settings file yet") : a.SteamId == mainId ? Loc.T("main")
-                    : _s.ConfigOwnLook != null && _s.ConfigOwnLook.TryGetValue(a.SteamId, out var pro) ? ProTag(pro) : "",
+                    : Cfg.HasProLook(a.SteamId, set.Get(CfgPart.Convars)) ? ProTag(Cfg.ProOf(a.SteamId)) : "",
                 Ticked = XhTicked,
             };
             (fit == XhFit.Can ? _xhCan : fit == XhFit.Has ? has : launch).Add(acc);
@@ -707,7 +719,7 @@ public partial class MainWindow
 
     void XhApply_Click(object sender, RoutedEventArgs e)
     {
-        if (_xhApplying is not XhRow r || ProjectSays(ProjectSwitch.Crosshairs)) return;
+        if (_xhApplying is not XhRow r || XhOff()) return;
         var targets = _xhCan.Where(a => a.Tick).Select(a => a.SteamId).ToList();
         if (targets.Count == 0) { Toast(Loc.T("Tick the accounts that get it."), false); return; }
         // the next Apply opens with these ticked (those that can change then)

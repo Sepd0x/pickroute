@@ -4928,7 +4928,7 @@
                                                         <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0">
                                                             <TextBlock Text="{Binding Viewmodel}" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Muted}"
                                                                        TextTrimming="CharacterEllipsis" ToolTip="Viewmodel: FOV, then X / Y / Z"/>
-                                                            <TextBlock Text="{Binding Seen}" Margin="0,3,0,0" FontSize="11.5" Foreground="{StaticResource Faint}" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding Seen}" Margin="0,3,0,0" FontSize="11.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
                                                         </StackPanel>
                                                         <!-- The star: a favourite, for "One of my favourites" in Configs > Sync > New accounts -->
                                                         <Button Grid.Column="3" Click="XhProStar_Click" ToolTip="Favourite" AutomationProperties.Name="{Binding StarName}"

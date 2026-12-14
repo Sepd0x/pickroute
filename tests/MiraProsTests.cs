@@ -38,6 +38,7 @@ static class MiraProsTests
         Sorteio(check);
         Ficheiro(check);
         Contas(check);
+        Ciclos(check);
         Pagina(check);
         Definicoes(check);
     }
@@ -58,7 +59,7 @@ static class MiraProsTests
             var v = p.Viewmodel;
             if (v == null || v.Fov is < ProLook.FovMin or > ProLook.FovMax || Math.Abs(v.X) > ProLook.OffsetXMax || Math.Abs(v.Y) > ProLook.OffsetMax || Math.Abs(v.Z) > ProLook.OffsetMax)
                 bad.Add(p.Nick + ": viewmodel");
-            if (!DateTime.TryParseExact(p.Seen, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var seen) || seen < new DateTime(2026, 9, 30) || seen > new DateTime(2026, 12, 31))
+            if (!DateTime.TryParseExact(p.Seen, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var seen) || seen < new DateTime(2026, 9, 30) || seen > DateTime.Today)
                 bad.Add(p.Nick + ": data");
         }
         check("Pros: cada mira lê-se, vê-se, volta igual, com viewmodel nos limites e data depois da mira nova do CS2", bad.Count == 0, string.Join(", ", bad));
@@ -123,6 +124,10 @@ static class MiraProsTests
         var put = Cs2Config.Flatten(ProLook.Apply(mine, p), CfgPart.Convars);
         check("Pros: com ficheiro só a mira e o viewmodel mudam", put["sensitivity"] == "1.7" && put["cl_righthand"] == "1" && HasLook(put, p), "");
         check("Pros: ficheiro que não se lê inteiro não muda", ProLook.Apply("\"config\" { \"convars\" { \"a\" ", p) == null, "");
+        var duas = Convars(("viewmodel_fov", "54"), ("sensitivity", "1"), ("viewmodel_fov", "60"));
+        var umaSo = Cs2Config.Flatten(ProLook.Apply(duas, p), CfgPart.Convars);
+        check("Pros: um viewmodel_fov repetido no ficheiro fica com o valor do pro", umaSo["viewmodel_fov"] == ProLook.Num(p.Viewmodel.Fov)
+            && ProLook.Apply(duas, p).Split("viewmodel_fov").Length == 2, umaSo["viewmodel_fov"]);
         check("Pros: Apply to accounts mostra quem já tem e deixa a conta sem ficheiro mudar",
             MainWindow.XhProFitOf(new CfgSet(), p) == MainWindow.XhFit.Can
             && MainWindow.XhProFitOf(new CfgSet { Files = { [CfgPart.Convars] = ProLook.Apply(mine, p) } }, p) == MainWindow.XhFit.Has
@@ -141,8 +146,12 @@ static class MiraProsTests
             Put(ud, Main, mainFile);
             Put(ud, Alt, Convars(("sensitivity", "1"), ("cl_crosshair_length", "3"), ("cl_crosshairstyle", "4")));
             var running = false;
-            var own = new HashSet<string>();
-            var store = new Cs2ConfigStore(ud, Path.Combine(root, "store")) { Cs2Running = () => running, OwnLook = own.Contains, Cs2StartedAt = () => null };
+            var own = new Dictionary<string, string>();
+            string mainId = null;
+            var store = new Cs2ConfigStore(ud, Path.Combine(root, "store"))
+            {
+                Cs2Running = () => running, ProOf = id => own.TryGetValue(id, out var nick) ? nick : null, MainId = () => mainId, Cs2StartedAt = () => null,
+            };
 
             // Conta nova sem pasta nenhuma: recebe o ficheiro só com a mira e o viewmodel; Undo tira-o
             check("Pros: conta nova sem pasta não tem mira própria; a principal tem", !store.HasOwnCrosshair(Novo) && store.HasOwnCrosshair(Main), "");
@@ -158,12 +167,14 @@ static class MiraProsTests
             var depois = ProLook.Match(store.Read(Novo).Get(CfgPart.Convars));
             check("Pros: Undo do pro seguinte repõe o anterior (donk, ropz, Undo = donk)", depois == ropz && store.UndoLast("u2") == 1
                 && ProLook.Match(store.Read(Novo).Get(CfgPart.Convars)) == donk && HasLook(Get(ud, Novo), donk), depois?.Nick);
-            check("Pros: Undo do primeiro pro deixa a conta sem nenhum", store.UndoLast("u3") == 1 && ProLook.Match(store.Read(Novo).Get(CfgPart.Convars)) == null, "");
+            // o backup de antes do donk deixa a conta sem nenhum pro
+            check("Pros: o backup de antes do primeiro pro deixa a conta sem nenhum", store.Restore(store.Backups().First(b => b.SteamId == Novo && b.SyncId == "d1"), "r0")
+                && ProLook.Match(store.Read(Novo).Get(CfgPart.Convars)) == null && Get(ud, Novo) == null, "");
             check("Pros: um ficheiro com outra mira não é de nenhum pro", ProLook.Match(Convars(("cl_crosshair_length", "3"))) == null && ProLook.Match(null) == null, "");
 
             // De novo, e a sincronização da principal: binds/sensibilidade vêm, a mira e o viewmodel do pro ficam
             store.ApplyPro(p, new[] { Novo }, "p2");
-            own.Add(Novo);
+            own[Novo] = p.Nick;
             var sync = store.Push(new CfgJob { SourceId = Main, Target = Novo, Categories = Cs2Config.Categories.ToList(), Reason = CfgTrigger.New }, "s1");
             var n = Get(ud, Novo);
             check("Pros: a cópia da principal traz a sensibilidade e deixa a mira e o viewmodel do pro", sync.Outcome == CfgOutcome.Copied && n["sensitivity"] == "2.5" && HasLook(n, p)
@@ -183,13 +194,59 @@ static class MiraProsTests
             var mira = store.ApplyCrosshair(CrosshairCode.FromAccount(store.Read(Alt)), new[] { Novo }, "c2").Single();
             check("Pros: aplicar uma mira à mão continua a mudar", mira.Outcome == CfgOutcome.Copied && Get(ud, Novo)["cl_crosshair_length"] == "3", mira.Outcome.ToString());
 
+            // A marca ficou, mas a mira já não é a do pro (mudada à mão, como no jogo): o login traz tudo da principal outra vez
+            check("Pros: com outra mira, a marca deixa de contar", !store.HasProLook(Novo, store.Read(Novo).Get(CfgPart.Convars)), "");
+            store.Push(new CfgJob { SourceId = Main, Target = Novo, Categories = Cs2Config.Categories.ToList(), Reason = CfgTrigger.Login }, "s4");
+            check("Pros: mira mudada depois do pro: a sincronização volta a ser a de sempre", Get(ud, Novo)["viewmodel_fov"] == "54" && Get(ud, Novo)["cl_crosshair_length"] == "9", "");
+
+            // Copy só de "game" numa conta com pro: o viewmodel muda, a mira do pro fica e o login seguinte não a tira
+            store.ApplyPro(p, new[] { Novo }, "g1");
+            store.Push(new CfgJob { SourceId = Main, Target = Novo, Categories = new() { "game" }, Reason = CfgTrigger.Copy }, "g2");
+            check("Pros: Copy só de game muda o viewmodel e deixa a mira do pro", Get(ud, Novo)["viewmodel_fov"] == "54" && store.HasProLook(Novo, store.Read(Novo).Get(CfgPart.Convars)), "");
+            store.Push(new CfgJob { SourceId = Main, Target = Novo, Categories = Cs2Config.Categories.ToList(), Reason = CfgTrigger.Login }, "g3");
+            check("Pros: depois dessa Copy, o login não tira a mira do pro", ProLook.HasCrosshairOf(store.Read(Novo).Get(CfgPart.Convars), p), "");
+            check("Pros: o pro reconhece-se pela mira mesmo com o viewmodel mudado", ProLook.Match(store.Read(Novo).Get(CfgPart.Convars), p.Nick) == p, "");
+
+            // A principal com um pro, no modo da principal: passa-o às outras (foi escolhido para ela); fora desse modo não
+            var principalAntes = File.ReadAllText(Path.Combine(ud, Cs2Config.Id32(Main), "730", Rel));
+            store.ApplyPro(ropz, new[] { Main }, "m1");
+            own[Main] = ropz.Nick;
+            mainId = Main;
+            store.Push(new CfgJob { SourceId = Main, Target = Alt, Categories = new() { "crosshair", "game" }, Reason = CfgTrigger.Login }, "m2");
+            check("Pros: a principal com pro passa a mira dela no modo da principal", ProLook.HasCrosshairOf(store.Read(Alt).Get(CfgPart.Convars), ropz), "");
+            Put(ud, Alt, Convars(("sensitivity", "1"), ("cl_crosshair_length", "3"), ("cl_crosshairstyle", "4")));
+            mainId = null;
+            store.Push(new CfgJob { SourceId = Main, Target = Alt, Categories = new() { "crosshair", "game" }, Reason = CfgTrigger.Login }, "m3");
+            check("Pros: fora do modo da principal, a conta com pro não passa a mira", Get(ud, Alt)["cl_crosshair_length"] == "3" && Get(ud, Alt)["sensitivity"] == "2.5", "");
+            own.Remove(Main);
+            Put(ud, Main, principalAntes);
+
             // Sem a marca, a sincronização é a de antes (tudo da principal)
             own.Clear();
-            store.Push(new CfgJob { SourceId = Main, Target = Novo, Categories = Cs2Config.Categories.ToList(), Reason = CfgTrigger.Login }, "s4");
+            store.Push(new CfgJob { SourceId = Main, Target = Novo, Categories = Cs2Config.Categories.ToList(), Reason = CfgTrigger.Login }, "s5");
             check("Pros: sem a marca a cópia é a de sempre", Get(ud, Novo)["viewmodel_fov"] == "54" && Get(ud, Novo)["cl_crosshair_length"] == "9", "");
 
+            // Um ficheiro grande demais para ler não é "conta sem ficheiro": nem conta como sem mira, nem é trocado por um só com o pro
+            var grande = Convars(("sensitivity", "1"), ("cl_crosshair_length", "3")) + new string(' ', 1100 * 1024);
+            Put(ud, Outra, grande);
+            var gr = store.ApplyPro(p, new[] { Outra }, "big").Single();
+            check("Pros: ficheiro de mais de 1 MiB fica como está", store.HasOwnCrosshair(Outra) && gr.Outcome == CfgOutcome.Failed && File.ReadAllText(Path.Combine(ud, Cs2Config.Id32(Outra), "730", Rel)) == grande,
+                gr.Outcome + " " + gr.Detail);
+            File.Delete(Path.Combine(ud, Cs2Config.Id32(Outra), "730", Rel));
+
+            // O pro de uma conta nova que vai para a fila: o que o CS2 aberto escreveu antes não conta como config dela
+            running = true;
+            store.Cs2StartedAt = () => DateTime.Now.AddMinutes(-5);
+            Put(ud, Outra, Convars(("cl_crosshair_length", "1"), ("cl_crosshairstyle", "4")));
+            store.ApplyPro(p, new[] { Outra }, "hq");
+            check("Pros: na fila, a config que o CS2 aberto escreveu não trava o pro", store.State.Pending.Single(j => j.Pro != null).TargetHadConfig == false, "");
+            store.State.Pending.Clear();
+            store.Cs2StartedAt = () => null;
+            running = false;
+            File.Delete(Path.Combine(ud, Cs2Config.Id32(Outra), "730", Rel));
+
             // CS2 aberto: o pro e a cópia vão para a fila, a cópia não tira o pro; ao fechar entram os dois por ordem
-            own.Add(Outra);
+            own[Outra] = p.Nick;
             running = true;
             var q1 = store.ApplyPro(p, new[] { Outra }, "q1").Single();
             var q2 = store.Push(new CfgJob { SourceId = Main, Target = Outra, Categories = Cs2Config.Categories.ToList(), Reason = CfgTrigger.New }, "q2");
@@ -226,17 +283,78 @@ static class MiraProsTests
         finally { try { Directory.Delete(root, true); } catch { } }
     }
 
+    /// <summary>Ciclos seguidos de pro, Another one, Undo e Restore, numa conta com mira própria e noutra sem ficheiro; 60 contas.</summary>
+    static void Ciclos(Action<string, bool, string> check)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "srt-pro-ciclos-" + Guid.NewGuid().ToString("N")[..8]);
+        var ud = Path.Combine(root, "userdata");
+        try
+        {
+            var propria = Convars(("sensitivity", "1.4"), ("cl_crosshair_length", "6"), ("cl_crosshairstyle", "4"), ("viewmodel_fov", "60"));
+            Put(ud, Main, propria);
+            var store = new Cs2ConfigStore(ud, Path.Combine(root, "store")) { Cs2Running = () => false, Cs2StartedAt = () => null };
+            string Texto(string id) => store.Read(id).Get(CfgPart.Convars);
+            foreach (var (id, antes, nome) in new[] { (Main, propria, "com mira própria"), (Novo, (string)null, "sem ficheiro") })
+            {
+                var falhas = new List<string>();
+                for (var i = 0; i < 4; i++)
+                {
+                    var p = ProLook.All[i * 5 % ProLook.All.Count];
+                    store.ApplyPro(p, new[] { id }, $"{nome}{i}a");
+                    if (ProLook.Match(Texto(id)) != p) falhas.Add($"{i}: pro");
+                    var q = ProLook.Another(id, p.Nick, i.ToString());
+                    store.ApplyPro(q, new[] { id }, $"{nome}{i}b");
+                    if (q == p || ProLook.Match(Texto(id)) != q) falhas.Add($"{i}: another");
+                    if (store.UndoLast($"{nome}{i}u") != 1 || ProLook.Match(Texto(id)) != p) falhas.Add($"{i}: undo");
+                    var b = store.Backups().First(x => x.SteamId == id && x.SyncId == $"{nome}{i}a");
+                    if (!store.Restore(b, $"{nome}{i}r")) falhas.Add($"{i}: restore");
+                    var agora = Texto(id);
+                    if (antes == null ? agora != null : !Cs2Config.SameText(agora, antes)) falhas.Add($"{i}: o de antes");
+                    if (ProLook.Match(agora) != null) falhas.Add($"{i}: ficou pro");
+                }
+                check($"Pros: 4 ciclos de pro, Another one, Undo e Restore numa conta {nome} voltam sempre ao de antes", falhas.Count == 0, string.Join(", ", falhas));
+            }
+            check("Pros: a sensibilidade da conta com mira própria nunca se perdeu nos ciclos", Get(ud, Main)["sensitivity"] == "1.4", "");
+
+            // 60 contas novas, "um que nenhuma conta tem": a lista reparte-se (cada pro no máximo 3 vezes) e cada ficheiro diz o seu pro
+            var dado = new Dictionary<string, string>();
+            var ids = Enumerable.Range(0, 60).Select(i => (76561198000002000L + i).ToString()).ToList();
+            foreach (var id in ids)
+            {
+                var p = ProLook.Choose(ProLook.PickDifferent, id, dado.Values);
+                if (store.ApplyPro(p, new[] { id }, "g" + id).Single().Outcome == CfgOutcome.Copied) dado[id] = p.Nick;
+            }
+            var vezes = dado.Values.GroupBy(n => n).Select(g => g.Count()).ToList();
+            check("Pros: 60 contas recebem todas, cada pro no máximo 3 vezes", dado.Count == 60 && vezes.Max() <= 3 && vezes.Count == ProLook.All.Count, $"{dado.Count} contas, máx {vezes.Max()}");
+            check("Pros: com 60 contas, cada ficheiro diz o pro que recebeu", ids.All(id => ProLook.Match(Texto(id))?.Nick == dado[id]), "");
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
+    }
+
     /// <summary>Os separadores: a pesquisa e o filtro dos pros, a data, o nome na Configs, e 100 miras guardadas só fazem as linhas à vista.</summary>
     static void Pagina(Action<string, bool, string> check)
     {
         var rows = ProLook.All.Select(p => new XhRow { Name = p.Nick, Pro = p, Favourite = p.Nick is "donk" or "ropz" }).ToList();
-        check("Pros: a pesquisa dos pros procura pelo nome", MainWindow.XhProShown(rows, "RO", false).Select(r => r.Name).SequenceEqual(new[] { "ropz" })
+        check("Pros: a pesquisa dos pros procura pelo nome", MainWindow.XhProShown(rows, "ROP", false).Select(r => r.Name).SequenceEqual(new[] { "ropz" })
+            && MainWindow.XhProShown(rows, "ro", false).Select(r => r.Name).OrderBy(n => n, StringComparer.Ordinal).SequenceEqual(new[] { "frozen", "ropz", "sh1ro" })
             && MainWindow.XhProShown(rows, "", false).Count == rows.Count, "");
         check("Pros: Starred mostra só os com estrela, e junta com a pesquisa", MainWindow.XhProShown(rows, null, true).Select(r => r.Name).OrderBy(n => n).SequenceEqual(new[] { "donk", "ropz" })
             && MainWindow.XhProShown(rows, "don", true).Single().Name == "donk", "");
         check("Pros: a data de cada pro vem da lista", MainWindow.XhSeenText(ProLook.Find("ropz")) == "Seen in a match: 11 Dec 2026"
             && ProLook.All.All(p => MainWindow.XhSeenText(p).StartsWith("Seen in a match: ")), MainWindow.XhSeenText(ProLook.Find("ropz")));
         check("Pros: na Configs diz Pro crosshair e o nome", MainWindow.ProTag("donk") == "Pro crosshair · donk", MainWindow.ProTag("donk"));
+
+        // As estrelas sobrevivem a um reinício (o settings.json gravado e lido) e a uma sincronização (não são da config do CS2)
+        var s = new Settings { XhProFavourites = new() { "donk", "ropz" } };
+        var lido = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(s));
+        var depois = ProLook.All.Select(p => new XhRow { Name = p.Nick, Pro = p, Favourite = lido.XhProFavourites.Contains(p.Nick) }).ToList();
+        check("Pros: as estrelas sobrevivem a um reinício", MainWindow.XhProShown(depois, "", true).Select(r => r.Name).OrderBy(n => n).SequenceEqual(new[] { "donk", "ropz" }), "");
+
+        // 100 miras guardadas com pesquisa; 23 pros com pesquisa e Starred
+        var cem = Enumerable.Range(1, 100).Select(i => new XhRow { Name = $"practice {i}", Summary = i % 2 == 0 ? "length 3 · gap 1 · green" : "length 5 · gap 2 · cyan", Code = "CS" + i }).ToList();
+        check("Pros: com 100 miras a pesquisa encontra pelo nome e pela linha", cem.Count(r => MainWindow.XhMatches(r, "practice 1")) == 12 && cem.Count(r => MainWindow.XhMatches(r, "cyan")) == 50
+            && cem.Count(r => MainWindow.XhMatches(r, "")) == 100, cem.Count(r => MainWindow.XhMatches(r, "practice 1")).ToString());
+        check("Pros: pesquisa sem resultados nos pros e no Starred dá lista vazia, sem erro", MainWindow.XhProShown(rows, "zzz", false).Count == 0 && MainWindow.XhProShown(rows, "zzz", true).Count == 0, "");
 
         // 100 miras guardadas: a lista faz só as linhas à vista e só essas se desenham
         int made = -1, drawn = 0;
