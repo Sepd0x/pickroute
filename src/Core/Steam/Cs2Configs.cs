@@ -40,9 +40,11 @@ public static class CfgTrigger
     public const string New = "new", Login = "login", Cs2 = "cs2", Closed = "closed", Manual = "manual", Copy = "copy", Restore = "restore", Queued = "queued";
     /// <summary>A crosshair code put on accounts (<see cref="CfgJob.Crosshair"/>): asked for by the player, like Copy.</summary>
     public const string Crosshair = "crosshair";
+    /// <summary>CS2's max ping set from the Regions page (<see cref="CfgJob.MaxPing"/>): asked for by the player, like Copy.</summary>
+    public const string MaxPing = "maxping";
 
     /// <summary>The player asked for it: it stays in the queue when the sync is turned off, and goes in after CS2 closes.</summary>
-    public static bool Asked(string reason) => reason is Copy or Manual or Crosshair;
+    public static bool Asked(string reason) => reason is Copy or Manual or Crosshair or MaxPing;
 }
 
 /// <summary>A copy to do: from an account or a snapshot, to one account. Waits in the queue while CS2 is open.</summary>
@@ -55,6 +57,10 @@ public sealed class CfgJob
     public string Crosshair { get; set; }
     /// <summary>The name it has in the crosshair library, for the backups and the Log (null for a code pasted as it is).</summary>
     public string CrosshairName { get; set; }
+    /// <summary>CS2's max ping (mm_dedicated_search_maxping) to put in the target's own machine settings, instead of a source (category "hud" only).</summary>
+    public int? MaxPing { get; set; }
+    /// <summary>The regions blocked the max ping was worked out for (the Regions page's key): another set makes it stale in the queue.</summary>
+    public string MaxPingFor { get; set; }
     public List<string> Categories { get; set; } = new();
     public string Reason { get; set; }
     public DateTime At { get; set; }
@@ -258,6 +264,22 @@ public static class Cs2Config
             if (d?.Get(k) is string v) s.Set(k, v);
             else s.Items.RemoveAll(i => i.Value is string && i.Key.Equals(k, StringComparison.OrdinalIgnoreCase));
         }
+        return Crlf(Vcfg.Write(root));
+    }
+
+    /// <summary>CS2's Max Acceptable Matchmaking Ping, in the machine convars where CS2 keeps it (see MaxPing.ReadSaved).</summary>
+    public const string MaxPingKey = "mm_dedicated_search_maxping";
+
+    /// <summary>
+    /// An account's cs2_machine_convars with CS2's max ping set to <paramref name="ms"/> and nothing else changed (the line added when
+    /// CS2 left it out). Null when the file isn't one this parser keeps exactly, or the value isn't one CS2's setting takes.
+    /// </summary>
+    public static string SetMaxPing(string machine, int ms)
+    {
+        if (machine == null || ms is < 1 or > 999 || !Vcfg.RoundTrips(machine)) return null;
+        var root = Vcfg.Parse(machine);
+        if (root.Child("config")?.Child("convars") is not VdfNode d) return null;
+        d.Set(MaxPingKey, ms.ToString(System.Globalization.CultureInfo.InvariantCulture));
         return Crlf(Vcfg.Write(root));
     }
 
@@ -830,7 +852,52 @@ public sealed class Cs2ConfigStore
 
     static bool ReadOnly(string path) => File.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReadOnly);
 
-    public CfgSet Source(CfgJob job) => job.Crosshair != null ? CrosshairSource(job) : job.Snapshot != null ? ReadSnapshot(job.Snapshot) : Read(job.SourceId);
+    public CfgSet Source(CfgJob job) => job.MaxPing is int ms ? MaxPingSource(job, ms) : job.Crosshair != null ? CrosshairSource(job) : job.Snapshot != null ? ReadSnapshot(job.Snapshot) : Read(job.SourceId);
+
+    /// <summary>
+    /// For CS2's max ping: the target's own machine settings with that one line changed, so <see cref="Push"/> does what a Copy does
+    /// (backup, the queue while CS2 is open, Undo). Empty when the target has no such file yet (CS2 makes it the first time it runs);
+    /// throws when the file can't be changed without losing something.
+    /// </summary>
+    CfgSet MaxPingSource(CfgJob job, int ms)
+    {
+        var set = new CfgSet();
+        if (ms is < 1 or > 999) throw new InvalidDataException("that max ping is outside what CS2 takes");
+        if (Read(job.Target).Get(CfgPart.Machine) is not string mine) return set;
+        set.Files[CfgPart.Machine] = Cs2Config.SetMaxPing(mine, ms) ?? throw new InvalidDataException("its machine settings file has content this version can't change");
+        return set;
+    }
+
+    /// <summary>
+    /// Sets CS2's max ping on each account, as the Regions page asks: a backup first, only that line changes, and while CS2 is open
+    /// each one waits in the queue (CS2 saves its settings as it closes and would put the old value back). One sync id for all, so
+    /// Undo last sync takes them all back.
+    /// </summary>
+    public List<CfgResult> ApplyMaxPing(int ms, IEnumerable<string> targets, string syncId, string forRegions = null)
+    {
+        var results = new List<CfgResult>();
+        foreach (var t in targets.Where(t => t != null).Distinct())
+        {
+            var job = new CfgJob { Target = t, MaxPing = ms, MaxPingFor = forRegions, Categories = new() { "hud" }, Reason = CfgTrigger.MaxPing, At = AppClock.Now };
+            try { results.Add(Push(job, syncId, $"max ping {ms}")); }
+            catch (Exception ex) { results.Add(new CfgResult(CfgOutcome.Failed, t, job.Categories, Why(ex))); }
+        }
+        return results;
+    }
+
+    /// <summary>The max ping waiting in the queue for CS2 to close (null: none).</summary>
+    public int? QueuedMaxPing => State.Pending.LastOrDefault(j => j.MaxPing != null)?.MaxPing;
+
+    /// <summary>Takes the max ping out of the queue (its Undo before CS2 closed). Returns how many accounts it was for.</summary>
+    public int DropQueuedMaxPing() => DropQueuedMaxPing(_ => true);
+
+    /// <summary>Takes out the queued max pings <paramref name="which"/> picks (stale ones: the regions or their pings changed). How many.</summary>
+    public int DropQueuedMaxPing(Func<CfgJob, bool> which)
+    {
+        var n = State.Pending.RemoveAll(j => j.MaxPing != null && which(j));
+        if (n > 0) SaveState();
+        return n;
+    }
 
     /// <summary>
     /// For a crosshair code: the target's own game settings file with the crosshair put in, so <see cref="Push"/> does what a Copy
@@ -881,7 +948,8 @@ public sealed class Cs2ConfigStore
         var dir = Dir(job.Target);
         if (dir == null) return new CfgResult(CfgOutcome.Failed, job.Target, cats, "no Steam userdata folder");
         var src = Source(job);
-        if (src.Empty) return new CfgResult(CfgOutcome.Skipped, job.Target, cats, job.Crosshair != null ? "it has no game settings file yet (open CS2 once with it)" : "the source has no CS2 config yet");
+        if (src.Empty) return new CfgResult(CfgOutcome.Skipped, job.Target, cats, job.MaxPing != null ? "it has no machine settings file yet (open CS2 once with it)"
+            : job.Crosshair != null ? "it has no game settings file yet (open CS2 once with it)" : "the source has no CS2 config yet");
         // A part the source doesn't have (a snapshot with some files only, an account that never saved its video) isn't "the same".
         var missing = cats.Where(c => Cs2Config.PartsOf(c).All(p => src.Get(p) == null)).ToList();
         if (missing.Count > 0 && missing.Count == cats.Count) return new CfgResult(CfgOutcome.Skipped, job.Target, cats, $"the source has no {Cs2Config.CategoryList(missing, en: true)}");
@@ -966,7 +1034,7 @@ public sealed class Cs2ConfigStore
     /// </summary>
     static bool QueueReplaces(CfgJob newer, CfgJob older)
     {
-        static bool Kept(string reason) => reason is CfgTrigger.Copy or CfgTrigger.Crosshair;
+        static bool Kept(string reason) => reason is CfgTrigger.Copy or CfgTrigger.Crosshair or CfgTrigger.MaxPing;
         if (!Kept(newer.Reason) && !Kept(older.Reason)) return true;
         return newer.Reason == older.Reason && (older.Categories ?? new()).All((newer.Categories ?? new()).Contains);
     }
@@ -994,13 +1062,17 @@ public sealed class Cs2ConfigStore
         return false;
     }
 
-    /// <summary>The queue, once CS2 is closed. Returns what ran (empty while CS2 is still open).</summary>
-    public List<CfgResult> FlushPending(string syncId, Func<CfgJob, string> label = null)
+    /// <summary>
+    /// The queue, once CS2 is closed. Returns what ran (empty while CS2 is still open). <paramref name="only"/>: just those jobs, the
+    /// rest wait (the Regions page's max ping goes in with Configs off, while Configs' own copies wait for it to be on again).
+    /// </summary>
+    public List<CfgResult> FlushPending(string syncId, Func<CfgJob, string> label = null, Func<CfgJob, bool> only = null)
     {
         var results = new List<CfgResult>();
         if (State.Pending.Count == 0 || Cs2Running()) return results;
-        var jobs = State.Pending.ToList();
-        State.Pending.Clear();
+        var jobs = State.Pending.Where(j => only == null || only(j)).ToList();
+        if (jobs.Count == 0) return results;
+        State.Pending.RemoveAll(jobs.Contains);
         SaveState();
         foreach (var j in jobs)
         {
@@ -1009,7 +1081,8 @@ public sealed class Cs2ConfigStore
             // (the account may have been played since without the app).
             // A target with no config of its own when queued (a new account) has no choice in game to keep: the first config CS2
             // wrote for it doesn't stop the copy.
-            var asked = CfgTrigger.Asked(j.Reason) && j.At >= _opened;
+            // The max ping changes one line of a file CS2 rewrites every time it closes, so a change since is no choice to keep
+            var asked = CfgTrigger.Asked(j.Reason) && (j.At >= _opened || j.MaxPing != null);
             if (!asked && j.TargetHadConfig != false && Changed(j.Target) is DateTime c && c > j.At)
             {
                 results.Add(new CfgResult(CfgOutcome.Skipped, j.Target, j.Categories, "it changed in game after the copy was queued"));
@@ -1024,7 +1097,7 @@ public sealed class Cs2ConfigStore
     /// <summary>Takes sync copies out of the queue (Sync turned off, an account opted out). A Copy the player asked for stays.</summary>
     public int DropQueued(Func<CfgJob, bool> which)
     {
-        var n = State.Pending.RemoveAll(j => j.Reason is not (CfgTrigger.Copy or CfgTrigger.Crosshair) && which(j));
+        var n = State.Pending.RemoveAll(j => j.Reason is not (CfgTrigger.Copy or CfgTrigger.Crosshair or CfgTrigger.MaxPing) && which(j));
         if (n > 0) SaveState();
         return n;
     }

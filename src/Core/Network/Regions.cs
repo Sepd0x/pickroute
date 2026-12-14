@@ -21,13 +21,20 @@ public sealed class SdrConfig
     public bool FromCache { get; init; }
     /// <summary>Relays left out because their address isn't on the internet (this PC, a home or carrier network, multicast, broadcast).</summary>
     public int IgnoredRelays { get; init; }
+    /// <summary>
+    /// Pops with no relays of their own ("dsto", Datapacket Stockholm): nothing to ping or block, but CS2 can still put a match there
+    /// through another relay. <see cref="Regions.Group"/> counts their codes in the city that has relays, so a match there is told.
+    /// </summary>
+    public IReadOnlyList<Pop> Unrelayed { get; init; } = Array.Empty<Pop>();
 }
 
 /// <summary>
 /// One region on the Regions page: a city, with every pop Valve has there (Frankfurt = "fra" + "dfra").
 /// Turning a region off blocks all of them, so CS2 can't reach the city through a partner's relay either.
 /// </summary>
-public sealed record RegionInfo(string Id, string City, string Area, string Country, string Continent, IReadOnlyList<string> Codes, IReadOnlyList<string> RelayIps);
+/// <remarks>Unrelayed: the codes in <see cref="Codes"/> of pops with no relays of their own ("dsto"), only there to name a match.</remarks>
+public sealed record RegionInfo(string Id, string City, string Area, string Country, string Continent, IReadOnlyList<string> Codes, IReadOnlyList<string> RelayIps,
+    IReadOnlyList<string> Unrelayed = null);
 
 /// <summary>
 /// CS2 matchmaking (Premier, Competitive, Casual, Deathmatch, Wingman) picks a server by ping to Valve's relays (SDR).
@@ -44,7 +51,8 @@ public static class Regions
     // ------------------------------------------------------------ The list
 
     /// <summary>
-    /// Reads the API's JSON. Pops without relays stay out (nothing to ping or block there). A relay whose address isn't on the
+    /// Reads the API's JSON. Pops without relays stay out of <see cref="SdrConfig.Pops"/> (nothing to ping or block there) and go in
+    /// <see cref="SdrConfig.Unrelayed"/>, only to name a match CS2 puts there. A relay whose address isn't on the
     /// internet (<see cref="PublicHosts.IsPublic"/>) is left out too: these addresses go into the firewall rule and the pings, and a
     /// list that isn't Valve's could otherwise block the router or the home network. A relay whose port_range isn't two ports in
     /// 1..65535, low first, is left out the same way (one bad relay never throws the whole list away), and so is a relay or a pop of the
@@ -57,6 +65,7 @@ public static class Regions
         if (root.TryGetProperty("response", out var inner)) root = inner;   // the same JSON, wrapped, in case Valve moves it
         if (!root.TryGetProperty("pops", out var pops) || pops.ValueKind != JsonValueKind.Object) throw new InvalidDataException("No pops in the relay list");
         var list = new List<Pop>();
+        var unrelayed = new List<Pop>();
         var ignored = 0;
         foreach (var p in pops.EnumerateObject())
         {
@@ -72,18 +81,19 @@ public static class Regions
                     if (r.TryGetProperty("port_range", out var pr) && !PortRange(pr, out lo, out hi)) { ignored++; continue; }
                     relays.Add(new Relay(a.ToString(), lo, hi));
                 }
-            if (relays.Count == 0) continue;
             double lon = 0, lat = 0;
             // A geo or desc of the wrong type is left out as if it weren't there: the pop keeps its relays
             if (p.Value.TryGetProperty("geo", out var geo) && geo.ValueKind == JsonValueKind.Array && geo.GetArrayLength() == 2
                 && geo[0].ValueKind == JsonValueKind.Number && geo[1].ValueKind == JsonValueKind.Number && geo[0].TryGetDouble(out var x) && geo[1].TryGetDouble(out var y)) { lon = x; lat = y; }
             var desc = p.Value.TryGetProperty("desc", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString() : p.Name;
+            // No relay to ping or block: kept apart, only so a match CS2 puts there (through another relay) has a city
+            if (relays.Count == 0) { unrelayed.Add(new Pop(p.Name, desc, lon, lat, Array.Empty<Relay>())); continue; }
             list.Add(new Pop(p.Name, desc, lon, lat, relays));
         }
         if (ignored > 0) Log.WarnOnce(IgnoredLogKey(game), $"The relay list has {ignored} relay(s) that aren't on the internet or have a bad port range: left out ({(game ?? RegionGames.Cs2).Name})");
         if (list.Count == 0) throw new InvalidDataException("The relay list is empty");
         var rev = root.TryGetProperty("revision", out var rv) && rv.ValueKind == JsonValueKind.Number && rv.TryGetInt64(out var n) ? n : 0;
-        return new SdrConfig { Revision = rev, Pops = list, FetchedAt = fetchedAt, FromCache = fromCache, IgnoredRelays = ignored };
+        return new SdrConfig { Revision = rev, Pops = list, FetchedAt = fetchedAt, FromCache = fromCache, IgnoredRelays = ignored, Unrelayed = unrelayed };
     }
 
     /// <summary>The Log says once per game how many relays its list left out.</summary>
@@ -241,7 +251,20 @@ public static class Regions
             r.Codes.Add(p.Code);
             foreach (var relay in p.Relays) if (!r.Ips.Contains(relay.Ip)) r.Ips.Add(relay.Ip);
         }
-        return byId.Select(kv => new RegionInfo(kv.Key, kv.Value.City, kv.Value.Area, kv.Value.Country, kv.Value.Continent, kv.Value.Codes, kv.Value.Ips))
+        // A pop with no relays joins its city when that city has relays ("dsto" in Stockholm), so a match CS2 puts there through
+        // another relay is told as Stockholm. No IP is added, and a city with none of its own (Helsinki) gets no row: nothing to block.
+        var unrelayed = new Dictionary<string, List<string>>();
+        foreach (var p in cfg.Unrelayed ?? Array.Empty<Pop>())
+        {
+            var (city, _, country) = Describe(p);
+            var id = Slug(city + "-" + country);
+            if (!byId.TryGetValue(id, out var r) || r.Codes.Contains(p.Code)) continue;
+            r.Codes.Add(p.Code);
+            if (!unrelayed.TryGetValue(id, out var u)) unrelayed[id] = u = new();
+            u.Add(p.Code);
+        }
+        return byId.Select(kv => new RegionInfo(kv.Key, kv.Value.City, kv.Value.Area, kv.Value.Country, kv.Value.Continent, kv.Value.Codes, kv.Value.Ips,
+                unrelayed.GetValueOrDefault(kv.Key)))
             .OrderBy(r => ContinentRank(r.Continent)).ThenBy(r => r.City, StringComparer.OrdinalIgnoreCase).ToList();
     }
 

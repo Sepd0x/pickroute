@@ -88,6 +88,7 @@ const UI = {
         { id: 'RegionsUnder', label: 'Block slower', r: [455,164,94,28] },
         { id: 'RegionToggle', label: 'Allow (caixas)', r: [141,260,14,14], more: [[141,284,14,14],[141,308,14,14],[141,332,14,14],[141,356,14,14],[141,380,14,14],[141,404,14,14],[141,428,14,14]] },
         { id: 'RegionOnly', label: 'Only this region', note: '26 nov.: só aparece na linha debaixo do rato (a captura não tem)' },
+        { id: 'RegionsMaxPingFix', label: 'Set it to N in CS2', r: [163,847,125,28], note: '1.2.4: escreve o ping máximo do CS2 nas contas; só com o do CS2 fora do intervalo (Undo ao lado depois)' },
       ],
       text: [
         { label: 'caixa Game (CS2, Dota 2, Deadlock; beta.15)', r: [154,74,159,26] },

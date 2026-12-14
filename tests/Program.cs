@@ -148,6 +148,8 @@ if (args is ["--atualizacoes"]) { AtualizacoesTests.Run(Check); return fails == 
 if (args is ["--ping-maximo"]) { RegioesPingMaximoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--confirma-partida": só os testes da região onde a partida ficou (RegioesConfirmaPartidaTests.cs)
 if (args is ["--confirma-partida"]) { RegioesConfirmaPartidaTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--travao": só os testes do travão das regiões (RegioesTravaoTests.cs)
+if (args is ["--travao"]) { RegioesTravaoTests.Run(Check); RegioesConfirmaPartidaTests.Run(Check); RegioesPingViaTests.Run(Check); RegioesPingMaximoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--ping-via": só os testes do ping "via" e do ping máximo gravado (RegioesPingViaTests.cs)
 if (args is ["--ping-via"]) { RegioesPingViaTests.Run(Check); RegioesPingMaximoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--settings-atualizacoes": só os testes de Settings e atualizações (SettingsAtualizacoesTests.cs)
@@ -1038,6 +1040,8 @@ AtualizacoesTests.Run(Check);
 RegioesPingMaximoTests.Run(Check);
 // A partida ficou nas regiões ligadas, pelo relay e pela tabela do console do CS2 (RegioesConfirmaPartidaTests.cs)
 RegioesConfirmaPartidaTests.Run(Check);
+// Uma região bloqueada por perto: dsto em Estocolmo, o aviso sem consola, a tabela no .zip e o ping máximo escrito no CS2 (RegioesTravaoTests.cs)
+RegioesTravaoTests.Run(Check);
 // O ping "via" da dica só da tabela do CS2, e o ping máximo do cs2_machine_convars (RegioesPingViaTests.cs)
 RegioesPingViaTests.Run(Check);
 // Regions: presets, leitura de hora a hora, bandeja e o aviso de dados (RegioesAtalhosTests.cs)

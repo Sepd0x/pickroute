@@ -263,13 +263,24 @@ public partial class MainWindow
     /// <summary>The toast that comes with it, with Close and reopen CS2 (CS2 restarts, Steam stays open). It never closes CS2 by itself.</summary>
     public static string NoConsoleToast => Loc.T("CS2 opened without its console log, so kicks and bans aren't seen. Close and reopen CS2 to turn it on: Steam stays open.");
 
+    /// <summary>The same toast for someone who only blocks regions: without the console the app can't see where a match is, nor CS2's ping table.</summary>
+    public static string NoConsoleRegionsToast => Loc.T("CS2 opened without its console log, so the app can't see where your matches are or which max ping keeps blocked regions out. Close and reopen CS2 to turn it on: Steam stays open.");
+
+    /// <summary>
+    /// The toast of a CS2 without its console log is due: kicks and bans are for Servers (the rejoin) and Accounts (the ban marks), and
+    /// with regions blocked the console says where a match is and gives CS2's ping table, the max ping that keeps those regions out.
+    /// With none of them, the Log line is enough. Null: no toast; else its text.
+    /// </summary>
+    public static string NoConsoleToastFor(Parts parts, bool demo, bool partAccounts, bool regionsBlocked) =>
+        PhoneNotices(parts, demo) || partAccounts ? NoConsoleToast : regionsBlocked ? NoConsoleRegionsToast : null;
+
     /// <summary>CS2 started without -condebug: said once for this CS2, with the button that reopens it with it (Checks keeps it).</summary>
     void OnCs2WithoutConsole()
     {
         _condebugHinted = true;   // the console.log watch below has nothing to add
         Log.Warn(NoConsoleLogLine(_s.Cs2LaunchOptions));
-        // Kicks and bans are for Servers (the rejoin) and Accounts (the ban marks): with both off, the Log line is enough
-        if (PhoneNotices(_s.Parts, _demo) || _s.PartAccounts) Toast(NoConsoleToast, Tone.Warn, "Close and reopen CS2", ReopenCs2WithConsole);
+        if (NoConsoleToastFor(_s.Parts, _demo, _s.PartAccounts, _cs2Regions?.Settings.BlockedRegions.Count > 0) is string say)
+            Toast(say, Tone.Warn, "Close and reopen CS2", ReopenCs2WithConsole);
     }
 
     /// <summary>

@@ -108,7 +108,8 @@ public partial class MainWindow
     void FlushCfgQueue()
     {
         if (Cfg.State.Pending.Count == 0) return;
-        var results = Cfg.FlushPending(NewSyncId(), j => CfgSourceLabel(j));
+        // The Regions page's max ping goes in on its own, with Configs on or off (FlushMaxPingQueue)
+        var results = Cfg.FlushPending(NewSyncId(), j => CfgSourceLabel(j), j => j.MaxPing == null);
         if (results.Count > 0) ReportCfg(results, CfgTrigger.Queued, false);
     }
 
@@ -133,14 +134,15 @@ public partial class MainWindow
 
     string CfgName(string steamId) => _accounts.FirstOrDefault(a => a.SteamId == steamId)?.Name ?? Loc.T("an account");
 
-    string CfgSourceLabel(CfgJob j) => j.Crosshair != null ? Loc.F("crosshair {0}", j.CrosshairName ?? j.Crosshair)
+    string CfgSourceLabel(CfgJob j) => j.MaxPing is int ms ? Loc.F("CS2 max ping {0}", ms)
+        : j.Crosshair != null ? Loc.F("crosshair {0}", j.CrosshairName ?? j.Crosshair)
         : j.Snapshot != null ? Loc.F("snapshot {0}", j.Snapshot) : CfgName(j.SourceId);
 
     internal static string CfgReasonText(string r) => r switch
     {
         CfgTrigger.New => Loc.T("new account"), CfgTrigger.Login => Loc.T("before login"), CfgTrigger.Cs2 => Loc.T("before CS2 opened"), CfgTrigger.Closed => Loc.T("CS2 closed"),
         CfgTrigger.Manual => Loc.T("Sync now"), CfgTrigger.Copy => Loc.T("copy"), CfgTrigger.Restore => Loc.T("before a restore"), CfgTrigger.Queued => Loc.T("after CS2 closed"),
-        CfgTrigger.Crosshair => Loc.T("crosshair"), _ => r,
+        CfgTrigger.Crosshair => Loc.T("crosshair"), CfgTrigger.MaxPing => Loc.T("CS2 max ping"), _ => r,
     };
 
     void RunCfgJobs(List<CfgJob> jobs, string why, bool manual)

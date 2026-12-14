@@ -985,6 +985,7 @@ public partial class MainWindow
                 else shape.Stroke = advice.Alert ? Ui.Warn : Ui.Accent;
             if (advice.Alert && !_maxPingAlert) RegionsTipFold.IsExpanded = true;
         }
+        ShowMaxPingFix(advice != null);
         _maxPingAlert = advice?.Alert == true;
         ShowLastMatch();
     }
@@ -996,16 +997,22 @@ public partial class MainWindow
     {
         var (table, current) = Cs2PingNow();
         var regions = rows.Select(r => new RegionPing(r.City, r.Info.Codes, r.Allowed, r.PingMs)).ToList();
-        return MaxPing.Advice(MaxPing.Range(regions, table), current);
+        var range = MaxPing.Range(regions, table);
+        _maxPingNow = (range, current);   // the button under the tip sets this range's pick (MainWindow.RegionMaxPing.cs)
+        return MaxPing.Advice(range, current);
     }
 
     // CS2's numbers, read again at most every 10 s (the page shows its status often): its last ping table in console.log, and its
-    // max ping in the account's convars file (CS2 saves it when the setting changes). Only read, never written: see MaxPing.
+    // max ping in the account's convars file (CS2 saves it when the setting changes). Read here; the only write is the tip's button,
+    // through the config store (MainWindow.RegionMaxPing.cs).
     (DateTime At, Cs2PingTable Table, int? Current) _cs2Ping;
+
+    /// <summary>The demo's CS2 table and max ping (empty unless the demo sets them): the tip and its button as a real CS2 gives them.</summary>
+    (Cs2PingTable Table, int? Current) _demoCs2Ping = (null, null);
 
     (Cs2PingTable Table, int? Current) Cs2PingNow()
     {
-        if (_demo) return (null, null);
+        if (_demo) return _demoCs2Ping;
         var now = DateTime.Now;
         if (_cs2Ping.At != default && now - _cs2Ping.At < TimeSpan.FromSeconds(10)) return (_cs2Ping.Table, _cs2Ping.Current);
         Cs2PingTable table = null;

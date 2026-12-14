@@ -904,9 +904,12 @@ public static class Telemetry
     /// <summary>
     /// A region's Valve code for the stats: its shortest pop code ("fra" for Frankfurt's "fra" and "dfra"), or null.
     /// Before, the app sent the Regions page's ids ("frankfurt-germany"), which the server refuses, so no region ever arrived.
+    /// Only the pops with relays count: a pop with none joined to its city ("pvg" in Shanghai beside "pvgm") would change the code
+    /// a region was counted under before.
     /// </summary>
     public static string RegionCode(RegionInfo r) =>
-        r?.Codes?.Where(c => c != null && RegionCodeShape.IsMatch(c)).OrderBy(c => c.Length).ThenBy(c => c, StringComparer.Ordinal).FirstOrDefault();
+        r?.Codes?.Where(c => c != null && RegionCodeShape.IsMatch(c) && r.Unrelayed?.Contains(c) != true)
+            .OrderBy(c => c.Length).ThenBy(c => c, StringComparer.Ordinal).FirstOrDefault();
 
     /// <summary>The Valve codes of the turned-off regions (<paramref name="blockedIds"/> are RegionInfo ids), once each. Unknown ids are left out.</summary>
     public static List<string> RegionCodes(IEnumerable<RegionInfo> regions, IEnumerable<string> blockedIds)

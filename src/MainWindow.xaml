@@ -2160,7 +2160,7 @@
                         <!-- Left: Ping under, the list by continent, the warning and the tip -->
                         <ScrollViewer Grid.Row="2" Margin="0,16,0,0" VerticalScrollBarVisibility="Auto" Padding="0,0,0,12">
                             <StackPanel>
-                                <Grid Height="30" ToolTip="Keeps only the regions that answered with a ping at or under this value">
+                                <Grid Height="30" ToolTip="Keeps only the regions that answered with a ping at or under this value. It doesn't change CS2's own max ping.">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
@@ -2391,7 +2391,19 @@
                                                 <TextBlock x:Name="RegionsMaxPingHead" TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
                                             </DockPanel>
                                         </Expander.Header>
-                                        <TextBlock x:Name="RegionsMaxPingHint" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed"/>
+                                        <!-- Why a nearby blocked region can still come up, and the brake: CS2's own max ping, set by the button
+                                             (MainWindow.RegionMaxPing.cs: a backup, only that line, queued while CS2 is open, Undo) -->
+                                        <StackPanel>
+                                            <TextBlock x:Name="RegionsMaxPingHint" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed"/>
+                                            <TextBlock Foreground="{StaticResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
+                                                       Text="Turning a region off blocks its relays, not its servers: CS2 can still reach a nearby one through a relay you left on. CS2's own max ping keeps it out only when it is slower than every region you left on; Ping under above doesn't change it."/>
+                                            <WrapPanel x:Name="RegionsMaxPingFixRow" Margin="0,8,0,0" Visibility="Collapsed">
+                                                <Button x:Name="RegionsMaxPingFix" Style="{StaticResource Btn}" Margin="0,0,10,0" Click="RegionsMaxPingFix_Click" Content="Set it in CS2"
+                                                        ToolTip="Writes this max ping into CS2's settings on every account on this PC, with a backup first. With CS2 open, it goes in when CS2 closes. Undo puts it back."/>
+                                                <TextBlock x:Name="RegionsMaxPingFixNote" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                                <Button x:Name="RegionsMaxPingUndo" Style="{StaticResource LinkBtn}" Margin="4,0,0,0" VerticalAlignment="Center" Click="RegionsMaxPingUndo_Click" Content="Undo" Visibility="Collapsed"/>
+                                            </WrapPanel>
+                                        </StackPanel>
                                     </Expander>
                                     <!-- The last Valve match landed in a region you blocked (the toast's words, kept here): the warning's mark, a line
                                          under the tips; gone when the regions change or a next match is outside them (MainWindow.Regions.cs) -->

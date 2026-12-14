@@ -25,7 +25,7 @@ public sealed record RegionPing(string City, IReadOnlyList<string> Codes, bool A
 /// it. No NearestOff: nothing known caps it from above. Fits is false when a region turned off is closer than one left on.
 /// Unsure: CS2's table doesn't say how close some region turned off is (no table, or one measured before it was turned off).
 /// </summary>
-public sealed record MaxPingRange(string Slowest, int Low, string NearestOff, int NearestOffMs, bool Unsure = false)
+public sealed record MaxPingRange(string Slowest, int Low, string NearestOff, int NearestOffMs, bool Unsure = false, string NearestVia = null)
 {
     public bool HasTop => NearestOff != null;
     public int High => NearestOffMs - 1;
@@ -168,8 +168,12 @@ public static class MaxPing
     /// -1, not known: no table, or the table has the region straight or through a relay now off (measured before it was turned off).
     /// The app's own ping is never used here: from Frankfurt only, Madrid was 56 for the app and 98 for CS2 (69 + 29 through fra).
     /// </summary>
-    public static int Reach(RegionPing off, IReadOnlyList<RegionPing> regions, Cs2PingTable table)
+    public static int Reach(RegionPing off, IReadOnlyList<RegionPing> regions, Cs2PingTable table) => Reach(off, regions, table, out _);
+
+    /// <summary>The same, with the region left on whose relay gives that ping (null when none does).</summary>
+    static int Reach(RegionPing off, IReadOnlyList<RegionPing> regions, Cs2PingTable table, out string through)
     {
+        through = null;
         if (table == null) return -1;
         var best = int.MaxValue;
         var seen = false;
@@ -178,7 +182,10 @@ public static class MaxPing
             if (!table.Pops.TryGetValue(code, out var p)) continue;
             seen = true;
             if (p.Via != null && regions.FirstOrDefault(r => r.Allowed && (r.Codes ?? Array.Empty<string>()).Contains(p.Via, StringComparer.OrdinalIgnoreCase)) is { } via)
-                best = Math.Min(best, via.Ms >= 0 ? via.Ms + p.Back : p.Ms);
+            {
+                var ms = via.Ms >= 0 ? via.Ms + p.Back : p.Ms;
+                if (ms < best) (best, through) = (ms, via.City);
+            }
         }
         return best != int.MaxValue ? best : seen ? -1 : Unreachable;
     }
@@ -188,17 +195,70 @@ public static class MaxPing
     {
         var slowest = regions.Where(r => r.Allowed && r.Ms >= 0).OrderByDescending(r => r.Ms).FirstOrDefault();
         if (slowest == null) return null;
-        string near = null;
+        string near = null, nearVia = null;
         var nearMs = int.MaxValue;
         var unsure = false;
         foreach (var r in regions.Where(r => !r.Allowed))
         {
-            var ms = Reach(r, regions, table);
+            var ms = Reach(r, regions, table, out var through);
             if (ms < 0) unsure = true;
-            else if (ms != Unreachable && ms < nearMs) (near, nearMs) = (r.City, ms);
+            else if (ms != Unreachable && ms < nearMs) (near, nearMs, nearVia) = (r.City, ms, through);
         }
-        return new MaxPingRange(slowest.City, slowest.Ms, near, near == null ? -1 : nearMs, unsure);
+        return new MaxPingRange(slowest.City, slowest.Ms, near, near == null ? -1 : nearMs, unsure, nearVia);
     }
+
+    /// <summary>
+    /// What the Regions page's button sets CS2's max ping to: the safe pick, when one keeps the blocked regions out and lets every
+    /// region left on in, and CS2's max ping now isn't already in that range (not known counts as not in it). Null: no button.
+    /// </summary>
+    public static int? FixValue(MaxPingRange r, int? current) =>
+        SafeValue(r) is int v && (current is not int now || now > r.High || now < r.Low) ? v : null;
+
+    /// <summary>
+    /// The lowest and highest max ping the app writes: CS2's own setting goes from 25 to 350, and whether CS2 takes a value outside
+    /// that isn't known (it may turn it into the nearest end, letting in a blocked region closer than that).
+    /// </summary>
+    public const int Cs2Lowest = 25, Cs2Highest = 350;
+
+    /// <summary>
+    /// The value the button and the match notice give, one rule: the middle of the range put inside
+    /// <see cref="Cs2Lowest"/>..<see cref="Cs2Highest"/>, and still <see cref="Margin"/> clear of both ends. Null: no such value
+    /// (no range, one region blocked not measured since it was turned off (<see cref="MaxPingRange.Unsure"/>: the pick could let
+    /// it in), too narrow, or no room inside CS2's own range).
+    /// </summary>
+    public static int? SafeValue(MaxPingRange r)
+    {
+        if (r is not { HasTop: true, Fits: true, Unsure: false }) return null;
+        var v = Math.Clamp(r.Pick, Cs2Lowest, Cs2Highest);
+        return v >= r.Low + Margin && v <= r.High - Margin ? v : null;
+    }
+
+    /// <summary>Is <paramref name="value"/> still one the rule gives for this range (anywhere in the safe part, not only the middle)?</summary>
+    public static bool StillSafe(MaxPingRange r, int value) =>
+        r is { HasTop: true, Fits: true, Unsure: false } && value >= Cs2Lowest && value <= Cs2Highest && value >= r.Low + Margin && value <= r.High - Margin;
+
+    /// <summary>A range with room for the ping to move but none at or over <see cref="Cs2Lowest"/>: no button either.</summary>
+    public static bool UnderCs2Lowest(MaxPingRange r) => r is { HasTop: true, Fits: true, Unsure: false } && !Tight(r) && r.High - Margin < Cs2Lowest;
+
+    /// <summary>What the page says instead of the button when the range is under <see cref="Cs2Lowest"/> (null: it isn't).</summary>
+    public static string LowText(MaxPingRange r) => UnderCs2Lowest(r)
+        ? Loc.F("{0} is only {1} ms away through {2}, and CS2's max ping may not go that low. To stay out of {0}, turn {2} off too.", r.NearestOff, r.NearestOffMs, r.NearestVia ?? r.Slowest)
+        : null;
+
+    /// <summary>
+    /// The ms a ping moves on its own (mobile data more than a cable) that the button leaves on each side of its pick: a max ping
+    /// closer than that to the slowest region left on can shut it out on a slow moment (longer queues), and one closer to the
+    /// region blocked lets it in on a fast one.
+    /// </summary>
+    public const int Margin = 5;
+
+    /// <summary>A range that fits but is narrower than <see cref="Margin"/> on each side: no number is safe both ways, so no button.</summary>
+    public static bool Tight(MaxPingRange r) => r is { HasTop: true, Fits: true } && r.High - r.Low < 2 * Margin;
+
+    /// <summary>What the page says instead of the button when the range is <see cref="Tight"/> (null: it isn't).</summary>
+    public static string TightText(MaxPingRange r) => Tight(r)
+        ? Loc.F("Too close to set safely: {0} is only {1} ms under {2}, and the ping moves a few ms. To stay out of {2}, turn {0} off too.", r.Slowest, r.NearestOffMs - r.Low, r.NearestOff)
+        : null;
 
     /// <summary>"between 32 and 37", or "to 32" when the range is one number.</summary>
     static string Between(MaxPingRange r) => r.High > r.Low ? Loc.F("between {0} and {1}", r.Low, r.High) : Loc.F("to {0}", r.Low);

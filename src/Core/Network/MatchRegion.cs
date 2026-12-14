@@ -104,8 +104,12 @@ public static class MatchRegion
             : Loc.F("This match is in {0}, a region you blocked. Before your next queue, open Regions to see how to keep CS2 out of it.", cities);
     }
 
-    /// <summary>The max ping the notice gives: the Regions page's safe pick, when one fits between the slowest region left on and the closest blocked one.</summary>
-    public static int? NoticePing(MaxPingRange range) => range is { HasTop: true, Fits: true } ? range.Pick : null;
+    /// <summary>
+    /// The max ping the notice gives: the Regions page's safe pick, when one fits between the slowest region left on and the closest
+    /// blocked one (<see cref="MaxPing.SafeValue"/>). A range too narrow for the ping's own swing, or under the lowest max ping CS2
+    /// is known to take, gives none: the page says what to do instead.
+    /// </summary>
+    public static int? NoticePing(MaxPingRange range) => MaxPing.SafeValue(range);
 
     /// <summary>The Regions page's "Last match" line: the notice of the last Valve match, said again on the page (null: nothing to say).</summary>
     public static string PageLine(MatchPlace place, bool anyOff, int? ping = null)
