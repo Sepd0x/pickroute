@@ -82,7 +82,8 @@ export const DEFINITIONS = {
   top_github_refs_14d: 'GitHub repository visits by referrer over GitHub\'s own 14 days (live with the token, or the newest stored snapshot).',
   github_views_d7: 'GitHub repository views in the last 7 days, from the daily traffic snapshots the cron keeps (needs the token).',
   top_setup_step: 'The Phone setup step (PhoneSetup key, like nousbdebugging = USB debugging off) the pane was on when opened, most common among the installs that never saw the phone.',
-  stale_kind: 'Why the data is stale: nothing_arrived (no row written today by anyone, the developer\'s PCs included: the pipeline, or nobody at all), only_owner_or_dev_pcs (those report, the rest not), quiet (reports, none real).',
+  stale_kind: 'Why the data is stale: nothing_arrived (no row written today by anyone, the developer\'s PCs included: the pipeline, or nobody at all), only_owner_or_dev_pcs (those report, the rest not), quiet (reports, none real), quiet_without_stats (14 Dec. 2026: no real report, but the signals with no ID arrive, so apps are opened by people who send no stats; freshness is then ok and today\'s numbers stand).',
+  no_id: 'health freshness.no_id (14 Dec. 2026): the signals with no ID next to the last real report. open_last_hour: open-app signals in the two last complete 30-minute windows; open_since_report: in the complete windows that began after the last real report (every window read, 7 days and today, when there is none); update_checks_today and first_opens_today: today\'s counts. null: the table is missing. With open_last_hour, update_checks_today or first_opens_today above 0 and open_since_report under 20 (with about a quarter sending stats, no report in 20 open windows is under 0.5 %), freshness is ok with stale_kind quiet_without_stats; otherwise warn > 3 h and bad > 12 h as before.',
   yesterday_complete: 'Yesterday as a complete day, with the day before and the same weekday a week before.',
   severity: 'Order of anomalies: bad, high, warn, medium, info (rank 0 to 4). bad and warn are data problems; high, medium and info are about the product.',
   base: 'The n behind an anomaly: installs for errors and funnels, installs for cadence, days of baseline for spikes.',
@@ -158,8 +159,17 @@ export function buildBrief({ S, L = null, G = null, GH = { days: [] }, UC = null
   const fm = mins(now, fr.lastTs);
   // Why it is stale: nothing written today by anyone (the pipeline or nobody at all), only the developer's or dev PCs report, or quiet
   const anyM = mins(now, fr.lastAny);
-  const staleKind = fm != null && fm <= 180 ? null : B.rows === 0 && (anyM == null || anyM > 720) ? 'nothing_arrived' : anyM != null && anyM <= 180 ? 'only_owner_or_dev_pcs' : 'quiet';
-  add({ id: 'freshness', status: fm == null ? 'bad' : fm > 720 ? 'bad' : fm > 180 ? 'warn' : 'ok', value: fm, unit: 'min', at: iso(fr.lastTs), rule: 'warn>180 bad>720', stale_kind: staleKind, rows_today: B.rows, ...(fm == null ? { reason: 'no_source_rows' } : {}) });
+  // 14 Dec.: most installs send no stats, so no real report for hours can be nobody with stats having the app open while the
+  // signals with no ID (open apps, update checks, first opens) still arrive. Then the path is not broken: quiet_without_stats, ok.
+  // It is a problem only when the open-app windows since the last real report add up to STALE_OPEN_WINDOWS or more (with about a
+  // quarter sending stats, none in 20 is under 0.5 %), or when no signal with no ID arrives either (the old rule).
+  const noId = noIdSignals({ OW, UC, FD, now, today, since: fr.lastTs });
+  const quietNoStats = (fm == null || fm > 180) && noId.flowing && noId.open_since_report != null && noId.open_since_report < STALE_OPEN_WINDOWS;
+  const staleKind = fm != null && fm <= 180 ? null : quietNoStats ? 'quiet_without_stats' : B.rows === 0 && (anyM == null || anyM > 720) ? 'nothing_arrived' : anyM != null && anyM <= 180 ? 'only_owner_or_dev_pcs' : 'quiet';
+  add({ id: 'freshness', status: quietNoStats ? 'ok' : fm == null ? 'bad' : fm > 720 ? 'bad' : fm > 180 ? 'warn' : 'ok', value: fm, unit: 'min', at: iso(fr.lastTs),
+    rule: `warn>180 bad>720, unless signals with no ID arrive (open apps in the last complete hour, update checks or first opens today) and the open-app windows since the last real report add up to fewer than ${STALE_OPEN_WINDOWS}: then ok, stale_kind quiet_without_stats`,
+    stale_kind: staleKind, rows_today: B.rows, no_id: { open_last_hour: noId.open_last_hour, open_since_report: noId.open_since_report, update_checks_today: noId.update_checks_today, first_opens_today: noId.first_opens_today },
+    ...(fm == null ? { reason: 'no_source_rows' } : {}) });
   add({ id: 'any_pc_freshness', status: 'ok', value: anyM, unit: 'min', at: iso(fr.lastAny), note: 'any PC, the developer\'s and dev builds included' });
   add(historical ? { id: 'live_freshness', status: 'ok', value: null, reason: 'not_historical' } : L && L.off ? { id: 'live_freshness', status: 'warn', value: null, reason: 'live_salt_missing', note: L.off } : L ? { id: 'live_freshness', status: 'ok', value: mins(now, L.lastTs), unit: 'min', at: iso(L.lastTs) } : { id: 'live_freshness', status: 'warn', value: null, reason: 'no_answer' });
   const share = (a, b) => (b ? r3(a / b) : 0);
@@ -416,6 +426,25 @@ export function buildBrief({ S, L = null, G = null, GH = { days: [] }, UC = null
   return out;
 }
 
+// The open-app windows since the last real report from which no report at all is unlikely enough to be an alarm (see freshness)
+export const STALE_OPEN_WINDOWS = 20;
+/**
+ * 14 Dec.: the signals with no ID that say apps are being opened, apart from the reports with stats. OW = open_windows rows
+ * [{ at, ch, n }], UC = update_checks and FD = first_days rows [{ day, ch, n }] (null: the table isn't there). open_last_hour: the
+ * two last complete windows; open_since_report: the complete windows that began after <since> (every window read when null);
+ * flowing: any of them above 0 (the last hour or today). Null where the table is missing.
+ */
+export function noIdSignals({ OW = null, UC = null, FD = null, now, today, since = null }) {
+  const ch = (r) => r.ch === 'stable' || r.ch === 'test';
+  const last = windowOf(now) - OPEN_WINDOW_MS;
+  const open = (from) => (Array.isArray(OW) ? OW.filter((r) => ch(r) && Number(r.at) >= from && Number(r.at) <= last).reduce((s, r) => s + (Number(r.n) || 0), 0) : null);
+  const onDay = (rows) => (Array.isArray(rows) ? rows.filter((r) => ch(r) && r.day === today).reduce((s, r) => s + (Number(r.n) || 0), 0) : null);
+  const out = { open_last_hour: open(last - OPEN_WINDOW_MS), open_since_report: open(since == null ? -Infinity : since + 1),
+    update_checks_today: onDay(UC), first_opens_today: onDay(FD) };
+  out.flowing = (out.open_last_hour || 0) > 0 || (out.update_checks_today || 0) > 0 || (out.first_opens_today || 0) > 0;
+  return out;
+}
+
 /**
  * 1.2.0: how many apps are open, from the open_windows rows [{ at, ch, n }] (null: the table isn't there yet). An open app sends one
  * signal every 30 minutes (latest.js), so a whole window's number is about the apps open in it: no ID, so it is signals, not people.
@@ -534,9 +563,11 @@ export function rules(b, { releases = [], now = Date.now(), byRelease = {} } = {
     const why = { nothing_arrived: ['Nothing was written today by anyone, your own PCs included: check the stats Worker answers (a report from one of your PCs).', 'Hoje não se escreveu nada, nem dos teus PCs: vê se o Worker stats responde (abre a app num PC teu).'],
       only_owner_or_dev_pcs: ['Your own PCs report, the others do not: nobody else is using the app, or their builds send rarely (beta.9 and older).', 'Os teus PCs enviam, os outros não: ninguém mais está a usar a app, ou as versões deles enviam pouco (beta.9 e anteriores).'],
       quiet: ['Reports arrive but none is real: likely nobody is using the app (beta.9 and older also send rarely).', 'Chegam relatórios mas nenhum real: provavelmente ninguém está a usar a app (a beta.9 e anteriores também enviam pouco).'] }[c.stale_kind] || ['', ''];
-    A({ id: 'stale_data', kind: 'data', severity: c.status, metric: 'freshness', rule: 'last real report > 12 h (warn > 3 h)', observed: c.value, expected: 180, page: '#sistema', stale_kind: c.stale_kind,
-      message: c.value == null ? 'No real report in the last 90 days.' : `No real report for ${Math.round(c.value / 60)} h (last at ${c.at}).`,
-      text_pt: c.value == null ? 'Nenhum relatório real nos últimos 90 dias.' : `Nenhum relatório real há ${Math.round(c.value / 60)} h.`, action: why[0], action_pt: why[1] }); });
+    // 14 Dec.: with the open-app windows since the last real report said, so "nobody with stats" and "the path is broken" read apart
+    const ow = c.no_id && c.no_id.open_since_report > 0 ? c.no_id.open_since_report : null;
+    A({ id: 'stale_data', kind: 'data', severity: c.status, metric: 'freshness', rule: `last real report > 12 h (warn > 3 h), unless signals with no ID arrive and fewer than ${STALE_OPEN_WINDOWS} open-app windows came since it`, observed: c.value, expected: 180, page: '#sistema', stale_kind: c.stale_kind,
+      message: (c.value == null ? 'No real report in the last 90 days' : `No real report for ${Math.round(c.value / 60)} h (last at ${c.at})`) + (ow ? `, with ${ow} open-app signals since.` : '.'),
+      text_pt: (c.value == null ? 'Nenhum relatório real nos últimos 90 dias' : `Nenhum relatório real há ${Math.round(c.value / 60)} h`) + (ow ? `, com ${ow} sinais de apps abertas desde então.` : '.'), action: why[0], action_pt: why[1] }); });
   rule(() => { const c = H.cron_live_hourly; if (c.status === 'warn' && !H.tables.missing.includes('live_hourly')) A({ id: 'cron_stale', kind: 'data', severity: 'warn', metric: 'cron_live_hourly', rule: 'no live_hourly sample in the current or the previous UTC hour', observed: c.value, expected: 120, page: '#sistema',
     message: c.value == null ? 'The 10-minute cron has no live samples.' : `The 10-minute cron's last live sample is ${c.value} min old.`, text_pt: c.value == null ? 'O cron de 10 em 10 min ainda não tem amostras do ao vivo.' : `A última amostra do cron de 10 em 10 min tem ${c.value} min.`,
     action: 'Check the stats-dashboard Worker triggers (wrangler.dashboard.jsonc) and its cron logs.', action_pt: 'Vê os crons do Worker stats-dashboard e os registos deles.' }); });

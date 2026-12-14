@@ -2,7 +2,7 @@
 // mês contra o período antes, novos e os que voltam, a retenção, downloads e estrelas por dia, versões e países.
 // Só contas, a partir do /api/impact, do /api/brief, do /api/github e do /api/live; quem desenha é o impact-view.js.
 // Regra: cada percentagem leva o "quantos" ao lado ("23%, 15 de 64"); o que não foi medido diz-se, nunca é um 0.
-import { num, dayPt, delta, relName, countryName } from './model.js';
+import { num, dayPt, delta, relName, countryName, openWindow, openAll } from './model.js';
 
 const NF1 = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 1 });
 /** 6.1 -> "6,1"; 7 -> "7". */
@@ -46,6 +46,8 @@ export function buildImpact({ I, B = null, G = null, L = null }) {
   const peakDays = P && Array.isArray(P.days) ? P.days.map((d) => ({ date: d.date, v: d.max })) : [];
   const now = {
     stale, n: nowN, game: nowN ? share(game, nowN) : null, prot: nowN ? share(prot, nowN) : null,
+    // 14 Dec.: the apps open with no ID too (the last complete half hour), never fewer than those with stats
+    open: stale ? null : openAll(openWindow(B) ? openWindow(B).n : null, nowN), openAt: openWindow(B) ? openWindow(B).at : null,
     peakToday, peakEver, peakDays, bestDay: I.bestDay,
   };
 

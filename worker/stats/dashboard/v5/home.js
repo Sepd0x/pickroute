@@ -1,7 +1,7 @@
 // Dashboard v5: desenha a página principal a partir do model.js. Três pedidos (/api/brief, /api/github, /api/live),
 // o ao vivo outra vez a cada minuto e o resto a cada 5. Gráficos em SVG feitos aqui (sem bibliotecas: a CSP só deixa 'self').
 // Os números contam até ao valor ao aparecer (menos com "reduzir movimento"). Nada de jargão: o detalhe está em /data.
-import { buildHome, num, dayPt, NO_REF, hm, halfHour, dayOf, releaseAlert } from './model.js';
+import { buildHome, num, dayPt, NO_REF, hm, halfHour, dayOf, releaseAlert, openAll, openLine } from './model.js';
 import { buildImpact } from './impact.js';
 import { renderImpact, drawImpactCharts } from './impact-view.js';
 import { sentHtml } from './sent.js';
@@ -116,6 +116,10 @@ function drawChart(host, tile, markers) {
 function nowHtml() {
   const v = H.live;
   if (v.stale) return `<div class="now-n"><span class="dot" aria-hidden="true"></span><span class="nn">—</span></div><div class="now-t">a usar agora</div><div class="now-s">${esc(v.staleText)}</div>`;
+  // 14 Dec.: the apps open with no ID too ("3 apps abertas agora · 1 com estatísticas"); an older brief keeps the line it had
+  if (v.open != null) return `<div class="now-n"><span class="dot${v.open > 0 ? ' on' : ''}" aria-hidden="true"></span><span class="nn" data-count="${v.open}">${first ? '0' : num(v.open)}</span></div>
+    <div class="now-t">${esc(openLine(v.open, v.now))}</div>
+    <div class="now-s">${[v.now ? `${num(v.inGame)} em jogo · ${num(v.protectedN)} com a proteção ligada` : '', v.openAt ? `apps abertas na meia hora das ${halfHour(v.openAt)}` : '', v.peakToday ? `máximo de hoje com estatísticas: ${num(v.peakToday)} ao mesmo tempo` : ''].filter(Boolean).join('<br>')}</div>`;
   if (v.now == null) return '<div class="now-n"><span class="dot" aria-hidden="true"></span><span class="nn">—</span></div><div class="now-t">a usar agora</div><div class="now-s">sem sinal ao vivo</div>';
   return `<div class="now-n"><span class="dot${v.now > 0 ? ' on' : ''}" aria-hidden="true"></span><span class="nn" data-count="${v.now}">${first ? '0' : num(v.now)}</span></div>
     <div class="now-t">${v.now === 1 ? 'pessoa a usar agora' : 'pessoas a usar agora'}</div>
@@ -131,6 +135,7 @@ function renderHero() {
 function pill() {
   const v = H.live;
   $('#pill').innerHTML = v.stale ? `<span class="dot" aria-hidden="true"></span>${esc(v.staleText)}`
+    : v.open != null ? `<span class="dot${v.open > 0 ? ' on' : ''}" aria-hidden="true"></span>${v.open > 0 ? `${num(v.open)} ${esc(openLine(v.open, v.now))}` : 'ninguém a usar agora'}`
     : `<span class="dot${v.now > 0 ? ' on' : ''}" aria-hidden="true"></span>${v.now > 0 ? `${num(v.now)} a usar agora` : v.now === 0 ? 'ninguém a usar agora' : 'sem sinal ao vivo'}`;
 }
 function renderChanges() {
@@ -397,7 +402,7 @@ async function liveTick() {
   if (!H || document.hidden || H.live.stale) return;
   try {
     const L = await get('/api/live');
-    Object.assign(H.live, { now: L.now, inGame: L.inGame, protectedN: L.protectedN, peakToday: Math.max(H.live.peakToday || 0, L.now || 0) });
+    Object.assign(H.live, { now: L.now, inGame: L.inGame, protectedN: L.protectedN, peakToday: Math.max(H.live.peakToday || 0, L.now || 0), open: openAll(H.live.openWin, L.now) });
     if ($('#now')) { $('#now').innerHTML = nowHtml(); counters($('#now')); }
     pill();
     if (IM) { IM = { ...IM, L }; try { IX = buildImpact(IM); renderImpact($('#impact'), IX); } catch { /* fica o que estava */ } }

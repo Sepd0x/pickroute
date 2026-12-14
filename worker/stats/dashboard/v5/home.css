@@ -309,6 +309,7 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
 .in-n .dot { width: 12px; height: 12px; }
 .in-t { margin-top: 6px; color: var(--ink2); font-size: 14px; }
 .in-l { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 13.5px; color: var(--ink2); }
+.in-w { margin: 8px 0 0; color: var(--ink3); font-size: 12.5px; }
 .in-l b, .in-p b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .in-p { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line2); display: grid; gap: 5px; font-size: 13.5px; color: var(--ink2); }
 .ia-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }

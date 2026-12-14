@@ -311,9 +311,12 @@ export function buildHome({ B, G = null, L = null }) {
   // ---------------- agora (o sinal ao vivo, de 10 em 10 min)
   const lv = K.live_now || {};
   const now = L ? L.now : lv.value ?? null;
+  // 14 Dec.: also the apps open with no ID (the last complete half hour), so the top counts who sends no stats too
+  const ow = openWindow(B);
   const live = { stale: staleMin != null, staleText: staleMin != null ? `sem dados há ${span(staleMin)}` : null,
     now, inGame: L ? L.inGame : lv.in_game ?? null, protectedN: L ? L.protectedN : lv.protected ?? null,
-    peakToday: lv.peak_today != null || now != null ? Math.max(lv.peak_today || 0, now || 0) : null };
+    peakToday: lv.peak_today != null || now != null ? Math.max(lv.peak_today || 0, now || 0) : null,
+    openWin: ow ? ow.n : null, openAt: ow ? ow.at : null, open: openAll(ow ? ow.n : null, now) };
 
   // ---------------- versões e vídeos no gráfico (só os dos dias mostrados)
   const markers = (G && Array.isArray(G.releases) ? G.releases.map((r) => ({ date: r.date, kind: 'release', label: `Saiu a ${relName(r.tag)}` })) : [])
@@ -330,6 +333,18 @@ export function buildHome({ B, G = null, L = null }) {
   return { empty: !anyData, status, headline, tiles, changes, journey, wins: wins(B.totals, K.people, staleMin != null), arrive, cap, rate, refs: refs.slice(0, 5), live, markers, updated, path, pages, langs, countries, quality,
     counting: counting(B.counting, today, L),
     open: B.counting && B.counting.counted ? openNow(B.counting.counted.app_open, B.counting.counted.update_checks, B.series, today) : null };
+}
+
+/** As apps abertas da última meia hora completa no brief ({ n, at }), ou null sem o bloco ou sem a tabela. */
+export function openWindow(B) {
+  const O = B && B.counting && B.counting.counted ? B.counting.counted.app_open : null;
+  return O && O.reason !== 'table_missing' && O.last_window && O.last_window.n != null ? { n: O.last_window.n, at: O.last_window.at } : null;
+}
+/** Apps abertas agora: as da última meia hora completa, nunca menos do que as com estatísticas ao vivo. Null sem as primeiras. */
+export const openAll = (win, withStats) => (win == null ? null : Math.max(win, withStats || 0));
+/** "3 apps abertas agora · 1 com estatísticas" (o "agora" do topo, 14 dez.). */
+export function openLine(all, withStats) {
+  return `${all === 1 ? 'app aberta' : 'apps abertas'} agora · ${withStats == null ? 'sem sinal com estatísticas' : `${num(withStats)} com estatísticas`}`;
 }
 
 // The legend of the two parts of each bar of "Pessoas por dia" (said what each number counts)

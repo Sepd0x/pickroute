@@ -1,7 +1,7 @@
 // Dashboard v5: desenha o bloco "Impacto" (impact.js faz as contas). Gráficos em SVG feitos aqui, sem bibliotecas (a CSP só
 // deixa 'self'). Colunas começam sempre no zero; uma linha começa acima do zero quando o zero esconde a mudança, e o eixo diz
 // onde começa. Cada versão nova é uma linha vertical com o nome; hoje aparece às riscas, "até agora".
-import { num, dayPt } from './model.js';
+import { num, dayPt, openLine, halfHour } from './model.js';
 import { num1 } from './impact.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -115,6 +115,9 @@ export function renderImpact(el, X) {
   const N = X.now;
   const peak = (p, what) => (p ? `<b>${num(p.n)}</b> ${what}${p.date ? ` <span class="dim">(${p.today ? 'hoje' : dayPt(p.date)}${p.hour != null ? `, ${p.hour}h` : ''})</span>` : ''}` : '<span class="na">sem dados</span>');
   const nowBlock = N.stale ? '<div class="in-n">—</div><div class="in-t">sem dados novos da app: o "agora" volta quando voltarem</div>'
+    : N.open != null ? `<div class="in-n"><span class="dot${N.open > 0 ? ' on' : ''}" aria-hidden="true"></span>${num(N.open)}</div><div class="in-t">${esc(openLine(N.open, N.n))}</div>
+        ${N.n ? `<ul class="in-l"><li>com o CS2 aberto: <b>${esc(N.game.text)}</b></li><li>com a proteção ligada: <b>${esc(N.prot.text)}</b></li></ul>` : ''}
+        ${N.openAt ? `<p class="in-w">apps abertas na meia hora das ${esc(halfHour(N.openAt))}${N.n ? '; o CS2 e a proteção só das com estatísticas' : ''}</p>` : ''}`
     : N.n == null ? '<div class="in-n">—</div><div class="in-t">sem sinal ao vivo</div>'
       : `<div class="in-n"><span class="dot${N.n > 0 ? ' on' : ''}" aria-hidden="true"></span>${num(N.n)}</div><div class="in-t">${N.n === 1 ? 'pessoa com a app aberta agora' : 'pessoas com a app aberta agora'}</div>
         ${N.n ? `<ul class="in-l"><li>com o CS2 aberto: <b>${esc(N.game.text)}</b></li><li>com a proteção ligada: <b>${esc(N.prot.text)}</b></li></ul>` : ''}`;
