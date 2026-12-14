@@ -204,17 +204,98 @@ public partial class MainWindow
             XhSummary.Inlines.Add(new Run(parts[i]) { Foreground = cs2 && i == 2 ? Ui.Warn : Ui.Muted });
         }
         var empty = rows.Count == 0;
-        XhEmpty.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var el in new FrameworkElement[] { XhAddBtn, XhBar, XhHead, XhList }) el.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
-        if (empty) XhPasteBox.Visibility = Visibility.Collapsed;
-        XhCs2Note.Visibility = cs2 && !empty ? Visibility.Visible : Visibility.Collapsed;
+        // the Pro players tab: its own bar and list; My crosshairs: the page as before (the empty one when none is saved)
+        var pro = XhTabs.SelectedIndex == 1;
+        XhEmpty.Visibility = empty && !pro ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var el in new FrameworkElement[] { XhAddBtn, XhBar, XhHead, XhList }) el.Visibility = empty || pro ? Visibility.Collapsed : Visibility.Visible;
+        if (empty || pro) { XhPasteBox.Visibility = Visibility.Collapsed; XhNoMatch.Visibility = Visibility.Collapsed; }
+        XhCs2Note.Visibility = cs2 && !empty || cs2 && pro ? Visibility.Visible : Visibility.Collapsed;
+        var fav = (_s.XhProFavourites ?? new()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in XhProRows()) { p.Selected = false; p.Favourite = fav.Contains(p.Name); }
+        XhProGroup.Visibility = pro ? Visibility.Visible : Visibility.Collapsed;
+        ShowXhProList();
     }
+
+    /// <summary>The pros the Pro players tab shows: those that match its search, and with Starred only the starred ones.</summary>
+    public static List<XhRow> XhProShown(IEnumerable<XhRow> rows, string q, bool starred) =>
+        rows.Where(r => (!starred || r.Favourite) && (string.IsNullOrWhiteSpace(q) || r.Name.Contains(q.Trim(), StringComparison.CurrentCultureIgnoreCase))).ToList();
+
+    void ShowXhProList()
+    {
+        var all = XhProRows();
+        var shown = XhProShown(all, XhProSearch.Text, XhProFilter.SelectedIndex == 1);
+        XhProList.ItemsSource = shown;
+        XhProCount.Text = shown.Count == all.Count ? all.Count.ToString() : $"{shown.Count}/{all.Count}";
+    }
+
+    void XhTabs_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (XhProGroup == null) return;
+        ShowXhPanel(false, focus: false);
+        ShowCrosshairs();
+    }
+
+    void XhProSearch_Changed(object sender, TextChangedEventArgs e) { if (XhProList != null) ShowXhProList(); }
+
+    void XhProFilter_Changed(object sender, SelectionChangedEventArgs e) { if (XhProList != null) ShowXhProList(); }
 
     XhRow XhRowOf(SavedCrosshair s)
     {
         if (!CrosshairCode.TryDecode(s.Code, out var x)) return null;
         var c = CrosshairCode.Preview(x);
         return new XhRow { Name = s.Name, Code = s.Code, Summary = Cs2Config.CrosshairSummary(c), MakeImage = size => CrosshairImage(c, size) };
+    }
+
+    /// <summary>The Pro players group: the list that comes with the app (made once; it never changes while the app runs).</summary>
+    List<XhRow> _xhProRows;
+
+    List<XhRow> XhProRows() => _xhProRows ??= ProLook.All.Select(p =>
+    {
+        if (!CrosshairCode.TryDecode(p.Code, out var x)) return null;
+        var c = CrosshairCode.Preview(x);
+        return new XhRow { Name = p.Nick, Code = p.Code, Pro = p, Viewmodel = ProLook.ViewmodelText(p.Viewmodel) ?? "", Seen = XhSeenText(p), Summary = Cs2Config.CrosshairSummary(c), MakeImage = size => CrosshairImage(c, size) };
+    }).Where(r => r != null).ToList();
+
+    /// <summary>"Seen in a match: 11 Dec 2026" under a pro's viewmodel (empty without a date).</summary>
+    public static string XhSeenText(ProPlayer p) => ProLook.SeenDate(p, Loc.Culture) is string d ? Loc.F("Seen in a match: {0}", d) : "";
+
+    /// <summary>
+    /// An account's group in Apply to accounts for a pro player: "Already has it" when putting the crosshair and viewmodel in changes
+    /// nothing; any other can change, also one with no CS2 settings file yet (it gets one with only them).
+    /// </summary>
+    public static XhFit XhProFitOf(CfgSet set, ProPlayer p)
+    {
+        var mine = set?.Get(CfgPart.Convars);
+        return mine != null && ProLook.Apply(mine, p) is string put && Cs2Config.SameSettings(CfgPart.Convars, put, mine) ? XhFit.Has : XhFit.Can;
+    }
+
+    /// <summary>The star on a pro's row: a favourite or not (only on this PC).</summary>
+    void XhProStar_Click(object sender, RoutedEventArgs e)
+    {
+        if (XhOf(sender) is not XhRow { Pro: ProPlayer p } r) return;
+        _s.XhProFavourites ??= new();
+        _s.XhProFavourites.RemoveAll(n => string.Equals(n, p.Nick, StringComparison.OrdinalIgnoreCase));
+        r.Favourite = !r.Favourite;
+        if (r.Favourite) _s.XhProFavourites.Add(p.Nick);
+        SaveSettings();
+        if (XhProFilter.SelectedIndex == 1) ShowXhProList();   // unstarred under Starred: it goes
+    }
+
+    /// <summary>⋯ > Save to my crosshairs: the pro's crosshair goes in the list above, under the player's name (rename it there).</summary>
+    void XhProSave_Click(object sender, RoutedEventArgs e)
+    {
+        if (XhOf(sender) is not XhRow { Pro: ProPlayer p } r) return;
+        try
+        {
+            var code = XhCurrent(r.Code);
+            if (XhLib.Items.FirstOrDefault(i => XhCurrent(i.Code) == code) is SavedCrosshair had) { Toast(Loc.F("Already saved as \"{0}\".", had.Name), true); return; }
+            if (XhLib.Add(p.Nick, code) is not SavedCrosshair it) { Toast(Loc.F("The list is full ({0} crosshairs). Remove one first.", CrosshairLibrary.MaxItems), false); return; }
+            Log.Ok($"Crosshairs: saved {p.Nick}'s crosshair as \"{it.Name}\".");
+            _xhPicked = it.Name;
+            ShowCrosshairs();
+            Toast(Loc.F("{0}'s crosshair saved in Crosshairs.", p.Nick), true);
+        }
+        catch (Exception ex) { Log.Error("Crosshairs: " + Cs2ConfigStore.Why(ex)); Toast(Loc.T("Couldn't save: ") + Cs2ConfigStore.WhyText(ex), Tone.Error); }
     }
 
     /// <summary>A row of the list (the XhRowBox style's Height).</summary>
@@ -467,7 +548,10 @@ public partial class MainWindow
     void XhRowConsole_Click(object sender, RoutedEventArgs e)
     {
         if (XhOf(sender) is not XhRow r || !CrosshairCode.TryDecode(r.Code, out var x)) return;
-        try { Clipboard.SetText(CrosshairCode.ConsoleText(CrosshairCode.ToCs2(x))); Toast(Loc.T("Console commands copied. Paste them in CS2's console."), true); }
+        // a pro player's: the viewmodel's lines after the crosshair's
+        var vm = ProLook.Clamp(r.Pro?.Viewmodel) is ProViewmodel v
+            ? $"\nviewmodel_fov \"{ProLook.Num(v.Fov)}\"\nviewmodel_offset_x \"{ProLook.Num(v.X)}\"\nviewmodel_offset_y \"{ProLook.Num(v.Y)}\"\nviewmodel_offset_z \"{ProLook.Num(v.Z)}\"" : "";
+        try { Clipboard.SetText(CrosshairCode.ConsoleText(CrosshairCode.ToCs2(x)) + vm); Toast(Loc.T("Console commands copied. Paste them in CS2's console."), true); }
         catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
     }
 
@@ -518,12 +602,14 @@ public partial class MainWindow
     void OpenXhApply(XhRow r, bool focus = true)
     {
         if (!CrosshairCode.TryDecode(r.Code, out var x)) return;
-        _xhPicked = r.Name;
-        foreach (var row in _xhRows) row.Selected = row == r;
+        if (r.Pro == null) _xhPicked = r.Name;
+        foreach (var row in _xhRows.Concat(XhProRows())) row.Selected = row == r;
         _xhApplying = r;
         XhApplyImg.Source = r.Image;
         XhApplyName.Text = r.Name;
         XhApplySum.Text = r.Summary;
+        XhApplyVm.Text = r.Pro != null ? Loc.F("viewmodel {0}", r.Viewmodel) : "";
+        XhApplyVm.Visibility = r.Pro != null && !string.IsNullOrEmpty(r.Viewmodel) ? Visibility.Visible : Visibility.Collapsed;
         var mainId = _s.ConfigMode == CfgMode.Main ? _s.ConfigMainId : null;
         var has = new List<XhAccRow>();
         var launch = new List<XhAccRow>();
@@ -533,12 +619,13 @@ public partial class MainWindow
             CfgSet set;
             try { if (Cfg.IsLinked(a.SteamId)) continue; set = Cfg.Read(a.SteamId); }   // a folder that is a link is never written
             catch { continue; }
-            var fit = XhFitOf(set, x);
+            var fit = r.Pro != null ? XhProFitOf(set, r.Pro) : XhFitOf(set, x);
             var acc = new XhAccRow
             {
                 SteamId = a.SteamId, Name = CfgAccountRow.ShownName(a.Name),
-                MakeImage = fit == XhFit.NeedsLaunch ? null : () => CrosshairImage(Cs2Config.ReadCrosshair(set), 22),   // drawn when the row shows
-                Note = fit == XhFit.NeedsLaunch ? Loc.T("no CS2 settings file yet") : a.SteamId == mainId ? Loc.T("main") : "",
+                MakeImage = fit == XhFit.NeedsLaunch ? null : () => CrosshairImage(Cs2Config.ReadCrosshair(set), 22),   // drawn when the row shows (none without a file)
+                Note = fit == XhFit.NeedsLaunch ? Loc.T("no CS2 settings file yet") : a.SteamId == mainId ? Loc.T("main")
+                    : _s.ConfigOwnLook != null && _s.ConfigOwnLook.TryGetValue(a.SteamId, out var pro) ? ProTag(pro) : "",
                 Ticked = XhTicked,
             };
             (fit == XhFit.Can ? _xhCan : fit == XhFit.Has ? has : launch).Add(acc);
@@ -627,10 +714,12 @@ public partial class MainWindow
         _s.XhApplyTo = targets.ToList();
         SaveSettings();
         List<CfgResult> results;
-        try { results = Cfg.ApplyCrosshair(r.Code, targets, NewSyncId(), r.Name); }
+        // a pro player: the crosshair and the viewmodel, and the account remembers whose they are (the sync keeps them)
+        try { results = r.Pro is ProPlayer p ? Cfg.ApplyPro(p, targets, NewSyncId()) : Cfg.ApplyCrosshair(r.Code, targets, NewSyncId(), r.Name); }
         catch (Exception ex) { Log.Error("Crosshairs: " + Cs2ConfigStore.Why(ex)); Toast(Loc.T("Couldn't apply: ") + Cs2ConfigStore.WhyText(ex), Tone.Error); return; }
-        var jobs = targets.Select(t => new CfgJob { Target = t, Crosshair = r.Code, CrosshairName = r.Name }).ToList();
-        ReportCfg(results, CfgTrigger.Crosshair, false, jobs);
+        var jobs = targets.Select(t => new CfgJob { Target = t, Crosshair = r.Code, CrosshairName = r.Name, Pro = r.Pro?.Nick }).ToList();
+        if (r.Pro != null) { KeepProLooks(results, r.Pro); ReportCfg(results, CfgTrigger.Pro, false, jobs); }
+        else ReportCfg(results, CfgTrigger.Crosshair, false, jobs);
         int copied = results.Count(x => x.Outcome == CfgOutcome.Copied), queued = results.Count(x => x.Outcome == CfgOutcome.Queued),
             failed = results.Count(x => x.Outcome is CfgOutcome.Failed or CfgOutcome.Skipped);
         Toast(XhAppliedText(r.Name, copied, queued, failed), failed == 0);
@@ -666,6 +755,14 @@ public sealed class XhRow : Observable
     public string Code { get; init; }
     /// <summary>"length 6 · gap 1 · thick 1 · green", as Configs says an account's crosshair.</summary>
     public string Summary { get; init; }
+    /// <summary>A row of Pro players: the player (null for a saved crosshair), and the viewmodel's numbers ("FOV 68 · 2.5 / 0 / -1.5").</summary>
+    public ProPlayer Pro { get; init; }
+    public string Viewmodel { get; init; }
+    public string Seen { get; init; }
+    bool _favourite;
+    /// <summary>A pro starred as a favourite (Configs > Sync > New accounts can pick among them).</summary>
+    public bool Favourite { get => _favourite; set => Set(ref _favourite, value); }
+    public string StarName => Loc.F("Favourite: {0}", Name);
     ImageSource _image, _small;
     public ImageSource Image { get => _image ??= MakeImage?.Invoke(36); init => _image = value; }
     public ImageSource Small { get => _small ??= MakeImage?.Invoke(22); init => _small = value; }

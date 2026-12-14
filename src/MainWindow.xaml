@@ -3012,6 +3012,22 @@
                                                                           IsChecked="{Binding IsChecked, ElementName=CfgCatHud, Mode=TwoWay}" ToolTip="{Binding ToolTip, ElementName=CfgCatHud}"/>
                                                             </WrapPanel>
                                                         </DockPanel>
+                                                        <!-- A new account's crosshair and viewmodel from a pro player picked at random (Core/Steam/ProLook.cs), also with
+                                                             Sync off, so it is never greyed out with the When boxes; off until turned on -->
+                                                        <DockPanel Margin="0,3,0,0">
+                                                            <TextBlock Text="New accounts" Style="{StaticResource CfgLabel}" VerticalAlignment="Top" Margin="0,1,10,0"/>
+                                                            <StackPanel>
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <CheckBox x:Name="CfgProBox" Style="{StaticResource Check}" Content="Give each one the look of" VerticalAlignment="Center"
+                                                                              Click="CfgPro_Click" ToolTip="A pro player's crosshair and viewmodel. Pick another for an account on the Crosshairs page"/>
+                                                                    <!-- Which pro: at random (the same for the same account), one not used yet, one of the starred, or always one -->
+                                                                    <ComboBox x:Name="CfgProPickBox" Style="{StaticResource FieldCombo}" Width="196" Height="24" MinHeight="24" Margin="8,0,0,0"
+                                                                              VerticalAlignment="Center" SelectionChanged="CfgProPick_Changed" AutomationProperties.Name="Which pro player"/>
+                                                                </StackPanel>
+                                                                <TextBlock Text="Only accounts with no crosshair of their own. Later syncs keep it." FontSize="12" Foreground="{StaticResource Faint}"
+                                                                           Margin="26,5,0,0" TextWrapping="Wrap"/>
+                                                            </StackPanel>
+                                                        </DockPanel>
                                                     </StackPanel>
                                                 </Border>
                                                 <Border Margin="10,12,10,0" Padding="0,12,0,0" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
@@ -3156,6 +3172,13 @@
                                                                        Visibility="{Binding IsMain, Converter={StaticResource Vis}}" ToolTip="The others copy from this account"/>
                                                             <TextBlock Text="  in use" Foreground="{StaticResource Good}" FontSize="12" VerticalAlignment="Bottom" Margin="0,0,0,1"
                                                                        Visibility="{Binding Active, Converter={StaticResource Vis}}"/>
+                                                            <!-- "Pro: ZywOo": the pro player whose crosshair and viewmodel the account has (the sync keeps them) -->
+                                                            <TextBlock Text="{Binding ProText}" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Bottom" Margin="8,0,0,1"
+                                                                       Visibility="{Binding HasPro, Converter={StaticResource Vis}}" ToolTip="Pro player's crosshair and viewmodel. Later syncs keep them."/>
+                                                            <Button Style="{StaticResource LinkBtn}" Content="Another one" Height="20" MinHeight="20" FontSize="12" Margin="6,0,0,-1" VerticalAlignment="Bottom"
+                                                                    Foreground="{StaticResource Faint}"
+                                                                    Click="CfgRowAnotherPro_Click" Visibility="{Binding HasPro, Converter={StaticResource Vis}}"
+                                                                    ToolTip="Another pro's crosshair and viewmodel on this account. Undo last sync takes it back."/>
                                                         </StackPanel>
                                                         <TextBlock Text="{Binding CrosshairText}" Foreground="{StaticResource Muted}" FontFamily="{StaticResource Mono}" FontSize="11.5" TextTrimming="CharacterEllipsis"
                                                                    LineHeight="16.8" LineStackingStrategy="BlockLineHeight" ToolTip="{Binding CrosshairText}"/>
@@ -3213,6 +3236,8 @@
                                                                 <MenuItem Header="Compare with another account" Tag="&#xE8B9;" Click="CfgRowCompare_Click"/>
                                                                 <MenuItem Header="Save crosshair to library" Tag="&#xE710;" Click="CfgRowSaveXh_Click"/>
                                                                 <MenuItem Header="Copy crosshair code" Tag="&#xE8C8;" Click="CfgRowCopyXh_Click"/>
+                                                                <MenuItem Header="Another pro player's look" Tag="&#xE72C;" Click="CfgRowAnotherPro_Click"
+                                                                          ToolTip="Another pro's crosshair and viewmodel on this account. Undo last sync takes it back."/>
                                                             </ContextMenu>
                                                         </Button.ContextMenu>
                                                         <TextBlock Text="&#xE712;" FontFamily="{StaticResource Icons}" FontSize="13" Foreground="{StaticResource Muted}"/>
@@ -4670,6 +4695,13 @@
                                     </StackPanel>
                                 </Border>
 
+                                <!-- Two tabs (Tabs, as Regions' games): the saved ones, and the pros that come with the app (Core/Steam/ProLook.cs) -->
+                                <ComboBox x:Name="XhTabs" Style="{StaticResource Tabs}" Margin="0,16,0,0" HorizontalAlignment="Left" SelectedIndex="0"
+                                          SelectionChanged="XhTabs_Changed" AutomationProperties.Name="Crosshairs list">
+                                    <ComboBoxItem Content="My crosshairs"/>
+                                    <ComboBoxItem Content="Pro players"/>
+                                </ComboBox>
+
                                 <!-- The bar: the search (200 px), From an account… and ⋯ -->
                                 <StackPanel x:Name="XhBar" Orientation="Horizontal" Margin="0,18,0,0">
                                     <Grid Width="200">
@@ -4832,6 +4864,118 @@
                                     </Border>
                                     <TextBlock Text="Old CSGO codes are turned into CS2 ones." FontSize="12" Foreground="{StaticResource Faint}" TextAlignment="Center" Margin="0,12,0,0"/>
                                 </StackPanel>
+
+                                <!-- Pro players (Core/Steam/ProLook.cs): the list that comes with the app, drawn by the app as the saved ones are; the
+                                     viewmodel's numbers where a saved one has its code. A row opens Apply to accounts, which puts the crosshair and the
+                                     viewmodel on, also on accounts with no CS2 settings file yet; ⋯ saves it to the list above -->
+                                <StackPanel x:Name="XhProGroup" Visibility="Collapsed" Grid.IsSharedSizeScope="True">
+                                    <!-- Its bar: its own search, All | Starred, how many, and on the right where they come from -->
+                                    <DockPanel Margin="0,18,0,0">
+                                        <TextBlock DockPanel.Dock="Right" Text="The crosshair and viewmodel each player used in a recent match. Not endorsed by them."
+                                                   FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="16,0,0,0"/>
+                                        <Grid Width="200">
+                                            <TextBox x:Name="XhProSearch" Style="{StaticResource FieldBox}" Padding="26,0,8,0" Tag="Search pro players" TextChanged="XhProSearch_Changed"
+                                                     AutomationProperties.Name="Search pro players"/>
+                                            <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" Margin="10,0,0,0"
+                                                       HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                        </Grid>
+                                        <ComboBox x:Name="XhProFilter" Style="{StaticResource Tabs}" Margin="10,0,0,0" SelectedIndex="0" VerticalAlignment="Center"
+                                                  SelectionChanged="XhProFilter_Changed" AutomationProperties.Name="Which pro players">
+                                            <ComboBoxItem Content="All"/>
+                                            <ComboBoxItem Content="Starred"/>
+                                        </ComboBox>
+                                        <TextBlock x:Name="XhProCount" Style="{StaticResource ZoneCount}" Margin="10,0,0,0"/>
+                                    </DockPanel>
+                                    <Border Height="26" Margin="0,14,0,0" Padding="8,0" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="50"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="270"/>
+                                                <ColumnDefinition Width="36"/>
+                                                <ColumnDefinition Width="Auto" SharedSizeGroup="XhProApply"/>
+                                                <ColumnDefinition Width="36"/>
+                                                <ColumnDefinition Width="30"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="1" Text="Player" Style="{StaticResource XhColHead}"/>
+                                            <TextBlock Grid.Column="2" Text="Viewmodel" Style="{StaticResource XhColHead}"/>
+                                        </Grid>
+                                    </Border>
+                                    <ItemsControl x:Name="XhProList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource XhRowBox}" MouseLeftButtonUp="XhRow_Click" ToolTip="Apply to accounts">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="50"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="270"/>
+                                                            <ColumnDefinition Width="36"/>
+                                                            <ColumnDefinition Width="Auto" SharedSizeGroup="XhProApply"/>
+                                                            <ColumnDefinition Width="36"/>
+                                                            <ColumnDefinition Width="30"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <Grid Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                            <Border Style="{StaticResource XhBox}"/>
+                                                            <Image Source="{Binding Image}" Width="36" Height="36" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                                        </Grid>
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,24,0">
+                                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding Summary}" Margin="0,2,0,0" FontFamily="{StaticResource Mono}" FontSize="12.5" Foreground="{StaticResource Muted}"
+                                                                       TextTrimming="CharacterEllipsis"/>
+                                                        </StackPanel>
+                                                        <!-- The viewmodel's numbers, and under them the day the player was seen with this look -->
+                                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                            <TextBlock Text="{Binding Viewmodel}" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Muted}"
+                                                                       TextTrimming="CharacterEllipsis" ToolTip="Viewmodel: FOV, then X / Y / Z"/>
+                                                            <TextBlock Text="{Binding Seen}" Margin="0,3,0,0" FontSize="11.5" Foreground="{StaticResource Faint}" TextTrimming="CharacterEllipsis"/>
+                                                        </StackPanel>
+                                                        <!-- The star: a favourite, for "One of my favourites" in Configs > Sync > New accounts -->
+                                                        <Button Grid.Column="3" Click="XhProStar_Click" ToolTip="Favourite" AutomationProperties.Name="{Binding StarName}"
+                                                                HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                            <Button.Style>
+                                                                <Style TargetType="Button" BasedOn="{StaticResource XhSq}">
+                                                                    <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Favourite}" Value="True"><Setter Property="Foreground" Value="{StaticResource Warn}"/></DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Button.Style>
+                                                            <TextBlock FontFamily="{StaticResource Icons}" FontSize="13">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Text" Value="&#xE734;"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding Favourite}" Value="True"><Setter Property="Text" Value="&#xE735;"/></DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </Button>
+                                                        <Button Grid.Column="4" Style="{StaticResource RowBtn}" Content="Apply…" Padding="14,0" Click="XhRowApply_Click" ToolTip="Apply to accounts"
+                                                                AutomationProperties.Name="{Binding ApplyName}" HorizontalAlignment="Left" Margin="0,0,6,0"/>
+                                                        <Button Grid.Column="5" Style="{StaticResource XhSq}" Click="XhRowCopy_Click" ToolTip="Copy code" AutomationProperties.Name="{Binding CopyName}"
+                                                                HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                            <TextBlock Text="&#xE8C8;" FontFamily="{StaticResource Icons}" FontSize="13"/>
+                                                        </Button>
+                                                        <Button Grid.Column="6" Style="{StaticResource XhSq}" Click="XhRowMore_Click" ToolTip="More" AutomationProperties.Name="{Binding MoreName}"
+                                                                Foreground="{StaticResource Faint}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="-6,0,0,0">
+                                                            <Button.ContextMenu>
+                                                                <ContextMenu>
+                                                                    <MenuItem Header="Apply to accounts…" Tag="&#xE77B;" Click="XhRowApply_Click"/>
+                                                                    <MenuItem Header="Save to my crosshairs" Tag="&#xE710;" Click="XhProSave_Click"/>
+                                                                    <MenuItem Header="Copy code" Tag="&#xE8C8;" Click="XhRowCopy_Click"/>
+                                                                    <MenuItem Header="Copy console commands" Tag="&#xE756;" Click="XhRowConsole_Click"/>
+                                                                </ContextMenu>
+                                                            </Button.ContextMenu>
+                                                            <TextBlock Text="&#xE712;" FontFamily="{StaticResource Icons}" FontSize="13"/>
+                                                        </Button>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
 
@@ -4867,6 +5011,9 @@
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock x:Name="XhApplyName" TextTrimming="CharacterEllipsis"/>
                                         <TextBlock x:Name="XhApplySum" Margin="0,2,0,0" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                        <!-- a pro: the viewmodel it puts on too -->
+                                        <TextBlock x:Name="XhApplyVm" Margin="0,2,0,0" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"
+                                                   Visibility="Collapsed"/>
                                     </StackPanel>
                                 </DockPanel>
                             </StackPanel>

@@ -1,0 +1,282 @@
+using System.Globalization;
+using System.IO;
+using System.Text.Json;
+using SRT;
+using SRT.Core;
+
+// A mira e o viewmodel de pros (src/Core/Steam/ProLook.cs): a lista embutida, o sorteio pelo SteamID64, o ficheiro que uma conta
+// recebe (também sem ficheiro nenhum), a sincronização que guarda o aspeto de uma conta com pro e não o espalha, a fila com o CS2
+// aberto, o Undo e as definições de um settings.json antigo. Pastas temporárias com um userdata inventado.
+static class MiraProsTests
+{
+    const string Main = "76561198000000021", Alt = "76561198000000022", Novo = "76561198000000023", Outra = "76561198000000024";
+
+    static string Convars(params (string K, string V)[] kv) =>
+        Cs2Config.Crlf("\"config\"\n{\n\t\"convars\"\n\t{\n" + string.Concat(kv.Select(x => $"\t\t\"{x.K}\"\t\t\"{x.V}\"\n")) + "\t}\n}\n");
+
+    static string Rel => Cs2Config.PathsOf(CfgPart.Convars).Local;
+
+    static void Put(string ud, string id, string text)
+    {
+        var p = Path.Combine(ud, Cs2Config.Id32(id), "730", Rel);
+        Directory.CreateDirectory(Path.GetDirectoryName(p)!);
+        File.WriteAllText(p, text);
+    }
+
+    static Dictionary<string, string> Get(string ud, string id) =>
+        Cs2Config.Flatten(File.Exists(Path.Combine(ud, Cs2Config.Id32(id), "730", Rel)) ? File.ReadAllText(Path.Combine(ud, Cs2Config.Id32(id), "730", Rel)) : null, CfgPart.Convars);
+
+    /// <summary>The look keys of a pro as an account gets them.</summary>
+    static Dictionary<string, string> LookOf(ProPlayer p) => Cs2Config.Flatten(ProLook.Apply(null, p), CfgPart.Convars);
+
+    static bool HasLook(Dictionary<string, string> m, ProPlayer p) =>
+        m != null && LookOf(p).All(kv => m.TryGetValue(kv.Key, out var v) && v == kv.Value);
+
+    public static void Run(Action<string, bool, string> check)
+    {
+        Lista(check);
+        Sorteio(check);
+        Ficheiro(check);
+        Contas(check);
+        Pagina(check);
+        Definicoes(check);
+    }
+
+    static void Lista(Action<string, bool, string> check)
+    {
+        var all = ProLook.All;
+        check("Pros: a lista tem 15 a 25 jogadores", all.Count is >= 15 and <= 25, all.Count.ToString());
+        check("Pros: nomes e códigos sem repetidos", all.Select(p => p.Nick.ToLowerInvariant()).Distinct().Count() == all.Count && all.Select(p => p.Code).Distinct().Count() == all.Count, "");
+        var bad = new List<string>();
+        foreach (var p in all)
+        {
+            if (!CrosshairCode.TryDecode(p.Code, out var x) || x.Format != XhFormat.Cs2V1) { bad.Add(p.Nick + ": código"); continue; }
+            var c = CrosshairCode.Preview(x);
+            var px = Cs2Config.CrosshairPixels(c);
+            if (px.Thickness < 1 || !(px.Lines && px.Length >= 1 || px.Dot) || c.Alpha == 0) bad.Add(p.Nick + ": não se vê");
+            if (CrosshairCode.Encode(x) != p.Code) bad.Add(p.Nick + ": não volta igual");
+            var v = p.Viewmodel;
+            if (v == null || v.Fov is < ProLook.FovMin or > ProLook.FovMax || Math.Abs(v.X) > ProLook.OffsetXMax || Math.Abs(v.Y) > ProLook.OffsetMax || Math.Abs(v.Z) > ProLook.OffsetMax)
+                bad.Add(p.Nick + ": viewmodel");
+            if (!DateTime.TryParseExact(p.Seen, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var seen) || seen < new DateTime(2026, 9, 30) || seen > new DateTime(2026, 12, 31))
+                bad.Add(p.Nick + ": data");
+        }
+        check("Pros: cada mira lê-se, vê-se, volta igual, com viewmodel nos limites e data depois da mira nova do CS2", bad.Count == 0, string.Join(", ", bad));
+        check("Pros: o nome não se traduz", MainWindow.CfgProPicks().Skip(3).Select(t => t.Text).SequenceEqual(all.Select(p => p.Nick)), "");
+    }
+
+    static void Sorteio(Action<string, bool, string> check)
+    {
+        var ids = Enumerable.Range(0, 50).Select(i => (76561198000001000L + i).ToString()).ToList();
+        check("Pros: a mesma conta tem sempre o mesmo pro", ids.All(id => ProLook.Pick(id) == ProLook.Pick(id)), "");
+        var distinct = ids.Select(id => ProLook.Pick(id).Nick).Distinct().Count();
+        check("Pros: 50 contas dão pelo menos 12 pros diferentes", distinct >= 12, distinct.ToString());
+        var z = ProLook.All[3];
+        check("Pros: Always dá sempre esse", ids.All(id => ProLook.Choose(ProLook.PickAlways + z.Nick, id) == z), "");
+        var fav = new[] { ProLook.All[1].Nick, ProLook.All[5].Nick };
+        check("Pros: favoritos só dá um dos marcados", ids.All(id => fav.Contains(ProLook.Choose(ProLook.PickFavourites, id, favourites: fav).Nick)), "");
+        check("Pros: favoritos sem nenhum marcado sorteia de todos", ProLook.Choose(ProLook.PickFavourites, ids[0], favourites: Array.Empty<string>()) is not null, "");
+        var used = ProLook.All.Skip(1).Select(p => p.Nick).ToList();
+        check("Pros: diferente dá o que nenhuma conta tem", ProLook.Choose(ProLook.PickDifferent, ids[7], used) == ProLook.All[0], "");
+        var todos = ProLook.All.Select(p => p.Nick).ToList();
+        var esgotados = ids.Select(id => ProLook.Choose(ProLook.PickDifferent, id, todos)).ToList();
+        check("Pros: diferente com todos já usados volta a escolher ao calhas, sem parar", esgotados.All(p => p != null) && esgotados.Select(p => p.Nick).Distinct().Count() >= 10,
+            esgotados.Select(p => p?.Nick).Distinct().Count().ToString());
+        var umaVez = todos.Concat(todos.Take(5)).ToList();
+        check("Pros: diferente com a lista gasta uma vez escolhe dos que só foram usados uma vez", ids.All(id => !todos.Take(5).Contains(ProLook.Choose(ProLook.PickDifferent, id, umaVez).Nick)), "");
+        var cur = ProLook.Pick(ids[2]).Nick;
+        var seq = new List<string> { cur };
+        for (var i = 0; i < 12; i++) seq.Add(ProLook.Another(ids[2], seq[^1], i.ToString()).Nick);
+        check("Pros: Another nunca repete o que a conta tem e não fica entre dois", seq.Zip(seq.Skip(1)).All(t => t.First != t.Second) && seq.Distinct().Count() >= 5, string.Join(" > ", seq));
+        check("Pros: modo desconhecido sorteia", ProLook.Choose("x", ids[0]) == ProLook.Pick(ids[0]) && ProLook.Choose(ProLook.PickAlways + "ninguém", ids[0]) == ProLook.Pick(ids[0]), "");
+    }
+
+    static void Ficheiro(Action<string, bool, string> check)
+    {
+        var p = ProLook.All[0];
+        var antes = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("pt-PT");
+            var only = Cs2Config.Flatten(ProLook.Apply(null, p), CfgPart.Convars);
+            check("Pros: sem ficheiro fica só com a mira e o viewmodel", only.Keys.All(ProLook.IsLookKey) && only.Keys.Count(ProLook.IsViewmodelKey) == 4
+                && CrosshairCode.FromAccount(new CfgSet { Files = { [CfgPart.Convars] = ProLook.Apply(null, p) } }) == p.Code, string.Join(",", only.Keys));
+            var x = new ProPlayer("t", p.Code, new(70, -3, 2.5, -1.5), "2026-12-01");
+            var t = Cs2Config.Flatten(ProLook.Apply(null, x), CfgPart.Convars);
+            check("Pros: viewmodel com ponto (pt-PT) e dentro dos limites do CS2", t["viewmodel_fov"] == "68" && t["viewmodel_offset_x"] == "-2.5" && t["viewmodel_offset_y"] == "2"
+                && t["viewmodel_offset_z"] == "-1.5", string.Join(",", t.Where(k => ProLook.IsViewmodelKey(k.Key))));
+        }
+        finally { CultureInfo.CurrentCulture = antes; }
+        // A conta com pro diz a mira na Configs como a lista Pro players a diz (o formato que o CS2 lê hoje, em píxeis), também
+        // quando o ficheiro dela tinha as chaves antigas da mira
+        var antigo = Convars(("cl_crosshairsize", "1.5"), ("cl_crosshairgap", "-3"), ("cl_crosshairthickness", "0.6"), ("cl_crosshairstyle", "4"));
+        var resumos = ProLook.All.Where(x => CrosshairCode.TryDecode(x.Code, out _)).Select(x =>
+        {
+            CrosshairCode.TryDecode(x.Code, out var sx);
+            var lista = Cs2Config.CrosshairSummary(CrosshairCode.Preview(sx));
+            var conta = Cs2Config.CrosshairSummary(new CfgSet { Files = { [CfgPart.Convars] = ProLook.Apply(antigo, x) } });
+            return (x.Nick, lista, conta);
+        }).ToList();
+        check("Pros: a linha da conta na Configs diz a mira como a lista Pro players (mesmas unidades)", resumos.All(t => t.lista == t.conta && t.conta.StartsWith("length ")),
+            string.Join(" | ", resumos.Where(t => t.lista != t.conta).Select(t => $"{t.Nick}: {t.lista} / {t.conta}")));
+        var mine = Convars(("sensitivity", "1.7"), ("viewmodel_fov", "60"), ("cl_crosshairstyle", "2"), ("cl_righthand", "1"));
+        var put = Cs2Config.Flatten(ProLook.Apply(mine, p), CfgPart.Convars);
+        check("Pros: com ficheiro só a mira e o viewmodel mudam", put["sensitivity"] == "1.7" && put["cl_righthand"] == "1" && HasLook(put, p), "");
+        check("Pros: ficheiro que não se lê inteiro não muda", ProLook.Apply("\"config\" { \"convars\" { \"a\" ", p) == null, "");
+        check("Pros: Apply to accounts mostra quem já tem e deixa a conta sem ficheiro mudar",
+            MainWindow.XhProFitOf(new CfgSet(), p) == MainWindow.XhFit.Can
+            && MainWindow.XhProFitOf(new CfgSet { Files = { [CfgPart.Convars] = ProLook.Apply(mine, p) } }, p) == MainWindow.XhFit.Has
+            && MainWindow.XhProFitOf(new CfgSet { Files = { [CfgPart.Convars] = mine } }, p) == MainWindow.XhFit.Can, "");
+    }
+
+    static void Contas(Action<string, bool, string> check)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "srt-pro-tests-" + Guid.NewGuid().ToString("N")[..8]);
+        var ud = Path.Combine(root, "userdata");
+        try
+        {
+            var p = ProLook.All[2];
+            var mainFile = Convars(("sensitivity", "2.5"), ("cl_crosshair_length", "9"), ("cl_crosshairstyle", "4"), ("viewmodel_fov", "54"), ("viewmodel_offset_x", "0"),
+                ("viewmodel_offset_y", "0"), ("viewmodel_offset_z", "0"));
+            Put(ud, Main, mainFile);
+            Put(ud, Alt, Convars(("sensitivity", "1"), ("cl_crosshair_length", "3"), ("cl_crosshairstyle", "4")));
+            var running = false;
+            var own = new HashSet<string>();
+            var store = new Cs2ConfigStore(ud, Path.Combine(root, "store")) { Cs2Running = () => running, OwnLook = own.Contains, Cs2StartedAt = () => null };
+
+            // Conta nova sem pasta nenhuma: recebe o ficheiro só com a mira e o viewmodel; Undo tira-o
+            check("Pros: conta nova sem pasta não tem mira própria; a principal tem", !store.HasOwnCrosshair(Novo) && store.HasOwnCrosshair(Main), "");
+            var r = store.ApplyPro(p, new[] { Novo }, "p1").Single();
+            check("Pros: a conta nova sem ficheiro recebe a mira e o viewmodel", r.Outcome == CfgOutcome.Copied && HasLook(Get(ud, Novo), p) && Get(ud, Novo).Keys.All(ProLook.IsLookKey), r.Outcome + " " + r.Detail);
+            check("Pros: cópia de segurança com a razão e o pro", store.Backups().Any(b => b.SyncId == "p1" && b.Reason == CfgTrigger.Pro && b.From == "pro player " + p.Nick), "");
+            check("Pros: Undo last sync tira o ficheiro criado", store.UndoLast("u1") == 1 && Get(ud, Novo) == null, "");
+
+            // donk, depois ropz, depois Undo: a conta volta a ter o donk (a mira, o viewmodel e o nome que a página mostra)
+            var donk = ProLook.Find("donk"); var ropz = ProLook.Find("ropz");
+            store.ApplyPro(donk, new[] { Novo }, "d1");
+            store.ApplyPro(ropz, new[] { Novo }, "d2");
+            var depois = ProLook.Match(store.Read(Novo).Get(CfgPart.Convars));
+            check("Pros: Undo do pro seguinte repõe o anterior (donk, ropz, Undo = donk)", depois == ropz && store.UndoLast("u2") == 1
+                && ProLook.Match(store.Read(Novo).Get(CfgPart.Convars)) == donk && HasLook(Get(ud, Novo), donk), depois?.Nick);
+            check("Pros: Undo do primeiro pro deixa a conta sem nenhum", store.UndoLast("u3") == 1 && ProLook.Match(store.Read(Novo).Get(CfgPart.Convars)) == null, "");
+            check("Pros: um ficheiro com outra mira não é de nenhum pro", ProLook.Match(Convars(("cl_crosshair_length", "3"))) == null && ProLook.Match(null) == null, "");
+
+            // De novo, e a sincronização da principal: binds/sensibilidade vêm, a mira e o viewmodel do pro ficam
+            store.ApplyPro(p, new[] { Novo }, "p2");
+            own.Add(Novo);
+            var sync = store.Push(new CfgJob { SourceId = Main, Target = Novo, Categories = Cs2Config.Categories.ToList(), Reason = CfgTrigger.New }, "s1");
+            var n = Get(ud, Novo);
+            check("Pros: a cópia da principal traz a sensibilidade e deixa a mira e o viewmodel do pro", sync.Outcome == CfgOutcome.Copied && n["sensitivity"] == "2.5" && HasLook(n, p)
+                && n["viewmodel_fov"] != "54", sync.Outcome + " " + string.Join(",", n.Select(k => k.Key + "=" + k.Value)));
+            var login = store.Push(new CfgJob { SourceId = Main, Target = Novo, Categories = new() { "crosshair", "game" }, Reason = CfgTrigger.Login }, "s2");
+            check("Pros: no login seguinte a mira e o viewmodel ficam", login.Outcome == CfgOutcome.Same && HasLook(Get(ud, Novo), p), login.Outcome.ToString());
+
+            // A última mudança ganha: a conta com pro não passa a mira nem o viewmodel às outras, passa o resto
+            var closed = store.Push(new CfgJob { SourceId = Novo, Target = Alt, Categories = Cs2Config.Categories.ToList(), Reason = CfgTrigger.Closed }, "s3");
+            var alt = Get(ud, Alt);
+            check("Pros: a conta com pro não espalha o aspeto", closed.Outcome == CfgOutcome.Copied && alt["cl_crosshair_length"] == "3" && alt["sensitivity"] == "2.5"
+                && !alt.ContainsKey("viewmodel_fov"), string.Join(",", alt.Select(k => k.Key + "=" + k.Value)));
+
+            // Uma Copy pedida pelo jogador continua a mudar
+            var copy = store.Push(new CfgJob { SourceId = Main, Target = Novo, Categories = new() { "crosshair" }, Reason = CfgTrigger.Copy }, "c1");
+            check("Pros: Copy à mão continua a mudar a mira", copy.Outcome == CfgOutcome.Copied && Get(ud, Novo)["cl_crosshair_length"] == "9", copy.Outcome.ToString());
+            var mira = store.ApplyCrosshair(CrosshairCode.FromAccount(store.Read(Alt)), new[] { Novo }, "c2").Single();
+            check("Pros: aplicar uma mira à mão continua a mudar", mira.Outcome == CfgOutcome.Copied && Get(ud, Novo)["cl_crosshair_length"] == "3", mira.Outcome.ToString());
+
+            // Sem a marca, a sincronização é a de antes (tudo da principal)
+            own.Clear();
+            store.Push(new CfgJob { SourceId = Main, Target = Novo, Categories = Cs2Config.Categories.ToList(), Reason = CfgTrigger.Login }, "s4");
+            check("Pros: sem a marca a cópia é a de sempre", Get(ud, Novo)["viewmodel_fov"] == "54" && Get(ud, Novo)["cl_crosshair_length"] == "9", "");
+
+            // CS2 aberto: o pro e a cópia vão para a fila, a cópia não tira o pro; ao fechar entram os dois por ordem
+            own.Add(Outra);
+            running = true;
+            var q1 = store.ApplyPro(p, new[] { Outra }, "q1").Single();
+            var q2 = store.Push(new CfgJob { SourceId = Main, Target = Outra, Categories = Cs2Config.Categories.ToList(), Reason = CfgTrigger.New }, "q2");
+            check("Pros: com o CS2 aberto ficam na fila, a cópia não tira o pro", q1.Outcome == CfgOutcome.Queued && q2.Outcome == CfgOutcome.Queued && store.State.Pending.Count == 2
+                && store.State.Pending[0].Pro == p.Nick, store.State.Pending.Count.ToString());
+            check("Pros: desligar a sincronização não tira o pro da fila", store.DropQueued(_ => true) == 1 && store.State.Pending.Single().Pro == p.Nick, "");
+            store.Push(new CfgJob { SourceId = Main, Target = Outra, Categories = Cs2Config.Categories.ToList(), Reason = CfgTrigger.New }, "q3");
+            Put(ud, Outra, Convars(("cl_crosshair_length", "1"), ("cl_crosshairstyle", "4")));   // a 1.ª config que o CS2 escreveu
+            running = false;
+            var fl = store.FlushPending("f1");
+            var o = Get(ud, Outra);
+            check("Pros: ao fechar o CS2 entram o pro e a cópia", fl.Count == 2 && fl.All(x => x.Outcome == CfgOutcome.Copied) && HasLook(o, p) && o["sensitivity"] == "2.5",
+                string.Join(" | ", fl.Select(x => x.Outcome + " " + x.Detail)));
+
+            // Mira própria: com crosshair no ficheiro tem; só sensibilidade não tem; escrita pelo CS2 aberto agora não conta
+            Put(ud, Alt, Convars(("sensitivity", "1")));
+            check("Pros: ficheiro sem mira não conta como mira própria", !store.HasOwnCrosshair(Alt), "");
+            Put(ud, Alt, Convars(("cl_crosshair_length", "3")));
+            running = true;
+            store.Cs2StartedAt = () => DateTime.Now.AddMinutes(-5);
+            check("Pros: a config que o CS2 aberto acabou de escrever não é mira própria", !store.HasOwnCrosshair(Alt), "");
+            running = false;
+            check("Pros: com o CS2 fechado é mira própria", store.HasOwnCrosshair(Alt), "");
+
+            // Só de leitura: fica
+            var path = Path.Combine(ud, Cs2Config.Id32(Alt), "730", Rel);
+            File.SetAttributes(path, FileAttributes.ReadOnly);
+            var ro = store.ApplyPro(p, new[] { Alt }, "r1").Single();
+            File.SetAttributes(path, FileAttributes.Normal);
+            check("Pros: ficheiro só de leitura fica como está", ro.Outcome == CfgOutcome.Skipped && ro.Detail.Contains("read-only"), ro.Detail);
+            var ghost = store.ApplyPro(new ProPlayer("ninguém", p.Code, null, "2026-12-01"), new[] { Alt }, "r2").Single();
+            check("Pros: um pro que não está na lista não mexe", ghost.Outcome == CfgOutcome.Failed && !store.Backups().Any(b => b.SyncId == "r2"), ghost.Detail);
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
+    }
+
+    /// <summary>Os separadores: a pesquisa e o filtro dos pros, a data, o nome na Configs, e 100 miras guardadas só fazem as linhas à vista.</summary>
+    static void Pagina(Action<string, bool, string> check)
+    {
+        var rows = ProLook.All.Select(p => new XhRow { Name = p.Nick, Pro = p, Favourite = p.Nick is "donk" or "ropz" }).ToList();
+        check("Pros: a pesquisa dos pros procura pelo nome", MainWindow.XhProShown(rows, "RO", false).Select(r => r.Name).SequenceEqual(new[] { "ropz" })
+            && MainWindow.XhProShown(rows, "", false).Count == rows.Count, "");
+        check("Pros: Starred mostra só os com estrela, e junta com a pesquisa", MainWindow.XhProShown(rows, null, true).Select(r => r.Name).OrderBy(n => n).SequenceEqual(new[] { "donk", "ropz" })
+            && MainWindow.XhProShown(rows, "don", true).Single().Name == "donk", "");
+        check("Pros: a data de cada pro vem da lista", MainWindow.XhSeenText(ProLook.Find("ropz")) == "Seen in a match: 11 Dec 2026"
+            && ProLook.All.All(p => MainWindow.XhSeenText(p).StartsWith("Seen in a match: ")), MainWindow.XhSeenText(ProLook.Find("ropz")));
+        check("Pros: na Configs diz Pro crosshair e o nome", MainWindow.ProTag("donk") == "Pro crosshair · donk", MainWindow.ProTag("donk"));
+
+        // 100 miras guardadas: a lista faz só as linhas à vista e só essas se desenham
+        int made = -1, drawn = 0;
+        var t = new Thread(() =>
+        {
+            var list = new System.Windows.Controls.ItemsControl();
+            var scroll = new System.Windows.Controls.ScrollViewer { Content = new System.Windows.Controls.StackPanel { Children = { list } } };
+            var w = new RowWindow<XhRow>(scroll, list, MainWindow.XhRowHeight) { Came = came => { foreach (var r in came) _ = r.Image; } };
+            w.Show(Enumerable.Range(0, 100).Select(i => new XhRow { Name = "practice " + i, MakeImage = _ => { drawn++; return null!; } }));
+            made = list.Items.Count;
+        });
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+        t.Join();
+        var screen = (int)Math.Ceiling(System.Windows.SystemParameters.VirtualScreenHeight / MainWindow.XhRowHeight) + 2 * MainWindow.IdleRowBlock;
+        check("Pros: com 100 miras guardadas a lista só faz e desenha as linhas à vista", made > 0 && made < 100 && made <= screen && drawn == made, $"{made} feitas, {drawn} desenhadas");
+    }
+
+    static void Definicoes(Action<string, bool, string> check)
+    {
+        // Sync status: numa conta com pro, só conta o que a sincronização muda (não a mira nem o viewmodel dela)
+        var principal = new CfgSet { Files = { [CfgPart.Convars] = Convars(("sensitivity", "2"), ("cl_crosshair_length", "9"), ("viewmodel_fov", "54")) } };
+        var comPro = new CfgSet { Files = { [CfgPart.Convars] = ProLook.Apply(Convars(("sensitivity", "2")), ProLook.All[0]) } };
+        var dif = Cs2Config.Diff(principal, comPro);
+        check("Pros: a conta com pro igual no resto não aparece como diferente", MainWindow.CfgSyncDiffs(dif, true) == 0 && MainWindow.CfgSyncDiffs(dif, false) > 0, dif.Count.ToString());
+        var outra = new CfgSet { Files = { [CfgPart.Convars] = ProLook.Apply(Convars(("sensitivity", "3")), ProLook.All[0]) } };
+        check("Pros: o que a sincronização muda continua a contar", MainWindow.CfgSyncDiffs(Cs2Config.Diff(principal, outra), true) == 1, "");
+        var nova = new Settings();
+        check("Pros: numa instalação nova o interruptor vem desligado", !nova.ConfigProOnNew && nova.ConfigProPick == ProLook.PickRandom && nova.ConfigOwnLook.Count == 0, "");
+        // o settings.json que a 1.2.3 grava não tem as chaves novas
+        var velho = JsonSerializer.Deserialize<Settings>("{\"ConfigMode\":\"main\",\"ConfigOnNewAccount\":true,\"ConfigOnLogin\":true,\"XhApplyTo\":[\"76561198000000021\"]}");
+        check("Pros: settings da 1.2.3 abre com o interruptor desligado", !velho.ConfigProOnNew && velho.ConfigProPick == ProLook.PickRandom && velho.ConfigOwnLook.Count == 0
+            && velho.XhProFavourites.Count == 0, "");
+        var s = new Settings { ConfigProOnNew = true, ConfigProPick = ProLook.PickAlways + "ropz" };
+        s.ConfigOwnLook[Alt] = "ropz";
+        var back = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(s));
+        check("Pros: as definições guardam-se", back.ConfigProOnNew && back.ConfigProPick == "pro:ropz" && back.ConfigOwnLook[Alt] == "ropz", "");
+        check("Pros: a escolha tem os três modos e cada pro", MainWindow.CfgProPicks() is var picks && picks.Count == 3 + ProLook.All.Count
+            && picks[0].Tag == ProLook.PickRandom && picks.Skip(3).All(t => t.Tag.StartsWith(ProLook.PickAlways)), "");
+        check("Pros: o pro fica na fila como uma mira e não conta como sincronização", CfgTrigger.Asked(CfgTrigger.Pro) && !CfgTrigger.IsSync(CfgTrigger.Pro)
+            && CfgTrigger.IsSync(CfgTrigger.Manual) && !CfgTrigger.IsSync(CfgTrigger.Copy), "");
+    }
+}

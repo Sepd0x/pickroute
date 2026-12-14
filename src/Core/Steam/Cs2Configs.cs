@@ -42,9 +42,15 @@ public static class CfgTrigger
     public const string Crosshair = "crosshair";
     /// <summary>CS2's max ping set from the Regions page (<see cref="CfgJob.MaxPing"/>): asked for by the player, like Copy.</summary>
     public const string MaxPing = "maxping";
+    /// <summary>A pro player's crosshair and viewmodel put on an account (<see cref="CfgJob.Pro"/>): picked by the player, or at random
+    /// for a new account with Configs' switch on. Kept in the queue like a crosshair.</summary>
+    public const string Pro = "pro";
 
     /// <summary>The player asked for it: it stays in the queue when the sync is turned off, and goes in after CS2 closes.</summary>
-    public static bool Asked(string reason) => reason is Copy or Manual or Crosshair or MaxPing;
+    public static bool Asked(string reason) => reason is Copy or Manual or Crosshair or MaxPing or Pro;
+
+    /// <summary>A copy the app's sync makes (not one the player asked for on one account): it never changes or spreads a pro look.</summary>
+    public static bool IsSync(string reason) => reason is New or Login or Cs2 or Closed or Manual;
 }
 
 /// <summary>A copy to do: from an account or a snapshot, to one account. Waits in the queue while CS2 is open.</summary>
@@ -61,6 +67,8 @@ public sealed class CfgJob
     public int? MaxPing { get; set; }
     /// <summary>The regions blocked the max ping was worked out for (the Regions page's key): another set makes it stale in the queue.</summary>
     public string MaxPingFor { get; set; }
+    /// <summary>A pro player (<see cref="ProLook"/>, by name) whose crosshair and viewmodel go in the target's own settings, instead of a source.</summary>
+    public string Pro { get; set; }
     public List<string> Categories { get; set; } = new();
     public string Reason { get; set; }
     public DateTime At { get; set; }
@@ -852,7 +860,63 @@ public sealed class Cs2ConfigStore
 
     static bool ReadOnly(string path) => File.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReadOnly);
 
-    public CfgSet Source(CfgJob job) => job.MaxPing is int ms ? MaxPingSource(job, ms) : job.Crosshair != null ? CrosshairSource(job) : job.Snapshot != null ? ReadSnapshot(job.Snapshot) : Read(job.SourceId);
+    public CfgSet Source(CfgJob job) => job.MaxPing is int ms ? MaxPingSource(job, ms) : job.Pro != null ? ProSource(job) : job.Crosshair != null ? CrosshairSource(job)
+        : job.Snapshot != null ? ReadSnapshot(job.Snapshot) : Read(job.SourceId);
+
+    /// <summary>
+    /// Accounts with a pro look (SteamID64): the sync never changes their crosshair and viewmodel, and never passes theirs to others.
+    /// The app's settings say which; a Copy or a crosshair the player puts on one still changes it.
+    /// </summary>
+    public Func<string, bool> OwnLook { get; set; } = _ => false;
+
+    /// <summary>
+    /// For a pro player's look: the target's own game settings file with the crosshair and viewmodel put in, or a file with only them
+    /// when it has none (a new account that never opened CS2), so <see cref="Push"/> does what a Copy does (backup, the queue, Undo).
+    /// </summary>
+    CfgSet ProSource(CfgJob job)
+    {
+        var set = new CfgSet();
+        if (ProLook.Find(job.Pro) is not ProPlayer p) throw new InvalidDataException("that pro player isn't in this version's list");
+        set.Files[CfgPart.Convars] = ProLook.Apply(Read(job.Target).Get(CfgPart.Convars), p) ?? throw new InvalidDataException("its game settings file has content this version can't change");
+        return set;
+    }
+
+    /// <summary>
+    /// Puts a pro player's crosshair and viewmodel on each account, as a Copy: a backup first, only those keys change, and while CS2
+    /// is open each one waits in the queue. Also on accounts with no CS2 settings file yet. One sync id for all, so Undo takes them back.
+    /// </summary>
+    public List<CfgResult> ApplyPro(ProPlayer p, IEnumerable<string> targets, string syncId)
+    {
+        var results = new List<CfgResult>();
+        foreach (var t in targets.Where(t => t != null).Distinct())
+        {
+            var job = new CfgJob { Target = t, Pro = p.Nick, Categories = new() { "crosshair", "game" }, Reason = CfgTrigger.Pro, At = AppClock.Now };
+            try { results.Add(Push(job, syncId, ProLabel(job))); }
+            catch (Exception ex) { results.Add(new CfgResult(CfgOutcome.Failed, t, job.Categories, Why(ex))); }
+        }
+        return results;
+    }
+
+    /// <summary>"pro player ZywOo": what a backup says it came from (the Log stays in English).</summary>
+    public static string ProLabel(CfgJob j) => $"pro player {j.Pro}";
+
+    /// <summary>
+    /// The account has a crosshair of its own: its game settings file has crosshair keys. A file CS2 wrote since the CS2 open now
+    /// started is a new account's first-run config, not a choice (as <see cref="HadOwnConfig"/>); one that can't be read counts as one.
+    /// </summary>
+    public bool HasOwnCrosshair(string steamId)
+    {
+        if (Dir(steamId) is not string d || Redirected(d)) return true;
+        var path = Path.Combine(d, Cs2Config.PathsOf(CfgPart.Convars).Local);
+        try
+        {
+            if (!File.Exists(path)) return false;
+            if (Cs2Running() && Cs2StartedAt() is DateTime s && File.GetLastWriteTime(path) >= s) return false;
+            var set = Read(steamId);
+            return set.ReadFailed || Cs2Config.ReadCrosshair(set) != null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
+    }
 
     /// <summary>
     /// For CS2's max ping: the target's own machine settings with that one line changed, so <see cref="Push"/> does what a Copy does
@@ -989,6 +1053,9 @@ public sealed class Cs2ConfigStore
         if ((cross || game) && src.Get(CfgPart.Convars) is string conv)
         {
             var merged = Cs2Config.MergeConvars(conv, current.Get(CfgPart.Convars), cross, game);
+            // An account with a pro look keeps its crosshair and viewmodel through a sync, and never passes them on (Latest change wins)
+            if (merged != null && CfgTrigger.IsSync(job.Reason) && (OwnLook(job.Target) || (job.SourceId != null && OwnLook(job.SourceId))))
+                merged = ProLook.KeepLook(merged, current.Get(CfgPart.Convars));
             if (merged == null)
             {
                 Log.Warn("Config: the game settings file has content this version can't merge, so only whole files were copied.");
@@ -1034,7 +1101,7 @@ public sealed class Cs2ConfigStore
     /// </summary>
     static bool QueueReplaces(CfgJob newer, CfgJob older)
     {
-        static bool Kept(string reason) => reason is CfgTrigger.Copy or CfgTrigger.Crosshair or CfgTrigger.MaxPing;
+        static bool Kept(string reason) => reason is CfgTrigger.Copy or CfgTrigger.Crosshair or CfgTrigger.MaxPing or CfgTrigger.Pro;
         if (!Kept(newer.Reason) && !Kept(older.Reason)) return true;
         return newer.Reason == older.Reason && (older.Categories ?? new()).All((newer.Categories ?? new()).Contains);
     }
@@ -1097,7 +1164,7 @@ public sealed class Cs2ConfigStore
     /// <summary>Takes sync copies out of the queue (Sync turned off, an account opted out). A Copy the player asked for stays.</summary>
     public int DropQueued(Func<CfgJob, bool> which)
     {
-        var n = State.Pending.RemoveAll(j => j.Reason is not (CfgTrigger.Copy or CfgTrigger.Crosshair or CfgTrigger.MaxPing) && which(j));
+        var n = State.Pending.RemoveAll(j => j.Reason is not (CfgTrigger.Copy or CfgTrigger.Crosshair or CfgTrigger.MaxPing or CfgTrigger.Pro) && which(j));
         if (n > 0) SaveState();
         return n;
     }
