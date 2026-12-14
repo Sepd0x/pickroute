@@ -280,6 +280,20 @@ public static class Report
     /// <summary>A line of CS2's own network channels (not chat, a plugin or the local server's lines about its players).</summary>
     public static bool IsNetworkLine(string line) => ConsoleNetworkLine.IsMatch(line ?? "");
 
+    // CS2's ping table to Valve's regions, written with no channel: "SDR ping location: fra=69+6,sto=/91+6", "Measured RTT to 31 POPs.
+    // mm_dedicated_search_maxping=65", one line per region ("  sto: 91ms via fra (front=69ms, back=22ms)"), the max ping's cut and
+    // "Confirmed best official datacenter ping: 70 ms". Each whole line has only region codes and numbers, so no name or chat fits.
+    static readonly Regex ConsolePingLine = new(
+        @"^\s*(?:\d{2}/\d{2}\s+\d{2}:\d{2}:\d{2}\s+)?(?:SDR ping location: [a-z0-9=+/,]*"
+        + @"|Measured RTT to \d+ POPs\.(?:\s+mm_dedicated_search_maxping=\d+)?"
+        + @"|[a-z0-9]{2,8}: \d+ms via (?:direct route|[a-z0-9]{2,8} \(front=\d+ms, back=\d+ms\))"
+        + @"|-- below this line ping exceeds mm_dedicated_search_maxping --"
+        + @"|Confirmed best official datacenter ping: \d+ ms)\s*$",
+        RegexOptions.CultureInvariant);
+
+    /// <summary>A line of CS2's ping table to Valve's regions: a report of a match in a blocked region needs it to say how CS2 got there.</summary>
+    public static bool IsPingLine(string line) => ConsolePingLine.IsMatch(line ?? "");
+
     /// <summary>
     /// What the Log keeps of a console disconnect line it samples: the line when it is one of CS2's network lines, else only that one
     /// came. A plugin's "Bob (STEAM_…) disconnected from Portugal" has other players' names, countries and IPs, and the Log goes in reports.
@@ -288,14 +302,14 @@ public static class Report
         IsNetworkLine(line) ? (line.Length <= max ? line : line[..max] + "…") : "a disconnect line that isn't CS2's own (text left out)";
 
     /// <summary>
-    /// CS2's console.log as the zip has it: only the engine's network lines (connecting, leaving, why, the network summary), which a
-    /// bug report needs. Chat and the names of other players, which can be anywhere else in it, stay out; the first line says how many
-    /// lines were left out.
+    /// CS2's console.log as the zip has it: only the engine's network lines (connecting, leaving, why, the network summary) and its
+    /// ping table to Valve's regions, which a bug report needs. Chat and the names of other players, which can be anywhere else in it,
+    /// stay out; the first line says how many lines were left out.
     /// </summary>
     public static string ConsoleNetworkOnly(string text)
     {
         var lines = (text ?? "").Replace("\r\n", "\n").Split('\n');
-        var kept = lines.Where(l => ConsoleNetworkLine.IsMatch(l)).ToList();
+        var kept = lines.Where(l => ConsoleNetworkLine.IsMatch(l) || ConsolePingLine.IsMatch(l)).ToList();
         var left = lines.Count(l => l.Trim().Length > 0) - kept.Count;
         return $"(Only CS2's network lines are kept here: {left} other lines left out, chat and players' names among them.)\n"
             + string.Join("\n", kept) + (kept.Count > 0 ? "\n" : "");

@@ -1016,7 +1016,11 @@ Ctrl+K find both levels and open the setting where it lives. A section keeps 7 t
   off it is the red step (Connection, with Wi-Fi list), so the summary can't say "ready" and Turn on protection isn't offered.
 - **A note on a page**: a warning or a tip is one line with its sign and a chevron that opens the rest under
   it (Regions' warning and tip, `FoldLine`; it opens by itself when the rule failed). The tip about CS2's max ping turns into a
-  warning when the max ping CS2 has now is outside the range: its sign and its line go `Warn`, and it opens once. The sign is drawn, 16 px: a 1.5 px ring in `Warn` or `Accent` with a 1.75 px stroke and a dot inside (a 10 px "!" of text sat low with its dot on the stem). What the app offers is `Surface2` with
+  warning when the max ping CS2 has now is outside the range: its sign and its line go `Warn`, and it opens once. Opened, it
+  has the advice (12 px `Muted`), then why a nearby blocked region can still come up (12 px `Faint`), then, only while CS2's
+  max ping is outside the range, Set it to N in CS2 (`Btn`, 10 px to what follows) and after it a 12 px `Muted` note (waiting
+  for CS2 to close, or set with a backup) and Undo (`LinkBtn`); with less than 5 ms of room each side, no button, and
+  the note says which region to turn off instead. The sign is drawn, 16 px: a 1.5 px ring in `Warn` or `Accent` with a 1.75 px stroke and a dot inside (a 10 px "!" of text sat low with its dot on the stem). What the app offers is `Surface2` with
   a 2 px `Accent` left border, rounded 6 on the right (the phone's offer under the Regions list, `RegionsPitch`); a bar that
   asks something now (Servers' follow and slot bars) is `Field`, rounded 8. Buttons on its right.
   One note per page part.

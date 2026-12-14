@@ -262,7 +262,8 @@ each log when needed so it stays under 1 MB, and the same things left out. Its f
 - `app/servers.json` and `app/owned.json`: your servers list, with your labels, and the routes and rules the app added
 - `steam/connection_log*.txt`: Steam's connection logs (the 8 written last), with Steam's external address hidden. When Steam's
   logs folder is a link or junction to another folder, none go and `steam/logs-left-out.txt` says why
-- `cs2/console.log`: only CS2's network lines (connecting, leaving and why), never chat or other players' names; its first line
+- `cs2/console.log`: only CS2's network lines (connecting, leaving and why) and its ping table to Valve's regions (region codes
+  and pings), never chat or other players' names; its first line
   says how many lines were left out
 
 Global IPv6 addresses become `global-ipv6`. Other IPs a bug report needs (the phone's, servers', local ones) stay, and older log

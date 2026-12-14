@@ -196,6 +196,7 @@ public partial class MainWindow
     void Cs2Closed(int pid, int? code, DateTime start)
     {
         if (_cs2Regions?.PendingPreset?.Pid == pid) _cs2Regions.PendingPreset = null;
+        FlushMaxPingQueue();   // the max ping the Regions page set while CS2 was open (Configs on or off)
         ConfigsCs2Closed();   // queued config copies, and Latest change wins (Configs page)
         if (PageCrosshairs.IsVisible) ShowCrosshairs();   // "CS2 closed" on its title line, the crosshairs that waited are on
         var min = (int)(DateTime.Now - start).TotalMinutes;

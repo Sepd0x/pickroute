@@ -1,0 +1,273 @@
+#nullable enable
+using System.IO;
+using SRT;
+using SRT.Core;
+
+// Uma partida em Estocolmo com Estocolmo bloqueada, pelo relay de Frankfurt. A regra bloqueia os relays de Estocolmo, mas o CS2 mede
+// Estocolmo por Frankfurt e a rede da Valve leva o jogo até lá: só o ping máximo do próprio CS2 o trava.
+// 1. O pop "dsto" (Datapacket Estocolmo) não tem relays e a lista deitava-o fora: a partida "via fra" a 21-23 ms cabia em dsto, sto e
+//    sto2, e por dsto não ter região não se dizia nada. Agora conta em Estocolmo, sem IPs e sem linhas novas.
+// 2. O aviso de CS2 sem consola (fecha e reabre) também para quem só bloqueia regiões.
+// 3. O .zip do Report a problem leva a tabela de pings do CS2.
+// 4. O travão: a Regions escreve o ping máximo certo no CS2, como a app escreve as configs (cópia, fila com o CS2 aberto, Undo).
+static class RegioesTravaoTests
+{
+    const string A = "76561198000000021", B = "76561198000000022", C = "76561198000000023";
+
+    // A tabela real de 7 dez. (só Frankfurt ligada), sem os IPs
+    static readonly string[] TabelaFra =
+    {
+        "12/07 16:01:46 SDR ping location: fra=69+6,dfra=/69+6,ams=/74+6,par=/78+6,lhr=/79+6,vie=/81+6,dlhr=/82+6,dvie=/84+6,waw=/86+6,sto=/91+6,sto2=/92+6,iad=/155+6",
+        "12/07 16:01:46 Measured RTT to 31 POPs.  mm_dedicated_search_maxping=65",
+        "12/07 16:01:46   dfra: 69ms via fra (front=69ms, back=0ms)",
+        "12/07 16:01:46   fra: 69ms via direct route",
+        "12/07 16:01:46   ams: 74ms via fra (front=69ms, back=5ms)",
+        "12/07 16:01:46   fsn: 74ms via fra (front=69ms, back=5ms)",
+        "12/07 16:01:46   par: 78ms via fra (front=69ms, back=9ms)",
+        "12/07 16:01:46   waw: 86ms via fra (front=69ms, back=17ms)",
+        "12/07 16:01:46   dsto: 90ms via fra (front=69ms, back=21ms)",
+        "12/07 16:01:46   sto: 91ms via fra (front=69ms, back=22ms)",
+        "12/07 16:01:46   sto2: 92ms via fra (front=69ms, back=23ms)",
+        "12/07 16:01:46   hel: 97ms via fra (front=69ms, back=28ms)",
+        "12/07 16:01:46   mad: 98ms via fra (front=69ms, back=29ms)",
+        "12/07 16:01:47 Confirmed best official datacenter ping: 70 ms",
+    };
+
+    const string PartidaSto = "12/13 14:34:41 [SteamNetSockets] [#77001 SDR server steamid:90299078791474178 vport 0] Selecting fra#1876 (198.51.100.20:27126) as primary.  (Ping = 91 = 69+22 (front+back).  Rank=1 Score=95)";
+
+    static string? Fixture()
+    {
+        for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
+        {
+            var f = Path.Combine(d.FullName, "tests", "fixtures", "sdrconfig.json");
+            if (File.Exists(f)) return f;
+        }
+        return null;
+    }
+
+    static string Machine(params (string K, string V)[] kv) =>
+        "\"config\"\n{\n\t\"convars\"\n\t{\n" + string.Concat(kv.Select(x => $"\t\t\"{x.K}\"\t\t\"{x.V}\"\n")) + "\t}\n}\n";
+
+    static void Put(string ud, string id, string rel, string text)
+    {
+        var p = Path.Combine(ud, Cs2Config.Id32(id)!, "730", rel);
+        Directory.CreateDirectory(Path.GetDirectoryName(p)!);
+        File.WriteAllText(p, text);
+    }
+
+    static string? Get(string ud, string id, string rel)
+    {
+        var p = Path.Combine(ud, Cs2Config.Id32(id)!, "730", rel);
+        return File.Exists(p) ? File.ReadAllText(p) : null;
+    }
+
+    static int? Saved(string ud, string id) => MaxPing.ReadSaved(Get(ud, id, Cs2Config.PathsOf(CfgPart.Machine).Local), null);
+
+    public static void Run(Action<string, bool, string> check)
+    {
+        PopsSemRelays(check);
+        AvisoSemConsola(check);
+        Zip(check);
+        Travao(check);
+        Pagina(check);
+    }
+
+    // ---------------- 1. Pops sem relays contam na sua cidade
+    static void PopsSemRelays(Action<string, bool, string> check)
+    {
+        var path = Fixture();
+        check("Travão: fixture da lista da Valve encontrada", path != null, path ?? "");
+        if (path == null) return;
+        var cfg = Regions.Parse(File.ReadAllText(path), DateTime.Now);
+        var semRelays = cfg.Unrelayed.Select(p => p.Code).ToHashSet();
+        check("Travão: os pops sem relays (dsto, hel, fsn) ficam guardados à parte, e os com relays são os mesmos 45",
+            semRelays.SetEquals(new[] { "ctu", "eat", "fsn", "hel", "pek", "pvg", "tgd", "dsto" }) && cfg.Pops.Count == 45 && cfg.Unrelayed.All(p => p.Relays.Count == 0),
+            string.Join(",", semRelays) + " " + cfg.Pops.Count);
+        var antes = Regions.Group(new SdrConfig { Revision = cfg.Revision, Pops = cfg.Pops, FetchedAt = cfg.FetchedAt });
+        var agora = Regions.Group(cfg);
+        var sto = agora.FirstOrDefault(r => r.Id == "stockholm-sweden");
+        var stoAntes = antes.FirstOrDefault(r => r.Id == "stockholm-sweden");
+        check("Travão: dsto conta em Estocolmo, sem IPs novos",
+            sto != null && sto.Codes.Contains("dsto") && sto.Codes.Contains("sto") && sto.RelayIps.SequenceEqual(stoAntes!.RelayIps), string.Join(",", sto?.Codes ?? Array.Empty<string>()));
+        check("Travão: sem linhas novas (Helsinki e Falkenstein não têm relays para bloquear) e o resto igual",
+            agora.Count == antes.Count && agora.Select(r => r.Id).SequenceEqual(antes.Select(r => r.Id)) && agora.All(r => r.Id != "helsinki-finland" && r.Id != "falkenstein-germany")
+            && agora.Zip(antes).All(p => p.First.RelayIps.SequenceEqual(p.Second.RelayIps)), $"{agora.Count} {antes.Count}");
+        var off = agora.Where(r => r.Id != "frankfurt-germany").Select(r => r.Id).ToList();
+        check("Travão: a regra da Firewall é a mesma (os pops sem relays não lhe juntam nada)",
+            Regions.BlockedIps(agora, off).SequenceEqual(Regions.BlockedIps(antes, off)) && Regions.AllowedIps(agora, off).SequenceEqual(Regions.AllowedIps(antes, off)), "");
+
+        // O caso real: só Frankfurt (e vizinhas) ligadas, partida 22 ms atrás do relay de Frankfurt
+        var tabela = MaxPing.ReadTable(TabelaFra);
+        var rota = MatchRegion.Primary(PartidaSto)!;
+        var bloqueadas = new[] { "stockholm-sweden", "warsaw-poland", "madrid-spain" };
+        var aqui = MatchRegion.Place(rota, tabela, agora, bloqueadas);
+        check("Travão: 22 ms atrás de Frankfurt (dsto 21, sto 22, sto2 23) é Estocolmo, bloqueada, e avisa",
+            aqui.InOff == true && aqui.Cities.SequenceEqual(new[] { "Stockholm" }) && MatchRegion.Notice(aqui, true) != null && MatchRegion.PageLine(aqui, true) != null,
+            string.Join(",", aqui.Cities) + " " + aqui.InOff);
+        var semDsto = MatchRegion.Place(rota, tabela, antes, bloqueadas);
+        check("Travão: sem dsto na região (a 1.2.3) não se sabia e não se avisava", semDsto.InOff == null && MatchRegion.Notice(semDsto, true) == null, $"{semDsto.InOff}");
+
+        // O ping máximo conta dsto, o mais perto (21 atrás de Frankfurt)
+        RegionPing Row(string id, bool allowed, int ms) { var r = agora.First(x => x.Id == id); return new RegionPing(r.City, r.Codes, allowed, ms); }
+        var rows = new[] { Row("frankfurt-germany", true, 25), Row("stockholm-sweden", false, 60) };
+        var range = MaxPing.Range(rows, tabela);
+        check("Travão: o intervalo do ping máximo conta dsto (25 + 21 = 46, não 47)", range is { NearestOff: "Stockholm", NearestOffMs: 46, Low: 25 }, $"{range?.NearestOff} {range?.NearestOffMs}");
+    }
+
+    // ---------------- 2. O aviso de CS2 sem consola
+    static void AvisoSemConsola(Action<string, bool, string> check)
+    {
+        var soRegioes = new Parts(false, false, false, false);
+        check("Travão: CS2 sem consola avisa quem só bloqueia regiões, com o porquê das regiões",
+            MainWindow.NoConsoleToastFor(soRegioes, false, false, true) == MainWindow.NoConsoleRegionsToast
+            && MainWindow.NoConsoleRegionsToast.Contains("max ping") && MainWindow.NoConsoleRegionsToast.Contains("Close and reopen CS2"), "");
+        check("Travão: sem regiões bloqueadas nem Phone nem Accounts, só o Log (como antes)", MainWindow.NoConsoleToastFor(soRegioes, false, false, false) == null, "");
+        check("Travão: com Phone ou Accounts o aviso é o de sempre (kicks e bans)",
+            MainWindow.NoConsoleToastFor(new Parts(true, false, false, false), false, false, true) == MainWindow.NoConsoleToast
+            && MainWindow.NoConsoleToastFor(soRegioes, false, true, false) == MainWindow.NoConsoleToast, "");
+    }
+
+    // ---------------- 3. O .zip leva a tabela de pings
+    static void Zip(Action<string, bool, string> check)
+    {
+        var console = string.Join("\r\n", TabelaFra.Concat(new[]
+        {
+            "12/07 16:01:50 -- below this line ping exceeds mm_dedicated_search_maxping --",
+            "12/07 16:02:00  [ALL] OutroJogador: sto: 91ms via fra (front=69ms, back=22ms)",
+            "OutroJogador: 12ms via direct route lol",
+            "12/07 16:02:01 [Client] CL:  Connected to '203.0.113.20:27015'",
+            "",
+        }));
+        var only = Report.ConsoleNetworkOnly(console);
+        check("Travão: o .zip guarda a localização de ping, a tabela, a linha do ping máximo e o melhor ping",
+            only.Contains("SDR ping location: fra=69+6,") && only.Contains("Measured RTT to 31 POPs.  mm_dedicated_search_maxping=65")
+            && only.Contains("dsto: 90ms via fra (front=69ms, back=21ms)") && only.Contains("fra: 69ms via direct route")
+            && only.Contains("-- below this line ping exceeds mm_dedicated_search_maxping --") && only.Contains("Confirmed best official datacenter ping: 70 ms")
+            && only.Contains("[Client] CL:  Connected to"), only);
+        check("Travão: o chat que imita uma linha da tabela fica de fora", !only.Contains("OutroJogador") && !only.Contains("lol"), only);
+    }
+
+    // ---------------- 4. O travão: escrever o ping máximo no CS2
+    static void Travao(Action<string, bool, string> check)
+    {
+        // O valor: o meio do intervalo, só quando o do CS2 está fora
+        var cabe = new MaxPingRange("Frankfurt", 25, "Stockholm", 46);
+        check("Travão: o botão põe o meio do intervalo (25 a 45: 35) quando o CS2 tem 150 ou não se sabe",
+            MaxPing.FixValue(cabe, 150) == 35 && MaxPing.FixValue(cabe, null) == 35 && MaxPing.FixValue(cabe, 20) == 35, "");
+        // O caso #4: Estocolmo chega por Frankfurt a 22 ms DEPOIS de Frankfurt (frente + 22), por isso Frankfurt a 24 dá Estocolmo a 46.
+        // A perna de trás separa-as; o que pode não separar é uma região permitida mais lenta (Madrid a 50 com Estocolmo a 46).
+        var tabela = MaxPing.ReadTable(TabelaFra);
+        RegionPing P(string city, bool allowed, int ms, params string[] codes) => new(city, codes, allowed, ms);
+        var caso4 = MaxPing.Range(new[] { P("Frankfurt", true, 24, "fra", "dfra"), P("Paris", true, 33, "par"), P("Stockholm", false, 70, "sto", "sto2", "dsto") }, tabela);
+        check("Travão (#4): Frankfurt a 24, Estocolmo por Frankfurt a 24 + 21 = 45: botão com folga dos dois lados",
+            caso4 is { NearestOffMs: 45, Low: 33 } && MaxPing.FixValue(caso4, 150) is int v4 && v4 - caso4.Low >= MaxPing.Margin && caso4.NearestOffMs - v4 > MaxPing.Margin,
+            $"{caso4?.Low}..{caso4?.High} {MaxPing.FixValue(caso4!, 150)}");
+        var madrid = MaxPing.Range(new[] { P("Frankfurt", true, 24, "fra"), P("Madrid", true, 50, "mad"), P("Stockholm", false, 70, "sto", "sto2", "dsto") }, tabela);
+        var conselho = MaxPing.Advice(madrid, 150);
+        check("Travão: uma bloqueada que chega abaixo de uma permitida (Estocolmo 45, Madrid 50): sem botão, e diz que nenhum ping máximo serve e o que desligar",
+            madrid is { Fits: false } && MaxPing.FixValue(madrid, 150) == null && MatchRegion.NoticePing(madrid) == null
+            && conselho!.Alert && conselho.Head.Contains("No max ping keeps CS2 out of Stockholm") && conselho.Detail.Contains("turn Madrid off too"), conselho?.Head ?? "null");
+        var apertado = new MaxPingRange("Paris", 40, "Stockholm", 46);
+        check("Travão: folga menor que a variação do ping (40 a 45): sem botão nem número no aviso da partida, e diz o que desligar",
+            MaxPing.Tight(apertado) && MaxPing.FixValue(apertado, 150) == null && MatchRegion.NoticePing(apertado) == null
+            && MaxPing.TightText(apertado) == "Too close to set safely: Paris is only 6 ms under Stockholm, and the ping moves a few ms. To stay out of Stockholm, turn Paris off too.",
+            MaxPing.TightText(apertado) ?? "null");
+        var justo = new MaxPingRange("Paris", 40, "Stockholm", 51);
+        check("Travão: com 5 ms de folga de cada lado (40 a 50) há botão, no meio (45)", !MaxPing.Tight(justo) && MaxPing.FixValue(justo, 150) == 45 && MaxPing.TightText(justo) == null, "");
+        check("Travão: sem botão quando o CS2 já está no intervalo, quando não há intervalo, ou sem teto conhecido",
+            MaxPing.FixValue(cabe, 40) == null && MaxPing.FixValue(new MaxPingRange("Paris", 50, "Lisbon", 40), 150) == null
+            && MaxPing.FixValue(new MaxPingRange("Paris", 50, null, -1, true), 150) == null && MaxPing.FixValue(null!, 150) == null, "");
+
+        // Só a linha do ping máximo muda; sem a linha, junta-a
+        var real = Machine(("adsp_debug", "0"), ("mm_dedicated_search_maxping", "150"), ("snd_menumusic_volume", "0.3"));
+        var posto = Cs2Config.SetMaxPing(real, 35);
+        var antes = Cs2Config.Flatten(real, CfgPart.Machine);
+        var depois = posto == null ? null : Cs2Config.Flatten(posto, CfgPart.Machine);
+        check("Travão: no machine_convars só muda o ping máximo (150 para 35), o resto fica",
+            depois != null && depois["mm_dedicated_search_maxping"] == "35" && depois.Count == antes.Count
+            && antes.Where(kv => kv.Key != "mm_dedicated_search_maxping").All(kv => depois[kv.Key] == kv.Value) && MaxPing.ReadSaved(posto, null) == 35, posto ?? "null");
+        var semLinha = Cs2Config.SetMaxPing(Machine(("adsp_debug", "0")), 35);
+        check("Travão: sem a linha no ficheiro, junta-a", semLinha != null && MaxPing.ReadSaved(semLinha, null) == 35, semLinha ?? "null");
+        check("Travão: ficheiro estranho ou valor fora do que o CS2 aceita: não escreve",
+            Cs2Config.SetMaxPing("isto não é um vcfg {", 35) == null && Cs2Config.SetMaxPing(real, 0) == null && Cs2Config.SetMaxPing(null!, 35) == null, "");
+
+        var root = Path.Combine(Path.GetTempPath(), "srt-travao-" + Guid.NewGuid().ToString("N")[..8]);
+        var ud = Path.Combine(root, "userdata");
+        var mRel = Cs2Config.PathsOf(CfgPart.Machine).Local;
+        var cRel = Cs2Config.PathsOf(CfgPart.Convars).Local;
+        try
+        {
+            Put(ud, A, mRel, real);
+            Put(ud, B, mRel, Machine(("adsp_debug", "0"), ("mm_dedicated_search_maxping", "39")));
+            Put(ud, C, cRel, Machine(("sensitivity", "2")));   // conta sem machine_convars (o CS2 ainda não correu nela)
+            var running = false;
+            var store = new Cs2ConfigStore(ud, Path.Combine(root, "store")) { Cs2Running = () => running };
+
+            var r = store.ApplyMaxPing(35, new[] { A, B, C }, "m1");
+            check("Travão: com o CS2 fechado, escreve nas contas com ficheiro e diz porquê na que não tem",
+                r.Count == 3 && r[0].Outcome == CfgOutcome.Copied && r[1].Outcome == CfgOutcome.Copied && r[2].Outcome == CfgOutcome.Skipped
+                && r[2].Detail.Contains("no machine settings file") && Saved(ud, A) == 35 && Saved(ud, B) == 35 && Get(ud, C, mRel) == null,
+                string.Join(" | ", r.Select(x => x.Outcome + " " + x.Detail)));
+            check("Travão: o resto do ficheiro fica (só a linha do ping máximo mudou)",
+                Cs2Config.Flatten(Get(ud, A, mRel)!, CfgPart.Machine) is var a && a["snd_menumusic_volume"] == "0.3" && a["adsp_debug"] == "0", "");
+            var bks = store.Backups().Where(b => b.SyncId == "m1").ToList();
+            check("Travão: cópia de segurança antes, com a razão e o valor", bks.Count == 2 && bks.All(b => b.Reason == CfgTrigger.MaxPing && b.From == "max ping 35"),
+                string.Join(" ", bks.Select(b => b.Reason + "/" + b.From)));
+            check("Travão: pôr de novo o mesmo valor não muda nada", store.ApplyMaxPing(35, new[] { A }, "m2").Single().Outcome == CfgOutcome.Same, "");
+            check("Travão: Undo volta ao que cada conta tinha (150 e 39)",
+                store.UndoLast("u1") == 2 && Saved(ud, A) == 150 && Saved(ud, B) == 39 && Cs2Config.SameText(Get(ud, A, mRel), real), $"{Saved(ud, A)} {Saved(ud, B)}");
+
+            // Com o CS2 aberto: fila; o CS2 grava ao fechar e a app escreve a seguir, só a linha dela
+            running = true;
+            var q = store.ApplyMaxPing(35, new[] { A, B }, "m3");
+            check("Travão: com o CS2 aberto fica na fila e não toca no ficheiro",
+                q.All(x => x.Outcome == CfgOutcome.Queued) && store.QueuedMaxPing == 35 && Saved(ud, A) == 150, string.Join(" ", q.Select(x => x.Outcome)));
+            check("Travão: desligar a sincronização das configs não tira o ping máximo da fila", store.DropQueued(_ => true) == 0 && store.State.Pending.Count == 2, "");
+            store.State.Pending.Add(new CfgJob { Target = B, SourceId = A, Categories = new() { "hud" }, Reason = CfgTrigger.Manual, At = AppClock.Now });
+            Put(ud, A, mRel, Machine(("adsp_debug", "1"), ("mm_dedicated_search_maxping", "150"), ("snd_menumusic_volume", "0.3")));   // o CS2 gravou ao fechar
+            File.SetLastWriteTime(Path.Combine(ud, Cs2Config.Id32(A)!, "730", mRel), DateTime.Now.AddMinutes(5));
+            running = false;
+            var f = store.FlushPending("m4", null, j => j.MaxPing != null);
+            check("Travão: ao fechar o CS2 entra o ping máximo, com o que o CS2 gravou ao fechar, e as cópias das Configs esperam",
+                f.Count == 2 && f.All(x => x.Outcome == CfgOutcome.Copied) && Saved(ud, A) == 35 && Cs2Config.Flatten(Get(ud, A, mRel)!, CfgPart.Machine)["adsp_debug"] == "1"
+                && store.State.Pending.Count == 1 && store.State.Pending[0].MaxPing == null && store.QueuedMaxPing == null,
+                string.Join(" | ", f.Select(x => x.Outcome + " " + x.Detail)) + $" pend {store.State.Pending.Count}");
+            store.State.Pending.Clear();
+
+            // Undo antes de o CS2 fechar: sai da fila e nada muda
+            running = true;
+            store.ApplyMaxPing(40, new[] { A }, "m5");
+            var dropped = store.DropQueuedMaxPing();
+            running = false;
+            check("Travão: o Undo com o CS2 aberto tira o ping máximo da fila e o ficheiro fica", dropped == 1 && store.QueuedMaxPing == null
+                && store.FlushPending("m6").Count == 0 && Saved(ud, A) == 35, "");
+
+            // A fila de uma execução anterior da app também entra (o CS2 reescreve sempre este ficheiro ao fechar)
+            running = true;
+            store.ApplyMaxPing(42, new[] { A }, "m7");
+            store.State.Pending[0].At = DateTime.Now.AddHours(-1);
+            store.SaveState();
+            var outra = new Cs2ConfigStore(ud, Path.Combine(root, "store")) { Cs2Running = () => false };
+            var prev = outra.FlushPending("m8", null, j => j.MaxPing != null);
+            check("Travão: um ping máximo na fila de antes de a app reabrir entra na mesma", prev.SingleOrDefault()?.Outcome == CfgOutcome.Copied && Saved(ud, A) == 42,
+                string.Join(" | ", prev.Select(x => x.Outcome + " " + x.Detail)));
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
+    }
+
+    // ---------------- 5. A página
+    static void Pagina(Action<string, bool, string> check)
+    {
+        check("Travão: a nota do botão diz o que espera pelo CS2 e o que ficou posto",
+            MainWindow.MaxPingFixNote(35, null) == "CS2 is open: 35 goes in when it closes." && MainWindow.MaxPingFixNote(null, (35, 2)) == "Set to 35 in CS2 for 2 accounts. A backup was saved."
+            && MainWindow.MaxPingFixNote(null, null) == null, MainWindow.MaxPingFixNote(null, (35, 2)) ?? "null");
+        var xaml = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml"));
+        var tip = xaml.IndexOf("x:Name=\"RegionsTipFold\"", StringComparison.Ordinal);
+        var end = tip < 0 ? -1 : xaml.IndexOf("</Expander>", tip, StringComparison.Ordinal);
+        var fold = tip < 0 || end < 0 ? "" : xaml[tip..end];
+        check("Travão: o botão, a nota, o Undo e o porquê estão na dica do ping máximo da Regions",
+            fold.Contains("Click=\"RegionsMaxPingFix_Click\"") && fold.Contains("Click=\"RegionsMaxPingUndo_Click\"") && fold.Contains("x:Name=\"RegionsMaxPingFixNote\"")
+            && fold.Contains("CS2's own max ping keeps it out only when it is slower than every region you left on; Ping under above doesn't change it."), "");
+        check("Travão: o Ping under diz que não muda o ping máximo do CS2", xaml.Contains("It doesn't change CS2's own max ping."), "");
+    }
+}

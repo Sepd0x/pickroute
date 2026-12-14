@@ -200,6 +200,28 @@ public static class MaxPing
         return new MaxPingRange(slowest.City, slowest.Ms, near, near == null ? -1 : nearMs, unsure);
     }
 
+    /// <summary>
+    /// What the Regions page's button sets CS2's max ping to: the safe pick, when one keeps the blocked regions out and lets every
+    /// region left on in, and CS2's max ping now isn't already in that range (not known counts as not in it). Null: no button.
+    /// </summary>
+    public static int? FixValue(MaxPingRange r, int? current) =>
+        r is { HasTop: true, Fits: true } && !Tight(r) && (current is not int now || now > r.High || now < r.Low) ? r.Pick : null;
+
+    /// <summary>
+    /// The ms a ping moves on its own (mobile data more than a cable) that the button leaves on each side of its pick: a max ping
+    /// closer than that to the slowest region left on can shut it out on a slow moment (longer queues), and one closer to the
+    /// region blocked lets it in on a fast one.
+    /// </summary>
+    public const int Margin = 5;
+
+    /// <summary>A range that fits but is narrower than <see cref="Margin"/> on each side: no number is safe both ways, so no button.</summary>
+    public static bool Tight(MaxPingRange r) => r is { HasTop: true, Fits: true } && r.High - r.Low < 2 * Margin;
+
+    /// <summary>What the page says instead of the button when the range is <see cref="Tight"/> (null: it isn't).</summary>
+    public static string TightText(MaxPingRange r) => Tight(r)
+        ? Loc.F("Too close to set safely: {0} is only {1} ms under {2}, and the ping moves a few ms. To stay out of {2}, turn {0} off too.", r.Slowest, r.NearestOffMs - r.Low, r.NearestOff)
+        : null;
+
     /// <summary>"between 32 and 37", or "to 32" when the range is one number.</summary>
     static string Between(MaxPingRange r) => r.High > r.Low ? Loc.F("between {0} and {1}", r.Low, r.High) : Loc.F("to {0}", r.Low);
 
