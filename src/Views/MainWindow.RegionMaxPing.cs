@@ -82,7 +82,8 @@ public partial class MainWindow
     /// that range's safe part. One from another set of regions, a range that moved, or none recorded, is stale.
     /// </summary>
     public static bool QueuedStillHolds(CfgJob j, string blockedNow, MaxPingRange range) =>
-        j?.MaxPing is int ms && j.MaxPingFor != null && j.MaxPingFor == blockedNow && (range == null || MaxPing.StillSafe(range, ms));
+        j?.MaxPing is int ms && ms >= MaxPing.Cs2Lowest && ms <= MaxPing.Cs2Highest
+        && j.MaxPingFor != null && j.MaxPingFor == blockedNow && (range == null || MaxPing.StillSafe(range, ms));
 
     /// <summary>
     /// What happens to a queued max ping: null, it stays; else it leaves the queue and this is said on screen (the toast had promised

@@ -281,7 +281,7 @@ public static class Cs2Config
     /// </summary>
     public static string SetMaxPing(string machine, int ms)
     {
-        if (machine == null || ms is < 1 or > 999 || !Vcfg.RoundTrips(machine)) return null;
+        if (machine == null || ms < MaxPing.Cs2Lowest || ms > MaxPing.Cs2Highest || !Vcfg.RoundTrips(machine)) return null;
         var root = Vcfg.Parse(machine);
         if (root.Child("config")?.Child("convars") is not VdfNode d) return null;
         // Every line of it, not only the first: in a file edited by hand with the line twice, CS2 may take the last one
@@ -876,7 +876,8 @@ public sealed class Cs2ConfigStore
     CfgSet MaxPingSource(CfgJob job, int ms)
     {
         var set = new CfgSet();
-        if (ms is < 1 or > 999) throw new InvalidDataException("that max ping is outside what CS2 takes");
+        // CS2's own 25 to 350, what the Regions button writes: a queue in a state.json changed by hand could hold 999 or 3
+        if (ms < MaxPing.Cs2Lowest || ms > MaxPing.Cs2Highest) throw new InvalidDataException($"that max ping is outside what CS2 takes ({MaxPing.Cs2Lowest} to {MaxPing.Cs2Highest})");
         if (Read(job.Target).Get(CfgPart.Machine) is not string mine) return set;
         set.Files[CfgPart.Machine] = Cs2Config.SetMaxPing(mine, ms) ?? throw new InvalidDataException("its machine settings file has content this version can't change");
         return set;

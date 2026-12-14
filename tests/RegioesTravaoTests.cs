@@ -172,6 +172,31 @@ static class RegioesTravaoTests
                 string.Join(" | ", r.Select(x => x.Target[^2..] + " " + x.Outcome + " " + x.Detail)));
         }
         finally { try { Directory.Delete(root, true); } catch { } }
+
+        // S-D3 (atacante): a fila só escreve o que o botão escreveria, 25 a 350. Um state.json mexido com 999 ou 3 não chega às contas
+        var root2 = Path.Combine(Path.GetTempPath(), "srt-travao-sd3-" + Guid.NewGuid().ToString("N")[..8]);
+        var ud2 = Path.Combine(root2, "userdata");
+        try
+        {
+            Put(ud2, A, mRel, Machine(("adsp_debug", "0"), ("mm_dedicated_search_maxping", "150")));
+            Put(ud2, B, mRel, Machine(("adsp_debug", "0"), ("mm_dedicated_search_maxping", "150")));
+            var store = new Cs2ConfigStore(ud2, Path.Combine(root2, "store")) { Cs2Running = () => false };
+            store.State.Pending.Add(new CfgJob { Target = A, MaxPing = 999, MaxPingFor = "stockholm-sweden", Categories = new() { "hud" }, Reason = CfgTrigger.MaxPing, At = AppClock.Now });
+            store.State.Pending.Add(new CfgJob { Target = B, MaxPing = 3, MaxPingFor = "stockholm-sweden", Categories = new() { "hud" }, Reason = CfgTrigger.MaxPing, At = AppClock.Now });
+            var r = store.FlushPending("sd3", null, j => j.MaxPing != null);
+            check("Auditoria S-D3: um 999 ou um 3 na fila não é escrito em conta nenhuma (fica o 150), e diz porquê",
+                Saved(ud2, A) == 150 && Saved(ud2, B) == 150 && r.Count == 2 && r.All(x => x.Outcome == CfgOutcome.Failed && x.Detail.Contains("25 to 350")),
+                string.Join(" | ", r.Select(x => x.Outcome + " " + x.Detail)));
+            var direct = store.ApplyMaxPing(999, new[] { A }, "sd3b");
+            check("Auditoria S-D3: escrever 999 diretamente também é recusado", Saved(ud2, A) == 150 && direct.All(x => x.Outcome == CfgOutcome.Failed), "");
+            check("Auditoria S-D3: o ficheiro com 351 ou 24 não se faz; 25 e 350 sim",
+                Cs2Config.SetMaxPing(Machine(("mm_dedicated_search_maxping", "150")), 351) == null && Cs2Config.SetMaxPing(Machine(("mm_dedicated_search_maxping", "150")), 24) == null
+                && Cs2Config.SetMaxPing(Machine(("mm_dedicated_search_maxping", "150")), 25) != null && Cs2Config.SetMaxPing(Machine(("mm_dedicated_search_maxping", "150")), 350) != null, "");
+            var bad = new CfgJob { Target = A, MaxPing = 999, MaxPingFor = "stockholm-sweden" };
+            check("Auditoria S-D3: um 999 na fila não fica como válido, mesmo sem intervalo conhecido",
+                !MainWindow.QueuedStillHolds(bad, "stockholm-sweden", null), "");
+        }
+        finally { try { Directory.Delete(root2, true); } catch { } }
     }
 
     // ---------------- 1. Pops sem relays contam na sua cidade
