@@ -5,7 +5,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
-- Regions: a button under the max ping tip sets CS2's Max Acceptable Matchmaking Ping for you, to the value that keeps out the regions you blocked, when there are a few ms of room either side for the ping to move (if not, it says which region to turn off instead). Blocking a region blocks its relays, but CS2 can still put you in a nearby blocked region (Stockholm through Frankfurt) unless its own max ping is lower: now that is one click. It goes on every account on this PC with a backup first, waits for CS2 to close if it is open, and Undo puts it back. The page also says why nearby regions can still come up, and that Ping under doesn't change CS2's max ping.
+- Regions: a button under the max ping tip sets CS2's Max Acceptable Matchmaking Ping for you, to the value that keeps out the regions you blocked, when there are a few ms of room either side for the ping to move and within CS2's own 25 to 350 (if not, it says which region to turn off instead). Blocking a region blocks its relays, but CS2 can still put you in a nearby blocked region (Stockholm through Frankfurt) unless its own max ping is lower: now that is one click. It goes on every account on this PC with a backup first, waits for CS2 to close if it is open (and is dropped if you change the regions before that), and Undo puts it back. The page also says why nearby regions can still come up, and that Ping under doesn't change CS2's max ping.
 
 ### Fixed
 - A match in a Valve site with no relays of its own (Datapacket Stockholm) now counts as that city: the warning that a match landed in a region you blocked, and the max ping tip, missed it before.

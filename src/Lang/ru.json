@@ -5086,5 +5086,6 @@
  "Demo: CS2's max ping is back as it was.": "Демо: максимальный пинг CS2 снова как был.",
  "CS2's max ping stays as it was.": "Максимальный пинг CS2 остаётся как был.",
  "CS2's max ping is back as it was.": "Максимальный пинг CS2 снова как был.",
- "Too close to set safely: {0} is only {1} ms under {2}, and the ping moves a few ms. To stay out of {2}, turn {0} off too.": "Слишком близко, чтобы задать надёжно: {0} всего на {1} мс ниже, чем {2}, а пинг колеблется на несколько мс. Чтобы не попадать в {2}, отключите и {0}."
+ "Too close to set safely: {0} is only {1} ms under {2}, and the ping moves a few ms. To stay out of {2}, turn {0} off too.": "Слишком близко, чтобы задать надёжно: {0} всего на {1} мс ниже, чем {2}, а пинг колеблется на несколько мс. Чтобы не попадать в {2}, отключите и {0}.",
+ "{0} is only {1} ms away through {2}, and CS2's max ping may not go that low. To stay out of {0}, turn {2} off too.": "{0} всего в {1} мс через {2}, а максимальный пинг CS2 может не опускаться так низко. Чтобы не попадать в {0}, отключите и {2}."
 }

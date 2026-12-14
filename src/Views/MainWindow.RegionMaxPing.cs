@@ -27,7 +27,9 @@ public partial class MainWindow
     /// <summary>The tip's button, its note and Undo, for the range the tip shows (<paramref name="tip"/>: the tip is on screen).</summary>
     void ShowMaxPingFix(bool tip)
     {
-        var queued = _demo || !tip ? null : QueuedMaxPing();
+        // A max ping waiting for CS2 to close leaves the queue once the regions blocked (or, on CS2's tab, their pings) no longer give it
+        if (!_demo) DropStaleMaxPing(tip ? _maxPingNow.Range : null);
+        var queued = _demo ? null : QueuedMaxPing();
         // Left in the queue when the app closed before CS2 did: it goes in now, once, outside this drawing
         if (queued != null && !_maxPingFlushQueued && !Steam.Cs2Running)
         {
@@ -38,13 +40,47 @@ public partial class MainWindow
         var showFix = _maxPingFix != null && _maxPingFix != queued;
         var undo = queued != null || _maxPingSync != null && !_demo && Cfg.State.LastSyncId == _maxPingSync;
         // Too narrow to set safely: no button, and the page says which region to turn off instead
-        var note = tip ? MaxPingFixNote(queued, undo ? _maxPingDone : null) ?? MaxPing.TightText(_maxPingNow.Range) : null;
+        // The queue's note and Undo show whenever there is one; the note of a max ping set, and the narrow range's, with the tip
+        var note = queued != null ? MaxPingFixNote(queued, null)
+            : tip ? MaxPingFixNote(null, undo ? _maxPingDone : null) ?? MaxPing.TightText(_maxPingNow.Range) ?? MaxPing.LowText(_maxPingNow.Range) : null;
         RegionsMaxPingFix.Visibility = showFix ? Visibility.Visible : Visibility.Collapsed;
         if (showFix) RegionsMaxPingFix.Content = Loc.F("Set it to {0} in CS2", _maxPingFix);
         RegionsMaxPingFixNote.Text = note ?? "";
         RegionsMaxPingFixNote.Visibility = note != null ? Visibility.Visible : Visibility.Collapsed;
-        RegionsMaxPingUndo.Visibility = tip && undo ? Visibility.Visible : Visibility.Collapsed;
+        RegionsMaxPingUndo.Visibility = queued != null || tip && undo ? Visibility.Visible : Visibility.Collapsed;
         RegionsMaxPingFixRow.Visibility = showFix || note != null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>The key of a set of blocked CS2 regions, as a queued max ping keeps it (<see cref="CfgJob.MaxPingFor"/>).</summary>
+    public static string MaxPingFor(IEnumerable<string> blocked) =>
+        string.Join(",", (blocked ?? Enumerable.Empty<string>()).Where(x => x != null).Distinct().OrderBy(x => x, StringComparer.Ordinal));
+
+    /// <summary>
+    /// A queued max ping still holds: it was worked out for the regions blocked now, and (when CS2's range is known) it is still in
+    /// that range's safe part. One from another set of regions, a range that moved, or none recorded, is stale.
+    /// </summary>
+    public static bool QueuedStillHolds(CfgJob j, string blockedNow, MaxPingRange range) =>
+        j?.MaxPing is int ms && j.MaxPingFor != null && j.MaxPingFor == blockedNow && (range == null || MaxPing.StillSafe(range, ms));
+
+    /// <summary>Takes a stale max ping out of the queue (<see cref="QueuedStillHolds"/>), with a Log line.</summary>
+    void DropStaleMaxPing(MaxPingRange range)
+    {
+        try
+        {
+            if (_cs2Regions == null || Cfg.QueuedMaxPing == null) return;
+            var now = MaxPingFor(_cs2Regions.Settings.BlockedRegions);
+            if (Cfg.DropQueuedMaxPing(j => !QueuedStillHolds(j, now, range)) > 0)
+                Log.Info("Regions: the max ping waiting for CS2 to close was taken out of the queue: the regions blocked or their pings changed since.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>CS2's range for the regions blocked now (null without the list or a ping), from the same numbers as the tip.</summary>
+    MaxPingRange Cs2RangeNow()
+    {
+        if (_cs2Regions?.Rows is not { Count: > 0 } rows) return null;
+        var (table, _) = Cs2PingNow();
+        return MaxPing.Range(rows.Select(r => new RegionPing(r.City, r.Info.Codes, r.Allowed, r.PingMs)).ToList(), table);
     }
 
     int? QueuedMaxPing()
@@ -73,7 +109,7 @@ public partial class MainWindow
         if (targets.Count == 0) { Toast(Loc.T("CS2 has no settings file yet: open CS2 once, then try again."), false); return; }
         var sync = NewSyncId();
         List<CfgResult> results;
-        try { results = Cfg.ApplyMaxPing(ms, targets, sync); }
+        try { results = Cfg.ApplyMaxPing(ms, targets, sync, MaxPingFor(_cs2Regions?.Settings.BlockedRegions)); }
         catch (Exception ex) { Log.Error("Regions: CS2's max ping: " + Cs2ConfigStore.Why(ex)); Toast(Loc.T("Couldn't set CS2's max ping. The Log says why."), Tone.Error); return; }
         ReportMaxPing(ms, results, sync, false);
     }
@@ -84,6 +120,9 @@ public partial class MainWindow
         if (_demo) return;
         try
         {
+            if (Cfg.QueuedMaxPing == null) return;
+            // Only a value that still holds for the regions blocked now and their range goes in (one from an earlier run too)
+            DropStaleMaxPing(Cs2RangeNow());
             if (Cfg.QueuedMaxPing is not int ms) return;
             var sync = NewSyncId();
             var results = Cfg.FlushPending(sync, null, j => j.MaxPing != null);

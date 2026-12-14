@@ -32,7 +32,9 @@ public sealed class SdrConfig
 /// One region on the Regions page: a city, with every pop Valve has there (Frankfurt = "fra" + "dfra").
 /// Turning a region off blocks all of them, so CS2 can't reach the city through a partner's relay either.
 /// </summary>
-public sealed record RegionInfo(string Id, string City, string Area, string Country, string Continent, IReadOnlyList<string> Codes, IReadOnlyList<string> RelayIps);
+/// <remarks>Unrelayed: the codes in <see cref="Codes"/> of pops with no relays of their own ("dsto"), only there to name a match.</remarks>
+public sealed record RegionInfo(string Id, string City, string Area, string Country, string Continent, IReadOnlyList<string> Codes, IReadOnlyList<string> RelayIps,
+    IReadOnlyList<string> Unrelayed = null);
 
 /// <summary>
 /// CS2 matchmaking (Premier, Competitive, Casual, Deathmatch, Wingman) picks a server by ping to Valve's relays (SDR).
@@ -251,12 +253,18 @@ public static class Regions
         }
         // A pop with no relays joins its city when that city has relays ("dsto" in Stockholm), so a match CS2 puts there through
         // another relay is told as Stockholm. No IP is added, and a city with none of its own (Helsinki) gets no row: nothing to block.
+        var unrelayed = new Dictionary<string, List<string>>();
         foreach (var p in cfg.Unrelayed ?? Array.Empty<Pop>())
         {
             var (city, _, country) = Describe(p);
-            if (byId.TryGetValue(Slug(city + "-" + country), out var r) && !r.Codes.Contains(p.Code)) r.Codes.Add(p.Code);
+            var id = Slug(city + "-" + country);
+            if (!byId.TryGetValue(id, out var r) || r.Codes.Contains(p.Code)) continue;
+            r.Codes.Add(p.Code);
+            if (!unrelayed.TryGetValue(id, out var u)) unrelayed[id] = u = new();
+            u.Add(p.Code);
         }
-        return byId.Select(kv => new RegionInfo(kv.Key, kv.Value.City, kv.Value.Area, kv.Value.Country, kv.Value.Continent, kv.Value.Codes, kv.Value.Ips))
+        return byId.Select(kv => new RegionInfo(kv.Key, kv.Value.City, kv.Value.Area, kv.Value.Country, kv.Value.Continent, kv.Value.Codes, kv.Value.Ips,
+                unrelayed.GetValueOrDefault(kv.Key)))
             .OrderBy(r => ContinentRank(r.Continent)).ThenBy(r => r.City, StringComparer.OrdinalIgnoreCase).ToList();
     }
 

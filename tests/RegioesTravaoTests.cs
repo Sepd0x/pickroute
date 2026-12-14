@@ -93,6 +93,11 @@ static class RegioesTravaoTests
             agora.Count == antes.Count && agora.Select(r => r.Id).SequenceEqual(antes.Select(r => r.Id)) && agora.All(r => r.Id != "helsinki-finland" && r.Id != "falkenstein-germany")
             && agora.Zip(antes).All(p => p.First.RelayIps.SequenceEqual(p.Second.RelayIps)), $"{agora.Count} {antes.Count}");
         var off = agora.Where(r => r.Id != "frankfurt-germany").Select(r => r.Id).ToList();
+        var codigosAgora = agora.ToDictionary(r => r.Id, Telemetry.RegionCode);
+        var mudados = antes.Where(r => Telemetry.RegionCode(r) != codigosAgora[r.Id]).Select(r => $"{r.Id}: {Telemetry.RegionCode(r)} -> {codigosAgora[r.Id]}").ToList();
+        check("Travão: a estatística conta cada região pelo mesmo código de antes (os pops sem relays não entram: pvgm não passa a pvg)",
+            mudados.Count == 0 && Telemetry.RegionCodes(agora, off).SequenceEqual(Telemetry.RegionCodes(antes, off)) && agora.Any(r => r.Unrelayed?.Count > 0),
+            string.Join(" | ", mudados));
         check("Travão: a regra da Firewall é a mesma (os pops sem relays não lhe juntam nada)",
             Regions.BlockedIps(agora, off).SequenceEqual(Regions.BlockedIps(antes, off)) && Regions.AllowedIps(agora, off).SequenceEqual(Regions.AllowedIps(antes, off)), "");
 
@@ -174,6 +179,27 @@ static class RegioesTravaoTests
             MaxPing.TightText(apertado) ?? "null");
         var justo = new MaxPingRange("Paris", 40, "Stockholm", 51);
         check("Travão: com 5 ms de folga de cada lado (40 a 50) há botão, no meio (45)", !MaxPing.Tight(justo) && MaxPing.FixValue(justo, 150) == 45 && MaxPing.TightText(justo) == null, "");
+        // Abaixo de 25: não está provado que o CS2 aceite um ping máximo assim (o seu próprio deslizador começa aí)
+        var baixo = MaxPing.Range(new[] { P("Frankfurt", true, 4, "fra"), P("Stockholm", false, 70, "sto", "sto2", "dsto") }, tabela);
+        check("Travão: intervalo todo abaixo de 25 (Frankfurt 4, Estocolmo por Frankfurt 25): sem botão nem número no aviso, e diz que região desligar",
+            baixo is { Low: 4, NearestOffMs: 25, NearestVia: "Frankfurt" } && MaxPing.FixValue(baixo, 150) == null && MatchRegion.NoticePing(baixo) == null
+            && MaxPing.TightText(baixo) == null
+            && MaxPing.LowText(baixo) == "Stockholm is only 25 ms away through Frankfurt, and CS2's max ping may not go that low. To stay out of Stockholm, turn Frankfurt off too.",
+            $"{baixo?.Low}..{baixo?.High} via {baixo?.NearestVia} fix {MaxPing.FixValue(baixo!, 150)} {MaxPing.LowText(baixo!)}");
+        var meio = new MaxPingRange("Frankfurt", 6, "Stockholm", 36, false, "Frankfurt");
+        check("Travão: o meio (21) abaixo de 25 com o teto mais acima (35): escreve 25, nunca menos",
+            MaxPing.FixValue(meio, 150) == 25 && MatchRegion.NoticePing(meio) == 25 && MaxPing.LowText(meio) == null, $"{MaxPing.FixValue(meio, 150)}");
+        var rente = new MaxPingRange("Frankfurt", 6, "Stockholm", 30, false, "Frankfurt");
+        check("Travão: 25 sem 5 ms até ao teto (29): sem botão e diz que região desligar",
+            MaxPing.FixValue(rente, 150) == null && MaxPing.LowText(rente) != null && MaxPing.TightText(rente) == null, $"{MaxPing.FixValue(rente, 150)}");
+        // Uma regra só: dentro de 25..350 e com 5 ms de folga; e nunca com uma bloqueada medida antes de ser bloqueada (Unsure)
+        check("Travão: com uma região bloqueada que o CS2 ainda não mediu bloqueada (Unsure), sem botão nem número no aviso",
+            MaxPing.FixValue(cabe with { Unsure = true }, 150) == null && MatchRegion.NoticePing(cabe with { Unsure = true }) == null, "");
+        check("Travão: nunca acima de 350 (o meio 620 passa a 350 só se ficar 5 ms acima da permitida mais lenta)",
+            MaxPing.FixValue(new MaxPingRange("Sydney", 340, "Tokyo", 900), null) == 350 && MaxPing.FixValue(new MaxPingRange("Sydney", 346, "Tokyo", 900), null) == null, "");
+        check("Travão: um valor na fila continua bom em qualquer ponto da parte segura, não só no meio",
+            MaxPing.StillSafe(cabe, 31) && MaxPing.StillSafe(cabe, 40) && !MaxPing.StillSafe(cabe, 41) && !MaxPing.StillSafe(cabe, 29)
+            && !MaxPing.StillSafe(cabe with { Unsure = true }, 35) && !MaxPing.StillSafe(new MaxPingRange("Frankfurt", 4, "Stockholm", 25), 20), "");
         check("Travão: sem botão quando o CS2 já está no intervalo, quando não há intervalo, ou sem teto conhecido",
             MaxPing.FixValue(cabe, 40) == null && MaxPing.FixValue(new MaxPingRange("Paris", 50, "Lisbon", 40), 150) == null
             && MaxPing.FixValue(new MaxPingRange("Paris", 50, null, -1, true), 150) == null && MaxPing.FixValue(null!, 150) == null, "");
@@ -251,6 +277,48 @@ static class RegioesTravaoTests
             var prev = outra.FlushPending("m8", null, j => j.MaxPing != null);
             check("Travão: um ping máximo na fila de antes de a app reabrir entra na mesma", prev.SingleOrDefault()?.Outcome == CfgOutcome.Copied && Saved(ud, A) == 42,
                 string.Join(" | ", prev.Select(x => x.Outcome + " " + x.Detail)));
+
+            // A fila caduca: outro conjunto de regiões bloqueadas, ou um intervalo que já não dá esse valor, tira-o antes de escrever
+            var sto = MainWindow.MaxPingFor(new[] { "stockholm-sweden", "madrid-spain" });
+            check("Travão: a chave das regiões não depende da ordem", sto == MainWindow.MaxPingFor(new[] { "madrid-spain", "stockholm-sweden", "madrid-spain" }) && MainWindow.MaxPingFor(null!) == "", sto);
+            running = true;
+            outra.Cs2Running = () => true;
+            outra.ApplyMaxPing(35, new[] { A, B }, "m9", sto);
+            var cabeAgora = new MaxPingRange("Frankfurt", 25, "Stockholm", 46);
+            check("Travão: o ping máximo na fila guarda as regiões para que foi feito e continua com as mesmas e o intervalo",
+                outra.State.Pending.All(j => j.MaxPingFor == sto) && outra.State.Pending.All(j => MainWindow.QueuedStillHolds(j, sto, cabeAgora))
+                && outra.State.Pending.All(j => MainWindow.QueuedStillHolds(j, sto, null)), "");
+            check("Travão: com outras regiões bloqueadas (Allow all, outra predefinição) ou sem regiões registadas, a fila fica velha",
+                outra.State.Pending.All(j => !MainWindow.QueuedStillHolds(j, "", null) && !MainWindow.QueuedStillHolds(j, "madrid-spain", null))
+                && !MainWindow.QueuedStillHolds(new CfgJob { MaxPing = 35 }, sto, null), "");
+            check("Travão: um intervalo que mudou (a região bloqueada mais perto, 38) ou por saber (Unsure) deixa a fila velha",
+                outra.State.Pending.All(j => !MainWindow.QueuedStillHolds(j, sto, new MaxPingRange("Frankfurt", 25, "Stockholm", 38))
+                    && !MainWindow.QueuedStillHolds(j, sto, cabeAgora with { Unsure = true })), "");
+            var tirados = outra.DropQueuedMaxPing(j => !MainWindow.QueuedStillHolds(j, "", null));
+            outra.Cs2Running = () => false;
+            check("Travão: a fila velha sai e o CS2 a fechar já não escreve nada", tirados == 2 && outra.QueuedMaxPing == null
+                && outra.FlushPending("m10", null, j => j.MaxPing != null).Count == 0 && Saved(ud, A) == 42 && Saved(ud, B) == 35, $"{tirados}");
+            running = false;
+
+            // Fora do que o CS2 aceita: diz isso, não "conteúdo que esta versão não muda"
+            var fora = store.ApplyMaxPing(0, new[] { A }, "m11").Single();
+            check("Travão: um valor fora de 1-999 falha com a razão certa e não toca no ficheiro", fora.Outcome == CfgOutcome.Failed && fora.Detail.Contains("outside what CS2 takes") && Saved(ud, A) == 42, fora.Detail);
+
+            // A ordem ao fechar o CS2: o "Latest change wins" das Configs vê a conta mudada no jogo pelos ficheiros; um ping máximo
+            // escrito antes marca o ficheiro como da app (Written) e esconde essa mudança
+            Put(ud, A, mRel, Machine(("adsp_debug", "2"), ("mm_dedicated_search_maxping", "42")));
+            File.SetLastWriteTime(Path.Combine(ud, Cs2Config.Id32(A)!, "730", mRel), DateTime.Now.AddMinutes(10));
+            File.SetLastWriteTime(Path.Combine(ud, Cs2Config.Id32(B)!, "730", mRel), DateTime.Now.AddMinutes(-10));
+            var antesDaApp = store.PickLatest(new[] { A, B });
+            store.ApplyMaxPing(44, new[] { A }, "m12");
+            File.SetLastWriteTime(Path.Combine(ud, Cs2Config.Id32(A)!, "730", mRel), DateTime.Now.AddMinutes(10));
+            var depoisDaApp = store.PickLatest(new[] { A, B });
+            check("Travão: o ping máximo escrito antes das Configs esconde a conta mudada no jogo (por isso as Configs correm primeiro)",
+                antesDaApp == A && depoisDaApp != A, $"{antesDaApp} {depoisDaApp}");
+            var watch = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.SteamWatch.cs"));
+            var cfgAt = watch.IndexOf("ConfigsCs2Closed();", StringComparison.Ordinal);
+            var maxAt = watch.IndexOf("FlushMaxPingQueue();", StringComparison.Ordinal);
+            check("Travão: ao fechar o CS2, as Configs correm antes do ping máximo", cfgAt > 0 && maxAt > cfgAt, $"{cfgAt} {maxAt}");
         }
         finally { try { Directory.Delete(root, true); } catch { } }
     }

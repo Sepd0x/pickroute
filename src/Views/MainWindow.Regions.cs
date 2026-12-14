@@ -1003,7 +1003,8 @@ public partial class MainWindow
     }
 
     // CS2's numbers, read again at most every 10 s (the page shows its status often): its last ping table in console.log, and its
-    // max ping in the account's convars file (CS2 saves it when the setting changes). Only read, never written: see MaxPing.
+    // max ping in the account's convars file (CS2 saves it when the setting changes). Read here; the only write is the tip's button,
+    // through the config store (MainWindow.RegionMaxPing.cs).
     (DateTime At, Cs2PingTable Table, int? Current) _cs2Ping;
 
     /// <summary>The demo's CS2 table and max ping (empty unless the demo sets them): the tip and its button as a real CS2 gives them.</summary>

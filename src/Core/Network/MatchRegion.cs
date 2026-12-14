@@ -106,9 +106,10 @@ public static class MatchRegion
 
     /// <summary>
     /// The max ping the notice gives: the Regions page's safe pick, when one fits between the slowest region left on and the closest
-    /// blocked one. A range too narrow for the ping's own swing (<see cref="MaxPing.Tight"/>) gives none: the page says what to do instead.
+    /// blocked one (<see cref="MaxPing.SafeValue"/>). A range too narrow for the ping's own swing, or under the lowest max ping CS2
+    /// is known to take, gives none: the page says what to do instead.
     /// </summary>
-    public static int? NoticePing(MaxPingRange range) => range is { HasTop: true, Fits: true } && !MaxPing.Tight(range) ? range.Pick : null;
+    public static int? NoticePing(MaxPingRange range) => MaxPing.SafeValue(range);
 
     /// <summary>The Regions page's "Last match" line: the notice of the last Valve match, said again on the page (null: nothing to say).</summary>
     public static string PageLine(MatchPlace place, bool anyOff, int? ping = null)

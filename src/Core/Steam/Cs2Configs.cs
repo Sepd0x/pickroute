@@ -59,6 +59,8 @@ public sealed class CfgJob
     public string CrosshairName { get; set; }
     /// <summary>CS2's max ping (mm_dedicated_search_maxping) to put in the target's own machine settings, instead of a source (category "hud" only).</summary>
     public int? MaxPing { get; set; }
+    /// <summary>The regions blocked the max ping was worked out for (the Regions page's key): another set makes it stale in the queue.</summary>
+    public string MaxPingFor { get; set; }
     public List<string> Categories { get; set; } = new();
     public string Reason { get; set; }
     public DateTime At { get; set; }
@@ -860,6 +862,7 @@ public sealed class Cs2ConfigStore
     CfgSet MaxPingSource(CfgJob job, int ms)
     {
         var set = new CfgSet();
+        if (ms is < 1 or > 999) throw new InvalidDataException("that max ping is outside what CS2 takes");
         if (Read(job.Target).Get(CfgPart.Machine) is not string mine) return set;
         set.Files[CfgPart.Machine] = Cs2Config.SetMaxPing(mine, ms) ?? throw new InvalidDataException("its machine settings file has content this version can't change");
         return set;
@@ -870,12 +873,12 @@ public sealed class Cs2ConfigStore
     /// each one waits in the queue (CS2 saves its settings as it closes and would put the old value back). One sync id for all, so
     /// Undo last sync takes them all back.
     /// </summary>
-    public List<CfgResult> ApplyMaxPing(int ms, IEnumerable<string> targets, string syncId)
+    public List<CfgResult> ApplyMaxPing(int ms, IEnumerable<string> targets, string syncId, string forRegions = null)
     {
         var results = new List<CfgResult>();
         foreach (var t in targets.Where(t => t != null).Distinct())
         {
-            var job = new CfgJob { Target = t, MaxPing = ms, Categories = new() { "hud" }, Reason = CfgTrigger.MaxPing, At = AppClock.Now };
+            var job = new CfgJob { Target = t, MaxPing = ms, MaxPingFor = forRegions, Categories = new() { "hud" }, Reason = CfgTrigger.MaxPing, At = AppClock.Now };
             try { results.Add(Push(job, syncId, $"max ping {ms}")); }
             catch (Exception ex) { results.Add(new CfgResult(CfgOutcome.Failed, t, job.Categories, Why(ex))); }
         }
@@ -886,9 +889,12 @@ public sealed class Cs2ConfigStore
     public int? QueuedMaxPing => State.Pending.LastOrDefault(j => j.MaxPing != null)?.MaxPing;
 
     /// <summary>Takes the max ping out of the queue (its Undo before CS2 closed). Returns how many accounts it was for.</summary>
-    public int DropQueuedMaxPing()
+    public int DropQueuedMaxPing() => DropQueuedMaxPing(_ => true);
+
+    /// <summary>Takes out the queued max pings <paramref name="which"/> picks (stale ones: the regions or their pings changed). How many.</summary>
+    public int DropQueuedMaxPing(Func<CfgJob, bool> which)
     {
-        var n = State.Pending.RemoveAll(j => j.MaxPing != null);
+        var n = State.Pending.RemoveAll(j => j.MaxPing != null && which(j));
         if (n > 0) SaveState();
         return n;
     }

@@ -196,8 +196,10 @@ public partial class MainWindow
     void Cs2Closed(int pid, int? code, DateTime start)
     {
         if (_cs2Regions?.PendingPreset?.Pid == pid) _cs2Regions.PendingPreset = null;
-        FlushMaxPingQueue();   // the max ping the Regions page set while CS2 was open (Configs on or off)
+        // Configs first: Latest change wins picks the account changed in game by its files, and a max ping written before it would
+        // mark that account's machine file as the app's own (Written) and hide the change. The max ping then reads each file again.
         ConfigsCs2Closed();   // queued config copies, and Latest change wins (Configs page)
+        FlushMaxPingQueue();   // the max ping the Regions page set while CS2 was open (Configs on or off)
         if (PageCrosshairs.IsVisible) ShowCrosshairs();   // "CS2 closed" on its title line, the crosshairs that waited are on
         var min = (int)(DateTime.Now - start).TotalMinutes;
         var hex = code == null ? "?" : $"0x{(uint)code.Value:X8}";

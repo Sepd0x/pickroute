@@ -5086,5 +5086,6 @@
  "Demo: CS2's max ping is back as it was.": "Demo: CS2'nin maksimum pingi eski haline döndü.",
  "CS2's max ping stays as it was.": "CS2'nin maksimum pingi olduğu gibi kalıyor.",
  "CS2's max ping is back as it was.": "CS2'nin maksimum pingi eski haline döndü.",
- "Too close to set safely: {0} is only {1} ms under {2}, and the ping moves a few ms. To stay out of {2}, turn {0} off too.": "Güvenle ayarlamak için çok yakın: {0}, {2} bölgesinden yalnızca {1} ms aşağıda ve ping birkaç ms oynar. {2} dışında kalmak için {0} bölgesini de kapat."
+ "Too close to set safely: {0} is only {1} ms under {2}, and the ping moves a few ms. To stay out of {2}, turn {0} off too.": "Güvenle ayarlamak için çok yakın: {0}, {2} bölgesinden yalnızca {1} ms aşağıda ve ping birkaç ms oynar. {2} dışında kalmak için {0} bölgesini de kapat.",
+ "{0} is only {1} ms away through {2}, and CS2's max ping may not go that low. To stay out of {0}, turn {2} off too.": "{0}, {2} üzerinden yalnızca {1} ms uzakta ve CS2'nin maksimum pingi bu kadar düşmeyebilir. {0} dışında kalmak için {2} bölgesini de kapat."
 }
