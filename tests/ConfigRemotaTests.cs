@@ -43,7 +43,7 @@ static class ConfigRemotaTests
         var pub = Convert.ToBase64String(key.ExportSubjectPublicKeyInfo());
         var now = new DateTime(2026, 12, 4, 12, 0, 0, DateTimeKind.Utc);
         var v = "1.2.0";
-        var offIdle = "[{\"what\":\"idle\",\"reason\":{\"en\":\"Steam changed its login.\",\"pt-BR\":\"O Steam mudou o login.\"},\"to\":\"1.2.3\"}]";
+        var offIdle = "[{\"what\":\"idle\",\"reason\":{\"en\":\"Steam changed its login.\",\"pt-BR\":\"O Steam mudou o login.\"},\"to\":\"9.9.9\"}]";
         var good = Json(12, now.AddDays(-1), now.AddDays(29), offIdle);
 
         // ---------------------------------------------------------------- Ler o bloco
@@ -133,7 +133,7 @@ static class ConfigRemotaTests
         cfg = RemoteConfig.Read(Block(key, good), pub, now, out _);
         var off = cfg.OffFor(ProjectSwitch.Idle, v, now);
         check("Config: o texto no sítio da função desligada", ProjectSwitches.Text(off) == "Turned off by the project: Steam changed its login. It comes back with an update.", ProjectSwitches.Text(off));
-        check("Config: por versão (to 1.2.3 inclui a 1.2.3, não a 1.2.4)", cfg.OffFor(ProjectSwitch.Idle, "1.2.3", now) != null && cfg.OffFor(ProjectSwitch.Idle, "1.2.4", now) == null, "");
+        check("Config: por versão (to 9.9.9 inclui a 9.9.9, não a 9.9.10)", cfg.OffFor(ProjectSwitch.Idle, "9.9.9", now) != null && cfg.OffFor(ProjectSwitch.Idle, "9.9.10", now) == null, "");
         check("Config: o resto continua ligado", cfg.OffFor(ProjectSwitch.Discord, v, now) == null, "");
         check("Config: caducado não desliga nada (tudo como veio)", cfg.OffFor(ProjectSwitch.Idle, v, cfg.Expires) == null, "");
         check("Config: o texto por língua (pt-BR, pt, a falta cai no inglês)", RemoteConfig.TextFor(off.Reason, "pt-BR") == "O Steam mudou o login." && RemoteConfig.TextFor(off.Reason, "pt") == "O Steam mudou o login."
