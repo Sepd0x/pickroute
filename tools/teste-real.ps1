@@ -675,7 +675,7 @@ function Test-Update {
   if (-not $wp) { Note '3 App' 'Atualizacoes: Worker local (wrangler dev)' 'FALHA' 'o wrangler dev nao arrancou (worker-local-d1.log, worker-local.log)'; return }
   $hits0 = Worker-Hits
   $ago = (Get-Date).AddDays(-1).ToString('yyyy-MM-ddTHH:mm:ss')
-  $reset = @{ CheckUpdates = $true; CountUpdateCheck = $true; LastGithubCheck = $ago; LastUpdateCheck = $null; UpdateLatest = $null; UpdateLatestTest = $false; TestVersions = $false }
+  $reset = @{ CheckUpdates = $true; CountUpdateCheck = $true; LastGithubCheck = $ago; LastUpdateCheck = $null; LastDailyCheck = $null; UpdateLatest = $null; UpdateLatestTest = $false; TestVersions = $false }
   try { Edit-Settings $reset } catch { Note '3 App' 'Atualizacoes: preparar o settings.json' 'FALHA' $_.Exception.Message; Worker-Stop $wp; return }
   $t = Get-Date
   if (Start-App @{ SRT_UPDATE_URL = "http://127.0.0.1:$WorkerPort" }) {

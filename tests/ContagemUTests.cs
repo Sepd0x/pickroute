@@ -103,9 +103,9 @@ static class ContagemUTests
             var fw = new FakeWorker(); ghCalls = 0;
             var d = new DateTime(2026, 12, 1, 1, 0, 0, DateTimeKind.Utc).ToLocalTime();
             var s = new Settings { CheckUpdates = true, CountUpdateCheck = true, LastGithubCheck = d.AddDays(-2), LastUpdateCheck = d.AddHours(-25) };
-            void Open(DateTime t, bool atStart)
+            void Open(DateTime t, bool atStart, bool byHand = false)
             {
-                var res = MainWindow.RunCheck(s, MainWindow.CheckDue(s, false, atStart, default, t), t, W, fw, Github).Result;
+                var res = MainWindow.RunCheck(s, MainWindow.CheckDue(s, byHand, atStart, default, t), t, W, fw, Github).Result;
                 if (res != null) MainWindow.TakeCheck(s, false, res, t);
             }
             Open(d, true);
@@ -127,6 +127,20 @@ static class ContagemUTests
             check("Update check: D+1 00:30 ao arrancar (dia UTC novo): a antecipada vai ao Worker e conta", fw.Seen.Count == 1 && ghCalls == 0, $"{fw.Seen.Count} {ghCalls}");
             Open(e.AddHours(24), false);
             check("Update check: D+1 08:00 com a app aberta: a diária não conta outra vez no mesmo dia UTC", fw.Seen.Count == 1 && ghCalls == 0, $"{fw.Seen.Count} {ghCalls}");
+
+            // Uma procura à mão (Check now, os interruptores) vai ao GitHub e não mexe na diária: com a diária no dia anterior às 20:00 e um
+            // Check now às 02:00, a app aberta às 14:30 ia ao GitHub (o mesmo dia UTC do Check now) e esse dia ficava sem contagem
+            fw = new FakeWorker(); ghCalls = 0;
+            var f = new DateTime(2026, 11, 30, 20, 0, 0, DateTimeKind.Utc).ToLocalTime();
+            s = new Settings { CheckUpdates = true, CountUpdateCheck = true, LastGithubCheck = f.AddDays(-2), LastUpdateCheck = f.AddHours(-25) };
+            Open(f, false);
+            check("Update check: D-1 20:00 (UTC): a diária conta", fw.Seen.Count == 1 && ghCalls == 0, $"{fw.Seen.Count} {ghCalls}");
+            Open(f.AddHours(6), false, byHand: true);
+            check("Update check: D 02:00, Check now: vai ao GitHub sem contar", fw.Seen.Count == 1 && ghCalls == 1, $"{fw.Seen.Count} {ghCalls}");
+            Open(f.AddHours(18.5), true);
+            check("Update check: D 14:30 ao arrancar: conta (o dia D ainda não tinha contagem; o Check now não conta)", fw.Seen.Count == 2 && ghCalls == 1, $"{fw.Seen.Count} {ghCalls}");
+            Open(f.AddHours(24), false);
+            check("Update check: D 20:00 com a app aberta: não conta outra vez no dia D", fw.Seen.Count == 2 && ghCalls == 1, $"{fw.Seen.Count} {ghCalls}");
         }
 
         // ---- Worker em baixo ou resposta estranha: GitHub, sem contar
@@ -191,7 +205,7 @@ static class ContagemUTests
         var cuBox = xaml[xaml.IndexOf("x:Name=\"CountUpdatesBox\"", StringComparison.Ordinal)..xaml.IndexOf("x:Name=\"TestVersionsBox\"", StringComparison.Ordinal)];
         check("Update check: o interruptor diz que é um sinal anónimo sem ID, também de vez em quando com a app aberta, e que desligado pergunta ao GitHub",
             cuBox.Contains("Text=\"An anonymous signal with no ID. Off: the check asks GitHub instead.\"")
-            && cuBox.Contains("While the app is open it also sends that signal now and then. Off: the check asks GitHub (it also does once a week, when you check by hand and when the app opens for a second check the same UTC day).\">"), "");
+            && cuBox.Contains("While the app is open it also sends that signal now and then. Off: the check asks GitHub (it also does once a week, when you check by hand and for a second check on the same UTC day when the app opens).\">"), "");
         // 1.2.4: ao arrancar procura também 12 h depois da última, por isso pode haver duas procuras num dia: "cerca de uma vez por dia"
         check("Update check: o Check for updates já não diz que é só no GitHub", !xaml.Contains("Once a day, on GitHub.") && xaml.Contains("About once a day.")
             && !xaml.Contains("Once a day at most."), "");
@@ -237,7 +251,7 @@ static class ContagemUTests
         }
         check("Update check: llms.txt fala da contagem", Read("site", "llms.txt").Contains("Count my daily update check"), "");
         // 1.2.4: a procura antecipada ao arrancar, no mesmo dia UTC, vai ao GitHub; cada sítio que diz quando se pergunta ao GitHub diz também esta
-        const string second = "when the app opens for a second check the same UTC day";
+        const string second = "for a second check on the same UTC day when the app opens";
         var ghWhat = Contacts.All.Where(c => c.Hosts.Contains("api.github.com")).Select(c => c.What).ToList();
         var said = new[] { ("README.md", Read("README.md")), ("docs/PRIVACY-AND-SECURITY.md", Read("docs", "PRIVACY-AND-SECURITY.md")), ("docs/TELEMETRY.md", doc),
             ("llms.txt", Read("llms.txt")), ("site/llms.txt", Read("site", "llms.txt")), ("a dica do Count my daily update check", cuBox), ("Contacts (GitHub)", string.Join("\n", ghWhat)) };

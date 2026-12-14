@@ -93,9 +93,10 @@ public partial class MainWindow
     public static bool TakeCheck(Settings s, bool askedTest, Updater.CheckResult res, DateTime now)
     {
         if (!s.CheckUpdates || s.TestVersions != askedTest) return false;
-        // An early check at start that asked GitHub leaves the daily one where it was (before, it pushed the counted one by up to 12 h).
-        // One counted on a new UTC day is that day's daily one, so the next is 24 h later and the server never gets two the same UTC day
-        if (res.Early) s.LastDailyCheck ??= s.LastUpdateCheck; else s.LastDailyCheck = now;
+        // A check by hand and an early one at start that asked GitHub leave the daily one where it was (before, they pushed the counted one,
+        // and the day of a check by hand could end with no count). One counted on a new UTC day is that day's daily one, so the next is 24 h
+        // later and the server never gets two the same UTC day
+        if (res.NotDaily) s.LastDailyCheck ??= s.LastUpdateCheck; else s.LastDailyCheck = now;
         s.LastUpdateCheck = now;
         var r = res.Release;
         // The server only names a version newer than this one: "nothing newer" from it leaves what GitHub said last as it is
@@ -166,16 +167,17 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// One check of this kind (<see cref="CheckDue"/>): by hand, and an early one at start on the same UTC day as the last check, ask
-    /// GitHub (nothing counted); the daily one and an early one on a new UTC day go the automatic way. The early one that asked GitHub comes
-    /// back marked <see cref="Updater.CheckResult.Early"/>, so <see cref="TakeCheck"/> leaves the daily one where it was. None when not due.
+    /// One check of this kind (<see cref="CheckDue"/>): by hand, and an early one at start on the same UTC day as the last daily check,
+    /// ask GitHub (nothing counted); the daily one and an early one on a new UTC day go the automatic way. The two that asked GitHub come
+    /// back marked <see cref="Updater.CheckResult.NotDaily"/>, so <see cref="TakeCheck"/> leaves the daily one where it was. None when not due.
     /// </summary>
     public static async Task<Updater.CheckResult> RunCheck(Settings s, CheckKind kind, DateTime now, string worker, HttpMessageHandler handler = null,
         Func<bool, CancellationToken, Task<Updater.Release>> github = null, CancellationToken ct = default)
     {
         if (kind == CheckKind.NotDue) return null;
-        var res = await RunCheck(s, kind is CheckKind.ByHand or CheckKind.EarlyUncounted, now, worker, handler, github, ct);
-        return res != null && kind == CheckKind.EarlyUncounted ? res with { Early = true } : res;
+        var byHand = kind is CheckKind.ByHand or CheckKind.EarlyUncounted;
+        var res = await RunCheck(s, byHand, now, worker, handler, github, ct);
+        return res != null && byHand ? res with { NotDaily = true } : res;
     }
 
     /// <summary>
@@ -198,19 +200,20 @@ public partial class MainWindow
         atStart && AutoCheckDue(last, retryAt, now, StartCheckEvery);
 
     /// <summary>What a check is (<see cref="CheckDue"/>): not due, the daily one, by hand (Check now, the switches), or an early one at
-    /// start, counted (a new UTC day) or not (the same UTC day as the last check: it asks GitHub).</summary>
+    /// start, counted (a new UTC day) or not (the same UTC day as the last daily check: it asks GitHub).</summary>
     public enum CheckKind { NotDue, Daily, ByHand, Early, EarlyUncounted }
 
     /// <summary>
     /// The one decision for the check at start, the timer's and Check now's. The daily one is due 24 h after the last daily check
-    /// (<see cref="Settings.LastDailyCheck"/>, or the last check in a settings file from before), so an early check that asked GitHub
-    /// doesn't push it; at start a check is also due 12 h after the last check of any kind (<see cref="StartCheckDue"/>).
+    /// (<see cref="Settings.LastDailyCheck"/>, or the last check in a settings file from before), so a check that asked GitHub (by hand,
+    /// early) doesn't push it; at start a check is also due 12 h after the last check of any kind (<see cref="StartCheckDue"/>), counted
+    /// when the last daily one was on another UTC day: a check by hand in the morning left that day with no count.
     /// </summary>
     public static CheckKind CheckDue(Settings s, bool force, bool atStart, DateTime retryAt, DateTime now) =>
         force ? CheckKind.ByHand
         : AutoCheckDue(s.LastDailyCheck ?? s.LastUpdateCheck, retryAt, now) ? CheckKind.Daily
         : !StartCheckDue(atStart, s.LastUpdateCheck, retryAt, now) ? CheckKind.NotDue
-        : EarlyUncounted(true, s.LastUpdateCheck, now) ? CheckKind.EarlyUncounted : CheckKind.Early;
+        : EarlyUncounted(true, s.LastDailyCheck ?? s.LastUpdateCheck, now) ? CheckKind.EarlyUncounted : CheckKind.Early;
 
     /// <summary>
     /// The Check now line takes this check's outcome: not a skipped one, and not an early check at start that failed (no network yet,
@@ -220,7 +223,7 @@ public partial class MainWindow
         outcome.Outcome != UpdateOutcome.Skipped && !(outcome.Outcome == UpdateOutcome.Failed && kind is CheckKind.Early or CheckKind.EarlyUncounted);
 
     /// <summary>
-    /// An early check at start (<see cref="CheckDue"/>) on the same UTC day as the last check asks GitHub, as a check by hand
+    /// An early check at start (<see cref="CheckDue"/>) on the same UTC day as the last daily check asks GitHub, as a check by hand
     /// does, so the project's server counts at most one check a UTC day per install (README > Telemetry > Update check). On a new
     /// UTC day it goes the usual way and is counted: someone who opens the app every day for a short while, a little earlier each day,
     /// had a check (and a count) only every other day.

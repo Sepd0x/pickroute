@@ -203,8 +203,8 @@ are checked exactly as before. The release notes never come from this server. Fr
 
 With the count off, a check by hand, once a week, or when the server doesn't answer, the app asks GitHub instead.
 The automatic check runs 24 hours after the last daily one; from 1.2.4 also when the app opens and the last check is 12 hours old. That
-check at start goes to GitHub when the last one was on the same UTC day, and then doesn't move the next daily one, so the server
-counts at most one check a UTC day per install.
+check at start goes to GitHub when the last daily one was on the same UTC day; it and a check by hand don't move the next daily
+one, so the server counts at most one check a UTC day per install.
 
 ## Crash report
 
@@ -300,7 +300,7 @@ code, so the test checks them against what the code accepts. `*.` is any name un
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Report a problem: what you write and, when ticked, the bug report's .zip, only when you press Send after checking it |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | The test under load on the Network test page, only when you press Test under load: up to 16 MB down and up through the phone and 48 MB at home, nothing kept |
-| GitHub | `api.github.com`, `github.com`, `*.githubusercontent.com` | The update check when the count is off, once a week, by hand, when our server doesn't answer or when the app opens for a second check the same UTC day, and the download of an update you accept |
+| GitHub | `api.github.com`, `github.com`, `*.githubusercontent.com` | The update check when the count is off, once a week, by hand, when our server doesn't answer or for a second check on the same UTC day when the app opens, and the download of an update you accept |
 | GitHub | `raw.githubusercontent.com` | The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer) |
 | Steam | `api.steampowered.com` | Valve's list of regions (no key) at the start and every hour while regions are off; bans and profiles with your Steam Web API key; Steam's state and CS2 matchmaking when you run the Network test |
 | Steam | `steamcommunity.com`, `avatars.steamstatic.com`, `avatars.akamai.steamstatic.com`, `avatars.cloudflare.steamstatic.com`, `avatars.fastly.steamstatic.com`, `*.steamstatic.com`, `steamcdn-a.akamaihd.net` | Profiles, pictures and bans of your Steam accounts, and the Steam profile of a player you flag or follow on Servers |

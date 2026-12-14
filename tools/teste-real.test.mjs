@@ -94,7 +94,7 @@ test('the Firewall rule, the IP sites and the icon\'s message are the app\'s', (
   assert.ok(CODE.includes('public const string InstallFolder = Name;') && CODE.includes('public const string LegacyDisplayName = "CS2 IP Changer";')
     && SCRIPT.includes("foreach ($d in 'Pickroute', 'CS2 IP Changer')") && SCRIPT.includes('"$d\\SRT_Dados"'));
   // the settings the script changes in its own copy still exist with these names
-  for (const p of ['PartConfigs', 'StreamerMode', 'CloseToTray', 'ProtectOnStart', 'CheckUpdates', 'CountUpdateCheck', 'LastGithubCheck', 'LastUpdateCheck', 'UpdateLatest', 'UpdateLatestTest', 'TestVersions']) {
+  for (const p of ['PartConfigs', 'StreamerMode', 'CloseToTray', 'ProtectOnStart', 'CheckUpdates', 'CountUpdateCheck', 'LastGithubCheck', 'LastUpdateCheck', 'LastDailyCheck', 'UpdateLatest', 'UpdateLatestTest', 'TestVersions']) {
     assert.match(CODE, new RegExp(`public (bool|bool\\?|string|DateTime\\?) ${p} \\{ get; set; \\}`), `Settings.${p} is gone`);
   }
 });

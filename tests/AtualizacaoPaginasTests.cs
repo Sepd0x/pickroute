@@ -121,12 +121,12 @@ static class AtualizacaoPaginasTests
             && Due(now.AddHours(-11.5), false, daily: now.AddHours(-23)) == MainWindow.CheckKind.NotDue
             && Due(now.AddHours(-25), false) == MainWindow.CheckKind.Daily && Due(now.AddHours(-23), false) == MainWindow.CheckKind.NotDue, "");
         var a = new Settings { CheckUpdates = true, LastUpdateCheck = now.AddHours(-13), LastDailyCheck = now.AddHours(-20) };
-        MainWindow.TakeCheck(a, false, new Updater.CheckResult(null, false) { Early = true }, now);
+        MainWindow.TakeCheck(a, false, new Updater.CheckResult(null, false) { NotDaily = true }, now);
         var b = new Settings { CheckUpdates = true, LastUpdateCheck = now.AddHours(-13) };
-        MainWindow.TakeCheck(b, false, new Updater.CheckResult(null, false) { Early = true }, now);
+        MainWindow.TakeCheck(b, false, new Updater.CheckResult(null, false) { NotDaily = true }, now);
         var c = new Settings { CheckUpdates = true, LastUpdateCheck = now.AddHours(-13), LastDailyCheck = now.AddHours(-20) };
         MainWindow.TakeCheck(c, false, new Updater.CheckResult(null, true), now);
-        check("A antecipada que foi ao GitHub não mexe na diária (num settings.json de antes fica a última procura); as outras movem-na",
+        check("A procura à mão e a antecipada que foram ao GitHub não mexem na diária (num settings.json de antes fica a última procura); as outras movem-na",
             a.LastDailyCheck == now.AddHours(-20) && a.LastUpdateCheck == now && b.LastDailyCheck == now.AddHours(-13) && c.LastDailyCheck == now,
             $"{a.LastDailyCheck} {b.LastDailyCheck} {c.LastDailyCheck}");
         // Uma antecipada que falha (sem rede ainda, arranque com o Windows) fica só no Log: a linha do Check now dizia "Couldn't check" até à procura seguinte
