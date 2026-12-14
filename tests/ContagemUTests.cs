@@ -159,8 +159,10 @@ static class ContagemUTests
         var cuBox = xaml[xaml.IndexOf("x:Name=\"CountUpdatesBox\"", StringComparison.Ordinal)..xaml.IndexOf("x:Name=\"TestVersionsBox\"", StringComparison.Ordinal)];
         check("Update check: o interruptor diz que é um sinal anónimo sem ID, também de vez em quando com a app aberta, e que desligado pergunta ao GitHub",
             cuBox.Contains("Text=\"An anonymous signal with no ID. Off: the check asks GitHub instead.\"")
-            && cuBox.Contains("While the app is open it also sends that signal now and then. Off: the check asks GitHub (it also does once a week and when you check by hand).\">"), "");
-        check("Update check: o Check for updates já não diz que é só no GitHub", !xaml.Contains("Once a day, on GitHub.") && xaml.Contains("Once a day at most."), "");
+            && cuBox.Contains("While the app is open it also sends that signal now and then. Off: the check asks GitHub (it also does once a week, when you check by hand and when the app opens for a second check the same UTC day).\">"), "");
+        // 1.2.4: ao arrancar procura também 12 h depois da última, por isso pode haver duas procuras num dia: "cerca de uma vez por dia"
+        check("Update check: o Check for updates já não diz que é só no GitHub", !xaml.Contains("Once a day, on GitHub.") && xaml.Contains("About once a day.")
+            && !xaml.Contains("Once a day at most."), "");
         check("Update check: o aviso diz a frase nova nas duas listas", Telemetry.NoticeShort.Contains(Telemetry.NoticeDontSend) && Telemetry.NoticeText.Contains(Telemetry.NoticeDontSend)
             && Telemetry.NoticeDontSend == "Don't send turns off the usage stats. Apart from them, the app sends an anonymous signal with no ID to check for updates and now and then: Settings > Updates > Count my daily update check.", "");
         check("Update check: o NoticeVersion fica no 5", Telemetry.NoticeVersion == 5, "");
@@ -168,7 +170,7 @@ static class ContagemUTests
         {
             var t = JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", lang + ".json"))!;
             var keys = new[] { "Count my daily update check", "An anonymous signal with no ID. Off: the check asks GitHub instead.", Telemetry.NoticeDontSend,
-                "Once a day at most. Nothing installs without your OK and a matching SHA-256." };
+                "About once a day. Nothing installs without your OK and a matching SHA-256." };
             check($"Update check: {lang} tem os textos novos, e o aviso nomeia o interruptor como a Settings o chama", keys.All(k => t.TryGetValue(k, out var v) && v.Length > 0)
                 && t[Telemetry.NoticeDontSend].Contains(t["Count my daily update check"]) && t[Telemetry.NoticeDontSend].Contains(t["Settings"])
                 && !t.ContainsKey("Once a day, on GitHub. Nothing installs without your OK and a matching SHA-256."), lang);
@@ -202,5 +204,12 @@ static class ContagemUTests
                 && !page.Contains("nothing is sent then"), "");
         }
         check("Update check: llms.txt fala da contagem", Read("site", "llms.txt").Contains("Count my daily update check"), "");
+        // 1.2.4: a procura antecipada ao arrancar, no mesmo dia UTC, vai ao GitHub; cada sítio que diz quando se pergunta ao GitHub diz também esta
+        const string second = "when the app opens for a second check the same UTC day";
+        var ghWhat = Contacts.All.Where(c => c.Hosts.Contains("api.github.com")).Select(c => c.What).ToList();
+        var said = new[] { ("README.md", Read("README.md")), ("docs/PRIVACY-AND-SECURITY.md", Read("docs", "PRIVACY-AND-SECURITY.md")), ("docs/TELEMETRY.md", doc),
+            ("llms.txt", Read("llms.txt")), ("site/llms.txt", Read("site", "llms.txt")), ("a dica do Count my daily update check", cuBox), ("Contacts (GitHub)", string.Join("\n", ghWhat)) };
+        var semCaso = said.Where(x => !x.Item2.Contains(second)).Select(x => x.Item1).ToList();
+        check("Update check: cada texto que diz quando se pergunta ao GitHub diz também a segunda procura do dia ao arrancar", ghWhat.Count == 1 && semCaso.Count == 0, string.Join(", ", semCaso));
     }
 }

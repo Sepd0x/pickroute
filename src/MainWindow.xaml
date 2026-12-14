@@ -7183,12 +7183,12 @@
                                         <CheckBox x:Name="CheckUpdatesBox" Style="{StaticResource Switch}" Click="CheckUpdates_Click">
                                             <StackPanel>
                                                 <TextBlock Text="Check for updates"/>
-                                                <TextBlock Text="Once a day at most. Nothing installs without your OK and a matching SHA-256." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="About once a day. Nothing installs without your OK and a matching SHA-256." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <!-- The daily check asks our server, an anonymous signal with no ID. Off: GitHub -->
                                         <CheckBox x:Name="CountUpdatesBox" Style="{StaticResource Switch}" Click="CountUpdates_Click" ToolTipService.ShowOnDisabled="True"
-                                                  ToolTip="The update check asks our server for the latest version once a day, at most, with no ID and no IP kept. While the app is open it also sends that signal now and then. Off: the check asks GitHub (it also does once a week and when you check by hand).">
+                                                  ToolTip="The update check asks our server for the latest version once a day, at most, with no ID and no IP kept. While the app is open it also sends that signal now and then. Off: the check asks GitHub (it also does once a week, when you check by hand and when the app opens for a second check the same UTC day).">
                                             <StackPanel>
                                                 <TextBlock Text="Count my daily update check"/>
                                                 <TextBlock Text="An anonymous signal with no ID. Off: the check asks GitHub instead." Style="{StaticResource OptSub}"/>

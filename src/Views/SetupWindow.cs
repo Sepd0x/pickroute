@@ -163,7 +163,7 @@ public sealed class SetupWindow : Window
     }
 
     /// <summary>The line under Check for updates in the install, as in Settings > Updates: how often, and that only you start an update.</summary>
-    public const string CheckUpdatesSub = "Once a day. It updates only when you click Update, never by itself.";
+    public const string CheckUpdatesSub = "About once a day. It updates only when you click Update, never by itself.";
 
     /// <summary>Why Program Files, in one line.</summary>
     public const string WhyProgramFiles = "Pickroute uses protected Program Files folders because it runs as administrator.";
