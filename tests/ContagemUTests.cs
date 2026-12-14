@@ -97,6 +97,38 @@ static class ContagemUTests
         check("Update check: os testes e as builds Debug nunca usam o Worker verdadeiro", Updater.WorkerInUse != Updater.WorkerBase
             && upd.Contains("#if DEBUG || PRIVADO") && upd.Contains("\"SRT_UPDATE_URL\""), Updater.WorkerInUse ?? "null");
 
+        // ---- 1.2.4, pela ligação: a decisão (CheckDue), o pedido (RunCheck com o tipo) e o que fica gravado (TakeCheck), como a app faz
+        // ao arrancar e no temporizador. Horas em UTC: o servidor conta por dia UTC
+        {
+            var fw = new FakeWorker(); ghCalls = 0;
+            var d = new DateTime(2026, 12, 1, 1, 0, 0, DateTimeKind.Utc).ToLocalTime();
+            var s = new Settings { CheckUpdates = true, CountUpdateCheck = true, LastGithubCheck = d.AddDays(-2), LastUpdateCheck = d.AddHours(-25) };
+            void Open(DateTime t, bool atStart)
+            {
+                var res = MainWindow.RunCheck(s, MainWindow.CheckDue(s, false, atStart, default, t), t, W, fw, Github).Result;
+                if (res != null) MainWindow.TakeCheck(s, false, res, t);
+            }
+            Open(d, true);
+            check("Update check: dia D 01:00 (UTC), ao arrancar: a diária vai ao Worker e conta", fw.Seen.Count == 1 && ghCalls == 0, $"{fw.Seen.Count} {ghCalls}");
+            Open(d.AddHours(13), false);
+            check("Update check: D 14:00 com a app aberta (o temporizador): nada, a diária só 24 h depois", fw.Seen.Count == 1 && ghCalls == 0, $"{fw.Seen.Count} {ghCalls}");
+            Open(d.AddHours(13), true);
+            check("Update check: D 14:00 ao arrancar: procura outra vez, no GitHub, sem contar (o mesmo dia UTC)", fw.Seen.Count == 1 && ghCalls == 1, $"{fw.Seen.Count} {ghCalls}");
+            Open(d.AddHours(24.5), true);
+            check("Update check: D+1 01:30 ao arrancar: a diária conta outra vez (a das 14:00 não a empurrou)", fw.Seen.Count == 2 && ghCalls == 1, $"{fw.Seen.Count} {ghCalls}");
+            Open(d.AddHours(25), false);
+            check("Update check: e não conta duas vezes no mesmo dia UTC", fw.Seen.Count == 2 && ghCalls == 1, $"{fw.Seen.Count} {ghCalls}");
+
+            // A antecipada num dia UTC novo conta e passa a ser a diária desse dia: a diária seguinte não conta outra vez no mesmo dia UTC
+            fw = new FakeWorker(); ghCalls = 0;
+            var e = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc).ToLocalTime();
+            s = new Settings { CheckUpdates = true, CountUpdateCheck = true, LastGithubCheck = e.AddDays(-2), LastUpdateCheck = e, LastDailyCheck = e };
+            Open(e.AddHours(16.5), true);
+            check("Update check: D+1 00:30 ao arrancar (dia UTC novo): a antecipada vai ao Worker e conta", fw.Seen.Count == 1 && ghCalls == 0, $"{fw.Seen.Count} {ghCalls}");
+            Open(e.AddHours(24), false);
+            check("Update check: D+1 08:00 com a app aberta: a diária não conta outra vez no mesmo dia UTC", fw.Seen.Count == 1 && ghCalls == 0, $"{fw.Seen.Count} {ghCalls}");
+        }
+
         // ---- Worker em baixo ou resposta estranha: GitHub, sem contar
         foreach (var (name, answer) in new (string, Func<HttpResponseMessage>)[]
         {

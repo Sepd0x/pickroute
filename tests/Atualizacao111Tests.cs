@@ -178,6 +178,7 @@ static class Atualizacao111Tests
         ("OldFolderAsked", false, "a pasta antiga ainda não foi perguntada: pergunta uma vez se só ficou pelo SRT_Dados"),
         ("LastHomeIpAt", null, "o IP de casa guardado não tem data: sem rede de casa não confirma os dados móveis até ser medido outra vez"),
         ("FirstOpenPending", false, "quem atualiza nunca conta como primeira abertura (GET /v1/first só numa instalação nova)"),
+        ("LastDailyCheck", null, "nenhuma diária guardada: a próxima conta 24 h depois da última procura (LastUpdateCheck), como antes"),
     ];
 
     /// <summary>

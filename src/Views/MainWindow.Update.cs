@@ -29,8 +29,8 @@ public partial class MainWindow
         if (_demo || !_s.CheckUpdates) { ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
         // A switch changed while a check ran (Get test versions): that one's answer is for the old channel, so this runs after it
         if (_checkingUpdate) { _checkAgain |= force; ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
-        var early = EarlyStartCheck(force, atStart, _s.LastUpdateCheck, _updateRetryAt, DateTime.Now);
-        if (!force && !early && !AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)) { ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
+        var kind = CheckDue(_s, force, atStart, _updateRetryAt, DateTime.Now);
+        if (kind == CheckKind.NotDue) { ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
         _checkingUpdate = true;
         ShowCheckNow();
         var outcome = new UpdateCheckResult(UpdateOutcome.Latest);
@@ -41,9 +41,7 @@ public partial class MainWindow
             try
             {
                 using var cts = new CancellationTokenSource(50000);   // the Worker's 15 s, then GitHub's API and its redirect, 15 s each
-                // An early check at start on the same UTC day asks GitHub, as a check by hand does: one counted check a UTC day per install
-                if (EarlyUncounted(early, _s.LastUpdateCheck, DateTime.Now)) force = true;
-                res = await RunCheck(_s, force, DateTime.Now, Updater.WorkerInUse, ct: cts.Token);
+                res = await RunCheck(_s, kind, DateTime.Now, Updater.WorkerInUse, ct: cts.Token);
             }
             catch (Exception ex)
             {
@@ -81,7 +79,7 @@ public partial class MainWindow
         finally
         {
             _checkingUpdate = false;
-            if (outcome.Outcome != UpdateOutcome.Skipped) _lastCheck = outcome;
+            if (ShowsOnCheckNow(kind, outcome)) _lastCheck = outcome;
             ShowUpdateNotice();
             if (_checkAgain) { _checkAgain = false; _ = CheckForUpdates(force: true); }
         }
@@ -95,6 +93,9 @@ public partial class MainWindow
     public static bool TakeCheck(Settings s, bool askedTest, Updater.CheckResult res, DateTime now)
     {
         if (!s.CheckUpdates || s.TestVersions != askedTest) return false;
+        // An early check at start that asked GitHub leaves the daily one where it was (before, it pushed the counted one by up to 12 h).
+        // One counted on a new UTC day is that day's daily one, so the next is 24 h later and the server never gets two the same UTC day
+        if (res.Early) s.LastDailyCheck ??= s.LastUpdateCheck; else s.LastDailyCheck = now;
         s.LastUpdateCheck = now;
         var r = res.Release;
         // The server only names a version newer than this one: "nothing newer" from it leaves what GitHub said last as it is
@@ -165,6 +166,19 @@ public partial class MainWindow
     }
 
     /// <summary>
+    /// One check of this kind (<see cref="CheckDue"/>): by hand, and an early one at start on the same UTC day as the last check, ask
+    /// GitHub (nothing counted); the daily one and an early one on a new UTC day go the automatic way. The early one that asked GitHub comes
+    /// back marked <see cref="Updater.CheckResult.Early"/>, so <see cref="TakeCheck"/> leaves the daily one where it was. None when not due.
+    /// </summary>
+    public static async Task<Updater.CheckResult> RunCheck(Settings s, CheckKind kind, DateTime now, string worker, HttpMessageHandler handler = null,
+        Func<bool, CancellationToken, Task<Updater.Release>> github = null, CancellationToken ct = default)
+    {
+        if (kind == CheckKind.NotDue) return null;
+        var res = await RunCheck(s, kind is CheckKind.ByHand or CheckKind.EarlyUncounted, now, worker, handler, github, ct);
+        return res != null && kind == CheckKind.EarlyUncounted ? res with { Early = true } : res;
+    }
+
+    /// <summary>
     /// The automatic check is due: never checked, or the last check is 24 h old or more, or in the future (a clock put back
     /// held it until 24 h after that future date, while the tick that calls it already saw it as due, Fmt.Stale). Not within the hour after
     /// a failed check, unless that hour is more than an hour away (the clock was put back after the failure).
@@ -183,12 +197,30 @@ public partial class MainWindow
     public static bool StartCheckDue(bool atStart, DateTime? last, DateTime retryAt, DateTime now) =>
         atStart && AutoCheckDue(last, retryAt, now, StartCheckEvery);
 
-    /// <summary>The check at start runs only because of <see cref="StartCheckDue"/> (the daily one isn't due yet).</summary>
-    public static bool EarlyStartCheck(bool force, bool atStart, DateTime? last, DateTime retryAt, DateTime now) =>
-        !force && !AutoCheckDue(last, retryAt, now) && StartCheckDue(atStart, last, retryAt, now);
+    /// <summary>What a check is (<see cref="CheckDue"/>): not due, the daily one, by hand (Check now, the switches), or an early one at
+    /// start, counted (a new UTC day) or not (the same UTC day as the last check: it asks GitHub).</summary>
+    public enum CheckKind { NotDue, Daily, ByHand, Early, EarlyUncounted }
 
     /// <summary>
-    /// An early check at start (<see cref="EarlyStartCheck"/>) on the same UTC day as the last check asks GitHub, as a check by hand
+    /// The one decision for the check at start, the timer's and Check now's. The daily one is due 24 h after the last daily check
+    /// (<see cref="Settings.LastDailyCheck"/>, or the last check in a settings file from before), so an early check that asked GitHub
+    /// doesn't push it; at start a check is also due 12 h after the last check of any kind (<see cref="StartCheckDue"/>).
+    /// </summary>
+    public static CheckKind CheckDue(Settings s, bool force, bool atStart, DateTime retryAt, DateTime now) =>
+        force ? CheckKind.ByHand
+        : AutoCheckDue(s.LastDailyCheck ?? s.LastUpdateCheck, retryAt, now) ? CheckKind.Daily
+        : !StartCheckDue(atStart, s.LastUpdateCheck, retryAt, now) ? CheckKind.NotDue
+        : EarlyUncounted(true, s.LastUpdateCheck, now) ? CheckKind.EarlyUncounted : CheckKind.Early;
+
+    /// <summary>
+    /// The Check now line takes this check's outcome: not a skipped one, and not an early check at start that failed (no network yet,
+    /// a start with Windows): that one stays in the Log, so the line doesn't say "Couldn't check" while the daily check is fine.
+    /// </summary>
+    public static bool ShowsOnCheckNow(CheckKind kind, UpdateCheckResult outcome) =>
+        outcome.Outcome != UpdateOutcome.Skipped && !(outcome.Outcome == UpdateOutcome.Failed && kind is CheckKind.Early or CheckKind.EarlyUncounted);
+
+    /// <summary>
+    /// An early check at start (<see cref="CheckDue"/>) on the same UTC day as the last check asks GitHub, as a check by hand
     /// does, so the project's server counts at most one check a UTC day per install (README > Telemetry > Update check). On a new
     /// UTC day it goes the usual way and is counted: someone who opens the app every day for a short while, a little earlier each day,
     /// had a check (and a count) only every other day.

@@ -5,7 +5,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Fixed
-- A new version is now seen sooner: when the app opens and the last update check is 12 hours old or more, it checks again (before, it waited 24 hours from the last check, even if you opened the app again). Nothing installs until you click Update, as before. When that second check falls on the same UTC day as the last one it asks GitHub, so our server still counts at most one check a day; Settings > Updates and Settings > Privacy > What the app contacts now say so, and Check for updates says "About once a day".
+- A new version is now seen sooner: when the app opens and the last update check is 12 hours old or more, it checks again (before, it waited 24 hours from the last check, even if you opened the app again). Nothing installs until you click Update, as before. When that second check falls on the same UTC day as the last one it asks GitHub, so our server still counts at most one check a day; Settings > Updates and Settings > Privacy > What the app contacts now say so, and Check for updates says "About once a day". That check when the app opens never delays the next daily one, and if it fails (for example no network yet when the app starts with Windows) the reason goes to the Log only, instead of Check now saying it couldn't check.
 
 ## [1.2.3] - 2026-12-13
 

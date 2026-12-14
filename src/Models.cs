@@ -114,6 +114,12 @@ public sealed partial class Settings
     public bool StatsOff { get; set; }
     public DateTime? LastUpdateCheck { get; set; }
     /// <summary>
+    /// 1.2.4: the last check that wasn't an early one at start asking GitHub (MainWindow.CheckDue): the daily check is due 24 h after it,
+    /// so that early check doesn't push the counted one (and the project config with it) by up to 12 h. Null in a settings file from
+    /// before: LastUpdateCheck counts.
+    /// </summary>
+    public DateTime? LastDailyCheck { get; set; }
+    /// <summary>
     /// Settings > Updates > Count my daily update check. On, the automatic check asks the project's server, which
     /// counts the requests per day and channel (no ID, no IP kept); off, it asks GitHub. Null in a settings file from before 1.1.0:
     /// decided once at the start (<see cref="CountDefault"/>), so nobody who said Don't send gets it turned on.

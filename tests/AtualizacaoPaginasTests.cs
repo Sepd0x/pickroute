@@ -106,10 +106,36 @@ static class AtualizacaoPaginasTests
             && !MainWindow.AutoCheckDue(now.AddHours(-13), default, now), "");
         check("Ao arrancar, a hora de espera depois de uma falha e o relógio para trás contam como antes", !MainWindow.StartCheckDue(true, now.AddHours(-13), now.AddMinutes(40), now)
             && MainWindow.StartCheckDue(true, now.AddDays(3), default, now), "");
+        // Uma decisão só (CheckDue) para o arranque, o temporizador e o Check now
+        MainWindow.CheckKind Due(DateTime? last, bool atStart, bool force = false, DateTime? daily = null) =>
+            MainWindow.CheckDue(new Settings { LastUpdateCheck = last, LastDailyCheck = daily }, force, atStart, default, now);
+        static bool Early(MainWindow.CheckKind k) => k is MainWindow.CheckKind.Early or MainWindow.CheckKind.EarlyUncounted;
         check("A procura antecipada só acontece ao arrancar, entre as 12 e as 24 h",
-            MainWindow.EarlyStartCheck(false, true, now.AddHours(-13), default, now)
-            && !MainWindow.EarlyStartCheck(false, true, now.AddHours(-25), default, now) && !MainWindow.EarlyStartCheck(true, true, now.AddHours(-13), default, now)
-            && !MainWindow.EarlyStartCheck(false, false, now.AddHours(-13), default, now), "");
+            Early(Due(now.AddHours(-13), true)) && Due(now.AddHours(-25), true) == MainWindow.CheckKind.Daily
+            && Due(now.AddHours(-13), true, force: true) == MainWindow.CheckKind.ByHand
+            && Due(now.AddHours(-13), false) == MainWindow.CheckKind.NotDue && Due(now.AddHours(-11), true) == MainWindow.CheckKind.NotDue, "");
+        // A antecipada das 14:00 (que foi ao GitHub) empurrava a diária: contada no dia D às 01:00, no D+1 às 01:30 não contava (nem
+        // trazia a config do projeto) até às 14:00. A diária conta 24 h a partir da última diária; num settings.json de antes, da última procura
+        check("A diária conta a partir da última diária: a antecipada não a empurra",
+            Due(now.AddHours(-11.5), false, daily: now.AddHours(-24.5)) == MainWindow.CheckKind.Daily
+            && Due(now.AddHours(-11.5), false, daily: now.AddHours(-23)) == MainWindow.CheckKind.NotDue
+            && Due(now.AddHours(-25), false) == MainWindow.CheckKind.Daily && Due(now.AddHours(-23), false) == MainWindow.CheckKind.NotDue, "");
+        var a = new Settings { CheckUpdates = true, LastUpdateCheck = now.AddHours(-13), LastDailyCheck = now.AddHours(-20) };
+        MainWindow.TakeCheck(a, false, new Updater.CheckResult(null, false) { Early = true }, now);
+        var b = new Settings { CheckUpdates = true, LastUpdateCheck = now.AddHours(-13) };
+        MainWindow.TakeCheck(b, false, new Updater.CheckResult(null, false) { Early = true }, now);
+        var c = new Settings { CheckUpdates = true, LastUpdateCheck = now.AddHours(-13), LastDailyCheck = now.AddHours(-20) };
+        MainWindow.TakeCheck(c, false, new Updater.CheckResult(null, true), now);
+        check("A antecipada que foi ao GitHub não mexe na diária (num settings.json de antes fica a última procura); as outras movem-na",
+            a.LastDailyCheck == now.AddHours(-20) && a.LastUpdateCheck == now && b.LastDailyCheck == now.AddHours(-13) && c.LastDailyCheck == now,
+            $"{a.LastDailyCheck} {b.LastDailyCheck} {c.LastDailyCheck}");
+        // Uma antecipada que falha (sem rede ainda, arranque com o Windows) fica só no Log: a linha do Check now dizia "Couldn't check" até à procura seguinte
+        var failed = new MainWindow.UpdateCheckResult(MainWindow.UpdateOutcome.Failed, "no route");
+        check("Uma antecipada que falha não vai para a linha do Check now; a diária e a de mão sim, e a antecipada que corre bem também",
+            !MainWindow.ShowsOnCheckNow(MainWindow.CheckKind.Early, failed) && !MainWindow.ShowsOnCheckNow(MainWindow.CheckKind.EarlyUncounted, failed)
+            && MainWindow.ShowsOnCheckNow(MainWindow.CheckKind.Daily, failed) && MainWindow.ShowsOnCheckNow(MainWindow.CheckKind.ByHand, failed)
+            && MainWindow.ShowsOnCheckNow(MainWindow.CheckKind.Early, new(MainWindow.UpdateOutcome.Latest))
+            && !MainWindow.ShowsOnCheckNow(MainWindow.CheckKind.Daily, new(MainWindow.UpdateOutcome.Skipped)), "");
         // O servidor conta no máximo uma procura por dia UTC e instalação: a antecipada no mesmo dia UTC vai ao GitHub (não conta);
         // num dia UTC novo conta (quem abre a app todos os dias um pouco mais cedo só contava dia sim, dia não)
         var noon = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
@@ -119,9 +145,14 @@ static class AtualizacaoPaginasTests
             && !MainWindow.EarlyUncounted(true, null, noon), "");
         check("A semanal ao GitHub também (uma data no futuro vai ao GitHub, que a acerta)", !Updater.ViaWorker(false, true, "https://w", now.AddDays(3), now), "");
         var tick = Src("MainWindow.xaml.cs");
-        check("O temporizador e a procura usam a mesma regra", tick.Contains("AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)")
-            && Src("Views", "MainWindow.Update.cs").Contains("!AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)")
-            && !Src("Views", "MainWindow.Update.cs").Contains("(DateTime.Now - t).TotalHours < 24"), "");
+        var updW = Src("Views", "MainWindow.Update.cs");
+        // 1.2.4: a regra passou para o CheckDue (a diária a partir da última diária); o teste pede o mesmo, que os dois usam a mesma decisão
+        check("O temporizador e a procura usam a mesma regra", tick.Contains("CheckDue(_s, false, false, _updateRetryAt, DateTime.Now) != CheckKind.NotDue")
+            && updW.Contains("var kind = CheckDue(_s, force, atStart, _updateRetryAt, DateTime.Now);")
+            && !updW.Contains("(DateTime.Now - t).TotalHours < 24"), "");
+        check("Ao arrancar a app pede a procura de arranque, e a procura usa o tipo para perguntar e para a linha do Check now",
+            tick.Contains("_ = CheckForUpdates(atStart: true);") && updW.Contains("res = await RunCheck(_s, kind, DateTime.Now, Updater.WorkerInUse, ct: cts.Token);")
+            && updW.Contains("if (ShowsOnCheckNow(kind, outcome)) _lastCheck = outcome;"), "");
     }
 
     static void Window(Action<string, bool, string> check)

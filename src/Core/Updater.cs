@@ -439,7 +439,11 @@ public static partial class Updater
     }
 
     /// <summary>What one check found: the release (null: nothing newer from the Worker), and whether the Worker answered (then it was counted).</summary>
-    public sealed record CheckResult(Release Release, bool Worker);
+    public sealed record CheckResult(Release Release, bool Worker)
+    {
+        /// <summary>1.2.4: an early check at start on the same UTC day as the last one, which asked GitHub: it doesn't move the daily one (MainWindow.TakeCheck).</summary>
+        public bool Early { get; init; }
+    }
 
     /// <summary>
     /// One update check. The Worker when <see cref="ViaWorker"/> says so; GitHub (<paramref name="github"/>, <see cref="Latest"/> by
