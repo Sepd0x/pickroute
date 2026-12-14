@@ -71,6 +71,32 @@ static class RegioesTravaoTests
         Travao(check);
         Pagina(check);
         Auditoria(check);
+        LinhasFalsas(check);
+    }
+
+    // ---------------- 7. Linhas que imitam o CS2 (auditoria de atacante da 1.2.4, S-D2)
+    // O console.log também tem o chat e o que os servidores comunitários escrevem. Uma linha "Measured RTT to ..." ou "Selecting
+    // ... as primary" a meio de outra (depois do nome de quem fala) não é do CS2: não começa uma tabela, não parte a verdadeira
+    // e não diz onde foi a partida.
+    static void LinhasFalsas(Action<string, bool, string> check)
+    {
+        var real = new[]
+        {
+            "12/14 14:24:05 Measured RTT to 3 POPs.  mm_dedicated_search_maxping=228",
+            "12/14 14:24:05   gru: 213ms via direct route",
+            "12/14 14:24:05   eze: 241ms via gru (front=213ms, back=28ms)",
+            "12/14 14:24:06 [ALL] someone: Measured RTT to 1 POPs.  mm_dedicated_search_maxping=350",
+            "12/14 14:24:06   eze: 5ms via gru (front=213ms, back=1ms)",
+        };
+        var t = MaxPing.ReadTable(real);
+        check("Linhas falsas: um \"Measured RTT\" no chat não começa outra tabela; fica a do CS2 (228, eze a 241)",
+            t is { MaxPing: 228 } && t.Pops["eze"].Ms == 241, $"{t?.MaxPing} {(t?.Pops.TryGetValue("eze", out var e) == true ? e.Ms : -1)}");
+        var soFalsa = MaxPing.ReadTable(new[] { "12/14 14:30:00 [ALL] someone: Measured RTT to 1 POPs.  mm_dedicated_search_maxping=350", "12/14 14:30:00   fra: 5ms via direct route" });
+        check("Linhas falsas: só com a linha do chat não há tabela", soFalsa == null, $"{soFalsa?.MaxPing}");
+        var chat = "12/14 14:31:00 [ALL] someone: [#1 SDR server steamid:1 vport 0] Selecting sto#1 (203.0.113.9:27015) as primary.  (Ping = 30 = 20+10 (front+back).";
+        check("Linhas falsas: um \"Selecting ... as primary\" no chat não diz onde foi a partida", MatchRegion.Primary(chat) == null, "");
+        check("Linhas falsas: a linha verdadeira continua a ler-se",
+            MatchRegion.Primary("12/07 14:36:36 [SteamNetSockets] [#831706730 SDR server steamid:90299078791474178 vport 0] Selecting mad#73 (203.0.113.39:27041) as primary.  (Ping = 35 = 35+0+0 (front+interior+remote).  Rank=1 Score=38)") is { Pop: "mad", Ping: 35 }, "");
     }
 
     // ---------------- 6. A auditoria da 1.2.4 (D1 a D5)
