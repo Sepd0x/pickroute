@@ -212,7 +212,7 @@ public static class MaxPing
     /// region left on in, and CS2's max ping now isn't already in that range (not known counts as not in it). Null: no button.
     /// </summary>
     public static int? FixValue(MaxPingRange r, int? current) =>
-        SafeValue(r) is int v && (current is not int now || now > r.High || now < r.Low) ? v : null;
+        SafeValue(r) is int v && (current is not int now || !StillSafe(r, now)) ? v : null;
 
     /// <summary>
     /// The lowest and highest max ping the app writes: CS2's own setting goes from 25 to 350, and whether CS2 takes a value outside
@@ -283,13 +283,23 @@ public static class MaxPing
                     r.NearestOff, r.NearestOffMs, r.Slowest, r.Low),
                 true);
         var range = Between(r);
+        var unsure = r.Unsure ? " " + Loc.T("CS2 measured some regions you turned off before they were off: restart CS2 so the range counts them too.") : "";
+        // The same rule as the button and the match notice (SafeValue): with no safe value, no number is given as one
+        if (SafeValue(r) is not int safe)
+        {
+            var why = TightText(r) ?? LowText(r);
+            return new MaxPingAdvice(Loc.F("No safe max ping keeps CS2 out of {0}.", r.NearestOff),
+                Loc.F("CS2 can still reach {0}, which is off, at about {1} ms through a region you left on.", r.NearestOff, r.NearestOffMs) + (why != null ? " " + why : "") + unsure,
+                current != null);
+        }
         // short: the number and where it goes (it was 60 words of how it works, and it opens by itself with the warning)
         var detail = Loc.F("CS2 can still reach {0}, which is off, at about {1} ms through a region you left on. In CS2, Settings > Game, set Max Acceptable Matchmaking Ping {2}. {3} is a safe pick (console: mm_dedicated_search_maxping {3}).",
-            r.NearestOff, r.NearestOffMs, range, r.Pick);
-        if (r.Unsure) detail += " " + Loc.T("CS2 measured some regions you turned off before they were off: restart CS2 so the range counts them too.");
+            r.NearestOff, r.NearestOffMs, range, safe) + unsure;
         if (current is not int now) return new MaxPingAdvice(Loc.F("In CS2, set Max Acceptable Matchmaking Ping {0}.", range), detail, false);
         if (now > r.High) return new MaxPingAdvice(Loc.F("CS2's Max Acceptable Matchmaking Ping is {0}, so it can still put you in {1}. Set it {2}.", now, r.NearestOff, range), detail, true);
         if (now < r.Low) return new MaxPingAdvice(Loc.F("CS2's Max Acceptable Matchmaking Ping is {0}, so it won't use {1}. Set it {2}.", now, r.Slowest, range), detail, true);
+        // In the range but less than the margin from an end: a few ms either way and it lets a region in or out
+        if (!StillSafe(r, now)) return new MaxPingAdvice(Loc.F("CS2's Max Acceptable Matchmaking Ping is {0}, too close to the edge of the range. Set it to {1}.", now, safe), detail, true);
         return new MaxPingAdvice(Loc.F("CS2's Max Acceptable Matchmaking Ping is {0}: right for these regions.", now), detail, false);
     }
 }

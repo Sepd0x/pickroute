@@ -5087,5 +5087,11 @@
  "CS2's max ping stays as it was.": "El ping máximo de CS2 se queda como estaba.",
  "CS2's max ping is back as it was.": "El ping máximo de CS2 volvió a como estaba.",
  "Too close to set safely: {0} is only {1} ms under {2}, and the ping moves a few ms. To stay out of {2}, turn {0} off too.": "Demasiado cerca para ponerlo con seguridad: {0} está solo {1} ms por debajo de {2}, y el ping varía unos ms. Para quedarte fuera de {2}, desactiva también {0}.",
- "{0} is only {1} ms away through {2}, and CS2's max ping may not go that low. To stay out of {0}, turn {2} off too.": "{0} está a solo {1} ms a través de {2}, y el ping máximo de CS2 puede que no baje tanto. Para quedarte fuera de {0}, desactiva también {2}."
+ "{0} is only {1} ms away through {2}, and CS2's max ping may not go that low. To stay out of {0}, turn {2} off too.": "{0} está a solo {1} ms a través de {2}, y el ping máximo de CS2 puede que no baje tanto. Para quedarte fuera de {0}, desactiva también {2}.",
+ "No safe max ping keeps CS2 out of {0}.": "Ningún ping máximo seguro deja a CS2 fuera de {0}.",
+ "CS2 can still reach {0}, which is off, at about {1} ms through a region you left on.": "CS2 aún puede llegar a {0}, que está desactivada, a unos {1} ms a través de una región que dejaste activada.",
+ "CS2's Max Acceptable Matchmaking Ping is {0}, too close to the edge of the range. Set it to {1}.": "El Max Acceptable Matchmaking Ping de CS2 está en {0}, demasiado cerca del borde del intervalo. Ponlo en {1}.",
+ "From pings measured{0}. On another connection, measure and set it again.": "Con pings medidos{0}. En otra conexión, mide y vuelve a ponerlo.",
+ "CS2's max ping won't change to {0}: the regions you blocked or their ping changed since. Open Regions to set it again.": "El ping máximo de CS2 no pasará a {0}: las regiones bloqueadas o su ping cambiaron desde entonces. Abre Regiones para ponerlo otra vez.",
+ "You changed CS2's max ping yourself after pressing Set it, so your value stays.": "Cambiaste tú el ping máximo de CS2 después de pulsar Poner, así que tu valor se queda."
 }

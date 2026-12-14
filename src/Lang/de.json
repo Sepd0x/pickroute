@@ -5087,5 +5087,11 @@
  "CS2's max ping stays as it was.": "Der maximale Ping von CS2 bleibt, wie er war.",
  "CS2's max ping is back as it was.": "Der maximale Ping von CS2 ist wieder wie vorher.",
  "Too close to set safely: {0} is only {1} ms under {2}, and the ping moves a few ms. To stay out of {2}, turn {0} off too.": "Zu knapp, um es sicher zu setzen: {0} liegt nur {1} ms unter {2}, und der Ping schwankt um ein paar ms. Um aus {2} rauszubleiben, schalte auch {0} aus.",
- "{0} is only {1} ms away through {2}, and CS2's max ping may not go that low. To stay out of {0}, turn {2} off too.": "{0} ist über {2} nur {1} ms entfernt, und der maximale Ping von CS2 geht vielleicht nicht so tief. Um aus {0} rauszubleiben, schalte auch {2} aus."
+ "{0} is only {1} ms away through {2}, and CS2's max ping may not go that low. To stay out of {0}, turn {2} off too.": "{0} ist über {2} nur {1} ms entfernt, und der maximale Ping von CS2 geht vielleicht nicht so tief. Um aus {0} rauszubleiben, schalte auch {2} aus.",
+ "No safe max ping keeps CS2 out of {0}.": "Kein sicherer maximaler Ping hält CS2 aus {0} heraus.",
+ "CS2 can still reach {0}, which is off, at about {1} ms through a region you left on.": "CS2 kann {0}, das aus ist, über eine Region, die du anlässt, mit etwa {1} ms trotzdem erreichen.",
+ "CS2's Max Acceptable Matchmaking Ping is {0}, too close to the edge of the range. Set it to {1}.": "Der Max Acceptable Matchmaking Ping von CS2 ist {0}, zu nah am Rand des Bereichs. Setz ihn auf {1}.",
+ "From pings measured{0}. On another connection, measure and set it again.": "Aus Pings gemessen{0}. Auf einer anderen Verbindung neu messen und neu setzen.",
+ "CS2's max ping won't change to {0}: the regions you blocked or their ping changed since. Open Regions to set it again.": "Der maximale Ping von CS2 wird nicht {0}: die gesperrten Regionen oder ihr Ping haben sich seitdem geändert. Öffne Regionen, um ihn neu zu setzen.",
+ "You changed CS2's max ping yourself after pressing Set it, so your value stays.": "Du hast den maximalen Ping von CS2 nach dem Klick auf Setzen selbst geändert, also bleibt dein Wert."
 }

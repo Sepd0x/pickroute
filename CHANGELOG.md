@@ -4,6 +4,11 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Fixed
+- Regions: the max ping button is only offered with pings measured on the connection the game uses now, and says which one. The tip no longer calls a value safe that the button refuses (a range too narrow, under 25, or with regions CS2 hasn't measured since you blocked them), and it warns when CS2's max ping sits too close to the edge.
+- Regions: a max ping waiting for CS2 to close now leaves the queue with a notice when the regions or their pings change, and if you changed the max ping yourself in CS2 after pressing the button, your value stays.
+- Regions: a CS2 settings file edited by hand with the max ping line twice now gets every line set.
+
 ## [1.2.4] - 2026-12-14
 
 ### Added

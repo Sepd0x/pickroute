@@ -1020,7 +1020,8 @@ Ctrl+K find both levels and open the setting where it lives. A section keeps 7 t
   has the advice (12 px `Muted`), then why a nearby blocked region can still come up (12 px `Faint`), then, only while CS2's
   max ping is outside the range, Set it to N in CS2 (`Btn`, 10 px to what follows) and after it a 12 px `Muted` note (waiting
   for CS2 to close, or set with a backup) and Undo (`LinkBtn`); with less than 5 ms of room each side or no room between 25 and 350, no button, and
-  the note says which region to turn off instead. The sign is drawn, 16 px: a 1.5 px ring in `Warn` or `Accent` with a 1.75 px stroke and a dot inside (a 10 px "!" of text sat low with its dot on the stem). What the app offers is `Surface2` with
+  the note says which region to turn off instead; with pings of another connection, no button and the note says to measure
+  again; beside the button, the note says where the pings were measured. The sign is drawn, 16 px: a 1.5 px ring in `Warn` or `Accent` with a 1.75 px stroke and a dot inside (a 10 px "!" of text sat low with its dot on the stem). What the app offers is `Surface2` with
   a 2 px `Accent` left border, rounded 6 on the right (the phone's offer under the Regions list, `RegionsPitch`); a bar that
   asks something now (Servers' follow and slot bars) is `Field`, rounded 8. Buttons on its right.
   One note per page part.

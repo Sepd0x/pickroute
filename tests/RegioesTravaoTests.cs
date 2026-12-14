@@ -70,6 +70,82 @@ static class RegioesTravaoTests
         Zip(check);
         Travao(check);
         Pagina(check);
+        Auditoria(check);
+    }
+
+    // ---------------- 6. A auditoria da 1.2.4 (D1 a D5)
+    static void Auditoria(Action<string, bool, string> check)
+    {
+        var cabe = new MaxPingRange("Frankfurt", 25, "Stockholm", 46);   // parte segura 30..40, o meio 35
+        // D1: pings de outro caminho não dão botão; o botão diz por onde foram medidos
+        var velho = MainWindow.MaxPingFixView(true, 35, null, true, " without the phone", null, false, cabe);
+        check("Auditoria D1: com os pings medidos noutra ligação, sem botão e a nota manda medir outra vez",
+            !velho.Button && velho.Note == "The ping on the page was measured on another connection. Press Refresh to measure it on the one the game uses now.", velho.Note ?? "null");
+        var novo = MainWindow.MaxPingFixView(true, 35, null, false, " through the phone", null, false, cabe);
+        check("Auditoria D1: com os pings desta ligação, botão e nota a dizer por onde foram medidos",
+            novo.Button && novo.Note == "From pings measured through the phone. On another connection, measure and set it again.", novo.Note ?? "null");
+        var naFila = MainWindow.MaxPingFixView(false, null, 35, true, "", null, false, null);
+        check("Auditoria D1: a fila mostra-se com o Undo mesmo fora da dica e com pings velhos", !naFila.Button && naFila.Undo && naFila.Note == "CS2 is open: 35 goes in when it closes.", naFila.Note ?? "null");
+
+        // D2: a dica nunca dá como seguro um número que a regra do botão recusa
+        var apertado = new MaxPingRange("Paris", 40, "Stockholm", 46);
+        var baixo = new MaxPingRange("Frankfurt", 4, "Stockholm", 25, false, "Frankfurt");
+        var meio = new MaxPingRange("Frankfurt", 6, "Stockholm", 36, false, "Frankfurt");
+        foreach (var (nome, r) in new[] { ("apertado", apertado), ("baixo", baixo), ("meio", meio), ("por saber", cabe with { Unsure = true }) })
+        {
+            var a = MaxPing.Advice(r, 150)!;
+            var safe = MaxPing.SafeValue(r);
+            var picks = System.Text.RegularExpressions.Regex.Matches(a.Detail, @"(\d+) is a safe pick").Select(m => int.Parse(m.Groups[1].Value)).ToList();
+            check($"Auditoria D2 ({nome}): a dica só dá como seguro o valor do botão ({safe?.ToString() ?? "nenhum"})",
+                safe is int s ? picks.SequenceEqual(new[] { s }) && a.Detail.Contains($"mm_dedicated_search_maxping {s}") : picks.Count == 0 && a.Head.StartsWith("No safe max ping"),
+                a.Head + " | " + a.Detail);
+        }
+        check("Auditoria D2: com folga pequena e o CS2 no intervalo (41), não diz que está certo",
+            MaxPing.Advice(apertado, 41) is { } x41 && !x41.Head.Contains("right for these regions") && x41.Head.StartsWith("No safe max ping"), MaxPing.Advice(apertado, 41)?.Head ?? "null");
+        var borda = MaxPing.Advice(cabe, 44)!;
+        check("Auditoria D2: no intervalo mas a menos de 5 ms da ponta (44 com teto 45) é aviso, com o valor do botão, e há botão",
+            borda.Alert && borda.Head == "CS2's Max Acceptable Matchmaking Ping is 44, too close to the edge of the range. Set it to 35." && MaxPing.FixValue(cabe, 44) == 35, borda.Head);
+        check("Auditoria D2: no meio da parte segura (35) diz que está certo e não há botão",
+            MaxPing.Advice(cabe, 35) is { Alert: false } a35 && a35.Head.Contains("right for these regions") && MaxPing.FixValue(cabe, 35) == null, "");
+
+        // D4: tirar da fila diz-se no ecrã
+        var job = new CfgJob { MaxPing = 35, MaxPingFor = "stockholm-sweden" };
+        check("Auditoria D4: com as mesmas regiões e o mesmo intervalo, fica e não diz nada", MainWindow.MaxPingQueueVerdict(job, "stockholm-sweden", cabe) == null, "");
+        var subiu = MainWindow.MaxPingQueueVerdict(job, "stockholm-sweden", cabe with { Low = 31 });
+        check("Auditoria D4: a permitida mais lenta 6 ms acima tira-a da fila e diz-o no ecrã, com o valor",
+            subiu == "CS2's max ping won't change to 35: the regions you blocked or their ping changed since. Open Regions to set it again.", subiu ?? "null");
+        check("Auditoria D4: outras regiões bloqueadas também", MainWindow.MaxPingQueueVerdict(job, "", null) != null, "");
+
+        // D5: a linha duas vezes no ficheiro (mexido à mão): todas mudam
+        var duas = Machine(("mm_dedicated_search_maxping", "150"), ("adsp_debug", "0"), ("mm_dedicated_search_maxping", "150"));
+        var posto = Cs2Config.SetMaxPing(duas, 35);
+        check("Auditoria D5: com a linha duas vezes, as duas passam a 35 e a leitura dá 35",
+            posto != null && System.Text.RegularExpressions.Regex.Matches(posto, "\"mm_dedicated_search_maxping\"\\s+\"35\"").Count == 2 && !posto.Contains("\"150\"")
+            && MaxPing.ReadSaved(posto, null) == 35, posto ?? "null");
+
+        // D3: mudado à mão no CS2 depois do clique: fica o do jogador
+        var root = Path.Combine(Path.GetTempPath(), "srt-travao-d3-" + Guid.NewGuid().ToString("N")[..8]);
+        var ud = Path.Combine(root, "userdata");
+        var mRel = Cs2Config.PathsOf(CfgPart.Machine).Local;
+        try
+        {
+            Put(ud, A, mRel, Machine(("adsp_debug", "0"), ("mm_dedicated_search_maxping", "150")));
+            Put(ud, B, mRel, Machine(("adsp_debug", "0"), ("mm_dedicated_search_maxping", "150")));
+            var running = true;
+            var store = new Cs2ConfigStore(ud, Path.Combine(root, "store")) { Cs2Running = () => running };
+            store.ApplyMaxPing(35, new[] { A, B }, "d1", "stockholm-sweden");
+            check("Auditoria D3: a fila guarda o valor que cada conta tinha ao clicar (150)", store.State.Pending.All(j => j.MaxPingWas == 150), "");
+            Put(ud, A, mRel, Machine(("adsp_debug", "1"), ("mm_dedicated_search_maxping", "80")));    // mudado no CS2 durante a partida
+            Put(ud, B, mRel, Machine(("adsp_debug", "1"), ("mm_dedicated_search_maxping", "150")));   // só o resto mudou
+            running = false;
+            var r = store.FlushPending("d2", null, j => j.MaxPing != null);
+            var ra = r.FirstOrDefault(x => x.Target == A);
+            check("Auditoria D3: o 80 posto à mão depois do clique fica, com a razão; a outra conta recebe o 35",
+                ra is { Outcome: CfgOutcome.Skipped } && ra.Detail.Contains("was changed in CS2 to 80") && Saved(ud, A) == 80
+                && r.FirstOrDefault(x => x.Target == B)?.Outcome == CfgOutcome.Copied && Saved(ud, B) == 35,
+                string.Join(" | ", r.Select(x => x.Target[^2..] + " " + x.Outcome + " " + x.Detail)));
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
     }
 
     // ---------------- 1. Pops sem relays contam na sua cidade

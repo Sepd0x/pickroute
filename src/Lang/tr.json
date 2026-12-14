@@ -5087,5 +5087,11 @@
  "CS2's max ping stays as it was.": "CS2'nin maksimum pingi olduğu gibi kalıyor.",
  "CS2's max ping is back as it was.": "CS2'nin maksimum pingi eski haline döndü.",
  "Too close to set safely: {0} is only {1} ms under {2}, and the ping moves a few ms. To stay out of {2}, turn {0} off too.": "Güvenle ayarlamak için çok yakın: {0}, {2} bölgesinden yalnızca {1} ms aşağıda ve ping birkaç ms oynar. {2} dışında kalmak için {0} bölgesini de kapat.",
- "{0} is only {1} ms away through {2}, and CS2's max ping may not go that low. To stay out of {0}, turn {2} off too.": "{0}, {2} üzerinden yalnızca {1} ms uzakta ve CS2'nin maksimum pingi bu kadar düşmeyebilir. {0} dışında kalmak için {2} bölgesini de kapat."
+ "{0} is only {1} ms away through {2}, and CS2's max ping may not go that low. To stay out of {0}, turn {2} off too.": "{0}, {2} üzerinden yalnızca {1} ms uzakta ve CS2'nin maksimum pingi bu kadar düşmeyebilir. {0} dışında kalmak için {2} bölgesini de kapat.",
+ "No safe max ping keeps CS2 out of {0}.": "Hiçbir güvenli maksimum ping CS2'yi {0} dışında tutmaz.",
+ "CS2 can still reach {0}, which is off, at about {1} ms through a region you left on.": "CS2, kapalı olan {0} bölgesine açık bıraktığın bir bölge üzerinden yaklaşık {1} ms ile yine de ulaşabilir.",
+ "CS2's Max Acceptable Matchmaking Ping is {0}, too close to the edge of the range. Set it to {1}.": "CS2'nin Max Acceptable Matchmaking Ping değeri {0}, aralığın kenarına çok yakın. {1} yap.",
+ "From pings measured{0}. On another connection, measure and set it again.": "Ping{0} ölçüldü. Başka bir bağlantıda yeniden ölç ve ayarla.",
+ "CS2's max ping won't change to {0}: the regions you blocked or their ping changed since. Open Regions to set it again.": "CS2'nin maksimum pingi {0} olmayacak: engellediğin bölgeler ya da pingleri o zamandan beri değişti. Yeniden ayarlamak için Bölgeler'i aç.",
+ "You changed CS2's max ping yourself after pressing Set it, so your value stays.": "Ayarla'ya bastıktan sonra CS2'nin maksimum pingini kendin değiştirdin, bu yüzden senin değerin kalıyor."
 }

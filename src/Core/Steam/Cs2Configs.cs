@@ -61,6 +61,11 @@ public sealed class CfgJob
     public int? MaxPing { get; set; }
     /// <summary>The regions blocked the max ping was worked out for (the Regions page's key): another set makes it stale in the queue.</summary>
     public string MaxPingFor { get; set; }
+    /// <summary>
+    /// The max ping the account's file had as the job went to the queue: a different one when CS2 closes was set in CS2 after the
+    /// click, and that choice is left as it is.
+    /// </summary>
+    public int? MaxPingWas { get; set; }
     public List<string> Categories { get; set; } = new();
     public string Reason { get; set; }
     public DateTime At { get; set; }
@@ -279,7 +284,16 @@ public static class Cs2Config
         if (machine == null || ms is < 1 or > 999 || !Vcfg.RoundTrips(machine)) return null;
         var root = Vcfg.Parse(machine);
         if (root.Child("config")?.Child("convars") is not VdfNode d) return null;
-        d.Set(MaxPingKey, ms.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        // Every line of it, not only the first: in a file edited by hand with the line twice, CS2 may take the last one
+        var text = ms.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var set = false;
+        for (var i = 0; i < d.Items.Count; i++)
+            if (d.Items[i].Key.Equals(MaxPingKey, StringComparison.OrdinalIgnoreCase) && d.Items[i].Value is string)
+            {
+                d.Items[i] = new(d.Items[i].Key, text);
+                set = true;
+            }
+        if (!set) d.Set(MaxPingKey, text);
         return Crlf(Vcfg.Write(root));
     }
 
@@ -885,6 +899,13 @@ public sealed class Cs2ConfigStore
         return results;
     }
 
+    /// <summary>The max ping in the account's machine settings now (CS2's default when the line isn't there; null: no file or unreadable).</summary>
+    int? SavedMaxPing(string steamId)
+    {
+        try { return Read(steamId).Get(CfgPart.Machine) is string m ? MaxPing.ReadSaved(m, null) : null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
     /// <summary>The max ping waiting in the queue for CS2 to close (null: none).</summary>
     public int? QueuedMaxPing => State.Pending.LastOrDefault(j => j.MaxPing != null)?.MaxPing;
 
@@ -941,12 +962,16 @@ public sealed class Cs2ConfigStore
             State.Pending.RemoveAll(j => j.Target == job.Target && QueueReplaces(job, j));   // the newest copy of a kind replaces the older one
             if (job.At == default) job.At = AppClock.Now;            // when it was decided: a change in game after that wins (FlushPending)
             job.TargetHadConfig ??= HadOwnConfig(job);
+            if (job.MaxPing != null) job.MaxPingWas ??= SavedMaxPing(job.Target);
             State.Pending.Add(job);
             SaveState();
             return new CfgResult(CfgOutcome.Queued, job.Target, cats, "CS2 is open");
         }
         var dir = Dir(job.Target);
         if (dir == null) return new CfgResult(CfgOutcome.Failed, job.Target, cats, "no Steam userdata folder");
+        // Set by hand in CS2 after the click (the file has neither what it had then nor ours): the player's newer choice stays
+        if (job.MaxPing is int want && job.MaxPingWas is int was && SavedMaxPing(job.Target) is int now && now != was && now != want)
+            return new CfgResult(CfgOutcome.Skipped, job.Target, cats, $"its max ping was changed in CS2 to {now} after it was queued, so it was left");
         var src = Source(job);
         if (src.Empty) return new CfgResult(CfgOutcome.Skipped, job.Target, cats, job.MaxPing != null ? "it has no machine settings file yet (open CS2 once with it)"
             : job.Crosshair != null ? "it has no game settings file yet (open CS2 once with it)" : "the source has no CS2 config yet");

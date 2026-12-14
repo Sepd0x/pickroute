@@ -5087,5 +5087,11 @@
  "CS2's max ping stays as it was.": "O ping máximo do CS2 fica como estava.",
  "CS2's max ping is back as it was.": "O ping máximo do CS2 voltou ao que era.",
  "Too close to set safely: {0} is only {1} ms under {2}, and the ping moves a few ms. To stay out of {2}, turn {0} off too.": "Perto demais para definir com segurança: {0} está só {1} ms abaixo de {2}, e o ping varia alguns ms. Para ficar fora de {2}, desligue também {0}.",
- "{0} is only {1} ms away through {2}, and CS2's max ping may not go that low. To stay out of {0}, turn {2} off too.": "{0} está a só {1} ms por {2}, e o ping máximo do CS2 pode não descer tanto. Para ficar fora de {0}, desligue também {2}."
+ "{0} is only {1} ms away through {2}, and CS2's max ping may not go that low. To stay out of {0}, turn {2} off too.": "{0} está a só {1} ms por {2}, e o ping máximo do CS2 pode não descer tanto. Para ficar fora de {0}, desligue também {2}.",
+ "No safe max ping keeps CS2 out of {0}.": "Nenhum ping máximo seguro mantém o CS2 fora de {0}.",
+ "CS2 can still reach {0}, which is off, at about {1} ms through a region you left on.": "O CS2 ainda pode chegar a {0}, que está desligada, a cerca de {1} ms por uma região que você deixou ligada.",
+ "CS2's Max Acceptable Matchmaking Ping is {0}, too close to the edge of the range. Set it to {1}.": "O Max Acceptable Matchmaking Ping do CS2 está em {0}, perto demais da borda do intervalo. Ponha {1}.",
+ "From pings measured{0}. On another connection, measure and set it again.": "Com pings medidos{0}. Em outra conexão, meça e defina de novo.",
+ "CS2's max ping won't change to {0}: the regions you blocked or their ping changed since. Open Regions to set it again.": "O ping máximo do CS2 não vai passar a {0}: as regiões bloqueadas ou o ping delas mudaram desde então. Abra Regiões para definir de novo.",
+ "You changed CS2's max ping yourself after pressing Set it, so your value stays.": "Você mudou o ping máximo do CS2 depois de clicar em Definir, então o seu valor fica."
 }
