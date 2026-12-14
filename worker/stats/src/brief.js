@@ -83,7 +83,7 @@ export const DEFINITIONS = {
   github_views_d7: 'GitHub repository views in the last 7 days, from the daily traffic snapshots the cron keeps (needs the token).',
   top_setup_step: 'The Phone setup step (PhoneSetup key, like nousbdebugging = USB debugging off) the pane was on when opened, most common among the installs that never saw the phone.',
   stale_kind: 'Why the data is stale: nothing_arrived (no row written today by anyone, the developer\'s PCs included: the pipeline, or nobody at all), only_owner_or_dev_pcs (those report, the rest not), quiet (reports, none real), quiet_without_stats (14 Dec. 2026: no real report, but the signals with no ID arrive, so apps are opened by people who send no stats; freshness is then ok and today\'s numbers stand).',
-  no_id: 'health freshness.no_id (14 Dec. 2026): the signals with no ID next to the last real report. open_last_hour: open-app signals in the two last complete 30-minute windows; open_since_report: in the complete windows that began after the last real report (every window read, 7 days and today, when there is none); update_checks_today and first_opens_today: today\'s counts. null: the table is missing. With open_last_hour, update_checks_today or first_opens_today above 0 and open_since_report under 20 (with about a quarter sending stats, no report in 20 open windows is under 0.5 %), freshness is ok with stale_kind quiet_without_stats; otherwise warn > 3 h and bad > 12 h as before.',
+  no_id: 'health freshness.no_id (14 Dec. 2026): the signals with no ID next to the last real report. open_last_hour: open-app signals in the two last complete 30-minute windows; open_since_report: in the complete windows that began after the last real report (every window read, 7 days and today, when there is none); update_checks_today and first_opens_today: today\'s counts. null: the table is missing. With open_last_hour above 0, or update_checks_today or first_opens_today above 0 while the last real report is 12 h old or less (they have no hour, so after that only the last hour counts), and open_since_report under 20 (with about a quarter sending stats, no report in 20 open windows is under 0.5 %), freshness is ok with stale_kind quiet_without_stats; otherwise warn > 3 h and bad > 12 h as before.',
   yesterday_complete: 'Yesterday as a complete day, with the day before and the same weekday a week before.',
   severity: 'Order of anomalies: bad, high, warn, medium, info (rank 0 to 4). bad and warn are data problems; high, medium and info are about the product.',
   base: 'The n behind an anomaly: installs for errors and funnels, installs for cadence, days of baseline for spikes.',
@@ -163,11 +163,13 @@ export function buildBrief({ S, L = null, G = null, GH = { days: [] }, UC = null
   // signals with no ID (open apps, update checks, first opens) still arrive. Then the path is not broken: quiet_without_stats, ok.
   // It is a problem only when the open-app windows since the last real report add up to STALE_OPEN_WINDOWS or more (with about a
   // quarter sending stats, none in 20 is under 0.5 %), or when no signal with no ID arrives either (the old rule).
-  const noId = noIdSignals({ OW, UC, FD, now, today, since: fr.lastTs });
+  // Today's update checks and first opens have no hour: one in the morning would say "arriving" to midnight. After 12 h with no
+  // real report only the open apps of the last complete hour count, so a stats Worker down all day still ends as bad.
+  const noId = noIdSignals({ OW, UC, FD, now, today, since: fr.lastTs, dayCounts: fm != null && fm <= 720 });
   const quietNoStats = (fm == null || fm > 180) && noId.flowing && noId.open_since_report != null && noId.open_since_report < STALE_OPEN_WINDOWS;
   const staleKind = fm != null && fm <= 180 ? null : quietNoStats ? 'quiet_without_stats' : B.rows === 0 && (anyM == null || anyM > 720) ? 'nothing_arrived' : anyM != null && anyM <= 180 ? 'only_owner_or_dev_pcs' : 'quiet';
   add({ id: 'freshness', status: quietNoStats ? 'ok' : fm == null ? 'bad' : fm > 720 ? 'bad' : fm > 180 ? 'warn' : 'ok', value: fm, unit: 'min', at: iso(fr.lastTs),
-    rule: `warn>180 bad>720, unless signals with no ID arrive (open apps in the last complete hour, update checks or first opens today) and the open-app windows since the last real report add up to fewer than ${STALE_OPEN_WINDOWS}: then ok, stale_kind quiet_without_stats`,
+    rule: `warn>180 bad>720, unless signals with no ID arrive (open apps in the last complete hour; update checks or first opens today only while the last real report is 12 h old or less) and the open-app windows since the last real report add up to fewer than ${STALE_OPEN_WINDOWS}: then ok, stale_kind quiet_without_stats`,
     stale_kind: staleKind, rows_today: B.rows, no_id: { open_last_hour: noId.open_last_hour, open_since_report: noId.open_since_report, update_checks_today: noId.update_checks_today, first_opens_today: noId.first_opens_today },
     ...(fm == null ? { reason: 'no_source_rows' } : {}) });
   add({ id: 'any_pc_freshness', status: 'ok', value: anyM, unit: 'min', at: iso(fr.lastAny), note: 'any PC, the developer\'s and dev builds included' });
@@ -432,16 +434,17 @@ export const STALE_OPEN_WINDOWS = 20;
  * 14 Dec.: the signals with no ID that say apps are being opened, apart from the reports with stats. OW = open_windows rows
  * [{ at, ch, n }], UC = update_checks and FD = first_days rows [{ day, ch, n }] (null: the table isn't there). open_last_hour: the
  * two last complete windows; open_since_report: the complete windows that began after <since> (every window read when null);
- * flowing: any of them above 0 (the last hour or today). Null where the table is missing.
+ * flowing: any of them above 0 (the last hour or today; today's counts only with dayCounts, as they have no hour). Null where the
+ * table is missing.
  */
-export function noIdSignals({ OW = null, UC = null, FD = null, now, today, since = null }) {
+export function noIdSignals({ OW = null, UC = null, FD = null, now, today, since = null, dayCounts = true }) {
   const ch = (r) => r.ch === 'stable' || r.ch === 'test';
   const last = windowOf(now) - OPEN_WINDOW_MS;
   const open = (from) => (Array.isArray(OW) ? OW.filter((r) => ch(r) && Number(r.at) >= from && Number(r.at) <= last).reduce((s, r) => s + (Number(r.n) || 0), 0) : null);
   const onDay = (rows) => (Array.isArray(rows) ? rows.filter((r) => ch(r) && r.day === today).reduce((s, r) => s + (Number(r.n) || 0), 0) : null);
   const out = { open_last_hour: open(last - OPEN_WINDOW_MS), open_since_report: open(since == null ? -Infinity : since + 1),
     update_checks_today: onDay(UC), first_opens_today: onDay(FD) };
-  out.flowing = (out.open_last_hour || 0) > 0 || (out.update_checks_today || 0) > 0 || (out.first_opens_today || 0) > 0;
+  out.flowing = (out.open_last_hour || 0) > 0 || (dayCounts && ((out.update_checks_today || 0) > 0 || (out.first_opens_today || 0) > 0));
   return out;
 }
 

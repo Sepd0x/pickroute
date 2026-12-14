@@ -93,6 +93,21 @@ test('freshness: with no signal with no ID either, the old rule stands (bad afte
   assert.equal(ok.stale_kind, null);
 });
 
+test('freshness: a stats Worker down all day is bad by night, though update checks came in the morning (they have no hour)', async () => {
+  // Last real report at 00:50 UTC, 4 update checks today and opens only before 01:00, then nothing; at 23:40
+  const late = Date.parse('2026-12-14T23:40:00Z');
+  const b = await readBrief({ DB: db({ open: [[D0, 3], [D0 + W, 1]], checksToday: 4 }) }, { now: late, fetchFn: noNet });
+  const c = fresh(b);
+  assert.equal(c.value, 1370);
+  assert.equal(c.status, 'bad');
+  assert.notEqual(c.stale_kind, 'quiet_without_stats');
+  assert.equal(c.no_id.update_checks_today, 4, 'the count is still said');
+  assert.ok(b.anomalies.some((a) => a.id === 'stale_data' && a.severity === 'bad'));
+  // After 12 h, an app open in the last complete hour still makes it quiet
+  const open = await readBrief({ DB: db({ open: [[D0, 3], [D0 + 45 * W, 1]], checksToday: 4 }) }, { now: late, fetchFn: noNet });
+  assert.equal(fresh(open).stale_kind, 'quiet_without_stats');
+});
+
 test('page: quiet_without_stats keeps today\'s numbers, the "agora" and the "Hoje" row; a real alarm still hides them', async () => {
   const H = buildHome({ B: await brief(db({ open: DEC14, checksToday: 6, firstToday: 2 })) });
   assert.equal(H.status, null, 'no "Não chegam dados novos" banner');
