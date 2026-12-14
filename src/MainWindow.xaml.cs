@@ -291,7 +291,7 @@ public partial class MainWindow : Window
             _queryTimer.Start();
             if (_servers.Count > 0) _ = QueryServers(true);
             AfterUpdateStart();
-            _ = CheckForUpdates();
+            _ = CheckForUpdates(atStart: true);
             _ = AutostartAtStart();
             _ = AskOldFolderAtStart();
             ShowData();

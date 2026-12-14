@@ -24,12 +24,13 @@ public partial class MainWindow
 
     UpdateCheckResult _lastCheck;
 
-    async Task<UpdateCheckResult> CheckForUpdates(bool force = false)
+    async Task<UpdateCheckResult> CheckForUpdates(bool force = false, bool atStart = false)
     {
         if (_demo || !_s.CheckUpdates) { ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
         // A switch changed while a check ran (Get test versions): that one's answer is for the old channel, so this runs after it
         if (_checkingUpdate) { _checkAgain |= force; ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
-        if (!force && !AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)) { ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
+        var early = EarlyStartCheck(force, atStart, _s.LastUpdateCheck, _updateRetryAt, DateTime.Now);
+        if (!force && !early && !AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)) { ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
         _checkingUpdate = true;
         ShowCheckNow();
         var outcome = new UpdateCheckResult(UpdateOutcome.Latest);
@@ -40,6 +41,8 @@ public partial class MainWindow
             try
             {
                 using var cts = new CancellationTokenSource(50000);   // the Worker's 15 s, then GitHub's API and its redirect, 15 s each
+                // An early check at start on the same UTC day asks GitHub, as a check by hand does: one counted check a UTC day per install
+                if (EarlyUncounted(early, _s.LastUpdateCheck, DateTime.Now)) force = true;
                 res = await RunCheck(_s, force, DateTime.Now, Updater.WorkerInUse, ct: cts.Token);
             }
             catch (Exception ex)
@@ -166,9 +169,32 @@ public partial class MainWindow
     /// held it until 24 h after that future date, while the tick that calls it already saw it as due, Fmt.Stale). Not within the hour after
     /// a failed check, unless that hour is more than an hour away (the clock was put back after the failure).
     /// </summary>
-    public static bool AutoCheckDue(DateTime? last, DateTime retryAt, DateTime now) =>
-        (last is not DateTime t || now - t >= TimeSpan.FromHours(24) || now < t)
+    public static bool AutoCheckDue(DateTime? last, DateTime retryAt, DateTime now, TimeSpan? every = null) =>
+        (last is not DateTime t || (every is TimeSpan e ? now - t >= e : now - t >= TimeSpan.FromHours(24)) || now < t)
         && !(now < retryAt && retryAt - now <= TimeSpan.FromHours(1));
+
+    /// <summary>How old the last check may be at the app's start before it checks again (the timer keeps 24 h).</summary>
+    public static readonly TimeSpan StartCheckEvery = TimeSpan.FromHours(12);
+
+    /// <summary>
+    /// 1.2.4: at the app's start (<paramref name="atStart"/>) the check is due 12 h after the last one, not 24: a version out a few
+    /// hours after the last check was seen only a day after it, even when the app was opened again. Same rules otherwise (<see cref="AutoCheckDue"/>).
+    /// </summary>
+    public static bool StartCheckDue(bool atStart, DateTime? last, DateTime retryAt, DateTime now) =>
+        atStart && AutoCheckDue(last, retryAt, now, StartCheckEvery);
+
+    /// <summary>The check at start runs only because of <see cref="StartCheckDue"/> (the daily one isn't due yet).</summary>
+    public static bool EarlyStartCheck(bool force, bool atStart, DateTime? last, DateTime retryAt, DateTime now) =>
+        !force && !AutoCheckDue(last, retryAt, now) && StartCheckDue(atStart, last, retryAt, now);
+
+    /// <summary>
+    /// An early check at start (<see cref="EarlyStartCheck"/>) on the same UTC day as the last check asks GitHub, as a check by hand
+    /// does, so the project's server counts at most one check a UTC day per install (README > Telemetry > Update check). On a new
+    /// UTC day it goes the usual way and is counted: someone who opens the app every day for a short while, a little earlier each day,
+    /// had a check (and a count) only every other day.
+    /// </summary>
+    public static bool EarlyUncounted(bool early, DateTime? last, DateTime now) =>
+        early && last is DateTime t && t.ToUniversalTime().Date == now.ToUniversalTime().Date;
 
     // ------------------------------------------------------------ 1.2.0: the open-app signal (Updater.SignalOpen)
     DateTime _nextOpenSignal;   // UTC; MinValue: the first goes at the first tick after the window opens

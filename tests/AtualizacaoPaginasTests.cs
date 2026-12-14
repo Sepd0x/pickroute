@@ -98,6 +98,25 @@ static class AtualizacaoPaginasTests
             && MainWindow.AutoCheckDue(null, default, now), "");
         check("A hora de espera depois de uma falha conta, mas não mais do que uma hora", !MainWindow.AutoCheckDue(null, now.AddMinutes(40), now)
             && MainWindow.AutoCheckDue(null, now.AddDays(2), now), "");
+        // 1.2.4: uma versão que sai 4 h depois da última procura só era vista 24 h depois dela, mesmo com a app reaberta (13 dez.: a
+        // 1.2.3 saiu às 19:37 e um PC que procurou às 15:26 só a via no dia seguinte às 15:26). Ao arrancar chega 12 h
+        check("Ao arrancar procura 12 h depois da última, e não antes", MainWindow.StartCheckDue(true, now.AddHours(-13), default, now)
+            && !MainWindow.StartCheckDue(true, now.AddHours(-11), default, now) && MainWindow.StartCheckDue(true, null, default, now), "");
+        check("Fora do arranque (o temporizador) continuam as 24 h", !MainWindow.StartCheckDue(false, now.AddHours(-13), default, now)
+            && !MainWindow.AutoCheckDue(now.AddHours(-13), default, now), "");
+        check("Ao arrancar, a hora de espera depois de uma falha e o relógio para trás contam como antes", !MainWindow.StartCheckDue(true, now.AddHours(-13), now.AddMinutes(40), now)
+            && MainWindow.StartCheckDue(true, now.AddDays(3), default, now), "");
+        check("A procura antecipada só acontece ao arrancar, entre as 12 e as 24 h",
+            MainWindow.EarlyStartCheck(false, true, now.AddHours(-13), default, now)
+            && !MainWindow.EarlyStartCheck(false, true, now.AddHours(-25), default, now) && !MainWindow.EarlyStartCheck(true, true, now.AddHours(-13), default, now)
+            && !MainWindow.EarlyStartCheck(false, false, now.AddHours(-13), default, now), "");
+        // O servidor conta no máximo uma procura por dia UTC e instalação: a antecipada no mesmo dia UTC vai ao GitHub (não conta);
+        // num dia UTC novo conta (quem abre a app todos os dias um pouco mais cedo só contava dia sim, dia não)
+        var noon = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+        check("A antecipada no mesmo dia UTC não conta; num dia UTC novo conta",
+            MainWindow.EarlyUncounted(true, noon.AddHours(-11.5), noon.AddMinutes(30)) && !Updater.ViaWorker(true, true, "https://w", noon.AddDays(-1), noon)
+            && !MainWindow.EarlyUncounted(true, noon.AddHours(-13), noon) && !MainWindow.EarlyUncounted(false, noon.AddHours(-11.5), noon.AddMinutes(30))
+            && !MainWindow.EarlyUncounted(true, null, noon), "");
         check("A semanal ao GitHub também (uma data no futuro vai ao GitHub, que a acerta)", !Updater.ViaWorker(false, true, "https://w", now.AddDays(3), now), "");
         var tick = Src("MainWindow.xaml.cs");
         check("O temporizador e a procura usam a mesma regra", tick.Contains("AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)")

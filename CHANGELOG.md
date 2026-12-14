@@ -4,6 +4,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Fixed
+- A new version is now seen sooner: when the app opens and the last update check is 12 hours old or more, it checks again (before, it waited 24 hours from the last check, even if you opened the app again). Nothing installs until you click Update, as before.
+
 ## [1.2.3] - 2026-12-13
 
 ### Changed
