@@ -124,8 +124,8 @@ test('Resumo: the day-after return of the last 14 days is said next to the 30 da
   assert.deepEqual([B.kpis.retention_d1.num, B.kpis.retention_d1.den], [3, 5]);
   assert.deepEqual([B.kpis.retention_d1_14d.num, B.kpis.retention_d1_14d.den], [0, 2]);
   const H = buildHome({ B });
-  assert.equal(H.path.back[0].note, 'instalaram nos últimos 30 dias; dos últimos 14 dias, 0 de 2');
-  assert.equal(H.path.back[1] && H.path.back[1].note, 'dias 7 a 13; instalaram nos últimos 30 dias');
+  assert.equal(H.path.back[0].note, 'últimos 30 dias; dos últimos 14, 0 de 2');
+  assert.equal(H.path.back[1] && H.path.back[1].note, 'dias 7 a 13; últimos 30 dias');
   const X = buildImpact({ I: impactFrom({ rows: [{ day: ago(1), id: 'a', ts: 1, app: '1.2.3', country: 'PT' }], firsts: [], today: ago(0), kept: ago(89) }), B });
   assert.match(X.retention[0].note, /das novas dos últimos 14 dias, 0 de 2$/);
 });
@@ -213,4 +213,26 @@ test('Resumo: the five numbers of the week, each with its unit, its days and its
   assert.equal(by.crash.text, '26 de 26');
   // No source, no number: an empty database has none of them
   assert.equal(buildHome({ B: await brief(seed([], { now: NOW })) }).five.find((x) => x.id === 'crash'), undefined);
+});
+
+// ------------------------------------------------ from the review
+test('Resumo: first opens only today leave the week as it was (with stats, compared); today says them', async () => {
+  const DB = seed([[0, 300, 'usb', { accounts: 1 }, '1.2.3'], [3, 1, 'usb', { first_start: 1, accounts: 1 }, '1.2.3'], [10, 2, 'usb', { first_start: 1, accounts: 1 }, '1.2.3']], { now: NOW });
+  firsts(DB, [[0, 3]]);
+  const B = await brief(DB);
+  const t = buildHome({ B }).tiles.find((x) => x.id === 'new');
+  assert.equal(t.value, B.kpis.new_installs.d7);
+  assert.equal(t.prev, B.kpis.new_installs.prev7, 'both weeks are the same thing: compared');
+  assert.match(t.what, /enviam estatísticas/);
+  assert.equal(t.today, 3);
+});
+
+test('Resumo: an older brief with who played but no "used a door" never says played as "no door"', async () => {
+  const B = await brief(await dec16());
+  const A = B.funnel.activation;
+  A.steps = [{ id: 'first_start', n: 8 }, { id: 'phone_seen', n: 1 }, { id: 'protected', n: 0 }, { id: 'first_match', n: 0 }];
+  Object.assign(A.regions, { n: 5, match: 0 }); Object.assign(A.played, { n: 0 }); delete A.activated;
+  delete B.stuck;
+  const H = buildHome({ B });
+  assert.ok(!H.path.lines.some((l) => /nenhuma das portas/.test(l)), H.path.lines.join(' | '));
 });

@@ -281,15 +281,15 @@ export function buildHome({ B, G = null, L = null }) {
     steps: [journey.opened, ...journey.end].filter((x) => x && x.n != null) };
   // Each with its own window; the day after also of the newest installs (14 days), which the 30 days can hide
   const d1n = ret('retention_d1_14d');
-  if (d1 || d7r || d30) path.back = [...(d1 ? [{ label: 'Voltaram no dia seguinte', ...d1, note: `instalaram nos últimos 30 dias${d1n ? `; dos últimos 14 dias, ${num(d1n.n)} de ${num(d1n.of)}` : ''}` }] : []),
-    ...(d7r ? [{ label: 'Voltaram na segunda semana', ...d7r, note: 'dias 7 a 13; instalaram nos últimos 30 dias' }] : []),
+  if (d1 || d7r || d30) path.back = [...(d1 ? [{ label: 'Voltaram no dia seguinte', ...d1, note: `últimos 30 dias${d1n ? `; dos últimos 14, ${num(d1n.n)} de ${num(d1n.of)}` : ''}` }] : []),
+    ...(d7r ? [{ label: 'Voltaram na segunda semana', ...d7r, note: 'dias 7 a 13; últimos 30 dias' }] : []),
     // A month on (day 30 to 36), of the installs of 37 to 59 days ago: its own base, said under it
     ...(d30 ? [{ label: 'Voltaram passado um mês', ...d30, note: 'dias 30 a 36; instalaram há 37 a 59 dias' }] : [])];
   // One plain sentence per block, only with enough people to mean something
   path.lines = [];
   if (sv.d7 >= 20 && clk != null) path.lines.push(clk ? `Das visitas ao site, 1 em cada ${num(Math.max(1, Math.round(sv.d7 / clk)))} acaba num clique em Download.` : 'Nenhuma visita ao site acabou num clique em Download.');
   if (journey && journey.base >= 5 && journey.neither) path.lines.push(`${num(journey.neither)} de ${num(journey.base)} abriram a app e não escolheram regiões nem ligaram o telemóvel.`);
-  else if (journey && journey.base >= 5 && journey.neither == null && journey.end.length) { const u = journey.end[0]; if (u.n < journey.base) path.lines.push(`${num(journey.base - u.n)} de ${num(journey.base)} abriram a app e não usaram nenhuma das portas.`); }
+  else if (journey && journey.base >= 5 && journey.neither == null) { const u = journey.end.find((x) => x.label === 'Usaram uma das portas'); if (u && u.n < journey.base) path.lines.push(`${num(journey.base - u.n)} de ${num(journey.base)} abriram a app e não usaram nenhuma das portas.`); }
   if (d1 && d1.of >= 5) path.lines.push(`${num(d1.n)} de ${num(d1.of)} voltaram a abrir a app no dia seguinte (instalaram nos últimos 30 dias)${d1n ? `; dos últimos 14 dias, ${num(d1n.n)} de ${num(d1n.of)}` : ''}.`);
 
   // ---------------- as páginas do site que trazem gente, as línguas e os países (últimos 7 dias completos)
@@ -459,14 +459,15 @@ export function appsAvg(P, list, cut, firstFrom) {
  */
 export function newInstalls(B, all, cut) {
   const K = B.kpis || {}, S = B.series || {}, E = S.new_installs || [], F = Array.isArray(S.first_opens) ? S.first_opens : null;
-  const fi = F ? F.findIndex((x) => x > 0) : -1;
+  // Only a complete day counts as the start: first opens today alone leave the week as it was (today is said apart)
+  const f0 = F ? F.findIndex((x) => x > 0) : -1, fi = f0 >= 0 && f0 < cut ? f0 : -1;
   const from = fi >= 0 ? all[fi] : null;
   const series = all.map((d, i) => (E[i] == null && (!F || i < fi) ? null : fi >= 0 && i >= fi ? Math.max(E[i] || 0, F[i] || 0) : E[i] ?? null));
   const win = (a, b) => { const l = series.slice(Math.max(0, a), Math.max(0, b)); return l.length && l.some((x) => x != null) ? l.reduce((s, x) => s + (x || 0), 0) : null; };
   const ws = (a, b) => E.slice(Math.max(0, a), Math.max(0, b)).reduce((s, x) => s + (x || 0), 0);
   const d7 = win(cut - 7, cut), comparable = fi < 0 || fi <= cut - 14;
   const NI = K.new_installs || {}, fo = K.people ? K.people.first_opens_today : null;
-  const today = fi >= 0 && fo != null ? Math.max(NI.today || 0, fo) : NI.today ?? null;
+  const today = f0 >= 0 && fo != null ? Math.max(NI.today || 0, fo) : NI.today ?? null;
   const withStats = ws(cut - 7, cut);
   const sub = fi < 0 ? null : !comparable ? `${num(withStats)} com estatísticas; sem comparação: só desde ${dayPt(from)} se contam todas`
     : `${num(withStats)} com estatísticas`;

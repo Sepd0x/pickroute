@@ -262,8 +262,9 @@ function renderCounting() {
   if (!c) return;
   const cell = (n, label, sub) => `<div class="ps"><span class="ps-n">${n == null ? '—' : num(n)}</span><span class="ps-l">${esc(label)}</span>${sub ? `<span class="ps-s">${esc(sub)}</span>` : ''}</div>`;
   const est = (n, label) => `<div class="ps"><span class="ps-n">${n == null ? '—' : `≈ ${num(n)}`}</span><span class="ps-l">${esc(label)}</span></div>`;
-  const max = Math.max(1, ...c.downloads.map((x) => x.n));
-  const dl = c.downloads.length ? `<div class="bars">${c.downloads.map((x) => `<div class="br"><span class="br-l">${esc(x.name)}</span><span class="br-t"><i style="width:${x.n ? Math.max(1.5, (100 * x.n) / max).toFixed(1) : 0}%"></i></span><span class="br-n">${num(x.n)}</span></div>`).join('')}</div>`
+  // The "Outras versões" line has no bar: its sum would squash every version's bar
+  const max = Math.max(1, ...c.downloads.filter((x) => !x.rest).map((x) => x.n));
+  const dl = c.downloads.length ? `<div class="bars">${c.downloads.map((x) => `<div class="br"><span class="br-l">${esc(x.name)}</span><span class="br-t"><i style="width:${x.n && !x.rest ? Math.max(1.5, (100 * x.n) / max).toFixed(1) : 0}%"></i></span><span class="br-n">${num(x.n)}</span></div>`).join('')}</div>`
     : '<p class="none">O GitHub não respondeu.</p>';
   const s = c.share;
   const ns = c.newShare;
