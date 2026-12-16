@@ -188,7 +188,9 @@ public static partial class Feedback
             }
             return out_;
         }
-        catch (JsonException) { return null; }
+        // InvalidOperationException: a string with a broken character (a lone surrogate) can't be read; the whole answer is the
+        // server's error then, the day's ask, so a server gone bad can't make the app fetch it again at every chance
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException) { return null; }
     }
 
     /// <summary>
