@@ -96,9 +96,11 @@ static class AbertasTests
         var tick = mw[mw.IndexOf("void OpenSignalTick()", StringComparison.Ordinal)..];
         tick = tick[..tick.IndexOf("\n    }\n", StringComparison.Ordinal)];
         check("Apps abertas: o tick respeita os dois interruptores e a demo", tick.Contains("Updater.OpenSignalOn(_s.CheckUpdates, _s.CountUpdateCheck, _demo, worker)"), "");
-        check("Apps abertas: a próxima é marcada antes de enviar (um pedido lento não manda dois)", tick.IndexOf("_nextOpenSignal = Updater.NextOpenSignal(", StringComparison.Ordinal) < tick.IndexOf("Updater.SignalOpen(", StringComparison.Ordinal)
+        // O envio passou para MainWindow.OpenSignal (o PC do programador fica de fora): o canal corre-se em SinalAbertaPcDevTests
+        var send = tick.IndexOf("OpenSignal(_s, _demo, devPc, worker)", StringComparison.Ordinal);
+        check("Apps abertas: a próxima é marcada antes de enviar (um pedido lento não manda dois)", send > 0 && tick.IndexOf("_nextOpenSignal = Updater.NextOpenSignal(", StringComparison.Ordinal) < send
             && tick.Contains("DateTime.UtcNow"), "");
-        check("Apps abertas: o canal é o das definições (Get test versions)", tick.Contains("var test = _s.TestVersions;") && tick.Contains("Updater.SignalOpen(worker, test)"), "");
+        check("Apps abertas: o canal é o das definições (Get test versions)", mw.Contains("var test = s.TestVersions;") && mw.Contains("Updater.SignalOpen(worker, test, handler)"), "");
         check("Apps abertas: o tick de 5 s chama-o, ao lado da procura diária", Read("src", "MainWindow.xaml.cs").Contains("OpenSignalTick();"), "");
         check("Apps abertas: a procura verdadeira continua uma vez por dia", mw.Contains("now - t >= TimeSpan.FromHours(24)"), "");
 

@@ -1198,6 +1198,8 @@ Correcoes123BackupsTests.Run(Check);
 Correcoes123PastaGuardadaTests.Run(Check);
 // A primeira abertura contada sem ID (GET /v1/first), com Send e com Don't send, uma vez, de novo na abertura seguinte se falhou, nunca numa atualização (Correcoes123PrimeiraAberturaTests.cs)
 await Correcoes123PrimeiraAberturaTests.Run(Check);
+// O sinal de app aberta não sai do PC do programador, como a primeira abertura (SinalAbertaPcDevTests.cs)
+await SinalAbertaPcDevTests.Run(Check);
 // Wait for a slot pedido num jogo da Valve continua nesse jogo e acaba noutro servidor ou noutro jogo depois de sair (Correcoes123VagaValveTests.cs)
 Correcoes123VagaValveTests.Run(Check);
 // Uma leitura do adb que falhou não muda os endereços do telemóvel nem a partilha USB; só uma resposta lida os muda (Correcoes123LeituraAdbTests.cs)

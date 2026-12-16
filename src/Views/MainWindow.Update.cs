@@ -283,10 +283,22 @@ public partial class MainWindow
         if (!Updater.OpenSignalDue(_nextOpenSignal, now)) return;
         _nextOpenSignal = Updater.NextOpenSignal(now, Random.Shared.NextDouble());
         if (!_openSignalSaid) { _openSignalSaid = true; Log.Info("Update signal: anonymous, no ID. Off with Count my daily update check."); }
-        // Off the window's thread, like the update check (RunCheck): the request's setup doesn't hold the window
-        var test = _s.TestVersions;
-        _ = Task.Run(() => Updater.SignalOpen(worker, test));
-        if (_s.FirstOpenPending && !_firstOpenTried) { _firstOpenTried = true; _ = FirstOpenSignal(_s, _demo, Telemetry.OnDevPc, worker, SaveSettings); }
+        var devPc = Telemetry.OnDevPc;
+        _ = OpenSignal(_s, _demo, devPc, worker);
+        if (_s.FirstOpenPending && !_firstOpenTried) { _firstOpenTried = true; _ = FirstOpenSignal(_s, _demo, devPc, worker, SaveSettings); }
+    }
+
+    /// <summary>
+    /// One open-app signal (<see cref="Updater.SignalOpen"/>) on the channel of Get test versions, under the switches of
+    /// <see cref="Updater.OpenSignalOn"/>. Never from the developer's PC (<paramref name="devPc"/>, Telemetry.OnDevPc), as the first-start
+    /// count: its own copy and the test builds there aren't people with the app open, and they made the open apps and the dashboard's
+    /// freshness count them. Off the window's thread, like the update check (RunCheck). True when the server took it.
+    /// </summary>
+    public static Task<bool> OpenSignal(Settings s, bool demo, bool devPc, string worker, HttpMessageHandler handler = null)
+    {
+        if (devPc || !Updater.OpenSignalOn(s.CheckUpdates, s.CountUpdateCheck, demo, worker)) return Task.FromResult(false);
+        var test = s.TestVersions;
+        return Task.Run(() => Updater.SignalOpen(worker, test, handler));
     }
 
     // ------------------------------------------------------------ 1.2.3: the first-start count (Updater.SignalFirst)

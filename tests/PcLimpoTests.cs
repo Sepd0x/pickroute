@@ -43,7 +43,7 @@ static class PcLimpoTests
         check("PC limpo: depois da procura as definições gravam-se fora da thread da janela (o flush levou 4 s num disco ocupado)",
             after.Contains("Store.SaveInBackground(Paths.File(AppIds.Files.Settings), _s)") && !after.Contains("SaveSettings();"), "");
         var tick = upd[upd.IndexOf("void OpenSignalTick()", StringComparison.Ordinal)..];
-        check("PC limpo: o sinal de app aberta também sai da thread da janela", tick.Contains("_ = Task.Run(() => Updater.SignalOpen(worker, test));"), "");
+        check("PC limpo: o sinal de app aberta também sai da thread da janela", tick.Contains("return Task.Run(() => Updater.SignalOpen(worker, test, handler));"), "");   // o envio passou para MainWindow.OpenSignal
         // O ui-smoke viu o mesmo aviso de 6 s na procura dos IPs públicos depois de a procura de atualizações sair da janela
         var prot = Src("Views", "MainWindow.Protection.cs");
         var ips = prot[prot.IndexOf("async Task RefreshPublicIpsCore()", StringComparison.Ordinal)..];
