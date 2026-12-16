@@ -13,6 +13,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Change IP on the phone's hotspot no longer turns on airplane mode when Settings has Airplane mode picked (picked while on the USB cable): airplane mode turned the hotspot off, and the PC lost its connection at every attempt. On the hotspot it always turns mobile data off and on.
 - Configs: logging in to a hidden account (Show hidden > Log in) no longer copies your main or previous account's config to it. Hidden accounts stay out of Configs, as the app says.
 - Configs: a CS2 config file left empty by a crash or a power cut is no longer copied to your other accounts (it reset their binds, crosshair or video). The empty part is left out and the Log says so.
+- Installing over an older copy that kept its data (the app opened from Downloads or the Desktop) no longer counts as a first start: What's new still shows, and the usage stats notice is asked again as before.
 
 ## [1.2.4] - 2026-12-14
 

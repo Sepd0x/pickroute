@@ -19,6 +19,7 @@ static class CenariosReaisTests
         await Guarded(check, "Cenário: Change IP no hotspot com o método Airplane mode escolhido", () => AviaoNoHotspot(check));
         await Guarded(check, "Cenário: conta escondida e a sync ao entrar", () => { ContaEscondidaAoEntrar(check); return Task.CompletedTask; });
         await Guarded(check, "Cenário: ficheiro de config vazio na origem", () => { OrigemVazia(check); return Task.CompletedTask; });
+        await Guarded(check, "Cenário: instalar por cima de uma cópia antiga com dados", () => { InstalarCopiaAntiga(check); return Task.CompletedTask; });
     }
 
     // Quem usou o cabo escolheu "Airplane mode" nas definições; depois passou para o hotspot do telemóvel (o cabo só para o ADB) e
@@ -113,5 +114,30 @@ static class CenariosReaisTests
                 r.Outcome == CfgOutcome.Copied && File.ReadAllText(Ficheiro(B, keys)) == binds && File.Exists(Ficheiro(B, video)), $"{r.Outcome} {r.Detail}");
         }
         finally { try { Directory.Delete(root, true); } catch { } }
+    }
+
+    // Quem usava a app numa pasta sua (Downloads, Desktop) abre o exe novo ali e carrega em Install: o SRT_Dados vai junto e o aviso
+    // das estatísticas é perguntado outra vez (de propósito). Mas a app tratava-o como 1.ª abertura de sempre: contava uma instalação
+    // nova no /v1/first, recomeçava o relógio da retenção e marcava o What's new como visto.
+    static void InstalarCopiaAntiga(Action<string, bool, string> check)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "pickroute-cenarios-inst-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var f = Path.Combine(dir, "settings.json");
+            File.WriteAllText(f, "{\"StatsAccepted\":true,\"StatsNotice\":" + Telemetry.NoticeVersion + ",\"StatsOff\":true,\"Language\":\"pt-PT\"}");
+            SettingsBackup.TameFile(f);   // o que o Install faz ao settings.json que traz da pasta antiga
+            var perguntou = false;
+            var c = App.StatsGate([], () => { perguntou = true; return true; }, f);
+            check("Cenário: instalar por cima de uma cópia antiga com dados pergunta outra vez, mas não conta como 1.ª abertura",
+                c.Go && perguntou && c.JustAccepted && !c.FirstStart, $"perguntou {perguntou}, JustAccepted {c.JustAccepted}, AskedAgain {c.AskedAgain}");
+
+            // Uma instalação nova de verdade (sem definições) continua a ser a 1.ª abertura
+            var novo = Path.Combine(dir, "novo.json");
+            c = App.StatsGate([], () => true, novo);
+            check("Cenário: sem definições nenhumas continua a ser a 1.ª abertura", c.FirstStart, "");
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
     }
 }

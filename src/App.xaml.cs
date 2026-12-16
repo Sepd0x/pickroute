@@ -315,7 +315,8 @@ public partial class App : Application
         // A new install answered in its Options step (Core/Setup.cs): the same notice's text and list, the same two answers
         if (had == 0 && setupStats is bool picked) return new(true, JustAccepted: true, Off: !picked);
         var on = ask();
-        return new(true, JustAccepted: true, AskedAgain: had > 0, Off: !on);
+        // an older copy's settings brought by Install: asked again, not a first start (SettingsBackup.TameFile)
+        return new(true, JustAccepted: true, AskedAgain: had > 0 || Store.Peek<Settings>(settingsFile)?.StatsAskAgain == true, Off: !on);
     }
 
     /// <summary>

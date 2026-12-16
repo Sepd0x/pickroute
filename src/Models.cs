@@ -112,6 +112,11 @@ public sealed partial class Settings
     /// install ID is kept. False (also in an older settings file, so everyone who accepted in the beta stays on) means on.
     /// </summary>
     public bool StatsOff { get; set; }
+    /// <summary>
+    /// Install brought this settings file from an older copy that had answered the notice: it is asked again, but the start isn't a
+    /// first start (no new install counted, What's new still shown). Set by SettingsBackup.TameFile.
+    /// </summary>
+    public bool StatsAskAgain { get; set; }
     public DateTime? LastUpdateCheck { get; set; }
     /// <summary>
     /// 1.2.4: the last check that wasn't an early one at start asking GitHub (MainWindow.CheckDue): the daily check is due 24 h after it,

@@ -103,7 +103,7 @@ public static class SettingsBackup
         "EgressAdapterId", "EgressSsid", "Cs2Path", "WholePcBeforeWeak",
         "DataMonth", "DataMonthBytes", "DataWarnedMonth", "DataNearMonth",
         "LastUpdateCheck", "LastDailyCheck", "LastGithubCheck", "UpdateLatest", "UpdateLatestTest", "CountUpdateCheck", "FirstOpenPending",
-        "StatsAccepted", "StatsNotice", "StatsOff",
+        "StatsAccepted", "StatsNotice", "StatsOff", "StatsAskAgain",
         "LegacyCleaned", "RulesRenamed", "SystemUndone",
         // This PC's phone and its window: a backup with PhoneSeen false took the CS2 rule away while no phone was plugged in, one with
         // CleanupOnExit (and CloseAsked) took protection off when the app closed, with no question (the hotspot, EgressSsid, is above)
@@ -404,8 +404,12 @@ public static class SettingsBackup
         if (TryJson(File.ReadAllBytes(settingsPath), out JsonObject s) && Store.TryParse<Settings>(s.ToJsonString(), out _))
         {
             Tame(s);
+            var answered = Store.TryParse<Settings>(s.ToJsonString(), out var had) && had.StatsAccepted;
             RemoveKey(s, "StatsAccepted");
             RemoveKey(s, "StatsNotice");
+            RemoveKey(s, "StatsAskAgain");
+            // A copy that had answered is asked again, but it isn't a first start (no new install counted, What's new still shown)
+            if (answered) s["StatsAskAgain"] = true;
             // Plain write: the install's copy is in its own new folder (admin only), and the installing copy writes nothing through Store
             File.WriteAllText(settingsPath, s.ToJsonString(Opt), new UTF8Encoding(false));
             return;
