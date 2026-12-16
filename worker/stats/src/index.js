@@ -632,8 +632,13 @@ async function forget(request, env) {
   return withinBudget(env, day, stmts, stmts.length, first < yesterday ? 'forget' : 'forget-new');
 }
 
-/** The CORS headers for the website: only its origin, and answers vary with the Origin header. No credentials. */
-const siteHeaders = (extra = {}) => ({ 'access-control-allow-origin': SITE_ORIGIN, vary: 'Origin', 'cache-control': 'no-store', ...extra });
+/**
+ * The CORS headers for the website: only its origin, and answers vary with the Origin header. No credentials. x-pickroute-get: 1 says
+ * this Worker has the download link that counts its place (/get, src/get.js), and the page may read it (expose-headers): the site's
+ * Download goes through /get only when it reads that, so a Worker without /get (an older one, a rollback) leaves the link to GitHub.
+ */
+const siteHeaders = (extra = {}) => ({ 'access-control-allow-origin': SITE_ORIGIN, vary: 'Origin', 'cache-control': 'no-store',
+  'access-control-expose-headers': 'x-pickroute-get', 'x-pickroute-get': '1', ...extra });
 
 /**
  * POST /v1/site, from the website's pages: a visit or a click on Download, added into the day's counts by page,

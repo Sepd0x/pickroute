@@ -313,8 +313,9 @@ adds 1 to the day's count of the place. The place is one name from a fixed list 
 `ai` and others); anything else is kept as `other`, and a link with none as `none`. Kept: the UTC day, the place and the count.
 Not kept: the IP, the country, the browser, the time, the version, any ID. Not counted (the redirect is the same): Do Not Track
 or Global Privacy Control on, link previews and bots, hosting networks, more than a few clicks a minute from one IP. A click is not
-a download or an install. The README's buttons use it; the website's do only when the page's visit counter is on and the server
-answered the page, and go straight to GitHub otherwise.
+a download or an install. The website's buttons use it only when the page's visit counter is on and the server's answer to the
+page says it has this link (`x-pickroute-get: 1`), and go straight to GitHub otherwise, so an older server, or one rolled back,
+never breaks them. The README's buttons always go straight to GitHub.
 
 ## What the app contacts
 

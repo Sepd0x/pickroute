@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://stats.cs2ipchanger.workers.dev/get?from=readme&amp;v=v1.2.3">
+  <a href="https://github.com/Sepd0x/pickroute/releases/download/v1.2.3/Pickroute.exe">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/download-button-dark.svg">
       <img src="docs/assets/download-button-light.svg" alt="Download for Windows" width="284" height="56">
@@ -382,7 +382,7 @@ The stats are kept by the author of this project (Sepd0x on GitHub), who decides
 
 The website counts visits and clicks on Download, with no cookies and no ID: each page sends which page it is, the name of the site you came from (never the page) and whether it was a visit or a Download click, with the country Cloudflare works out, kept only as counts per day. The only things the site keeps in your browser are your own choices (`cs2-lang`, the language, `cs2-fx` and `cs2-motion`, whether motion plays, and `cs2-3d`, the 3D level, only if you set it by hand) and, until you close the tab, the 3D level that suits your device (`cs2-3d-auto`), never an ID and never sent anywhere. With Do Not Track or Global Privacy Control on, nothing is sent. GitHub Pages, which hosts the site, keeps its own logs under GitHub's privacy statement.
 
-Download links that say where they were put (this README's buttons, the website's when our server answered the page, and links we put elsewhere, like on GameBanana) go through `stats.cs2ipchanger.workers.dev/get?from=<place>`, which adds 1 to that place's count of the day and sends you straight to the exe on GitHub. Only the place, from a fixed list, and the day are kept: no cookies, no ID, no IP, no country. Not counted with Do Not Track or Global Privacy Control on. With our server down, the website's buttons go straight to GitHub, and the direct link is under this README's first button.
+Download links that say where they were put (the website's buttons when our server says it can count them, and links we put elsewhere, like on GameBanana) go through `stats.cs2ipchanger.workers.dev/get?from=<place>`, which adds 1 to that place's count of the day and sends you straight to the exe on GitHub. Only the place, from a fixed list, and the day are kept: no cookies, no ID, no IP, no country. Not counted with Do Not Track or Global Privacy Control on. With our server down or without that link, the website's buttons go straight to GitHub. This README's buttons always go straight to GitHub.
 </details>
 
 <details>
@@ -502,7 +502,7 @@ Not affiliated with Valve. Counter-Strike and Steam are trademarks of Valve Corp
 </p>
 
 <p align="center">
-  <a href="https://stats.cs2ipchanger.workers.dev/get?from=readme&amp;v=v1.2.3">
+  <a href="https://github.com/Sepd0x/pickroute/releases/download/v1.2.3/Pickroute.exe">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/download-button-dark.svg">
       <img src="docs/assets/download-button-light.svg" alt="Download for Windows" width="284" height="56">

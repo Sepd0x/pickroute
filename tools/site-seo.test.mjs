@@ -217,8 +217,6 @@ test('Download: a new release.json moves every link and the hash with it (site-p
       assert.ok(!s.includes(`/releases/download/${rel.tag}/`) && !s.includes(`/releases/tag/${rel.tag}"`), `${f} still has ${rel.tag}`);
     }
     assert.ok(home.includes('/releases/download/v9.8.7/Pickroute.exe') && md.includes('/releases/download/v9.8.7/Pickroute.exe'), 'the links have the new tag');
-    // the README's Download buttons go through the stats Worker's link that counts the place (/get?from=readme), with the same tag
-    assert.equal((md.match(/workers\.dev\/get\?from=readme&amp;v=v9\.8\.7"/g) || []).length, 2, 'the README buttons through /get, with the new tag');
     assert.ok(safe.includes(`<code>${next.sha256}</code>`) && md.includes(`\`${next.sha256}\``) && md.includes(`-eq '${next.sha256}'`), 'the new hash');
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 });
