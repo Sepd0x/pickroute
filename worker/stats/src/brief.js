@@ -515,7 +515,7 @@ export function countingBlock({ UC, OW = null, now = null, D, T, Y, S, L, G, tod
   const est = (n) => (share && n != null ? Math.max(n, Math.round(n / share)) : null);
   const liveN = historical ? null : L ? L.now : null;
   const d7 = S.windows && S.windows.c7 ? S.windows.c7.active : null, d30 = S.windows && S.windows.d30 ? S.windows.d30.active : null;
-  const rel = G && Array.isArray(G.releases) ? G.releases.filter((r) => !r.draft).slice(0, 12).map((r) => ({ version: String(r.tag).replace(/^v/, ''), date: r.date || null, exe: r.exe ?? r.downloads ?? 0 })) : null;
+  const rel = G && Array.isArray(G.releases) ? G.releases.filter((r) => !r.draft).map((r) => ({ version: String(r.tag).replace(/^v/, ''), date: r.date || null, exe: r.exe ?? r.downloads ?? 0 })) : null;
   return {
     counted: {
       update_checks: { days, stable: days.map((d) => of(d, 'stable')), test: days.map((d) => of(d, 'test')), total: days.map(total),
@@ -637,7 +637,9 @@ export function rules(b, { releases = [], now = Date.now(), byRelease = {} } = {
     const kept = (byRelease[r.tag] || []).some((x) => x && x.n > 0);
     if (age > 864e5 * 1.5 && r.exe === 0 && !kept) A({ id: `release_no_downloads:${r.tag}`, kind: 'product', severity: 'medium', metric: 'exe_downloads', rule: 'the newest release older than a day with 0 exe downloads', observed: 0, expected: 1, page: '#aquisicao',
     message: `${r.tag} (${r.date}) has 0 exe downloads.`, text_pt: `A ${String(r.tag).replace(/^v/, '')} (${dPt(r.date)}) tem 0 downloads do exe.`, action: 'Check the release has the .exe asset and the site links to it.', action_pt: 'Vê se a release tem o .exe e se o site aponta para ela.' }); });
-  rule(() => { const y = K.exe_downloads.yesterday, n = K.new_installs.yesterday; if (y != null && y >= 10 && n === 0) A({ id: 'zero_new_after_downloads', kind: 'product', severity: 'medium', metric: 'new_installs', rule: '10 or more exe downloads yesterday and 0 new installs', observed: 0, expected: 1, base: y, page: '#funil',
+  // 16 Dec.: new installs are the first opens too (everyone, 1.2.3 on): with only the ones with stats, the alarm rang on days with
+  // first opens and nobody choosing Send
+  rule(() => { const y = K.exe_downloads.yesterday, n = Math.max(K.new_installs.yesterday || 0, (K.people && K.people.first_opens_yesterday) || 0); if (y != null && y >= 10 && n === 0) A({ id: 'zero_new_after_downloads', kind: 'product', severity: 'medium', metric: 'new_installs', rule: '10 or more exe downloads yesterday and 0 new installs (first opens and new with stats)', observed: 0, expected: 1, base: y, page: '#funil',
     message: `${y} exe downloads yesterday and no new install: the first start may be failing (SmartScreen, the notice, a crash before the report).`, text_pt: `${y} downloads do exe ontem e nenhuma instalação nova: o 1.º arranque pode estar a falhar (SmartScreen, o aviso, um crash antes do relatório).` }); });
   // Severity first; a missing table (the cause of other checks) before the other warnings; then the bigger base
   out.sort((a, b2) => SEV[a.severity] - SEV[b2.severity] || (b2.rank_boost ? 1 : 0) - (a.rank_boost ? 1 : 0) || (Number(b2.base) || 0) - (Number(a.base) || 0));

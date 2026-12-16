@@ -143,3 +143,52 @@ test('Resumo: "não escolheram regiões nem ligaram o telemóvel" is the stuck b
   assert.doesNotMatch(H.journey.note, /proteção \(/, 'no one turned the protection on: it is not said');
   assert.match(H.journey.doors, /^Na pergunta do primeiro arranque, nos últimos 30 dias:/);
 });
+
+// ------------------------------------------------ the same days in each block, the whole list, the alarm on the new installs
+test('Resumo: 15 downloads yesterday with 5 first opens and nobody choosing Send is no "zero new installs" alarm', async () => {
+  const mk = (withFirsts) => {
+    const DB = seed([[0, 1, 'usb', { accounts: 1 }, '1.2.3']], { now: NOW });
+    const gh = DB.raw.prepare('INSERT INTO gh_daily (day, kind, name, n) VALUES (?, ?, ?, ?)');
+    gh.run(ago(1), 'asset', 'v1.2.3/Pickroute.exe', 100); gh.run(ago(0), 'asset', 'v1.2.3/Pickroute.exe', 115);
+    if (withFirsts) firsts(DB, [[1, 5]]);
+    return DB;
+  };
+  const ids = async (DB) => (await brief(DB)).anomalies.map((a) => a.id);
+  assert.ok((await ids(mk(false))).includes('zero_new_after_downloads'), 'no first opens and no new with stats: the alarm rings');
+  assert.ok(!(await ids(mk(true))).includes('zero_new_after_downloads'), '5 first opens are new installs');
+});
+
+test('Resumo: the downloads per version add up to every version: the newest 12, then one line with the rest', async () => {
+  const { byVersion } = await import('../dashboard/v5/model.js');
+  const list = [...Array(14)].map((_, i) => ({ version: `0.1.0-beta.${i + 1}`, date: `2026-11-${String(i + 1).padStart(2, '0')}`, exe: 10 }));
+  const l = byVersion(list);
+  assert.equal(l.length, 13);
+  assert.equal(l[0].name, 'beta.14', 'the newest first, by date');
+  assert.deepEqual(l.at(-1), { name: 'Outras versões (2)', date: null, n: 20, rest: true });
+  assert.equal(l.reduce((a, x) => a + x.n, 0), 140);
+});
+
+test('Resumo: versions and countries are of the complete days, the same as "Por semana" and "Por mês" next to them', () => {
+  const rows = [{ day: ago(0), id: 'a', ts: 9, app: '1.2.4', country: 'FI' }, { day: ago(1), id: 'a', ts: 5, app: '1.2.3', country: 'PT' }, { day: ago(1), id: 'b', ts: 5, app: '1.2.2', country: 'BR' }];
+  const I = impactFrom({ rows, firsts: [], today: ago(0), kept: ago(89) });
+  assert.deepEqual([I.versions.from, I.versions.to], [I.wau.from, I.wau.to]);
+  assert.deepEqual([I.countries.from, I.countries.to], [I.mau.from, I.mau.to]);
+  assert.deepEqual(I.versions.list.map((x) => x.name).sort(), ['1.2.2', '1.2.3'], 'today\'s report is not in the week');
+  assert.equal(I.versions.of, I.wau.n);
+});
+
+test('Resumo: the stars of a day are the next day\'s picture, as the Impact chart has them', async () => {
+  const B = await brief(await dec16());
+  const G = { stars: 30, history: { days: [{ day: ago(2), stars: 20 }, { day: ago(1), stars: 25 }, { day: ago(0), stars: 27 }] } };
+  const s = buildHome({ B, G }).tiles.find((x) => x.id === 'stars').series;
+  assert.equal(s.find((p) => p.date === ago(1)).v, 27, 'the picture of today (03:07) is the total at the end of yesterday');
+  assert.equal(s.find((p) => p.date === ago(2)).v, 25);
+});
+
+test('Resumo: where the visits come from is of the 7 complete days, as the pages and countries next to it', async () => {
+  const DB = await dec16();
+  const site = DB.raw.prepare("INSERT INTO site (day, page, ref, country, event, n) VALUES (?, '/', ?, 'PT', 'view', ?)");
+  site.run(ago(0), 'today.example', 9); site.run(ago(1), 'yesterday.example', 2); site.run(ago(8), 'old.example', 4);
+  const refs = (await brief(DB)).acquisition.top_site_refs_d7.map((r) => r.host);
+  assert.deepEqual(refs, ['yesterday.example']);
+});

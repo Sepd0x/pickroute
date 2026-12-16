@@ -105,7 +105,10 @@ export function buildHome({ B, G = null, L = null }) {
 
   // ---------------- os seis números (cada um é também um separador do gráfico)
   const ghDays = G && G.history && Array.isArray(G.history.days) ? G.history.days : [];
-  const starOn = new Map(ghDays.filter((x) => x.stars != null).map((x) => [x.day, x.stars]));
+  // The picture of day D (03:07 UTC) is the total at the end of D-1: a day's stars are the next day's picture, as the downloads and
+  // the Impact chart have them (before, this chart was a day behind that one)
+  const dayBefore = (d) => new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
+  const starOn = new Map(ghDays.filter((x) => x.stars != null).map((x) => [dayBefore(x.day), x.stars]));
   let last = null;
   const starsSeries = days.map((d) => { if (starOn.has(d)) last = starOn.get(d); return last; });
   const exeTotal = ghDays.length && ghDays.at(-1).exe != null ? ghDays.at(-1).exe
@@ -356,6 +359,17 @@ export function buildHome({ B, G = null, L = null }) {
     open: B.counting && B.counting.counted ? openNow(B.counting.counted.app_open, B.counting.counted.update_checks, { ...B.series, new_installs: NI.series }, today, NI.from) : null };
 }
 
+// The versions shown one by one, the newest first; the rest in one line, so the list adds up to every download (it stopped at 12)
+export const VERSIONS_SHOWN = 12;
+/** The downloads per version: the newest VERSIONS_SHOWN by date, then "Outras versões (n)" with the rest added up. */
+export function byVersion(list) {
+  const l = list.map((r) => ({ name: relName(r.version), date: r.date, n: r.exe || 0 }))
+    .sort((a, b) => (a.date === b.date ? (a.name < b.name ? 1 : -1) : !a.date ? 1 : !b.date ? -1 : a.date < b.date ? 1 : -1));
+  if (l.length <= VERSIONS_SHOWN) return l;
+  const rest = l.slice(VERSIONS_SHOWN);
+  return [...l.slice(0, VERSIONS_SHOWN), { name: `Outras versões (${rest.length})`, date: null, n: rest.reduce((a, x) => a + x.n, 0), rest: true }];
+}
+
 /** As apps abertas da última meia hora completa no brief ({ n, at }), ou null sem o bloco ou sem a tabela. */
 export function openWindow(B) {
   const O = B && B.counting && B.counting.counted ? B.counting.counted.app_open : null;
@@ -451,7 +465,7 @@ export function wins(T, P, stale = false, LV = null) {
     { id: 'installs', label: 'Instalações desde o início', n: ie.value ?? null, text: dash(ie.value),
       sub: ie.since ? `contadas desde ${dayPt(ie.since)}${ie.first_opens_from ? `; desde ${dayPt(ie.first_opens_from)} também quem não envia estatísticas` : ''}` : 'ainda sem instalações contadas' },
     { id: 'downloads', label: 'Downloads do GitHub', n: T.downloads_ever ? T.downloads_ever.value ?? null : null, text: dash(T.downloads_ever && T.downloads_ever.value),
-      sub: 'todas as versões, desde o início; contam também atualizações e robôs' },
+      sub: `todas as versões, desde o início${T.downloads_ever && T.downloads_ever.as_of ? `, contados às 3 da manhã de ${dayPt(T.downloads_ever.as_of)}` : ''}; contam também atualizações e robôs` },
     { id: 'countries', label: 'Países', n: T.countries_ever ? T.countries_ever.value ?? null : null, text: dash(T.countries_ever && T.countries_ever.value),
       sub: 'de quem envia estatísticas' },
     { id: 'record_day', label: 'Recorde num dia', n: rp.n ?? null, text: dash(rp.n), sub: rp.day ? `pessoas com estatísticas a ${dayPt(rp.day)}` : 'ainda sem recorde' },
@@ -492,7 +506,7 @@ export function counting(C, today, L = null, NS = null) {
     checks: { series, yesterday: U.yesterday ?? null, today: U.today ?? null, atCap: U.at_cap || [], cap: U.cap ?? null, any: series.some((p) => p.v) || !!U.today },
     live: liveNow,
     installs: { today: I.today ?? null, yesterday: I.yesterday ?? null, d7: I.d7 ?? null, d30: I.d30 ?? null },
-    downloads: (C.counted.github_downloads_by_version || []).map((r) => ({ name: relName(r.version), date: r.date, n: r.exe || 0 })),
+    downloads: byVersion(C.counted.github_downloads_by_version || []),
     share: share ? { value: share, num: S.num, den: S.den, from: S.from, to: S.to, low: !!S.low_n, over: S.over_reason === 'installs_without_checks' } : null,
     // o ao vivo de todos pela mesma razão, com o número de agora (o /api/live, que a página lê a cada minuto)
     est: { live: est(liveNow), d7: E.d7_all ?? est(I.d7), d30: E.d30_all ?? est(I.d30) },

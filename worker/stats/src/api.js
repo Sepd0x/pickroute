@@ -774,9 +774,10 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
     site.pages = Object.values(pg).sort((a, b) => b.views - a.views || b.downloads - a.downloads);
     site.refs = list(rf).slice(0, 20);
     site.countries = list(ct).slice(0, 20);
-    // v4: the referrers of the last 7 days (the brief), whatever the period
-    const r7 = {}, from7 = day(now - 6 * 864e5);
-    for (const r of siteR) if (r.event === 'view' && r.day >= from7) r7[r.ref || ''] = (r7[r.ref || ''] || 0) + (r.n || 0);
+    // v4: the referrers of the last 7 days (the brief), whatever the period; 16 Dec.: the 7 complete days, as the pages and countries
+    // next to them on the dashboard (today in them made the two blocks cover different days)
+    const r7 = {}, from7 = day(now - 7 * 864e5), to7 = day(now - 864e5);
+    for (const r of siteR) if (r.event === 'view' && r.day >= from7 && r.day <= to7) r7[r.ref || ''] = (r7[r.ref || ''] || 0) + (r.n || 0);
     site.refs7 = list(r7).slice(0, 20);
     // For the dashboard: which pages bring the visits and the Download clicks, and the visits' countries,
     // over the brief's 7 complete days (to yesterday, today left out)

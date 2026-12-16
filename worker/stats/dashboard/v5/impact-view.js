@@ -146,9 +146,9 @@ export function renderImpact(el, X) {
         <p class="ich-h">Estrelas no GitHub, o total</p><div class="plotbox ip-stars"></div></div>
     </div>
     <div class="igrid i2">
-      <div class="icard"><h3 class="grp">Versões em uso</h3><p class="lead">As ${num(X.versions.of)} pessoas de ${dayPt(X.versions.from)} até hoje, cada uma pela versão mais recente que usou</p>
+      <div class="icard"><h3 class="grp">Versões em uso</h3><p class="lead">As ${num(X.versions.of)} pessoas com estatísticas de ${dayPt(X.versions.from)} a ${dayPt(X.versions.to)}, cada uma pela versão mais recente que usou</p>
         <div class="bars">${X.versions.list.map(shareRow).join('') || '<p class="none">Ninguém nestes dias.</p>'}</div></div>
-      <div class="icard"><h3 class="grp">Países de quem usa</h3><p class="lead">As ${num(X.countries.of)} pessoas de ${dayPt(X.countries.from)} até hoje, em ${num(X.countries.n)} ${X.countries.n === 1 ? 'país' : 'países'}</p>
+      <div class="icard"><h3 class="grp">Países de quem usa</h3><p class="lead">As ${num(X.countries.of)} pessoas com estatísticas de ${dayPt(X.countries.from)} a ${dayPt(X.countries.to)}, em ${num(X.countries.n)} ${X.countries.n === 1 ? 'país' : 'países'}</p>
         <div class="bars">${X.countries.list.map(shareRow).join('') || '<p class="none">Ninguém nestes dias.</p>'}</div></div>
     </div>`;
   drawImpactCharts(el, X);

@@ -274,7 +274,7 @@ function renderCounting() {
         <p class="ct-y">Ontem: <b>${num(c.checks.yesterday)}</b>${c.checks.today != null ? ` · hoje, até agora: <b>${num(c.checks.today)}</b>` : ''}</p>`}
         ${c.checks.atCap.length ? `<p class="note warn">Em ${c.checks.atCap.length === 1 ? '1 dia' : `${c.checks.atCap.length} dias`} a contagem chegou ao limite${c.checks.cap ? ` de ${num(c.checks.cap)}` : ''}: o número real é maior.</p>` : ''}
         <div class="pr ct-r">${cell(c.live, 'Ao vivo, com estatísticas')}${cell(c.installs.yesterday, 'Ontem, com estatísticas')}${cell(c.installs.d7, 'Últimos 7 dias, com estatísticas')}${cell(c.installs.d30, 'Últimos 30 dias, com estatísticas')}</div>
-        <p class="ct-h ct-h2">Downloads do GitHub por versão <span class="ct-d">(o total de cada uma)</span></p>${dl}
+        <p class="ct-h ct-h2">Downloads do GitHub por versão <span class="ct-d">(o total de cada uma, agora)</span></p>${dl}
       </div>
       ${right || `<div class="ct-c ct-e"><h3 class="grp">Estimado</h3>
         ${s ? `<div class="ct-s"><span class="ps-n">${esc(c.pct)}</span><span class="ps-l">Parte que manda estatísticas</span>
