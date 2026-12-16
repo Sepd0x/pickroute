@@ -202,5 +202,5 @@ test('update check: from 1.2.4 the brief and the page say what is counted now, a
   assert.match(DEFINITIONS.update_checks, /at most once a UTC day/);
   const home = readFileSync(new URL('../dashboard/v5/home.js', import.meta.url), 'utf8');
   assert.doesNotMatch(home, /uma vez em 24 horas/);
-  assert.match(home, /no máximo uma procura por dia UTC/);
+  assert.match(home, /conta no máximo uma procura por dia \(/);
 });
