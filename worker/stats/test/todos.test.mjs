@@ -140,8 +140,8 @@ test('everyone: the peak of a day is the biggest open-app window, stable and tes
   for (const r of rows) DB.raw.prepare('INSERT INTO open_windows (at, ch, n) VALUES (?, ?, ?)').run(r.at, r.ch, r.n);
   const b = await brief(DB);
   assert.equal(b.kpis.people.peak_yesterday, 5);
-  assert.equal(b.totals.record_at_once.n, 5);
-  assert.equal(b.totals.record_at_once.source, 'open');
+  // 16 Dec.: the open apps (no ID, the developer's PCs and test machines in them) make no record any more; only the live peak
+  assert.equal(b.totals.record_at_once.n, null);
 });
 
 test('everyone: the page shows people per day in two parts with a legend that says what each counts', async () => {
@@ -241,6 +241,6 @@ test('since the start: the tally has its own cron, writes only the keep| rows, a
   const counted = { ...DB, prepare: (sql) => { q++; return DB.prepare(sql); }, batch: async (l) => { q -= l.length - 1; return DB.batch(l); } };
   await dashboard.scheduled({ cron: TALLY_CRON, scheduledTime: NOW }, { DB: counted });
   assert.ok(q <= 50, `the tally cron: ${q} queries`);
-  assert.deepEqual(DB.raw.prepare("SELECT k FROM memo WHERE k LIKE 'keep|%' ORDER BY k").all().map(at('k')), ['keep|countries-ever', 'keep|firsts-by-day', 'keep|records']);
+  assert.deepEqual(DB.raw.prepare("SELECT k FROM memo WHERE k LIKE 'keep|%' ORDER BY k").all().map(at('k')), ['keep|countries-ever', 'keep|firsts-by-day', 'keep|records-2']);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM pings').get().n, 3, 'it deletes nothing');
 });

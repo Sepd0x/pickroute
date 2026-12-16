@@ -400,7 +400,7 @@ export function buildBrief({ S, L = null, G = null, GH = { days: [] }, UC = null
     const firsts = mergeFirsts(KP && KP.firsts, D, firstBy, today);
     const ie = installsEver(firsts);
     const codes = mergeCountries(KP && KP.countries, (S.countries || []).map((c) => c.k));
-    const rec = mergeRecords(KP && KP.records, recordCandidates({ days: D, checks: checksBy, firsts: firstBy, own: ownBy, openPeaks: opk, live: L && L.now > 0 ? { n: L.now, at: now } : null, until: today }));
+    const rec = mergeRecords(KP && KP.records, recordCandidates({ days: D, live: L && L.now > 0 ? { n: L.now, at: now } : null, until: today }));
     const none = { reason: 'no_source_rows' };
     return {
       installs_ever: ie, milestone: milestone(ie.value, firsts),

@@ -335,7 +335,7 @@ export function buildHome({ B, G = null, L = null }) {
 
   const at = B.generated_at ? new Date(B.generated_at) : null;
   const updated = at ? new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' }).format(at) : null;
-  return { empty: !anyData, status, headline, tiles, changes, journey, wins: wins(B.totals, K.people, staleMin != null), arrive, cap, rate, refs: refs.slice(0, 5), live, markers, updated, path, pages, langs, countries, quality,
+  return { empty: !anyData, status, headline, tiles, changes, journey, wins: wins(B.totals, K.people, staleMin != null, K.live_now), arrive, cap, rate, refs: refs.slice(0, 5), live, markers, updated, path, pages, langs, countries, quality,
     counting: counting(B.counting, today, L),
     open: B.counting && B.counting.counted ? openNow(B.counting.counted.app_open, B.counting.counted.update_checks, { ...B.series, new_installs: NI.series }, today, NI.from) : null };
 }
@@ -397,7 +397,7 @@ const dayLong = (d) => { const [, m, x] = String(d).split('-'); return `${+x} de
  * países, os recordes e o próximo marco; e o dia de hoje (pessoas, novas, pico). Sem dados, "-" (nunca 0). Null sem o bloco
  * (um brief antigo). Com os dados parados, o de hoje fica de fora (seria um 0 falso).
  */
-export function wins(T, P, stale = false) {
+export function wins(T, P, stale = false, LV = null) {
   if (!T) return null;
   const ie = T.installs_ever || {}, M = T.milestone || {}, rp = T.record_people_day || {}, ro = T.record_at_once || {};
   const cards = [
@@ -407,8 +407,8 @@ export function wins(T, P, stale = false) {
       sub: 'todas as versões, desde o início; contam também atualizações e robôs' },
     { id: 'countries', label: 'Países', n: T.countries_ever ? T.countries_ever.value ?? null : null, text: dash(T.countries_ever && T.countries_ever.value),
       sub: 'de quem envia estatísticas' },
-    { id: 'record_day', label: 'Recorde num dia', n: rp.n ?? null, text: dash(rp.n), sub: rp.day ? `pessoas a ${dayPt(rp.day)}` : 'ainda sem recorde' },
-    { id: 'record_once', label: 'Recorde ao mesmo tempo', n: ro.n ?? null, text: dash(ro.n), sub: ro.at ? `${ro.source === 'live' ? 'a usar' : 'apps abertas'} a ${dayPt(String(ro.at).slice(0, 10))}` : 'ainda sem recorde' },
+    { id: 'record_day', label: 'Recorde num dia', n: rp.n ?? null, text: dash(rp.n), sub: rp.day ? `pessoas com estatísticas a ${dayPt(rp.day)}` : 'ainda sem recorde' },
+    { id: 'record_once', label: 'Recorde ao mesmo tempo', n: ro.n ?? null, text: dash(ro.n), sub: ro.at ? `${ro.source === 'live' ? 'pessoas com estatísticas' : 'apps abertas'} a ${dayPt(String(ro.at).slice(0, 10))}` : 'ainda sem recorde' },
   ];
   let goal = null;
   if (M.next != null && ie.value != null) {
@@ -420,7 +420,8 @@ export function wins(T, P, stale = false) {
   const today = P && !stale ? [
     { label: 'apps usadas hoje, até agora', text: dash(P.today) },
     { label: 'instalações novas hoje (1.ª abertura)', text: firstOpens(P.first_opens_today) },
-    { label: 'no máximo ao mesmo tempo hoje', text: dash(P.peak_today) },
+    // The live peak only: the open apps have no ID and, before 1.2.4, came from the developer's PCs too
+    { label: 'com estatísticas no máximo ao mesmo tempo hoje', text: dash(LV ? LV.peak_today : null) },
   ] : null;
   return { cards, goal, today };
 }
