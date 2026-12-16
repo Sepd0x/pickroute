@@ -236,3 +236,8 @@ test('Resumo: an older brief with who played but no "used a door" never says pla
   const H = buildHome({ B });
   assert.ok(!H.path.lines.some((l) => /nenhuma das portas/.test(l)), H.path.lines.join(' | '));
 });
+
+test('Resumo: one new install today is said in the singular', async () => {
+  const t = buildHome({ B: await brief(await dec16()) }).wins.today;
+  assert.ok(t.some((x) => x.text === '1' && x.label === 'instalação nova hoje (1.ª abertura)'), JSON.stringify(t));
+});

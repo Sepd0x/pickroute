@@ -507,7 +507,7 @@ export function wins(T, P, stale = false, LV = null) {
   }
   const today = P && !stale ? [
     { label: 'apps usadas hoje, até agora', text: dash(P.today) },
-    { label: 'instalações novas hoje (1.ª abertura)', text: firstOpens(P.first_opens_today) },
+    { label: `${P.first_opens_today === 1 ? 'instalação nova' : 'instalações novas'} hoje (1.ª abertura)`, text: firstOpens(P.first_opens_today) },
     // The live peak only: the open apps have no ID and, before 1.2.4, came from the developer's PCs too
     { label: 'com estatísticas no máximo ao mesmo tempo hoje', text: dash(LV ? LV.peak_today : null) },
   ] : null;
