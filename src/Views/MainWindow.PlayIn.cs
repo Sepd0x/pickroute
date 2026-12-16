@@ -373,7 +373,7 @@ public partial class MainWindow
         _maxPingDone = null;
         _cs2Ping = default;
         _playInMatch = null;
-        var ok = _cs2Regions?.Infos == null || await SetBlocked(blocked, keep: keep, state: _cs2Regions, quiet: true);
+        var ok = _cs2Regions?.Infos == null || await SetBlocked(blocked, keepUnknown: PlayInBackKeepsUnknown, keep: keep, state: _cs2Regions, quiet: true);
         SaveSettings();
         ShowRegionsStatus();
         Log.Info($"Regions: Play in {p.Name} ended: regions {(ok ? "back" : "not back")}; CS2's max ping back on {mp.Back}, waiting for CS2 to close on {mp.Queued}, failed on {mp.Failed}.");
@@ -508,7 +508,7 @@ public partial class MainWindow
             RegionsPlayInStep3.Foreground = inPlace ? Ui.Good : Ui.Warn;
             RegionsPlayInRing.Stroke = Ui.Warn;
             RegionsPlayInStep3Sub.Text = inPlace ? Loc.F("Next matches should stay in {0} while this is on. Premier may not follow it.", where)
-                : Loc.T("Valve can still send a match elsewhere, for example after a long queue. Pickroute checks CS2's own numbers after each queue and corrects the ping limit; queue again, or go back.");
+                : Loc.T("Valve can still send a match elsewhere, for example after a long queue. Queue again, or go back.");
         }
         else
         {

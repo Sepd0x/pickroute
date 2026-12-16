@@ -344,8 +344,13 @@ static class JogarEmTests
         var repo = SecurityTests.Repo();
         foreach (var f in new[] { "src/Core/Network/PlayIn.cs", "src/Views/MainWindow.PlayIn.cs" })
             textos.AddRange(System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(repo, f)), "Loc\\.[TF]\\(\"([^\"]+)\"").Select(m => m.Groups[1].Value));
-        var promete = textos.Where(t => System.Text.RegularExpressions.Regex.IsMatch(t, @"\b(always|guarantee[ds]?|every (next )?match|will stay|next match:)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToList();
-        check("Jogar em: nenhum texto promete (always, guaranteed, every match, Next match:)", promete.Count == 0 && textos.Count > 30, string.Join(" | ", promete));
+        // e os do XAML do Play in (a dica do botão, o cartão)
+        var xamlPlayIn = File.ReadAllLines(Path.Combine(repo, "src", "MainWindow.xaml")).Where(l => l.Contains("PlayIn") || l.Contains("Play in")).ToList();
+        textos.AddRange(xamlPlayIn.SelectMany(l => System.Text.RegularExpressions.Regex.Matches(l, "(?:ToolTip|Text)=\"([^\"{]+)\"").Select(m => m.Groups[1].Value)));
+        var promete = textos.Where(t => System.Text.RegularExpressions.Regex.IsMatch(t,
+            @"\b(always|guarantee[ds]?|every (next )?match|will stay|next match:|after each queue|keeps to it)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToList();
+        check("Jogar em: nenhum texto promete (always, guaranteed, every match, Next match:, after each queue, keeps to it), também no XAML",
+            promete.Count == 0 && textos.Count > 30 && xamlPlayIn.Count > 5, string.Join(" | ", promete));
         check("Jogar em: How it works diz que a Valve ainda decide e que a fila pode demorar ou não dar partida",
             textos[3].StartsWith("Pickroute limits the server regions CS2 can use. Valve still decides where your match is hosted. Some queues may take longer or find no match.")
             && textos[3].Contains("estimate"), textos[3]);
@@ -382,6 +387,7 @@ static class JogarEmTests
             parisRange == null && MaxPing.SafeValue(parisRange) == null && MaxPing.FixValue(parisRange, 150) == null, $"{parisRange?.Low} {parisRange?.High}");
 
         ParisSoRelay(check, cfg, regions, Id);
+        CopiaDeDefinicoes(check);
 
         // ---------------- Voltar ao que estava: sempre ao de antes do primeiro Play in, só no CS2
         var s = new Settings
@@ -409,6 +415,15 @@ static class JogarEmTests
         var (backBlocked, backKeep, backPings) = MainWindow.PlayInBackTo(s);
         check("Jogar em: Back repõe as regiões, o atalho e o ping máximo de cada conta do início, e acaba o Play in",
             backBlocked.SetEquals(new[] { Id("Madrid") }) && backKeep == null && backPings["76561190000000001"] == 150 && backPings["76561190000000002"] == 65 && s.PlayIn == null, "");
+        // Uma cidade bloqueada antes do Play in que a Valve tirou da lista por uns dias: o Back guarda-a, como um toggle sozinho
+        var comSumida = new Settings { BlockedRegions = new() { Id("Madrid"), "cidade-que-saiu" } };
+        MainWindow.PlayInPrepare(comSumida, PlayIn.Plan(P(places, "country:Brazil"), regions, pings, cfg, null), new(), DateTime.Now);
+        var (sumidaBack, _, _) = MainWindow.PlayInBackTo(comSumida);
+        var guardadas = MainWindow.BlockedToSave(sumidaBack, regions, MainWindow.PlayInBackKeepsUnknown);
+        check("Jogar em: Back guarda as regiões bloqueadas que não estão na lista de hoje (a Valve pode devolvê-las)",
+            guardadas.SetEquals(new[] { Id("Madrid"), "cidade-que-saiu" }), string.Join(",", guardadas));
+        check("Jogar em: um toggle sem guardar as desconhecidas continua a tirá-las (o resto da página não muda)",
+            MainWindow.BlockedToSave(new HashSet<string> { Id("Madrid"), "cidade-que-saiu" }, regions, false).SetEquals(new[] { Id("Madrid") }), "");
         check("Jogar em: o Play in do CS2 não mexe no Dota 2 nem no Deadlock",
             s.DotaRegions.BlockedRegions.SequenceEqual(new[] { "dota-x" }) && s.DeadlockRegions.BlockedRegions.SequenceEqual(new[] { "deadlock-y" })
             && s.DeadlockRegions.RegionsKeep!.SequenceEqual(new[] { "deadlock-y" }) && typeof(RegionSettings).GetProperty("PlayIn") == null, "");
@@ -571,5 +586,62 @@ static class JogarEmTests
             pLondon.NearestOff != "Paris" && pMadrid.NearestOff != "Paris", Show(pLondon) + " || " + Show(pMadrid));
         var pGuam = PlayIn.Plan(new PlayPlace("city:" + Id("Guam"), "Guam", PlayKind.City, new[] { Id("Guam") }), regions, pings, cfg, null, relayOnly: Cs2Sites.RelayOnly);
         check("Jogar em Guam: só relay também", pGuam is { Fail: PlayFail.RelayOnly }, Show(pGuam));
+    }
+
+    // ---------------- O Play in é estado deste PC: uma cópia das definições não o leva nem o traz
+    // Uma cópia feita durante um Play in (ou a de outra pessoa) trazia o cartão e um Back com os pings máximos e as regiões dela, e
+    // os pops da tabela do CS2 de outro PC mudavam os planos daqui.
+    static void CopiaDeDefinicoes(Action<string, bool, string> check)
+    {
+        const string plantado = "\"PlayIn\":{\"Key\":\"country:Brazil\",\"Name\":\"Brazil\",\"Keep\":[\"x\"],\"MaxPing\":228,\"Done\":false,"
+            + "\"PrevBlocked\":[\"y\"],\"PrevMaxPing\":{\"76561198000000031\":30}},\"Cs2RatedPops\":[\"gru\"]";
+        var tmp = Path.Combine(Path.GetTempPath(), "srt-jogar-em-copia-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            static byte[] Zip(params (string Name, string Text)[] files)
+            {
+                using var ms = new MemoryStream();
+                using (var z = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, true))
+                    foreach (var (n, t) in files) { using var s = z.CreateEntry(n).Open(); s.Write(System.Text.Encoding.UTF8.GetBytes(t)); }
+                return ms.ToArray();
+            }
+            var aqui = Path.Combine(tmp, "aqui");
+            Directory.CreateDirectory(aqui);
+            File.WriteAllText(Path.Combine(aqui, "settings.json"), "{\"Language\":\"en\"}");
+            var plan = SettingsBackup.Inspect(new MemoryStream(Zip(("pickroute-backup.json", "{\"Kind\":\"pickroute-backup\",\"Format\":1,\"App\":\"Pickroute 1.2.4\"}"),
+                ("settings.json", "{\"Language\":\"tr\"," + plantado + "}"))));
+            SettingsBackup.Restore(plan, aqui, DateTime.UtcNow);
+            Store.TryParse<Settings>(File.ReadAllText(Path.Combine(aqui, "settings.json")), out var s);
+            check("Jogar em: repor uma cópia das definições não traz o Play in nem os pops do CS2 de lá (o resto vem)",
+                plan.Ok && s != null && s.PlayIn == null && s.Cs2RatedPops == null && s.Language == "tr", File.ReadAllText(Path.Combine(aqui, "settings.json")));
+
+            var instala = Path.Combine(tmp, "instala");
+            Directory.CreateDirectory(instala);
+            File.WriteAllText(Path.Combine(instala, "settings.json"), "{\"Language\":\"tr\"," + plantado + "}");
+            SettingsBackup.TameFile(Path.Combine(instala, "settings.json"));
+            Store.TryParse<Settings>(File.ReadAllText(Path.Combine(instala, "settings.json")), out var si);
+            check("Jogar em: as definições copiadas da pasta de onde se instala também chegam sem o Play in nem os pops do CS2",
+                si != null && si.PlayIn == null && si.Cs2RatedPops == null && si.Language == "tr", File.ReadAllText(Path.Combine(instala, "settings.json")));
+            check("Jogar em: uma cópia nova não leva o Play in nem os pops", SettingsBackup.SettingsLeftOut.Contains("PlayIn") && SettingsBackup.SettingsLeftOut.Contains("Cs2RatedPops"), "");
+        }
+        finally { try { Directory.Delete(tmp, true); } catch { } }
+
+        // O settings.json estragado ou mexido: lido como a app o lê ao abrir
+        static Settings? Lido(string playIn) => Store.TryParse<Settings>("{\"PlayIn\":" + playIn + "}", out var s)
+            ? Store.FillLists(s).ChangeIpInRange().PinnedKnown().PlayInChecked() : null;
+        var nulos = Lido("{\"Key\":\"country:Brazil\",\"Name\":\"" + new string('x', 100_000) + "\",\"Keep\":null,\"Along\":null,\"MaxPing\":228,"
+            + "\"PrevBlocked\":null,\"PrevKeep\":null,\"PrevMaxPing\":null}");
+        var p = nulos?.PlayIn;
+        Exception? erro = null;
+        try { if (nulos != null) { MainWindow.PlayInHolds(p, Array.Empty<RegionInfo>(), nulos.BlockedRegions); MainWindow.PlayInBackTo(nulos); } }
+        catch (Exception ex) { erro = ex; }
+        check("Jogar em: um Play in lido com listas nulas e um nome enorme não rebenta o cartão nem o Back",
+            p != null && p.Keep.Count == 0 && p.Along.Count == 0 && p.PrevBlocked.Count == 0 && p.PrevMaxPing.Count == 0 && p.Name.Length <= PlayInState.MaxText && erro == null,
+            erro?.Message ?? "");
+        check("Jogar em: um Play in com um ping máximo que o CS2 não aceita (999) não é lido",
+            Lido("{\"Key\":\"country:Brazil\",\"Name\":\"Brazil\",\"MaxPing\":999}") is { PlayIn: null } && Lido("{\"Name\":\"Brazil\",\"MaxPing\":228}") is { PlayIn: null }, "");
+        var antes = Lido("{\"Key\":\"country:Brazil\",\"Name\":\"Brazil\",\"MaxPing\":228,\"PrevMaxPing\":{\"76561198000000031\":150,\"76561198000000032\":999,\"..\\\\x\":60,\"76561198000000033\":3}}");
+        check("Jogar em: o Back só põe de volta pings máximos que o CS2 aceita, em SteamIDs",
+            antes?.PlayIn?.PrevMaxPing is { Count: 1 } m && m["76561198000000031"] == 150, string.Join(",", antes?.PlayIn?.PrevMaxPing?.Keys ?? Enumerable.Empty<string>()));
     }
 }

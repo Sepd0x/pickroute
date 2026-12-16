@@ -21,11 +21,32 @@ public sealed partial class Settings : RegionSettings
     public PlayInState PlayIn { get; set; }
     /// <summary>The pops CS2's last ping table listed (codes only): Play in counts only these when CS2's console.log has no table now.</summary>
     public List<string> Cs2RatedPops { get; set; }
+
+    /// <summary>
+    /// The Play in read from settings.json, made safe to use: lists that came as null are empty, texts are cut, and the max pings
+    /// from before keep only SteamIDs with values CS2 takes. One with no place or a max ping CS2 doesn't take is dropped (nothing
+    /// of it could be shown or put back).
+    /// </summary>
+    public Settings PlayInChecked()
+    {
+        if (PlayIn is not { } p) return this;
+        if (string.IsNullOrEmpty(p.Key) || p.MaxPing < MaxPing.Cs2Lowest || p.MaxPing > MaxPing.Cs2Highest) { PlayIn = null; return this; }
+        static string Cut(string t) => t is { Length: > PlayInState.MaxText } ? t[..PlayInState.MaxText] : t;
+        static List<string> Ids(List<string> l) => (l ?? new()).Where(x => !string.IsNullOrEmpty(x)).Select(Cut).Distinct(StringComparer.Ordinal).ToList();
+        (p.Key, p.Name, p.NearestOff, p.NearestVia) = (Cut(p.Key), Cut(p.Name ?? p.Key), Cut(p.NearestOff), Cut(p.NearestVia));
+        (p.Keep, p.Along, p.PrevBlocked) = (Ids(p.Keep), Ids(p.Along), Ids(p.PrevBlocked));
+        if (p.PrevKeep != null) p.PrevKeep = Ids(p.PrevKeep);
+        p.PrevMaxPing = (p.PrevMaxPing ?? new()).Where(kv => kv.Key is { Length: > 0 and <= 20 } && kv.Key.All(char.IsAsciiDigit)
+            && kv.Value >= MaxPing.Cs2Lowest && kv.Value <= MaxPing.Cs2Highest).ToDictionary(kv => kv.Key, kv => kv.Value);
+        return this;
+    }
 }
 
 /// <summary>What Regions > Play in did, saved so the card and Back to how it was outlive a restart. No account names, only SteamIDs.</summary>
 public sealed class PlayInState
 {
+    /// <summary>The most characters a text of it keeps when read back (a place's key or name is a few dozen).</summary>
+    public const int MaxText = 200;
     public string Key { get; set; }
     public string Name { get; set; }
     public List<string> Keep { get; set; } = new();
