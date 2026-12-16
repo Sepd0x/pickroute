@@ -219,6 +219,9 @@ export default {
             'content-type': 'text/html; charset=utf-8',
             'content-security-policy': "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
             ...SAFE,
+            // Its forms post to /feedback/reply, which wants this origin: from a no-referrer page a browser sends Origin: null
+            // on a form, so every answer got 403. same-origin still sends nothing to another site
+            'referrer-policy': 'same-origin',
           },
         });
       } catch (e) { return json({ error: String(e?.message || e) }, 500); }

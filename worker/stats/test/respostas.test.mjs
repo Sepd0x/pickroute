@@ -242,6 +242,12 @@ test('replies: the dashboard takes the forms behind Access, from its own page on
   const csp = page.headers.get('content-security-policy');
   assert.match(csp, /form-action 'self'/);
   assert.ok(!/script-src/.test(csp));
+  // A browser sends Origin: null on a form POST from a no-referrer page, and the forms got 403 every time: this page says
+  // same-origin, so its own forms carry the dashboard's origin and nothing leaves for another site. A null Origin stays refused
+  assert.equal(page.headers.get('referrer-policy'), 'same-origin', 'the page lets its own forms carry its origin');
+  assert.equal((await dashboard.fetch(signed({ h, action: 'reply', text: 'hello there' }, { origin: 'null' }), denv)).status, 403, 'Origin null, no answer');
+  const other = await dashboard.fetch(new Request(DASH + '/api/feedback', { headers: { 'cf-access-jwt-assertion': token } }), denv);
+  assert.equal(other.headers.get('referrer-policy'), 'no-referrer', 'the rest of the dashboard as it was');
   const api = await (await dashboard.fetch(new Request(DASH + '/api/feedback', { headers: { 'cf-access-jwt-assertion': token } }), denv)).json();
   assert.equal(api.reports[0].thread.closed, true, '/api/feedback carries the talks too');
   assert.equal(await feedbackAdmin(new Request(DASH + '/feedback/reply'), denv, new URL(DASH + '/feedback/reply')).then((x) => x.status), 405);
