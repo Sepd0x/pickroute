@@ -11,7 +11,7 @@ public partial class MainWindow
     Updater.Release _update;
     bool _checkingUpdate, _updating, _justUpdated;
     bool _checkAgain;   // a forced check asked while another ran (a switch changed): it runs once that one ends
-    DateTime _updateRetryAt;
+    readonly CheckWaits _waits = new();
 
     /// <summary>What a check found (Settings > Maintenance > Check now says it): skipped (demo, off, not due, one already running),
     /// the latest version, a newer one, or failed with its reason.</summary>
@@ -29,7 +29,7 @@ public partial class MainWindow
         if (_demo || !_s.CheckUpdates) { ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
         // A switch changed while a check ran (Get test versions): that one's answer is for the old channel, so this runs after it
         if (_checkingUpdate) { _checkAgain |= force; ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
-        var kind = CheckDue(_s, force, atStart, _updateRetryAt, DateTime.Now);
+        var kind = _waits.Due(_s, force, atStart, DateTime.Now);
         if (kind == CheckKind.NotDue) { ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
         _checkingUpdate = true;
         ShowCheckNow();
@@ -45,8 +45,7 @@ public partial class MainWindow
             }
             catch (Exception ex)
             {
-                _updateRetryAt = DateTime.Now.AddHours(1);   // offline or rate-limited: not every tick
-                Log.Info("Update check failed: " + ex.Message);
+                Log.Info("Update check failed: " + ex.Message);   // offline or rate-limited: again in an hour, not every tick (_waits.Done)
                 return outcome = new(UpdateOutcome.Failed, ex.Message);
             }
             if (res == null) return outcome = new(UpdateOutcome.Skipped);
@@ -79,6 +78,7 @@ public partial class MainWindow
         finally
         {
             _checkingUpdate = false;
+            _waits.Done(kind, outcome.Outcome == UpdateOutcome.Failed, DateTime.Now);
             if (ShowsOnCheckNow(kind, outcome)) _lastCheck = outcome;
             ShowUpdateNotice();
             if (_checkAgain) { _checkAgain = false; _ = CheckForUpdates(force: true); }
@@ -95,8 +95,8 @@ public partial class MainWindow
         if (!s.CheckUpdates || s.TestVersions != askedTest) return false;
         // A check by hand and an early one at start that asked GitHub leave the daily one where it was (before, they pushed the counted one,
         // and the day of a check by hand could end with no count). One counted on a new UTC day is that day's daily one, so the next is 24 h
-        // later and the server never gets two the same UTC day
-        if (res.NotDaily) s.LastDailyCheck ??= s.LastUpdateCheck; else s.LastDailyCheck = now;
+        // later and the server never gets two the same UTC day. With no check before at all, the daily one stays due (MinValue: never)
+        if (res.NotDaily) s.LastDailyCheck ??= s.LastUpdateCheck ?? DateTime.MinValue; else s.LastDailyCheck = now;
         s.LastUpdateCheck = now;
         var r = res.Release;
         // The server only names a version newer than this one: "nothing newer" from it leaves what GitHub said last as it is
@@ -169,25 +169,34 @@ public partial class MainWindow
     /// <summary>
     /// One check of this kind (<see cref="CheckDue"/>): by hand, and an early one at start on the same UTC day as the last daily check,
     /// ask GitHub (nothing counted); the daily one and an early one on a new UTC day go the automatic way. The two that asked GitHub come
-    /// back marked <see cref="Updater.CheckResult.NotDaily"/>, so <see cref="TakeCheck"/> leaves the daily one where it was. None when not due.
+    /// back marked <see cref="Updater.CheckResult.NotDaily"/>, so <see cref="TakeCheck"/> leaves the daily one where it was, unless the
+    /// daily one would have asked GitHub too (the count off, no server in this build, the weekly one due): then it is the daily one, and
+    /// turning Check for updates on doesn't ask GitHub twice in 5 s. None when not due.
     /// </summary>
     public static async Task<Updater.CheckResult> RunCheck(Settings s, CheckKind kind, DateTime now, string worker, HttpMessageHandler handler = null,
         Func<bool, CancellationToken, Task<Updater.Release>> github = null, CancellationToken ct = default)
     {
         if (kind == CheckKind.NotDue) return null;
         var byHand = kind is CheckKind.ByHand or CheckKind.EarlyUncounted;
+        var dailyAsksServer = Updater.ViaWorker(false, s.CountUpdateCheck == true, worker, s.LastGithubCheck, now);   // before this check notes GitHub
         var res = await RunCheck(s, byHand, now, worker, handler, github, ct);
-        return res != null && byHand ? res with { NotDaily = true } : res;
+        return res != null && byHand && dailyAsksServer ? res with { NotDaily = true } : res;
     }
 
     /// <summary>
     /// The automatic check is due: never checked, or the last check is 24 h old or more, or in the future (a clock put back
     /// held it until 24 h after that future date, while the tick that calls it already saw it as due, Fmt.Stale). Not within the hour after
-    /// a failed check, unless that hour is more than an hour away (the clock was put back after the failure).
+    /// a failed check, unless that hour is more than an hour away (the clock was put back after the failure). In UTC: across a change of
+    /// the clocks two local times a day apart are 23 or 25 hours apart, and a daily check 23 hours after the last one could be counted
+    /// twice on one UTC day.
     /// </summary>
-    public static bool AutoCheckDue(DateTime? last, DateTime retryAt, DateTime now, TimeSpan? every = null) =>
-        (last is not DateTime t || (every is TimeSpan e ? now - t >= e : now - t >= TimeSpan.FromHours(24)) || now < t)
-        && !(now < retryAt && retryAt - now <= TimeSpan.FromHours(1));
+    public static bool AutoCheckDue(DateTime? last, DateTime retryAt, DateTime now, TimeSpan? every = null)
+    {
+        var n = now.ToUniversalTime();
+        var due = last is not DateTime l || n - l.ToUniversalTime() >= (every ?? TimeSpan.FromHours(24)) || n < l.ToUniversalTime();
+        var r = retryAt.ToUniversalTime();
+        return due && !(n < r && r - n <= TimeSpan.FromHours(1));
+    }
 
     /// <summary>How old the last check may be at the app's start before it checks again (the timer keeps 24 h).</summary>
     public static readonly TimeSpan StartCheckEvery = TimeSpan.FromHours(12);
@@ -207,13 +216,43 @@ public partial class MainWindow
     /// The one decision for the check at start, the timer's and Check now's. The daily one is due 24 h after the last daily check
     /// (<see cref="Settings.LastDailyCheck"/>, or the last check in a settings file from before), so a check that asked GitHub (by hand,
     /// early) doesn't push it; at start a check is also due 12 h after the last check of any kind (<see cref="StartCheckDue"/>), counted
-    /// when the last daily one was on another UTC day: a check by hand in the morning left that day with no count.
+    /// when the last daily one was on another UTC day: a check by hand in the morning left that day with no count. On a new UTC day it is
+    /// also due 12 h after the last daily one, even with a check by hand since: that check is never counted, so it can't take the day's
+    /// count away. <paramref name="retryAt"/> holds the daily one after it failed, <paramref name="earlyRetryAt"/> the early one: a failed
+    /// early check (no network yet at a start with Windows) never holds the daily one.
     /// </summary>
-    public static CheckKind CheckDue(Settings s, bool force, bool atStart, DateTime retryAt, DateTime now) =>
-        force ? CheckKind.ByHand
-        : AutoCheckDue(s.LastDailyCheck ?? s.LastUpdateCheck, retryAt, now) ? CheckKind.Daily
-        : !StartCheckDue(atStart, s.LastUpdateCheck, retryAt, now) ? CheckKind.NotDue
-        : EarlyUncounted(true, s.LastDailyCheck ?? s.LastUpdateCheck, now) ? CheckKind.EarlyUncounted : CheckKind.Early;
+    public static CheckKind CheckDue(Settings s, bool force, bool atStart, DateTime retryAt, DateTime now, DateTime earlyRetryAt = default)
+    {
+        if (force) return CheckKind.ByHand;
+        var daily = s.LastDailyCheck ?? s.LastUpdateCheck;
+        if (AutoCheckDue(daily, default, now)) return AutoCheckDue(daily, retryAt, now) ? CheckKind.Daily : CheckKind.NotDue;
+        var newDay = !EarlyUncounted(true, daily, now);
+        if (!StartCheckDue(atStart, s.LastUpdateCheck, earlyRetryAt, now) && !(newDay && StartCheckDue(atStart, daily, earlyRetryAt, now))) return CheckKind.NotDue;
+        return newDay ? CheckKind.Early : CheckKind.EarlyUncounted;
+    }
+
+    /// <summary>
+    /// The waits after a failed check (offline or rate-limited: not again every tick). An hour for the daily one and a check by hand; an
+    /// hour of its own for an early one at start, which the timer then does again: a start with Windows often has no network yet, and that
+    /// early check was lost while its hour held the daily one. Any check that works ends the early one still to do.
+    /// </summary>
+    public sealed class CheckWaits
+    {
+        public DateTime RetryAt, EarlyRetryAt;
+        /// <summary>An early check at start failed: the timer does it again once its hour is over.</summary>
+        public bool EarlyPending;
+
+        /// <summary><see cref="CheckDue"/> with these waits: an early check still to do counts as at start.</summary>
+        public CheckKind Due(Settings s, bool force, bool atStart, DateTime now) => CheckDue(s, force, atStart || EarlyPending, RetryAt, now, EarlyRetryAt);
+
+        /// <summary>A check of this kind ended (<paramref name="failed"/>: it got no answer).</summary>
+        public void Done(CheckKind kind, bool failed, DateTime now)
+        {
+            if (!failed) { EarlyPending = false; return; }
+            if (kind is CheckKind.Early or CheckKind.EarlyUncounted) { EarlyRetryAt = now.AddHours(1); EarlyPending = true; }
+            else RetryAt = now.AddHours(1);
+        }
+    }
 
     /// <summary>
     /// The Check now line takes this check's outcome: not a skipped one, and not an early check at start that failed (no network yet,
@@ -244,10 +283,22 @@ public partial class MainWindow
         if (!Updater.OpenSignalDue(_nextOpenSignal, now)) return;
         _nextOpenSignal = Updater.NextOpenSignal(now, Random.Shared.NextDouble());
         if (!_openSignalSaid) { _openSignalSaid = true; Log.Info("Update signal: anonymous, no ID. Off with Count my daily update check."); }
-        // Off the window's thread, like the update check (RunCheck): the request's setup doesn't hold the window
-        var test = _s.TestVersions;
-        _ = Task.Run(() => Updater.SignalOpen(worker, test));
-        if (_s.FirstOpenPending && !_firstOpenTried) { _firstOpenTried = true; _ = FirstOpenSignal(_s, _demo, Telemetry.OnDevPc, worker, SaveSettings); }
+        var devPc = Telemetry.OnDevPc;
+        _ = OpenSignal(_s, _demo, devPc, worker);
+        if (_s.FirstOpenPending && !_firstOpenTried) { _firstOpenTried = true; _ = FirstOpenSignal(_s, _demo, devPc, worker, SaveSettings); }
+    }
+
+    /// <summary>
+    /// One open-app signal (<see cref="Updater.SignalOpen"/>) on the channel of Get test versions, under the switches of
+    /// <see cref="Updater.OpenSignalOn"/>. Never from the developer's PC (<paramref name="devPc"/>, Telemetry.OnDevPc), as the first-start
+    /// count: its own copy and the test builds there aren't people with the app open, and they made the open apps and the dashboard's
+    /// freshness count them. Off the window's thread, like the update check (RunCheck). True when the server took it.
+    /// </summary>
+    public static Task<bool> OpenSignal(Settings s, bool demo, bool devPc, string worker, HttpMessageHandler handler = null)
+    {
+        if (devPc || !Updater.OpenSignalOn(s.CheckUpdates, s.CountUpdateCheck, demo, worker)) return Task.FromResult(false);
+        var test = s.TestVersions;
+        return Task.Run(() => Updater.SignalOpen(worker, test, handler));
     }
 
     // ------------------------------------------------------------ 1.2.3: the first-start count (Updater.SignalFirst)
