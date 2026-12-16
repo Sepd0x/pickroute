@@ -4,7 +4,12 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+- Regions: Play in… for CS2. Pick a country, an area (USA East and Central, USA West, a continent) or a city, or search for one, and one click limits CS2 to it: only that place stays on, and CS2's matchmaking ping limit goes between that place and the closest place outside it, so CS2 can't reach a neighbour through it either. The limit is worked out at once from Valve's own ping list between its sites (Brazil from Portugal: 228, the value that put a test match in São Paulo), checked again with CS2's own numbers after your next queue, and corrected if needed. A card on top of the list says what it did, where the server is expected and, after a match, where it was. Valve still decides where a match is hosted: queues can take longer or find no match, and Premier may not follow the limit. With CS2 open, the new limit applies after you restart the game, or you copy the console command. A place that only fits with a steady ping (Madrid at 14 ms, with 25, CS2's lowest) says so, and one too close to a neighbour to keep apart says that instead (Paris and London). Back to how it was always puts back the regions and ping limit from before your first Play in, also after changing the place or the regions; if the app closed halfway, it offers that at the next start. Deadlock: only the regions, with a note that it has no ping limit setting. Dota 2 picks its region in its own menu, and the list says so.
+
 ### Fixed
+- Regions: CS2's ping table and the line saying which relay a match uses are only read from CS2's own lines: the same words in the chat or from a community server no longer change the max ping tip or fake a match notice.
+- Regions: a max ping queued for when CS2 closes is only written if it is one CS2 takes (25 to 350).
 - Regions: the max ping button is only offered with pings measured on the connection the game uses now, and says which one. The tip no longer calls a value safe that the button refuses (a range too narrow, under 25, or with regions CS2 hasn't measured since you blocked them), and it warns when CS2's max ping sits too close to the edge.
 - Regions: a max ping waiting for CS2 to close now leaves the queue with a notice when the regions or their pings change, and if you changed the max ping yourself in CS2 after pressing the button, your value stays.
 - Regions: a CS2 settings file edited by hand with the max ping line twice now gets every line set.

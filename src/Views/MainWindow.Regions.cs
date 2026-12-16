@@ -631,7 +631,8 @@ public partial class MainWindow
     /// shortcut keeps on, saved so cities Valve adds later stay off too; a single toggle or Allow all clears it. True when the set was
     /// saved and the Firewall rule is in line with it (the notification area says so).
     /// </summary>
-    async Task<bool> SetBlocked(HashSet<string> blocked, bool keepUnknown = false, IEnumerable<string> keep = null, bool onStart = false, RegionGameState state = null)
+    /// <param name="quiet">Play in: its own toast says what happened, so not the one about CS2 being open.</param>
+    async Task<bool> SetBlocked(HashSet<string> blocked, bool keepUnknown = false, IEnumerable<string> keep = null, bool onStart = false, RegionGameState state = null, bool quiet = false)
     {
         state ??= _regionGame;
         if (state.Infos == null) return false;
@@ -658,7 +659,7 @@ public partial class MainWindow
         ShowRegionsStatus();
         if (_demo) return true;
         await ApplyRegions(state, quiet: onStart);
-        if (!onStart && Speaks(state) && state.Error == null && state.Game.IsRunning)
+        if (!onStart && !quiet && Speaks(state) && state.Error == null && state.Game.IsRunning)
             Toast(state == _cs2Regions ? Cs2OpenRegionsText(blocked.Count)
                 : Loc.F("{0} is open. Restart it between matches if it still uses the previous regions.", state.Game.Name), Tone.Info);
         return state.Error == null;
@@ -971,7 +972,8 @@ public partial class MainWindow
 
         // CS2's own limit, from both sides: under the slowest region you allow, that region never comes up; over the
         // closest region turned off, CS2 can put you there through an allowed relay (Stockholm came up with Madrid only).
-        var advice = state == _cs2Regions && off > 0 ? MaxPingAdviceNow(_regions) : null;
+        // While playing in a place its card says all of it (the tip would give a second number for the same thing)
+        var advice = state == _cs2Regions && off > 0 && _s.PlayIn == null ? MaxPingAdviceNow(_regions) : null;
         RegionsMaxPingHint.Visibility = advice != null ? Visibility.Visible : Visibility.Collapsed;
         if (advice != null)
         {
@@ -988,6 +990,7 @@ public partial class MainWindow
         ShowMaxPingFix(advice != null);
         _maxPingAlert = advice?.Alert == true;
         ShowLastMatch();
+        ShowPlayIn();
     }
 
     bool _maxPingAlert;
@@ -1070,6 +1073,13 @@ public partial class MainWindow
         if (anyOff && (place.RelayOff || place.InOff == true)) Log.Warn(line);
         else if (anyOff && place.InOff == false) Log.Ok(line);
         else Log.Info(line);
+        // Playing in a place: its card says where the match went (and CS2's fresh numbers correct the max ping), not the toast
+        if (_s.PlayIn != null && !place.RelayOff)
+        {
+            PlayInMatched(route, place);
+            ShowRegionsStatus();
+            return;
+        }
         // The max ping that keeps CS2 out, the same safe pick as the page's tip (none when no max ping can)
         var ping = MatchRegion.NoticePing(MaxPing.Range(state.Rows.Select(r => new RegionPing(r.City, r.Info.Codes, r.Allowed, r.PingMs)).ToList(), table));
         // Regions keeps it in a line until the regions change or a next match is outside them

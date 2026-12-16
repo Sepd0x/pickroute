@@ -589,8 +589,27 @@ there.
   the bar with the game tabs, Preset (a pill that opens the presets; the preset's name in a 96 px slot, so the pills after
   it never move; in it two rows of buttons, the picker with Apply preset and Save current selection, then Copy share link,
   Import preset… and Manage (a menu: Rename preset, then Remove preset under a line), then Apply when CS2 starts) and the
-  pills Closest 3, Europe only and Allow all
-  (block off); Ping under with Block slower; the regions by continent (a continent folds to one line), each with a round
+  pills Play in…, Closest 3, Europe only and Allow all
+  (block off). Play in… (a `Pill` with a 7 px chevron; Change destination and the 6 px accent dot while playing in a place)
+  opens a 600 px panel under it (`Surface`, `LineStrong`, rounded 10): "Play in" in `DisplayFont` 14 SemiBold, a `Sub` line, a
+  200 px search (`FieldBox`, "Search a city or country": name, country or city, accents left aside), then two columns,
+  countries and areas (250 px, `PlayRow`: 30 px rows, `Lift` under the mouse, the name SemiBold with its city or count in 11.5
+  `Faint`, "4 of 6 cities" for an area where only part fits, "~214 ms" in 12 mono `Muted` on the right) and the cities by
+  continent (`PlayChip`: 24 px chips in `Surface2` with the ping in 11 mono `Faint`), the column heads in 11.5 SemiBold
+  capitals `Faint`. A place that can't be kept apart is `Faint`, its row says why on the right ("too close to London"; "maybe"
+  when only an estimate says so), its chip has a dashed `LineStrong` outline instead of the fill; the panel's foot line says
+  what the dashes mean. The search takes the focus; with nothing found one `Muted` line says so. Playing in a place puts a
+  card on top of the list, the `RegionsPitch` look (`Surface2`, a 2 px `Accent` left border, rounded 0,6,6,0): "Playing in
+  São Paulo" in `DisplayFont` 16 SemiBold with the country in `Muted`, Back to how it was (`LinkBtn`) on the right, then three
+  lines with a 14 px mark each: the regions (an `Accent` tick; `Warn` text and mark, with Keep it as it is now, once they
+  were changed by hand), the ping limit ("Matchmaking ping limit set to 228 ms · 3 accounts updated"; while CS2 is open a
+  dashed `Warn` ring, "CS2 is open. The new ping limit applies after you restart the game." and "Apply it now in the CS2
+  console:" with the command in a `Field` box and Copy), and where the server is expected ("Expected server: São Paulo ·
+  ~213 ms", 14 SemiBold, an `Accent` ring with a dot, "Only São Paulo is allowed…" in 12 `Muted` under it; a `Good` tick and
+  `Good` text once the last match landed in the place, `Warn` outside it; a 12 `Warn` line when the place only fits with a
+  steady ping, with the ping now). No line promises a match ("always", "every match": a test refuses them). How it works is
+  a `FoldLine`. While it is on, the max ping tip under the list and the warning about restarting CS2 don't show (one word,
+  the card's; the warning comes back for a rule that failed); Ping under with Block slower; the regions by continent (a continent folds to one line), each with a round
   tick, its ping and a short bar; Only this region on the row under the mouse; the warning and the tip as one line each
   that opens; under them, only on CS2's tab after a Valve match landed in a region you blocked, the toast's words kept as
   a line with the warning's `Warn` mark ("Last match: Madrid, a region you blocked. Before your next queue, set Max Acceptable

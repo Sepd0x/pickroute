@@ -52,8 +52,10 @@ public static class MaxPing
 
     const RegexOptions O = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled;
     // At the start of the line (after its time), as the Pop lines: the chat and community servers write to the same console.log, and
-    // "Measured RTT to …" in someone's message must not start a table
-    static readonly Regex Header = new(@"^\s*(?:\d{2}/\d{2}\s+\d{2}:\d{2}:\d{2}\s+)?Measured RTT to \d+ POPs\.(?:.*?mm_dedicated_search_maxping\s*=\s*(\d+))?", O);
+    // "Measured RTT to …" in someone's message must not start a table. "Measured RTT to 24 POPs.  mm_dedicated_search_maxping=228"
+    // when a queue starts; "Measured RTT to 35 SDR points of presence." from net_print_sdr_ping_times typed in the console (the same
+    // table, without the max ping)
+    static readonly Regex Header = new(@"^\s*(?:\d{2}/\d{2}\s+\d{2}:\d{2}:\d{2}\s+)?Measured RTT to \d+ (?:POPs|SDR points of presence)\.(?:.*?mm_dedicated_search_maxping\s*=\s*(\d+))?", O);
     static readonly Regex Pop = new(@"^\s*(?:\d{2}/\d{2}\s+\d{2}:\d{2}:\d{2}\s+)?([a-z0-9]+):\s*(\d+)\s*ms\s+via\s+(?:direct route|([a-z0-9]+)\s*\(front=\d+\s*ms,\s*back=(\d+)\s*ms\))", O);
     static readonly Regex Convar = new("\"mm_dedicated_search_maxping\"\\s+\"(\\d+)\"", O);
 
