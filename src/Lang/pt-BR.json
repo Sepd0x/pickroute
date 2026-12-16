@@ -5071,6 +5071,8 @@
  "Answers lost": "Respostas perdidas",
  "of its answers": "das respostas",
  "The server you are on, asked through the phone every 5 s.": "O servidor onde você está, consultado pelo celular a cada 5 s.",
+ "The server you are on, asked through the phone.": "O servidor onde você está, consultado pelo celular.",
+ "Ask the server every": "Consultar o servidor a cada",
  "Pick up to 6 servers from your list. Each one is asked every 15 s.": "Escolha até 6 servidores da sua lista. Cada um é consultado a cada 15 s.",
  "Each one is asked every 15 s; it starts when one goes from full to a free slot.": "Cada um é consultado a cada 15 s; ela começa quando um passa de cheio a ter vaga.",
  "Phone tool installed. Next: USB debugging on the phone.": "ADB instalado. Agora a depuração USB no celular.",

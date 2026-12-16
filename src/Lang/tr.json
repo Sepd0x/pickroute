@@ -5071,6 +5071,8 @@
  "Answers lost": "Kaybolan yanıtlar",
  "of its answers": "yanıt oranı",
  "The server you are on, asked through the phone every 5 s.": "Bulunduğun sunucu, telefon üzerinden her 5 sn'de bir sorgulanır.",
+ "The server you are on, asked through the phone.": "Bulunduğun sunucu, telefon üzerinden sorgulanır.",
+ "Ask the server every": "Sunucuyu sorgulama aralığı",
  "Pick up to 6 servers from your list. Each one is asked every 15 s.": "Listenden en fazla 6 sunucu seç. Her biri 15 sn'de bir sorgulanır.",
  "Each one is asked every 15 s; it starts when one goes from full to a free slot.": "Her biri 15 sn'de bir sorgulanır; biri doluyken boş yer açıldığında başlar.",
  "Phone tool installed. Next: USB debugging on the phone.": "Telefon aracı kuruldu. Sıradaki: telefonda USB hata ayıklama.",

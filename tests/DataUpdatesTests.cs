@@ -113,7 +113,7 @@ static class DataUpdatesTests
             && TryFile("params.json", "{\"new-number\":3}", out w2) == null && w2.Contains("unknown field new-number")
             && TryFile("lists.json", "{\"servers\":{}}", out w3) == null && w3.Contains("unknown field servers")
             && TryFile("flags.json", "{\"off\":[{\"what\":\"idle\",\"reason\":\"x\",\"why\":\"y\"}]}", out w4) == null && w4.Contains("unknown field why"), w1 + " | " + w2 + " | " + w3 + " | " + w4);
-        check("Data: recusa valor fora dos limites", TryFile("params.json", "{\"server-ask-seconds\":5}", out why) == null && why.Contains("outside 10 to 300"), why);
+        check("Data: recusa valor fora dos limites", TryFile("params.json", "{\"server-ask-seconds\":0}", out why) == null && why.Contains("outside 1 to 300"), why);
         check("Data: recusa número com casas decimais ou em texto", TryFile("params.json", "{\"server-ask-seconds\":30.5}", out _) == null && TryFile("params.json", "{\"server-ask-seconds\":\"30\"}", out _) == null, "");
         check("Data: recusa parte que não existe e uma lista com um continente que não é dos sete",
             TryFile("flags.json", "{\"off\":[{\"what\":\"everything\",\"reason\":\"x\"}]}", out _) == null && TryFile("lists.json", "{\"continents\":{\"Kenya\":\"Atlantis\"}}", out _) == null, "");

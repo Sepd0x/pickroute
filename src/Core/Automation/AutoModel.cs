@@ -121,8 +121,13 @@ public sealed class AutoSetup
     public int? LossPct { get; set; }
     /// <summary>"A server you watch has a free slot": the servers ("IP:port", from your Servers list) it watches.</summary>
     public List<string> Servers { get; set; }
+    /// <summary>
+    /// A server automation: how often the server you are on is asked, in seconds (null: as before, 5 s for a flagged player and a lag,
+    /// 30 s for few players, or what a data update sets).
+    /// </summary>
+    public int? AskSeconds { get; set; }
 
-    public const int MaxWatch = 6, MinLoss = 5, MaxLoss = 50;
+    public const int MaxWatch = 6, MinLoss = 5, MaxLoss = 50, MinAsk = 1, MaxAsk = 60;
 
     // ---- Your own version of it (null: as the template has it). A template is only where it starts: each of these can change.
 
@@ -158,6 +163,7 @@ public sealed class AutoSetup
         FewUnder = Math.Clamp(FewUnder, 1, 63);
         Labels = CleanLabels(Labels);
         if (LossPct is { } loss) LossPct = Math.Clamp(loss, MinLoss, MaxLoss);
+        if (AskSeconds is { } ask) AskSeconds = Math.Clamp(ask, MinAsk, MaxAsk);
         // only plain addresses, as a chain: the watch asks nothing but a server written as IP:port
         Servers = Servers?.Select(ServerAddress.Key).Where(k => k != null).Distinct().Take(MaxWatch).ToList();
         Name = string.IsNullOrWhiteSpace(Name) ? null : new string(PlainText.Strip(new string(Name.Where(c => !char.IsControl(c)).ToArray())).Trim().Take(MaxName).ToArray()).Trim();

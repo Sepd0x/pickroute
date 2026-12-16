@@ -65,6 +65,58 @@ static class AutomacoesServidorTests
         ProvaReal(check).GetAwaiter().GetResult();
         AcimaDoMaximo(check);
         StaffNaoDisparou(check);
+        PerguntarCada(check);
+    }
+
+    // ---- 1.2.4: "Ask the server every" nas automações que perguntam ao servidor (1 a 60 s), sem mexer: como antes
+
+    /// <summary>
+    /// Quantas vezes a vigia pergunta mesmo ao servidor em <paramref name="segundos"/> ticks do relógio de 1 s (cada tick 7 ms atrasado,
+    /// como um DispatcherTimer), com a resposta 80 ms depois da pergunta: os mesmos passos do AutoWatchServer, por esta ordem.
+    /// </summary>
+    static int PerguntasDaVigia(IEnumerable<AutoSetup> setups, int segundos = 120)
+    {
+        if (MainWindow.WatchEvery(setups) is not TimeSpan every) return 0;
+        DateTime olhou = default, perguntou = default, respondeu = default;
+        var agora = new DateTime(2026, 12, 16, 21, 0, 0);
+        var n = 0;
+        for (var i = 0; i < segundos; i++)
+        {
+            agora = agora.AddMilliseconds(1007);
+            if (AppClock.Within(olhou, agora, MainWindow.WatchLook(every))) continue;
+            olhou = agora;
+            if (AppClock.Within(perguntou, agora, MainWindow.WatchGap(every))) continue;
+            perguntou = agora;
+            if (agora - respondeu < every - MainWindow.WatchSlack(every)) continue;   // usa a resposta que tem
+            n++;
+            respondeu = agora.AddMilliseconds(80);
+        }
+        return n;
+    }
+
+    static void PerguntarCada(Action<string, bool, string> check)
+    {
+        AutoSetup Com(AutoTrigger t, int? cada, bool on = true) => new() { Id = "a" + t, On = on, Agreed = true, Trigger = t, AskSeconds = cada, Steps = [new() { Action = AutoCatalog.Notify }] };
+        var antiga = System.Text.Json.JsonSerializer.Deserialize<AutoSetup>(DoDono).Clamp();
+        check("Perguntar cada: uma automação guardada antes (sem o campo) pergunta como antes, de 5 em 5 s, e a vigia pergunta mesmo a esse ritmo",
+            antiga.AskSeconds == null && MainWindow.WatchEvery([antiga]) == TimeSpan.FromSeconds(5) && PerguntasDaVigia([antiga]) == 24, PerguntasDaVigia([antiga]).ToString());
+        check("Perguntar cada: sem mexer, o servidor laga de 5 em 5 s e poucos jogadores de 30 em 30 s",
+            PerguntasDaVigia([Com(AutoTrigger.ServerLag, null)]) == 24 && PerguntasDaVigia([Com(AutoTrigger.FewPlayers, null)]) == 4
+            && PerguntasDaVigia([Com(AutoTrigger.FewPlayers, null), Com(AutoTrigger.PlayerJoined, null)]) == 24, "");
+        var contas = MainWindow.AskChoices.Select(c => (c, n: PerguntasDaVigia([Com(AutoTrigger.FewPlayers, c)]))).ToList();
+        check("Perguntar cada: as escolhas são 1, 2, 3, 5, 10, 15, 30 e 60 s e a vigia pergunta a cada uma ao seu ritmo",
+            MainWindow.AskChoices.SequenceEqual([1, 2, 3, 5, 10, 15, 30, 60]) && contas.All(x => x.n == 120 / x.c), string.Join(", ", contas.Select(x => $"{x.c} s: {x.n}")));
+        check("Perguntar cada: com várias ligadas pergunta ao ritmo da mais rápida; desligada, em pausa ou fora do servidor não conta",
+            PerguntasDaVigia([Com(AutoTrigger.PlayerJoined, 15), Com(AutoTrigger.FewPlayers, 1)]) == 120
+            && PerguntasDaVigia([Com(AutoTrigger.PlayerJoined, 15), Com(AutoTrigger.FewPlayers, 1, on: false)]) == 8
+            && PerguntasDaVigia([Com(AutoTrigger.PlayerJoined, 15), new AutoSetup { Id = "p", On = true, Paused = true, Trigger = AutoTrigger.ServerLag, AskSeconds = 1, Steps = [new() { Action = AutoCatalog.Notify }] }]) == 8
+            && MainWindow.WatchEvery([Com(AutoTrigger.Cs2Opened, 1)]) == null, "");
+        var guardada = System.Text.Json.JsonSerializer.Deserialize<AutoSetup>(System.Text.Json.JsonSerializer.Serialize(Com(AutoTrigger.PlayerJoined, 2)));
+        check("Perguntar cada: o que o editor guarda fica no settings.json e é o que a vigia usa; um valor escrito à mão fica entre 1 e 60 s",
+            guardada.AskSeconds == 2 && MainWindow.AskEveryOf(guardada, AutoTrigger.PlayerJoined) == TimeSpan.FromSeconds(2)
+            && new AutoSetup { AskSeconds = 0 }.Clamp().AskSeconds == 1 && new AutoSetup { AskSeconds = 600 }.Clamp().AskSeconds == 60, "");
+        check("Perguntar cada: um Data update pode pôr o ritmo de origem até 1 s",
+            DataUpdate.Rule(DataParam.FlaggedAskSeconds).Min == 1 && DataUpdate.Rule(DataParam.ServerAskSeconds).Min == 1, "");
     }
 
     // ---- 7 dez., 1.2.0: um staff marcado por nome entrou no servidor do dono e a automação não fez nada, nem disse porquê
@@ -113,7 +165,8 @@ static class AutomacoesServidorTests
         check("Staff 7 dez.: a leitura dos perfis Steam já não segura a pergunta ao servidor (corre à parte)",
             srv.Contains("if (joinedOn) _ = RefreshAutoProfiles();") && !srv.Contains("await RefreshAutoProfiles()") && srv.Contains("_autoProfilesBusy = true;"), "");
         check("Staff 7 dez.: o relógio de cada segundo leva a vigia, que lê o CS2 e a lista no máximo de 5 em 5 s",
-            Src("MainWindow.xaml.cs").Contains("_ = AutoWatchServer();") && srv.Contains("_autoWatchLookedAt < TimeSpan.FromSeconds(5)"), "");
+            Src("MainWindow.xaml.cs").Contains("_ = AutoWatchServer();") && srv.Contains("AppClock.Within(_autoWatchLookedAt, DateTime.Now, WatchLook(every))")
+            && MainWindow.WatchLook(TimeSpan.FromSeconds(5)) == TimeSpan.FromSeconds(5) && MainWindow.WatchLook(TimeSpan.FromSeconds(30)) == TimeSpan.FromSeconds(5), "");
         check("Staff 7 dez.: o Log diz uma vez porque é que o servidor não é lido (Valve, consola, fora da lista, Servers desligado)",
             MainWindow.WatchBlock(true, Aqui, true, true).Contains("Valve") && MainWindow.WatchBlock(false, null, true, true).Contains("console")
             && MainWindow.WatchBlock(false, Aqui, false, true).Contains("isn't in your Servers list") && MainWindow.WatchBlock(false, Aqui, true, false).Contains("Servers is off")

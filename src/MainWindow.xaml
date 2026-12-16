@@ -8331,6 +8331,12 @@
                                                           AutomationProperties.Name="How it closes"/>
                                                 <!-- a flagged player joins (which labels) / the server has few players (how few, how long): filled in code -->
                                                 <WrapPanel x:Name="AutoEdServer" VerticalAlignment="Center"/>
+                                                <!-- the automations that ask the server you are on: how often (empty: 5 s, or 30 s for few players) -->
+                                                <StackPanel x:Name="AutoEdAsk" Orientation="Horizontal" Margin="12,0,0,0">
+                                                    <TextBlock Text="Ask the server every" Style="{StaticResource AutoEdWord}"/>
+                                                    <ComboBox x:Name="AutoEdAskEvery" Style="{StaticResource FieldCombo}" Width="72" SelectedValuePath="Value" SelectionChanged="AutoEdWhen_Changed"
+                                                              AutomationProperties.Name="Ask the server every"/>
+                                                </StackPanel>
                                             </WrapPanel>
                                             <TextBlock Text="ONLY IF" Style="{StaticResource AutoEdLabel}"/>
                                             <WrapPanel x:Name="AutoEdConds" Margin="0,0,0,14"/>

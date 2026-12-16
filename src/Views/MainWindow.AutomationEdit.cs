@@ -593,6 +593,10 @@ public partial class MainWindow
             AutoEdPingMs.SelectedValue = new[] { 60, 80, 100, 150, 200 }.OrderBy(v => Math.Abs(v - d.PingMs)).First();
             AutoEdPingFor.ItemsSource = new[] { 60, 120, 180, 300, 600 }.Select(v => new Choice<int>(v, Fmt.Left(TimeSpan.FromSeconds(v)))).ToList();
             AutoEdPingFor.SelectedValue = new[] { 60, 120, 180, 300, 600 }.OrderBy(v => Math.Abs(v - d.ForSeconds)).First();
+            // how often the server you are on is asked: its own, or the pace it had before (5 s, 30 s for few players)
+            AutoEdAsk.Visibility = AutoCatalog.FromServer(trig) ? Visibility.Visible : Visibility.Collapsed;
+            AutoEdAskEvery.ItemsSource = AskChoices.Select(v => new Choice<int>(v, Loc.F("{0} s", v))).ToList();
+            AutoEdAskEvery.SelectedValue = AskChoices.OrderBy(v => Math.Abs(v - AskEveryOf(d, trig).TotalSeconds)).First();
             // which kicks count is a box of choices now (FillAutoServer), the "Also when it only kicks me" tick among them
             AutoEdAnyKick.Visibility = Visibility.Collapsed;
             AutoEdAnyKick.IsChecked = d.AnyKick;
@@ -703,6 +707,9 @@ public partial class MainWindow
         return t.Steps.Take(at).Where(x => x.Action == AutoCatalog.Wait).Sum(x => x.Minutes ?? wait);
     }
 
+    /// <summary>"Ask the server every": the seconds it offers.</summary>
+    public static readonly int[] AskChoices = [1, 2, 3, 5, 10, 15, 30, 60];
+
     /// <summary>A pick in a box: its value and the words shown.</summary>
     public sealed record Choice<T>(T Value, string Text)
     {
@@ -740,6 +747,8 @@ public partial class MainWindow
         }
         if (AutoEdPingMs.SelectedValue is int ms) d.PingMs = ms;
         if (AutoEdPingFor.SelectedValue is int sec) d.ForSeconds = sec;
+        // only a pick of yours is saved: untouched, it keeps the pace it had before (and follows a data update)
+        if (ReferenceEquals(sender, AutoEdAskEvery) && AutoEdAskEvery.SelectedValue is int ask) d.AskSeconds = ask;
         if (AutoEdCloses.SelectedValue is CloseKind k && d.Trigger == AutoTrigger.Cs2Closed) d.Closes = k;
         if (AutoEdPerHour.SelectedValue is int h) d.PerHour = h;
         FillAutoEditor();
@@ -1260,7 +1269,7 @@ public partial class MainWindow
         }
         if (trig == AutoTrigger.ServerLag)
         {
-            // the answers lost beside the ping: off, or a share of the asks (every 5 s)
+            // the answers lost beside the ping: off, or a share of the asks (at Ask the server every)
             AutoEdServer.Children.Add(Word(Loc.T("or it loses")));
             var shares = new[] { 0, 5, 10, 20, 30, 50 }.Select(v => new Choice<int>(v, v == 0 ? "—" : $"{v}%")).ToList();
             var lb = new ComboBox { Style = (Style)FindResource("FieldCombo"), Width = 72, ItemsSource = shares, SelectedValuePath = "Value", VerticalAlignment = VerticalAlignment.Center };
@@ -1269,7 +1278,7 @@ public partial class MainWindow
             lb.SelectionChanged += (_, _) => { if (lb.SelectedValue is int v) d.LossPct = v == 0 ? null : v; };
             AutoEdServer.Children.Add(lb);
             AutoEdServer.Children.Add(Word(Loc.T("of its answers")));
-            AutoEdServer.Children.Add(Hint(Loc.T("The server you are on, asked through the phone every 5 s.")));
+            AutoEdServer.Children.Add(Hint(Loc.T("The server you are on, asked through the phone.")));
             return;
         }
         if (trig == AutoTrigger.SlotOpened)

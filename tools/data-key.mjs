@@ -40,7 +40,7 @@ export const MAX_MANIFEST = 16 * 1024, MAX_FILE = 64 * 1024, MAX_OFF = 16, MAX_L
 export const FILES = ['flags.json', 'params.json', 'lists.json'];
 export const CONTINENTS = ['Europe', 'North America', 'South America', 'Asia', 'Middle East', 'Africa', 'Oceania'];
 export const PARAMS = {
-  'flagged-player-ask-seconds': [3, 60], 'server-ask-seconds': [10, 300], 'cs2-max-ping-default': [25, 350], 'bad-loss-percent': [5, 60],
+  'flagged-player-ask-seconds': [1, 60], 'server-ask-seconds': [1, 300], 'cs2-max-ping-default': [25, 350], 'bad-loss-percent': [5, 60],
   'cs2-open-give-up-seconds': [60, 600], 'cs2-menu-wait-seconds': [30, 300], 'phone-stuck-seconds': [30, 600], 'ip-change-first-wait-seconds': [20, 180],
 };
 export const NEVER = ['protection', 'kill-switch', 'killswitch', 'firewall', 'routes', 'restore', 'remove', 'telemetry', 'usage-stats', 'stats', 'consent',
