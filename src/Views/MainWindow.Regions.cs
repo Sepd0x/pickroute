@@ -641,8 +641,7 @@ public partial class MainWindow
         if (state.Infos == null) return false;
         state.Picks++;   // a Closest 3 still measuring from the menu sees a later pick
         var settings = state.Settings;
-        var known = state.Infos.Select(r => r.Id).ToHashSet();
-        if (!keepUnknown) blocked.IntersectWith(known);
+        blocked = BlockedToSave(blocked, state.Infos, keepUnknown);
         if (Regions.BlocksAll(state.Infos, blocked))
         {
             Toast(state == _cs2Regions ? Loc.T("Keep at least one region on, or CS2 can't find any match.")
@@ -669,6 +668,22 @@ public partial class MainWindow
     }
 
     /// <summary>After a change with CS2 open (Allow all also said "the block is already on").</summary>
+    /// <summary>
+    /// The set <see cref="SetBlocked"/> saves: without <paramref name="keepUnknown"/>, cities not in today's list leave it (the set is
+    /// changed in place, as before).
+    /// </summary>
+    public static HashSet<string> BlockedToSave(HashSet<string> blocked, IEnumerable<RegionInfo> infos, bool keepUnknown)
+    {
+        if (!keepUnknown) blocked.IntersectWith(infos.Select(r => r.Id));
+        return blocked;
+    }
+
+    /// <summary>
+    /// Back to how it was keeps the cities blocked before Play in that aren't in today's list (Valve may bring them back, as a
+    /// single toggle keeps them).
+    /// </summary>
+    public const bool PlayInBackKeepsUnknown = true;
+
     public static string Cs2OpenRegionsText(int blockedCount) => blockedCount == 0
         ? Loc.T("CS2 is open: every region is allowed again, but CS2 only measures the regions when it starts. Restart it between matches.")
         : Loc.T("CS2 is open: the block is already on, but CS2 only measures the regions when it starts. Restart it between matches.");

@@ -373,7 +373,7 @@ public partial class MainWindow
         _maxPingDone = null;
         _cs2Ping = default;
         _playInMatch = null;
-        var ok = _cs2Regions?.Infos == null || await SetBlocked(blocked, keep: keep, state: _cs2Regions, quiet: true);
+        var ok = _cs2Regions?.Infos == null || await SetBlocked(blocked, keepUnknown: PlayInBackKeepsUnknown, keep: keep, state: _cs2Regions, quiet: true);
         SaveSettings();
         ShowRegionsStatus();
         Log.Info($"Regions: Play in {p.Name} ended: regions {(ok ? "back" : "not back")}; CS2's max ping back on {mp.Back}, waiting for CS2 to close on {mp.Queued}, failed on {mp.Failed}.");

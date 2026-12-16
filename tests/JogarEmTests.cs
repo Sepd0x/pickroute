@@ -410,6 +410,15 @@ static class JogarEmTests
         var (backBlocked, backKeep, backPings) = MainWindow.PlayInBackTo(s);
         check("Jogar em: Back repõe as regiões, o atalho e o ping máximo de cada conta do início, e acaba o Play in",
             backBlocked.SetEquals(new[] { Id("Madrid") }) && backKeep == null && backPings["76561190000000001"] == 150 && backPings["76561190000000002"] == 65 && s.PlayIn == null, "");
+        // Uma cidade bloqueada antes do Play in que a Valve tirou da lista por uns dias: o Back guarda-a, como um toggle sozinho
+        var comSumida = new Settings { BlockedRegions = new() { Id("Madrid"), "cidade-que-saiu" } };
+        MainWindow.PlayInPrepare(comSumida, PlayIn.Plan(P(places, "country:Brazil"), regions, pings, cfg, null), new(), DateTime.Now);
+        var (sumidaBack, _, _) = MainWindow.PlayInBackTo(comSumida);
+        var guardadas = MainWindow.BlockedToSave(sumidaBack, regions, MainWindow.PlayInBackKeepsUnknown);
+        check("Jogar em: Back guarda as regiões bloqueadas que não estão na lista de hoje (a Valve pode devolvê-las)",
+            guardadas.SetEquals(new[] { Id("Madrid"), "cidade-que-saiu" }), string.Join(",", guardadas));
+        check("Jogar em: um toggle sem guardar as desconhecidas continua a tirá-las (o resto da página não muda)",
+            MainWindow.BlockedToSave(new HashSet<string> { Id("Madrid"), "cidade-que-saiu" }, regions, false).SetEquals(new[] { Id("Madrid") }), "");
         check("Jogar em: o Play in do CS2 não mexe no Dota 2 nem no Deadlock",
             s.DotaRegions.BlockedRegions.SequenceEqual(new[] { "dota-x" }) && s.DeadlockRegions.BlockedRegions.SequenceEqual(new[] { "deadlock-y" })
             && s.DeadlockRegions.RegionsKeep!.SequenceEqual(new[] { "deadlock-y" }) && typeof(RegionSettings).GetProperty("PlayIn") == null, "");
