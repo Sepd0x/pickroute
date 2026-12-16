@@ -294,6 +294,9 @@ public static class Cs2Config
     /// <summary>A bind that isn't in the file and an explicit "&lt;unbound&gt;" are the same: the key does nothing.</summary>
     public static bool Unbound(string v) => string.IsNullOrEmpty(v) || v == "<unbound>";
 
+    /// <summary>No settings in it: missing, empty, or only spaces and zero bytes (a file CS2 was writing when it crashed or the power went).</summary>
+    public static bool Blank(string text) => string.IsNullOrWhiteSpace(text?.Trim('\0'));
+
     public static string Crlf(string t) => t.Replace("\r\n", "\n").Replace("\n", "\r\n");
     public static string Lf(string t) => t.Replace("\r\n", "\n");
     /// <summary>Same settings, whatever the line endings.</summary>
@@ -1038,7 +1041,8 @@ public sealed class Cs2ConfigStore
         if (src.Empty) return new CfgResult(CfgOutcome.Skipped, job.Target, cats, job.MaxPing != null ? "it has no machine settings file yet (open CS2 once with it)"
             : job.Crosshair != null ? "it has no game settings file yet (open CS2 once with it)" : "the source has no CS2 config yet");
         // A part the source doesn't have (a snapshot with some files only, an account that never saved its video) isn't "the same".
-        var missing = cats.Where(c => Cs2Config.PartsOf(c).All(p => src.Get(p) == null)).ToList();
+        // A file left empty (0 bytes or zeros, after a CS2 crash or a power cut) is no config either: copied, it reset the others'
+        var missing = cats.Where(c => Cs2Config.PartsOf(c).All(p => Cs2Config.Blank(src.Get(p)))).ToList();
         if (missing.Count > 0 && missing.Count == cats.Count) return new CfgResult(CfgOutcome.Skipped, job.Target, cats, $"the source has no {Cs2Config.CategoryList(missing, en: true)}");
         if (missing.Count > 0) Log.Info($"Config: the source has no {Cs2Config.CategoryList(missing, en: true)}, so that part was left out.");
 
@@ -1053,7 +1057,7 @@ public sealed class Cs2ConfigStore
         CfgResult skipped = null;   // why nothing was written, when it isn't "already the same"
         bool Put(CfgPart p, string text)
         {
-            if (text == null) return false;
+            if (Cs2Config.Blank(text)) return false;
             var (local, last, remote) = Cs2Config.PathsOf(p);
             // Only when the file CS2 reads changes: then its cloud twins follow, as CS2 does when it saves.
             if (Cs2Config.SameSettings(p, text, current.Get(p))) return false;

@@ -18,6 +18,7 @@ static class CenariosReaisTests
     {
         await Guarded(check, "Cenário: Change IP no hotspot com o método Airplane mode escolhido", () => AviaoNoHotspot(check));
         await Guarded(check, "Cenário: conta escondida e a sync ao entrar", () => { ContaEscondidaAoEntrar(check); return Task.CompletedTask; });
+        await Guarded(check, "Cenário: ficheiro de config vazio na origem", () => { OrigemVazia(check); return Task.CompletedTask; });
     }
 
     // Quem usou o cabo escolheu "Airplane mode" nas definições; depois passou para o hotspot do telemóvel (o cabo só para o ADB) e
@@ -74,5 +75,43 @@ static class CenariosReaisTests
         var anterior = Cs2Config.Plan(CfgMode.Previous, null, A, null, CfgTrigger.Login, H, visiveis, new List<string>(), new[] { "binds" });
         check("Cenário: entrar numa conta escondida não lhe copia a config (main ou a anterior), e uma conta da lista continua a receber",
             escondida.Count == 0 && anterior.Count == 0 && normal.Count == 1 && normal[0].Target == A, $"escondida {escondida.Count}+{anterior.Count} trabalho(s), visível {normal.Count}");
+    }
+
+    // O CS2 crasha ou falta a luz e um ficheiro de config fica com 0 bytes (ou só zeros). Esse ficheiro passa a ser "a última mudança"
+    // e a cópia levava-o inteiro para as outras contas: binds, vídeo ou HUD voltavam aos de origem do CS2.
+    static void OrigemVazia(Action<string, bool, string> check)
+    {
+        const string A = "76561198000000111", B = "76561198000000112";
+        var root = Path.Combine(Path.GetTempPath(), "pickroute-cenarios-cfg-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            var ud = Path.Combine(root, "userdata");
+            var keys = Cs2Config.PathsOf(CfgPart.Keys).Local;
+            var video = Cs2Config.PathsOf(CfgPart.Video).Local;
+            var convars = Cs2Config.PathsOf(CfgPart.Convars).Local;
+            string Ficheiro(string id, string rel) => Path.Combine(ud, Cs2Config.Id32(id), "730", rel);
+            void Escreve(string id, string rel, string text) { Directory.CreateDirectory(Path.GetDirectoryName(Ficheiro(id, rel))!); File.WriteAllText(Ficheiro(id, rel), text); }
+            var binds = Cs2Config.Crlf("\"config\"\n{\n\t\"bindings\"\n\t{\n\t\t\"MOUSE4\"\t\t\"+jump\"\n\t}\n}\n");
+            var ecra = Cs2Config.Crlf("\"video.cfg\"\n{\n\t\"setting.defaultres\"\t\t\"1920\"\n\t\"setting.defaultresheight\"\t\t\"1080\"\n}\n");
+            var mira = Cs2Config.Crlf("\"config\"\n{\n\t\"convars\"\n\t{\n\t\t\"cl_crosshairsize\"\t\t\"2\"\n\t\t\"sensitivity\"\t\t\"1.2\"\n\t}\n}\n");
+            Escreve(A, keys, "");               // o ficheiro que o crash deixou vazio
+            Escreve(A, convars, "\0\0\0\0");    // e um só com zeros (falta de luz)
+            Escreve(A, video, ecra);            // o resto da conta está bom
+            Escreve(B, keys, binds);
+            Escreve(B, convars, mira);
+            var store = new Cs2ConfigStore(ud, Path.Combine(root, "configs")) { Cs2Running = () => false };
+            var r = store.Push(new CfgJob { SourceId = A, Target = B, Categories = new() { "binds" }, Reason = CfgTrigger.Copy }, "cenario-vazio");
+            var depois = File.ReadAllText(Ficheiro(B, keys));
+            check("Cenário: um ficheiro de config vazio na origem não apaga os binds da outra conta",
+                r.Outcome == CfgOutcome.Skipped && depois == binds, $"{r.Outcome} {r.Detail}, binds de B com {depois.Length} caracteres");
+            r = store.Push(new CfgJob { SourceId = A, Target = B, Categories = new() { "crosshair", "game" }, Reason = CfgTrigger.Copy }, "cenario-zeros");
+            check("Cenário: um ficheiro só com zeros na origem não apaga a mira nem a sensibilidade da outra conta",
+                r.Outcome == CfgOutcome.Skipped && File.ReadAllText(Ficheiro(B, convars)) == mira, $"{r.Outcome} {r.Detail}");
+            // O que a origem tem bom continua a passar, ao lado da parte vazia (que fica de fora)
+            r = store.Push(new CfgJob { SourceId = A, Target = B, Categories = new() { "binds", "video" }, Reason = CfgTrigger.Copy }, "cenario-misto");
+            check("Cenário: a parte boa da origem passa e a vazia fica de fora",
+                r.Outcome == CfgOutcome.Copied && File.ReadAllText(Ficheiro(B, keys)) == binds && File.Exists(Ficheiro(B, video)), $"{r.Outcome} {r.Detail}");
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
     }
 }
