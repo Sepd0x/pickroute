@@ -13,6 +13,7 @@
 // Everything here comes from outside or goes back out: every field is checked, sized and capped, inside the database where it counts.
 
 import { allKey } from './all.js';
+import { readCapped } from './index.js';
 
 export const THREAD_KEEP_DAYS = 90;
 export const THREAD_DEV_TEXT = 2000;     // characters in a message of the developer
@@ -101,9 +102,10 @@ async function readBody(request) {
   if (!/^application\/json\s*(;|$)/i.test(request.headers.get('content-type') || '')) return null;
   if (Number(request.headers.get('content-length') || 0) > BODY_MAX) return null;
   try {
-    const buf = await request.arrayBuffer();
-    if (buf.byteLength > BODY_MAX) return null;
-    const b = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(buf));
+    // Read with a cap: Content-Length can be missing (chunked) or wrong, and arrayBuffer() would take it all into memory first
+    const text = await readCapped(request, BODY_MAX);
+    if (text == null) return null;
+    const b = JSON.parse(text);
     return plain(b) && b.v === 1 ? b : null;
   } catch { return null; }
 }

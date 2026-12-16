@@ -409,3 +409,13 @@ test('replies: the .zip files stay behind Access and the page reads one page fro
   assert.match(fb, /ORDER BY act DESC, id DESC LIMIT \? OFFSET \?/);
   assert.ok(THREAD_DDL.includes('CREATE INDEX IF NOT EXISTS feedback_threads_state ON feedback_threads (closed, lastwho, last)'));
 });
+
+test('replies: a body with no Content-Length is read only up to the limit, on both routes', async () => {
+  for (const path of ['/v1/feedback/replies', '/v1/feedback/answer']) {
+    let pulled = 0;
+    const big = new ReadableStream({ pull(c) { if (pulled >= 1024) return c.close(); pulled++; c.enqueue(new Uint8Array(1024).fill(32)); } }, { highWaterMark: 0 });
+    const r = new Request(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.9' }, body: big, duplex: 'half' });
+    assert.equal((await worker.fetch(r, env())).status, 400, path);
+    assert.ok(pulled < 64, `${path}: ${pulled} KB read of 1 MB`);
+  }
+});
