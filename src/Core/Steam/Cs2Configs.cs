@@ -356,6 +356,9 @@ public static class Cs2Config
         var source = mode switch { CfgMode.Main => mainId, CfgMode.Previous => previousId, CfgMode.Latest => latestId, _ => null };
         if (source == null) return list;
         if (mode != CfgMode.Main && optOut?.Contains(source) == true) return list;
+        // Logging in to an account that isn't on the list (hidden, Show hidden > Log in) copies nothing to it: a hidden account is
+        // never copied to, as Sync now and Latest change wins already leave it out
+        if (trigger == CfgTrigger.Login && all != null && !all.Contains(target)) return list;
         var targets = trigger is CfgTrigger.New or CfgTrigger.Login ? new[] { target } : all ?? Enumerable.Empty<string>();
         foreach (var t in targets.Where(t => t != null).Distinct())
         {

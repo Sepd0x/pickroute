@@ -11,6 +11,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 ### Fixed
 - Configs: a switch CS2 saved as "true" or "false" now counts as the same as "1" or "0". Compare no longer shows it as a difference, and Apply to accounts in Crosshairs puts an account that already has the crosshair under Already has it, also after you played with it.
 - Change IP on the phone's hotspot no longer turns on airplane mode when Settings has Airplane mode picked (picked while on the USB cable): airplane mode turned the hotspot off, and the PC lost its connection at every attempt. On the hotspot it always turns mobile data off and on.
+- Configs: logging in to a hidden account (Show hidden > Log in) no longer copies your main or previous account's config to it. Hidden accounts stay out of Configs, as the app says.
 
 ## [1.2.4] - 2026-12-14
 

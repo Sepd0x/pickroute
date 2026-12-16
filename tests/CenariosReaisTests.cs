@@ -17,6 +17,7 @@ static class CenariosReaisTests
     public static async Task Run(Action<string, bool, string> check)
     {
         await Guarded(check, "Cenário: Change IP no hotspot com o método Airplane mode escolhido", () => AviaoNoHotspot(check));
+        await Guarded(check, "Cenário: conta escondida e a sync ao entrar", () => { ContaEscondidaAoEntrar(check); return Task.CompletedTask; });
     }
 
     // Quem usou o cabo escolheu "Airplane mode" nas definições; depois passou para o hotspot do telemóvel (o cabo só para o ADB) e
@@ -60,5 +61,18 @@ static class CenariosReaisTests
         var (erro, usado) = await Adb.Cycle("adb", "R58M12345AB", Adb.Method.Airplane, 0, allowAirplane: false, shell: Shell);
         check("Cenário: Adb.Cycle com o modo avião proibido (hotspot) desliga e liga os dados em vez do modo avião",
             erro == null && usado == Adb.Method.MobileData && enviados.SequenceEqual(["svc data disable", "svc data enable"]), string.Join(" | ", enviados));
+    }
+
+    // Sync "From a main account" com "on login": a pessoa esconde uma conta (muitas vezes de outra pessoa no mesmo PC) e depois entra
+    // nela pelo Show hidden. Uma conta escondida "never" entra nas Configs, mas a entrada copiava-lhe a config da main.
+    static void ContaEscondidaAoEntrar(Action<string, bool, string> check)
+    {
+        const string M = "76561198000000101", A = "76561198000000102", H = "76561198000000103";
+        var visiveis = new[] { M, A };
+        var escondida = Cs2Config.Plan(CfgMode.Main, M, null, null, CfgTrigger.Login, H, visiveis, new List<string>(), new[] { "crosshair" });
+        var normal = Cs2Config.Plan(CfgMode.Main, M, null, null, CfgTrigger.Login, A, visiveis, new List<string>(), new[] { "crosshair" });
+        var anterior = Cs2Config.Plan(CfgMode.Previous, null, A, null, CfgTrigger.Login, H, visiveis, new List<string>(), new[] { "binds" });
+        check("Cenário: entrar numa conta escondida não lhe copia a config (main ou a anterior), e uma conta da lista continua a receber",
+            escondida.Count == 0 && anterior.Count == 0 && normal.Count == 1 && normal[0].Target == A, $"escondida {escondida.Count}+{anterior.Count} trabalho(s), visível {normal.Count}");
     }
 }
