@@ -246,6 +246,8 @@ public partial class MainWindow
         try { err = await Feedback.Answer(c.Token, text, DateTime.UtcNow); }
         catch (Exception ex) { err = "server"; Log.Warn("Replies from the developer: couldn't send your answer: " + ex.Message); }
         finally { c.Busy = false; }
+        // limit and none end the answers on this report: the card is made again without Reply (its line says why; X still closes it)
+        if (err is "limit" or "none") { ShowReplies(); Toast(ReplyError(err), false); return; }
         if (err != null) { c.Note = ReplyError(err); c.NoteBad = true; return; }
         Log.Ok("Your answer went to the developer.");
         c.Open = false;

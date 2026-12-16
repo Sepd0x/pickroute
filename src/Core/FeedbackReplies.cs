@@ -271,6 +271,22 @@ public static partial class Feedback
             string err = null;
             try { using var d = JsonDocument.Parse(answer ?? ""); if (d.RootElement.ValueKind == JsonValueKind.Object && d.RootElement.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String) err = e.GetString(); }
             catch (JsonException) { }
+            // The server knows better than this PC: "limit" (answers sent from another PC) spends the 3 here, "none" (the talk is gone,
+            // 90 days after its last message) ends it, so the card stops offering Reply
+            if (err is "limit" or "none")
+                lock (Gate)
+                {
+                    try
+                    {
+                        var l = Store.Load(File_, () => new Local());
+                        if (l.Sent?.FirstOrDefault(s => s?.Token == token) is Sent s)
+                        {
+                            if (err == "limit") s.Answers = MaxAnswers; else s.Closed = true;
+                            Store.Save(File_, l);
+                        }
+                    }
+                    catch (Exception ex) { Log.Warn("Replies from the developer: couldn't keep the server's answer here (" + ex.Message + ")."); }
+                }
             return err is "short" or "wait" or "limit" or "none" or "full" or "busy" ? err : status == 429 ? "busy" : "server";
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException) { return "offline"; }

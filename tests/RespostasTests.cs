@@ -270,12 +270,22 @@ static class RespostasTests
         check("Respostas: a resposta tapa o IP de casa e os nomes, como o relatório",
             Feedback.CleanAnswer("my IP is 198.51.100.7 on GhostPlayer", new[] { "198.51.100.7" }, new[] { "GhostPlayer" }).Text == "my IP is home-ip on (hidden)", "");
         var errs = new List<string?>();
+        var states = new List<string>();
         foreach (var a in new[] { (409, "{\"error\":\"wait\"}"), (429, "{\"error\":\"limit\"}"), (404, "{\"error\":\"none\"}"), (429, "{\"error\":\"full\"}"), (429, "later"), (500, "x") })
         {
             answer = a;
             errs.Add(await Feedback.Answer(t1, "one more thing", now));
+            var x = Feedback.Load().Sent.First(y => y.Token == t1);
+            states.Add(x.Answers + (x.Closed ? "c" : ""));
         }
         check("Respostas: as recusas do servidor viram palavras (wait, limit, none, full, busy, server)", string.Join(",", errs) == "wait,limit,none,full,busy,server", string.Join(",", errs));
+        // the server knows better: "limit" (answers sent from another PC) spends the 3 here, "none" (the talk is gone) ends it, and
+        // the card stops offering Reply, says why and can be closed with its X; the other refusals change nothing
+        var ended = Feedback.Load().Sent.First(y => y.Token == t1);
+        var card = MainWindow.CardOf(ended, "1.2.4");
+        check("Respostas: depois de limit e de none o Reply sai e o cartão diz porquê",
+            string.Join(",", states) == "1,3,3c,3c,3c,3c" && !ended.CanAnswer && !card.Answerable && card.ReplyVis == System.Windows.Visibility.Collapsed
+            && card.Quiet == "The developer closed this conversation.", string.Join(",", states) + " " + card.Quiet);
         var texts = new[] { "short", "wait", "limit", "none", "full", "busy", "offline", "server" }.Select(MainWindow.ReplyError).ToList();
         check("Respostas: cada recusa tem a sua frase", texts.Distinct().Count() == texts.Count, string.Join(" | ", texts));
         check("Respostas: um token que não é token nem vai", await Feedback.Answer("../x", "hello there", now) == "server", "");
