@@ -5,7 +5,9 @@
 -- the developer goes with its report; one with a message or a fix 90 days after the last thing that happened.
 -- The Worker makes the tables when missing (and they are in schema.sql), so this is only to have them before the first report.
 -- From worker/stats, after a copy of the database:  npx wrangler@4.101.0 d1 execute cs2ipc-stats --remote --file migrations/0014-feedback-replies.sql
--- Safe to run twice. To undo: DROP TABLE feedback_msgs; DROP TABLE feedback_threads; (reports keep coming; the app then gets no answers).
+-- Safe to run twice. To undo: roll BOTH Workers back first, then DROP TABLE feedback_msgs; DROP TABLE feedback_threads; (reports keep
+-- coming; the app then gets no answers). Never with the 1.2.4 Workers live: they make these tables once per isolate, and without them
+-- a report gives 500, which the app doesn't send again.
 CREATE TABLE IF NOT EXISTS feedback_threads (h TEXT PRIMARY KEY, report INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, contact TEXT, fixed TEXT, closed INTEGER NOT NULL DEFAULT 0, dev INTEGER NOT NULL DEFAULT 0, you INTEGER NOT NULL DEFAULT 0, lastwho TEXT, last INTEGER NOT NULL) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS feedback_threads_report ON feedback_threads (report);
 CREATE INDEX IF NOT EXISTS feedback_threads_last ON feedback_threads (last);
