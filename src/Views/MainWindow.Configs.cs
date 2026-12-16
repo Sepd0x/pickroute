@@ -53,6 +53,7 @@ public partial class MainWindow
             // StartPart), and accounts added meanwhile are only remembered, so turning Configs on later doesn't copy to them as new
             var off = !_s.PartConfigs;
             if (!off) FlushCfgQueue();   // copies left from an earlier run (nothing happens while CS2 is open)
+            else FlushLooks();
             var st = Cfg.State;
             var known = st.Known;
             var ids = NewAccounts(ref known, _steamIds);
@@ -102,6 +103,7 @@ public partial class MainWindow
     /// <summary>CS2 closed: the queued copies go in, and with Latest change wins the account changed last passes its config on.</summary>
     void ConfigsCs2Closed()
     {
+        if (!_demo && !_s.PartConfigs) FlushLooks();   // a crosshair or pro look applied on Crosshairs while CS2 was open still goes in
         if (_demo || !_s.PartConfigs) return;   // Configs off copies nothing
         try
         {
@@ -120,6 +122,24 @@ public partial class MainWindow
         var results = Cfg.FlushPending(NewSyncId(), j => CfgSourceLabel(j), j => j.MaxPing == null);
         if (results.Count > 0) ReportCfg(results, CfgTrigger.Queued, false);
     }
+
+    /// <summary>
+    /// With Configs off: only what Crosshairs put in the queue (a crosshair or a pro look the player applied while CS2 was open)
+    /// goes in. Sync copies wait for Configs to be on again.
+    /// </summary>
+    void FlushLooks()
+    {
+        try
+        {
+            if (!Cfg.State.Pending.Any(IsLookJob)) return;   // sync copies only: they wait, nothing to ask
+            var results = Cfg.FlushPending(NewSyncId(), j => CfgSourceLabel(j), IsLookJob);
+            if (results.Count > 0) ReportCfg(results, CfgTrigger.Queued, false);
+        }
+        catch (Exception ex) { Log.Warn("Crosshairs after CS2 closed: " + Cs2ConfigStore.Why(ex)); }
+    }
+
+    /// <summary>A queued crosshair or pro look from Crosshairs (not a sync copy, not the Regions page's max ping).</summary>
+    public static bool IsLookJob(CfgJob j) => j.MaxPing == null && (j.Crosshair != null || j.Pro != null);
 
     /// <summary>The copies for a trigger, from the settings (Sync on/off per account, mode, categories).</summary>
     List<CfgJob> CfgPlan(string trigger, string target, string previous)
