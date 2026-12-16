@@ -50,6 +50,10 @@ if (knownBad(rel.version)) throw new Error(`site/release.json: ${knownBad(rel.ve
 // The exe of that one release, with its tag in the address, never releases/latest/download: a release someone else marks
 // Latest doesn't change what the buttons give, and the file a button gives is the one whose SHA-256 the site shows.
 const EXE = `${REPO}/releases/download/${rel.tag}/${rel.asset}`;
+// The same exe through the stats Worker's link that counts the place it was put (worker/stats/src/get.js: /get?from=<place>&v=<tag>, a
+// 302 to EXE): the README's Download buttons. The tag moves with release.json like the links to GitHub.
+const GET_LINK = /https:\/\/stats\.cs2ipchanger\.workers\.dev\/get\?from=([a-z-]+)&(amp;)?v=v[0-9A-Za-z.-]+/g;
+const getLink = (_, from, amp) => `https://stats.cs2ipchanger.workers.dev/get?from=${from}&${amp || ''}v=${rel.tag}`;
 // Its page on GitHub (notes, checksums, the .sig), with the tag too.
 const NOTES = `${REPO}/releases/tag/${rel.tag}`;
 // A download link written by hand or by an older run: the latest one, or one with any tag.
@@ -118,7 +122,7 @@ const vtLinks = (s) => s.replace(/https:\/\/www\.virustotal\.com\/gui\/file\/[0-
   const deep = readTheme().AccentDeepColor.slice(1);
   s = fill(s, 'vtbadge', `<a href="${VT}"><img src="https://img.shields.io/badge/VirusTotal-${rel.virustotal.flagged}%2F${rel.virustotal.engines}-${deep}" alt="VirusTotal: flagged by ${vtText}"></a>`, 'README.md');
   // the Download buttons and the Quick start link (written by hand) follow the same exe
-  s = s.replaceAll(EXE_LINK, EXE)
+  s = s.replaceAll(EXE_LINK, EXE).replaceAll(GET_LINK, getLink)
     // the "latest release" link in Quick start goes to the same release (the stable badge under the title still reads GitHub live)
     .replaceAll(/\]\(https:\/\/github\.com\/Sepd0x\/(?:cs2-ip-changer|pickroute)\/releases\/(?:latest|tag\/v[0-9A-Za-z.+-]+)\)/g, `](${NOTES})`);
   put(file, vtLinks(s));

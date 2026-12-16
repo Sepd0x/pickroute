@@ -303,6 +303,18 @@ The server keeps a conversation 90 days after its last message (one with nothing
 30 days), and the contact until the report goes or the conversation closes. Reports sent before 1.2.4 had no token: they can't be
 answered.
 
+## Download links (not the app)
+
+A Download link can say where it was put: `https://stats.cs2ipchanger.workers.dev/get?from=<place>&v=<version>`. The server
+answers at once with a redirect to that version's `Pickroute.exe` on GitHub (without `v`, the version the website gives), and
+adds 1 to the day's count of the place. The place is one name from a fixed list in
+[`worker/stats/src/get.js`](../worker/stats/src/get.js) (`site`, `readme`, `gamebanana`, `steam-guide`, `youtube`, `creator`,
+`ai` and others); anything else is kept as `other`, and a link with none as `none`. Kept: the UTC day, the place and the count.
+Not kept: the IP, the country, the browser, the time, the version, any ID. Not counted (the redirect is the same): Do Not Track
+or Global Privacy Control on, link previews and bots, hosting networks, more than a few clicks a minute from one IP. A click is not
+a download or an install. The README's buttons use it; the website's do only when the page's visit counter is on and the server
+answered the page, and go straight to GitHub otherwise.
+
 ## What the app contacts
 
 Every service the app itself talks to, the same list as Settings > Privacy > What the app contacts (which also says, with your

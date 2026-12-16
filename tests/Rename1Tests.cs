@@ -44,6 +44,10 @@ static class Rename1Tests
         var tag = System.Text.RegularExpressions.Regex.Match(Repo("site", "release.json"), "\"tag\": \"([^\"]+)\"").Groups[1].Value;
         // com a tag de release.json, nunca releases/latest/download: uma release que outro marque Latest não muda o botão
         var links = System.Text.RegularExpressions.Regex.Matches(readme, "releases/download/([^/\"]+)/([^\")<\\s]+)").Select(m => m.Groups[1].Value + "/" + m.Groups[2].Value).ToList();
+        // os dois botões passam pela ligação do Worker que conta de onde veio o clique (/get?from=readme&v=<tag>, um 302 para o mesmo exe):
+        // contam com a tag que levam, e o Worker junta-lhe o Pickroute.exe
+        var viaWorker = System.Text.RegularExpressions.Regex.Matches(readme, "workers\\.dev/get\\?from=[a-z-]+&amp;v=([^\"&]+)\"").Select(m => m.Groups[1].Value + "/" + AppIds.ExeName).ToList();
+        links.AddRange(viaWorker);
         check("Pickroute.exe: todos os Download do README apontam para o exe e a tag de release.json",
             links.Count >= 4 && links.All(l => l == tag + "/" + asset) && !readme.Contains("releases/latest/download"), string.Join(",", links) + " / " + tag + "/" + asset);
 

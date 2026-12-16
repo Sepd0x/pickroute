@@ -48,6 +48,14 @@ CREATE TABLE IF NOT EXISTS phones (day TEXT NOT NULL, brand TEXT NOT NULL, model
 CREATE TABLE IF NOT EXISTS site (day TEXT NOT NULL, page TEXT NOT NULL, ref TEXT NOT NULL, country TEXT NOT NULL, event TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, page, ref, country, event));
 CREATE TRIGGER IF NOT EXISTS budget_site_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:site' AND NEW.rows > 20000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS budget_site_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:site' AND NEW.rows > 20000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+-- 1.2.4 (migrations/0015-download-links.sql): the download links that say where they were put (GET /get?from=..., src/get.js): one row
+-- per UTC day and place (a name from a fixed list, "other" or "none"), a number and nothing else: no IP, no country, no ID. Under the
+-- website's budget (day:site). Same text as src/get.js GETS_TABLE; made by the Worker if missing.
+CREATE TABLE IF NOT EXISTS gets (day TEXT NOT NULL, src TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, src)) WITHOUT ROWID;
+-- 1.2.4 (migrations/0015-download-links.sql): the download links that say where they were put (GET /get?from=..., src/get.js): one row
+-- per UTC day and place (a name from a fixed list, "other" or "none"), a number and nothing else: no IP, no country, no ID. Under the
+-- website's budget (day:site). Same text as src/get.js GETS_TABLE; made by the Worker if missing.
+CREATE TABLE IF NOT EXISTS gets (day TEXT NOT NULL, src TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, src)) WITHOUT ROWID;
 -- Reports from installs with nothing before today: at most NEW_ROWS of the day (day:new), so the
 -- installs already here keep the rest even through a flood of made-up reports. Made by the Worker if missing.
 CREATE TRIGGER IF NOT EXISTS budget_new_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:new' AND NEW.rows > 30000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;

@@ -173,6 +173,17 @@ function renderPanel() {
     <div class="plotbox"></div>${t.legend ? `<div class="lg-parts">${t.legend.map((x) => `<p class="legend"><i class="lg-sw ${x.part === 'stats' ? 'sw-stats' : 'sw-all'}"></i><span>${esc(x.text)}</span></p>`).join('')}</div>` : ''}${H.markers.length ? '<p class="legend"><i class="lg-mk"></i>dia com versão nova ou vídeo</p>' : ''}`;
   drawChart($('#panel .plotbox'), t, H.markers);
 }
+// 1.2.4: the clicks on the download links that name their place (README, GameBanana, videos...): the 6 biggest, the rest together,
+// with the names in it said under the bars (a phone has no hover). The site's row is the same clicks as "Cliques em Download" above
+function links(l, bar) {
+  const head = '<h3 class="grp grp-links">Pelas ligações de download</h3>';
+  if (!l.length) return `${head}<p class="none">Ainda não há cliques atribuídos a uma origem.</p>`;
+  const top = l.slice(0, 6), rest = l.slice(6), restN = rest.reduce((s, x) => s + x.n, 0);
+  const rows = rest.length ? [...top, { name: 'Outras', n: restN }] : top, max = Math.max(1, ...rows.map((x) => x.n));
+  return `${head}<div class="bars">${rows.map((x) => bar(x.name, x.n, Math.max(1.5, (100 * x.n) / max), num(x.n))).join('')}</div>
+      ${rest.length ? `<p class="note">Em Outras: ${esc(rest.map((x) => x.name).join(', '))}.</p>` : ''}
+      <p class="note">Cliques nas ligações com origem; cada barra em relação à maior.${l.some((x) => x.name === 'Site da Pickroute') ? ' Os do site são os mesmos cliques em Download de cima.' : ''} Um clique não é uma descarga nem uma instalação.</p>`;
+}
 function renderArrive() {
   const r = H.rate && H.rate.den >= 20 && H.rate.value > 0 ? Math.max(1, Math.round(1 / H.rate.value)) : null;
   const bar = (label, n, w, val, note) => `<div class="br"><span class="br-l">${esc(label)}</span><span class="br-t"><i style="width:${w.toFixed(1)}%"></i></span><span class="br-n">${val}</span>${note ? `<span class="br-s">${esc(note)}</span>` : ''}</div>`;
@@ -181,7 +192,8 @@ function renderArrive() {
     return `<h3 class="grp">${esc(g.title)}</h3><div class="bars">${g.rows.map((x) => bar(x.label, x.n, x.n ? Math.max(1.5, (100 * x.n) / max) : 0, x.n == null ? '<span class="na">sem dados</span>' : num(x.n), x.note)).join('')}</div>`; };
   $('#arrive').innerHTML = `<div class="col"><h2>Como chegam</h2><p class="lead">Últimos 7 dias completos</p>
       ${H.arrive.map(group).join('')}
-      ${r ? `<p class="note">Cerca de 1 em cada ${num(r)} visitas ao site acaba num clique em Download.</p>` : ''}</div>
+      ${r ? `<p class="note">Cerca de 1 em cada ${num(r)} visitas ao site acaba num clique em Download.</p>` : ''}
+      ${H.links ? links(H.links, bar) : ''}</div>
     <div class="col"><h2>De onde vêm as visitas</h2><p class="lead">Últimos 7 dias, em percentagem</p>
       ${H.refs.length ? `<div class="bars refs">${H.refs.map((x) => bar(x.name, x.n, 100 * x.share, `${Math.round(100 * x.share)}%`)).join('')}</div>` : '<p class="none">Ainda sem visitas com origem.</p>'}
       ${H.refs.some((x) => x.name === NO_REF) ? `<p class="note">${esc(NO_REF)} junta quem escreveu o endereço, quem veio de uma app que não diz de onde, e quem passou de uma página do site para outra.</p>` : ''}</div>`;
