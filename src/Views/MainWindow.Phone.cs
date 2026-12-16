@@ -1387,9 +1387,9 @@ public partial class MainWindow
                 {
                     (_changeCut, _changeCutFrom) = (true, first);
                     Log.Warn(ChangeCutText(left.On));
-                    ToastKind(NoticeKind.PhoneData, CycleErrorText(run.Error), Tone.Error);
+                    ToastKind(NoticeKind.PhoneData, CycleErrorText(run.Error, hotspot), Tone.Error);
                 }
-                else Toast(CycleErrorText(run.Error), Tone.Error);
+                else Toast(CycleErrorText(run.Error, hotspot), Tone.Error);
                 return false;
             }
             // Cancelled before a new IP came: nothing else is done. A new IP that came all the same counts as changed, below.
@@ -1402,7 +1402,7 @@ public partial class MainWindow
 
             if (got != null) ResetSteamAfterIpChange();
             if (got != null && got != first && got != (_homePublic ?? _s.LastHomeIp))
-                Telemetry.IpChange(method == Adb.Method.Airplane, took.Elapsed, tries, measured, goodRetries);
+                Telemetry.IpChange(ByAirplane(method, hotspot), took.Elapsed, tries, measured, goodRetries);
             Diag.Write("ip-changed", new { from = first, to = got });
             var home = _homePublic ?? _s.LastHomeIp;
             if (got != null && got == home)
@@ -1491,13 +1491,17 @@ public partial class MainWindow
         : verified ? Loc.F("New IP verified: {0}.", ip)
         : Loc.F("New IP {0}, not confirmed through the phone yet: your servers stay blocked until it is.", ip);
 
+    /// <summary>The stats' method of a Change IP: airplane mode as picked, but never on the hotspot (it goes with data off and on there).</summary>
+    public static bool ByAirplane(Adb.Method picked, bool hotspot) => !hotspot && picked == Adb.Method.Airplane;
+
     /// <summary>The English error of Adb.Cycle, in the app's language for the toast (the Log keeps the English).</summary>
-    public static string CycleErrorText(string err)
+    /// <param name="hotspot">On the phone's hotspot the other method isn't there (airplane mode would turn the hotspot off): the cable is.</param>
+    public static string CycleErrorText(string err, bool hotspot = false)
     {
         const string back = "Turned data off but could not turn it back on: ", hand = " (turn it on manually on the phone)";
         if (err == Adb.Gone) return Loc.T("The phone isn't connected any more (the cable or USB debugging dropped).");
         // The phone's own words (a java.lang.SecurityException) stay in the Log; the toast says what to try
-        if (err.StartsWith(Adb.Refused, StringComparison.Ordinal)) return Loc.T(PhoneRefusedText);
+        if (err.StartsWith(Adb.Refused, StringComparison.Ordinal)) return Loc.T(hotspot ? PhoneRefusedHotspotText : PhoneRefusedText);
         // Not adb's own words ("* daemon not running…"): what it means, and that the app finishes it when the phone is back (ResendPendingOn)
         if (err.StartsWith(back, StringComparison.Ordinal) && err.EndsWith(hand, StringComparison.Ordinal)) return Loc.T(DataStillOffText);
         return err;
@@ -1516,6 +1520,8 @@ public partial class MainWindow
         Loc.F("This step didn't finish: {0} Press its button again. If it fails again, unplug the phone and plug it back in.", EndSentence(error));
 
     public const string PhoneRefusedText ="The phone didn't allow the change. Pick the other method in Connection > Page settings > Change IP > Method, then press Change IP again.";
+
+    public const string PhoneRefusedHotspotText = "The phone didn't allow turning its mobile data off, and on its hotspot the app can't use airplane mode (it would turn the hotspot off). Use USB tethering with the cable instead, or turn airplane mode on and off on the phone yourself.";
 
     public const string DataStillOffText ="The phone stopped answering while its data was off (or airplane mode on). The app turns it back on as soon as the phone answers again; if it doesn't, turn it on by hand on the phone.";
 

@@ -66,6 +66,9 @@ public static class IpChangeRun
             await TetherAgain(1, max, true);
             if (ct.IsCancellationRequested) return Stopped();
         }
+        // Airplane mode picked in Settings isn't used on the hotspot (Quality.MethodFor): the Log says why, once per Change IP
+        if (o.Hotspot && o.Method == Adb.Method.Airplane)
+            ops.Info("Change IP on the phone's hotspot: mobile data off and on, not airplane mode (it would turn the hotspot off).");
         // A connection too jittery to keep adds an attempt (Quality.GoodRetries at most), so it never uses up the attempts for a new IP
         var afterBadLink = false;   // the last attempt's new IP was too jittery to keep: this one looks for another cell
         for (var attempt = 1; attempt <= max + goodRetries; attempt++)

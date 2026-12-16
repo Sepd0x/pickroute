@@ -49,8 +49,8 @@ static class TrocaIpCaboForaTests
             && core.IndexOf("ResolveToasts(NoticeKind.PhoneData)") < core.IndexOf("Toast(PhoneBackText(pending.On), true);"), "");
         var change = Body(phone, "async Task<bool> ChangeIp(bool confirm)");
         check("Cabo fora: o erro da troca com os dados por ligar vai com o tipo dos dados (para sair quando o telemóvel volta)",
-            change.Contains("if (Adb.PendingOn is { } left)") && change.Contains("ToastKind(NoticeKind.PhoneData, CycleErrorText(run.Error), Tone.Error);")
-            && change.Contains("else Toast(CycleErrorText(run.Error), Tone.Error);"), "");
+            change.Contains("if (Adb.PendingOn is { } left)") && change.Contains("ToastKind(NoticeKind.PhoneData, CycleErrorText(run.Error, hotspot), Tone.Error);")
+            && change.Contains("else Toast(CycleErrorText(run.Error, hotspot), Tone.Error);"), "");
 
         // ---- (b) o Log diz como acabou a troca cortada e com que IP o telemóvel voltou
         var (cycleErr, _) = await Adb.Cycle("adb.exe", "SER7", Adb.Method.MobileData, 0,
