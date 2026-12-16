@@ -337,6 +337,7 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
 .ich .bar { fill: var(--acc-bar); }
 .ich .bar.s-new { fill: var(--good); opacity: .85; }
 .ich .bar.s-peak { fill: var(--live); opacity: .8; }
+.ich .bar.s-peak-o { fill: var(--live); opacity: .32; }
 .ich .bar.s-dl { fill: var(--acc-bar2); }
 .ich .bar.today { opacity: .45; }
 .ich .ln { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -356,6 +357,7 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
 .ilg .k-back { background: var(--acc-bar); } .ilg .k-new { background: var(--good); opacity: .85; }
 .ilg .k-avg { height: 3px; background: var(--warn); } .ilg .k-rel { width: 0; height: 12px; border-left: 1px dashed var(--ink3); border-radius: 0; }
 .ilg .k-today { background: var(--acc-bar); opacity: .45; }
+.ilg .k-peak { background: var(--live); opacity: .8; } .ilg .k-peak-o { background: var(--live); opacity: .32; }
 .br-p { color: var(--ink3); font-weight: 400; }
 .ret { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
 .rt-c { display: flex; flex-direction: column; gap: 2px; }

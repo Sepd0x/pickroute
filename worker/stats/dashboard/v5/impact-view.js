@@ -121,13 +121,14 @@ export function renderImpact(el, X) {
     : N.n == null ? '<div class="in-n">—</div><div class="in-t">sem sinal ao vivo</div>'
       : `<div class="in-n"><span class="dot${N.n > 0 ? ' on' : ''}" aria-hidden="true"></span>${num(N.n)}</div><div class="in-t">${N.n === 1 ? 'pessoa com a app aberta agora' : 'pessoas com a app aberta agora'}</div>
         ${N.n ? `<ul class="in-l"><li>com o CS2 aberto: <b>${esc(N.game.text)}</b></li><li>com a proteção ligada: <b>${esc(N.prot.text)}</b></li></ul>` : ''}`;
-  el.innerHTML = `<div class="ih"><h2>Impacto</h2>${X.verdict ? `<p class="iv">${esc(X.verdict)}</p>` : ''}<p class="lead">Quantas pessoas que enviam estatísticas usam a app, contadas por instalação (uma pessoa com dois PCs conta duas), sem os teus PCs. Quem escolheu não enviar não está aqui. Hoje ainda vai a meio e fica fora das médias.</p></div>
+  el.innerHTML = `<div class="ih"><h2>Impacto</h2>${X.verdict ? `<p class="iv">${esc(X.verdict)}</p>` : ''}<p class="lead">Quantas pessoas que enviam estatísticas usam a app, contadas por instalação (uma pessoa com dois PCs conta duas), sem os teus PCs. Quem escolheu não enviar não está aqui, exceto no agora e nos picos ao mesmo tempo, que contam todas as apps abertas. Hoje ainda vai a meio e fica fora das médias.</p></div>
     <div class="igrid">
       <div class="icard inow">${nowBlock}
-        <div class="in-p"><div>Pico de hoje ao mesmo tempo, com estatísticas: ${peak(N.peakToday && { ...N.peakToday, date: null }, N.peakToday && N.peakToday.n === 1 ? 'pessoa' : 'pessoas')}</div>
-          <div>Pico de sempre ao mesmo tempo, com estatísticas: ${peak(N.peakEver, N.peakEver && N.peakEver.n === 1 ? 'pessoa' : 'pessoas')}</div>
+        <div class="in-p"><div>Pico de hoje ao mesmo tempo: ${peak(N.peakToday && { ...N.peakToday, date: null }, `${N.peakToday && N.peakToday.n === 1 ? 'app aberta' : 'apps abertas'}${N.peakToday ? `, ${num(N.peakToday.stats || 0)} com estatísticas` : ''}`)}</div>
+          <div>Pico de sempre ao mesmo tempo: ${peak(N.peakEver, N.peakEver && N.peakEver.n === 1 ? 'app aberta' : 'apps abertas')}</div>
           ${N.bestDay ? `<div>Dia com mais pessoas com estatísticas: <b>${num(N.bestDay.n)}</b> <span class="dim">(${dayPt(N.bestDay.day)})</span></div>` : ''}</div>
-        <p class="ich-h">O máximo ao mesmo tempo, por dia</p><div class="plotbox ip-peaks"></div></div>
+        <p class="ich-h">O máximo de apps abertas ao mesmo tempo, por dia</p><div class="plotbox ip-peaks"></div>
+        ${legend([['k-peak', 'com estatísticas'], ['k-peak-o', 'sem estatísticas']])}</div>
       <div class="icard iact"><div class="ia-row">${X.active.map((a) => `<div class="ia"><span class="ia-l">${esc(a.label)}</span><span class="ia-n">${a.fmt(a.value)}</span>
           <span class="ia-d">${chip(a.delta)}<span class="ia-p">${esc(a.prevText)}</span></span><span class="ia-s">${esc(a.sub)}</span></div>`).join('')}</div>
         ${X.stick ? `<p class="note">${esc(X.stick)}</p>` : ''}
@@ -161,7 +162,10 @@ export function drawImpactCharts(el, X) {
   const pk = X.now.peakDays;
   const box = (c) => $(c, el);
   if (box('.ip-peaks')) {
-    if (pk.length) dayChart(box('.ip-peaks'), { days: pk.map((d) => d.date), today: pk.length - 1, height: 150, stacks: [{ values: pk.map((d) => d.v), cls: 's-peak', label: 'Máximo ao mesmo tempo' }], aria: 'Máximo de pessoas ao mesmo tempo, por dia, 14 dias' });
+    // 16 Dec.: every app open, the part with stats at the bottom and the rest (no stats) on top
+    if (pk.length) dayChart(box('.ip-peaks'), { days: pk.map((d) => d.date), today: pk.length - 1, height: 150, aria: 'Máximo de apps abertas ao mesmo tempo, por dia, com e sem estatísticas, 14 dias',
+      stacks: [{ values: pk.map((d) => (d.v == null ? null : Math.min(d.stats || 0, d.v))), cls: 's-peak', label: 'Com estatísticas' },
+        { values: pk.map((d) => (d.v == null ? null : d.v - Math.min(d.stats || 0, d.v))), cls: 's-peak-o', label: 'Sem estatísticas' }] });
     else box('.ip-peaks').innerHTML = '<p class="none">Sem amostras do sinal ao vivo.</p>';
   }
   dayChart(box('.ip-people'), { days: P.days, today: P.today, releases: P.releases, aria: 'Pessoas por dia, as que voltam e as novas',

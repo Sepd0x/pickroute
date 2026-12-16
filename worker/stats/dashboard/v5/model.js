@@ -339,7 +339,9 @@ export function buildHome({ B, G = null, L = null }) {
   const ow = openWindow(B);
   const live = { stale: staleMin != null, staleText: staleMin != null ? `sem dados há ${span(staleMin)}` : null,
     now, inGame: L ? L.inGame : lv.in_game ?? null, protectedN: L ? L.protectedN : lv.protected ?? null,
-    peakToday: lv.peak_today != null || now != null ? Math.max(lv.peak_today || 0, now || 0) : null,
+    // 16 Dec.: every app open (kpis.people.peak_today: the open windows or the live count), the part with stats apart
+    peakTodayStats: lv.peak_today != null || now != null ? Math.max(lv.peak_today || 0, now || 0) : null,
+    peakToday: atOnce(K.people ? K.people.peak_today : null, lv.peak_today != null || now != null ? Math.max(lv.peak_today || 0, now || 0) : null),
     openWin: ow ? ow.n : null, openAt: ow ? ow.at : null, open: openAll(ow ? ow.n : null, now) };
 
   // ---------------- versões e vídeos no gráfico (só os dos dias mostrados)
@@ -405,6 +407,13 @@ export function openWindow(B) {
 }
 /** Apps abertas agora: as da última meia hora completa, nunca menos do que as com estatísticas ao vivo. Null sem as primeiras. */
 export const openAll = (win, withStats) => (win == null ? null : Math.max(win, withStats || 0));
+/** O máximo de hoje ao mesmo tempo, com e sem estatísticas: o maior das janelas e do ao vivo, nunca menos do que as com estatísticas. */
+export const atOnce = (all, withStats) => (all == null && withStats == null ? null : Math.max(all || 0, withStats || 0));
+/** A linha "Hoje" do Resumo: "4 apps abertas no máximo ao mesmo tempo, 1 com estatísticas". */
+export function atOnceToday(all, withStats) {
+  const n = atOnce(all, withStats);
+  return { label: `${n === 1 ? 'app aberta' : 'apps abertas'} no máximo ao mesmo tempo${withStats != null ? `, ${num(withStats)} com estatísticas` : ''}`, text: dash(n) };
+}
 /** "3 apps abertas agora · 1 com estatísticas" (o "agora" do topo, 14 dez.). */
 export function openLine(all, withStats) {
   return `${all === 1 ? 'app aberta' : 'apps abertas'} agora · ${withStats == null ? 'sem sinal com estatísticas' : `${num(withStats)} com estatísticas`}`;
@@ -499,7 +508,7 @@ export function wins(T, P, stale = false, LV = null) {
     { id: 'countries', label: 'Países', n: T.countries_ever ? T.countries_ever.value ?? null : null, text: dash(T.countries_ever && T.countries_ever.value),
       sub: 'de quem envia estatísticas' },
     { id: 'record_day', label: 'Recorde num dia', n: rp.n ?? null, text: dash(rp.n), sub: rp.day ? `pessoas com estatísticas a ${dayPt(rp.day)}` : 'ainda sem recorde' },
-    { id: 'record_once', label: 'Recorde ao mesmo tempo', n: ro.n ?? null, text: dash(ro.n), sub: ro.at ? `${ro.source === 'live' ? 'pessoas com estatísticas' : 'apps abertas'} a ${dayPt(String(ro.at).slice(0, 10))}` : 'ainda sem recorde' },
+    { id: 'record_once', label: 'Recorde ao mesmo tempo', n: ro.n ?? null, text: dash(ro.n), sub: ro.at ? `apps abertas, com e sem estatísticas, a ${dayPt(String(ro.at).slice(0, 10))}` : 'ainda sem recorde' },
   ];
   let goal = null;
   if (M.next != null && ie.value != null) {
@@ -511,8 +520,8 @@ export function wins(T, P, stale = false, LV = null) {
   const today = P && !stale ? [
     { label: 'apps usadas hoje, até agora', text: dash(P.today) },
     { label: `${P.first_opens_today === 1 ? 'instalação nova' : 'instalações novas'} hoje (1.ª abertura)`, text: firstOpens(P.first_opens_today) },
-    // The live peak only: the open apps have no ID and, before 1.2.4, came from the developer's PCs too
-    { label: 'com estatísticas no máximo ao mesmo tempo hoje', text: dash(LV ? LV.peak_today : null) },
+    // 16 Dec.: every app open (the open windows or the live count, kpis.people), with the part with stats said
+    atOnceToday(P.peak_today, LV ? LV.peak_today : null),
   ] : null;
   return { cards, goal, today };
 }

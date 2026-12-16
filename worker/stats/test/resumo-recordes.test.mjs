@@ -40,10 +40,12 @@ test('Resumo: the records come from the installs with stats and the live peak, n
   assert.equal(b2.totals.record_at_once.n, 2);
   const w = wins(b2.totals, b2.kpis.people);
   assert.equal(w.cards.find((c) => c.id === 'record_day').sub, `pessoas com estatísticas a ${Number(ago(11).slice(8))} dez.`);
-  assert.match(w.cards.find((c) => c.id === 'record_once').sub, /^pessoas com estatísticas a /);
+  // 16 Dec.: the record at once counts every app open, with stats or not (test/ao-mesmo-tempo.test.mjs)
+  assert.match(w.cards.find((c) => c.id === 'record_once').sub, /^apps abertas, com e sem estatísticas, a /);
 });
 
-test('Resumo: today\'s "at once" is the live peak (with stats), not the open apps that had the developer\'s PCs in', async () => {
+// 16 Dec.: the developer asked for every app open again (the open windows), with the part with stats said
+test('Resumo: today\'s "at once" is every app open (the open windows), with the live peak (with stats) as its part', async () => {
   const DB = seed([[0, 1, 'usb', { accounts: 1 }, '1.2.3']], { now: NOW });
   DB.raw.prepare('INSERT INTO update_checks (day, ch, n) VALUES (?, ?, ?)').run(ago(0), 'stable', 3);
   DB.raw.prepare('INSERT INTO open_windows (at, ch, n) VALUES (?, ?, ?)').run(Date.parse(ago(0) + 'T10:00:00Z'), 'stable', 4);
@@ -51,8 +53,8 @@ test('Resumo: today\'s "at once" is the live peak (with stats), not the open app
   b.kpis.live_now = { value: 1, peak_today: 1 };
   const t = buildHome({ B: b }).wins.today;
   const x = t.find((r) => /ao mesmo tempo/.test(r.label));
-  assert.equal(x.text, '1');
-  assert.match(x.label, /com estatísticas/);
+  assert.equal(x.text, '4');
+  assert.match(x.label, /^apps abertas no máximo ao mesmo tempo, 1 com estatísticas$/);
 });
 
 test('Resumo: the brief says what the records are, so an agent never reads apps used against a record of installs with stats', async () => {
@@ -60,7 +62,8 @@ test('Resumo: the brief says what the records are, so an agent never reads apps 
   const d = b.definitions.totals;
   assert.match(d, /record_people_day: the day with the most installs with stats/);
   assert.match(d, /not kpis\.people/);
-  assert.match(d, /record_at_once: the highest live count with stats/);
+  assert.match(d, /record_at_once: every app open at once, with stats or not/);
+  assert.match(d, /before 2026-12-16 had the 1\.2\.3 release's test machines in and never count/);
   assert.doesNotMatch(d, /most people \(kpis\.people\)|open-app window or live/);
   assert.match(b.definitions.new_installs, /dashboard page counts the first opens/);
   assert.match(b.definitions.people, /first opens include the test machines/);

@@ -341,11 +341,12 @@ export async function updateChecks(db, now, until = null) {
 }
 
 /**
- * 1.2.0: the open-app windows (no ID in the table) from 7 days before the UTC midnight of <now>'s day, to the window <now> is in (a
- * past day's brief stops there). At most 8 days × 48 windows × 2 channels = 768 rows. Null before the stats Worker made the table.
+ * 1.2.0: the open-app windows (no ID in the table) from 14 days before the UTC midnight of <now>'s day (7 until 16 Dec.: the highest
+ * at once of each of Impacto's 14 days), to the window <now> is in (a past day's brief stops there). At most 15 days × 48 windows ×
+ * 2 channels = 1,440 rows. Null before the stats Worker made the table.
  */
 export async function openWindows(db, now, historical = false) {
-  return readOpen(db, Date.parse(ymd(now) + 'T00:00:00Z') - 7 * 864e5, historical ? windowOf(now) + OPEN_WINDOW_MS : null);
+  return readOpen(db, Date.parse(ymd(now) + 'T00:00:00Z') - 14 * 864e5, historical ? windowOf(now) + OPEN_WINDOW_MS : null);
 }
 
 export async function tableNames(db) {
