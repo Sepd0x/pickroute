@@ -64,10 +64,11 @@ public static class Quality
     /// <summary>
     /// How one Change IP attempt cycles the phone. Data off and on keeps the phone on the same cell, so the retry after a bad
     /// connection uses airplane mode, which makes the phone look for the network again (it can land on another cell).
-    /// Not on the hotspot: airplane mode turns the phone's Wi-Fi off, and the hotspot with it.
+    /// Never on the hotspot, also with Airplane mode picked in Settings (picked while on the cable): airplane mode turns the phone's
+    /// Wi-Fi off, and the hotspot with it.
     /// </summary>
     public static Adb.Method MethodFor(Adb.Method chosen, bool afterBadLink, bool hotspot) =>
-        afterBadLink && !hotspot ? Adb.Method.Airplane : chosen;
+        hotspot ? Adb.Method.MobileData : afterBadLink ? Adb.Method.Airplane : chosen;
 
     /// <summary>Pings <paramref name="ip"/> <paramref name="count"/> times, 200 ms apart. Average and jitter come from the answers only.
     /// Cancel (<paramref name="ct"/>) stops after the ping that is on its way: what was sent so far is returned.</summary>

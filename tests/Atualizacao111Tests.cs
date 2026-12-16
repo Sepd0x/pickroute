@@ -140,6 +140,7 @@ static class Atualizacao111Tests
         ("NavFolded", null, "nenhum grupo dobrado"),
         ("NavTilesOpen", null, "os grupos dos mosaicos fechados"),
         ("SteamGamesNoticeSeen", false, "o aviso do Idle e Achievements ainda não foi visto"),
+        ("StatsAskAgain", false, "só o Install por cima de uma cópia antiga o põe"),
         ("DiscordPresence", false, "nada fala com o Discord sem a pessoa o ligar"),
         ("DiscordShowProtection", false, "de antes da página Discord; nunca no ecrã"),
         ("DiscordLook", new DiscordLook(), "as linhas da Pickroute, como vêm"),

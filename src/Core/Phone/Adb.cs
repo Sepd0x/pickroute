@@ -876,6 +876,8 @@ public static class Adb
         shellOn ??= shell ?? (cmd => Run(adb, $"-s {serial} shell {cmd}", always: true));
         shell ??= cmd => Run(adb, $"-s {serial} shell {cmd}");
         string off, on;
+        // Airplane mode not allowed (the hotspot): data off and on instead, whatever was asked
+        if (method == Method.Airplane && !allowAirplane) method = Method.MobileData;
         if (method == Method.Airplane)
         {
             off = "cmd connectivity airplane-mode enable";
