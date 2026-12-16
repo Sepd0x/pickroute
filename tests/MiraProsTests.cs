@@ -59,10 +59,64 @@ static class MiraProsTests
         Ficheiro(check);
         Contas(check);
         DepoisDoCs2(check);
+        ConfigsDesligada(check);
         Ciclos(check);
         Pagina(check);
         Textos(check);
         Definicoes(check);
+    }
+
+    /// <summary>
+    /// A mira e o pro aplicados na Crosshairs com o CS2 aberto e a parte Configs desligada: entram quando o CS2 fecha (ou ao abrir a
+    /// app, se ela fechou antes), e a cópia de sync que estava na fila continua à espera da Configs.
+    /// </summary>
+    static void ConfigsDesligada(Action<string, bool, string> check)
+    {
+        const System.Reflection.BindingFlags inst = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+        var root = Path.Combine(Path.GetTempPath(), "srt-pro-off-" + Guid.NewGuid().ToString("N")[..8]);
+        var ud = Path.Combine(root, "userdata");
+        try
+        {
+            foreach (var id in new[] { Main, Alt, Novo, Outra }) Put(ud, id, Convars(("sensitivity", "2.5"), ("cl_crosshair_length", "9")));
+            var aberto = true;
+            var store = new Cs2ConfigStore(ud, Path.Combine(root, "store")) { Cs2Running = () => aberto, ProOf = _ => null, Cs2StartedAt = () => null };
+            var donk = ProLook.Find("donk");
+            var mira = ProLook.Find("ropz").Code;
+            store.ApplyPro(donk, new[] { Alt }, "p1");
+            store.ApplyCrosshair(mira, new[] { Novo }, "x1", "ropz");
+            store.State.Pending.Add(new CfgJob { SourceId = Main, Target = Outra, Categories = Cs2Config.Categories.ToList(), Reason = CfgTrigger.Manual, At = DateTime.Now });
+            store.SaveState();
+
+            MainWindow Janela()
+            {
+                var w = (MainWindow)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
+                typeof(MainWindow).GetField("_s", inst)!.SetValue(w, new Settings { PartConfigs = false });
+                typeof(MainWindow).GetField("_cfg", inst)!.SetValue(w, store);
+                return w;
+            }
+            void Chama(MainWindow w, string m) { try { typeof(MainWindow).GetMethod(m, inst)!.Invoke(w, null); } catch { } }   // sem UI: o toast pode rebentar depois de escrever
+
+            string Mira(string id) => CrosshairCode.FromAccount(store.Read(id));
+            aberto = false;
+            Chama(Janela(), "ConfigsCs2Closed");
+            check("Pros: com a Configs desligada, o pro aplicado com o CS2 aberto entra quando ele fecha",
+                ProLook.HasCrosshairOf(store.Read(Alt).Get(CfgPart.Convars), donk), Mira(Alt));
+            check("Pros: com a Configs desligada, a mira aplicada com o CS2 aberto entra quando ele fecha",
+                Mira(Novo) == CrosshairCode.ToCurrent(mira), Mira(Novo));
+            check("Pros: com a Configs desligada, a cópia de sync da fila não é feita e continua à espera",
+                store.State.Pending.Count == 1 && store.State.Pending[0].Target == Outra && Get(ud, Outra)["cl_crosshair_length"] == "9", store.State.Pending.Count.ToString());
+
+            // a app fechou com a mira na fila: ao abrir (contas carregadas, CS2 fechado) ela entra; a cópia de sync continua à espera
+            aberto = true;
+            store.ApplyCrosshair(mira, new[] { Main }, "x2", "ropz");
+            aberto = false;
+            var w2 = Janela();
+            typeof(MainWindow).GetField("_steamIds", inst)!.SetValue(w2, new List<string> { Main, Alt, Novo, Outra });
+            Chama(w2, "ConfigsAccountsLoaded");
+            check("Pros: com a Configs desligada, a mira que ficou na fila entra ao abrir a app",
+                Mira(Main) == CrosshairCode.ToCurrent(mira) && store.State.Pending.Count == 1 && store.State.Pending[0].Target == Outra, Mira(Main));
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
     }
 
     static void Lista(Action<string, bool, string> check)
