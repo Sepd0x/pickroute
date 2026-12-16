@@ -314,7 +314,8 @@ test('replies: /feedback has tabs by state, a search (text, contact, #number), 2
   assert.equal(p1.length, 20);
   assert.deepEqual(p1.view.counts, { all: 45, wait: 42, active: 1, fixed: 1, closed: 2 });
   assert.equal(p1.view.pages, 3);
-  assert.equal(p1[0].thread.h, await h(5), 'the newest thing first (closed last)');
+  // the newest thing first: the developer's message (Fixed and Close don't move a talk up: they don't renew its 90 days)
+  assert.equal(p1[0].thread.h, await h(3), 'the newest thing first');
   assert.equal((await view('?p=3')).length, 5);
   assert.equal((await view('?p=99')).view.p, 3, 'past the end: the last page');
   assert.deepEqual((await view('?f=active')).map((r) => r.thread.h), [await h(3)]);
@@ -435,4 +436,30 @@ test('replies: a contact past 30 days is never shown, and the next report delete
   assert.equal(thread(E.DB, h).contact, null, 'gone with the next report');
   await send(E, { id: ID(3), t: TOK(3), contact: 'ghost_player' });
   assert.equal(thread(E.DB, await keyOf(TOK(3))).contact, 'ghost_player', 'a new one stays');
+});
+
+test('replies: a talk keeps the hour of its report and the minute of its messages, never the exact time', async () => {
+  const E = env();
+  await send(E, { t: TOK(1) });
+  const h = await keyOf(TOK(1));
+  assert.equal(thread(E.DB, h).last % 3_600_000, 0, 'opened: the hour, like the report');
+  const at = Date.UTC(2026, 11, 16, 10, 17, 42, 123);
+  await devAction(E.DB, { action: 'reply', h, text: 'Which phone is it?' }, at);
+  assert.equal(thread(E.DB, h).last, Date.UTC(2026, 11, 16, 10, 17), 'a message: the minute');
+  assert.equal((await answer(E, TOK(1), 'A Galaxy S21.')).status, 204);
+  assert.equal(thread(E.DB, h).last % 60_000, 0, 'an answer: the minute');
+});
+
+test('replies: Fixed and Close don\'t keep a talk longer (the 90 days count from the last message)', async () => {
+  const E = env();
+  await send(E, { t: TOK(1), contact: 'ghost_player' });
+  const h = await keyOf(TOK(1));
+  const at = Date.UTC(2026, 11, 16, 10, 17);
+  await devAction(E.DB, { action: 'reply', h, text: 'Fixed soon.' }, at);
+  await devAction(E.DB, { action: 'fixed', h, version: '1.2.5' }, at + 80 * 864e5);
+  await devAction(E.DB, { action: 'close', h }, at + 85 * 864e5);
+  assert.equal(thread(E.DB, h).last, at);
+  assert.equal(thread(E.DB, h).contact, null, 'Close still deletes the contact');
+  await pruneThreads(E.DB, at + (THREAD_KEEP_DAYS + 1) * 864e5);
+  assert.equal(thread(E.DB, h), undefined);
 });

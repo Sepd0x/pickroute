@@ -16,7 +16,10 @@ import { allKey } from './all.js';
 import { readCapped } from './index.js';
 
 export const THREAD_KEEP_DAYS = 90;
-export const CONTACT_KEEP_DAYS = 30;     // a contact is kept as long as its report (FEEDBACK_KEEP_DAYS), never longer
+export const CONTACT_KEEP_DAYS = 30;
+// A talk keeps the hour its report was sent (like the report) and the minute of each message, never the exact time
+const hourOf = (t) => Math.floor(t / 3_600_000) * 3_600_000;
+const minuteOf = (t) => Math.floor(t / 60_000) * 60_000;     // a contact is kept as long as its report (FEEDBACK_KEEP_DAYS), never longer
 /** The contact of a talk opened on <day>, or null once it is past CONTACT_KEEP_DAYS (shown or not, whether the prune ran or not). */
 export const liveContact = (contact, day, now = Date.now()) => (contact && day >= ymd(now - CONTACT_KEEP_DAYS * 864e5) ? contact : null);
 /** The statement that deletes the contacts past CONTACT_KEEP_DAYS: in the prune and in each new report's batch. */
@@ -99,7 +102,7 @@ export async function threadsReady(db) {
  */
 export function openThreadStmt(db, h, day, kind, contact, now) {
   return db.prepare('INSERT INTO feedback_threads (h, report, day, kind, contact, last) VALUES (?, (SELECT MAX(rowid) FROM feedback), ?, ?, ?, ?)')
-    .bind(h, day, kind, contact, now);
+    .bind(h, day, kind, contact, hourOf(now));
 }
 
 /** The body of a request, read up to BODY_MAX bytes, as an object, or null. */
@@ -178,8 +181,8 @@ export async function answerRoute(request, env, { allowed = true, now = Date.now
     env.DB.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(allKey(day), ANSWER_WRITES),
     env.DB.prepare(`INSERT INTO feedback_msgs (h, n, ts, who, text) VALUES (?1, (SELECT MAX(n) + 1 FROM feedback_msgs WHERE h = ?1
       AND (SELECT who FROM feedback_msgs WHERE h = ?1 ORDER BY n DESC LIMIT 1) = 'dev'
-      AND EXISTS (SELECT 1 FROM feedback_threads WHERE h = ?1 AND closed = 0)), ?2, 'you', ?3)`).bind(h, Math.floor(now / 60_000) * 60_000, text),
-    env.DB.prepare('UPDATE feedback_threads SET you = you + 1, lastwho = \'you\', last = ? WHERE h = ?').bind(now, h),
+      AND EXISTS (SELECT 1 FROM feedback_threads WHERE h = ?1 AND closed = 0)), ?2, 'you', ?3)`).bind(h, minuteOf(now), text),
+    env.DB.prepare('UPDATE feedback_threads SET you = you + 1, lastwho = \'you\', last = ? WHERE h = ?').bind(minuteOf(now), h),
   ];
   try { await env.DB.batch(stmts); } catch (e) {
     const m = String(e && e.message);
@@ -231,8 +234,8 @@ export async function devAction(db, { action, h, text, version }, now = Date.now
     if (lastMsg && lastMsg.who === 'dev' && lastMsg.text === t) return null;
     try {
       await db.batch([
-        db.prepare('INSERT INTO feedback_msgs (h, n, ts, who, text) VALUES (?1, (SELECT COALESCE(MAX(n), 0) + 1 FROM feedback_msgs WHERE h = ?1), ?2, \'dev\', ?3)').bind(h, Math.floor(now / 60_000) * 60_000, t),
-        db.prepare('UPDATE feedback_threads SET dev = dev + 1, lastwho = \'dev\', last = ? WHERE h = ?').bind(now, h),
+        db.prepare('INSERT INTO feedback_msgs (h, n, ts, who, text) VALUES (?1, (SELECT COALESCE(MAX(n), 0) + 1 FROM feedback_msgs WHERE h = ?1), ?2, \'dev\', ?3)').bind(h, minuteOf(now), t),
+        db.prepare('UPDATE feedback_threads SET dev = dev + 1, lastwho = \'dev\', last = ? WHERE h = ?').bind(minuteOf(now), h),
       ]);
     } catch (e) { if (/over thread/i.test(String(e && e.message))) return { status: 409, error: 'full thread' }; throw e; }
     return null;
@@ -240,11 +243,11 @@ export async function devAction(db, { action, h, text, version }, now = Date.now
   if (action === 'fixed') {
     const v = typeof version === 'string' ? version.trim() : '';
     if (v && !validFixed(v)) return { status: 400, error: 'bad version' };
-    await db.prepare('UPDATE feedback_threads SET fixed = ?, last = ? WHERE h = ?').bind(v || null, now, h).run();
+    await db.prepare('UPDATE feedback_threads SET fixed = ? WHERE h = ?').bind(v || null, h).run();
     return null;
   }
   if (action === 'close') {
-    await db.prepare('UPDATE feedback_threads SET closed = 1, contact = NULL, last = ? WHERE h = ?').bind(now, h).run();
+    await db.prepare('UPDATE feedback_threads SET closed = 1, contact = NULL WHERE h = ?').bind(h).run();
     return null;
   }
   return { status: 400, error: 'bad action' };

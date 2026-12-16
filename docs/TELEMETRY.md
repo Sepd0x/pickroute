@@ -177,7 +177,8 @@ day's counts are deleted after 400 days.
 Only when you click Settings > Delete my stats. The server deletes every row kept under the ID, and the app
 makes a new one. The request is answered at once: the server writes the ID down and deletes its rows in small steps, starting within
 minutes (a long history can take a few days). If the new ID can't be saved on the PC (`SRT_Dados` can't be written), the app says so and sends nothing until
-it is saved, so a restart can't go back to the old ID.
+it is saved, so a restart can't go back to the old ID. It doesn't reach the reply conversations of Report a problem, which have no ID:
+see [Replies from the developer](#replies-from-the-developer) for when they go.
 
 | Field | What it is | Example |
 |---|---|---|
