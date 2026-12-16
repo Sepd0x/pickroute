@@ -28,6 +28,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Server automations no longer seem to stop for no reason when CS2 opens without its console log (for example on a new account after Not now): the notice now says they are paused until CS2 is reopened with it, and the Log says why again in each CS2 session, not only once while the app is open.
 - Profiles: with two or more new Steam accounts, the next New account question now waits for a question that opened while the last account signed in (Restart Steam?, a rejoin offer) instead of closing it. A new account is only remembered once you answer its question, so one whose question was closed by another is offered again instead of never.
 - Update: the Update Pickroute question now waits for a question that opened while the app asked GitHub (up to 20 seconds) instead of closing it and answering no for you.
+- Leaving No phone: Turn on protection now? now waits for a question that opened while the rules changed instead of closing it and answering no for you.
 
 ## [1.2.4] - 2026-12-14
 

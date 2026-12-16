@@ -1146,11 +1146,21 @@ public partial class MainWindow
         // Turn on protection asks, since a match drops)
         if (AskTurnOnAfterMode(wasHome, _s.NoPhone, _protOn, _demo, ask))
         {
-            if (await Ask(Loc.T("Turn on protection now?"), LeaveNoPhoneAsk(Steam.Cs2Running, _s.LockCs2 && PhoneKnown), Loc.T("Turn on"), Loc.T("Not now")))
+            if (await AskTurnOnAfterNoPhone())
                 await RunCommand(Loc.T("Turn on protection"), Loc.T("turning on…"), () => TurnProtectionOn(ask: false));
             else Log.Info("Protection is off. Turn it on in Connection when you want to play through the phone.");
         }
         return true;
+    }
+
+    /// <summary>
+    /// Leaving No phone, once the rules changed (a few seconds after the pick): a question that opened meanwhile (a new account's
+    /// Restart Steam?, an offer) is answered first, instead of being closed with a no.
+    /// </summary>
+    async Task<bool> AskTurnOnAfterNoPhone()
+    {
+        await OpenQuestionFirst();
+        return await Ask(Loc.T("Turn on protection now?"), LeaveNoPhoneAsk(Steam.Cs2Running, _s.LockCs2 && PhoneKnown), Loc.T("Turn on"), Loc.T("Not now"));
     }
 
     /// <summary>The question before No phone. Protection goes off with it, and coming back doesn't turn it on by itself.</summary>
