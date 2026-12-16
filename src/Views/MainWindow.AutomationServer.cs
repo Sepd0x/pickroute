@@ -65,7 +65,14 @@ public partial class MainWindow
     public static int? LagSample(bool asked, bool answered, int pingMs, DateTime answeredAt, DateTime countedAt) =>
         asked && !answered ? -1 : answered && answeredAt != countedAt && pingMs >= 0 ? pingMs : null;
 
+    /// <summary>
+    /// What "your server lags" counts of one ask at <paramref name="every"/>: a lost answer asked under 5 s isn't counted (a server's
+    /// limit on queries per IP drops some of them with no lag at all); an answer is.
+    /// </summary>
+    public static int? LagCounted(int? sample, TimeSpan every) => sample < 0 && every < AskBackoff.Slow ? null : sample;
+
     DateTime _lagCountedAt;
+    readonly AskBackoff _askBackoff = new();
 
     /// <summary>
     /// Why the server you are on isn't read for the automations, with CS2 open and one of them on (said once in the Log for each
@@ -106,7 +113,9 @@ public partial class MainWindow
         if (_demo || _restored || _autoServerBusy) return;
         if (ProjectSwitches.Off(ProjectSwitch.ServerAutomations) != null || AutoProjectOff()) return;   // turned off by the project: the server isn't asked
         var on = AutoSetups.Where(s => s is { On: true, Paused: false }).Select(s => AutoCatalog.Of(s)?.Trigger).Where(t => t is { } x && AutoCatalog.FromServer(x)).ToList();
-        if (on.Count == 0 || WatchEvery(AutoSetups) is not TimeSpan every) return;
+        if (on.Count == 0 || WatchEvery(AutoSetups) is not TimeSpan picked) return;
+        // a server that drops answers asked under 5 s (a limit on queries per IP) is asked every 5 s for a while
+        var every = _askBackoff.Pace(_consoleServer, picked, DateTime.Now);
         // called every second: the rest (CS2's process, the list) is read at most every 5 s, or at a faster pace you picked
         if (AppClock.Within(_autoWatchLookedAt, DateTime.Now, WatchLook(every))) return;
         _autoWatchLookedAt = DateTime.Now;
@@ -131,8 +140,11 @@ public partial class MainWindow
             // a server not routed through the phone yet isn't asked at all (QueryOne): that is no lost answer
             if (DateTime.Now - srv.AnsweredAt >= every - WatchSlack(every) && AskEgress() is Adapter eg) { asked = OnHome || Routed(srv); answered = await QueryOne(srv, eg); }
             else answered = srv.Answered == true;
-            // the server's own lag: each ask counts once (its ping, or no answer), through the phone as CS2's own traffic goes
-            if (lagOn && LagSample(asked, answered, srv.PingMs, srv.AnsweredAt, _lagCountedAt) is int ms)
+            if (asked && _askBackoff.Asked(key, every, answered, DateTime.Now))
+                Log.Info($"Automations: {key} didn't answer {AskBackoff.Lost} of the last {AskBackoff.Window} asks under 5 s, so it is asked every 5 s for {AskBackoff.For.TotalMinutes:0} min.");
+            // the server's own lag: each ask counts once (its ping, or no answer), through the phone as CS2's own traffic goes; an answer
+            // lost under 5 s may be the server's own limit on queries, not lag
+            if (lagOn && LagCounted(LagSample(asked, answered, srv.PingMs, srv.AnsweredAt, _lagCountedAt), every) is int ms)
             {
                 if (ms >= 0) _lagCountedAt = srv.AnsweredAt;
                 AutoRaise(new AutoEvent(AutoTrigger.ServerLag, DateTime.Now) { Server = key, PingMs = ms });
@@ -714,5 +726,34 @@ public partial class MainWindow
             AutoTrigger.SlotOpened => new AutoEvent(t.Trigger, DateTime.Now) { Server = s.Servers?.FirstOrDefault() ?? server, Free = 1 },
             _ => new AutoEvent(t.Trigger, DateTime.Now) { Server = server, Players = Math.Max(0, s.FewUnder - 1) },
         };
+    }
+}
+
+/// <summary>
+/// The watch asking a server under 5 s: when <see cref="Lost"/> of its last <see cref="Window"/> asks under 5 s got no answer (a limit
+/// on queries per IP drops 1 in 3 or 4, not always in a row), that server is asked every 5 s for <see cref="For"/>, then at your pace again.
+/// </summary>
+public sealed class AskBackoff
+{
+    public static readonly TimeSpan Slow = TimeSpan.FromSeconds(5), For = TimeSpan.FromMinutes(10);
+    public const int Window = 5, Lost = 2;
+    readonly Dictionary<string, Queue<bool>> _last = new();
+    readonly Dictionary<string, DateTime> _until = new();
+
+    /// <summary>The pace <paramref name="server"/> is asked at: <paramref name="picked"/>, or 5 s while it is backed off.</summary>
+    public TimeSpan Pace(string server, TimeSpan picked, DateTime now) =>
+        picked < Slow && server != null && _until.TryGetValue(server, out var until) && AppClock.Within(until - For, now, For) ? Slow : picked;
+
+    /// <summary>One ask sent at <paramref name="pace"/>, answered or not. True when it backs off now (said once in the Log).</summary>
+    public bool Asked(string server, TimeSpan pace, bool answered, DateTime now)
+    {
+        if (server == null || pace >= Slow) return false;
+        if (!_last.TryGetValue(server, out var last)) _last[server] = last = new();
+        last.Enqueue(!answered);
+        while (last.Count > Window) last.Dequeue();
+        if (last.Count(x => x) < Lost) return false;
+        last.Clear();
+        _until[server] = now + For;
+        return true;
     }
 }
