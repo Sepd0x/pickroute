@@ -77,7 +77,8 @@ public partial class MainWindow
     /// </summary>
     void WatchNewAccountLaunchOptions()
     {
-        if (_launchOptsNew.Count == 0) return;
+        // Another question on screen or a command running: it waits (asked now, it closed Profiles' New account and answered no for it)
+        if (_launchOptsNew.Count == 0 || OwnQuestionWaits()) return;
         var steamRunning = !Steam.Closed;
         var inUse = steamRunning ? Steam.InUseSteamId() : null;
         var busy = _switching || _steamSwitch is { IsCompleted: false } || _launchOptsManual || AppClosing;

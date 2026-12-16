@@ -875,7 +875,7 @@ public partial class MainWindow
     async void WatchNewAccounts()
     {
         if (ProfilesOffRemember()) return;
-        if (_demo || Rec.On || _profBusy || _accounts.Count == 0 || Dialog.Visibility == Visibility.Visible || OwnedWindows.Count > 0) return;
+        if (_demo || Rec.On || _profBusy || _accounts.Count == 0 || OwnQuestionWaits() || OwnedWindows.Count > 0) return;
         // No file yet (or an empty one) is the first run: the ones there now are not "new"
         if (_profKnown == null && Store.Load(ProfilePaths.Known, () => new List<string>()) is { Count: > 0 } saved) _profKnown = saved;
         var first = _profKnown == null;

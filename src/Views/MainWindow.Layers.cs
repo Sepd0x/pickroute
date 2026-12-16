@@ -221,6 +221,12 @@ public partial class MainWindow
     /// <summary>Your own question is on screen: a hotkey or an automation's step waits for it.</summary>
     bool UserQuestionOpen() => Dialog.Visibility == Visibility.Visible && !CommandClosesQuestion(_dialogKind);
 
+    /// <summary>
+    /// A question the app opens by itself for a new account (Restart Steam?, New account) waits while another question is on screen or
+    /// a command runs: opened now it would close the one on screen and answer no for it, and a command's next question would close it.
+    /// </summary>
+    bool OwnQuestionWaits() => Dialog.Visibility == Visibility.Visible || _command != null;
+
     /// <summary>The code that runs inside a command (RunCommand's work): its questions are the command's.</summary>
     readonly AsyncLocal<bool> _commandFlow = new();
 
