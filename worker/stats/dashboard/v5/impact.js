@@ -45,10 +45,13 @@ export function buildImpact({ I, B = null, G = null, L = null }) {
   const PP = K.people || {}, todayStats = peakToday ? peakToday.n : 0;
   if (!stale && PP.peak_today != null && PP.peak_today > todayStats) peakToday = { n: PP.peak_today, hour: PP.peak_today_at ? lisbonHourOf(PP.peak_today_at) : null };
   if (peakToday) peakToday.stats = todayStats;
-  let peakEver = I.peakEver ? { n: I.peakEver.n, date: lisbonDate(I.peakEver.at), hour: lisbonHourOf(I.peakEver.at) } : null;
-  const ro = B && B.totals && B.totals.record_at_once;
-  if (ro && ro.n != null && ro.at && (!peakEver || ro.n > peakEver.n)) peakEver = { n: ro.n, date: lisbonDate(ro.at), hour: lisbonHourOf(ro.at) };
-  if (peakToday && (!peakEver || peakToday.n > peakEver.n)) peakEver = { n: peakToday.n, date: P ? lisbonDate(new Date().toISOString()) : null, hour: peakToday.hour, today: true };
+  // 16 Dec.: the record is the Resumo's, the same number by the same rule (every app open, never a release day or the next: the
+  // brief's totals.record_at_once, today's peak already in it); /api/impact's live peak only without a brief
+  const ro = B && B.totals ? B.totals.record_at_once : null;
+  let peakEver = ro ? (ro.n != null && ro.at ? { n: ro.n, date: lisbonDate(ro.at), hour: lisbonHourOf(ro.at) } : null)
+    : I.peakEver ? { n: I.peakEver.n, date: lisbonDate(I.peakEver.at), hour: lisbonHourOf(I.peakEver.at) } : null;
+  if (!ro && peakToday && (!peakEver || peakToday.n > peakEver.n)) peakEver = { n: peakToday.n, date: lisbonDate(new Date().toISOString()), hour: peakToday.hour };
+  if (peakEver && peakEver.date === I.today) peakEver.today = true;
   // Per day: v = every app open (the highest open window or the live peak), stats = the live peak (with stats)
   const openOn = new Map((Array.isArray(PP.peak_days) ? PP.peak_days : []).map((d) => [d.date, d.open]));
   const peakDays = P && Array.isArray(P.days) ? P.days.map((d) => ({ date: d.date, stats: d.max, v: d.max == null && !openOn.has(d.date) ? null : Math.max(d.max || 0, openOn.get(d.date) || 0) })) : [];

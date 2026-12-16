@@ -409,11 +409,13 @@ export function openWindow(B) {
 export const openAll = (win, withStats) => (win == null ? null : Math.max(win, withStats || 0));
 /** O máximo de hoje ao mesmo tempo, com e sem estatísticas: o maior das janelas e do ao vivo, nunca menos do que as com estatísticas. */
 export const atOnce = (all, withStats) => (all == null && withStats == null ? null : Math.max(all || 0, withStats || 0));
-/** A linha "Hoje" do Resumo: "4 apps abertas no máximo ao mesmo tempo, 1 com estatísticas". */
+/** A linha "Hoje" do Resumo: "Pico de apps abertas hoje: 4, 1 com estatísticas" (o nome de todo o lado: apps abertas). */
 export function atOnceToday(all, withStats) {
   const n = atOnce(all, withStats);
-  return { label: `${n === 1 ? 'app aberta' : 'apps abertas'} no máximo ao mesmo tempo${withStats != null ? `, ${num(withStats)} com estatísticas` : ''}`, text: dash(n) };
+  return { pre: 'Pico de apps abertas hoje:', text: dash(n), label: n != null && withStats != null ? `, ${num(withStats)} com estatísticas` : '' };
 }
+/** A linha curta do recorde de apps abertas: os dias que ele não conta. */
+export const RECORD_SKIP_NOTE = 'sem os dias de release e o seguinte (máquinas de teste)';
 /** "3 apps abertas agora · 1 com estatísticas" (o "agora" do topo, 14 dez.). */
 export function openLine(all, withStats) {
   return `${all === 1 ? 'app aberta' : 'apps abertas'} agora · ${withStats == null ? 'sem sinal com estatísticas' : `${num(withStats)} com estatísticas`}`;
@@ -508,7 +510,8 @@ export function wins(T, P, stale = false, LV = null) {
     { id: 'countries', label: 'Países', n: T.countries_ever ? T.countries_ever.value ?? null : null, text: dash(T.countries_ever && T.countries_ever.value),
       sub: 'de quem envia estatísticas' },
     { id: 'record_day', label: 'Recorde num dia', n: rp.n ?? null, text: dash(rp.n), sub: rp.day ? `pessoas com estatísticas a ${dayPt(rp.day)}` : 'ainda sem recorde' },
-    { id: 'record_once', label: 'Recorde ao mesmo tempo', n: ro.n ?? null, text: dash(ro.n), sub: ro.at ? `apps abertas, com e sem estatísticas, a ${dayPt(String(ro.at).slice(0, 10))}` : 'ainda sem recorde' },
+    // 16 Dec.: every app open, never on a release day or the next (the install tests' VMs, totals.js recordSkip)
+    { id: 'record_once', label: 'Recorde de apps abertas', n: ro.n ?? null, text: dash(ro.n), sub: ro.at ? `com e sem estatísticas, a ${dayPt(String(ro.at).slice(0, 10))}` : 'ainda sem recorde', note: RECORD_SKIP_NOTE },
   ];
   let goal = null;
   if (M.next != null && ie.value != null) {

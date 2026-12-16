@@ -121,7 +121,7 @@ function nowHtml() {
   // 14 Dec.: the apps open with no ID too ("3 apps abertas agora · 1 com estatísticas"); an older brief keeps the line it had
   if (v.open != null) return `<div class="now-n"><span class="dot${v.open > 0 ? ' on' : ''}" aria-hidden="true"></span><span class="nn" data-count="${v.open}">${first ? '0' : num(v.open)}</span></div>
     <div class="now-t">${esc(openLine(v.open, v.now))}</div>
-    <div class="now-s">${[v.now ? `${num(v.inGame)} em jogo · ${num(v.protectedN)} com a proteção ligada` : '', v.openAt ? `apps abertas na meia hora das ${halfHour(v.openAt)}` : '', v.peakToday ? `máximo de hoje: ${num(v.peakToday)} ao mesmo tempo, ${num(v.peakTodayStats || 0)} com estatísticas` : ''].filter(Boolean).join('<br>')}</div>`;
+    <div class="now-s">${[v.now ? `${num(v.inGame)} em jogo · ${num(v.protectedN)} com a proteção ligada` : '', v.openAt ? `apps abertas na meia hora das ${halfHour(v.openAt)}` : '', v.peakToday ? `pico de apps abertas hoje: ${num(v.peakToday)}, ${num(v.peakTodayStats || 0)} com estatísticas` : ''].filter(Boolean).join('<br>')}</div>`;
   if (v.now == null) return '<div class="now-n"><span class="dot" aria-hidden="true"></span><span class="nn">—</span></div><div class="now-t">a usar agora</div><div class="now-s">sem sinal ao vivo</div>';
   return `<div class="now-n"><span class="dot${v.now > 0 ? ' on' : ''}" aria-hidden="true"></span><span class="nn" data-count="${v.now}">${first ? '0' : num(v.now)}</span></div>
     <div class="now-t">${v.now === 1 ? 'pessoa a usar agora' : 'pessoas a usar agora'}</div>
@@ -247,12 +247,12 @@ function renderWins() {
   if (!el) return;
   el.hidden = !w || H.empty;
   if (el.hidden) return;
-  const card = (c) => `<div class="w-c"><span class="w-n"${c.n != null ? ` data-count="${c.n}"` : ''}>${c.n != null ? (first ? '0' : num(c.n)) : esc(c.text)}</span><span class="w-l">${esc(c.label)}</span><span class="w-s">${esc(c.sub)}</span></div>`;
+  const card = (c) => `<div class="w-c"><span class="w-n"${c.n != null ? ` data-count="${c.n}"` : ''}>${c.n != null ? (first ? '0' : num(c.n)) : esc(c.text)}</span><span class="w-l">${esc(c.label)}</span><span class="w-s">${esc(c.sub)}</span>${c.note ? `<span class="w-x">${esc(c.note)}</span>` : ''}</div>`;
   const g = w.goal;
   el.innerHTML = `<h2>Desde o início</h2>
     <div class="w-cs">${w.cards.map(card).join('')}</div>
     ${g ? `<div class="w-goal"><p class="w-gt">${esc(g.text)}</p><span class="w-bar" role="img" aria-label="${esc(g.text)}"><i style="width:${(100 * g.share).toFixed(1)}%"></i></span>${g.sub ? `<p class="w-gs">${esc(g.sub)}</p>` : ''}</div>` : ''}
-    ${w.today ? `<p class="w-today"><span class="w-th">Hoje</span>${w.today.map((x) => `<span><b>${esc(x.text)}</b> ${esc(x.label)}</span>`).join('')}</p>` : ''}`;
+    ${w.today ? `<p class="w-today"><span class="w-th">Hoje</span>${w.today.map((x) => `<span>${x.pre ? `${esc(x.pre)} ` : ''}<b>${esc(x.text)}</b>${x.label && !x.label.startsWith(',') ? ' ' : ''}${esc(x.label)}</span>`).join('')}</p>` : ''}`;
   counters(el);
 }
 // 1.1.0: what is counted and what is estimated, side by side and never mixed. The estimate shows its sum.

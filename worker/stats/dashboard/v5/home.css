@@ -13,7 +13,7 @@
   --ink: #141414; --ink2: #4c4b47; --ink3: #6c6b66;
   --acc: var(--t-accent-deep); --acc-soft: color-mix(in srgb, var(--t-accent-deep) 9%, transparent); --acc-bar: var(--t-accent-deep); --acc-bar2: #8db6e3;
   --good: #2b7a37; --good-soft: rgba(43, 122, 55, .1); --bad: #c0362c; --bad-soft: rgba(192, 54, 44, .08); --warn: #946500; --warn-soft: rgba(148, 101, 0, .09);
-  --live: #2f9e44; --shadow: 0 1px 2px rgba(20, 20, 20, .04), 0 1px 1px rgba(20, 20, 20, .02);
+  --live: #2f9e44; --peak-o: #7d868f; --shadow: 0 1px 2px rgba(20, 20, 20, .04), 0 1px 1px rgba(20, 20, 20, .02);
   --r: 14px; --gap: 20px;
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, sans-serif;
   --font-d: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, sans-serif;
@@ -23,7 +23,7 @@
   :root { --bg: var(--t-bg); --card: var(--t-surface); --card2: var(--t-surface2); --line: var(--t-line); --line2: var(--t-line-strong); --ink: #ededed; --ink2: var(--t-muted); --ink3: var(--t-faint);
     --acc: var(--t-accent); --acc-soft: rgba(var(--t-accent-rgb), .1); --acc-bar: var(--t-accent); --acc-bar2: #2f5d88;
     --good: var(--t-good); --good-soft: color-mix(in srgb, var(--t-good) 12%, transparent); --bad: var(--t-bad); --bad-soft: color-mix(in srgb, var(--t-bad) 10%, transparent); --warn: var(--t-warn); --warn-soft: color-mix(in srgb, var(--t-warn) 10%, transparent);
-    --live: var(--t-good); --shadow: none; color-scheme: dark; }
+    --live: var(--t-good); --peak-o: #a4adb5; --shadow: none; color-scheme: dark; }
 }
 * { box-sizing: border-box; }
 html { background: var(--bg); -webkit-text-size-adjust: 100%; }
@@ -337,7 +337,7 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
 .ich .bar { fill: var(--acc-bar); }
 .ich .bar.s-new { fill: var(--good); opacity: .85; }
 .ich .bar.s-peak { fill: var(--live); opacity: .8; }
-.ich .bar.s-peak-o { fill: var(--live); opacity: .32; }
+.ich .bar.s-peak-o { fill: var(--peak-o); }
 .ich .bar.s-dl { fill: var(--acc-bar2); }
 .ich .bar.today { opacity: .45; }
 .ich .ln { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -357,7 +357,7 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
 .ilg .k-back { background: var(--acc-bar); } .ilg .k-new { background: var(--good); opacity: .85; }
 .ilg .k-avg { height: 3px; background: var(--warn); } .ilg .k-rel { width: 0; height: 12px; border-left: 1px dashed var(--ink3); border-radius: 0; }
 .ilg .k-today { background: var(--acc-bar); opacity: .45; }
-.ilg .k-peak { background: var(--live); opacity: .8; } .ilg .k-peak-o { background: var(--live); opacity: .32; }
+.ilg .k-peak { background: var(--live); opacity: .8; } .ilg .k-peak-o { background: var(--peak-o); }
 .br-p { color: var(--ink3); font-weight: 400; }
 .ret { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
 .rt-c { display: flex; flex-direction: column; gap: 2px; }
@@ -412,6 +412,7 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
 .w-c:first-child .w-n { color: var(--acc); }
 .w-l { color: var(--ink); font-size: 13.5px; font-weight: 500; }
 .w-s { color: var(--ink3); font-size: 12.5px; line-height: 1.35; }
+.w-x { color: var(--ink3); font-size: 11.5px; line-height: 1.35; font-style: italic; }
 .w-goal { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
 .w-gt { margin: 0 0 8px; font-size: 14.5px; font-weight: 500; }
 .w-bar { display: block; height: 10px; border-radius: 5px; background: var(--card2); overflow: hidden; }
@@ -428,5 +429,7 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
   .w-cs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .w-c, .w-c:nth-child(3n+1) { padding: 0 0 0 14px; border-left: 1px solid var(--line); }
   .w-c:nth-child(2n+1) { padding-left: 0; border-left: 0; }
+  /* An odd last card takes the whole row (it sat alone in the left half) */
+  .w-c:last-child:nth-child(2n+1) { grid-column: 1 / -1; }
   .w-n { font-size: 28px; }
 }

@@ -27,7 +27,7 @@ import { impact } from './impact.js';
 import { watchRelease, readReleaseWatch } from './release-watch.js';
 import { drainForget, cleanupUsed, addCleanup, pruneKey, CLEANUP_WRITES } from './forget.js';
 import { refreshPhones } from './index.js';
-import { tally, readKept, readFirst, readOwn, TALLY_CRON } from './totals.js';
+import { tally, readKept, readFirst, readOwn, keepReleaseDays, TALLY_CRON } from './totals.js';
 
 export { compareVersions };
 
@@ -103,7 +103,8 @@ export default {
     // On its own: a failure here never stops the rest of the run
     await drainForget(env.DB, now).catch(() => null);
     // 1.1.0 (latest.js): the newest release tags for the stats Worker's /v1/latest, so a request there never asks GitHub
-    await refreshTags(env.DB, env, fetch, now, repoOf(env)).catch(() => false);
+    // 16 Dec.: and the release days the record at once leaves out (totals.js keepReleaseDays)
+    await refreshTags(env.DB, env, fetch, now, repoOf(env), (list) => keepReleaseDays(env.DB, list, now)).catch(() => false);
     // 1.2.0 (release-watch.js): the release marked Latest has to carry the project's signature; if not, a red band on the dashboard
     await watchRelease(env.DB, env, fetch, now, repoOf(env)).catch(() => null);
     await rollMissing(env.DB, now, 1);   // one day a run until the days that have ended are written; after that one read
