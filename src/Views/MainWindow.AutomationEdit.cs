@@ -707,7 +707,7 @@ public partial class MainWindow
         return t.Steps.Take(at).Where(x => x.Action == AutoCatalog.Wait).Sum(x => x.Minutes ?? wait);
     }
 
-    /// <summary>"Ask the server every": the seconds it offers.</summary>
+    /// <summary>"Check the server every": the seconds it offers.</summary>
     public static readonly int[] AskChoices = [1, 2, 3, 5, 10, 15, 30, 60];
 
     /// <summary>A pick in a box: its value and the words shown.</summary>
@@ -1269,7 +1269,7 @@ public partial class MainWindow
         }
         if (trig == AutoTrigger.ServerLag)
         {
-            // the answers lost beside the ping: off, or a share of the asks (at Ask the server every)
+            // the answers lost beside the ping: off, or a share of the asks (at Check the server every)
             AutoEdServer.Children.Add(Word(Loc.T("or it loses")));
             var shares = new[] { 0, 5, 10, 20, 30, 50 }.Select(v => new Choice<int>(v, v == 0 ? "—" : $"{v}%")).ToList();
             var lb = new ComboBox { Style = (Style)FindResource("FieldCombo"), Width = 72, ItemsSource = shares, SelectedValuePath = "Value", VerticalAlignment = VerticalAlignment.Center };

@@ -3,10 +3,10 @@
 Play in… on Regions, pro players' crosshairs, answers to what you report, and many fixes after 1.2.3. Nothing to do when you update: your settings, servers, regions, accounts and presets carry over.
 
 ### New
-- **Play in… (Regions, CS2).** Pick a country, an area or a city and one click sets CS2 up to favour it: only that place stays on and CS2's own max ping is set so a neighbour reached through a relay is over it. A card says what it did and, after a match, where it was. Back puts everything as it was, also when CS2 is open (it applies when CS2 closes). Valve still decides where a match is hosted: CS2's max ping is a preference, and when no server fits it CS2 uses the closest official one.
+- **Play in… (Regions, CS2).** Pick a country, an area or a city and one click sets CS2 up for it: only that place stays on and CS2's own max ping is set so a neighbour reached through a relay is over it. A card says what it did and, after a match, where it was. Back puts everything as it was, also when CS2 is open (it applies when CS2 closes). Valve still decides where a match is hosted: CS2's max ping is a preference, and when no server fits it CS2 uses the closest official one.
 - **Pro players' crosshairs.** Crosshairs has a Pro players tab with the crosshair and viewmodel 23 pros used in a recent match. Apply… puts them on the accounts you pick, with a backup first and Undo. New accounts can get one too (Configs > Sync > New accounts, off until you turn it on).
 - **Answers to what you report.** What you send with Log > Report a problem can get an answer from the developer, on a card on the Log page. No e-mail needed.
-- **Ask the server every.** Automations that ask the server you are on (a flagged player joins, your server lags, few players) can now ask every 1 to 60 seconds. If a server stops answering that fast, the app goes back to 5 seconds for it for 10 minutes and says so in the Log.
+- **Check the server every.** Automations that ask the server you are on (a flagged player joins, your server lags, few players) can now ask every 1 to 60 seconds. If a server stops answering that fast, the app goes back to 5 seconds for it for 10 minutes and says so in the Log.
 
 ### Fixed
 - **Relay-only regions.** Paris and Guam are marked "relay only": CS2 has no servers there, so with only Paris on matches went to London, Frankfurt or Amsterdam. The max ping tip lists which places CS2's current max ping lets in.

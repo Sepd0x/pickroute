@@ -355,6 +355,28 @@ static class JogarEmTests
             textos[3].StartsWith("Pickroute limits the server regions CS2 can use. Valve still decides where your match is hosted. Some queues may take longer or find no match.")
             && textos[3].Contains("estimate"), textos[3]);
 
+        // 16 dez. (ronda de desenho): o max ping "inclui" o lugar (não o "favorece"), e a linha depois de uma partida no sítio diz o que
+        // fazer (fila outra vez, ou Back) em vez de prometer onde ficam as próximas
+        const string incluir = "Pick a place: only it stays on, and CS2's max ping is set to include it";
+        const string fila = "Queue again to keep playing in {0}, or use Back to how it was.";
+        var playInCs = File.ReadAllText(Path.Combine(repo, "src", "Views", "MainWindow.PlayIn.cs"));
+        var xamlTodo = File.ReadAllText(Path.Combine(repo, "src", "MainWindow.xaml"));
+        check("Jogar em: a dica do Play in diz que o max ping inclui o lugar, e nenhum texto diz favour it",
+            xamlTodo.Contains("ToolTip=\"" + incluir + "\"") && !textos.Any(t => t.Contains("favour it")), "");
+        check("Jogar em: depois de uma partida no sítio, fila outra vez ou Back, sem a promessa das próximas partidas",
+            playInCs.Contains("inPlace ? Loc.F(\"" + fila + "\", where)") && !textos.Any(t => t.Contains("Next matches") || t.Contains("should stay in")), "");
+        var semTraducao = new List<string>();
+        foreach (var code in Loc.Codes.Where(c => c != "en"))
+        {
+            var d = Loc.Load(code);
+            foreach (var k in new[] { incluir, fila, "Pick a place. Pickroute turns on only that place and sets CS2's max ping to include it. Valve still picks the server." })
+                if (!d.ContainsKey(k)) semTraducao.Add(code + ": " + k);
+            // a linha nomeia o botão como ele se chama nessa língua
+            if (!d.TryGetValue(fila, out var t) || !d.TryGetValue("Back to how it was", out var back) || !t.Contains(back) || !t.Contains("{0}")) semTraducao.Add(code + ": Back");
+            if (d.Keys.Any(k => k.Contains("favour it") || k.StartsWith("Next matches should stay in"))) semTraducao.Add(code + ": texto antigo");
+        }
+        check("Jogar em: os textos novos do Play in nas 6 línguas, com o nome do Back de cada uma, e os antigos fora", semTraducao.Count == 0, string.Join(" | ", semTraducao));
+
         // ---------------- Madrid sozinho (um jogador a 14 ms; Paris 33 por Madrid): cabe em 25, o mínimo do CS2, só com folga curta
         var fromOwner = Pings(regions, FromPortugal, (c, ms) => c == "Madrid" ? 14 : ms);
         var madPhone = PlayIn.Plan(P(places, "country:Spain"), regions, fromOwner, cfg, null, PlayIn.MarginFor(4));
