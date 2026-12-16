@@ -164,6 +164,15 @@ if (args is ["--critico-resto"]) { await CriticoRestoTests.Run(Check); return fa
 if (args is ["--consola-bans"]) { ConsolaBansTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--pergunta-sobre-pergunta": só os das perguntas que a app abre sozinha e não fecham a que está aberta (PerguntaSobrePerguntaTests.cs)
 if (args is ["--pergunta-sobre-pergunta"]) { PerguntaSobrePerguntaTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--pergunta-depois-da-espera": só os das perguntas que vêm depois de uma espera e não fecham a que abriu entretanto
+if (args is ["--pergunta-depois-da-espera"])
+{
+    PerguntaDepoisDaEsperaTests.Run(Check);
+    PerguntaUpdateTests.Run(Check);
+    PerguntaProtecaoTests.Run(Check);
+    PerguntaHotspotTests.Run(Check);
+    return fails == 0 ? 0 : 1;
+}
 // "--motivo-da-vigia": só os do motivo das automations de servidor em cada sessão do CS2 e do aviso sem consola (MotivoDaVigiaTests.cs)
 if (args is ["--motivo-da-vigia"]) { MotivoDaVigiaTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--chat-nao-e-ban": só os do chat, das mensagens e dos nomes que não fazem bans (ChatNaoEBanTests.cs)
@@ -1102,6 +1111,11 @@ await CriticoRestoTests.Run(Check);
 ConsolaBansTests.Run(Check);
 // Uma pergunta que a app abre sozinha espera pela que está aberta em vez de a fechar e responder "não" por ela (PerguntaSobrePerguntaTests.cs)
 PerguntaSobrePerguntaTests.Run(Check);
+// Uma pergunta que vem depois de uma espera (Perfis, Update, sair de No phone, hotspot) não fecha a que abriu entretanto
+PerguntaDepoisDaEsperaTests.Run(Check);
+PerguntaUpdateTests.Run(Check);
+PerguntaProtecaoTests.Run(Check);
+PerguntaHotspotTests.Run(Check);
 // O motivo das automations de servidor paradas volta ao Log em cada sessão do CS2, e o aviso sem consola diz que param (MotivoDaVigiaTests.cs)
 MotivoDaVigiaTests.Run(Check);
 // O chat, uma mensagem de plugin ou um nome não fazem um ban nem põem o servidor na firewall (ChatNaoEBanTests.cs)

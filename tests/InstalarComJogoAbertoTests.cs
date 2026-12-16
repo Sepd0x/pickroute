@@ -106,8 +106,10 @@ static class InstalarComJogoAbertoTests
         check("Atualizar: com o CS2 aberto a pergunta do Update pede para fechar o jogo, numa linha à parte",
             note.StartsWith("\n\n", StringComparison.Ordinal) && note.Trim() == Loc.T(UpdateKey), note);
         var click = Body(Read("src", "Views", "MainWindow.Update.cs"), "async void Update_Click(");
+        // 1.2.4: a pergunta passou para AskUpdate (espera pela que abriu enquanto o GitHub respondia); o CS2 é visto quando ela abre
         check("Atualizar: o Update junta o aviso à pergunta, com o CS2 visto na hora do clique",
-            click.Contains("UpdateQuestion(r.Version, r.Test, size, MobileDataNote(), _protOn) + UpdateCs2Note(Steam.Cs2Running)"), "");
+            click.Contains("if (!await AskUpdate(r, size))")
+            && Body(Read("src", "Views", "MainWindow.Update.cs"), "async Task<bool> AskUpdate(").Contains("UpdateQuestion(r.Version, r.Test, size, MobileDataNote(), _protOn) + UpdateCs2Note(Steam.Cs2Running)"), "");
     }
 
     static void SemSegundoUac(Action<string, bool, string> check)

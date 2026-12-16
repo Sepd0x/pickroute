@@ -227,6 +227,22 @@ public partial class MainWindow
     /// </summary>
     bool OwnQuestionWaits() => Dialog.Visibility == Visibility.Visible || _command != null;
 
+    /// <summary>
+    /// Before a question asked after a wait (Profiles' next new account after the last one's sign in, Update after GitHub answers,
+    /// Turn on protection now? after the rules, Phone hotspot after the Wi-Fi scan): one that opened meanwhile (a new account's
+    /// Restart Steam?, an offer) is answered first and this one comes after it, instead of closing it with a no. The same rule as
+    /// <see cref="OwnQuestionWaits"/>; inside a command it doesn't wait for the command (its own).
+    /// </summary>
+    async Task OpenQuestionFirst()
+    {
+        while (OwnQuestionWaits() && !_commandFlow.Value)
+        {
+            if (Dialog.Visibility == Visibility.Visible && _dialogTcs is { Task.IsCompleted: false } open) await open.Task;
+            else await Task.Delay(250);
+            await Task.Yield();   // the answer's own code runs first: a question that follows it comes before this one
+        }
+    }
+
     /// <summary>The code that runs inside a command (RunCommand's work): its questions are the command's.</summary>
     readonly AsyncLocal<bool> _commandFlow = new();
 

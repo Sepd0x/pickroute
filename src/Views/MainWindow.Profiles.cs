@@ -882,20 +882,37 @@ public partial class MainWindow
         var ids = NewAccounts(ref _profKnown, _steamIds);
         if (first) { SaveKnown(); return; }
         if (ids.Count == 0) return;
-        SaveKnown();
         var fresh = _accounts.Where(a => ids.Contains(a.SteamId)).ToList();   // a hidden account is remembered, never offered
         var t = _templates.FirstOrDefault(x => x.T.Id == _s.ProfileAutoTemplateId)?.T;
+        // An account to offer is remembered on disk once its question is answered: one that got no answer (the app closed, another
+        // question took its place) is offered again. Before, all were saved first, and those were lost for good.
+        var pending = t == null ? new HashSet<string>() : fresh.Select(a => a.SteamId).ToHashSet();
+        SaveKnown(pending);
         if (t == null) return;
         ShowProfiles();
         var nextN = _profRows.Count;   // past the numbers a manual Apply to the others gave out
         foreach (var a in fresh)
         {
-            if (_profRows.FirstOrDefault(r => r.SteamId == a.SteamId) is not ProfileRow r) continue;
+            if (_profRows.FirstOrDefault(r => r.SteamId == a.SteamId) is not ProfileRow r) { pending.Remove(a.SteamId); SaveKnown(pending); continue; }
             if (!r.SignedIn)
             {
-                if (!await Ask(Loc.T("New account"), Loc.F("{0} is new on this PC. Give it the \"{1}\" look? The app needs to sign in to it once.", a.Name, t.Title), Loc.T("Sign in"), Loc.T("Not now"))) { Log.Info($"Profiles: {a.Name} is new; the auto template was skipped."); continue; }
+                // The next account's question comes after one that opened while the last one signed in or changed its profile
+                // (a new account's Restart Steam?, an offer), instead of closing it with a no
+                await OpenQuestionFirst();
+                var yes = await Ask(Loc.T("New account"), Loc.F("{0} is new on this PC. Give it the \"{1}\" look? The app needs to sign in to it once.", a.Name, t.Title), Loc.T("Sign in"), Loc.T("Not now"));
+                // no answer of yours: another question took its place (it is on screen now), so it is offered again once that one is gone
+                if (!yes && Dialog.Visibility == Visibility.Visible)
+                {
+                    _profKnown.Remove(a.SteamId);
+                    Log.Info($"Profiles: {a.Name} is new; another question took the place of its question, so it is offered again.");
+                    continue;
+                }
+                pending.Remove(a.SteamId);
+                SaveKnown(pending);
+                if (!yes) { Log.Info($"Profiles: {a.Name} is new; the auto template was skipped."); continue; }
                 if (!await SignIn(r)) continue;
             }
+            else { pending.Remove(a.SteamId); SaveKnown(pending); }
             // Automatic runs never clear old names (no warning on this path), and {n} is one no other account uses.
             var n = ProfilePlan.FreeN(t, nextN, r.Account.Meta.Profile?.Persona ?? r.Account.Local.PersonaName, _accounts.Where(x => x.SteamId != a.SteamId).Select(x => x.Name));
             nextN = n + 1;
@@ -918,13 +935,14 @@ public partial class MainWindow
         return true;
     }
 
-    void SaveKnown()
+    /// <summary>The known accounts on disk; <paramref name="pending"/>: new ones whose question isn't answered yet, left out.</summary>
+    void SaveKnown(ICollection<string> pending = null)
     {
         try
         {
             if (ProfilePaths.Redirected(ProfilePaths.Dir)) return;
             Directory.CreateDirectory(ProfilePaths.Dir);
-            Store.Save(ProfilePaths.Known, _profKnown);
+            Store.Save(ProfilePaths.Known, pending is { Count: > 0 } ? _profKnown.Where(id => !pending.Contains(id)).ToList() : _profKnown);
         }
         catch { }
     }

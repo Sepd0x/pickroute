@@ -188,7 +188,9 @@ static class ProtecaoModoTests
             && !MainWindow.AskTurnOnAfterMode(wasHome: false, false, false, false, true)
             && !MainWindow.AskTurnOnAfterMode(true, noPhoneNow: true, false, false, true));
         check("Modo: a pergunta de ligar é a de antes", set.Contains("if (AskTurnOnAfterMode(wasHome, _s.NoPhone, _protOn, _demo, ask))")
-            && set.Contains("await Ask(Loc.T(\"Turn on protection now?\"), LeaveNoPhoneAsk(Steam.Cs2Running, _s.LockCs2 && PhoneKnown), Loc.T(\"Turn on\"), Loc.T(\"Not now\"))"));
+            // 1.2.4: a pergunta passou para AskTurnOnAfterNoPhone (espera pela que abriu enquanto as regras mudavam), com as mesmas palavras
+            && set.Contains("if (await AskTurnOnAfterNoPhone())")
+            && Body(prot, "async Task<bool> AskTurnOnAfterNoPhone()").Contains("await Ask(Loc.T(\"Turn on protection now?\"), LeaveNoPhoneAsk(Steam.Cs2Running, _s.LockCs2 && PhoneKnown), Loc.T(\"Turn on\"), Loc.T(\"Not now\"))"));
 
         // 8. O mesmo modo outra vez não faz nada
         check("Modo: o mesmo modo não faz nada", MainWindow.ModeChangeStep("all", false, "all", true, true, false) == MainWindow.ModeStep.Same
