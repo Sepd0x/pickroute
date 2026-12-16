@@ -74,13 +74,15 @@ public static class IpChangeRun
             tries = attempt;
             var how = Quality.MethodFor(o.Method, afterBadLink, o.Hotspot);
             afterBadLink = false;
-            ops.Progress(how != o.Method ? Loc.F("Attempt {0}/{1}: airplane mode for {2} s, so the phone looks for another cell…", attempt, of, o.OffSeconds)
+            // Airplane mode only to look for another cell (on the hotspot the method is always data off and on, whatever was picked)
+            var cell = how == Adb.Method.Airplane && how != o.Method;
+            ops.Progress(cell ? Loc.F("Attempt {0}/{1}: airplane mode for {2} s, so the phone looks for another cell…", attempt, of, o.OffSeconds)
                 : Loc.F("Attempt {0}/{1}: phone data off for {2} s…", attempt, of, o.OffSeconds));
             // A new cycle makes the last attempt's IP void: a Cancel during it reported that IP, which the phone no longer has, as the new one
             got = null;
             var (err, used) = await ops.Cycle(how, ct);
             // A phone that refuses airplane mode was left as it was: the retry goes the usual way
-            if (err != null && how != o.Method && err.StartsWith(Adb.Refused, StringComparison.Ordinal) && !ct.IsCancellationRequested)
+            if (err != null && cell && err.StartsWith(Adb.Refused, StringComparison.Ordinal) && !ct.IsCancellationRequested)
             {
                 ops.Info("The phone refused airplane mode: trying again with " + (o.Method == Adb.Method.Airplane ? "airplane mode." : "mobile data off and on."));
                 how = o.Method;
