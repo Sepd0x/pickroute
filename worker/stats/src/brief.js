@@ -54,6 +54,7 @@ export const DEFINITIONS = {
   site_download_clicks: 'Clicks on the Download buttons of the website.',
   activation_7d: 'Closed cohort: new installs whose first day was 7 to 13 days ago (their first 7 days are over), that reached the end by either door within day 0 to day 6: the phone with Protected, or picking regions on the Regions page (regions_blocked above 0). prev: the cohort 14 to 20 days ago, at the same age. running: the last 7 days so far (still going, never compared).',
   retention_d1: 'New installs of the last 30 days whose day 1 is over that were open again on day 1 (the day after the first day).',
+  retention_d1_14d: 'The same as retention_d1, of the new installs of the last 14 days only (the newest, which the 30 days can hide).',
   retention_d7: 'New installs of the last 30 days whose day 13 is over that were open again on day 7 to 13 (a fixed window, so older cohorts get no extra days).',
   retention_d30: 'New installs of the last 60 days whose day 36 is over that were open again on day 30 to 36 (a fixed week a month on, like retention_d7). The brief reads 60 days, so the base is the installs of days 37 to 59 ago.',
   regions_minutes: 'Installs of 1.1.0 or newer whose stats were on from their first start send, once, the minutes from that start to their first region rule, in bands: under 2, 2 to 10, 10 to 30, 30 to 120, more (tr_). Counts per band for the same windows as regions_when; an older install sends none, so the sum can be under regions.n.',
@@ -265,6 +266,8 @@ export function buildBrief({ S, L = null, G = null, GH = { days: [] }, UC = null
       : { today: siteDay(today).downloads, d7: sv('downloads', from7, to7), rate_d7: rate(sv('downloads', from7, to7), sv('views', from7, to7)) },
     activation_7d: act,
     retention_d1: retOf('d1'),
+    // 16 Dec.: the same of the installs of the last 14 days only, so a month's average can't hide that the newest don't come back
+    retention_d1_14d: retOf('d1', cohIn(addD(today, -13), today), 14),
     retention_d7: retOf('d7'),
     retention_d30: retOf('d30', c60, 60),
     crash_free_sessions_7d: ses7 ? { value: r3(1 - cr7 / ses7), num: ses7 - cr7, den: ses7, low_n: ses7 < 30 } : { value: null, num: 0, den: 0, low_n: true, reason: 'no_source_rows' },

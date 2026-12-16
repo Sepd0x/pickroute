@@ -207,7 +207,7 @@ function renderPath() {
   $('#path').innerHTML = `<h2>O caminho, do site a voltar</h2><p class="lead">Cada bloco tem a sua base: não se dividem uns pelos outros (o site não sabe quem instala).</p>
     <div class="pbs${p.back && p.back.length > 2 ? ' b3' : ''}">${block('Antes de instalar', 'Últimos 7 dias completos', p.before)}
     ${p.after ? block('Depois de instalar', p.after.text, p.after.steps) : ''}
-    ${p.back ? block('Voltar', 'Quem instalou nos últimos 30 dias e já teve esse dia', p.back) : ''}</div>
+    ${p.back ? block('Voltar', 'Quem já teve esse dia; cada número diz quando instalou', p.back) : ''}</div>
     ${p.lines.length ? `<ul class="plines">${p.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}`;
 }
 // Which pages of the site bring the visits and the Download clicks, in which language, from which countries
@@ -228,7 +228,7 @@ function renderQuality() {
   const q = H.quality, el = $('#quality');
   if (!q) { el.innerHTML = '<h2>A app a funcionar</h2><p class="none">Ainda sem sessões nos últimos 7 dias completos.</p>'; return; }
   const c = q.crashFree;
-  el.innerHTML = `<h2>A app a funcionar</h2><p class="lead">Últimos 7 dias completos</p>
+  el.innerHTML = `<h2>A app a funcionar</h2><p class="lead">Últimos 7 dias completos, só de quem envia estatísticas</p>
     <div class="pr"><div class="ps"><span class="ps-n">${c.sessions >= 10 ? `${Math.floor(1000 * c.value) / 10}%`.replace('.', ',') : `${num(c.sessions - c.crashes)} de ${num(c.sessions)}`}</span><span class="ps-l">Sessões sem crash</span><span class="ps-s">${esc(q.text)}</span></div></div>
     <p class="note">Uma sessão é cada vez que a app abre, nas instalações que enviam estatísticas. Os erros e onde a app fechou estão em <a href="/data#qualidade">Dados</a>; os relatórios que as pessoas enviaram (1.1.2 em diante), em <a href="/crashes">Crashes</a>; os problemas e as ideias enviados pelo formulário da app, com o .zip, em <a href="/feedback">Problemas</a>.</p>`;
 }
@@ -258,7 +258,15 @@ function renderCounting() {
   const dl = c.downloads.length ? `<div class="bars">${c.downloads.map((x) => `<div class="br"><span class="br-l">${esc(x.name)}</span><span class="br-t"><i style="width:${x.n ? Math.max(1.5, (100 * x.n) / max).toFixed(1) : 0}%"></i></span><span class="br-n">${num(x.n)}</span></div>`).join('')}</div>`
     : '<p class="none">O GitHub não respondeu.</p>';
   const s = c.share;
-  el.innerHTML = `<h2>Quantas pessoas usam a app</h2><p class="lead">O que se conta à esquerda; o que se estima a partir disso à direita, com a conta à vista.</p>
+  const ns = c.newShare;
+  // 16 Dec.: with the first opens counted, the right side is the part of the new installs that sends stats, counted; the estimate
+  // (install-days with stats ÷ update checks) measured the old installs' days of use and is no longer shown
+  const right = ns ? `<div class="ct-c ct-e"><h3 class="grp">Quem envia estatísticas</h3>
+        <div class="ct-s"><span class="ps-n">${esc(ns.text)}</span><span class="ps-l">Das instalações novas escolheram Enviar</span>
+          <span class="ps-s">Instalações novas com estatísticas contra as primeiras aberturas, de ${dayPt(ns.from)} a ${dayPt(ns.to)}</span></div>
+        <p class="note">Por isso os números "com estatísticas" (à esquerda, no Impacto, nas versões e nos países) são só uma parte de quem usa a app. Não se estima o resto: as procuras de atualizações são por dia e sem ID, não pessoas.</p>
+      </div>` : null;
+  el.innerHTML = `<h2>${ns ? 'Contado sem ID e com estatísticas' : 'Quantas pessoas usam a app'}</h2><p class="lead">${ns ? 'Os sinais sem ID e as instalações que enviam estatísticas, cada um com o seu nome.' : 'O que se conta à esquerda; o que se estima a partir disso à direita, com a conta à vista.'}</p>
     <div class="ct">
       <div class="ct-c"><h3 class="grp">Contado</h3>
         <p class="ct-h">Procuras de atualizações por dia <span class="ct-d">(versão 1.1.0 ou mais nova, sem ID)</span></p>
@@ -268,14 +276,14 @@ function renderCounting() {
         <div class="pr ct-r">${cell(c.live, 'Ao vivo, com estatísticas')}${cell(c.installs.yesterday, 'Ontem, com estatísticas')}${cell(c.installs.d7, 'Últimos 7 dias, com estatísticas')}${cell(c.installs.d30, 'Últimos 30 dias, com estatísticas')}</div>
         <p class="ct-h ct-h2">Downloads do GitHub por versão <span class="ct-d">(o total de cada uma)</span></p>${dl}
       </div>
-      <div class="ct-c ct-e"><h3 class="grp">Estimado</h3>
+      ${right || `<div class="ct-c ct-e"><h3 class="grp">Estimado</h3>
         ${s ? `<div class="ct-s"><span class="ps-n">${esc(c.pct)}</span><span class="ps-l">Parte que manda estatísticas</span>
           <span class="ps-s">${num(s.num)} instalações com estatísticas em ${num(s.den)} procuras, de ${dayPt(s.from)} a ${dayPt(s.to)}${s.low ? ' (ainda poucas: a estimativa mexe muito)' : ''}</span>${s.over ? `<span class="ps-s">Há mais instalações com estatísticas do que procuras, por isso fica em 100 %: uma instalação procura no máximo uma vez em 24 horas (num dia em que abre a app pode não procurar) e quem desliga a procura ou a contagem manda estatísticas sem procura. As estimativas de todos ficam iguais às contadas.</span>` : ''}</div>
         <div class="pr ct-r">${est(c.est.live, 'Ao vivo, todos')}${est(c.est.d7, 'Últimos 7 dias, todos')}${est(c.est.d30, 'Últimos 30 dias, todos')}</div>`
     : '<p class="none">Ainda sem estimativa: aparece quando houver procuras e instalações 1.1.0 com estatísticas nos 14 dias completos antes de hoje.</p>'}
         <p class="ct-f"><b>A conta:</b> todos ≈ com estatísticas × (procuras ÷ instalações 1.1.0 ou mais nova com estatísticas), com a razão dos 14 dias completos antes de hoje, nunca a do próprio dia. A parte que manda estatísticas é o inverso dessa razão.</p>
         <p class="note">São procuras por dia, não pessoas: sem ID, quem abre a app duas vezes com mais de 24 horas entre elas conta duas, e quem desliga a procura ou a contagem não conta. A procura semanal e a feita à mão vão ao GitHub e não contam. Estes números estimados só se mostram aqui.</p>
-      </div>
+      </div>`}
     </div>`;
   const plot = $('.ct-plot', el);
   if (plot) drawChart(plot, { id: 'checks', series: c.checks.series, what: 'Procuras de atualizações por dia', unit: ['procura', 'procuras'] }, []);

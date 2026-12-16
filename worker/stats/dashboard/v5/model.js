@@ -213,7 +213,8 @@ export function buildHome({ B, G = null, L = null }) {
       const dr = B.funnel && B.funnel.doors;
       journey = { base: st[0].n, steps: steps.map((x) => ({ id: x.id, label: STEP[x.id] || x.id, n: x.n, share: x.n / st[0].n })),
         // What the first start's question got (null until an install sends it)
-        doors: dr && dr.measured && dr.shown > 0 ? `Na pergunta do primeiro arranque: ${plural(dr.shown, 'pessoa viu', 'pessoas viram')}; ${num(dr.regions)} escolheram as regiões, ${num(dr.phone)} o telemóvel, ${num(dr.tour)} a visita e ${num(dr.later)} ficaram para depois.` : null,
+        // Of the new installs of the last 30 days, not of the week above it: said, so 27 under "8 instalaram" doesn't read as wrong
+        doors: dr && dr.measured && dr.shown > 0 ? `Na pergunta do primeiro arranque, nos últimos 30 dias: ${plural(dr.shown, 'pessoa viu', 'pessoas viram')}; ${num(dr.regions)} escolheram as regiões, ${num(dr.phone)} o telemóvel, ${num(dr.tour)} a visita e ${num(dr.later)} ficaram para depois.` : null,
         // Beta.13: the running week has today in it, so it is not the cards' "últimos 7 dias"
         // (the 7 complete days); its dates are said, so 1 new on the cards and 2 here don't read as a contradiction
         text: closed ? `${plural(st[0].n, 'pessoa instalou', 'pessoas instalaram')} a app entre ${dayPt(w[0])} e ${dayPt(w[1])} Na primeira semana de uso:`
@@ -249,10 +250,17 @@ export function buildHome({ B, G = null, L = null }) {
       // regions: the block stays in the firewall with the app closed, so they can play without it open (no match is counted then).
       const stk = B.stuck && closed ? B.stuck.buckets.filter((x) => x.id !== 'reached_match' && x.n).sort((a, b) => b.n - a.n)[0] : null;
       const twoDoors = reg != null;
+      // The doors said by their numbers: "escolheu regiões ou ligou a proteção" was fixed text, also with 0 on the protection
+      const prot = stepN('protected');
+      const used = [reg ? `escolheu regiões (${num(reg)})` : null, prot ? `ligou a proteção (${num(prot)})` : null].filter(Boolean).join(' ou ') || 'passou as portas';
       if (stk) journey.note = ({ never_phone: twoDoors ? 'Quem fica pelo caminho fica sobretudo logo no início: abriu a app e não escolheu regiões nem ligou o telemóvel' : 'Quem desiste, desiste sobretudo antes de ligar o telemóvel',
         phone_not_protected: 'Quem fica pelo caminho fica sobretudo depois de ligar o telemóvel e antes de ligar a proteção',
-        protected_no_match: twoDoors ? 'A maior parte escolheu regiões ou ligou a proteção e não jogou com a app aberta. As regiões ficam bloqueadas com a app fechada, por isso muitos jogam sem a app aberta e essa partida não se conta'
+        protected_no_match: twoDoors ? `A maior parte ${used} e não jogou com a app aberta. As regiões ficam bloqueadas com a app fechada, por isso muitos jogam sem a app aberta e essa partida não se conta`
           : 'Quem desiste, desiste sobretudo depois de ligar a proteção e antes de jogar' }[stk.id] || '') + ` (${num(stk.n)} de ${num(st[0].n)}).`;
+      // Who opened the app and neither picked regions nor plugged the phone in: the stuck bucket itself, never the base less who
+      // used a door (that also took off who plugged the phone in without the protection)
+      const nb = B.stuck && closed && twoDoors ? B.stuck.buckets.find((x) => x.id === 'never_phone') : null;
+      journey.neither = nb ? nb.n : null;
     }
   }
 
@@ -268,14 +276,18 @@ export function buildHome({ B, G = null, L = null }) {
     { label: 'Instalações novas', n: NI.d7 ?? null, note: NI.from ? `1.ª abertura; ${num(NI.with_stats_d7)} com estatísticas` : 'com estatísticas' }] };
   if (journey) path.after = { text: journey.text.replace(/ Na primeira semana de uso:| Até agora:/, ''), base: journey.base,
     steps: [journey.opened, ...journey.end].filter((x) => x && x.n != null) };
-  if (d1 || d7r || d30) path.back = [...(d1 ? [{ label: 'Voltaram no dia seguinte', ...d1 }] : []), ...(d7r ? [{ label: 'Voltaram na segunda semana', ...d7r }] : []),
+  // Each with its own window; the day after also of the newest installs (14 days), which the 30 days can hide
+  const d1n = ret('retention_d1_14d');
+  if (d1 || d7r || d30) path.back = [...(d1 ? [{ label: 'Voltaram no dia seguinte', ...d1, note: `instalaram nos últimos 30 dias${d1n ? `; dos últimos 14 dias, ${num(d1n.n)} de ${num(d1n.of)}` : ''}` }] : []),
+    ...(d7r ? [{ label: 'Voltaram na segunda semana', ...d7r, note: 'dias 7 a 13; instalaram nos últimos 30 dias' }] : []),
     // A month on (day 30 to 36), of the installs of 37 to 59 days ago: its own base, said under it
     ...(d30 ? [{ label: 'Voltaram passado um mês', ...d30, note: 'dias 30 a 36; instalaram há 37 a 59 dias' }] : [])];
   // One plain sentence per block, only with enough people to mean something
   path.lines = [];
   if (sv.d7 >= 20 && clk != null) path.lines.push(clk ? `Das visitas ao site, 1 em cada ${num(Math.max(1, Math.round(sv.d7 / clk)))} acaba num clique em Download.` : 'Nenhuma visita ao site acabou num clique em Download.');
-  if (journey && journey.base >= 5 && journey.end.length) { const u = journey.end[0]; if (u.n < journey.base) path.lines.push(`${num(journey.base - u.n)} de ${num(journey.base)} abriram a app e não escolheram regiões nem ligaram o telemóvel.`); }
-  if (d1 && d1.of >= 5) path.lines.push(`${num(d1.n)} de ${num(d1.of)} voltaram a abrir a app no dia seguinte.`);
+  if (journey && journey.base >= 5 && journey.neither) path.lines.push(`${num(journey.neither)} de ${num(journey.base)} abriram a app e não escolheram regiões nem ligaram o telemóvel.`);
+  else if (journey && journey.base >= 5 && journey.neither == null && journey.end.length) { const u = journey.end[0]; if (u.n < journey.base) path.lines.push(`${num(journey.base - u.n)} de ${num(journey.base)} abriram a app e não usaram nenhuma das portas.`); }
+  if (d1 && d1.of >= 5) path.lines.push(`${num(d1.n)} de ${num(d1.of)} voltaram a abrir a app no dia seguinte (instalaram nos últimos 30 dias)${d1n ? `; dos últimos 14 dias, ${num(d1n.n)} de ${num(d1n.of)}` : ''}.`);
 
   // ---------------- as páginas do site que trazem gente, as línguas e os países (últimos 7 dias completos)
   const P7 = (B.acquisition && B.acquisition.top_site_pages_d7) || null;
@@ -340,7 +352,7 @@ export function buildHome({ B, G = null, L = null }) {
   const at = B.generated_at ? new Date(B.generated_at) : null;
   const updated = at ? new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' }).format(at) : null;
   return { empty: !anyData, status, headline, tiles, changes, journey, wins: wins(B.totals, K.people, staleMin != null, K.live_now), arrive, cap, rate, refs: refs.slice(0, 5), live, markers, updated, path, pages, langs, countries, quality,
-    counting: counting(B.counting, today, L),
+    counting: counting(B.counting, today, L, newShare(B, all, cut, NI.from)),
     open: B.counting && B.counting.counted ? openNow(B.counting.counted.app_open, B.counting.counted.update_checks, { ...B.series, new_installs: NI.series }, today, NI.from) : null };
 }
 
@@ -366,6 +378,22 @@ export const NEW_LEGEND = [
   { part: 'all', text: 'Instalações novas: as primeiras aberturas da app (1.2.3 ou mais nova, sem ID), também de quem não envia estatísticas. Antes de haver essa contagem, só as com estatísticas.' },
   { part: 'stats', text: 'Com estatísticas: as novas que escolheram Enviar.' },
 ];
+
+/**
+ * The part of the new installs that sends stats, counted: of the complete days since the first opens were counted, the new installs
+ * with stats against the first opens of the same days ({ from, to, first, withStats, text }). Null before there are first opens.
+ * It replaces the estimate from "the part that sends stats" (install-days with stats ÷ update checks), which measured the old installs'
+ * days of use, with the developer's checks in its base, and not the new installs.
+ */
+export function newShare(B, all, cut, from) {
+  const S = B.series || {}, F = S.first_opens, E = S.new_installs || [];
+  const i = from ? all.indexOf(from) : -1;
+  if (!Array.isArray(F) || i < 0 || i >= cut) return null;
+  const first = F.slice(i, cut).reduce((a, x) => a + (x || 0), 0), withStats = Math.min(first, E.slice(i, cut).reduce((a, x) => a + (x || 0), 0));
+  if (!first) return null;
+  return { from, to: all[cut - 1], first, withStats,
+    text: first >= 10 ? `${Math.round((100 * withStats) / first)}% (${num(withStats)} de ${num(first)})` : `${num(withStats)} de ${num(first)}` };
+}
 
 /**
  * The apps used a day of the tile: the average of the 7 complete days of the same bars the chart draws (with the first opens). The
@@ -450,7 +478,7 @@ export function wins(T, P, stale = false, LV = null) {
  * o ao vivo e as instalações com estatísticas, os downloads do GitHub por versão. O estimado, com a conta à vista: todos = com
  * estatísticas ÷ "parte que manda estatísticas" (a dos 14 dias completos antes de hoje). Null quando o servidor ainda não manda o bloco.
  */
-export function counting(C, today, L = null) {
+export function counting(C, today, L = null, NS = null) {
   if (!C || !C.counted || !C.estimated) return null;
   const U = C.counted.update_checks || {}, days = U.days || [];
   const cut = days.length && days.at(-1) === today ? days.length - 1 : days.length;
@@ -469,6 +497,8 @@ export function counting(C, today, L = null) {
     // o ao vivo de todos pela mesma razão, com o número de agora (o /api/live, que a página lê a cada minuto)
     est: { live: est(liveNow), d7: E.d7_all ?? est(I.d7), d30: E.d30_all ?? est(I.d30) },
     pct: share ? pct(share) : null,
+    // 16 Dec.: with the first opens counted, the part of the new installs that sends stats, counted (no estimate)
+    newShare: NS,
   };
 }
 

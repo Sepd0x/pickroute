@@ -108,3 +108,38 @@ test('Resumo: "apps usadas por dia" is the average of the same bars the chart dr
   assert.match(t.sub, /sem as 1\.ªs aberturas, [\d,]+ contra [\d,]+ na semana anterior \(tudo comparável a partir de 28 dez\.\)/);
   assert.match(H.headline.text, new RegExp(`^${String(t.value).replace('.', ',')} apps usadas por dia`), 'the headline says the tile\'s number, with its decimal');
 });
+
+// ------------------------------------------------ percentages with their base, sentences by their numbers
+test('Resumo: the part that sends stats is counted on the new installs (1 of 11), not estimated from the old ones\' days of use', async () => {
+  const H = buildHome({ B: await brief(await dec16()) });
+  assert.deepEqual(H.counting.newShare, { from: ago(2), to: ago(1), first: 11, withStats: 1, text: '9% (1 de 11)' });
+});
+
+test('Resumo: the day-after return of the last 14 days is said next to the 30 days\'', async () => {
+  // Three new installs 20 days ago that came back the day after, two 5 days ago that did not
+  const rows = [];
+  for (const k of [1, 2, 3]) rows.push([20, k, 'usb', { first_start: 1, accounts: 1 }, '1.2.2'], [19, k, 'usb', { accounts: 1 }, '1.2.2']);
+  for (const k of [4, 5]) rows.push([5, k, 'usb', { first_start: 1, accounts: 1 }, '1.2.3']);
+  const B = await brief(seed(rows, { now: NOW }));
+  assert.deepEqual([B.kpis.retention_d1.num, B.kpis.retention_d1.den], [3, 5]);
+  assert.deepEqual([B.kpis.retention_d1_14d.num, B.kpis.retention_d1_14d.den], [0, 2]);
+  const H = buildHome({ B });
+  assert.equal(H.path.back[0].note, 'instalaram nos últimos 30 dias; dos últimos 14 dias, 0 de 2');
+  assert.equal(H.path.back[1] && H.path.back[1].note, 'dias 7 a 13; instalaram nos últimos 30 dias');
+  const X = buildImpact({ I: impactFrom({ rows: [{ day: ago(1), id: 'a', ts: 1, app: '1.2.3', country: 'PT' }], firsts: [], today: ago(0), kept: ago(89) }), B });
+  assert.match(X.retention[0].note, /das novas dos últimos 14 dias, 0 de 2$/);
+});
+
+test('Resumo: "não escolheram regiões nem ligaram o telemóvel" is the stuck bucket (2 of 8), and the doors are said by their numbers', async () => {
+  const B = await brief(await dec16());
+  const A = B.funnel.activation;
+  A.steps = [{ id: 'first_start', n: 8 }, { id: 'phone_seen', n: 1 }, { id: 'protected', n: 0 }, { id: 'first_match', n: 0 }];
+  Object.assign(A.regions, { n: 5, match: 0 }); Object.assign(A.played, { n: 0 }); Object.assign(A.activated, { n: 5 });
+  B.stuck.buckets = [{ id: 'never_phone', n: 2 }, { id: 'phone_not_protected', n: 1 }, { id: 'protected_no_match', n: 5 }, { id: 'reached_match', n: 0 }];
+  B.funnel.doors = { measured: true, shown: 27, regions: 10, phone: 2, tour: 5, later: 10 };
+  const H = buildHome({ B });
+  assert.ok(H.path.lines.includes('2 de 8 abriram a app e não escolheram regiões nem ligaram o telemóvel.'), H.path.lines.join(' | '));
+  assert.match(H.journey.note, /^A maior parte escolheu regiões \(5\) e não jogou com a app aberta/);
+  assert.doesNotMatch(H.journey.note, /proteção \(/, 'no one turned the protection on: it is not said');
+  assert.match(H.journey.doors, /^Na pergunta do primeiro arranque, nos últimos 30 dias:/);
+});

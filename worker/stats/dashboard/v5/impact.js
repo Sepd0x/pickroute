@@ -78,7 +78,9 @@ export function buildImpact({ I, B = null, G = null, L = null }) {
   // ---------------- novos e os que voltam (7 dias completos), e a retenção do brief
   const newRet = { from: Wk.from, to: Wk.to, of: Wk.n, fresh: share(Wk.new, Wk.n), back: share(Wk.returning, Wk.n) };
   const r = (k, label, note) => { const x = K[k]; if (!x) return null; return { label, note, s: x.den ? share(x.num, x.den) : null, empty: x.den ? null : 'ainda ninguém chegou a esse dia' }; };
-  const retention = [r('retention_d1', 'Voltaram no dia seguinte', 'de quem instalou nos últimos 30 dias'), r('retention_d7', 'Voltaram ao fim de uma semana', 'dias 7 a 13'),
+  // The newest installs said beside the month's, so 22% of the month can't hide 0 of 11 in the last 2 weeks
+  const r14 = K.retention_d1_14d && K.retention_d1_14d.den ? `; das novas dos últimos 14 dias, ${num(K.retention_d1_14d.num)} de ${num(K.retention_d1_14d.den)}` : '';
+  const retention = [r('retention_d1', 'Voltaram no dia seguinte', `de quem instalou nos últimos 30 dias${r14}`), r('retention_d7', 'Voltaram ao fim de uma semana', 'dias 7 a 13'),
     r('retention_d30', 'Voltaram ao fim de um mês', 'dias 30 a 36')].filter(Boolean);
 
   // ---------------- downloads e estrelas por dia (os retratos diários do GitHub)
