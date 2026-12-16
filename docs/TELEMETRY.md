@@ -293,8 +293,10 @@ they are never listed for anyone else. The server limits how many reports it tak
 From 1.2.4 the developer can answer a report, and mark the version that fixed it. You see it in the app, on a card at the top of
 the Log ("Reply from the developer", "Fixed in 1.2.5"), with a notification the first time. No e-mail is needed. At most once a UTC
 day, and only while a report you sent in the last 90 days is open, the app sends the tokens of those reports (`t`, at most 20, and
-nothing else: no ID, no version) when you open the Log and with the update check, and gets back the developer's messages, your
-answers, the fixed version and whether the conversation is closed. Whatever comes back is shown as plain text: no links, no
+nothing else: no ID, no version) when the app starts (with Check for updates off too), when you open the Log and with the update
+check, and gets back the developer's messages, your answers, the fixed version and whether the conversation is closed. Any answer
+of the server, an error too, is the day's ask; with no connection at all the app tries again at the next of those, at most every 10
+minutes. Whatever comes back is shown as plain text: no links, no
 formatting. You can answer up to 3 times, each time after a message of the developer (**Reply**, then **Send reply**): your words,
 cleaned like the report (home IP and names taken out), at most 1,000 characters, with the token. **X** hides the card until the
 developer writes again.
