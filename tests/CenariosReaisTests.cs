@@ -17,6 +17,7 @@ static class CenariosReaisTests
     public static async Task Run(Action<string, bool, string> check)
     {
         await Guarded(check, "Cenário: Change IP no hotspot com o método Airplane mode escolhido", () => AviaoNoHotspot(check));
+        await Guarded(check, "Cenário: Change IP no hotspot, o que se diz e se conta", () => AviaoNoHotspotTextos(check));
         await Guarded(check, "Cenário: conta escondida e a sync ao entrar", () => { ContaEscondidaAoEntrar(check); return Task.CompletedTask; });
         await Guarded(check, "Cenário: ficheiro de config vazio na origem", () => { OrigemVazia(check); return Task.CompletedTask; });
         await Guarded(check, "Cenário: instalar por cima de uma cópia antiga com dados", () => { InstalarCopiaAntiga(check); return Task.CompletedTask; });
@@ -63,6 +64,52 @@ static class CenariosReaisTests
         var (erro, usado) = await Adb.Cycle("adb", "R58M12345AB", Adb.Method.Airplane, 0, allowAirplane: false, shell: Shell);
         check("Cenário: Adb.Cycle com o modo avião proibido (hotspot) desliga e liga os dados em vez do modo avião",
             erro == null && usado == Adb.Method.MobileData && enviados.SequenceEqual(["svc data disable", "svc data enable"]), string.Join(" | ", enviados));
+    }
+
+    // O mesmo caso, o que fica à volta: um telemóvel que recusa desligar os dados no hotspot ouvia "escolhe o outro método", que no
+    // hotspot já não muda nada (dava a volta ao mesmo erro); as estatísticas contavam modo avião numa troca feita com os dados; o Log
+    // não dizia porque é que o Airplane escolhido não foi usado; e uma ligação com jitter no hotspot também não pode ir em modo avião.
+    static async Task AviaoNoHotspotTextos(Action<string, bool, string> check)
+    {
+        var recusa = Adb.Refused + "java.lang.SecurityException: Permission Denial";
+        var hotspot = MainWindow.CycleErrorText(recusa, hotspot: true);
+        var cabo = MainWindow.CycleErrorText(recusa);
+        check("Cenário: no hotspot, o telemóvel que recusa os dados não manda escolher o outro método (aponta o cabo)",
+            hotspot == MainWindow.PhoneRefusedHotspotText && !hotspot.Contains("Pick the other method") && !hotspot.Contains("java")
+            && cabo == MainWindow.PhoneRefusedText, hotspot);
+        var semTraducao = LocTests.Translated.Where(code =>
+        {
+            var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Lang", code + ".json")));
+            return !json.RootElement.TryGetProperty(MainWindow.PhoneRefusedHotspotText, out var v) || string.IsNullOrWhiteSpace(v.GetString())
+                || v.GetString() == MainWindow.PhoneRefusedHotspotText;
+        }).ToList();
+        check("Cenário: o texto novo do hotspot está traduzido em todas as línguas", LocTests.Translated.Length > 0 && semTraducao.Count == 0, string.Join(",", semTraducao));
+
+        check("Cenário: as estatísticas contam modo avião só quando foi mesmo (no hotspot vai com os dados)",
+            !MainWindow.ByAirplane(Adb.Method.Airplane, hotspot: true) && MainWindow.ByAirplane(Adb.Method.Airplane, hotspot: false)
+            && !MainWindow.ByAirplane(Adb.Method.MobileData, hotspot: false), "");
+        check("Cenário: depois de uma ligação com jitter, no hotspot a tentativa seguinte também não vai em modo avião",
+            Quality.MethodFor(Adb.Method.Airplane, true, true) == Adb.Method.MobileData && Quality.MethodFor(Adb.Method.MobileData, true, true) == Adb.Method.MobileData, "");
+
+        // A linha no Log: uma por Change IP, só no hotspot com Airplane escolhido
+        async Task<List<string>> Info(bool noHotspot)
+        {
+            var linhas = new List<string>();
+            var ops = new IpChangeRun.Ops
+            {
+                Cycle = (m, _) => Task.FromResult(((string)null, m)),
+                WaitIp = (_, _) => Task.FromResult("198.51.100.78"),
+                Tether = (_, _) => Task.FromResult(true),
+                Measure = (_, _, _, _) => Task.FromResult<LinkQuality>(null),
+                Info = linhas.Add,
+            };
+            await IpChangeRun.Run(new(Adb.Method.Airplane, 3, 1, noHotspot, "203.0.113.10", [], false, false), ops, CancellationToken.None);
+            return linhas.Where(l => l.Contains("not airplane mode", StringComparison.Ordinal)).ToList();
+        }
+        var noHotspot = await Info(true);
+        var noCabo = await Info(false);
+        check("Cenário: o Log diz uma vez porque é que o Airplane escolhido não foi usado no hotspot (e nada no cabo)",
+            noHotspot.Count == 1 && noCabo.Count == 0, $"{noHotspot.Count} no hotspot, {noCabo.Count} no cabo");
     }
 
     // Sync "From a main account" com "on login": a pessoa esconde uma conta (muitas vezes de outra pessoa no mesmo PC) e depois entra
@@ -132,6 +179,13 @@ static class CenariosReaisTests
             var c = App.StatsGate([], () => { perguntou = true; return true; }, f);
             check("Cenário: instalar por cima de uma cópia antiga com dados pergunta outra vez, mas não conta como 1.ª abertura",
                 c.Go && perguntou && c.JustAccepted && !c.FirstStart, $"perguntou {perguntou}, JustAccepted {c.JustAccepted}, AskedAgain {c.AskedAgain}");
+
+            // Uma cópia que nunca respondeu ao aviso (fechada nele, nunca abriu) nunca contou a sua 1.ª abertura: continua a sê-lo
+            var nunca = Path.Combine(dir, "nunca.json");
+            File.WriteAllText(nunca, "{\"Language\":\"pt-PT\"}");
+            SettingsBackup.TameFile(nunca);
+            c = App.StatsGate([], () => true, nunca);
+            check("Cenário: uma cópia antiga que nunca respondeu ao aviso continua a ser a 1.ª abertura", c.FirstStart, $"AskedAgain {c.AskedAgain}");
 
             // Uma instalação nova de verdade (sem definições) continua a ser a 1.ª abertura
             var novo = Path.Combine(dir, "novo.json");
