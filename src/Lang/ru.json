@@ -382,6 +382,7 @@
  "CS2 open": "CS2 открыт",
  "CS2 open: whole PC, DNS and IPv6 through the phone (IPv6 blocked)": "CS2 открыт: весь ПК, DNS и IPv6 через телефон (IPv6 заблокирован)",
  "CS2 opened without its console log, so kicks and bans aren't seen. Close and reopen CS2 to turn it on: Steam stays open.": "CS2 запущен без лога консоли, поэтому кики и баны не видны. Закройте и перезапустите CS2, чтобы включить его: Steam останется открытым.",
+ "Server automations are paused too: without the console log they can't see which server you are on.": "Автоматизации сервера тоже приостановлены: без лога консоли они не видят, на каком сервере вы находитесь.",
  "CS2 says this account has a competitive cooldown. A new IP won't help.": "CS2 сообщает, что у этого аккаунта соревновательный кулдаун. Новый IP не поможет.",
  "CS2 says you were banned from {0}{1}. The ban is on your IP and on the account, so a new IP alone is not enough.": "CS2 сообщает, что вас забанили на {0}{1}. Бан на вашем IP и на аккаунте, поэтому одного нового IP мало.",
  "CS2 says you were kicked from {0}{1}. Rejoin?": "CS2 сообщает, что вас кикнули с {0}{1}. Зайти снова?",

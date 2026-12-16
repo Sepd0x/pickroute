@@ -15,6 +15,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - CS2 opened without its console log now shows the Close and reopen CS2 notice also when you only use Regions: without it the app can't see where your matches are.
 - The bug report .zip now keeps CS2's ping table to Valve's regions from its console, so a report of a match in a blocked region shows how CS2 got there.
 - A new Steam account no longer gets two questions where the second closes the first: Restart Steam? (CS2's launch options) now waits until the New account question of Profiles is answered, instead of closing it and answering Not now for you. Both also wait for a running Join or Next account to finish.
+- Server automations no longer seem to stop for no reason when CS2 opens without its console log (for example on a new account after Not now): the notice now says they are paused until CS2 is reopened with it, and the Log says why again in each CS2 session, not only once while the app is open.
 
 ## [1.2.3] - 2026-12-13
 
