@@ -103,8 +103,10 @@ static class ContatosVTests
         check("What the app contacts: o GitHub da configuração do projeto só com a procura ligada e a contagem desligada", MainWindow.ContactLines(tudo with { CountUpdates = false })
             .Single(l => l.Hosts.Contains("raw.githubusercontent.com")).On == "On now" && on.Single(l => l.Hosts.Contains("raw.githubusercontent.com")).On == "Off now", "");
         check("What the app contacts: diz ligado ou desligado com as definições de agora", on.Count == Contacts.All.Length && on.All(l => l.On == "On now" || l.Hosts.Contains("raw.githubusercontent.com"))
-            && off.Count(l => l.On == "On now") == 5 && off.Where(l => l.On == "On now").All(l => l.Name is "Steam" or "Valve's relays" || l.What.StartsWith("Feature ideas", StringComparison.Ordinal)
-                || l.What.StartsWith("Report a problem", StringComparison.Ordinal) || l.What.StartsWith("The test under load", StringComparison.Ordinal)), string.Join("; ", off.Select(l => l.Name + "=" + l.On)));
+            // 1.2.4: mais as respostas do programador, que não dependem de nenhuma definição (só de relatórios enviados)
+            && off.Count(l => l.On == "On now") == 6 && off.Where(l => l.On == "On now").All(l => l.Name is "Steam" or "Valve's relays" || l.What.StartsWith("Feature ideas", StringComparison.Ordinal)
+                || l.What.StartsWith("Report a problem", StringComparison.Ordinal) || l.What.StartsWith("Replies from the developer", StringComparison.Ordinal)
+                || l.What.StartsWith("The test under load", StringComparison.Ordinal)), string.Join("; ", off.Select(l => l.Name + "=" + l.On)));
         check("What the app contacts: sem o telemóvel, os sites do IP, o ipwho.is e o Google ficam desligados", MainWindow.ContactLines(tudo with { Phone = false })
             .Where(l => l.Hosts.Contains("ipify") || l.Hosts.Contains("ipwho.is") || l.Hosts.Contains("dl.google.com")).All(l => l.On == "Off now"), "");
         var privacy = xaml[xaml.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal)..xaml.IndexOf("Header=\"Pages\"", StringComparison.Ordinal)];

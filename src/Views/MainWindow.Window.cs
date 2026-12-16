@@ -48,7 +48,13 @@ public partial class MainWindow
             var stale = _accounts.Where(a => a.Meta.Profile == null || Fmt.Stale(a.Meta.Profile.Checked, TimeSpan.FromHours(12))).ToList();
             if (stale.Count > 0) _ = RefreshAccounts(stale);
         }
-        if (id == "Log") UpdateDiagInfo();
+        if (id == "Log")
+        {
+            UpdateDiagInfo();
+            // 1.2.4 (MainWindow.Replies.cs): the developer's replies to what you sent, asked at most once a day
+            ShowReplies();
+            _ = AskRepliesNow();
+        }
         if (id == "Accounts") ShowDrops(AppClock.UtcNow);
         if (id == "Configs") ShowConfigs();
         if (id == "Crosshairs") ShowCrosshairs();

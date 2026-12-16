@@ -27,6 +27,15 @@ public static class Look
     public static void SetMark(DependencyObject d, System.Windows.Media.Geometry v) => d.SetValue(MarkProperty, v);
 
     /// <summary>
+    /// 1.2.4: a sidebar page with something new to read there (the Log, with a reply from the developer not read yet): the Nav and
+    /// NavRow tiles draw a small Accent dot at the top right of their icon.
+    /// </summary>
+    public static readonly DependencyProperty DotProperty = DependencyProperty.RegisterAttached("Dot", typeof(bool), typeof(Look), new PropertyMetadata(false));
+
+    public static bool GetDot(DependencyObject d) => (bool)d.GetValue(DotProperty);
+    public static void SetDot(DependencyObject d, bool v) => d.SetValue(DotProperty, v);
+
+    /// <summary>
     /// A text that can end in "..." shows its whole self as a tip, only while it is cut. On a TextBlock, or on a
     /// control whose text is a TextBlock inside it (a Settings list item). An element with a tip of its own keeps it.
     /// </summary>

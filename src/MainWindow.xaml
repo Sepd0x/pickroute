@@ -6394,7 +6394,87 @@
                                 <TextBlock x:Name="LogCount" Visibility="Collapsed"/>
                             </StackPanel>
                         </DockPanel>
-                        <Grid x:Name="LogTools" Grid.Row="1" Margin="0,12,0,0" Visibility="Collapsed"/>
+                        <!-- Row 1: the Privado build's tools, then (1.2.4, MainWindow.Replies.cs, Core/FeedbackReplies.cs) the developer's reply to a
+                             report you sent, above the lines, only when there is one (a message or a fix). Every text comes from the code (translated
+                             there, and the developer's as plain text, never a link): the template isn't in the window's tree when the texts are
+                             translated. 3 cards at most, 420 px at most (they scroll), so the Log's lines always keep their room. X hides one on this PC
+                             until something new -->
+                        <StackPanel Grid.Row="1">
+                        <Grid x:Name="LogTools" Margin="0,12,0,0" Visibility="Collapsed"/>
+                        <ScrollViewer x:Name="ReplyCardsBox" Margin="0,16,0,0" MaxHeight="420" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed" Focusable="False">
+                        <ItemsControl x:Name="ReplyCards" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="6" Margin="0,0,0,8">
+                                        <Grid>
+                                            <Border Width="2" HorizontalAlignment="Left" Background="{StaticResource Accent}" CornerRadius="6,0,0,6"/>
+                                            <StackPanel Margin="16,10,10,12">
+                                                <DockPanel LastChildFill="True">
+                                                    <Button DockPanel.Dock="Right" Style="{StaticResource Chrome}" Width="30" Height="24" FontSize="10" Content="&#xE711;" VerticalAlignment="Top"
+                                                            Click="ReplyHide_Click" ToolTip="{Binding HideTip}" AutomationProperties.Name="{Binding HideTip}"/>
+                                                    <Border DockPanel.Dock="Right" Visibility="{Binding FixedVis}" Background="{StaticResource GoodSoft}" CornerRadius="11" Padding="10,2" Margin="8,0,6,0" VerticalAlignment="Center">
+                                                        <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Good}"><Run Text="&#xE73E;" FontFamily="{StaticResource Icons}" FontSize="10"/><Run Text="  "/><Run Text="{Binding Fixed, Mode=OneWay}"/></TextBlock>
+                                                    </Border>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding State}" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                                    <!-- not read yet: a 7 px Accent dot before the title (the Log's dot in the sidebar says the same) -->
+                                                    <Ellipse DockPanel.Dock="Left" Width="7" Height="7" Fill="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                                             Visibility="{Binding UnreadVis}" ToolTip="{Binding UnreadTip}"/>
+                                                    <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis"><Run Text="&#xE8BD;" FontFamily="{StaticResource Icons}" Foreground="{StaticResource Accent}"/><Run Text="  "/><Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" FontSize="13.5"/><Run Text="  "/><Run Text="{Binding Head, Mode=OneWay}" Foreground="{StaticResource Faint}" FontSize="12.5"/></TextBlock>
+                                                </DockPanel>
+                                                <Border BorderBrush="{StaticResource LineStrong}" BorderThickness="2,0,0,0" Padding="10,0,0,0" Margin="0,8,0,0">
+                                                    <TextBlock Text="{Binding Quote}" Foreground="{StaticResource Faint}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                                </Border>
+                                                <ItemsControl ItemsSource="{Binding Lines}" Focusable="False" Margin="0,2,0,0">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <StackPanel Margin="0,8,0,0">
+                                                                <!-- a long message: its first 5 lines, and Show more under it -->
+                                                                <TextBlock TextWrapping="Wrap" LineHeight="18" LineStackingStrategy="BlockLineHeight" MaxWidth="900" HorizontalAlignment="Left" MaxHeight="{Binding MaxHeight}">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding Dev}" Value="True"><Setter Property="Foreground" Value="{StaticResource Text}"/></DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                    <Run Text="{Binding Who, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="{Binding Text, Mode=OneWay}"/>
+                                                                </TextBlock>
+                                                                <Button Style="{StaticResource LinkBtn}" HorizontalAlignment="Left" Margin="-8,0,0,0" Foreground="{StaticResource Accent}" Visibility="{Binding MoreVis}"
+                                                                        Content="{Binding MoreText}" Click="ReplyMore_Click"/>
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBox Visibility="{Binding BoxVis}" Margin="0,12,0,0" Text="{Binding Draft, UpdateSourceTrigger=PropertyChanged}" MaxLength="1000" TextWrapping="Wrap" AcceptsReturn="True"
+                                                         MinHeight="58" MaxHeight="140" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Tag="{Binding BoxHint}"
+                                                         AutomationProperties.Name="{Binding BoxHint}" IsVisibleChanged="ReplyBox_VisibleChanged"/>
+                                                <DockPanel Margin="0,12,0,0" LastChildFill="True">
+                                                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                                                        <Button Content="{Binding ReplyText}" Visibility="{Binding ReplyVis}" Click="ReplyOpen_Click" Margin="0,0,8,0"/>
+                                                        <Button Style="{StaticResource Primary}" Content="{Binding SendText}" Visibility="{Binding BoxVis}" IsEnabled="{Binding CanSend}" Click="ReplySend_Click" Margin="0,0,8,0"/>
+                                                        <Button Content="{Binding CancelText}" Visibility="{Binding BoxVis}" Click="ReplyCancel_Click"/>
+                                                    </StackPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Visibility="{Binding BoxVis}" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                                    <TextBlock Text="{Binding Note}" FontSize="12.5" TextAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="12,0,0,0">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding NoteBad}" Value="True"><Setter Property="Foreground" Value="{StaticResource Warn}"/></DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </DockPanel>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        </ScrollViewer>
+                        </StackPanel>
                         <ListBox x:Name="LogList" Grid.Row="2" Margin="0,16,0,0" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" ItemContainerStyle="{StaticResource LogRow}">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
@@ -8660,6 +8740,13 @@
                             <CheckBox x:Name="FbAttach" Style="{StaticResource Switch}" Margin="0,20,0,0" IsChecked="True" Content="Attach diagnostic files (recommended)" AutomationProperties.Name="Attach diagnostic files"/>
                             <TextBlock Style="{StaticResource OptSub}" Margin="22,3,0,0"
                                        Text="Helps the developer find and fix the problem. The same files as Save bug report: this log, the app's settings and rules, Steam's connection log and CS2's network lines. Your home IP, API key, usernames and Steam names are taken out. Other IPs a bug report needs (the phone's, servers') stay."/>
+                            <!-- 1.2.4 (Core/FeedbackReplies.cs): a way for the developer to reach you, off until ticked; the reply shows in the Log either way -->
+                            <CheckBox x:Name="FbContact" Style="{StaticResource Switch}" Margin="0,16,0,0" IsChecked="False" Content="Let the developer contact me" Click="FeedbackContact_Click"
+                                      AutomationProperties.Name="Let the developer contact me"/>
+                            <TextBox x:Name="FeedbackContactBox" Style="{StaticResource FieldBox}" Margin="22,6,0,0" Width="280" HorizontalAlignment="Left" MaxLength="100" Visibility="Collapsed"
+                                     Tag="E-mail or Discord name" TextChanged="FeedbackContact_Changed" AutomationProperties.Name="E-mail or Discord name"/>
+                            <TextBlock Style="{StaticResource OptSub}" Margin="22,3,0,0"
+                                       Text="Optional. The developer's reply shows here in the Log either way. Only the developer sees it, and it's deleted after 30 days or when the conversation closes."/>
                         </StackPanel>
                         <!-- Step 2: a summary in plain words (the message, the files, the versions), and every byte that goes under Show technical details -->
                         <StackPanel x:Name="FeedbackCheck" Visibility="Collapsed">
@@ -8685,7 +8772,9 @@
                                     <TextBlock x:Name="FeedbackSumWin"/>
                                 </StackPanel>
                             </Grid>
-                            <TextBlock Style="{StaticResource OptSub}" Margin="0,14,0,0" Text="A random report ID helps stop spam. It isn't linked to your usage stats."/>
+                            <TextBlock Style="{StaticResource Key}" Margin="0,14,0,3" Text="Contact"/>
+                            <TextBlock x:Name="FeedbackSumContact" TextWrapping="Wrap"/>
+                            <TextBlock Style="{StaticResource OptSub}" Margin="0,14,0,0" Text="A random report ID helps stop spam, and a token made for this report lets the app show the developer's reply in the Log. Neither is linked to your usage stats."/>
                             <Button x:Name="FeedbackDetailsBtn" Style="{StaticResource LinkBtn}" HorizontalAlignment="Left" Margin="-8,6,0,0" Click="FeedbackDetails_Click" Content="Show technical details"/>
                             <TextBox x:Name="FeedbackPreview" IsReadOnly="True" TextWrapping="Wrap" FontFamily="{StaticResource Mono}" FontSize="12" MinHeight="80" MaxHeight="220" Margin="0,4,0,0"
                                      VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.Name="Everything that will be sent" Visibility="Collapsed"/>

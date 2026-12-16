@@ -15,6 +15,11 @@ public partial class MainWindow
 {
     Feedback.Attachment _fbZip;
     string _fbText;
+    /// <summary>1.2.4: the contact checked on step 1 (null: none), what Send sends.</summary>
+    string _fbContact;
+
+    /// <summary>Step 2's Contact line: the contact as it goes, or that the reply comes to the Log only.</summary>
+    public static string FeedbackContactLine(string contact) => contact ?? Loc.T("None. The developer's reply shows in the Log.");
     bool _fbBusy;
     bool FeedbackOffline => _demo || Rec.On;
     string FeedbackKind => FbIdea?.IsChecked == true ? "idea" : "problem";
@@ -67,8 +72,25 @@ public partial class MainWindow
         "full" => "Pickroute's server takes no more reports today. Try again tomorrow, or use GitHub instead.",
         "busy" => "Pickroute's server is busy. Try again in a minute.",
         "offline" => "Couldn't reach Pickroute's server. Check the connection and try again.",
+        "contact" => "That isn't an e-mail or a Discord name. Fix it, or untick Let the developer contact me.",
         _ => "Pickroute's server didn't take it. Try again later.",
     });
+
+    /// <summary>
+    /// 1.2.4: the contact that goes with the report: null when the switch is off; "" when it is on and what was typed is neither an e-mail
+    /// nor a Discord name (the form says so and doesn't go on).
+    /// </summary>
+    public static string FeedbackContactOf(bool on, string typed) => !on ? null : Feedback.CleanContact(typed) ?? "";
+
+    void FeedbackContact_Click(object sender, RoutedEventArgs e)
+    {
+        var on = FbContact.IsChecked == true;
+        FeedbackContactBox.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        if (on) _ = Dispatcher.BeginInvoke(() => Keyboard.Focus(FeedbackContactBox), System.Windows.Threading.DispatcherPriority.Input);
+        FeedbackInput_TextChanged(null, null);
+    }
+
+    void FeedbackContact_Changed(object sender, TextChangedEventArgs e) => FeedbackInput_TextChanged(null, null);
 
     void FeedbackNote(string text, bool bad = false)
     {
@@ -124,7 +146,7 @@ public partial class MainWindow
     void FeedbackBusy(bool busy)
     {
         _fbBusy = busy;
-        FeedbackSendBtn.IsEnabled = FeedbackBackBtn.IsEnabled = FbAttach.IsEnabled = FeedbackInput.IsEnabled = !busy;
+        FeedbackSendBtn.IsEnabled = FeedbackBackBtn.IsEnabled = FbAttach.IsEnabled = FeedbackInput.IsEnabled = FbContact.IsEnabled = FeedbackContactBox.IsEnabled = !busy;
         FeedbackInput_TextChanged(null, null);
     }
 
@@ -136,6 +158,9 @@ public partial class MainWindow
         var personal = FeedbackOffline ? new List<string>() : PersonalWords().ToList();
         var c = Feedback.Clean(FeedbackInput.Text, hide, personal);
         if (c.Why != null) { FeedbackNote(FeedbackError(c.Why), true); return; }
+        var contact = FeedbackContactOf(FbContact.IsChecked == true, FeedbackContactBox.Text);
+        if (contact == "") { FeedbackNote(FeedbackError("contact"), true); return; }
+        _fbContact = contact;
         _fbZip = null;
         if (FbAttach.IsChecked == true)
         {
@@ -162,8 +187,9 @@ public partial class MainWindow
         FeedbackSumZip.Text = FeedbackZipLine(_fbZip);
         FeedbackSumApp.Text = Updater.Clean(AppInfo.Version.Split('+')[0]);
         FeedbackSumWin.Text = Feedback.Windows;
+        FeedbackSumContact.Text = FeedbackContactLine(_fbContact);
         // (with Hide usernames on, IPs on screen as •••, as everywhere else: what goes keeps them)
-        FeedbackPreview.Text = Screen(Feedback.Preview(FeedbackKind, c.Text, Feedback.Windows, _fbZip));
+        FeedbackPreview.Text = Screen(Feedback.Preview(FeedbackKind, c.Text, Feedback.Windows, _fbZip, _fbContact));
         FeedbackNote(null);
         FeedbackStep(check: true);
         FeedbackPreview.ScrollToHome();
@@ -200,7 +226,7 @@ public partial class MainWindow
         var kind = FeedbackKind;
         string err;
         // Whatever goes wrong, the form comes back: its buttons are off only while this waits
-        try { err = await Feedback.Send(kind, _fbText, Feedback.Windows, _fbZip?.Bytes); }
+        try { err = await Feedback.Send(kind, _fbText, Feedback.Windows, _fbZip?.Bytes, _fbContact); }
         catch (Exception ex) { err = "server"; Log.Warn("Report a problem: couldn't send: " + ex.Message); }
         finally { FeedbackBusy(false); }
         if (err != null) { FeedbackNote(FeedbackError(err), true); return; }
@@ -233,6 +259,11 @@ public partial class MainWindow
         FeedbackInput.Clear();
         _fbZip = null;
         _fbText = null;
+        // the contact isn't kept for the next report: it goes only when you give it again
+        _fbContact = null;
+        FeedbackContactBox.Clear();
+        FbContact.IsChecked = false;
+        FeedbackContactBox.Visibility = Visibility.Collapsed;
         FeedbackPreview.Clear();
     }
 

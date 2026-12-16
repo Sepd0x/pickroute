@@ -144,3 +144,14 @@ CREATE TRIGGER IF NOT EXISTS budget_fbzip_insert BEFORE INSERT ON budget WHEN NE
 CREATE TRIGGER IF NOT EXISTS budget_fbzip_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:fbzip' AND NEW.rows > 20 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS budget_fbkb_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:fbkb' AND NEW.rows > 3000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS budget_fbkb_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:fbkb' AND NEW.rows > 3000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+-- 1.2.4: the developer's answers to the form's reports (src/replies.js, migrations/0014-feedback-replies.sql). Same text as src/replies.js; made by the Worker if missing.
+CREATE TABLE IF NOT EXISTS feedback_threads (h TEXT PRIMARY KEY, report INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, contact TEXT, fixed TEXT, closed INTEGER NOT NULL DEFAULT 0, dev INTEGER NOT NULL DEFAULT 0, you INTEGER NOT NULL DEFAULT 0, lastwho TEXT, last INTEGER NOT NULL) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS feedback_threads_report ON feedback_threads (report);
+CREATE INDEX IF NOT EXISTS feedback_threads_last ON feedback_threads (last);
+CREATE INDEX IF NOT EXISTS feedback_threads_state ON feedback_threads (closed, lastwho, last);
+CREATE TABLE IF NOT EXISTS feedback_msgs (h TEXT NOT NULL, n INTEGER NOT NULL, ts INTEGER NOT NULL, who TEXT NOT NULL, text TEXT NOT NULL, PRIMARY KEY (h, n)) WITHOUT ROWID;
+CREATE TRIGGER IF NOT EXISTS feedback_msgs_cap BEFORE INSERT ON feedback_msgs WHEN NEW.n > 20 BEGIN SELECT RAISE(ABORT, 'over thread'); END;
+CREATE TRIGGER IF NOT EXISTS feedback_threads_you BEFORE UPDATE ON feedback_threads WHEN NEW.you > 3 BEGIN SELECT RAISE(ABORT, 'over answers'); END;
+CREATE TRIGGER IF NOT EXISTS feedback_threads_gone AFTER DELETE ON feedback_threads BEGIN DELETE FROM feedback_msgs WHERE h = OLD.h; END;
+CREATE TRIGGER IF NOT EXISTS budget_fbans_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:fbans' AND NEW.rows > 200 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS budget_fbans_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:fbans' AND NEW.rows > 200 BEGIN SELECT RAISE(ABORT, 'over budget'); END;

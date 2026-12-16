@@ -177,7 +177,8 @@ day's counts are deleted after 400 days.
 Only when you click Settings > Delete my stats. The server deletes every row kept under the ID, and the app
 makes a new one. The request is answered at once: the server writes the ID down and deletes its rows in small steps, starting within
 minutes (a long history can take a few days). If the new ID can't be saved on the PC (`SRT_Dados` can't be written), the app says so and sends nothing until
-it is saved, so a restart can't go back to the old ID.
+it is saved, so a restart can't go back to the old ID. It doesn't reach the reply conversations of Report a problem, which have no ID:
+see [Replies from the developer](#replies-from-the-developer) for when they go.
 
 | Field | What it is | Example |
 |---|---|---|
@@ -281,9 +282,26 @@ lines can still hold a home IP you had before: look through it with **View diagn
 | `win` | Windows' version | `"10.0.26100"` |
 | `text` | What you wrote, cleaned, at most 4,000 characters | `"Change IP gets stuck after the cable drops."` |
 | `zip` | The .zip in base64, only when ticked, at most 1 MB | |
+| `t` | From 1.2.4: a random token made for this report only (never the form's ID nor the usage stats one), so the app can ask for the developer's reply. The app keeps it in `feedback.json` with the kind, the day and the first words of the report; the server keeps only a hash of it | `"9b1e…"` (32 hex) |
+| `contact` | From 1.2.4, only when you tick **Let the developer contact me**: an e-mail or a Discord name, at most 100 characters. Deleted after 30 days or when the developer closes the conversation | `"ghost_player"` |
 
 No IP kept in a report, no country, the hour and not the exact time. Only the developer reads them, on a page behind a sign-in;
 they are never listed for anyone else. The server limits how many reports it takes a day and deletes each one after 30 days.
+
+### Replies from the developer
+
+From 1.2.4 the developer can answer a report, and mark the version that fixed it. You see it in the app, on a card at the top of
+the Log ("Reply from the developer", "Fixed in 1.2.5"), with a notification the first time. No e-mail is needed. At most once a UTC
+day, and only while a report you sent in the last 90 days is open, the app sends the tokens of those reports (`t`, at most 20, and
+nothing else: no ID, no version) when you open the Log and with the update check, and gets back the developer's messages, your
+answers, the fixed version and whether the conversation is closed. Whatever comes back is shown as plain text: no links, no
+formatting. You can answer up to 3 times, each time after a message of the developer (**Reply**, then **Send reply**): your words,
+cleaned like the report (home IP and names taken out), at most 1,000 characters, with the token. **X** hides the card until the
+developer writes again.
+
+The server keeps a conversation 90 days after its last message (one with nothing from the developer goes with its report, after
+30 days), and the contact until the report goes or the conversation closes. Reports sent before 1.2.4 had no token: they can't be
+answered.
 
 ## What the app contacts
 
@@ -300,6 +318,7 @@ code, so the test checks them against what the code accepts. `*.` is any name un
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Usage stats, only with Settings > Privacy > Send usage stats on |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Report a problem: what you write and, when ticked, the bug report's .zip, only when you press Send after checking it |
+| Pickroute's server | `stats.cs2ipchanger.workers.dev` | Replies from the developer: at most once a day, only while a report you sent in the last 90 days is open, the app asks for them with each report's own random token; your answer only when you press Send reply |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | The test under load on the Network test page, only when you press Test under load: up to 16 MB down and up through the phone and 48 MB at home, nothing kept |
 | GitHub | `api.github.com`, `github.com`, `*.githubusercontent.com` | The update check when the count is off, once a week, by hand, when our server doesn't answer or for a second check on the same UTC day when the app opens, and the download of an update you accept |
 | GitHub | `raw.githubusercontent.com` | The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer) |

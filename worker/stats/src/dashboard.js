@@ -21,7 +21,8 @@ import { annotations } from './annotations.js';
 import { refreshTags, readChecks, readOpen, pruneOpen, pruneFirst, windowOf, OPEN_WINDOW_MS } from './latest.js';
 import { ideasApi } from './ideas-admin.js';
 import { listCrashes, listCrashSeen, countCrashes, crashesPage, pruneCrashes } from './crash.js';
-import { listFeedback, countFeedback, feedbackZip, feedbackStore, feedbackPage, pruneFeedback } from './feedback.js';
+import { listFeedback, countFeedback, feedbackZip, feedbackStore, feedbackPage, pruneFeedback, withThreads, queryFeedback, feedbackView } from './feedback.js';
+import { feedbackAdmin } from './replies.js';
 import { impact } from './impact.js';
 import { watchRelease, readReleaseWatch } from './release-watch.js';
 import { drainForget, cleanupUsed, addCleanup, pruneKey, CLEANUP_WRITES } from './forget.js';
@@ -124,6 +125,8 @@ export default {
     if (gate.service && url.pathname !== '/api/brief') return text('Forbidden', 403);
     // Feature ideas (ideas-admin.js): the list and the moderation, the only route here that takes a POST
     if (url.pathname === '/api/ideas') return ideasApi(request, env, url);
+    // 1.2.4 (replies.js): the developer's answer, fix and close on /feedback, the page's own forms (Origin checked there)
+    if (url.pathname === '/feedback/reply') return feedbackAdmin(request, env, url);
     if (request.method !== 'GET' && request.method !== 'HEAD') return text('Method not allowed', 405);
     if (url.pathname === '/') return new Response(null, { status: 302, headers: { location: '/dashboard' } });
     // beta.9: the new dashboard (worker/stats/dashboard, packed into assets.js) and its JSON. The old page stays at /classic.
@@ -199,16 +202,26 @@ export default {
     // and each .zip to download
     if (url.pathname === '/feedback' || url.pathname === '/api/feedback') {
       try {
-        const rows = await listFeedback(env.DB, { limit: 100 });
+        let rows;
         const store = await feedbackStore(env.DB);
         // The 30 days' numbers from the table, not from the 100 newest shown: with more than 100 the summary said 100
         const last30 = await countFeedback(env.DB, now0);
-        if (url.pathname === '/api/feedback') return json({ reports: rows, store, last30 });
+        if (url.pathname === '/api/feedback') {
+          // 1.2.4: each report with its talk (replies.js), then the talks whose report isn't in the list (older, or gone)
+          rows = await withThreads(env.DB, await listFeedback(env.DB, { limit: 300 }));
+          return json({ reports: rows, store, last30 });
+        }
+        // the page: the tab, the search and the page of its address (?f=, ?q=, ?p=), read and counted in the database, 20 at a
+        // time by the last thing that happened
+        rows = await queryFeedback(env.DB, feedbackView(url));
         return new Response(request.method === 'HEAD' ? null : feedbackPage(rows, now0, store, last30), {
           headers: {
             'content-type': 'text/html; charset=utf-8',
-            'content-security-policy': "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            'content-security-policy': "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
             ...SAFE,
+            // Its forms post to /feedback/reply, which wants this origin: from a no-referrer page a browser sends Origin: null
+            // on a form, so every answer got 403. same-origin still sends nothing to another site
+            'referrer-policy': 'same-origin',
           },
         });
       } catch (e) { return json({ error: String(e?.message || e) }, 500); }

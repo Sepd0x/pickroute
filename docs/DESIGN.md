@@ -818,11 +818,21 @@ there.
   rest in `Info`); under a line, Copy all, What the app changed, Save bug report, Report a problem, and Clear screen as a
   word at the right. Report a problem opens a form over the page (600 px, the Feature ideas panel's shade and frame) in two
   steps, with the questions' X at the top right: Problem or Idea as `Seg` tabs in a `Capsule`, the box (4000 characters, count in `Mono`
-  under it) and Attach diagnostic files as a `Switch` with its line; then Review your report: Your message, Diagnostic files
-  (name, files and size, View diagnostic files as an `Accent` word on the right) and the two versions under `Key` labels,
-  the ID's line in `OptSub`, and Show technical details opening a read-only `Mono` box with every field and file as it goes.
+  under it), Attach diagnostic files as a `Switch` with its line, and Let the developer contact me as a `Switch` (off) that
+  opens a 280 px `FieldBox` for an e-mail or a Discord name, with its line; then Review your report: Your message, Diagnostic files
+  (name, files and size, View diagnostic files as an `Accent` word on the right), the two versions and the Contact under `Key` labels,
+  the ID and token's line in `OptSub`, and Show technical details opening a read-only `Mono` box with every field and file as it goes.
   Review report and Send report are the filled buttons, Cancel and Back the plain ones, Use GitHub instead a word in
-  `Accent` on the left.
+  `Accent` on the left. A reply from the developer is a card between the title's line and the rows, only while there is
+  one: `Surface` with a `LineStrong` frame (radius 6) and a 2 px `Accent` edge on the left; on its first line the chat icon in
+  `Accent`, Reply from the developer SemiBold 13.5 and "to your problem report of 14 Dec." in `Faint`, then Fixed in X as a
+  `Good` pill on `GoodSoft` and the questions' X; your words in `Faint` 12 after a 2 px `LineStrong` bar; the developer's text in
+  `Text` (yours in `Muted`, after You:), 900 px wide at most, a long one cut to 5 lines with Show more as an `Accent` word; Reply
+  as a plain button, or the box (140 px at most, it scrolls) with Send reply (filled), Cancel and the count in `Mono`; a quiet
+  line in `Faint` on the right ("You can send 2 more replies", `Warn` for an error). Where the talk is (Waiting for your reply, Waiting
+  for the developer, Closed) in `Muted` 12 before the pill; a reply not read yet has a 7 px `Accent` dot before the title, and
+  the Log in the sidebar the same dot at its icon's top right (`Look.Dot`: 7 px on the tiles, 6 px on the list). At most 3
+  cards, 420 px at most (they scroll).
 - **Feature ideas:** Log > Feature ideas opens a 600 px panel over the page (shade, `DialogGroup`): the box (300 characters,
   count in `Mono`) with Send idea, the list (360 px at most, it scrolls), then the privacy line in `OptSub`, Delete my votes
   and Close at the bottom. A row: the votes in 17 px `Numbers` over Vote (`RowBtn`) or Voted (`RowPrimary`), the idea, its

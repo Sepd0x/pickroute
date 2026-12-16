@@ -287,6 +287,8 @@ public partial class MainWindow
         };
         // another company's symbol (Discord's) drawn in the character's colour in place of the character (Look.Mark in Nav and NavRow)
         if (MarkOf(p) is { } mark) SRT.Look.SetMark(b, mark);
+        // 1.2.4 (MainWindow.Replies.cs): the Log's dot while a reply from the developer isn't read, kept when the sidebar is made again
+        if (p.Id == "Log" && _replyDot) SRT.Look.SetDot(b, true);
         if (!_listNow) b.Height = 54;
         // The page's old name (NavNet...), for FindName (the tour) and UI Automation (the real-PC test), goes on the copy that is
         // always in view: the pinned one when the page is pinned (its group may be closed), else the one in its group
