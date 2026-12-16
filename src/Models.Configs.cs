@@ -9,5 +9,9 @@ public sealed partial class Settings
     public List<string> ConfigOptOut { get; set; } = new();   // SteamID64s whose config the sync never touches
     public bool ConfigOnNewAccount { get; set; } = true;  // a new account on this PC gets the config
     public bool ConfigOnLogin { get; set; } = true;       // before the app logs in to an account or opens CS2
+    public bool ConfigProOnNew { get; set; }              // a new account with no crosshair of its own gets a random pro player's crosshair and viewmodel (off until turned on)
+    public string ConfigProPick { get; set; } = SRT.Core.ProLook.PickRandom;   // ProLook.Pick*: random · different · favourites · "pro:" + name (always that one)
+    public Dictionary<string, string> ConfigOwnLook { get; set; } = new();   // SteamID64 -> pro player: the sync keeps that account's crosshair and viewmodel
+    public List<string> XhProFavourites { get; set; } = new();   // Crosshairs > Pro players: the starred ones
     public List<string> XhApplyTo { get; set; }           // Crosshairs > Apply to accounts: SteamID64s ticked at the last Apply; null = none yet
 }

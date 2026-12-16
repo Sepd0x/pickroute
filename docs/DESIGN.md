@@ -652,12 +652,15 @@ there.
   A row's tags stop at 240 px with "…" (a card's at its edge), and their tip has them in full. An account's right-click menu
   stays one list; Cooldown is one line in it, and its 9 (the times, Custom cooldown…, Clear cooldown) open beside it.
 - **Configs:** the Sync line ("Sync: from main account nightfall · last run …") opens its menu (the four modes, When,
-  What it copies, Sync now, Undo last sync); the bar with the search (from 8 accounts), the count, Compare and Copy
+  What it copies, New accounts, Sync now, Undo last sync; New accounts is a tick and a 196 px `FieldCombo` on one line, "Give each
+  one the look of" a random pro player, a pro no other account has, one of my starred pros or a player by name, a 12 px `Faint`
+  line under it, and is never greyed out with Sync off); the bar with the search (from 8 accounts), the count, Compare and Copy
   config…; the table Account (up to 600, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Auto-sync (54 px rows, the crosshair in a 36 px box, … for more;
   a custom crosshair colour said as a word, the box draws it; with Sync off every Auto-sync switch draws off at 40 % and keeps
   its value; many accounts with the same crosshair as one line, "4 accounts with the same crosshair as nightfall", with Show (`LinkBtn`, 20 px)
   right after its name); Backups and snapshots folded under it (Backups, then Snapshots folded inside). An account's … also has Save
-  crosshair to library and Copy crosshair code.
+  crosshair to library, Copy crosshair code and Another pro player's look; an account with a pro's look says "Pro crosshair · name" in
+  12 px `Muted` 8 px after its tags, then Another one (`LinkBtn` in `Faint`, 12 px).
 - **Crosshairs:** the title's line counts ("6 saved · 6 accounts · CS2 closed", CS2 open in `Warn`); Add crosshair on its
   right, the page's one filled button, opens the paste box under it (`Field`, `LineStrong`, rounded 8: a 420 px field on `Bg`
   that takes the code or the whole message with it, Save and Cancel; a good code is drawn at once with its line in mono, an
@@ -674,6 +677,15 @@ there.
   yet), each a 36 px row with its own crosshair at 22 px; at its foot "3 accounts will change." in `Text`, the backup and Undo
   last sync, and Apply to N accounts. With CS2 open a `Warn` state under the list says Apply to accounts waits until CS2
   closes. Empty: No crosshairs yet. with its three ways in (paste a code with Add, From an account…, Import a list…).
+  Under the title, two tabs (`Tabs`, as Regions' games): My crosshairs (all of the above) and Pro players. Pro players has its
+  own bar (its search, 200 px; All | Starred as `Tabs`; how many in 11.5 px mono `Faint`; on the right in 12 px `Faint` that
+  each is the look the player used in a recent match, not endorsed by them), a head (Player, Viewmodel) and the same 54 px rows:
+  the crosshair drawn, the nick over its line in mono (24 px to the next column), a 270 px column with the viewmodel's numbers
+  in 12 px mono ("FOV 68 · 2.5 / 0 / -1.5") over "Seen in a match: 11 Dec 2026" in 11.5 px `Muted`, a star (`Faint`, filled
+  `Warn` when starred), Apply…, Copy and … (Apply to accounts…, Save to my crosshairs, Copy code, Copy console commands). No
+  photos, team names or logos. Apply to accounts for a pro has the viewmodel on a line of its own under the crosshair's, and no
+  Needs one CS2 launch group: an account without a settings file gets one with only the crosshair and the viewmodel; an account
+  with a pro's look says "Pro crosshair · name" on its right.
 - **Discord:** in the CS2 group after Crosshairs, always there; nothing talks to Discord until Show CS2 on Discord (the
   page's switch, on the title's right) is on. Under the title, Discord's state as Network test's last run: its mark, then
   "Showing on Discord · Changes go to Discord within 15 seconds." (Off `Faint`, On with CS2 closed `Accent`, Showing `Good`,
