@@ -413,6 +413,7 @@
  "CS2 open": "CS2 abierto",
  "CS2 open: whole PC, DNS and IPv6 through the phone (IPv6 blocked)": "CS2 abierto: todo el PC, DNS e IPv6 por el teléfono (IPv6 bloqueado)",
  "CS2 opened without its console log, so kicks and bans aren't seen. Close and reopen CS2 to turn it on: Steam stays open.": "CS2 se abrió sin su registro de consola, así que no se detectan expulsiones ni baneos. Cierra y vuelve a abrir CS2 para activarlo: Steam sigue abierto.",
+ "Server automations are paused too: without the console log they can't see which server you are on.": "Las automatizaciones de servidor también quedan en pausa: sin el registro de consola no pueden ver en qué servidor estás.",
  "CS2 says this account has a competitive cooldown. A new IP won't help.": "CS2 dice que esta cuenta tiene un tiempo de espera competitivo. Una IP nueva no ayudará.",
  "CS2 says you were banned from {0}{1}. The ban is on your IP and on the account, so a new IP alone is not enough.": "CS2 dice que te banearon de {0}{1}. El baneo es de tu IP y de la cuenta, así que una IP nueva sola no basta.",
  "CS2 says you were kicked from {0}{1}. Rejoin?": "CS2 dice que te expulsaron de {0}{1}. ¿Volver a entrar?",

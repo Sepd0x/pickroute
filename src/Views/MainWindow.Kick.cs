@@ -39,6 +39,10 @@ public partial class MainWindow
             _cs2MenuSeen = false;   // the next CS2 hasn't got to its menu yet
             _cs2Flags = null;
             _cs2FlagsAsked = false;
+            // why the server automations don't run is said again for the next CS2 (said once for the app's run, it went quiet
+            // in a later CS2 opened without its console)
+            _watchSaid.Clear();
+            _watchSaidFor = null;
             return;
         }
         _cs2StartedAt ??= Cs2Launch.StartedAt();
@@ -255,10 +259,21 @@ public partial class MainWindow
     /// for the first time a few minutes before (Steam makes its launch options then, empty), and the app only adds them when Steam
     /// closes. <paramref name="optionOn"/>: the app adds them by itself (the setting); off, it says where to turn it on.
     /// </summary>
-    public static string NoConsoleLogLine(bool optionOn) =>
+    public static string NoConsoleLogLine(bool optionOn, bool serverAutos = false) =>
         "CS2 was started without -condebug, so kicks and bans can't be seen until it is opened again with it. "
         + (optionOn ? "Usually an account new to Steam on this PC: the app adds -condebug -conclearlog to its launch options as soon as Steam closes. Close and reopen CS2 from Checks to have it now."
-            : "The setting See kicks and bans when Steam opens CS2 adds it to every account. Close and reopen CS2 from Checks to have it now.");
+            : "The setting See kicks and bans when Steam opens CS2 adds it to every account. Close and reopen CS2 from Checks to have it now.")
+        + (serverAutos ? " " + NoConsoleAutosText : "");
+
+    /// <summary>
+    /// Said with a CS2 without its console log when a server automation is on: the server you are on only comes from the console, so
+    /// they don't run (before, only the Log said why, once, and the automation seemed to stop for no reason).
+    /// </summary>
+    public const string NoConsoleAutosText = "Server automations are paused too: without the console log they can't see which server you are on.";
+
+    /// <summary>One of your automations reads the server you are on (a flagged player joins, few players, your server lags).</summary>
+    public static bool ServerAutosOn(IEnumerable<AutoSetup> setups) =>
+        setups?.Any(s => s is { On: true, Paused: false } && AutoCatalog.Of(s)?.Trigger is AutoTrigger t && AutoCatalog.FromServer(t)) == true;
 
     /// <summary>The toast that comes with it, with Close and reopen CS2 (CS2 restarts, Steam stays open). It never closes CS2 by itself.</summary>
     public static string NoConsoleToast => Loc.T("CS2 opened without its console log, so kicks and bans aren't seen. Close and reopen CS2 to turn it on: Steam stays open.");
@@ -269,17 +284,22 @@ public partial class MainWindow
     /// <summary>
     /// The toast of a CS2 without its console log is due: kicks and bans are for Servers (the rejoin) and Accounts (the ban marks), and
     /// with regions blocked the console says where a match is and gives CS2's ping table, the max ping that keeps those regions out.
-    /// With none of them, the Log line is enough. Null: no toast; else its text.
+    /// With none of them, the Log line is enough. Null: no toast; else its text. With a server automation on
+    /// (<paramref name="serverAutos"/>) it is due too, and says they are paused.
     /// </summary>
-    public static string NoConsoleToastFor(Parts parts, bool demo, bool partAccounts, bool regionsBlocked) =>
-        PhoneNotices(parts, demo) || partAccounts ? NoConsoleToast : regionsBlocked ? NoConsoleRegionsToast : null;
+    public static string NoConsoleToastFor(Parts parts, bool demo, bool partAccounts, bool regionsBlocked, bool serverAutos = false)
+    {
+        var toast = PhoneNotices(parts, demo) || partAccounts ? NoConsoleToast : regionsBlocked ? NoConsoleRegionsToast : serverAutos ? NoConsoleToast : null;
+        return toast != null && serverAutos ? toast + " " + Loc.T(NoConsoleAutosText) : toast;
+    }
 
     /// <summary>CS2 started without -condebug: said once for this CS2, with the button that reopens it with it (Checks keeps it).</summary>
     void OnCs2WithoutConsole()
     {
         _condebugHinted = true;   // the console.log watch below has nothing to add
-        Log.Warn(NoConsoleLogLine(_s.Cs2LaunchOptions));
-        if (NoConsoleToastFor(_s.Parts, _demo, _s.PartAccounts, _cs2Regions?.Settings.BlockedRegions.Count > 0) is string say)
+        var autos = ServerAutosOn(AutoSetups);
+        Log.Warn(NoConsoleLogLine(_s.Cs2LaunchOptions, autos));
+        if (NoConsoleToastFor(_s.Parts, _demo, _s.PartAccounts, _cs2Regions?.Settings.BlockedRegions.Count > 0, autos) is string say)
             Toast(say, Tone.Warn, "Close and reopen CS2", ReopenCs2WithConsole);
     }
 

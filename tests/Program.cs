@@ -162,6 +162,10 @@ if (args is ["--dotnet10"]) { Dotnet10Tests.Run(Check); return fails == 0 ? 0 : 
 if (args is ["--critico-resto"]) { await CriticoRestoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--consola-bans": só os de kicks e bans em contas novas (ConsolaBansTests.cs)
 if (args is ["--consola-bans"]) { ConsolaBansTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--pergunta-sobre-pergunta": só os das perguntas que a app abre sozinha e não fecham a que está aberta (PerguntaSobrePerguntaTests.cs)
+if (args is ["--pergunta-sobre-pergunta"]) { PerguntaSobrePerguntaTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--motivo-da-vigia": só os do motivo das automations de servidor em cada sessão do CS2 e do aviso sem consola (MotivoDaVigiaTests.cs)
+if (args is ["--motivo-da-vigia"]) { MotivoDaVigiaTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--chat-nao-e-ban": só os do chat, das mensagens e dos nomes que não fazem bans (ChatNaoEBanTests.cs)
 if (args is ["--chat-nao-e-ban"]) { ChatNaoEBanTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--guard-firewall": só os da Firewall do Guard por comportamento (GuardFirewallTests.cs)
@@ -1096,6 +1100,10 @@ ConnectionModoTests.Run(Check);
 await CriticoRestoTests.Run(Check);
 // Kicks e bans vistos também em contas novas: localconfig.vdf mudado numa linha, a Steam a fechar, o CS2 pela linha de comandos (ConsolaBansTests.cs)
 ConsolaBansTests.Run(Check);
+// Uma pergunta que a app abre sozinha espera pela que está aberta em vez de a fechar e responder "não" por ela (PerguntaSobrePerguntaTests.cs)
+PerguntaSobrePerguntaTests.Run(Check);
+// O motivo das automations de servidor paradas volta ao Log em cada sessão do CS2, e o aviso sem consola diz que param (MotivoDaVigiaTests.cs)
+MotivoDaVigiaTests.Run(Check);
 // O chat, uma mensagem de plugin ou um nome não fazem um ban nem põem o servidor na firewall (ChatNaoEBanTests.cs)
 ChatNaoEBanTests.Run(Check);
 // A Firewall do Guard por comportamento: broker que grava, Firewall em memória, placas de mentira (GuardFirewallTests.cs)

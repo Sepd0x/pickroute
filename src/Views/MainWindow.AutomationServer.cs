@@ -61,7 +61,7 @@ public partial class MainWindow
         : !serversOn ? Loc.T("Servers is off in Settings > Modules")
         : null;
 
-    /// <summary>What the watch said for the server you are on, so the Log says each reason once there (a new server: once again).</summary>
+    /// <summary>What the watch said for the server you are on, so the Log says each reason once there (a new server or a new CS2: once again).</summary>
     readonly HashSet<string> _watchSaid = new();
     string _watchSaidFor;
     DateTime _autoWatchLookedAt;

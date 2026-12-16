@@ -413,6 +413,7 @@
  "CS2 open": "CS2 açık",
  "CS2 open: whole PC, DNS and IPv6 through the phone (IPv6 blocked)": "CS2 açık: tüm PC ve DNS trafiği telefon üzerinden (IPv6 engelli)",
  "CS2 opened without its console log, so kicks and bans aren't seen. Close and reopen CS2 to turn it on: Steam stays open.": "CS2 konsol günlüğü olmadan açıldı, bu yüzden atılmalar ve banlar görünmüyor. Açmak için CS2'yi kapatıp yeniden aç: Steam açık kalır.",
+ "Server automations are paused too: without the console log they can't see which server you are on.": "Sunucu otomasyonları da duraklatıldı: konsol günlüğü olmadan hangi sunucuda olduğunu göremezler.",
  "CS2 says this account has a competitive cooldown. A new IP won't help.": "CS2 bu hesapta competitive cooldown olduğunu söylüyor. Yeni IP işe yaramaz.",
  "CS2 says you were banned from {0}{1}. The ban is on your IP and on the account, so a new IP alone is not enough.": "CS2 seni {0} sunucusundan{1} banladığını söylüyor. Ban hem IP'nde hem hesapta, bu yüzden tek başına yeni IP yetmez.",
  "CS2 says you were kicked from {0}{1}. Rejoin?": "CS2 seni {0} sunucusundan{1} attığını söylüyor. Yeniden katılınsın mı?",
