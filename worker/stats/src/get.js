@@ -9,6 +9,12 @@
 // without it, the release the website gives (its release.json), never GitHub's Latest. The answer is the same 302 whatever happens
 // to the count: the database down, over the day's budget, over the per-IP limit, a bot. Only the count is left out.
 
+// The releases nothing may point to again (a broken new install...): the same file the release tools check (tools/release-gate.mjs).
+// A link with one of them in v gets the website's release instead, so a link put somewhere long ago can't hand out a withdrawn exe.
+import knownBadFile from '../../../tools/known-bad.json' with { type: 'json' };
+const KNOWN_BAD = Object.keys((knownBadFile && knownBadFile.versions) || {});
+export const knownBad = (tag) => KNOWN_BAD.includes(String(tag || '').replace(/^v/, ''));
+
 export const FROM = ['site', 'readme', 'profile', 'release', 'llms', 'gamebanana', 'gamebanana-deadlock', 'alternativeto', 'steam-guide',
   'youtube', 'creator', 'discord', 'reddit', 'telegram', 'vk', 'x', 'tiktok', 'forum', 'ai'];
 export const GETS_TABLE = 'CREATE TABLE IF NOT EXISTS gets (day TEXT NOT NULL, src TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, src)) WITHOUT ROWID';
@@ -45,7 +51,7 @@ export async function siteTag(fetchFn, now = Date.now()) {
     const r = await fetchFn(RELEASE_JSON, { cf: { cacheTtl: 300 }, signal: AbortSignal.timeout(2000) });
     if (!r.ok) return memo.tag;
     const j = await r.json();
-    if (!j || j.asset !== ASSET || !exeOf(j.tag)) return memo.tag;
+    if (!j || j.asset !== ASSET || !exeOf(j.tag) || knownBad(j.tag)) return memo.tag;
     memo = { at: now, tag: j.tag };
     return j.tag;
   } catch { return memo.tag; }
@@ -53,7 +59,8 @@ export async function siteTag(fetchFn, now = Date.now()) {
 
 /** Where a link goes: the exe of its v, else of the website's release; with neither, the releases page on GitHub. */
 export async function target(url, fetchFn = globalThis.fetch) {
-  const own = exeOf(url.searchParams.get('v'));
+  const v = url.searchParams.get('v');
+  const own = knownBad(v) ? null : exeOf(v);
   if (own) return own;
   const tag = await siteTag(fetchFn);
   return exeOf(tag) || `${REPO}/releases`;

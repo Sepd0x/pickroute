@@ -306,7 +306,8 @@ answered.
 ## Download links (not the app)
 
 A Download link can say where it was put: `https://stats.cs2ipchanger.workers.dev/get?from=<place>&v=<version>`. The server
-answers at once with a redirect to that version's `Pickroute.exe` on GitHub (without `v`, the version the website gives), and
+answers at once with a redirect to that version's `Pickroute.exe` on GitHub (without `v`, or with a version withdrawn in
+[`tools/known-bad.json`](../tools/known-bad.json), the version the website gives), and
 adds 1 to the day's count of the place. The place is one name from a fixed list in
 [`worker/stats/src/get.js`](../worker/stats/src/get.js) (`site`, `readme`, `gamebanana`, `steam-guide`, `youtube`, `creator`,
 `ai` and others); anything else is kept as `other`, and a link with none as `none`. Kept: the UTC day, the place and the count.

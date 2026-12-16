@@ -2,6 +2,7 @@
 // per day and place with nothing else, only from people (no previews, no Do Not Track, no hosting networks).
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fakeD1 } from './d1.mjs';
 import ingest, { SITE_ROWS } from '../src/index.js';
 import { FROM, source, exeOf, target, forgetReleaseMemo, RELEASE_JSON } from '../src/get.js';
@@ -179,4 +180,25 @@ test('download link: the dashboard shows the clicks per place over the 7 complet
   const B0 = JSON.parse(JSON.stringify(await briefOf(old, { G: null, L: null, now: NOW })));
   assert.equal(B0.acquisition.download_link_clicks_d7, null);
   assert.equal(buildHome({ B: B0, G: null, L: null }).links, null);
+});
+
+test('download link: a release in tools/known-bad.json is never given; the link gets the website\'s release, and good tags stay as they were', async () => {
+  const bad = Object.keys(JSON.parse(readFileSync(new URL('../../../tools/known-bad.json', import.meta.url), 'utf8')).versions);
+  assert.ok(bad.length >= 1);
+  const DB = fakeD1();
+  for (const v of bad) {
+    const r = await ingest.fetch(get(`?from=gamebanana&v=v${v}`), { DB });
+    assert.equal(r.status, 302);
+    assert.equal(r.headers.get('location'), EXE('v1.2.3'), `v${v} goes to the website's release`);
+  }
+  // A good tag and a link without one (the website's release) are the same as before
+  assert.equal((await ingest.fetch(get('?from=gamebanana&v=v1.2.3'), { DB })).headers.get('location'), EXE('v1.2.3'));
+  assert.equal((await ingest.fetch(get('?from=gamebanana&v=v1.1.1'), { DB })).headers.get('location'), EXE('v1.1.1'));
+  assert.equal((await ingest.fetch(get('?from=gamebanana'), { DB })).headers.get('location'), EXE('v1.2.3'));
+  // The clicks still count, under their place
+  assert.deepEqual(rows(DB).map((x) => [x.src, x.n]), [['gamebanana', bad.length + 3]]);
+  // A website release.json that names a withdrawn release is not followed either
+  forgetReleaseMemo();
+  site = { status: 200, body: { tag: `v${bad[0]}`, asset: 'Pickroute.exe' } };
+  assert.equal(await target(new URL(`https://x/get?v=v${bad[0]}`)), 'https://github.com/Sepd0x/pickroute/releases');
 });
