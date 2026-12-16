@@ -141,6 +141,28 @@ static class ContagemUTests
             check("Update check: D 14:30 ao arrancar: conta (o dia D ainda não tinha contagem; o Check now não conta)", fw.Seen.Count == 2 && ghCalls == 1, $"{fw.Seen.Count} {ghCalls}");
             Open(f.AddHours(24), false);
             check("Update check: D 20:00 com a app aberta: não conta outra vez no dia D", fw.Seen.Count == 2 && ghCalls == 1, $"{fw.Seen.Count} {ghCalls}");
+
+            // Com a contagem desligada a diária vai ao GitHub na mesma: ligar o Check for updates (procura à mão) com a diária vencida
+            // perguntava ao GitHub duas vezes em 5 s (a à mão e a diária do temporizador). Agora a à mão vale como diária
+            fw = new FakeWorker(); ghCalls = 0;
+            var g = new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc).ToLocalTime();
+            s = new Settings { CheckUpdates = true, CountUpdateCheck = false, LastGithubCheck = g.AddDays(-2), LastUpdateCheck = g.AddHours(-30), LastDailyCheck = g.AddHours(-30) };
+            Open(g, false, byHand: true);
+            Open(g.AddSeconds(5), false);
+            check("Update check: contagem desligada, ligar o Check for updates com a diária vencida: uma só pergunta ao GitHub", fw.Seen.Count == 0 && ghCalls == 1, $"{fw.Seen.Count} {ghCalls}");
+
+            // Uma procura à mão tapava a antecipada contada num dia UTC novo: diária no dia D às 23:00, Check now em D+1 às 05:00, app
+            // aberta às 11:30 (6,5 h depois da à mão): nada, e D+1 podia ficar sem contagem
+            fw = new FakeWorker(); ghCalls = 0;
+            var h = new DateTime(2026, 12, 1, 23, 0, 0, DateTimeKind.Utc).ToLocalTime();
+            s = new Settings { CheckUpdates = true, CountUpdateCheck = true, LastGithubCheck = h.AddDays(-2), LastUpdateCheck = h.AddHours(-25) };
+            Open(h, false);
+            Open(h.AddHours(6), false, byHand: true);
+            check("Update check: D 23:00 a diária conta e D+1 05:00 o Check now vai ao GitHub", fw.Seen.Count == 1 && ghCalls == 1, $"{fw.Seen.Count} {ghCalls}");
+            Open(h.AddHours(12.5), true);
+            check("Update check: D+1 11:30 ao arrancar: conta (a à mão não tapa a contagem do dia novo)", fw.Seen.Count == 2 && ghCalls == 1, $"{fw.Seen.Count} {ghCalls}");
+            Open(h.AddHours(24), false);
+            check("Update check: D+1 23:00 com a app aberta: não conta outra vez em D+1", fw.Seen.Count == 2 && ghCalls == 1, $"{fw.Seen.Count} {ghCalls}");
         }
 
         // ---- Worker em baixo ou resposta estranha: GitHub, sem contar

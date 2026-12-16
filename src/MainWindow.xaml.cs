@@ -353,7 +353,7 @@ public partial class MainWindow : Window
         var jobs = JobsAt(_s.Parts, _changingIp, _ipRunning, (DateTime.Now - _lastIpCheck).TotalSeconds, Steam.Cs2Running, DateTime.Now.Second,
             unwatched: _protOn && !(_adb != null && _phone?.Ready == true));
         if (jobs.Quality) _ = WatchQuality();
-        if (!_checkingUpdate && _s.CheckUpdates && CheckDue(_s, false, false, _updateRetryAt, DateTime.Now) != CheckKind.NotDue) _ = CheckForUpdates();   // the same rule as CheckForUpdates
+        if (!_checkingUpdate && _s.CheckUpdates && _waits.Due(_s, false, false, DateTime.Now) != CheckKind.NotDue) _ = CheckForUpdates();   // the same rule as CheckForUpdates
         OpenSignalTick();   // 1.2.0: one open-app signal every 30 minutes, with the check and its count on
         if (jobs.Phone) _ = RefreshPhone();
         if (jobs.PublicIps) _ = RefreshPublicIps();
