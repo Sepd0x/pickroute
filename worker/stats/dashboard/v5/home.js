@@ -238,7 +238,7 @@ function renderFive() {
   if (!el) return;
   el.hidden = !H.five || H.empty;
   if (el.hidden) return;
-  el.innerHTML = `<h2>Os 5 números da semana</h2><div class="pr">${H.five.map((x) => `<div class="ps"><span class="ps-n">${esc(x.text)}</span><span class="ps-l">${esc(x.label)}</span><span class="ps-s">${esc(x.sub)}</span></div>`).join('')}</div>`;
+  el.innerHTML = `<h2>Os 5 números da semana</h2><div class="pr">${H.five.map((x) => `<div class="ps"><span class="ps-n${x.none ? ' na' : ''}">${esc(x.text)}</span><span class="ps-l">${esc(x.label)}</span><span class="ps-s">${esc(x.sub)}</span></div>`).join('')}</div>`;
 }
 // What makes the day, at the top, only from real numbers (model.js wins): since the start, the records, the next milestone and today.
 // No source: "-", never 0. The drops and the alarms stay further down ("O que mudou", the quality, the crashes).

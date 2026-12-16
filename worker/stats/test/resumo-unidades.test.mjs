@@ -211,8 +211,14 @@ test('Resumo: the five numbers of the week, each with its unit, its days and its
   assert.match(by.activated.sub, /que instalaram de \d+ dez\. a \d+ dez\./);
   assert.equal(by.played.text, '0 de 8');
   assert.equal(by.crash.text, '26 de 26');
-  // No source, no number: an empty database has none of them
-  assert.equal(buildHome({ B: await brief(seed([], { now: NOW })) }).five.find((x) => x.id === 'crash'), undefined);
+  assert.equal(by.active.label, 'Instalações com estatísticas', 'not "ativas": they are the installs that sent stats in those days');
+  // No source, no number: the place stays, said as no data
+  delete B.kpis.crash_free_sessions_7d;
+  const G = buildHome({ B }).five;
+  assert.equal(G.length, 5, 'always five places');
+  assert.deepEqual([G[4].text, G[4].none], ['Sem dados', true]);
+  const E = buildHome({ B: await brief(seed([], { now: NOW })) }).five;
+  assert.deepEqual(E.map((x) => x.text), ['0', '0', 'Sem dados', 'Sem dados', 'Sem dados'], 'a counted 0 is a 0; what has no source is said so');
 });
 
 // ------------------------------------------------ from the review

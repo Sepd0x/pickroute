@@ -189,6 +189,8 @@ svg { display: block; }
 .five h2 { margin-bottom: 12px; }
 .five .pr { flex-wrap: wrap; row-gap: 14px; }
 .five .ps { flex: 1 1 150px; }
+.five .ps-s { font-size: 12.5px; line-height: 1.4; }
+.five .ps-n.na { font-size: 18px; color: var(--ink3); }
 .sent .pr { max-width: 640px; }
 .pb { min-width: 0; padding: 0 24px; border-left: 1px solid var(--line); }
 .pb:first-child { padding-left: 0; border-left: 0; }

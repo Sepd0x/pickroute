@@ -371,18 +371,20 @@ export function fiveNumbers({ B, NI, journey, quality }) {
   const days = (w) => (w ? `${dayPt(w[0])} a ${dayPt(w[1])}` : 'últimos 7 dias');
   const of = (n, base) => (base >= 10 ? `${Math.round((100 * n) / base)}%` : `${num(n)} de ${num(base)}`);
   const out = [];
-  if (NI.d7 != null) out.push({ id: 'new', text: num(NI.d7), label: 'Instalações novas', sub: `${NI.from ? '1.ª abertura' : 'com estatísticas'}, ${days(w7)}${NI.from ? `; ${num(NI.with_stats_d7)} com estatísticas` : ''}` });
+  const none = (id, label, sub) => ({ id, text: 'Sem dados', label, sub, none: true });
+  out.push(NI.d7 == null ? none('new', 'Instalações novas', days(w7)) : { id: 'new', text: num(NI.d7), label: 'Instalações novas', sub: `${NI.from ? '1.ª abertura' : 'com estatísticas'}, ${days(w7)}${NI.from ? `; ${num(NI.with_stats_d7)} com estatísticas` : ''}` });
   const ai = K.active_installs;
-  if (ai && ai.d7 != null) out.push({ id: 'active', text: num(ai.d7), label: 'Ativas com estatísticas', sub: `instalações diferentes, ${days(w7)}; sem estimativa` });
-  if (journey && journey.window) {
-    const cw = journey.closed ? `instalaram de ${days(journey.window)}` : `instalaram de ${dayPt(journey.window[0])} até hoje`;
-    const u = journey.end.find((x) => x.label === 'Usaram uma das portas'), p = journey.end.find((x) => x.label === STEP.played);
-    if (u && u.n != null) out.push({ id: 'activated', text: of(u.n, journey.base), label: 'Usaram uma porta na 1.ª semana', sub: `regiões ou proteção; ${num(u.n)} de ${num(journey.base)} que ${cw}` });
-    if (p && p.n != null) out.push({ id: 'played', text: of(p.n, journey.base), label: 'Jogaram com a app aberta na 1.ª semana', sub: `${num(p.n)} de ${num(journey.base)} que ${cw}` });
+  out.push(!ai || ai.d7 == null ? none('active', 'Instalações com estatísticas', days(w7)) : { id: 'active', text: num(ai.d7), label: 'Instalações com estatísticas', sub: `instalações diferentes, ${days(w7)}; sem estimativa` });
+  // The two of the first week: with no cohort yet, both are said as no data (the card always has its five places)
+  const cw = journey && journey.window ? (journey.closed ? `instalaram de ${days(journey.window)}` : `instalaram de ${dayPt(journey.window[0])} até hoje`) : null;
+  const u = cw ? journey.end.find((x) => x.label === 'Usaram uma das portas') : null, p = cw ? journey.end.find((x) => x.label === STEP.played) : null;
+  {
+    out.push(!u || u.n == null ? none('activated', 'Usaram uma porta na 1.ª semana', 'ainda ninguém teve a 1.ª semana') : { id: 'activated', text: of(u.n, journey.base), label: 'Usaram uma porta na 1.ª semana', sub: `regiões ou proteção; ${num(u.n)} de ${num(journey.base)} que ${cw}` });
+    out.push(!p || p.n == null ? none('played', 'Jogaram com a app aberta na 1.ª semana', 'ainda ninguém teve a 1.ª semana') : { id: 'played', text: of(p.n, journey.base), label: 'Jogaram com a app aberta na 1.ª semana', sub: `${num(p.n)} de ${num(journey.base)} que ${cw}` });
   }
   const c = quality && quality.crashFree;
-  if (c) out.push({ id: 'crash', text: `${num(c.sessions - c.crashes)} de ${num(c.sessions)}`, label: 'Sessões sem crash', sub: `${days(w7)}, de quem envia estatísticas` });
-  return out.length ? out : null;
+  out.push(!c ? none('crash', 'Sessões sem crash', `${days(w7)}: nenhuma sessão de quem envia estatísticas`) : { id: 'crash', text: `${num(c.sessions - c.crashes)} de ${num(c.sessions)}`, label: 'Sessões sem crash', sub: `${days(w7)}, de quem envia estatísticas` });
+  return out.every((x) => x.none) ? null : out;
 }
 
 // The versions shown one by one, the newest first; the rest in one line, so the list adds up to every download (it stopped at 12)
