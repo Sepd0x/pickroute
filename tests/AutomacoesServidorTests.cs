@@ -66,6 +66,109 @@ static class AutomacoesServidorTests
         AcimaDoMaximo(check);
         StaffNaoDisparou(check);
         PerguntarCada(check);
+        Recuo(check);
+    }
+
+    // ---- 1.2.4: abaixo de 5 s, um servidor com limite de perguntas por IP corta respostas sem lag nenhum
+
+    /// <summary>
+    /// A vigia a <paramref name="cada"/> s durante <paramref name="segundos"/> ticks (relógio falso), a perguntar a sério a um servidor
+    /// UDP local que, com pedidos a menos de 3 s uns dos outros, só responde a 1 em cada 3 (um limite por IP). "O servidor laga" com
+    /// 100 ms e 10 % perdidas em 1 min, com os passos do AutoWatchServer por esta ordem.
+    /// </summary>
+    static (int Perguntas, int Respostas, int? RecuouNa, bool Lagou, List<TimeSpan> Ritmos) VigiaComLimite(int cada, int segundos, bool comRecuo = true)
+    {
+        using var udp = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
+        var port = ((System.Net.IPEndPoint)udp.Client.LocalEndPoint!).Port;
+        byte[] Str(string t) => System.Text.Encoding.UTF8.GetBytes(t + "\0");
+        byte[] FF = [0xFF, 0xFF, 0xFF, 0xFF];
+        var info = FF.Concat(new byte[] { 0x49, 17 }).Concat(Str("Limite")).Concat(Str("de_mirage")).Concat(Str("csgo")).Concat(Str("CS2")).Concat(new byte[] { 0xDA, 0x02, 0, 10, 0 }).ToArray();
+        var agora = new DateTime(2026, 12, 16, 21, 0, 0);
+        DateTime? anterior = null;
+        var seguidos = 0;
+        using var fim = new CancellationTokenSource();
+        var falso = Task.Run(async () =>
+        {
+            try
+            {
+                while (true)
+                {
+                    var r = await udp.ReceiveAsync(fim.Token);
+                    var perto = anterior is { } a && agora - a < TimeSpan.FromSeconds(3);
+                    anterior = agora;
+                    if (perto && seguidos++ % 3 != 0) continue;   // cortada pelo limite
+                    if (!perto) seguidos = 1;
+                    await udp.SendAsync(info, r.RemoteEndPoint);
+                }
+            }
+            catch (OperationCanceledException) { }
+        });
+        var recuo = new AskBackoff();
+        var lag = new LagGate();
+        DateTime olhou = default, perguntou = default, respondeu = default;
+        int perguntas = 0, respostas = 0;
+        int? recuouNa = null;
+        var lagou = false;
+        var ritmos = new List<TimeSpan>();
+        for (var i = 0; i < segundos; i++)
+        {
+            agora = agora.AddMilliseconds(1007);
+            var every = comRecuo ? recuo.Pace(Aqui, TimeSpan.FromSeconds(cada), agora) : TimeSpan.FromSeconds(cada);
+            if (AppClock.Within(olhou, agora, MainWindow.WatchLook(every))) continue;
+            olhou = agora;
+            if (AppClock.Within(perguntou, agora, MainWindow.WatchGap(every))) continue;
+            perguntou = agora;
+            if (agora - respondeu < every - MainWindow.WatchSlack(every)) continue;
+            bool respondida;
+            try { respondida = A2S.Query("127.0.0.1", port, "127.0.0.1", 100).GetAwaiter().GetResult() != null; }
+            catch (Exception ex) when (A2S.NoAnswer(ex)) { respondida = false; }
+            perguntas++;
+            ritmos.Add(every);
+            if (respondida) { respostas++; respondeu = agora.AddMilliseconds(80); }
+            if (comRecuo && recuo.Asked(Aqui, every, respondida, agora)) recuouNa ??= perguntas;
+            var amostra = MainWindow.LagSample(true, respondida, 20, agora, default);
+            if (comRecuo) amostra = MainWindow.LagCounted(amostra, every);
+            if (amostra is int ms && lag.Feed(ms, agora, 100, 10, TimeSpan.FromSeconds(60))) lagou = true;
+        }
+        fim.Cancel();
+        try { falso.Wait(2000); } catch { }
+        return (perguntas, respostas, recuouNa, lagou, ritmos);
+    }
+
+    static void Recuo(Action<string, bool, string> check)
+    {
+        var s = TimeSpan.FromSeconds(1);
+        var t0 = new DateTime(2026, 12, 16, 21, 0, 0);
+        bool Recua(params bool[] respostas)
+        {
+            var r = new AskBackoff();
+            var recuou = false;
+            for (var i = 0; i < respostas.Length; i++) recuou |= r.Asked(Aqui, s, respostas[i], t0.AddSeconds(i));
+            return recuou;
+        }
+        check("Recuo: abaixo de 5 s, 2 das últimas 5 perguntas sem resposta (seguidas ou não) passam esse servidor a 5 s",
+            Recua(false, false) && Recua(false, true, true, false) && Recua(true, false, true, true, false)
+            && !Recua(false, true, true, true, true, false) && !Recua(true, true, false, true, true, true), "");
+        var r = new AskBackoff();
+        r.Asked(Aqui, s, false, t0);
+        var entrou = r.Asked(Aqui, s, false, t0.AddSeconds(2));
+        check("Recuo: dura 10 min, só nesse servidor, e depois volta ao teu ritmo",
+            entrou && r.Pace(Aqui, s, t0.AddMinutes(9)) == AskBackoff.Slow && r.Pace(Outro, s, t0.AddMinutes(9)) == s
+            && r.Pace(Aqui, s, t0.AddMinutes(10).AddSeconds(3)) == s && r.Pace(Aqui, TimeSpan.FromSeconds(30), t0.AddMinutes(1)) == TimeSpan.FromSeconds(30), "");
+        var a5 = new AskBackoff();
+        check("Recuo: a 5 s ou mais nunca recua (as perdidas aí contam como sempre)",
+            !a5.Asked(Aqui, AskBackoff.Slow, false, t0) && !a5.Asked(Aqui, AskBackoff.Slow, false, t0.AddSeconds(5)) && a5.Pace(Aqui, s, t0.AddSeconds(6)) == s, "");
+        check("Recuo: uma resposta perdida abaixo de 5 s não conta para \"o servidor laga\"; a 5 s conta, e uma resposta conta sempre",
+            MainWindow.LagCounted(-1, s) == null && MainWindow.LagCounted(-1, AskBackoff.Slow) == -1 && MainWindow.LagCounted(20, s) == 20 && MainWindow.LagCounted(null, s) == null, "");
+
+        var sem = VigiaComLimite(1, 70, comRecuo: false);
+        var com = VigiaComLimite(1, 120);
+        check("Recuo: sem ele, um servidor que só responde a 1 em cada 3 a 1 s faria disparar \"o servidor laga\" sem lag",
+            sem.Lagou && sem.Respostas * 2 < sem.Perguntas, $"{sem.Respostas}/{sem.Perguntas}");
+        check("Recuo: com o UDP que só responde a 1 em cada 3 a 1 s, o recuo entra, passa a 5 s, as respostas voltam e \"o servidor laga\" não dispara",
+            com.RecuouNa is <= 5 && !com.Lagou && com.Ritmos.Skip(com.RecuouNa ?? 0).All(x => x == AskBackoff.Slow)
+            && com.Ritmos.Count(x => x == AskBackoff.Slow) >= 20 && com.Respostas >= com.Perguntas - 3,
+            $"recuou na {com.RecuouNa}, {com.Respostas}/{com.Perguntas}, lagou {com.Lagou}");
     }
 
     // ---- 1.2.4: "Ask the server every" nas automações que perguntam ao servidor (1 a 60 s), sem mexer: como antes
