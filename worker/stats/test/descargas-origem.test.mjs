@@ -8,7 +8,7 @@ import { FROM, source, exeOf, target, forgetReleaseMemo, RELEASE_JSON } from '..
 
 const EXE = (tag) => `https://github.com/Sepd0x/pickroute/releases/download/${tag}/Pickroute.exe`;
 const today = () => new Date().toISOString().slice(0, 10);
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 const get = (q, { headers = {}, cf = { country: 'PT', asn: 3243 }, method = 'GET' } = {}) => {
   const r = new Request(`https://stats.example.workers.dev/get${q}`, { method, headers: { 'user-agent': UA, 'cf-connecting-ip': '198.51.100.7', ...headers }, redirect: 'manual' });
   Object.defineProperty(r, 'cf', { value: cf });
@@ -127,7 +127,7 @@ test('download link: link previews, bots, scripts, Do Not Track, GPC, hosting ne
   const not = [
     { headers: { 'user-agent': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)' } },
     { headers: { 'user-agent': 'TelegramBot (like TwitterBot)' } },
-    { headers: { 'user-agent': 'WhatsApp/2.23.20.0' } },
+    { headers: { 'user-agent': 'WhatsApp/2.24' } },
     { headers: { 'user-agent': 'facebookexternalhit/1.1' } },
     { headers: { 'user-agent': 'Slackbot-LinkExpanding 1.0' } },
     { headers: { 'user-agent': 'curl/8.4.0' } },
