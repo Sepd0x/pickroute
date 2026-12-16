@@ -2,7 +2,7 @@
 // o ao vivo outra vez a cada minuto e o resto a cada 5. Gráficos em SVG feitos aqui (sem bibliotecas: a CSP só deixa 'self').
 // Os números contam até ao valor ao aparecer (menos com "reduzir movimento"). Nada de jargão: o detalhe está em /data.
 import { buildHome, num, dayPt, NO_REF, hm, halfHour, dayOf, releaseAlert, openAll, openLine } from './model.js';
-import { buildImpact } from './impact.js';
+import { buildImpact, num1 } from './impact.js';
 import { renderImpact, drawImpactCharts } from './impact-view.js';
 import { sentHtml } from './sent.js';
 
@@ -29,11 +29,13 @@ function countTo(el, to) {
   if (to == null) { el.textContent = '—'; el._v = null; return; }
   const from = el._v ?? 0;
   el._v = to;
-  if (REDUCE || from === to) { el.textContent = num(to); return; }
+  // An average keeps its decimal (8,6), a count stays whole
+  const f = Number.isInteger(to) ? num : num1;
+  if (REDUCE || from === to) { el.textContent = f(to); return; }
   const t0 = performance.now(), dur = first ? 1100 : 500;
   const step = (t) => {
     const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4);
-    el.textContent = num(from + (to - from) * e);
+    el.textContent = f(from + (to - from) * e);
     if (k < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -147,7 +149,7 @@ function renderBoard() {
   if (!H.tiles.some((t) => t.id === metric)) metric = 'active';
   $('#tiles').innerHTML = H.tiles.map((t) => `<button class="tile" role="tab" id="t-${t.id}" aria-selected="${t.id === metric}" aria-controls="panel" tabindex="${t.id === metric ? 0 : -1}" data-m="${t.id}">
     <span class="t-l">${esc(t.label)}</span>
-    <span class="t-n" data-count="${t.value ?? ''}">${first ? '0' : num(t.value)}</span>
+    <span class="t-n" data-count="${t.value ?? ''}">${first ? '0' : (Number.isInteger(t.value) ? num : num1)(t.value)}</span>
     <span class="t-s">${chip(t.delta)}${t.sub ? `<span class="t-p">${esc(t.sub)}</span>` : ''}</span></button>`).join('');
   counters($('#tiles'));
   for (const b of $$('.tile')) b.addEventListener('click', () => select(b.dataset.m));
@@ -205,7 +207,7 @@ function renderPath() {
   $('#path').innerHTML = `<h2>O caminho, do site a voltar</h2><p class="lead">Cada bloco tem a sua base: não se dividem uns pelos outros (o site não sabe quem instala).</p>
     <div class="pbs${p.back && p.back.length > 2 ? ' b3' : ''}">${block('Antes de instalar', 'Últimos 7 dias completos', p.before)}
     ${p.after ? block('Depois de instalar', p.after.text, p.after.steps) : ''}
-    ${p.back ? block('Voltar', 'Quem instalou nos últimos 30 dias e já teve esse dia', p.back) : ''}</div>
+    ${p.back ? block('Voltar', 'Quem já teve esse dia; cada número diz quando instalou', p.back) : ''}</div>
     ${p.lines.length ? `<ul class="plines">${p.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}`;
 }
 // Which pages of the site bring the visits and the Download clicks, in which language, from which countries
@@ -226,9 +228,17 @@ function renderQuality() {
   const q = H.quality, el = $('#quality');
   if (!q) { el.innerHTML = '<h2>A app a funcionar</h2><p class="none">Ainda sem sessões nos últimos 7 dias completos.</p>'; return; }
   const c = q.crashFree;
-  el.innerHTML = `<h2>A app a funcionar</h2><p class="lead">Últimos 7 dias completos</p>
+  el.innerHTML = `<h2>A app a funcionar</h2><p class="lead">Últimos 7 dias completos, só de quem envia estatísticas</p>
     <div class="pr"><div class="ps"><span class="ps-n">${c.sessions >= 10 ? `${Math.floor(1000 * c.value) / 10}%`.replace('.', ',') : `${num(c.sessions - c.crashes)} de ${num(c.sessions)}`}</span><span class="ps-l">Sessões sem crash</span><span class="ps-s">${esc(q.text)}</span></div></div>
-    <p class="note">Uma sessão é cada vez que a app abre. Os erros e onde a app fechou estão em <a href="/data#qualidade">Dados</a>; os relatórios que as pessoas enviaram (1.1.2 em diante), em <a href="/crashes">Crashes</a>; os problemas e as ideias enviados pelo formulário da app, com o .zip, em <a href="/feedback">Problemas</a>.</p>`;
+    <p class="note">Uma sessão é cada vez que a app abre, nas instalações que enviam estatísticas. Os erros e onde a app fechou estão em <a href="/data#qualidade">Dados</a>; os relatórios que as pessoas enviaram (1.1.2 em diante), em <a href="/crashes">Crashes</a>; os problemas e as ideias enviados pelo formulário da app, com o .zip, em <a href="/feedback">Problemas</a>.</p>`;
+}
+// The five numbers of the week (model.js fiveNumbers): one unit each, with its days and its base
+function renderFive() {
+  const el = $('#five');
+  if (!el) return;
+  el.hidden = !H.five || H.empty;
+  if (el.hidden) return;
+  el.innerHTML = `<h2>Os 5 números da semana</h2><div class="pr">${H.five.map((x) => `<div class="ps"><span class="ps-n${x.none ? ' na' : ''}">${esc(x.text)}</span><span class="ps-l">${esc(x.label)}</span><span class="ps-s">${esc(x.sub)}</span></div>`).join('')}</div>`;
 }
 // What makes the day, at the top, only from real numbers (model.js wins): since the start, the records, the next milestone and today.
 // No source: "-", never 0. The drops and the alarms stay further down ("O que mudou", the quality, the crashes).
@@ -252,11 +262,20 @@ function renderCounting() {
   if (!c) return;
   const cell = (n, label, sub) => `<div class="ps"><span class="ps-n">${n == null ? '—' : num(n)}</span><span class="ps-l">${esc(label)}</span>${sub ? `<span class="ps-s">${esc(sub)}</span>` : ''}</div>`;
   const est = (n, label) => `<div class="ps"><span class="ps-n">${n == null ? '—' : `≈ ${num(n)}`}</span><span class="ps-l">${esc(label)}</span></div>`;
-  const max = Math.max(1, ...c.downloads.map((x) => x.n));
-  const dl = c.downloads.length ? `<div class="bars">${c.downloads.map((x) => `<div class="br"><span class="br-l">${esc(x.name)}</span><span class="br-t"><i style="width:${x.n ? Math.max(1.5, (100 * x.n) / max).toFixed(1) : 0}%"></i></span><span class="br-n">${num(x.n)}</span></div>`).join('')}</div>`
+  // The "Outras versões" line has no bar: its sum would squash every version's bar
+  const max = Math.max(1, ...c.downloads.filter((x) => !x.rest).map((x) => x.n));
+  const dl = c.downloads.length ? `<div class="bars">${c.downloads.map((x) => `<div class="br"><span class="br-l">${esc(x.name)}</span><span class="br-t${x.rest ? ' br-rest' : ''}"><i style="width:${x.n && !x.rest ? Math.max(1.5, (100 * x.n) / max).toFixed(1) : 0}%"></i></span><span class="br-n">${num(x.n)}</span></div>`).join('')}</div>`
     : '<p class="none">O GitHub não respondeu.</p>';
   const s = c.share;
-  el.innerHTML = `<h2>Quantas pessoas usam a app</h2><p class="lead">O que se conta à esquerda; o que se estima a partir disso à direita, com a conta à vista.</p>
+  const ns = c.newShare;
+  // 16 Dec.: with the first opens counted, the right side is the part of the new installs that sends stats, counted; the estimate
+  // (install-days with stats ÷ update checks) measured the old installs' days of use and is no longer shown
+  const right = ns ? `<div class="ct-c ct-e"><h3 class="grp">Quem envia estatísticas</h3>
+        <div class="ct-s"><span class="ps-n">${esc(ns.text)}</span><span class="ps-l">Das instalações novas escolheram Enviar</span>
+          <span class="ps-s">Instalações novas com estatísticas contra as primeiras aberturas, de ${dayPt(ns.from)} a ${dayPt(ns.to)}</span></div>
+        <p class="note">${esc(ns.note)}</p>
+      </div>` : null;
+  el.innerHTML = `<h2>${ns ? 'Contado sem ID e com estatísticas' : 'Quantas pessoas usam a app'}</h2><p class="lead">${ns ? 'Os sinais sem ID e as instalações que enviam estatísticas, cada um com o seu nome.' : 'O que se conta à esquerda; o que se estima a partir disso à direita, com a conta à vista.'}</p>
     <div class="ct">
       <div class="ct-c"><h3 class="grp">Contado</h3>
         <p class="ct-h">Procuras de atualizações por dia <span class="ct-d">(versão 1.1.0 ou mais nova, sem ID)</span></p>
@@ -264,16 +283,16 @@ function renderCounting() {
         <p class="ct-y">Ontem: <b>${num(c.checks.yesterday)}</b>${c.checks.today != null ? ` · hoje, até agora: <b>${num(c.checks.today)}</b>` : ''}</p>`}
         ${c.checks.atCap.length ? `<p class="note warn">Em ${c.checks.atCap.length === 1 ? '1 dia' : `${c.checks.atCap.length} dias`} a contagem chegou ao limite${c.checks.cap ? ` de ${num(c.checks.cap)}` : ''}: o número real é maior.</p>` : ''}
         <div class="pr ct-r">${cell(c.live, 'Ao vivo, com estatísticas')}${cell(c.installs.yesterday, 'Ontem, com estatísticas')}${cell(c.installs.d7, 'Últimos 7 dias, com estatísticas')}${cell(c.installs.d30, 'Últimos 30 dias, com estatísticas')}</div>
-        <p class="ct-h ct-h2">Downloads do GitHub por versão <span class="ct-d">(o total de cada uma)</span></p>${dl}
+        <p class="ct-h ct-h2">Downloads do GitHub por versão <span class="ct-d">(o total de cada uma, agora)</span></p>${dl}
       </div>
-      <div class="ct-c ct-e"><h3 class="grp">Estimado</h3>
+      ${right || `<div class="ct-c ct-e"><h3 class="grp">Estimado</h3>
         ${s ? `<div class="ct-s"><span class="ps-n">${esc(c.pct)}</span><span class="ps-l">Parte que manda estatísticas</span>
           <span class="ps-s">${num(s.num)} instalações com estatísticas em ${num(s.den)} procuras, de ${dayPt(s.from)} a ${dayPt(s.to)}${s.low ? ' (ainda poucas: a estimativa mexe muito)' : ''}</span>${s.over ? `<span class="ps-s">Há mais instalações com estatísticas do que procuras, por isso fica em 100 %: uma instalação procura no máximo uma vez em 24 horas (num dia em que abre a app pode não procurar) e quem desliga a procura ou a contagem manda estatísticas sem procura. As estimativas de todos ficam iguais às contadas.</span>` : ''}</div>
         <div class="pr ct-r">${est(c.est.live, 'Ao vivo, todos')}${est(c.est.d7, 'Últimos 7 dias, todos')}${est(c.est.d30, 'Últimos 30 dias, todos')}</div>`
     : '<p class="none">Ainda sem estimativa: aparece quando houver procuras e instalações 1.1.0 com estatísticas nos 14 dias completos antes de hoje.</p>'}
         <p class="ct-f"><b>A conta:</b> todos ≈ com estatísticas × (procuras ÷ instalações 1.1.0 ou mais nova com estatísticas), com a razão dos 14 dias completos antes de hoje, nunca a do próprio dia. A parte que manda estatísticas é o inverso dessa razão.</p>
         <p class="note">São procuras por dia, não pessoas: sem ID, quem abre a app duas vezes com mais de 24 horas entre elas conta duas, e quem desliga a procura ou a contagem não conta. A procura semanal e a feita à mão vão ao GitHub e não contam. Estes números estimados só se mostram aqui.</p>
-      </div>
+      </div>`}
     </div>`;
   const plot = $('.ct-plot', el);
   if (plot) drawChart(plot, { id: 'checks', series: c.checks.series, what: 'Procuras de atualizações por dia', unit: ['procura', 'procuras'] }, []);
@@ -299,9 +318,9 @@ function renderOpen() {
     ${head}
     ${o.atCap.length ? `<p class="note warn">Em ${o.atCap.length === 1 ? '1 meia hora' : `${o.atCap.length} meias horas`} a contagem chegou ao limite${o.cap ? ` de ${num(o.cap)}` : ''}: o número real é maior.</p>` : ''}
     <h3 class="op-h">Dos downloads às apps abertas, dia a dia</h3>
-    <div class="op-tw"><table class="op-t"><thead><tr><th scope="col">Dia</th><th scope="col">Downloads<span>GitHub, o .exe</span></th><th scope="col">Novas<span>com estatísticas</span></th><th scope="col">Procuras<span>de atualizações</span></th><th scope="col">Pico<span>apps abertas</span></th></tr></thead>
+    <div class="op-tw"><table class="op-t"><thead><tr><th scope="col">Dia</th><th scope="col">Downloads<span>GitHub, o .exe</span></th><th scope="col">Novas<span>${o.newFrom ? '1.ª abertura' : 'com estatísticas'}</span></th><th scope="col">Procuras<span>de atualizações</span></th><th scope="col">Pico<span>apps abertas</span></th></tr></thead>
       <tbody>${rows}</tbody></table></div>
-    <p class="note">Nos 7 dias completos: <b>${num(w.downloads)}</b> downloads, <b>${num(w.fresh)}</b> instalações novas com estatísticas, <b>${num(w.checks)}</b> procuras de atualizações${w.peak != null ? ` e, no máximo, <b>${num(w.peak)}</b> ${w.peak === 1 ? 'app aberta' : 'apps abertas'} na mesma meia hora` : ''}.
+    <p class="note">Nos 7 dias completos: <b>${num(w.downloads)}</b> downloads, <b>${num(w.fresh)}</b> instalações novas${o.newFrom ? '' : ' com estatísticas'}, <b>${num(w.checks)}</b> procuras de atualizações${w.peak != null ? ` e, no máximo, <b>${num(w.peak)}</b> ${w.peak === 1 ? 'app aberta' : 'apps abertas'} na mesma meia hora` : ''}.
       Os downloads contam tudo o que descarrega o .exe (pessoas, robôs, antivírus e a própria app a atualizar-se); o resto só conta quem abriu a app.</p>
     <p class="note">Só contam as apps 1.2.0 ou mais novas com a procura de atualizações e a sua contagem ligadas. Sem ID: uma app que fecha e abre na mesma meia hora conta duas vezes; os teus PCs também contam.</p>`;
   counters(el);
@@ -374,7 +393,7 @@ function renderEmpty() {
 
 function render() {
   document.body.classList.toggle('empty', H.empty);
-  renderHero(); pill(); renderChanges();
+  renderHero(); pill(); renderChanges(); renderFive();
   const cap = document.querySelector('.b-cap'); if (cap && H.cap) cap.textContent = H.cap;   // beta.13: the cards' days, said with their dates
   renderImpact($('#impact'), H.empty ? null : IX);
   renderOpen();

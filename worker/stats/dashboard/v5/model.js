@@ -32,7 +32,9 @@ export function delta(value, prev) {
   if (d === 0) return value ? { dir: 'flat', text: 'igual' } : null;
   if (prev === 0) return { dir: 'new', text: `+${num(value)}` };
   // Abaixo de 20 antes, a diferença em número (o brief marca low_n: 94 contra 17 não é "5,5×", é "+77")
-  if (prev < 20) return { dir: d > 0 ? 'up' : 'down', text: `${d > 0 ? '+' : '−'}${num(Math.abs(d))}` };
+  // An average (7,1 against 6,9) keeps its one decimal: rounded to units it said "↑ +0"
+  const f = Number.isInteger(value) && Number.isInteger(prev) ? num : one;
+  if (prev < 20) return { dir: d > 0 ? 'up' : 'down', text: `${d > 0 ? '+' : '−'}${f(Math.abs(d))}` };
   const r = value / prev;
   if (r >= 2) return { dir: 'up', text: `${one(r)}× mais` };
   return { dir: d > 0 ? 'up' : 'down', text: `${d > 0 ? '+' : '−'}${Math.round(100 * Math.abs(d / prev))}%` };
@@ -103,7 +105,10 @@ export function buildHome({ B, G = null, L = null }) {
 
   // ---------------- os seis números (cada um é também um separador do gráfico)
   const ghDays = G && G.history && Array.isArray(G.history.days) ? G.history.days : [];
-  const starOn = new Map(ghDays.filter((x) => x.stars != null).map((x) => [x.day, x.stars]));
+  // The picture of day D (03:07 UTC) is the total at the end of D-1: a day's stars are the next day's picture, as the downloads and
+  // the Impact chart have them (before, this chart was a day behind that one)
+  const dayBefore = (d) => new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
+  const starOn = new Map(ghDays.filter((x) => x.stars != null).map((x) => [dayBefore(x.day), x.stars]));
   let last = null;
   const starsSeries = days.map((d) => { if (starOn.has(d)) last = starOn.get(d); return last; });
   const exeTotal = ghDays.length && ghDays.at(-1).exe != null ? ghDays.at(-1).exe
@@ -114,20 +119,26 @@ export function buildHome({ B, G = null, L = null }) {
   const sv = K.site_visits || {};
   // O período dos cartões diz-se uma vez, por cima deles; aqui só o que for diferente
   const W7 = null;
-  // Everyone, also who sends no stats (the brief's kpis.people, from the signals with no ID): an average a day, as a weekly sum of
-  // days would count the same person on 7 days as 7. An older brief (or no update_checks table) keeps the tile it had.
+  // Every app used, also by who sends no stats (the brief's kpis.people, from the signals with no ID): an average a day, as a weekly
+  // sum of days would count the same app on 7 days as 7. No ID, so they are apps, never people. An older brief (or no update_checks
+  // table) keeps the tile it had.
   const P = K.people && S.people ? K.people : null;
+  // New installs are the first opens (1.2.3 on, everyone) from the first day they were counted, and before it the new installs with
+  // stats; never fewer than those with stats. The two weeks are compared only when both have the first opens in every day.
+  const NI = newInstalls(B, all, cut);
+  const PA = P ? appsAvg(P, S.people, cut, NI.from) : null;
   const tiles = [
-    P ? { id: 'active', label: 'Pessoas por dia', value: P.d7_avg, prev: P.prev7_avg, series: pts(S.people), stack: pts(S.people_with_stats), today: P.today,
-      sub: 'média por dia', unit: ['pessoa', 'pessoas'], what: 'Pessoas que abriram a app em cada dia, também as que não enviam estatísticas', legend: PEOPLE_LEGEND }
+    P ? { id: 'active', label: 'Apps usadas por dia', value: PA.value, prev: PA.prev, series: pts(S.people), stack: pts(S.people_with_stats), today: P.today,
+      sub: PA.sub, unit: ['app usada', 'apps usadas'], what: 'Apps abertas em cada dia, também as que não enviam estatísticas (sinais sem ID, por isso apps e não pessoas)', legend: PEOPLE_LEGEND }
       : { id: 'active', label: 'Pessoas a usar', value: K.active_installs.d7, prev: K.active_installs.prev7, series: pts(S.active_installs), today: K.active_installs.today,
         sub: W7, unit: ['pessoa', 'pessoas'], what: 'Pessoas diferentes que abriram a app em cada dia' },
-    { id: 'new', label: 'Instalações novas', value: K.new_installs.d7, prev: K.new_installs.prev7, series: pts(S.new_installs), today: K.new_installs.today,
-      sub: W7, unit: ['instalação nova', 'instalações novas'], what: 'Pessoas que abriram a app pela primeira vez, em cada dia' },
+    { id: 'new', label: 'Instalações novas', value: NI.d7, prev: NI.prev7, series: pts(NI.series), stack: NI.from ? pts(S.new_installs) : undefined, today: NI.today,
+      sub: NI.sub, unit: ['instalação nova', 'instalações novas'], legend: NI.from ? NEW_LEGEND : undefined,
+      what: NI.from ? 'Instalações que abriram a app pela primeira vez, em cada dia' : 'Instalações novas que enviam estatísticas, em cada dia' },
     { id: 'downloads', label: 'Downloads', value: dl.d7 ?? null, prev: typeof dl.prev7 === 'number' ? dl.prev7 : null, series: pts(S.exe_downloads), today: null,
       sub: dl.d7 == null ? 'o GitHub ainda não deu os downloads por dia' : W7, unit: ['download', 'downloads'], what: `Downloads da app no GitHub, em cada dia${exeTotal != null ? ` (${num(exeTotal)} desde o início)` : ''}` },
     { id: 'matches', label: 'Partidas jogadas', value: m7.d7, prev: m7.prev7, series: pts(S.matches), today: todayOf(S.matches),
-      sub: W7, unit: ['partida', 'partidas'], what: 'Partidas de CS2 no total (de todas as pessoas) que acabaram com a app aberta, em cada dia' },
+      sub: 'de quem envia estatísticas', unit: ['partida', 'partidas'], what: 'Partidas de CS2 que acabaram com a app aberta, só de quem envia estatísticas, em cada dia' },
     { id: 'stars', label: 'Estrelas no GitHub', value: starsTotal, prev: null, series: pts(starsSeries), cumulative: true, today: null,
       sub: null, unit: ['estrela', 'estrelas'], what: 'Estrelas no GitHub, o total em cada dia' },
     { id: 'visits', label: 'Visitas ao site', value: sv.d7 ?? null, prev: sv.prev7 ?? null, series: pts(S.site_visits), today: sv.today ?? null,
@@ -145,15 +156,16 @@ export function buildHome({ B, G = null, L = null }) {
   // ---------------- a frase do topo
   const A = tiles[0];
   const people = (n) => plural(n, 'pessoa usou', 'pessoas usaram');
-  // An average a day: "6 pessoas por dia", never "6 pessoas usaram" (that would be the week's distinct people)
-  const perDay = (n) => `${num(n)} ${Math.round(n) === 1 ? 'pessoa' : 'pessoas'} por dia`;
+  // An average a day: "6 apps usadas por dia", never "6 pessoas" (signals with no ID are apps, not people)
+  // The average keeps its decimal, as the tile does: "8,6", never a rounded 9 next to the tile's 8,6
+  const perDay = (n) => `${one(n)} ${n === 1 ? 'app usada' : 'apps usadas'} por dia`;
   let headline;
   if (!anyData) headline = { tone: 'flat', text: 'À espera dos primeiros utilizadores.' };
   else if (P && A.value != null) {
     const r = A.prev ? A.value / A.prev : null;
-    headline = A.prev != null && A.prev >= 5 && r >= 1.15 ? { tone: 'up', text: `Semana a crescer: ${perDay(A.value)} a usar a app, em média, ${r >= 2 ? `${one(r)} vezes mais` : `mais ${num(A.value - A.prev)}`} do que na semana anterior.` }
-      : A.prev != null && A.prev >= 5 && r <= 0.85 ? { tone: 'down', text: `Semana mais calma: ${perDay(A.value)} a usar a app, em média, menos ${num(A.prev - A.value)} do que na semana anterior.` }
-        : { tone: A.value ? 'up' : 'flat', text: A.value ? `${perDay(A.value)} a usar a app nos últimos 7 dias, em média${A.prev ? ` (na semana anterior, ${num(A.prev)})` : ''}.` : 'Ninguém usou a app nos últimos 7 dias.' };
+    headline = A.prev != null && A.prev >= 5 && r >= 1.15 ? { tone: 'up', text: `Semana a crescer: ${perDay(A.value)}, em média, ${r >= 2 ? `${one(r)} vezes mais` : `mais ${one(A.value - A.prev)}`} do que na semana anterior.` }
+      : A.prev != null && A.prev >= 5 && r <= 0.85 ? { tone: 'down', text: `Semana mais calma: ${perDay(A.value)}, em média, menos ${one(A.prev - A.value)} do que na semana anterior.` }
+        : { tone: A.value ? 'up' : 'flat', text: A.value ? `${perDay(A.value)} nos últimos 7 dias, em média${A.prev ? ` (na semana anterior, ${one(A.prev)})` : ''}.` : 'Ninguém usou a app nos últimos 7 dias.' };
   } else if (A.prev != null && A.prev >= 20) {
     const r = A.value / A.prev;
     headline = r >= 1.15 ? { tone: 'up', text: `Semana a crescer: ${people(A.value)} a app, ${r >= 2 ? `${one(r)} vezes mais` : `mais ${num(A.value - A.prev)}`} do que na semana anterior.` }
@@ -202,9 +214,10 @@ export function buildHome({ B, G = null, L = null }) {
       if (reg != null) steps.push({ id: 'regions', n: reg });
       if (played != null) steps.push({ id: 'played', n: played });
       const dr = B.funnel && B.funnel.doors;
-      journey = { base: st[0].n, steps: steps.map((x) => ({ id: x.id, label: STEP[x.id] || x.id, n: x.n, share: x.n / st[0].n })),
+      journey = { base: st[0].n, window: w, closed, steps: steps.map((x) => ({ id: x.id, label: STEP[x.id] || x.id, n: x.n, share: x.n / st[0].n })),
         // What the first start's question got (null until an install sends it)
-        doors: dr && dr.measured && dr.shown > 0 ? `Na pergunta do primeiro arranque: ${plural(dr.shown, 'pessoa viu', 'pessoas viram')}; ${num(dr.regions)} escolheram as regiões, ${num(dr.phone)} o telemóvel, ${num(dr.tour)} a visita e ${num(dr.later)} ficaram para depois.` : null,
+        // Of the new installs of the last 30 days, not of the week above it: said, so 27 under "8 instalaram" doesn't read as wrong
+        doors: dr && dr.measured && dr.shown > 0 ? `Na pergunta do primeiro arranque, nos últimos 30 dias: ${plural(dr.shown, 'pessoa viu', 'pessoas viram')}; ${num(dr.regions)} escolheram as regiões, ${num(dr.phone)} o telemóvel, ${num(dr.tour)} a visita e ${num(dr.later)} ficaram para depois.` : null,
         // Beta.13: the running week has today in it, so it is not the cards' "últimos 7 dias"
         // (the 7 complete days); its dates are said, so 1 new on the cards and 2 here don't read as a contradiction
         text: closed ? `${plural(st[0].n, 'pessoa instalou', 'pessoas instalaram')} a app entre ${dayPt(w[0])} e ${dayPt(w[1])} Na primeira semana de uso:`
@@ -240,10 +253,17 @@ export function buildHome({ B, G = null, L = null }) {
       // regions: the block stays in the firewall with the app closed, so they can play without it open (no match is counted then).
       const stk = B.stuck && closed ? B.stuck.buckets.filter((x) => x.id !== 'reached_match' && x.n).sort((a, b) => b.n - a.n)[0] : null;
       const twoDoors = reg != null;
+      // The doors said by their numbers: "escolheu regiões ou ligou a proteção" was fixed text, also with 0 on the protection
+      const prot = stepN('protected');
+      const used = [reg ? `escolheu regiões (${num(reg)})` : null, prot ? `ligou a proteção (${num(prot)})` : null].filter(Boolean).join(' ou ') || 'passou as portas';
       if (stk) journey.note = ({ never_phone: twoDoors ? 'Quem fica pelo caminho fica sobretudo logo no início: abriu a app e não escolheu regiões nem ligou o telemóvel' : 'Quem desiste, desiste sobretudo antes de ligar o telemóvel',
         phone_not_protected: 'Quem fica pelo caminho fica sobretudo depois de ligar o telemóvel e antes de ligar a proteção',
-        protected_no_match: twoDoors ? 'A maior parte escolheu regiões ou ligou a proteção e não jogou com a app aberta. As regiões ficam bloqueadas com a app fechada, por isso muitos jogam sem a app aberta e essa partida não se conta'
+        protected_no_match: twoDoors ? `A maior parte ${used} e não jogou com a app aberta. As regiões ficam bloqueadas com a app fechada, por isso muitos jogam sem a app aberta e essa partida não se conta`
           : 'Quem desiste, desiste sobretudo depois de ligar a proteção e antes de jogar' }[stk.id] || '') + ` (${num(stk.n)} de ${num(st[0].n)}).`;
+      // Who opened the app and neither picked regions nor plugged the phone in: the stuck bucket itself, never the base less who
+      // used a door (that also took off who plugged the phone in without the protection)
+      const nb = B.stuck && closed && twoDoors ? B.stuck.buckets.find((x) => x.id === 'never_phone') : null;
+      journey.neither = nb ? nb.n : null;
     }
   }
 
@@ -256,17 +276,21 @@ export function buildHome({ B, G = null, L = null }) {
     { label: 'Visitas ao site', n: sv.d7 ?? null },
     { label: 'Cliques em Download', n: clk, rate: sv.d7 >= 20 && clk != null ? clk / sv.d7 : null },
     { label: 'Downloads da app', n: dl.d7 ?? null, note: 'todas as origens' },
-    { label: 'Instalações novas', n: K.new_installs.d7 ?? null }] };
+    { label: 'Instalações novas', n: NI.d7 ?? null, note: NI.from ? `1.ª abertura; ${num(NI.with_stats_d7)} com estatísticas` : 'com estatísticas' }] };
   if (journey) path.after = { text: journey.text.replace(/ Na primeira semana de uso:| Até agora:/, ''), base: journey.base,
     steps: [journey.opened, ...journey.end].filter((x) => x && x.n != null) };
-  if (d1 || d7r || d30) path.back = [...(d1 ? [{ label: 'Voltaram no dia seguinte', ...d1 }] : []), ...(d7r ? [{ label: 'Voltaram na segunda semana', ...d7r }] : []),
+  // Each with its own window; the day after also of the newest installs (14 days), which the 30 days can hide
+  const d1n = ret('retention_d1_14d');
+  if (d1 || d7r || d30) path.back = [...(d1 ? [{ label: 'Voltaram no dia seguinte', ...d1, note: `últimos 30 dias${d1n ? `; dos últimos 14, ${num(d1n.n)} de ${num(d1n.of)}` : ''}` }] : []),
+    ...(d7r ? [{ label: 'Voltaram na segunda semana', ...d7r, note: 'dias 7 a 13; últimos 30 dias' }] : []),
     // A month on (day 30 to 36), of the installs of 37 to 59 days ago: its own base, said under it
     ...(d30 ? [{ label: 'Voltaram passado um mês', ...d30, note: 'dias 30 a 36; instalaram há 37 a 59 dias' }] : [])];
   // One plain sentence per block, only with enough people to mean something
   path.lines = [];
   if (sv.d7 >= 20 && clk != null) path.lines.push(clk ? `Das visitas ao site, 1 em cada ${num(Math.max(1, Math.round(sv.d7 / clk)))} acaba num clique em Download.` : 'Nenhuma visita ao site acabou num clique em Download.');
-  if (journey && journey.base >= 5 && journey.end.length) { const u = journey.end[0]; if (u.n < journey.base) path.lines.push(`${num(journey.base - u.n)} de ${num(journey.base)} abriram a app e não escolheram regiões nem ligaram o telemóvel.`); }
-  if (d1 && d1.of >= 5) path.lines.push(`${num(d1.n)} de ${num(d1.of)} voltaram a abrir a app no dia seguinte.`);
+  if (journey && journey.base >= 5 && journey.neither) path.lines.push(`${num(journey.neither)} de ${num(journey.base)} abriram a app e não escolheram regiões nem ligaram o telemóvel.`);
+  else if (journey && journey.base >= 5 && journey.neither == null) { const u = journey.end.find((x) => x.label === 'Usaram uma das portas'); if (u && u.n < journey.base) path.lines.push(`${num(journey.base - u.n)} de ${num(journey.base)} abriram a app e não usaram nenhuma das portas.`); }
+  if (d1 && d1.of >= 5) path.lines.push(`${num(d1.n)} de ${num(d1.of)} voltaram a abrir a app no dia seguinte (instalaram nos últimos 30 dias)${d1n ? `; dos últimos 14 dias, ${num(d1n.n)} de ${num(d1n.of)}` : ''}.`);
 
   // ---------------- as páginas do site que trazem gente, as línguas e os países (últimos 7 dias completos)
   const P7 = (B.acquisition && B.acquisition.top_site_pages_d7) || null;
@@ -295,7 +319,7 @@ export function buildHome({ B, G = null, L = null }) {
       { label: 'Cliques em Download', n: K.site_download_clicks ? K.site_download_clicks.d7 ?? null : null }] },
     { title: 'No GitHub e na app', rows: [
       { label: 'Downloads da app', n: dl.d7 ?? null, note: `De todas as origens, não só do site${upd ? `; ${plural(upd, 'foi a app a atualizar-se', 'foram a app a atualizar-se')}` : ''}.` },
-      { label: 'Instalações novas', n: K.new_installs.d7 ?? null }] },
+      { label: 'Instalações novas', n: NI.d7 ?? null, note: NI.from ? `Primeira abertura da app; ${num(NI.with_stats_d7)} com estatísticas.` : 'Só as que enviam estatísticas.' }] },
   ];
   const d7w = B.window && B.window.d7;
   const cap = d7w ? `Últimos 7 dias completos, de ${dayPt(d7w[0])} a ${dayPt(d7w[1])}, comparados com os 7 dias antes. Hoje fica de fora até acabar. Toca num número para o ver dia a dia.`
@@ -329,10 +353,49 @@ export function buildHome({ B, G = null, L = null }) {
     text: cf.den - cf.num ? `A app fechou sozinha ${plural(cf.den - cf.num, 'vez', 'vezes')} em ${plural(cf.den, 'sessão', 'sessões')}.` : `Nenhum crash em ${plural(cf.den, 'sessão', 'sessões')}.` } : null;
 
   const at = B.generated_at ? new Date(B.generated_at) : null;
+  // ---------------- the five numbers of the week, each with its unit, its days and its base
+  const five = fiveNumbers({ B, NI, journey, quality });
   const updated = at ? new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' }).format(at) : null;
-  return { empty: !anyData, status, headline, tiles, changes, journey, wins: wins(B.totals, K.people, staleMin != null), arrive, cap, rate, refs: refs.slice(0, 5), live, markers, updated, path, pages, langs, countries, quality,
-    counting: counting(B.counting, today, L),
-    open: B.counting && B.counting.counted ? openNow(B.counting.counted.app_open, B.counting.counted.update_checks, B.series, today) : null };
+  return { empty: !anyData, status, headline, tiles, changes, journey, five, wins: wins(B.totals, K.people, staleMin != null, K.live_now), arrive, cap, rate, refs: refs.slice(0, 5), live, markers, updated, path, pages, langs, countries, quality,
+    counting: counting(B.counting, today, L, newShare(B, all, cut, NI.from)),
+    open: B.counting && B.counting.counted ? openNow(B.counting.counted.app_open, B.counting.counted.update_checks, { ...B.series, new_installs: NI.series }, today, NI.from) : null };
+}
+
+/**
+ * The five numbers of the week (16 Dec.), one unit each, said with its days and its base: the new installs (first opens), the active
+ * installs with stats (counted, no estimate), who used a door and who played in their first week (the same cohort as "Depois de
+ * instalar") and the sessions without a crash. A number with no source is left out, never 0. Null with none.
+ */
+export function fiveNumbers({ B, NI, journey, quality }) {
+  const K = B.kpis || {}, w7 = B.window && B.window.d7;
+  const days = (w) => (w ? `${dayPt(w[0])} a ${dayPt(w[1])}` : 'últimos 7 dias');
+  const of = (n, base) => (base >= 10 ? `${Math.round((100 * n) / base)}%` : `${num(n)} de ${num(base)}`);
+  const out = [];
+  const none = (id, label, sub) => ({ id, text: 'Sem dados', label, sub, none: true });
+  out.push(NI.d7 == null ? none('new', 'Instalações novas', days(w7)) : { id: 'new', text: num(NI.d7), label: 'Instalações novas', sub: `${NI.from ? '1.ª abertura' : 'com estatísticas'}, ${days(w7)}${NI.from ? `; ${num(NI.with_stats_d7)} com estatísticas` : ''}` });
+  const ai = K.active_installs;
+  out.push(!ai || ai.d7 == null ? none('active', 'Instalações com estatísticas', days(w7)) : { id: 'active', text: num(ai.d7), label: 'Instalações com estatísticas', sub: `instalações diferentes, ${days(w7)}; sem estimativa` });
+  // The two of the first week: with no cohort yet, both are said as no data (the card always has its five places)
+  const cw = journey && journey.window ? (journey.closed ? `instalaram de ${days(journey.window)}` : `instalaram de ${dayPt(journey.window[0])} até hoje`) : null;
+  const u = cw ? journey.end.find((x) => x.label === 'Usaram uma das portas') : null, p = cw ? journey.end.find((x) => x.label === STEP.played) : null;
+  {
+    out.push(!u || u.n == null ? none('activated', 'Usaram uma porta na 1.ª semana', 'ainda ninguém teve a 1.ª semana') : { id: 'activated', text: of(u.n, journey.base), label: 'Usaram uma porta na 1.ª semana', sub: `regiões ou proteção; ${num(u.n)} de ${num(journey.base)} com estatísticas que ${cw}` });
+    out.push(!p || p.n == null ? none('played', 'Jogaram com a app aberta na 1.ª semana', 'ainda ninguém teve a 1.ª semana') : { id: 'played', text: of(p.n, journey.base), label: 'Jogaram com a app aberta na 1.ª semana', sub: `${num(p.n)} de ${num(journey.base)} com estatísticas que ${cw}` });
+  }
+  const c = quality && quality.crashFree;
+  out.push(!c ? none('crash', 'Sessões sem crash', `${days(w7)}: nenhuma sessão de quem envia estatísticas`) : { id: 'crash', text: `${num(c.sessions - c.crashes)} de ${num(c.sessions)}`, label: 'Sessões sem crash', sub: `${days(w7)}, de quem envia estatísticas` });
+  return out.every((x) => x.none) ? null : out;
+}
+
+// The versions shown one by one, the newest first; the rest in one line, so the list adds up to every download (it stopped at 12)
+export const VERSIONS_SHOWN = 12;
+/** The downloads per version: the newest VERSIONS_SHOWN by date, then "Outras versões (n)" with the rest added up. */
+export function byVersion(list) {
+  const l = list.map((r) => ({ name: relName(r.version), date: r.date, n: r.exe || 0 }))
+    .sort((a, b) => (a.date === b.date ? (a.name < b.name ? 1 : -1) : !a.date ? 1 : !b.date ? -1 : a.date < b.date ? 1 : -1));
+  if (l.length <= VERSIONS_SHOWN) return l;
+  const rest = l.slice(VERSIONS_SHOWN);
+  return [...l.slice(0, VERSIONS_SHOWN), { name: `Outras versões (${rest.length})`, date: null, n: rest.reduce((a, x) => a + x.n, 0), rest: true }];
 }
 
 /** As apps abertas da última meia hora completa no brief ({ n, at }), ou null sem o bloco ou sem a tabela. */
@@ -347,11 +410,72 @@ export function openLine(all, withStats) {
   return `${all === 1 ? 'app aberta' : 'apps abertas'} agora · ${withStats == null ? 'sem sinal com estatísticas' : `${num(withStats)} com estatísticas`}`;
 }
 
-// The legend of the two parts of each bar of "Pessoas por dia" (said what each number counts)
+// The legend of the two parts of each bar of "Apps usadas por dia" (said what each number counts)
 export const PEOPLE_LEGEND = [
-  { part: 'all', text: 'Pessoas: as procuras de atualizações de cada dia, mais as versões antigas com estatísticas, mais as primeiras aberturas (desde a 1.2.3), menos os teus PCs e as máquinas de teste que enviaram nesse dia (cada um tira 1).' },
-  { part: 'stats', text: 'Com estatísticas: as que escolheram Enviar.' },
+  { part: 'all', text: 'Apps usadas: as procuras de atualizações de cada dia, mais as versões antigas com estatísticas, mais as primeiras aberturas (desde a 1.2.3), menos os teus PCs e as máquinas de teste que enviaram nesse dia (cada um tira 1). Sem ID: são apps, não pessoas.' },
+  { part: 'stats', text: 'Com estatísticas: as instalações que escolheram Enviar.' },
 ];
+// The legend of "Instalações novas": the first opens, and inside them the new installs that send stats
+export const NEW_LEGEND = [
+  { part: 'all', text: 'Instalações novas: as primeiras aberturas da app (1.2.3 ou mais nova, sem ID), também de quem não envia estatísticas. Contam também as máquinas de teste (uma VM limpa não tem marca): num dia de release com instalações de teste, o número fica um pouco acima. Antes de haver essa contagem, só as com estatísticas.' },
+  { part: 'stats', text: 'Com estatísticas: as novas que escolheram Enviar.' },
+];
+
+/**
+ * The part of the new installs that sends stats, counted: of the complete days since the first opens were counted, the new installs
+ * with stats against the first opens of the same days ({ from, to, first, withStats, text }). Null before there are first opens.
+ * It replaces the estimate from "the part that sends stats" (install-days with stats ÷ update checks), which measured the old installs'
+ * days of use, with the developer's checks in its base, and not the new installs.
+ */
+export function newShare(B, all, cut, from) {
+  const S = B.series || {}, F = S.first_opens, E = S.new_installs || [];
+  const i = from ? all.indexOf(from) : -1;
+  if (!Array.isArray(F) || i < 0 || i >= cut) return null;
+  const first = F.slice(i, cut).reduce((a, x) => a + (x || 0), 0), withStats = Math.min(first, E.slice(i, cut).reduce((a, x) => a + (x || 0), 0));
+  if (!first) return null;
+  return { from, to: all[cut - 1], first, withStats,
+    text: first >= 10 ? `${Math.round((100 * withStats) / first)}% (${num(withStats)} de ${num(first)})` : `${num(withStats)} de ${num(first)}`,
+    note: 'Por isso os números "com estatísticas" (à esquerda, no Impacto, nas versões e nos países) são só uma parte de quem usa a app. Não se estima o resto: as procuras de atualizações são por dia e sem ID, não pessoas. As primeiras aberturas contam também as máquinas de teste (uma VM limpa não tem marca), por isso num dia de release com instalações de teste esta parte fica um pouco abaixo da real.' };
+}
+
+/**
+ * The apps used a day of the tile: the average of the 7 complete days of the same bars the chart draws (with the first opens). The
+ * week before is compared only on the same basis: while it has days from before the first opens were counted, the brief's averages
+ * without them (P.d7_avg against P.prev7_avg) are said in the sub, and there is no arrow.
+ */
+export function appsAvg(P, list, cut, firstFrom) {
+  const l = Array.isArray(list) ? list.slice(Math.max(0, cut - 7), cut).filter((x) => x != null) : [];
+  const shown = l.length ? Math.round((10 * l.reduce((a, x) => a + x, 0)) / l.length) / 10 : P.d7_avg;
+  if (P.avg_with_first_opens !== false || !firstFrom) return { value: shown, prev: P.prev7_avg, sub: 'média por dia; sinais sem ID, não pessoas' };
+  const back = new Date(Date.parse(firstFrom + 'T00:00:00Z') + 14 * 864e5).toISOString().slice(0, 10);
+  return { value: shown, prev: null,
+    sub: P.d7_avg == null || P.prev7_avg == null ? `média por dia, sinais sem ID; sem comparação até ${dayPt(back)}`
+      : `média por dia, sinais sem ID; sem as 1.ªs aberturas, ${one(P.d7_avg)} contra ${one(P.prev7_avg)} na semana anterior (tudo comparável a partir de ${dayPt(back)})` };
+}
+
+/**
+ * The new installs of the page, one unit for every number: per day the first opens (series.first_opens) from the first day they were
+ * counted, before it (and on a day with fewer first opens) the new installs with stats. d7 and prev7 are the 7 complete days and the
+ * 7 before; prev7 is null while the week before has days from before the first opens were counted (the two would not be the same
+ * thing). today, with_stats_d7 and from (the first day with first opens, null without them). <all> the brief's days, <cut> where
+ * today begins.
+ */
+export function newInstalls(B, all, cut) {
+  const K = B.kpis || {}, S = B.series || {}, E = S.new_installs || [], F = Array.isArray(S.first_opens) ? S.first_opens : null;
+  // Only a complete day counts as the start: first opens today alone leave the week as it was (today is said apart)
+  const f0 = F ? F.findIndex((x) => x > 0) : -1, fi = f0 >= 0 && f0 < cut ? f0 : -1;
+  const from = fi >= 0 ? all[fi] : null;
+  const series = all.map((d, i) => (E[i] == null && (!F || i < fi) ? null : fi >= 0 && i >= fi ? Math.max(E[i] || 0, F[i] || 0) : E[i] ?? null));
+  const win = (a, b) => { const l = series.slice(Math.max(0, a), Math.max(0, b)); return l.length && l.some((x) => x != null) ? l.reduce((s, x) => s + (x || 0), 0) : null; };
+  const ws = (a, b) => E.slice(Math.max(0, a), Math.max(0, b)).reduce((s, x) => s + (x || 0), 0);
+  const d7 = win(cut - 7, cut), comparable = fi < 0 || fi <= cut - 14;
+  const NI = K.new_installs || {}, fo = K.people ? K.people.first_opens_today : null;
+  const today = f0 >= 0 && fo != null ? Math.max(NI.today || 0, fo) : NI.today ?? null;
+  const withStats = ws(cut - 7, cut);
+  const sub = fi < 0 ? null : !comparable ? `${num(withStats)} com estatísticas; sem comparação: só desde ${dayPt(from)} se contam todas`
+    : `${num(withStats)} com estatísticas`;
+  return { from, series, d7: fi < 0 ? NI.d7 ?? d7 : d7, prev7: fi < 0 ? NI.prev7 ?? null : comparable ? win(cut - 14, cut - 7) : null, today, with_stats_d7: fi < 0 ? NI.d7 ?? null : withStats, comparable, sub };
+}
 /** Um número sem fonte é "-", nunca 0 inventado. */
 export const dash = (v) => (v == null ? '-' : num(v));
 /** As primeiras aberturas de um dia: "-" antes de haver contagem, "100+" a partir de 100. */
@@ -364,18 +488,18 @@ const dayLong = (d) => { const [, m, x] = String(d).split('-'); return `${+x} de
  * países, os recordes e o próximo marco; e o dia de hoje (pessoas, novas, pico). Sem dados, "-" (nunca 0). Null sem o bloco
  * (um brief antigo). Com os dados parados, o de hoje fica de fora (seria um 0 falso).
  */
-export function wins(T, P, stale = false) {
+export function wins(T, P, stale = false, LV = null) {
   if (!T) return null;
   const ie = T.installs_ever || {}, M = T.milestone || {}, rp = T.record_people_day || {}, ro = T.record_at_once || {};
   const cards = [
     { id: 'installs', label: 'Instalações desde o início', n: ie.value ?? null, text: dash(ie.value),
       sub: ie.since ? `contadas desde ${dayPt(ie.since)}${ie.first_opens_from ? `; desde ${dayPt(ie.first_opens_from)} também quem não envia estatísticas` : ''}` : 'ainda sem instalações contadas' },
     { id: 'downloads', label: 'Downloads do GitHub', n: T.downloads_ever ? T.downloads_ever.value ?? null : null, text: dash(T.downloads_ever && T.downloads_ever.value),
-      sub: 'todas as versões, desde o início; contam também atualizações e robôs' },
+      sub: `todas as versões, desde o início${T.downloads_ever && T.downloads_ever.as_of ? `, contados às 3 da manhã de ${dayPt(T.downloads_ever.as_of)}` : ''}; contam também atualizações e robôs` },
     { id: 'countries', label: 'Países', n: T.countries_ever ? T.countries_ever.value ?? null : null, text: dash(T.countries_ever && T.countries_ever.value),
       sub: 'de quem envia estatísticas' },
-    { id: 'record_day', label: 'Recorde num dia', n: rp.n ?? null, text: dash(rp.n), sub: rp.day ? `pessoas a ${dayPt(rp.day)}` : 'ainda sem recorde' },
-    { id: 'record_once', label: 'Recorde ao mesmo tempo', n: ro.n ?? null, text: dash(ro.n), sub: ro.at ? `${ro.source === 'live' ? 'a usar' : 'apps abertas'} a ${dayPt(String(ro.at).slice(0, 10))}` : 'ainda sem recorde' },
+    { id: 'record_day', label: 'Recorde num dia', n: rp.n ?? null, text: dash(rp.n), sub: rp.day ? `pessoas com estatísticas a ${dayPt(rp.day)}` : 'ainda sem recorde' },
+    { id: 'record_once', label: 'Recorde ao mesmo tempo', n: ro.n ?? null, text: dash(ro.n), sub: ro.at ? `${ro.source === 'live' ? 'pessoas com estatísticas' : 'apps abertas'} a ${dayPt(String(ro.at).slice(0, 10))}` : 'ainda sem recorde' },
   ];
   let goal = null;
   if (M.next != null && ie.value != null) {
@@ -385,9 +509,10 @@ export function wins(T, P, stale = false) {
       sub: M.prev != null && M.prev_on ? `Passaste as ${num(M.prev)} a ${dayLong(M.prev_on)}.` : null };
   }
   const today = P && !stale ? [
-    { label: 'pessoas hoje, até agora', text: dash(P.today) },
-    { label: 'novas hoje (primeira abertura)', text: firstOpens(P.first_opens_today) },
-    { label: 'no máximo ao mesmo tempo hoje', text: dash(P.peak_today) },
+    { label: 'apps usadas hoje, até agora', text: dash(P.today) },
+    { label: `${P.first_opens_today === 1 ? 'instalação nova' : 'instalações novas'} hoje (1.ª abertura)`, text: firstOpens(P.first_opens_today) },
+    // The live peak only: the open apps have no ID and, before 1.2.4, came from the developer's PCs too
+    { label: 'com estatísticas no máximo ao mesmo tempo hoje', text: dash(LV ? LV.peak_today : null) },
   ] : null;
   return { cards, goal, today };
 }
@@ -397,7 +522,7 @@ export function wins(T, P, stale = false) {
  * o ao vivo e as instalações com estatísticas, os downloads do GitHub por versão. O estimado, com a conta à vista: todos = com
  * estatísticas ÷ "parte que manda estatísticas" (a dos 14 dias completos antes de hoje). Null quando o servidor ainda não manda o bloco.
  */
-export function counting(C, today, L = null) {
+export function counting(C, today, L = null, NS = null) {
   if (!C || !C.counted || !C.estimated) return null;
   const U = C.counted.update_checks || {}, days = U.days || [];
   const cut = days.length && days.at(-1) === today ? days.length - 1 : days.length;
@@ -411,11 +536,13 @@ export function counting(C, today, L = null) {
     checks: { series, yesterday: U.yesterday ?? null, today: U.today ?? null, atCap: U.at_cap || [], cap: U.cap ?? null, any: series.some((p) => p.v) || !!U.today },
     live: liveNow,
     installs: { today: I.today ?? null, yesterday: I.yesterday ?? null, d7: I.d7 ?? null, d30: I.d30 ?? null },
-    downloads: (C.counted.github_downloads_by_version || []).map((r) => ({ name: relName(r.version), date: r.date, n: r.exe || 0 })),
+    downloads: byVersion(C.counted.github_downloads_by_version || []),
     share: share ? { value: share, num: S.num, den: S.den, from: S.from, to: S.to, low: !!S.low_n, over: S.over_reason === 'installs_without_checks' } : null,
     // o ao vivo de todos pela mesma razão, com o número de agora (o /api/live, que a página lê a cada minuto)
     est: { live: est(liveNow), d7: E.d7_all ?? est(I.d7), d30: E.d30_all ?? est(I.d30) },
     pct: share ? pct(share) : null,
+    // 16 Dec.: with the first opens counted, the part of the new installs that sends stats, counted (no estimate)
+    newShare: NS,
   };
 }
 
@@ -438,7 +565,7 @@ export const dayOf = (t, short = false) => {
  * tabela põe lado a lado, dia a dia, os downloads do GitHub, as instalações novas com estatísticas, as procuras de atualizações e o
  * pico de apps abertas, para se ver o funil. Null quando o servidor ainda não manda o bloco.
  */
-export function openNow(O, U, series, today) {
+export function openNow(O, U, series, today, newFrom = null) {
   if (!O) return null;
   const missing = O.reason === 'table_missing';
   const from = O.series && O.series.from ? Date.parse(O.series.from) : null;
@@ -461,7 +588,7 @@ export function openNow(O, U, series, today) {
     now: missing ? null : O.last_window.n, at: O.last_window.at,
     running: O.current_window ? O.current_window.n : null,
     peak: O.peak_today.n, peakAt: O.peak_today.at,
-    series: pts, atCap: O.at_cap || [], cap: O.cap ?? null, days,
+    series: pts, atCap: O.at_cap || [], cap: O.cap ?? null, days, newFrom,
     // o funil dos 7 dias completos: downloads, novas com estatísticas e o pico mais alto de apps abertas
     week: { downloads: days.filter((x) => !x.today && x.downloads != null).reduce((s, x) => s + x.downloads, 0),
       fresh: days.filter((x) => !x.today).reduce((s, x) => s + (x.fresh || 0), 0),

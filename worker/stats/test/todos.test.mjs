@@ -68,11 +68,11 @@ test('everyone: a week that only grew by the developer\'s test machines is not "
   assert.equal(b.kpis.people.d7_avg, b.kpis.people.prev7_avg, 'the same people a day once the test machines are off');
   const H = buildHome({ B: b });
   assert.doesNotMatch(H.headline.text, /a crescer/);
-  assert.match(H.headline.text, /6 pessoas por dia/);
+  assert.match(H.headline.text, /6 apps usadas por dia/);
   // Without them, the week did grow: the title says so
   const G = seed(rows, { now: NOW });
   for (let d = 1; d <= 14; d++) checks(G, ago(d), d <= 7 ? 8 : 5);
-  assert.match(buildHome({ B: await brief(G) }).headline.text, /^Semana a crescer: 9 pessoas por dia/);
+  assert.match(buildHome({ B: await brief(G) }).headline.text, /^Semana a crescer: 9 apps usadas por dia/);
 });
 
 test('everyone: made-up reports marked dev take a day down by OWN_DAY_CAP at most; the developer\'s own IDs always come off', async () => {
@@ -140,22 +140,22 @@ test('everyone: the peak of a day is the biggest open-app window, stable and tes
   for (const r of rows) DB.raw.prepare('INSERT INTO open_windows (at, ch, n) VALUES (?, ?, ?)').run(r.at, r.ch, r.n);
   const b = await brief(DB);
   assert.equal(b.kpis.people.peak_yesterday, 5);
-  assert.equal(b.totals.record_at_once.n, 5);
-  assert.equal(b.totals.record_at_once.source, 'open');
+  // 16 Dec.: the open apps (no ID, the developer's PCs and test machines in them) make no record any more; only the live peak
+  assert.equal(b.totals.record_at_once.n, null);
 });
 
 test('everyone: the page shows people per day in two parts with a legend that says what each counts', async () => {
   const b = await brief(day1());
   const H = buildHome({ B: b });
   const t = H.tiles.find((x) => x.id === 'active');
-  assert.equal(t.label, 'Pessoas por dia');
+  assert.equal(t.label, 'Apps usadas por dia');
   assert.equal(t.value, b.kpis.people.d7_avg);
   assert.equal(t.series.find((p) => p.date === Y).v, 6, 'the whole bar: everyone');
   assert.equal(t.stack.find((p) => p.date === Y).v, 3, 'its lower part: with stats');
   assert.deepEqual(t.legend, PEOPLE_LEGEND);
   assert.match(t.legend[0].text, /procuras de atualizações.*versões antigas com estatísticas.*primeiras aberturas/);
   assert.match(t.legend[1].text, /escolheram Enviar/);
-  assert.match(H.headline.text, /pessoas? por dia/, 'an average a day is never said as the week\'s people');
+  assert.match(H.headline.text, /apps? usadas? por dia/, 'an average a day is never said as the week\'s people');
   // An older brief (no kpis.people) keeps the tile it had
   const old = JSON.parse(JSON.stringify(b)); delete old.kpis.people; delete old.series.people;
   const O = buildHome({ B: old }).tiles.find((x) => x.id === 'active');
@@ -241,6 +241,6 @@ test('since the start: the tally has its own cron, writes only the keep| rows, a
   const counted = { ...DB, prepare: (sql) => { q++; return DB.prepare(sql); }, batch: async (l) => { q -= l.length - 1; return DB.batch(l); } };
   await dashboard.scheduled({ cron: TALLY_CRON, scheduledTime: NOW }, { DB: counted });
   assert.ok(q <= 50, `the tally cron: ${q} queries`);
-  assert.deepEqual(DB.raw.prepare("SELECT k FROM memo WHERE k LIKE 'keep|%' ORDER BY k").all().map(at('k')), ['keep|countries-ever', 'keep|firsts-by-day', 'keep|records']);
+  assert.deepEqual(DB.raw.prepare("SELECT k FROM memo WHERE k LIKE 'keep|%' ORDER BY k").all().map(at('k')), ['keep|countries-ever', 'keep|firsts-by-day', 'keep|records-2']);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM pings').get().n, 3, 'it deletes nothing');
 });

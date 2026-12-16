@@ -55,11 +55,11 @@ export function buildImpact({ I, B = null, G = null, L = null }) {
   const D = I.dau, Wk = I.wau, M = I.mau;
   const active = [
     { id: 'dau', label: 'Por dia', value: D.avg7, fmt: num1, prev: D.prevComplete ? D.prevAvg7 : null, delta: D.prevComplete ? avgDelta(D.avg7, D.prevAvg7) : null,
-      sub: `média dos últimos 7 dias; ontem ${num(D.yesterday)}`, prevText: D.prevComplete ? `${num1(D.prevAvg7)} nos 7 dias antes` : 'os 7 dias antes não foram todos medidos' },
+      sub: `pessoas com estatísticas, média dos últimos 7 dias; ontem ${num(D.yesterday)}`, prevText: D.prevComplete ? `${num1(D.prevAvg7)} nos 7 dias antes` : 'os 7 dias antes não foram todos medidos' },
     { id: 'wau', label: 'Por semana', value: Wk.n, fmt: num, prev: Wk.prevComplete ? Wk.prev : null, delta: Wk.prevComplete ? delta(Wk.n, Wk.prev) : null,
-      sub: `pessoas diferentes de ${dayPt(Wk.from)} a ${dayPt(Wk.to)}`, prevText: Wk.prevComplete ? `${num(Wk.prev)} nos 7 dias antes` : 'os 7 dias antes não foram todos medidos' },
+      sub: `pessoas diferentes com estatísticas de ${dayPt(Wk.from)} a ${dayPt(Wk.to)}`, prevText: Wk.prevComplete ? `${num(Wk.prev)} nos 7 dias antes` : 'os 7 dias antes não foram todos medidos' },
     { id: 'mau', label: 'Por mês', value: M.n, fmt: num, prev: M.prevComplete ? M.prev : null, delta: M.prevComplete ? delta(M.n, M.prev) : null,
-      sub: `pessoas diferentes de ${dayPt(M.from)} a ${dayPt(M.to)}`,
+      sub: `pessoas diferentes com estatísticas de ${dayPt(M.from)} a ${dayPt(M.to)}`,
       prevText: M.prevComplete ? `${num(M.prev)} nos 30 dias antes` : `sem comparação: os dados começam a ${dayPt(I.dataFrom)}, só ${M.prevCovered} dos 30 dias antes foram medidos` },
   ];
   const stick = I.stickiness && I.stickiness.mau ? `Num dia normal abrem a app ${num1(I.stickiness.avg7)} das ${num(I.stickiness.mau)} pessoas do mês (${Math.round(100 * I.stickiness.value)}%).` : null;
@@ -78,7 +78,9 @@ export function buildImpact({ I, B = null, G = null, L = null }) {
   // ---------------- novos e os que voltam (7 dias completos), e a retenção do brief
   const newRet = { from: Wk.from, to: Wk.to, of: Wk.n, fresh: share(Wk.new, Wk.n), back: share(Wk.returning, Wk.n) };
   const r = (k, label, note) => { const x = K[k]; if (!x) return null; return { label, note, s: x.den ? share(x.num, x.den) : null, empty: x.den ? null : 'ainda ninguém chegou a esse dia' }; };
-  const retention = [r('retention_d1', 'Voltaram no dia seguinte', 'de quem instalou nos últimos 30 dias'), r('retention_d7', 'Voltaram ao fim de uma semana', 'dias 7 a 13'),
+  // The newest installs said beside the month's, so 22% of the month can't hide 0 of 11 in the last 2 weeks
+  const r14 = K.retention_d1_14d && K.retention_d1_14d.den ? `; das novas dos últimos 14 dias, ${num(K.retention_d1_14d.num)} de ${num(K.retention_d1_14d.den)}` : '';
+  const retention = [r('retention_d1', 'Voltaram no dia seguinte', `de quem instalou nos últimos 30 dias${r14}`), r('retention_d7', 'Voltaram ao fim de uma semana', 'dias 7 a 13'),
     r('retention_d30', 'Voltaram ao fim de um mês', 'dias 30 a 36')].filter(Boolean);
 
   // ---------------- downloads e estrelas por dia (os retratos diários do GitHub)
@@ -119,7 +121,7 @@ export function verdict(Wk) {
   const why = fresh >= 0.6 ? `${num(Wk.new)} das ${num(Wk.n)} são novas: o número depende sobretudo de quem chega.`
     : fresh <= 0.4 ? `${num(Wk.returning)} das ${num(Wk.n)} já tinham a app: o número assenta em quem volta.`
       : `metade são novas (${num(Wk.new)}) e metade já tinham a app (${num(Wk.returning)}).`;
-  return `Pessoas por semana: ${how}. ${why.charAt(0).toUpperCase() + why.slice(1)}`;
+  return `Pessoas com estatísticas por semana: ${how}. ${why.charAt(0).toUpperCase() + why.slice(1)}`;
 }
 
 /** As versões no gráfico: uma marca por dia, com todas as versões desse dia ("1.1.0 e 1.1.1"). */

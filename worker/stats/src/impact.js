@@ -81,18 +81,19 @@ export function impactFrom({ rows, firsts, peak = null, today, kept }) {
   let best = null;
   for (const [d, ids] of byDay) if (d < today && (!best || ids.size > best.n || (ids.size === best.n && d > best.day))) best = { day: d, n: ids.size };
 
-  // Versions in use and countries: each install once, by its newest report of the last 7 days (versions) and 30 days (countries)
-  const newest = (a) => { const m = new Map(); for (const r of rows) if (r.day >= a && r.day <= today && (!m.has(r.id) || r.ts > m.get(r.id).ts)) m.set(r.id, r); return [...m.values()]; };
+  // Versions in use and countries: each install once, by its newest report of the last 7 complete days (versions) and 30 complete
+  // days (countries), the same days as Por semana and Por mês next to them (with today in, the two said different numbers)
+  const newest = (a) => { const m = new Map(); for (const r of rows) if (r.day >= a && r.day <= yesterday && (!m.has(r.id) || r.ts > m.get(r.id).ts)) m.set(r.id, r); return [...m.values()]; };
   const tally = (list, key) => { const m = new Map(); for (const r of list) { const k = key(r) || '?'; m.set(k, (m.get(k) || 0) + 1); } return [...m].map(([name, n]) => ({ name, n })).sort((x, y) => y.n - x.n || String(x.name).localeCompare(String(y.name))); };
-  const v7 = newest(addD(today, -6)), c30 = newest(addD(today, -29));
+  const v7 = newest(addD(today, -7)), c30 = newest(addD(today, -30));
   return {
     today, yesterday, dataFrom,
     dau, wau: w7, mau: w30,
     stickiness: w30.n ? { value: round3(dau.avg7 / w30.n), avg7: dau.avg7, mau: w30.n } : null,
     bestDay: best,
     peakEver: peak && peak.n > 0 ? { n: peak.n, inGame: peak.game, protectedN: peak.prot, at: new Date(peak.hour * 3600_000).toISOString() } : null,
-    versions: { from: addD(today, -6), to: today, of: v7.length, list: tally(v7, (r) => r.app) },
-    countries: { from: addD(today, -29), to: today, of: c30.length, list: tally(c30, (r) => r.country) },
+    versions: { from: addD(today, -7), to: yesterday, of: v7.length, list: tally(v7, (r) => r.app) },
+    countries: { from: addD(today, -30), to: yesterday, of: c30.length, list: tally(c30, (r) => r.country) },
     series,
   };
 }

@@ -97,7 +97,7 @@ test('dashboard page: the journey shows both doors and "played" counts people, n
   assert.equal(by.regions.n, 2); assert.equal(by.played.n, 2);
   assert.equal(by.played.label, 'Pessoas que jogaram uma partida');
   const m = H.tiles.find((t) => t.id === 'matches');
-  assert.match(m.what, /no total/, 'the card counts matches and says so');
+  assert.match(m.what, /^Partidas de CS2 que acabaram/, 'the card counts matches and says so');
   assert.notEqual(m.label, by.played.label);
 });
 

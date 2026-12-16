@@ -12,7 +12,6 @@
 //                     first opens are in the counts with no ID too)
 // and never fewer than the installs with stats that day.
 
-import { readChecks, readOpen, OPEN_WINDOW_MS } from './latest.js';
 import { summary, compareVersions, COUNTED_FROM } from './api.js';
 import { lastRolled } from './roll.js';
 import { MEMO_TABLE } from './memo.js';
@@ -20,7 +19,9 @@ import { MEMO_TABLE } from './memo.js';
 export const KEEP = 'keep|';
 export const FIRSTS_KEY = 'keep|firsts-by-day';
 export const COUNTRIES_KEY = 'keep|countries-ever';
-export const RECORDS_KEY = 'keep|records';
+// 16 Dec.: a new row. The records under 'keep|records' came from the signals with no ID, with the developer's PCs and the test
+// machines in them, and records only go up: that row is never read again.
+export const RECORDS_KEY = 'keep|records-2';
 // The daily run of the tally, apart from the 03:07 cleanup so each has the free plan's queries a run to itself (wrangler.dashboard.jsonc)
 export const TALLY_CRON = '37 3 * * *';
 // The next milestone of the installs since the start
@@ -174,16 +175,19 @@ export async function readKept(db) {
   return { firsts: get(FIRSTS_KEY), countries: get(COUNTRIES_KEY), records: get(RECORDS_KEY) };
 }
 
-/** Candidates for the records from what was read: people per day, the highest open window of each day and the live peak. */
-export function recordCandidates({ days = [], checks = null, firsts = null, own = null, openPeaks = null, live = null, until }) {
+/**
+ * Candidates for the records, only from what leaves the developer's PCs out: the installs with stats of each day (EXCLUDE_IDS and dev
+ * builds already off) and the live peak (the same). The signals with no ID (update checks, first opens, open apps) can't tell the
+ * developer's PCs or a test machine from a user, and a record never comes down: one from them stayed too high for good.
+ */
+export function recordCandidates({ days = [], live = null, until }) {
   let people = null;
-  if (checks) for (const x of days) {
+  for (const x of days) {
     if (x.date > until) continue;
-    const n = peopleOf({ users: x.users, usersCounted: x.usersCounted, checks: checks.get(x.date) || 0, first: firsts ? firsts.get(x.date) || 0 : 0, own: own ? own.get(x.date) || 0 : 0 });
+    const n = x.users || 0;
     if (n > 0 && (!people || n > people.n)) people = { n, day: x.date };
   }
   let once = null;
-  for (const [, p] of openPeaks || []) if (p.n > 0 && (!once || p.n > once.n)) once = { n: p.n, at: new Date(p.at).toISOString().replace(/\.\d{3}Z$/, 'Z'), source: 'open' };
   if (live && live.n > 0 && (!once || live.n > once.n)) once = { n: live.n, at: new Date(live.at).toISOString().replace(/\.\d{3}Z$/, 'Z'), source: 'live' };
   return { people_day: people, at_once: once };
 }
@@ -196,23 +200,21 @@ export function recordCandidates({ days = [], checks = null, firsts = null, own 
 export async function tally(db, now, { exclude = [] } = {}) {
   const today = ymd(now), yesterday = ymd(now - 864e5);
   const K = await readKept(db);
-  const period = K.firsts ? 30 : 90;
+  // The first run, and the first with a new records row, reads the 90 days still kept
+  const period = K.firsts && K.records ? 30 : 90;
   const from = ymd(now - (period - 1) * 864e5);
   const rolledTo = await lastRolled(db).catch(() => null);
-  const [S, UC, FD, OW, LH, OD] = await Promise.all([
+  const [S, FD, LH] = await Promise.all([
     summary(db, { period, f: { version: 'all', country: 'all', mode: 'all', link: 'all' }, dev: false, now, exclude, rolledTo, clock: now }),
-    readChecks(db, from).catch(() => null),
     readFirst(db, from).catch(() => null),
-    readOpen(db, K.records ? now - 8 * 864e5 : now - 90 * 864e5).catch(() => null),
     db.prepare('SELECT hour, n FROM live_hourly WHERE dev = 0 ORDER BY n DESC, hour LIMIT 1').first().catch(() => null),
-    readOwn(db, from, exclude).catch(() => null),
   ]);
-  const checks = perDay(UC), firsts = Array.isArray(FD) && FD.length ? perDay(FD) : null;   // no row yet: not counted, never 0
+  const firsts = Array.isArray(FD) && FD.length ? perDay(FD) : null;   // no row yet: not counted, never 0
   const days = (S.days || []).filter((x) => x.date < today);
   const kept = {
     firsts: mergeFirsts(K.firsts, days, firsts, yesterday),
     countries: mergeCountries(K.countries, (S.countries || []).map((c) => c.k)),
-    records: mergeRecords(K.records, recordCandidates({ days, checks, firsts, own: ownMap(OD), openPeaks: dayPeaks(OW, Math.floor(now / OPEN_WINDOW_MS) * OPEN_WINDOW_MS), live: LH ? { n: LH.n, at: LH.hour * 3600_000 } : null, until: yesterday })),
+    records: mergeRecords(K.records, recordCandidates({ days, live: LH ? { n: LH.n, at: LH.hour * 3600_000 } : null, until: yesterday })),
   };
   const put = (k, v) => db.prepare('INSERT INTO memo (k, at, stamp, v) VALUES (?, ?, NULL, ?) ON CONFLICT (k) DO UPDATE SET at = excluded.at, v = excluded.v').bind(k, now, JSON.stringify(v));
   const all = () => db.batch([put(FIRSTS_KEY, kept.firsts), put(COUNTRIES_KEY, kept.countries), put(RECORDS_KEY, kept.records)]);

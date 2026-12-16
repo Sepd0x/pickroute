@@ -117,26 +117,26 @@ export function renderImpact(el, X) {
   const nowBlock = N.stale ? '<div class="in-n">—</div><div class="in-t">sem dados novos da app: o "agora" volta quando voltarem</div>'
     : N.open != null ? `<div class="in-n"><span class="dot${N.open > 0 ? ' on' : ''}" aria-hidden="true"></span>${num(N.open)}</div><div class="in-t">${esc(openLine(N.open, N.n))}</div>
         ${N.n ? `<ul class="in-l"><li>com o CS2 aberto: <b>${esc(N.game.text)}</b></li><li>com a proteção ligada: <b>${esc(N.prot.text)}</b></li></ul>` : ''}
-        ${N.openAt ? `<p class="in-w">apps abertas na meia hora das ${esc(halfHour(N.openAt))}${N.n ? '; o CS2 e a proteção só das com estatísticas' : ''}</p>` : ''}`
+        ${N.openAt ? `<p class="in-w">apps abertas na meia hora das ${esc(halfHour(N.openAt))}: sinais sem ID, também dos teus PCs com a 1.2.3 ou mais antiga${N.n ? '; o CS2 e a proteção só das com estatísticas' : ''}</p>` : ''}`
     : N.n == null ? '<div class="in-n">—</div><div class="in-t">sem sinal ao vivo</div>'
       : `<div class="in-n"><span class="dot${N.n > 0 ? ' on' : ''}" aria-hidden="true"></span>${num(N.n)}</div><div class="in-t">${N.n === 1 ? 'pessoa com a app aberta agora' : 'pessoas com a app aberta agora'}</div>
         ${N.n ? `<ul class="in-l"><li>com o CS2 aberto: <b>${esc(N.game.text)}</b></li><li>com a proteção ligada: <b>${esc(N.prot.text)}</b></li></ul>` : ''}`;
-  el.innerHTML = `<div class="ih"><h2>Impacto</h2>${X.verdict ? `<p class="iv">${esc(X.verdict)}</p>` : ''}<p class="lead">Quantas pessoas usam a app, contadas por instalação (uma pessoa com dois PCs conta duas), sem os teus PCs. Hoje ainda vai a meio e fica fora das médias.</p></div>
+  el.innerHTML = `<div class="ih"><h2>Impacto</h2>${X.verdict ? `<p class="iv">${esc(X.verdict)}</p>` : ''}<p class="lead">Quantas pessoas que enviam estatísticas usam a app, contadas por instalação (uma pessoa com dois PCs conta duas), sem os teus PCs. Quem escolheu não enviar não está aqui. Hoje ainda vai a meio e fica fora das médias.</p></div>
     <div class="igrid">
       <div class="icard inow">${nowBlock}
-        <div class="in-p"><div>Pico de hoje ao mesmo tempo: ${peak(N.peakToday && { ...N.peakToday, date: null }, N.peakToday && N.peakToday.n === 1 ? 'pessoa' : 'pessoas')}</div>
-          <div>Pico de sempre ao mesmo tempo: ${peak(N.peakEver, N.peakEver && N.peakEver.n === 1 ? 'pessoa' : 'pessoas')}</div>
-          ${N.bestDay ? `<div>Dia com mais pessoas: <b>${num(N.bestDay.n)}</b> <span class="dim">(${dayPt(N.bestDay.day)})</span></div>` : ''}</div>
+        <div class="in-p"><div>Pico de hoje ao mesmo tempo, com estatísticas: ${peak(N.peakToday && { ...N.peakToday, date: null }, N.peakToday && N.peakToday.n === 1 ? 'pessoa' : 'pessoas')}</div>
+          <div>Pico de sempre ao mesmo tempo, com estatísticas: ${peak(N.peakEver, N.peakEver && N.peakEver.n === 1 ? 'pessoa' : 'pessoas')}</div>
+          ${N.bestDay ? `<div>Dia com mais pessoas com estatísticas: <b>${num(N.bestDay.n)}</b> <span class="dim">(${dayPt(N.bestDay.day)})</span></div>` : ''}</div>
         <p class="ich-h">O máximo ao mesmo tempo, por dia</p><div class="plotbox ip-peaks"></div></div>
       <div class="icard iact"><div class="ia-row">${X.active.map((a) => `<div class="ia"><span class="ia-l">${esc(a.label)}</span><span class="ia-n">${a.fmt(a.value)}</span>
           <span class="ia-d">${chip(a.delta)}<span class="ia-p">${esc(a.prevText)}</span></span><span class="ia-s">${esc(a.sub)}</span></div>`).join('')}</div>
         ${X.stick ? `<p class="note">${esc(X.stick)}</p>` : ''}
-        <p class="ich-h">Pessoas por dia: as que voltam e as novas, com a média de 7 dias</p><div class="plotbox ip-people"></div>
+        <p class="ich-h">Pessoas com estatísticas por dia: as que voltam e as novas, com a média de 7 dias</p><div class="plotbox ip-people"></div>
         ${legend([['k-back', 'voltaram'], ['k-new', 'novas'], ['k-avg', 'média de 7 dias'], ['k-rel', 'versão nova'], ['k-today', 'hoje, até agora']])}
-        <p class="ich-h">Pessoas diferentes nos 7 dias até cada dia</p><div class="plotbox ip-week"></div></div>
+        <p class="ich-h">Pessoas diferentes com estatísticas nos 7 dias até cada dia</p><div class="plotbox ip-week"></div></div>
     </div>
     <div class="igrid i2">
-      <div class="icard"><h3 class="grp">Novas e as que voltam</h3><p class="lead">Das ${num(X.newRet.of)} pessoas de ${dayPt(X.newRet.from)} a ${dayPt(X.newRet.to)}</p>
+      <div class="icard"><h3 class="grp">Novas e as que voltam</h3><p class="lead">Das ${num(X.newRet.of)} pessoas com estatísticas de ${dayPt(X.newRet.from)} a ${dayPt(X.newRet.to)}</p>
         <div class="bars">${X.newRet.fresh ? shareRow({ name: 'Novas', ...X.newRet.fresh }) : ''}${X.newRet.back ? shareRow({ name: 'Voltaram', ...X.newRet.back }) : ''}</div>
         <h3 class="grp gsp">Voltam?</h3>
         <div class="ret">${X.retention.map((r) => `<div class="rt-c"><span class="ps-n">${r.s ? (r.s.of >= 10 ? `${r.s.pct}%` : `${num(r.s.n)} de ${num(r.s.of)}`) : '—'}</span><span class="ps-l">${esc(r.label)}</span>
@@ -146,9 +146,9 @@ export function renderImpact(el, X) {
         <p class="ich-h">Estrelas no GitHub, o total</p><div class="plotbox ip-stars"></div></div>
     </div>
     <div class="igrid i2">
-      <div class="icard"><h3 class="grp">Versões em uso</h3><p class="lead">As ${num(X.versions.of)} pessoas de ${dayPt(X.versions.from)} até hoje, cada uma pela versão mais recente que usou</p>
+      <div class="icard"><h3 class="grp">Versões em uso</h3><p class="lead">As ${num(X.versions.of)} pessoas com estatísticas de ${dayPt(X.versions.from)} a ${dayPt(X.versions.to)}, cada uma pela versão mais recente que usou</p>
         <div class="bars">${X.versions.list.map(shareRow).join('') || '<p class="none">Ninguém nestes dias.</p>'}</div></div>
-      <div class="icard"><h3 class="grp">Países de quem usa</h3><p class="lead">As ${num(X.countries.of)} pessoas de ${dayPt(X.countries.from)} até hoje, em ${num(X.countries.n)} ${X.countries.n === 1 ? 'país' : 'países'}</p>
+      <div class="icard"><h3 class="grp">Países de quem usa</h3><p class="lead">As ${num(X.countries.of)} pessoas com estatísticas de ${dayPt(X.countries.from)} a ${dayPt(X.countries.to)}, em ${num(X.countries.n)} ${X.countries.n === 1 ? 'país' : 'países'}</p>
         <div class="bars">${X.countries.list.map(shareRow).join('') || '<p class="none">Ninguém nestes dias.</p>'}</div></div>
     </div>`;
   drawImpactCharts(el, X);
