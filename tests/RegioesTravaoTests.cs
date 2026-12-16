@@ -110,6 +110,11 @@ static class RegioesTravaoTests
         var novo = MainWindow.MaxPingFixView(true, 35, null, false, " through the phone", null, false, cabe);
         check("Auditoria D1: com os pings desta ligação, botão e nota a dizer por onde foram medidos",
             novo.Button && novo.Note == "From pings measured through the phone. On another connection, measure and set it again.", novo.Note ?? "null");
+        // 16 dez. (revisão de desenho): com o intervalo apertado, a dica já diz que região desligar; a nota por baixo repetia a mesma frase
+        var apertadoNota = MainWindow.MaxPingFixView(true, null, null, false, " through the phone", null, false, new MaxPingRange("Frankfurt", 47, "Amsterdam", 54));
+        check("Ping máximo: com o intervalo apertado, sem botão e sem repetir na nota o que a dica já diz",
+            !apertadoNota.Button && apertadoNota.Note == null
+            && MaxPing.Advice(new MaxPingRange("Frankfurt", 47, "Amsterdam", 54), 63)!.Detail.Contains("Too close to set safely"), apertadoNota.Note ?? "null");
         var naFila = MainWindow.MaxPingFixView(false, null, 35, true, "", null, false, null);
         check("Auditoria D1: a fila mostra-se com o Undo mesmo fora da dica e com pings velhos", !naFila.Button && naFila.Undo && naFila.Note == "CS2 is open: 35 goes in when it closes.", naFila.Note ?? "null");
 
@@ -148,6 +153,26 @@ static class RegioesTravaoTests
         check("Auditoria D5: com a linha duas vezes, as duas passam a 35 e a leitura dá 35",
             posto != null && System.Text.RegularExpressions.Regex.Matches(posto, "\"mm_dedicated_search_maxping\"\\s+\"35\"").Count == 2 && !posto.Contains("\"150\"")
             && MaxPing.ReadSaved(posto, null) == 35, posto ?? "null");
+
+        // D-1 (2.ª auditoria): a linha duas vezes com valores diferentes, pelo botão (Push). A página lê a primeira (150) e oferece 35;
+        // a comparação via só a última (35), dava Same, não escrevia, e o botão voltava sempre
+        var rootD1 = Path.Combine(Path.GetTempPath(), "srt-travao-dd1-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            var udD1 = Path.Combine(rootD1, "userdata");
+            var mRelD1 = Cs2Config.PathsOf(CfgPart.Machine).Local;
+            Put(udD1, A, mRelD1, Machine(("mm_dedicated_search_maxping", "150"), ("adsp_debug", "0"), ("mm_dedicated_search_maxping", "35")));
+            var storeD1 = new Cs2ConfigStore(udD1, Path.Combine(rootD1, "store")) { Cs2Running = () => false };
+            var rD1 = storeD1.ApplyMaxPing(35, new[] { A }, "dd1");
+            var fileD1 = Get(udD1, A, mRelD1) ?? "";
+            check("Auditoria D-1: com 150 e 35 no ficheiro, o botão a 35 escreve, as duas linhas ficam 35 e a página lê 35 (o botão não volta)",
+                rD1.Single().Outcome == CfgOutcome.Copied && Saved(udD1, A) == 35
+                && System.Text.RegularExpressions.Regex.Matches(fileD1, "\"mm_dedicated_search_maxping\"\\s+\"35\"").Count == 2 && !fileD1.Contains("\"150\""),
+                rD1.Single().Outcome + " " + Saved(udD1, A));
+            check("Auditoria D-1: com as duas linhas já iguais, continua a não escrever nada",
+                storeD1.ApplyMaxPing(35, new[] { A }, "dd2").Single().Outcome == CfgOutcome.Same, "");
+        }
+        finally { try { Directory.Delete(rootD1, true); } catch { } }
 
         // D3: mudado à mão no CS2 depois do clique: fica o do jogador
         var root = Path.Combine(Path.GetTempPath(), "srt-travao-d3-" + Guid.NewGuid().ToString("N")[..8]);
@@ -290,7 +315,8 @@ static class RegioesTravaoTests
         // A perna de trás separa-as; o que pode não separar é uma região permitida mais lenta (Madrid a 50 com Estocolmo a 46).
         var tabela = MaxPing.ReadTable(TabelaFra);
         RegionPing P(string city, bool allowed, int ms, params string[] codes) => new(city, codes, allowed, ms);
-        var caso4 = MaxPing.Range(new[] { P("Frankfurt", true, 24, "fra", "dfra"), P("Paris", true, 33, "par"), P("Stockholm", false, 70, "sto", "sto2", "dsto") }, tabela);
+        // 16 dez.: a segunda região ligada era Paris, que é só relay e já não conta como a permitida mais lenta; Londres, com o mesmo ping
+        var caso4 = MaxPing.Range(new[] { P("Frankfurt", true, 24, "fra", "dfra"), P("London", true, 33, "lhr"), P("Stockholm", false, 70, "sto", "sto2", "dsto") }, tabela);
         check("Travão (#4): Frankfurt a 24, Estocolmo por Frankfurt a 24 + 21 = 45: botão com folga dos dois lados",
             caso4 is { NearestOffMs: 45, Low: 33 } && MaxPing.FixValue(caso4, 150) is int v4 && v4 - caso4.Low >= MaxPing.Margin && caso4.NearestOffMs - v4 > MaxPing.Margin,
             $"{caso4?.Low}..{caso4?.High} {MaxPing.FixValue(caso4!, 150)}");

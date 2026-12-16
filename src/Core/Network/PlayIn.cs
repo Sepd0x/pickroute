@@ -27,6 +27,11 @@ public enum PlayFail
     TooFar,
     /// <summary>CS2's own ping table doesn't list the place: CS2 doesn't use it from here (Valve's China pops, a place with no servers).</summary>
     NotInCs2,
+    /// <summary>
+    /// The place is only relays, with no CS2 servers (Paris, Guam: <see cref="Cs2Sites"/>): through it matches go elsewhere
+    /// (<see cref="PlayPlan.NearestOff"/> names where).
+    /// </summary>
+    RelayOnly,
 }
 
 /// <summary>
@@ -66,7 +71,20 @@ public static class PlayIn
     /// The places the list offers for these regions: each city; each country with its cities (one row per country, even with one
     /// city: "Brazil" reads better than "São Paulo" for most players); the US coasts; each continent with more than one city.
     /// </summary>
-    public static List<PlayPlace> Places(IReadOnlyList<RegionInfo> regions, SdrConfig cfg = null)
+    /// <remarks>
+    /// <paramref name="relayOnly"/> (CS2: <see cref="Cs2Sites.RelayOnly"/>): pops with no servers. A country or area leaves their
+    /// regions out (Europe without Paris), and one made only of them keeps them so its plan says why it can't (France: Paris only).
+    /// A relay-only city stays on the list, with the reason, so a search for it finds it.
+    /// </remarks>
+    public static List<PlayPlace> Places(IReadOnlyList<RegionInfo> regions, SdrConfig cfg = null, IReadOnlySet<string> relayOnly = null)
+    {
+        var all = AllPlaces(regions, cfg);
+        if (relayOnly == null || regions == null) return all;
+        bool NoServers(string id) => regions.FirstOrDefault(r => r.Id == id) is { } r && r.Codes.Count > 0 && r.Codes.All(relayOnly.Contains);
+        return all.Select(p => p.Kind == PlayKind.City || p.Regions.All(NoServers) ? p : p with { Regions = p.Regions.Where(id => !NoServers(id)).ToList() }).ToList();
+    }
+
+    static List<PlayPlace> AllPlaces(IReadOnlyList<RegionInfo> regions, SdrConfig cfg)
     {
         var list = new List<PlayPlace>();
         if (regions == null || regions.Count == 0) return list;
@@ -97,8 +115,8 @@ public static class PlayIn
     }
 
     /// <summary>The place saved under <paramref name="key"/> in today's list (null: gone, or the key is unknown).</summary>
-    public static PlayPlace Find(IReadOnlyList<RegionInfo> regions, string key, SdrConfig cfg = null) =>
-        key == null ? null : Places(regions, cfg).FirstOrDefault(p => p.Key == key);
+    public static PlayPlace Find(IReadOnlyList<RegionInfo> regions, string key, SdrConfig cfg = null, IReadOnlySet<string> relayOnly = null) =>
+        key == null ? null : Places(regions, cfg, relayOnly).FirstOrDefault(p => p.Key == key);
 
     /// <summary>The position of each pop in Valve's list (relays or not), for the distance legs and the US coasts.</summary>
     /// <remarks>
@@ -199,22 +217,36 @@ public static class PlayIn
     /// data), is still offered, as <see cref="PlayPlan.Tight"/>: Madrid at 14 ms with Paris at 33 through it gets 25, CS2's lowest,
     /// and the card says that a ping moving past it can leave CS2 with no match or another place.
     /// </remarks>
+    /// <remarks>
+    /// <paramref name="relayOnly"/> (CS2: <see cref="Cs2Sites.RelayOnly"/>): pops with no servers. They are never kept as the place
+    /// (a place of only them fails as <see cref="PlayFail.RelayOnly"/>, naming where matches go through it) and never count as a place
+    /// outside that could take the match: through London's relay CS2 rates Paris at +7, but there is no server in Paris to put it on.
+    /// </remarks>
     public static PlayPlan Plan(PlayPlace place, IReadOnlyList<RegionInfo> regions, IReadOnlyDictionary<string, int> pings, SdrConfig cfg,
-        Cs2PingTable table, int margin = MaxPing.Margin, IReadOnlyCollection<string> rated = null)
+        Cs2PingTable table, int margin = MaxPing.Margin, IReadOnlyCollection<string> rated = null, IReadOnlySet<string> relayOnly = null)
     {
-        var plan = PlanAt(place, regions, pings, cfg, table, margin, rated);
+        var plan = PlanAt(place, regions, pings, cfg, table, margin, rated, relayOnly);
         if (plan.Ok || margin <= MaxPing.Margin || plan.Fail is not (PlayFail.TooClose or PlayFail.TooLow)) return plan;
-        var loose = PlanAt(place, regions, pings, cfg, table, MaxPing.Margin, rated);
+        var loose = PlanAt(place, regions, pings, cfg, table, MaxPing.Margin, rated, relayOnly);
         return loose.Ok ? loose with { Tight = true } : plan;
     }
 
     static PlayPlan PlanAt(PlayPlace place, IReadOnlyList<RegionInfo> regions, IReadOnlyDictionary<string, int> pings, SdrConfig cfg,
-        Cs2PingTable table, int margin, IReadOnlyCollection<string> rated)
+        Cs2PingTable table, int margin, IReadOnlyCollection<string> rated, IReadOnlySet<string> relayOnly)
     {
         regions ??= Array.Empty<RegionInfo>();
         pings ??= new Dictionary<string, int>();
         var geoOf = GeoOf(cfg);
-        var inPlace = place.Regions.ToHashSet(StringComparer.Ordinal);
+        bool NoServers(RegionInfo r) => relayOnly != null && r.Codes.Count > 0 && r.Codes.All(relayOnly.Contains);
+        var mine = regions.Where(r => place.Regions.Contains(r.Id)).ToList();
+        if (mine.Count > 0 && mine.All(NoServers))
+        {
+            // Where matches go through it: CS2's own legs from its relays, else Valve's typical pings (Paris: London, Frankfurt, Amsterdam)
+            var to = mine.SelectMany(r => Cs2Sites.Through(r, cfg, table, regions)).Distinct(StringComparer.OrdinalIgnoreCase).Take(3).ToList();
+            var ms = mine.Select(r => pings.TryGetValue(r.Id, out var p) ? p : -1).Where(p => p >= 0).DefaultIfEmpty(-1).Min();
+            return new PlayPlan(place, Array.Empty<string>(), place.Regions.ToList(), null, ms, ms, to.Count > 0 ? Cities(to) : null, -1, null, false, PlayFail.RelayOnly);
+        }
+        var inPlace = place.Regions.Where(id => mine.FirstOrDefault(r => r.Id == id) is not { } r || !NoServers(r)).ToHashSet(StringComparer.Ordinal);
         var measured = regions.Where(r => inPlace.Contains(r.Id) && pings.TryGetValue(r.Id, out var ms) && ms >= 0)
             .OrderBy(r => pings[r.Id]).ThenBy(r => r.Id, StringComparer.Ordinal).ToList();
         if (measured.Count == 0)
@@ -233,6 +265,7 @@ public static class PlayIn
         var allPops = (cfg?.Pops ?? Array.Empty<Pop>()).Select(p => p.Code).Concat((cfg?.Unrelayed ?? Array.Empty<Pop>()).Select(p => p.Code))
             .Concat(regions.SelectMany(r => r.Codes)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (rates != null) allPops = allPops.Where(rates.Contains).ToList();
+        if (relayOnly != null) allPops = allPops.Where(c => !relayOnly.Contains(c)).ToList();
         string CityOf(string code)
         {
             if (regions.FirstOrDefault(r => r.Codes.Contains(code, StringComparer.OrdinalIgnoreCase)) is { } row) return row.City;
@@ -309,10 +342,10 @@ public static class PlayIn
     /// fresh numbers give. Null: it holds (or nothing new to say); else the value to set instead (or <see cref="PlayPlan.Fail"/>).
     /// </summary>
     public static PlayPlan Recheck(PlayPlan was, int setTo, IReadOnlyList<RegionInfo> regions, IReadOnlyDictionary<string, int> pings, SdrConfig cfg,
-        Cs2PingTable fresh, int margin = MaxPing.Margin)
+        Cs2PingTable fresh, int margin = MaxPing.Margin, IReadOnlySet<string> relayOnly = null)
     {
         if (was == null || fresh == null) return null;
-        var now = Plan(was.Place with { Regions = was.Keep }, regions, pings, cfg, fresh, margin);
+        var now = Plan(was.Place with { Regions = was.Keep }, regions, pings, cfg, fresh, margin, relayOnly: relayOnly);
         if (!now.Ok) return now with { Place = was.Place };
         var low = now.Worst + margin;
         var high = now.NearestOff == null ? MaxPing.Cs2Highest : now.NearestOffMs - 1 - margin;
@@ -360,7 +393,7 @@ public static class PlayIn
 
     /// <summary>The line under it: what is allowed and what that can cost.</summary>
     public static string AllowedText(IReadOnlyList<string> keptNames) =>
-        Loc.F("Only {0} is allowed. Matchmaking may take longer or find no match, and Premier may not follow it.", Cities(keptNames));
+        Loc.F("Only {0} is on in Pickroute. Valve still picks the server: matchmaking may take longer or find no match, and Premier may not follow it.", Cities(keptNames));
 
     /// <summary>The warning of a <see cref="PlayPlan.Tight"/> place: the limit is only a few ms over its ping.</summary>
     public static string TightText(int worst, int limit, int? now) =>
@@ -377,6 +410,8 @@ public static class PlayIn
         PlayFail.TooLow => Loc.F("Too close to {0} to keep apart: CS2's ping limit doesn't go that low.", p.NearestOff),
         PlayFail.TooFar => Loc.F("Too far: CS2's ping limit stops at {0} ms.", MaxPing.Cs2Highest),
         PlayFail.NotInCs2 => Loc.F("CS2 doesn't list {0} in its own ping table, so it won't put a match there from here.", NameOf(p.Place)),
+        PlayFail.RelayOnly when p.NearestOff != null => Loc.F("{0} has no CS2 servers, only a relay: through it, matches go to {1}. Pick one of those instead.", NameOf(p.Place), p.NearestOff),
+        PlayFail.RelayOnly => Loc.F("{0} has no CS2 servers, only a relay.", NameOf(p.Place)),
         _ => null,
     };
 
@@ -388,6 +423,7 @@ public static class PlayIn
         PlayFail.TooClose or PlayFail.TooLow => Loc.F("too close to {0}", p.NearestOff),
         PlayFail.TooFar => Loc.T("too far for CS2"),
         PlayFail.NotInCs2 => Loc.T("not in CS2's list"),
+        PlayFail.RelayOnly => Loc.T("relay only"),
         _ => null,
     };
 

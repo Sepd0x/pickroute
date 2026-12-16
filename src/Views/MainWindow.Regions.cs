@@ -269,7 +269,10 @@ public partial class MainWindow
         foreach (var info in infos)
         {
             var (ping, quality) = old.TryGetValue(info.Id, out var o) ? o : (-2, null);
-            state.Rows.Add(new RegionItem { Info = info, Allowed = !blocked.Contains(info.Id), PingMs = ping, Quality = quality });
+            // CS2 only: Paris and Guam are relays with no CS2 servers (Dota 2 and Deadlock have their own lists of servers)
+            var relayOnly = state.Game == RegionGames.Cs2 && Cs2Sites.IsRelayOnly(info);
+            state.Rows.Add(new RegionItem { Info = info, Allowed = !blocked.Contains(info.Id), PingMs = ping, Quality = quality,
+                RelayOnly = relayOnly, RelayTo = relayOnly ? Cs2Sites.Through(info, state.Config, null, infos) : null });
         }
         ShowRegionsStatus();
     }
@@ -1002,7 +1005,26 @@ public partial class MainWindow
         var regions = rows.Select(r => new RegionPing(r.City, r.Info.Codes, r.Allowed, r.PingMs)).ToList();
         var range = MaxPing.Range(regions, table);
         _maxPingNow = (range, current);   // the button under the tip sets this range's pick (MainWindow.RegionMaxPing.cs)
-        return MaxPing.Advice(range, current);
+        return MaxPingAdviceFor(rows.ToList(), regions, range, table, current, _cs2Regions?.Config);
+    }
+
+    /// <summary>
+    /// The tip for these rows: <see cref="MaxPing.Advice"/> with what CS2's max ping now lets in and leaves out, or, with only
+    /// relay-only regions on (Paris), where matches go through them. Pure, for the tests.
+    /// </summary>
+    public static MaxPingAdvice MaxPingAdviceFor(IReadOnlyList<RegionItem> rows, IReadOnlyList<RegionPing> regions, MaxPingRange range, Cs2PingTable table, int? current, SdrConfig cfg)
+    {
+        var infos = rows.Select(r => r.Info).ToList();
+        var reached = MaxPing.Reached(regions, table, code => Cs2Sites.CityOf(code, cfg, infos));
+        if (range == null)
+        {
+            var relays = rows.Where(r => r.Allowed && Cs2Sites.IsRelayOnly(r.Info)).ToList();
+            if (relays.Count == 0 || rows.Any(r => r.Allowed && !Cs2Sites.IsRelayOnly(r.Info))) return null;
+            var to = relays.SelectMany(r => Cs2Sites.Through(r.Info, cfg, table, infos)).Distinct(StringComparer.OrdinalIgnoreCase).Take(3).ToList();
+            return MaxPing.RelayOnlyAdvice(relays.Select(r => r.City).ToList(), to, reached, current);
+        }
+        var advice = MaxPing.Advice(range, current);
+        return advice != null && current is int now && MaxPing.LetsInText(reached, now) is string lets ? advice with { Detail = advice.Detail + "\n\n" + lets } : advice;
     }
 
     // CS2's numbers, read again at most every 10 s (the page shows its status often): its last ping table in console.log, and its

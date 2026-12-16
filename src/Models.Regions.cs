@@ -67,10 +67,20 @@ public sealed class RegionItem : Observable
     public string City => Info.City;
     /// <summary>The country in the app's language; a US state only in the tooltip ("United States · Virg…" was cut).</summary>
     public string Country => Regions.CountryName(Info.Country);
+    /// <summary>The tag after the country of a <see cref="RelayOnly"/> region.</summary>
+    public string RelayBadge => Loc.T("Relay only");
     public string Continent => Info.Continent;
     public int ContinentRank => Regions.ContinentRank(Info.Continent);
     public string RelayText => Fmt.Count(Info.RelayIps.Count, "relay", "relays");
-    public string Tip => (Info.Area != null ? $"{Info.City}, {Info.Area} · " : "") + Loc.F("Valve code: {0} · {1}", string.Join(", ", Info.Codes), RelayText);
+    public string Tip => (Info.Area != null ? $"{Info.City}, {Info.Area} · " : "") + Loc.F("Valve code: {0} · {1}", string.Join(", ", Info.Codes), RelayText)
+        + (RelayOnly ? "\n" + (RelayTo is { Count: > 0 } to
+            ? Loc.F("No CS2 servers here, only a relay. Matches may use {0} through it.", string.Join(", ", to))
+            : Loc.T("No CS2 servers here, only a relay.")) : "");
+
+    /// <summary>A CS2 region with no CS2 servers (Paris, Guam): a relay, never where a match is (<see cref="Cs2Sites"/>).</summary>
+    public bool RelayOnly { get; init; }
+    /// <summary>For a <see cref="RelayOnly"/> region: the cities CS2 puts a match in through it, closest first.</summary>
+    public IReadOnlyList<string> RelayTo { get; init; }
 
     /// <summary>On = CS2 can reach this region. Off = its relays are blocked for cs2.exe.</summary>
     public bool Allowed { get => _allowed; set => Set(ref _allowed, value); }

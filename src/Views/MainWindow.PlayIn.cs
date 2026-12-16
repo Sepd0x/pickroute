@@ -102,8 +102,11 @@ public partial class MainWindow
         RememberRated(table);
         var pings = state.Rows.ToDictionary(r => r.Id, r => r.PingMs);
         return PlayIn.Plan(place, state.Infos, pings, state.Config, table, PlayInMargin(state.Rows, place.Regions, state.HomeIsPhone),
-            state == _cs2Regions ? _s.Cs2RatedPops : null);
+            state == _cs2Regions ? _s.Cs2RatedPops : null, RelayOnlyOf(state));
     }
+
+    /// <summary>The pops with no servers of this game: CS2's relay-only ones (Paris, Guam); none known for Dota 2 and Deadlock.</summary>
+    static IReadOnlySet<string> RelayOnlyOf(RegionGameState state) => state?.Game == RegionGames.Cs2 ? Cs2Sites.RelayOnly : null;
 
     /// <summary>Keeps the pops CS2's table listed, for when console.log has none (saved only when they change).</summary>
     void RememberRated(Cs2PingTable table)
@@ -156,10 +159,10 @@ public partial class MainWindow
             ? Loc.T("Dota 2 picks the region itself: in Dota 2, open Play Dota, then pick the regions under Find Match. Pickroute leaves that to the game.")
             : state?.Game == RegionGames.Deadlock
                 ? Loc.T("Pick a place. Pickroute turns on only that place. Deadlock has no max ping setting, so it can still put you in a place right next to it.")
-                : Loc.T("Pick a place. Pickroute turns on only that place and sets CS2's max ping so matchmaking stays there.");
+                : Loc.T("Pick a place. Pickroute turns on only that place and sets CS2's max ping to favour it. Valve still picks the server.");
         RegionsPlayInFoot.Visibility = RegionsPlayInSearch.Visibility = dota ? Visibility.Collapsed : Visibility.Visible;
         if (dota || state?.Infos == null) return;
-        var places = PlayIn.Places(state.Infos, state.Config).Where(p => PlayInMatches(p, state.Infos, search)).ToList();
+        var places = PlayIn.Places(state.Infos, state.Config, RelayOnlyOf(state)).Where(p => PlayInMatches(p, state.Infos, search)).ToList();
         var row = (Style)RegionsPlayInBtn.FindResource("PlayRow");
         var chip = (Style)RegionsPlayInBtn.FindResource("PlayChip");
         var areas = PlayInAreas(places);
@@ -459,8 +462,8 @@ public partial class MainWindow
         RegionsPlayInWhere.Text = p.Name != where && names.Count > 0 ? "  " + PlayIn.NameOf(p.Key, p.Name) : "";
         var holds = _demo || _cs2Regions.Infos == null || PlayInHolds(p, infos, _s.BlockedRegions);
         RegionsPlayInStep1.Text = !holds ? Loc.T("You changed the regions since. Back to how it was still puts back what you had before Play in.")
-            : (names.Count == 1 ? Loc.F("Only {0} is on", names[0]) : Loc.F("Only {0} are on", PlayIn.Cities(names)))
-              + "  ·  " + Fmt.Count(_s.BlockedRegions.Count, "region blocked", "regions blocked");
+            // what Pickroute did, not a promise ("blocked" read as "CS2 can't go there"): the place on, the others' relays restricted
+            : Loc.F("{0} on", PlayIn.Cities(names)) + "  ·  " + Fmt.Count(_s.BlockedRegions.Count, "other restricted", "others restricted");
         RegionsPlayInStep1.Foreground = holds ? Ui.Text : Ui.Warn;
         RegionsPlayInMark1.Stroke = holds ? Ui.Accent : Ui.Warn;
         RegionsPlayInKeep.Visibility = holds ? Visibility.Collapsed : Visibility.Visible;
@@ -514,10 +517,10 @@ public partial class MainWindow
     {
         p.Checked = true;
         var infos = _cs2Regions.Infos;
-        var place = PlayIn.Find(infos, p.Key, _cs2Regions.Config) ?? new PlayPlace(p.Key, p.Name, PlayKind.Area, p.Keep);
+        var place = PlayIn.Find(infos, p.Key, _cs2Regions.Config, Cs2Sites.RelayOnly) ?? new PlayPlace(p.Key, p.Name, PlayKind.Area, p.Keep);
         var was = new PlayPlan(place, p.Keep, Array.Empty<string>(), p.MaxPing, p.Best, p.Worst, p.NearestOff, p.NearestOffMs, p.NearestVia, p.Estimated, PlayFail.None);
         var pings = _cs2Regions.Rows.ToDictionary(r => r.Id, r => r.PingMs);
-        var now = PlayIn.Recheck(was, p.MaxPing, infos, pings, _cs2Regions.Config, table, PlayInMargin(_cs2Regions.Rows, p.Keep, _cs2Regions.HomeIsPhone));
+        var now = PlayIn.Recheck(was, p.MaxPing, infos, pings, _cs2Regions.Config, table, PlayInMargin(_cs2Regions.Rows, p.Keep, _cs2Regions.HomeIsPhone), Cs2Sites.RelayOnly);
         if (now == null)
         {
             Log.Ok($"Regions: Play in {p.Name}: CS2's own numbers agree, max ping {p.MaxPing} keeps the match in the place.");

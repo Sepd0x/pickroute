@@ -121,10 +121,11 @@ static class CartaoPartilharTests
         var regions = new List<RegionPing>
         {
             new("Madrid", new[] { "mad" }, true, 32),
-            new("Paris", new[] { "par" }, false, 45),
+            new("London", new[] { "lhr" }, false, 45),
         };
-        // Paris pela tabela do CS2 (32 de Madrid + 13): o ping direto da app já não conta para as desligadas
-        var table = MaxPing.ReadTable(new[] { "Measured RTT to 2 POPs.  mm_dedicated_search_maxping=150", "  mad: 32ms via direct route", "  par: 45ms via mad (front=32ms, back=13ms)" });
+        // Londres pela tabela do CS2 (32 de Madrid + 13): o ping direto da app já não conta para as desligadas.
+        // Mudado a 16 dez.: o vizinho era Paris, que é só relay (sem servidores do CS2) e por isso já não fecha o intervalo; os números são os mesmos
+        var table = MaxPing.ReadTable(new[] { "Measured RTT to 2 POPs.  mm_dedicated_search_maxping=150", "  mad: 32ms via direct route", "  lhr: 45ms via mad (front=32ms, back=13ms)" });
         var range = MaxPing.Range(regions, table);
         check("Max ping: tudo ligado não verifica nada", Diagnosis.MaxPingLine(range, 150, 0).Level == DiagLevel.Skipped, "");
         check("Max ping: sem ping não verifica nada", Diagnosis.MaxPingLine(null, 150, 1).Level == DiagLevel.Skipped, "");
@@ -132,7 +133,7 @@ static class CartaoPartilharTests
         var ok = Diagnosis.MaxPingLine(range, 38, 1);
         check("Max ping: dentro do intervalo está bem", ok.Level == DiagLevel.Ok && ok.Detail == "CS2's max ping (38) fits the regions you allow.", ok.Detail);
         var high = Diagnosis.MaxPingLine(range, 150, 1);
-        check("Max ping: o 150 do CS2 deixa entrar Paris, que está desligada: a ver", high.Level == DiagLevel.Warn && high.Detail.Contains("Paris") && high.Fix.Contains("Max Acceptable Matchmaking Ping"), high.Detail);
+        check("Max ping: o 150 do CS2 deixa entrar Londres, que está desligada: a ver", high.Level == DiagLevel.Warn && high.Detail.Contains("London") && high.Fix.Contains("Max Acceptable Matchmaking Ping"), high.Detail);
         check("Max ping: abaixo da região mais lenta também é a ver", Diagnosis.MaxPingLine(range, 20, 1).Level == DiagLevel.Warn, "");
         var run = NetworkTest.RunOf(new[] { high }, false, SteamVerdict.AllGood, ServiceLevel.Unknown, false, 0, "usb", true, DateTime.UtcNow, 3, null, null);
         check("Max ping: a linha fica no histórico pelo nome, com título e o que fazer", run.Lines.Single().Key == "maxping" && NetworkTest.TitleOf("maxping") == "CS2 max ping"

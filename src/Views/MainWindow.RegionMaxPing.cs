@@ -40,8 +40,9 @@ public partial class MainWindow
         var note = queued != null ? MaxPingFixNote(queued, null)
             : !tip ? null
             : stale && fix != null ? Loc.T("The ping on the page was measured on another connection. Press Refresh to measure it on the one the game uses now.")
-            // too narrow or too low to set safely: no button, and which region to turn off instead
-            : MaxPingFixNote(null, undoable ? done : null) ?? MaxPing.TightText(range) ?? MaxPing.LowText(range)
+            // too narrow or too low to set safely: no button, and the tip's own text above says which region to turn off (said once:
+            // the note repeated it word for word)
+            : MaxPingFixNote(null, undoable ? done : null)
               ?? (button ? Loc.F("From pings measured{0}. On another connection, measure and set it again.", path) : null);
         return new MaxPingView(button, note, queued != null || tip && undoable);
     }

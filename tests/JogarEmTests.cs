@@ -321,8 +321,9 @@ static class JogarEmTests
             PlayIn.ExpectedText(br.Best, br.Worst, new[] { "Sao Paulo" }) == "Expected server: Sao Paulo · ~214 ms"
             && PlayIn.ExpectedText(usEast.Best, usEast.Worst, four) == "Expected server: Sterling, Atlanta, Chicago or Dallas · 105 to 135 ms"
             && PlayIn.Cities(new[] { "a", "b", "c", "d", "e" }) == "5 cities", PlayIn.ExpectedText(usEast.Best, usEast.Worst, four));
-        check("Jogar em: diz o que fica permitido e o que pode custar",
-            PlayIn.AllowedText(new[] { "Sao Paulo" }) == "Only Sao Paulo is allowed. Matchmaking may take longer or find no match, and Premier may not follow it.", "");
+        // 16 dez. (revisão de desenho): "Only Sao Paulo is allowed" soava a promessa; diz o que está ligado na Pickroute e que a Valve escolhe
+        check("Jogar em: diz o que fica ligado, que a Valve escolhe o servidor e o que pode custar",
+            PlayIn.AllowedText(new[] { "Sao Paulo" }) == "Only Sao Paulo is on in Pickroute. Valve still picks the server: matchmaking may take longer or find no match, and Premier may not follow it.", "");
         check("Jogar em: o limite posto, à espera do CS2 fechar, ou outro no CS2",
             MainWindow.PlayInPingText(MainWindow.PlayInPing.Set, 228, 3, 228) == "Matchmaking ping limit set to 228 ms · 3 accounts updated"
             && MainWindow.PlayInPingText(MainWindow.PlayInPing.Waiting, 228, 3, 150) == "CS2 is open. The new ping limit applies after you restart the game."
@@ -374,9 +375,13 @@ static class JogarEmTests
         var parisPlan = PlayIn.Plan(P(places, "country:France"), regions, parisPings, cfg, parisReal);
         check("Jogar em Paris com a tabela real: Londres a 40 pela própria tabela do CS2, perto demais, não aplica (não promete Paris)",
             parisPlan is { Ok: false, Fail: PlayFail.TooClose, NearestOff: "London", NearestOffMs: 40, Estimated: false }, Show(parisPlan));
+        // Mudado a 14 dez. (Paris só relay): este teste pedia um intervalo "apertado" de 33 a 39 a partir de Paris. Paris não tem servidores
+        // do CS2 (só relay), por isso não há intervalo nenhum a partir dele: o botão continua sem valor e a dica diz para onde vai o jogo
         var parisRange = MaxPing.Range(regions.Select(r => new RegionPing(r.City, r.Codes, r.City == "Paris", parisPings[r.Id])).ToList(), parisReal);
-        check("Jogar em Paris: o botão da 1.2.4 também não dá valor (33 a 39 é apertado) e diz que região desligar",
-            MaxPing.SafeValue(parisRange) == null && MaxPing.Tight(parisRange) && MaxPing.TightText(parisRange)!.Contains("London"), $"{parisRange?.Low} {parisRange?.High}");
+        check("Jogar em Paris: o botão da 1.2.4 também não dá valor (Paris é só relay: sem intervalo a partir dele)",
+            parisRange == null && MaxPing.SafeValue(parisRange) == null && MaxPing.FixValue(parisRange, 150) == null, $"{parisRange?.Low} {parisRange?.High}");
+
+        ParisSoRelay(check, cfg, regions, Id);
 
         // ---------------- Voltar ao que estava: sempre ao de antes do primeiro Play in, só no CS2
         var s = new Settings
@@ -417,5 +422,154 @@ static class JogarEmTests
         check("Jogar em: a pesquisa acha pelo país, pela cidade e sem acentos",
             Finds("bra", "country:Brazil") && Finds("sao", "country:Brazil") && Finds("São", "city:" + Id("Sao Paulo")) && Finds("paulo", "city:" + Id("Sao Paulo"))
             && !Finds("tok", "country:Brazil") && Finds("", "country:Brazil") && Finds("usa", "area:us-east") && Finds("united", "country:United States"), "");
+    }
+
+    // console.log real, 14 dez. 18:31:00 (Deathmatch): só Paris ligado, max ping 38. A partida foi para fra#, a 43 via par
+    static readonly string[] ParisReal =
+    {
+        "12/14 18:31:00 Measured RTT to 35 POPs.  mm_dedicated_search_maxping=38",
+        "12/14 18:31:00 (This list may include POPs without any gameservers)",
+        "12/14 18:31:00   par: 34ms via direct route",
+        "12/14 18:31:00   -- below this line ping exceeds mm_dedicated_search_maxping --",
+        "12/14 18:31:00   lhr: 41ms via par (front=34ms, back=7ms)",
+        "12/14 18:31:00   dlhr: 41ms via par (front=34ms, back=7ms)",
+        "12/14 18:31:00   fra: 43ms via par (front=34ms, back=9ms)",
+        "12/14 18:31:00   dfra: 43ms via par (front=34ms, back=9ms)",
+        "12/14 18:31:00   ams: 44ms via par (front=34ms, back=10ms)",
+        "12/14 18:31:00   fsn: 49ms via par (front=34ms, back=15ms)",
+        "12/14 18:31:00   mad: 53ms via par (front=34ms, back=19ms)",
+        "12/14 18:31:00   vie: 54ms via par (front=34ms, back=20ms)",
+        "12/14 18:31:00   dvie: 54ms via par (front=34ms, back=20ms)",
+        "12/14 18:31:00   waw: 61ms via par (front=34ms, back=27ms)",
+        "12/14 18:31:00   dsto: 64ms via par (front=34ms, back=30ms)",
+        "12/14 18:31:00   sto: 65ms via par (front=34ms, back=31ms)",
+        "12/14 18:31:00   sto2: 65ms via par (front=34ms, back=31ms)",
+        "12/14 18:31:00   hel: 72ms via par (front=34ms, back=38ms)",
+        "12/14 18:31:00   iad: 111ms via par (front=34ms, back=77ms)",
+    };
+
+    // console.log real, 14 dez. 18:47:15: só Frankfurt ligado, max ping 63. Entram Amesterdão, Viena e Helsínquia; Estocolmo fica de fora
+    static readonly string[] FrankfurtReal =
+    {
+        "12/14 18:47:15 Measured RTT to 31 POPs.  mm_dedicated_search_maxping=63",
+        "12/14 18:47:15   dfra: 42ms via direct route",
+        "12/14 18:47:15   fra: 47ms via direct route",
+        "12/14 18:47:15   fsn: 52ms via fra (front=47ms, back=5ms)",
+        "12/14 18:47:15   ams: 54ms via fra (front=47ms, back=7ms)",
+        "12/14 18:47:15   par: 56ms via fra (front=47ms, back=9ms)",
+        "12/14 18:47:15   lhr: 58ms via fra (front=47ms, back=11ms)",
+        "12/14 18:47:15   vie: 59ms via fra (front=47ms, back=12ms)",
+        "12/14 18:47:15   dlhr: 61ms via fra (front=47ms, back=14ms)",
+        "12/14 18:47:15   dvie: 61ms via fra (front=47ms, back=14ms)",
+        "12/14 18:47:15   hel: 63ms via dfra (front=42ms, back=21ms)",
+        "12/14 18:47:15   -- below this line ping exceeds mm_dedicated_search_maxping --",
+        "12/14 18:47:15   waw: 65ms via fra (front=47ms, back=18ms)",
+        "12/14 18:47:15   dsto: 69ms via fra (front=47ms, back=22ms)",
+        "12/14 18:47:15   sto: 69ms via fra (front=47ms, back=22ms)",
+        "12/14 18:47:15   sto2: 70ms via fra (front=47ms, back=23ms)",
+        "12/14 18:47:15   mad: 76ms via fra (front=47ms, back=29ms)",
+        "12/14 18:47:15   iad: 133ms via fra (front=47ms, back=86ms)",
+    };
+
+    /// <summary>
+    /// Paris só relay (14 dez.): Paris, Guam e Wenatchee não têm servidores do CS2. Uma região assim nunca é sítio de jogo: diz-se para
+    /// onde o jogo vai por ela. O botão, a dica e o Play in contam só os datacenters que se alcançam pelos relays ligados.
+    /// </summary>
+    static void ParisSoRelay(Action<string, bool, string> check, SdrConfig cfg, IReadOnlyList<RegionInfo> regions, Func<string, string> Id)
+    {
+        check("Paris só relay: par, gum e eat sem servidores do CS2; fra, dfra, fsn e hel com servidores",
+            new[] { "par", "gum", "eat", "PAR" }.All(c => !Cs2Sites.HasServers(c)) && new[] { "fra", "dfra", "fsn", "hel", "lhr" }.All(Cs2Sites.HasServers)
+            && Cs2Sites.IsRelayOnly(regions.First(r => r.City == "Paris")) && Cs2Sites.IsRelayOnly(regions.First(r => r.City == "Guam"))
+            && !Cs2Sites.IsRelayOnly(regions.First(r => r.City == "Frankfurt")), "");
+        var paris = regions.First(r => r.City == "Paris");
+        var through = Cs2Sites.Through(paris, cfg, MaxPing.ReadTable(ParisReal), regions);
+        check("Paris só relay: pela tabela real, por Paris o jogo vai para Londres, Frankfurt ou Amesterdão (os mais perto do relay)",
+            through.SequenceEqual(new[] { "London", "Frankfurt", "Amsterdam" }), string.Join(", ", through));
+        // Captura de 16 dez.: com uma lista sem o pop "dlhr", o código aparecia como cidade ("go to dlhr, London or Frankfurt")
+        var semDlhr = new SdrConfig { Pops = cfg.Pops.Where(p => p.Code != "dlhr").ToList(), Unrelayed = cfg.Unrelayed, Legs = cfg.Legs };
+        var regSemDlhr = Regions.Group(semDlhr);
+        var porParis = Cs2Sites.Through(regSemDlhr.First(r => r.City == "Paris"), semDlhr, MaxPing.ReadTable(ParisReal), regSemDlhr);
+        var chegaSemDlhr = MaxPing.Reached(regSemDlhr.Select(r => new RegionPing(r.City, r.Codes, r.City == "Paris", r.City == "Paris" ? 34 : 30)).ToList(),
+            MaxPing.ReadTable(ParisReal), code => Cs2Sites.CityOf(code, semDlhr, regSemDlhr));
+        check("Paris só relay: um pop que a lista não nomeia nunca aparece como cidade (nem nos destinos nem no que entra)",
+            porParis.SequenceEqual(new[] { "London", "Frankfurt", "Amsterdam" }) && chegaSemDlhr.All(x => x.City != "dlhr"),
+            string.Join(", ", porParis) + " | " + string.Join(", ", chegaSemDlhr.Select(x => x.City)));
+        var semTabela = Cs2Sites.Through(paris, cfg, null, regions);
+        check("Paris só relay: sem tabela do CS2, pelos typical_pings da Valve, dá três cidades com servidores e nunca Paris",
+            semTabela.Count == 3 && !semTabela.Contains("Paris"), string.Join(", ", semTabela));
+
+        // ---- Caso real 1: só Paris e 38. O botão não tem valor; a dica diz só relay, os destinos e a regra da Valve
+        var rows = regions.Select(r => new RegionItem { Info = r, Allowed = r.City == "Paris", PingMs = r.City == "Paris" ? 34 : 30, RelayOnly = Cs2Sites.IsRelayOnly(r) }).ToList();
+        var pp = rows.Select(r => new RegionPing(r.City, r.Info.Codes, r.Allowed, r.PingMs)).ToList();
+        var tParis = MaxPing.ReadTable(ParisReal);
+        var rParis = MaxPing.Range(pp, tParis);
+        check("Caso Paris (só Paris, 38): sem datacenter ligado não há intervalo nem botão", rParis == null && MaxPing.FixValue(rParis, 38) == null, "");
+        var aParis = MainWindow.MaxPingAdviceFor(rows, pp, rParis, tParis, 38, cfg);
+        check("Caso Paris: a dica diz que Paris é só relay, sem servidores do CS2, e para onde vai o jogo por ele",
+            aParis is { Alert: true } && aParis.Head == "Paris is relay only"
+            && aParis.Detail.StartsWith("Paris has no CS2 servers. Matches may use London, Frankfurt or Amsterdam through its relay."), aParis?.Head + " | " + aParis?.Detail);
+        check("Caso Paris: com 38 nada cabe, e diz a regra da Valve (vai para um dos mais perto), com os mais perto pela tabela real",
+            aParis!.Detail.EndsWith("\n\nNo CS2 datacenter is within your 38 ms limit, so Valve still uses one of the closest: London 41 ms · Frankfurt 43 ms · Amsterdam 44 ms."), aParis.Detail);
+        check("Caso Paris: nunca promete bloqueio nem Paris", !aParis.Detail.Contains("block", StringComparison.OrdinalIgnoreCase) && !aParis.Detail.Contains("always", StringComparison.OrdinalIgnoreCase)
+            && !aParis.Detail.Contains("will only", StringComparison.OrdinalIgnoreCase), aParis.Detail);
+        var parisRow = rows.First(r => r.City == "Paris");
+        check("Caso Paris: a linha da região diz só relay (o país e a dica, com os destinos)",
+            new RegionItem { Info = paris, RelayOnly = true, RelayTo = through } is { Country: "France", RelayBadge: "Relay only" }
+            && new RegionItem { Info = paris, RelayOnly = true, RelayTo = through }.Tip.Contains("No CS2 servers here, only a relay. Matches may use London, Frankfurt, Amsterdam through it.")
+            && !new RegionItem { Info = regions.First(r => r.City == "Frankfurt") }.Country.Contains("relay"), parisRow.Country);
+
+        // ---- Caso real 2: só Frankfurt e 63. Entram Frankfurt, Falkenstein, Amesterdão, Londres, Viena e Helsínquia; Estocolmo fica de fora
+        var rowsF = regions.Select(r => new RegionItem { Info = r, Allowed = r.City == "Frankfurt", PingMs = r.City == "Frankfurt" ? 47 : 30, RelayOnly = Cs2Sites.IsRelayOnly(r) }).ToList();
+        var pf = rowsF.Select(r => new RegionPing(r.City, r.Info.Codes, r.Allowed, r.PingMs)).ToList();
+        var tFra = MaxPing.ReadTable(FrankfurtReal);
+        var reached = MaxPing.Reached(pf, tFra, code => Cs2Sites.CityOf(code, cfg, regions));
+        var inside = reached.Where(x => x.Ms <= 63).Select(x => x.City).ToList();
+        check("Caso Frankfurt (só Frankfurt, 63): entram Frankfurt, Falkenstein, Amesterdão, Londres, Viena e Helsínquia, por esta ordem; Paris não conta",
+            inside.SequenceEqual(new[] { "Frankfurt", "Falkenstein", "Amsterdam", "London", "Vienna", "Helsinki" }) && !reached.Any(x => x.City == "Paris"),
+            string.Join(", ", reached.Select(x => $"{x.City} {x.Ms}")));
+        check("Caso Frankfurt: Estocolmo (69) e Varsóvia (65) ficam acima de 63",
+            reached.First(x => x.City == "Stockholm").Ms == 69 && reached.First(x => x.City == "Warsaw").Ms == 65, "");
+        var lets = MaxPing.LetsInText(reached, 63);
+        check("Caso Frankfurt: o texto diz quais entram e quais ficam de fora",
+            lets == "Your 63 ms limit may let in: Frankfurt 42 ms · Falkenstein 52 ms · Amsterdam 54 ms · London 58 ms · Vienna 59 ms · Helsinki 63 ms.\nAbove 63 ms: Warsaw 65 ms · Stockholm 69 ms · Madrid 76 ms.", lets ?? "null");
+        var rFra = MaxPing.Range(pf, tFra);
+        var aFra = MainWindow.MaxPingAdviceFor(rowsF, pf, rFra, tFra, 63, cfg);
+        check("Caso Frankfurt: o botão calcula sobre datacenters (Amesterdão a 54 é o mais perto desligado, Paris não) e a dica junta o que entra",
+            rFra is { Slowest: "Frankfurt", Low: 47, NearestOff: "Amsterdam", NearestOffMs: 54 } && aFra != null && aFra.Detail.EndsWith(lets!),
+            $"{rFra?.NearestOff} {rFra?.NearestOffMs} | {aFra?.Detail}");
+        check("Caso Frankfurt com 50: entra só Frankfurt; Falkenstein (52) já fica de fora",
+            MaxPing.LetsInText(reached, 50)!.StartsWith("Your 50 ms limit may let in: Frankfurt 42 ms.\nAbove 50 ms: Falkenstein 52 ms"), MaxPing.LetsInText(reached, 50) ?? "");
+
+        // ---- Paris desligado não fecha o intervalo: com Londres ligado, Paris a +7 por Londres não é um sítio onde o jogo possa cair
+        var rowsL = regions.Select(r => new RegionItem { Info = r, Allowed = r.City == "London", PingMs = r.City switch { "London" => 36, "Paris" => 30, _ => 60 } }).ToList();
+        var tL = MaxPing.ReadTable(new[]
+        {
+            "12/14 19:00:00 Measured RTT to 4 POPs.  mm_dedicated_search_maxping=150",
+            "12/14 19:00:00   lhr: 36ms via direct route",
+            "12/14 19:00:00   par: 43ms via lhr (front=36ms, back=7ms)",
+            "12/14 19:00:00   ams: 47ms via lhr (front=36ms, back=11ms)",
+        });
+        var rL = MaxPing.Range(rowsL.Select(r => new RegionPing(r.City, r.Info.Codes, r.Allowed, r.PingMs)).ToList(), tL);
+        check("Só relay: com Londres ligado, Paris (43 por Londres) não é o mais perto desligado; é Amesterdão (47)",
+            rL is { NearestOff: "Amsterdam", NearestOffMs: 47 }, $"{rL?.NearestOff} {rL?.NearestOffMs}");
+
+        // ---- Play in: Paris (e França) não se oferecem como lugar; a Europa não leva Paris; Paris não é vizinho de ninguém
+        var places = PlayIn.Places(regions, cfg, Cs2Sites.RelayOnly);
+        var pings = Pings(regions, FromPortugal);
+        var pParis = PlayIn.Plan(P(places, "city:" + Id("Paris")), regions, pings, cfg, MaxPing.ReadTable(ParisReal), relayOnly: Cs2Sites.RelayOnly);
+        check("Jogar em Paris: não se aplica (só relay) e diz para onde vai o jogo por ele",
+            pParis is { Ok: false, Fail: PlayFail.RelayOnly, NearestOff: "London, Frankfurt or Amsterdam" } && pParis.MaxPing == null
+            && PlayIn.FailText(pParis) == "Paris has no CS2 servers, only a relay: through it, matches go to London, Frankfurt or Amsterdam. Pick one of those instead."
+            && PlayIn.FailShort(pParis) == "relay only", Show(pParis));
+        var pFrance = PlayIn.Plan(P(places, "country:France"), regions, pings, cfg, null, relayOnly: Cs2Sites.RelayOnly);
+        check("Jogar em França (só Paris): também só relay", pFrance is { Fail: PlayFail.RelayOnly }, Show(pFrance));
+        check("Jogar em: a Europa não leva Paris (só relay), mas leva Londres e Frankfurt",
+            P(places, "continent:Europe").Regions is var eu && !eu.Contains(Id("Paris")) && eu.Contains(Id("London")) && eu.Contains(Id("Frankfurt")), "");
+        var pLondon = PlayIn.Plan(P(places, "country:United Kingdom"), regions, pings, cfg, null, relayOnly: Cs2Sites.RelayOnly);
+        var pMadrid = PlayIn.Plan(P(places, "country:Spain"), regions, pings, cfg, null, relayOnly: Cs2Sites.RelayOnly);
+        check("Jogar em Londres e Madrid: Paris nunca é o vizinho mais perto (não tem servidores onde o jogo possa cair)",
+            pLondon.NearestOff != "Paris" && pMadrid.NearestOff != "Paris", Show(pLondon) + " || " + Show(pMadrid));
+        var pGuam = PlayIn.Plan(new PlayPlace("city:" + Id("Guam"), "Guam", PlayKind.City, new[] { Id("Guam") }), regions, pings, cfg, null, relayOnly: Cs2Sites.RelayOnly);
+        check("Jogar em Guam: só relay também", pGuam is { Fail: PlayFail.RelayOnly }, Show(pGuam));
     }
 }

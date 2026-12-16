@@ -995,7 +995,8 @@ public sealed class Cs2ConfigStore
             if (text == null) return false;
             var (local, last, remote) = Cs2Config.PathsOf(p);
             // Only when the file CS2 reads changes: then its cloud twins follow, as CS2 does when it saves.
-            if (Cs2Config.SameSettings(p, text, current.Get(p))) return false;
+            // The max ping line twice with two values is never "the same": the page reads one and the comparison the other
+            if (Cs2Config.SameSettings(p, text, current.Get(p)) && !(job.MaxPing != null && p == CfgPart.Machine && MaxPing.Conflicting(current.Get(p)))) return false;
             // A file marked read-only is the player's choice (so CS2 keeps it): it stays, the other files still sync.
             if (new[] { local, last, remote }.FirstOrDefault(r => r != null && ReadOnly(Path.Combine(dir, r))) is string ro)
             {

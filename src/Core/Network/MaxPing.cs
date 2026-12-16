@@ -156,6 +156,13 @@ public static class MaxPing
     }
 
     /// <summary>
+    /// A file with the max ping line more than once, not all the same (edited by hand): <see cref="ReadSaved"/> reads the first and a
+    /// comparison of settings the last, so it is never "already set" and a write puts every line to the one value.
+    /// </summary>
+    public static bool Conflicting(string text) =>
+        text != null && Convar.Matches(text).Select(m => m.Groups[1].Value).Distinct(StringComparer.Ordinal).Skip(1).Any();
+
+    /// <summary>
     /// The max ping CS2 has now: the newer of the convars file (saved when the setting changes) and the last table of the log, by the
     /// time on the table's own line (the log file is written all the time CS2 runs, so the file's time says nothing).
     /// </summary>
@@ -181,7 +188,7 @@ public static class MaxPing
         if (table == null) return -1;
         var best = int.MaxValue;
         var seen = false;
-        foreach (var code in off.Codes ?? Array.Empty<string>())
+        foreach (var code in (off.Codes ?? Array.Empty<string>()).Where(Cs2Sites.HasServers))
         {
             if (!table.Pops.TryGetValue(code, out var p)) continue;
             seen = true;
@@ -194,15 +201,19 @@ public static class MaxPing
         return best != int.MaxValue ? best : seen ? -1 : Unreachable;
     }
 
-    /// <summary>The range for the regions left on (null when no allowed region has a ping).</summary>
+    /// <summary>
+    /// The range for the regions left on (null when no allowed region with CS2 servers has a ping). Only regions with CS2 servers
+    /// count (<see cref="Cs2Sites"/>): a relay-only region on (Paris) is a way in, never where the match is, and one off can't hold
+    /// a match, so neither sets an end.
+    /// </summary>
     public static MaxPingRange Range(IReadOnlyList<RegionPing> regions, Cs2PingTable table)
     {
-        var slowest = regions.Where(r => r.Allowed && r.Ms >= 0).OrderByDescending(r => r.Ms).FirstOrDefault();
+        var slowest = regions.Where(r => r.Allowed && r.Ms >= 0 && !Cs2Sites.IsRelayOnly(r.Codes)).OrderByDescending(r => r.Ms).FirstOrDefault();
         if (slowest == null) return null;
         string near = null, nearVia = null;
         var nearMs = int.MaxValue;
         var unsure = false;
-        foreach (var r in regions.Where(r => !r.Allowed))
+        foreach (var r in regions.Where(r => !r.Allowed && !Cs2Sites.IsRelayOnly(r.Codes)))
         {
             var ms = Reach(r, regions, table, out var through);
             if (ms < 0) unsure = true;
@@ -210,6 +221,76 @@ public static class MaxPing
         }
         return new MaxPingRange(slowest.City, slowest.Ms, near, near == null ? -1 : nearMs, unsure, nearVia);
     }
+
+    /// <summary>
+    /// Every city with CS2 servers that CS2's table rates through the regions left on, at CS2's own total for it (what CS2 compares
+    /// with its max ping), closest first. These are the places a max ping lets in or keeps out:
+    /// with only Frankfurt on, Falkenstein and Helsinki (no relays, no row) count too, and Paris (a relay, no servers) doesn't.
+    /// A pop CS2 rated straight or through a relay now off was measured before the change: left out. Empty with no table.
+    /// <paramref name="cityOf"/>: the name of a pop with no row (null: the code).
+    /// </summary>
+    public static List<(string City, int Ms)> Reached(IReadOnlyList<RegionPing> regions, Cs2PingTable table, Func<string, string> cityOf = null)
+    {
+        var best = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        if (table == null) return new();
+        RegionPing RowOf(string code) => regions.FirstOrDefault(r => (r.Codes ?? Array.Empty<string>()).Contains(code, StringComparer.OrdinalIgnoreCase));
+        foreach (var p in table.Pops.Values.Where(p => Cs2Sites.HasServers(p.Code)))
+        {
+            var own = RowOf(p.Code);
+            // CS2's own total, the number it sends to Valve's matchmaking: through dfra Helsinki was 63 (42 + 21), not the Frankfurt
+            // row's ping plus 21. Only for a pop of a region on, or rated through a relay on
+            if (own is not { Allowed: true } && (p.Via == null || RowOf(p.Via) is not { Allowed: true })) continue;
+            var ms = p.Ms;
+            // A pop the list doesn't name is left out (a code is no place for a player); without a namer the code stands in
+            var city = own?.City ?? (cityOf != null ? cityOf(p.Code) : p.Code);
+            if (city == null) continue;
+            if (!best.TryGetValue(city, out var was) || ms < was) best[city] = ms;
+        }
+        return best.OrderBy(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => (kv.Key, kv.Value)).ToList();
+    }
+
+    /// <summary>"Frankfurt 47 ms, Amsterdam 54 ms" (the first few; "and 3 more" after them).</summary>
+    static string Listed(IReadOnlyList<(string City, int Ms)> list, int most)
+    {
+        var shown = string.Join(" · ", list.Take(most).Select(x => Loc.F("{0} {1} ms", x.City, x.Ms)));
+        return list.Count > most ? Loc.F("{0} and {1} more", shown, list.Count - most) : shown;
+    }
+
+    /// <summary>
+    /// What a max ping of <paramref name="limit"/> lets CS2 use and what it leaves out, from <see cref="Reached"/>, and CS2's own rule
+    /// when nothing is under it: matchmaking still uses the closest official server. Never a promise that a place is blocked: Valve
+    /// decides. Null with nothing reached (no table).
+    /// </summary>
+    public static string LetsInText(IReadOnlyList<(string City, int Ms)> reached, int limit)
+    {
+        if (reached == null || reached.Count == 0) return null;
+        var inside = reached.Where(x => x.Ms <= limit).ToList();
+        var outside = reached.Where(x => x.Ms > limit).ToList();
+        if (inside.Count == 0)
+            // Valve doesn't say which of the closest: only Paris on and 38, the match was in Frankfurt (43), with London at 41
+            return Loc.F("No CS2 datacenter is within your {0} ms limit, so Valve still uses one of the closest: {1}.", limit, Listed(outside.Take(3).ToList(), 3));
+        // Two short lines, not one long sentence: what the limit may let in, then the closest over it
+        var text = Loc.F("Your {0} ms limit may let in: {1}.", limit, Listed(inside, 8));
+        return outside.Count > 0 ? text + "\n" + Loc.F("Above {0} ms: {1}.", limit, Listed(outside.Take(3).ToList(), 3)) : text;
+    }
+
+    /// <summary>
+    /// The page's line when the only regions on are relays with no CS2 servers (Paris): where matches go through them, and what the
+    /// max ping lets in. <paramref name="relays"/>: their names; <paramref name="to"/>: the cities through them, closest first.
+    /// </summary>
+    public static MaxPingAdvice RelayOnlyAdvice(IReadOnlyList<string> relays, IReadOnlyList<string> to, IReadOnlyList<(string City, int Ms)> reached, int? current)
+    {
+        if (relays == null || relays.Count == 0) return null;
+        var names = Cities(relays);
+        var head = Loc.F("{0} is relay only", names);
+        var detail = (to is { Count: > 0 } ? Loc.F("{0} has no CS2 servers. Matches may use {1} through its relay.", names, Cities(to)) : Loc.F("{0} has no CS2 servers, only a relay.", names))
+            + " " + Loc.T("To play in one of those, turn it on instead.")
+            + (current is int now && LetsInText(reached, now) is string lets ? "\n\n" + lets : "");
+        return new MaxPingAdvice(head, detail, true);
+    }
+
+    /// <summary>"Paris", "London or Frankfurt", "London, Frankfurt or Amsterdam".</summary>
+    static string Cities(IReadOnlyList<string> names) => names.Count == 1 ? names[0] : Loc.F("{0} or {1}", string.Join(", ", names.Take(names.Count - 1)), names[^1]);
 
     /// <summary>
     /// What the Regions page's button sets CS2's max ping to: the safe pick, when one keeps the blocked regions out and lets every
