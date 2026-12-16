@@ -24,6 +24,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Regions: the max ping button is only offered with pings measured on the connection the game uses now, and says which one. The tip no longer calls a value safe that the button refuses (a range too narrow, under 25, or with regions CS2 hasn't measured since you blocked them), and it warns when CS2's max ping sits too close to the edge.
 - Regions: a max ping waiting for CS2 to close now leaves the queue with a notice when the regions or their pings change, and if you changed the max ping yourself in CS2 after pressing the button, your value stays.
 - Regions: a CS2 settings file edited by hand with the max ping line twice now gets every line set, also when the two lines had different values (the button kept coming back before).
+- A new Steam account no longer gets two questions where the second closes the first: Restart Steam? (CS2's launch options) now waits until the New account question of Profiles is answered, instead of closing it and answering Not now for you. Both also wait for a running Join or Next account to finish.
+- Server automations no longer seem to stop for no reason when CS2 opens without its console log (for example on a new account after Not now): the notice now says they are paused until CS2 is reopened with it, and the Log says why again in each CS2 session, not only once while the app is open.
 
 ## [1.2.4] - 2026-12-14
 
@@ -35,8 +37,6 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - A match in a Valve site with no relays of its own (Datapacket Stockholm) now counts as that city: the warning that a match landed in a region you blocked, and the max ping tip, missed it before.
 - CS2 opened without its console log now shows the Close and reopen CS2 notice also when you only use Regions: without it the app can't see where your matches are.
 - The bug report .zip now keeps CS2's ping table to Valve's regions from its console, so a report of a match in a blocked region shows how CS2 got there.
-- A new Steam account no longer gets two questions where the second closes the first: Restart Steam? (CS2's launch options) now waits until the New account question of Profiles is answered, instead of closing it and answering Not now for you. Both also wait for a running Join or Next account to finish.
-- Server automations no longer seem to stop for no reason when CS2 opens without its console log (for example on a new account after Not now): the notice now says they are paused until CS2 is reopened with it, and the Log says why again in each CS2 session, not only once while the app is open.
 
 ## [1.2.3] - 2026-12-13
 
