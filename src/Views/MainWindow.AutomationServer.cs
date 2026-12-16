@@ -30,7 +30,7 @@ public partial class MainWindow
     public static TimeSpan WatchEvery(bool playerJoinedOn, bool lagOn = false) =>
         DataNow.Seconds(playerJoinedOn || lagOn ? DataParam.FlaggedAskSeconds : DataParam.ServerAskSeconds);   // 5 s and AskEvery, unless a data update sets them
 
-    /// <summary>The pace one server automation asks at: its own "Ask the server every", or as before (<see cref="WatchEvery(bool, bool)"/>).</summary>
+    /// <summary>The pace one server automation asks at: its own "Check the server every", or as before (<see cref="WatchEvery(bool, bool)"/>).</summary>
     public static TimeSpan AskEveryOf(AutoSetup s, AutoTrigger t) => s?.AskSeconds is int a
         ? TimeSpan.FromSeconds(Math.Clamp(a, AutoSetup.MinAsk, AutoSetup.MaxAsk))
         : WatchEvery(t == AutoTrigger.PlayerJoined, t == AutoTrigger.ServerLag);

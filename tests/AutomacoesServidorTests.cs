@@ -171,7 +171,7 @@ static class AutomacoesServidorTests
             $"recuou na {com.RecuouNa}, {com.Respostas}/{com.Perguntas}, lagou {com.Lagou}");
     }
 
-    // ---- 1.2.4: "Ask the server every" nas automações que perguntam ao servidor (1 a 60 s), sem mexer: como antes
+    // ---- 1.2.4: "Check the server every" nas automações que perguntam ao servidor (1 a 60 s), sem mexer: como antes
 
     /// <summary>
     /// Quantas vezes a vigia pergunta mesmo ao servidor em <paramref name="segundos"/> ticks do relógio de 1 s (cada tick 7 ms atrasado,
@@ -220,6 +220,18 @@ static class AutomacoesServidorTests
             && new AutoSetup { AskSeconds = 0 }.Clamp().AskSeconds == 1 && new AutoSetup { AskSeconds = 600 }.Clamp().AskSeconds == 60, "");
         check("Perguntar cada: um Data update pode pôr o ritmo de origem até 1 s",
             DataUpdate.Rule(DataParam.FlaggedAskSeconds).Min == 1 && DataUpdate.Rule(DataParam.ServerAskSeconds).Min == 1, "");
+
+        // 16 dez. (ronda de desenho): "Check the server every", com uma dica que diz o recuo como ele é (AskBackoff: 5 s durante 10 min)
+        const string rotulo = "Check the server every";
+        var dica = $"If the server stops answering, checks slow to {AskBackoff.Slow.TotalSeconds:0} s for {AskBackoff.For.TotalMinutes:0} min.";
+        var xaml = Src("MainWindow.xaml");
+        var combo = Regex.Match(xaml, "<ComboBox x:Name=\"AutoEdAskEvery\"[^>]*/>").Value;
+        check("Perguntar cada: o editor diz Check the server every, e a dica da escolha diz o recuo de 5 s durante 10 min",
+            xaml.Contains("<TextBlock Text=\"" + rotulo + "\"") && combo.Contains("AutomationProperties.Name=\"" + rotulo + "\"") && combo.Contains("ToolTip=\"" + dica + "\"")
+            && !xaml.Contains("Ask the server every"), combo);
+        var falta = Loc.Codes.Where(c => c != "en").Select(c => (c, d: Loc.Load(c)))
+            .Where(x => !x.d.ContainsKey(rotulo) || !x.d.ContainsKey(dica) || x.d.ContainsKey("Ask the server every")).Select(x => x.c).ToList();
+        check("Perguntar cada: o rótulo e a dica nas 6 línguas, e o texto antigo fora", falta.Count == 0, string.Join(", ", falta));
     }
 
     // ---- 7 dez., 1.2.0: um staff marcado por nome entrou no servidor do dono e a automação não fez nada, nem disse porquê

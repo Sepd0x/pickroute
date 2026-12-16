@@ -2209,7 +2209,7 @@
                             <!-- Play in: one click keeps CS2 in a city, country or area (only it on, and CS2's max ping set between it and the
                                  closest place outside). The list opens under it; the card at the top of the list says what it did (MainWindow.PlayIn.cs) -->
                             <Button x:Name="RegionsPlayInBtn" Style="{StaticResource Pill}" Margin="0,0,10,0" IsEnabled="False" Click="RegionsPlayIn_Click" ToolTipService.ShowOnDisabled="True"
-                                    ToolTip="Pick a place: only it stays on, and CS2's max ping is set to favour it" AutomationProperties.Name="Play in">
+                                    ToolTip="Pick a place: only it stays on, and CS2's max ping is set to include it" AutomationProperties.Name="Play in">
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse x:Name="RegionsPlayInDot" Width="6" Height="6" Fill="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,0,8,0" Visibility="Collapsed"/>
                                     <TextBlock x:Name="RegionsPlayInText" Text="Play in…" MaxWidth="170" TextTrimming="CharacterEllipsis" local:Look.TrimTip="True"/>
@@ -2221,7 +2221,7 @@
                                     <StackPanel>
                                         <TextBlock Text="Play in" FontFamily="{StaticResource DisplayFont}" FontSize="14" FontWeight="SemiBold"/>
                                         <TextBlock x:Name="RegionsPlayInSub" Style="{StaticResource Sub}" Margin="0,2,0,0" TextWrapping="Wrap"
-                                                   Text="Pick a place. Pickroute turns on only that place and sets CS2's max ping to favour it. Valve still picks the server."/>
+                                                   Text="Pick a place. Pickroute turns on only that place and sets CS2's max ping to include it. Valve still picks the server."/>
                                         <TextBox x:Name="RegionsPlayInSearch" Style="{StaticResource FieldBox}" Width="200" HorizontalAlignment="Left" Margin="0,10,0,0"
                                                  Tag="Search a city or country" TextChanged="RegionsPlayInSearch_Changed"/>
                                         <ScrollViewer MaxHeight="470" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto">
@@ -8333,9 +8333,10 @@
                                                 <WrapPanel x:Name="AutoEdServer" VerticalAlignment="Center"/>
                                                 <!-- the automations that ask the server you are on: how often (empty: 5 s, or 30 s for few players) -->
                                                 <StackPanel x:Name="AutoEdAsk" Orientation="Horizontal" Margin="12,0,0,0">
-                                                    <TextBlock Text="Ask the server every" Style="{StaticResource AutoEdWord}"/>
+                                                    <TextBlock Text="Check the server every" Style="{StaticResource AutoEdWord}"/>
                                                     <ComboBox x:Name="AutoEdAskEvery" Style="{StaticResource FieldCombo}" Width="72" SelectedValuePath="Value" SelectionChanged="AutoEdWhen_Changed"
-                                                              AutomationProperties.Name="Ask the server every"/>
+                                                              ToolTip="If the server stops answering, checks slow to 5 s for 10 min."
+                                                              AutomationProperties.Name="Check the server every"/>
                                                 </StackPanel>
                                             </WrapPanel>
                                             <TextBlock Text="ONLY IF" Style="{StaticResource AutoEdLabel}"/>
