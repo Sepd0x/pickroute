@@ -2209,7 +2209,7 @@
                             <!-- Play in: one click keeps CS2 in a city, country or area (only it on, and CS2's max ping set between it and the
                                  closest place outside). The list opens under it; the card at the top of the list says what it did (MainWindow.PlayIn.cs) -->
                             <Button x:Name="RegionsPlayInBtn" Style="{StaticResource Pill}" Margin="0,0,10,0" IsEnabled="False" Click="RegionsPlayIn_Click" ToolTipService.ShowOnDisabled="True"
-                                    ToolTip="Pick a place: only it stays on, and CS2's max ping is set so matchmaking keeps to it" AutomationProperties.Name="Play in">
+                                    ToolTip="Pick a place: only it stays on, and CS2's max ping is set to favour it" AutomationProperties.Name="Play in">
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse x:Name="RegionsPlayInDot" Width="6" Height="6" Fill="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,0,8,0" Visibility="Collapsed"/>
                                     <TextBlock x:Name="RegionsPlayInText" Text="Play in…" MaxWidth="170" TextTrimming="CharacterEllipsis" local:Look.TrimTip="True"/>

@@ -508,7 +508,7 @@ public partial class MainWindow
             RegionsPlayInStep3.Foreground = inPlace ? Ui.Good : Ui.Warn;
             RegionsPlayInRing.Stroke = Ui.Warn;
             RegionsPlayInStep3Sub.Text = inPlace ? Loc.F("Next matches should stay in {0} while this is on. Premier may not follow it.", where)
-                : Loc.T("Valve can still send a match elsewhere, for example after a long queue. Pickroute checks CS2's own numbers after each queue and corrects the ping limit; queue again, or go back.");
+                : Loc.T("Valve can still send a match elsewhere, for example after a long queue. Queue again, or go back.");
         }
         else
         {

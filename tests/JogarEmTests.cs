@@ -344,8 +344,13 @@ static class JogarEmTests
         var repo = SecurityTests.Repo();
         foreach (var f in new[] { "src/Core/Network/PlayIn.cs", "src/Views/MainWindow.PlayIn.cs" })
             textos.AddRange(System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(repo, f)), "Loc\\.[TF]\\(\"([^\"]+)\"").Select(m => m.Groups[1].Value));
-        var promete = textos.Where(t => System.Text.RegularExpressions.Regex.IsMatch(t, @"\b(always|guarantee[ds]?|every (next )?match|will stay|next match:)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToList();
-        check("Jogar em: nenhum texto promete (always, guaranteed, every match, Next match:)", promete.Count == 0 && textos.Count > 30, string.Join(" | ", promete));
+        // e os do XAML do Play in (a dica do botão, o cartão)
+        var xamlPlayIn = File.ReadAllLines(Path.Combine(repo, "src", "MainWindow.xaml")).Where(l => l.Contains("PlayIn") || l.Contains("Play in")).ToList();
+        textos.AddRange(xamlPlayIn.SelectMany(l => System.Text.RegularExpressions.Regex.Matches(l, "(?:ToolTip|Text)=\"([^\"{]+)\"").Select(m => m.Groups[1].Value)));
+        var promete = textos.Where(t => System.Text.RegularExpressions.Regex.IsMatch(t,
+            @"\b(always|guarantee[ds]?|every (next )?match|will stay|next match:|after each queue|keeps to it)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToList();
+        check("Jogar em: nenhum texto promete (always, guaranteed, every match, Next match:, after each queue, keeps to it), também no XAML",
+            promete.Count == 0 && textos.Count > 30 && xamlPlayIn.Count > 5, string.Join(" | ", promete));
         check("Jogar em: How it works diz que a Valve ainda decide e que a fila pode demorar ou não dar partida",
             textos[3].StartsWith("Pickroute limits the server regions CS2 can use. Valve still decides where your match is hosted. Some queues may take longer or find no match.")
             && textos[3].Contains("estimate"), textos[3]);
