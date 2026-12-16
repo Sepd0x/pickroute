@@ -173,10 +173,13 @@ public static class ProLook
             ?? same.FirstOrDefault();
     }
 
-    /// <summary>The account's user convars have this pro's crosshair (putting it in changes nothing).</summary>
+    /// <summary>
+    /// The account's user convars have this pro's crosshair: the crosshair read from the file, as a code, is the pro's. Read, not
+    /// compared as text: CS2 saves the switches as "true"/"false" and the numbers as "2.000000" where the app wrote "1" and "2".
+    /// </summary>
     public static bool HasCrosshairOf(string convars, ProPlayer p) =>
-        convars != null && p != null && CrosshairCode.TryDecode(p.Code, out var x) && CrosshairCode.Apply(convars, x) is string put
-        && Cs2Config.SameSettings(CfgPart.Convars, put, convars);
+        convars != null && p != null && CrosshairCode.ToCurrent(p.Code) is string want
+        && Cs2Config.Flatten(convars, CfgPart.Convars) is { } m && CrosshairCode.FromConvars(m) is ShareCrosshair x && CrosshairCode.Encode(x) == want;
 
     /// <summary>The day the player was seen with it, "11 Dec 2026" in the app's language (null when the date isn't one).</summary>
     public static string SeenDate(ProPlayer p, CultureInfo culture = null) =>

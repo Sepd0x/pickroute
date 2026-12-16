@@ -318,8 +318,8 @@ public static class Cs2Config
     }
 
     /// <summary>
-    /// One setting is the same on both sides (null = not in the file). "1.000000" and "1" are the same number (binds are commands, not
-    /// numbers); a missing bind and "&lt;unbound&gt;" are the same when both files are there; what CS2 rewrites by itself in the machine
+    /// One setting is the same on both sides (null = not in the file). "1.000000" and "1" are the same number, "true" and "1" the same
+    /// switch (binds are commands, not numbers); a missing bind and "&lt;unbound&gt;" are the same when both files are there; what CS2 rewrites by itself in the machine
     /// file never counts.
     /// </summary>
     public static bool SameValue(CfgPart part, string key, string a, string b, bool bothFiles) =>
@@ -329,11 +329,12 @@ public static class Cs2Config
         || (part == CfgPart.Machine && IsVolatile(key));
 
     /// <summary>"1.000000" (older CS2 builds) and "1" (newer) are the same value.</summary>
-    static bool SameNumber(string a, string b) =>
-        a != null && b != null
-        && double.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out var x)
-        && double.TryParse(b, NumberStyles.Float, CultureInfo.InvariantCulture, out var y)
-        && x == y;
+    static bool SameNumber(string a, string b) => NumberOf(a) is double x && NumberOf(b) is double y && x == y;
+
+    /// <summary>A value as CS2 reads it: a number, or a switch CS2 saves as "true"/"false" where "1"/"0" was written.</summary>
+    static double? NumberOf(string s) =>
+        s == "true" ? 1 : s == "false" ? 0
+        : s != null && double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
 
     public static string Sha(string text) => text == null ? null : Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(Lf(text).TrimEnd())));
 

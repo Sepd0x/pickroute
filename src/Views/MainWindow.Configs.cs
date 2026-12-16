@@ -60,11 +60,13 @@ public partial class MainWindow
             if (ids.Count == 0) return;
             Cfg.SaveState();
             var fresh = _accounts.Where(a => ids.Contains(a.SteamId)).ToList();   // a hidden account is remembered, never copied to
-            // First the pro look (also with Sync off): the account is marked, so the copy below brings the rest and keeps the look
-            if (_s.ConfigProOnNew) GiveProLooks(fresh.Select(a => a.SteamId).ToList());
+            // First the pro look (also with Sync off): the account is marked, so the copy below brings the rest and keeps the look.
+            // Both under one sync id: Undo last sync takes the new accounts back as they were, pro looks included
+            var syncId = NewSyncId();
+            if (_s.ConfigProOnNew) GiveProLooks(fresh.Select(a => a.SteamId).ToList(), syncId);
             if (!_s.ConfigOnNewAccount || _s.ConfigMode == CfgMode.Off) return;
             var jobs = fresh.SelectMany(a => CfgPlan(CfgTrigger.New, a.SteamId, PreviousAccount(a.SteamId))).ToList();
-            RunCfgJobs(jobs, CfgTrigger.New, false);
+            RunCfgJobs(jobs, CfgTrigger.New, false, syncId);
         }
         catch (Exception ex) { Log.Warn("Config sync for a new account: " + Cs2ConfigStore.Why(ex)); }
     }
@@ -159,12 +161,10 @@ public partial class MainWindow
     /// the same account), its crosshair and viewmodel, as a Copy would (backup, the queue while CS2 is open, Undo). An account that
     /// brought its own crosshair keeps it, and the Log says why.
     /// </summary>
-    void GiveProLooks(List<string> ids)
+    void GiveProLooks(List<string> ids, string syncId)
     {
         // Crosshairs turned off by the project: nothing written on its own (only the Log says it, no toast for an automatic step)
         if (XhOff(quiet: true)) return;
-        // one sync id for all of them: Undo last sync takes the whole batch back
-        var syncId = NewSyncId();
         var results = new List<CfgResult>();
         var jobs = new List<CfgJob>();
         foreach (var id in ids)
@@ -172,7 +172,7 @@ public partial class MainWindow
             try
             {
                 if (Cfg.HasOwnCrosshair(id)) { Log.Info($"Config (new account): {CfgName(id)} already has a crosshair of its own, so it keeps it (no pro player's look)."); continue; }
-                if (ProLook.Choose(_s.ConfigProPick, id, _s.ConfigOwnLook?.Values, _s.XhProFavourites) is not ProPlayer p) return;
+                if (ProLook.Choose(_s.ConfigProPick, id, _s.ConfigOwnLook?.Values, _s.XhProFavourites) is not ProPlayer p) continue;
                 var r = Cfg.ApplyPro(p, new[] { id }, syncId);
                 KeepProLooks(r, p, save: false);
                 results.AddRange(r);
@@ -256,23 +256,34 @@ public partial class MainWindow
     void RelabelProLooks(IEnumerable<string> ids)
     {
         _s.ConfigOwnLook ??= new();
-        var changed = false;
+        var read = new List<(string, string)>();
         foreach (var id in ids)
-        {
-            string now;
-            _s.ConfigOwnLook.TryGetValue(id, out var was);
-            try { now = ProLook.Match(Cfg.Read(id).Get(CfgPart.Convars), was)?.Nick; } catch { continue; }
-            if (now == was) continue;
-            if (now == null) _s.ConfigOwnLook.Remove(id); else _s.ConfigOwnLook[id] = now;
-            changed = true;
-        }
-        if (changed) SaveSettings();
+            try { read.Add((id, Cfg.Read(id).Get(CfgPart.Convars))); } catch { }
+        if (ProMarksAfter(_s.ConfigOwnLook, read)) SaveSettings();
     }
 
-    void RunCfgJobs(List<CfgJob> jobs, string why, bool manual)
+    /// <summary>
+    /// The marks after an Undo or a restore, for the accounts it touched that have one (<paramref name="files"/>: each one's user
+    /// convars now): the pro the file has now (donk, ropz, Undo is donk). A file with no pro's crosshair keeps the mark, which then
+    /// doesn't count (<see cref="Cs2ConfigStore.HasProLook"/>) until the pro's crosshair is back (an Undo of that restore). True: one changed.
+    /// </summary>
+    public static bool ProMarksAfter(Dictionary<string, string> marks, IEnumerable<(string Id, string Convars)> files)
+    {
+        var changed = false;
+        foreach (var (id, text) in files)
+        {
+            marks.TryGetValue(id, out var was);
+            if (ProLook.Match(text, was)?.Nick is not string now || now == was) continue;
+            marks[id] = now;
+            changed = true;
+        }
+        return changed;
+    }
+
+    void RunCfgJobs(List<CfgJob> jobs, string why, bool manual, string sharedSyncId = null)
     {
         if (jobs.Count == 0) return;
-        var syncId = NewSyncId();
+        var syncId = sharedSyncId ?? NewSyncId();
         var results = new List<CfgResult>();
         foreach (var j in jobs)
         {
@@ -812,7 +823,10 @@ public partial class MainWindow
         {
             var failed = new List<string>();
             // a pro look the last sync put on: once it is undone, the account has the pro it had before, or none
-            var pros = Cfg.Backups().Where(b => b.SyncId == Cfg.State.LastSyncId && (b.Reason == CfgTrigger.Pro || _s.ConfigOwnLook?.ContainsKey(b.SteamId) == true))
+            // every account the last sync touched that has had a pro (a mark, or a pro's backup): an Undo of a restore brings it back
+            var all = Cfg.Backups();
+            var hadPro = all.Where(b => b.Reason == CfgTrigger.Pro).Select(b => b.SteamId).ToHashSet();
+            var pros = all.Where(b => b.SyncId == Cfg.State.LastSyncId && (hadPro.Contains(b.SteamId) || _s.ConfigOwnLook?.ContainsKey(b.SteamId) == true))
                 .Select(b => b.SteamId).Distinct().ToList();
             var n = Cfg.UndoLast(NewSyncId(), failed);
             if (n < 0) { Toast(Loc.T("Close CS2 first: it would save over the undo."), false); return; }
@@ -838,7 +852,8 @@ public partial class MainWindow
         {
             if (!Cfg.Restore(row.Backup, NewSyncId())) { Toast(Loc.T("Close CS2 first: it would save over the restored files."), false); return; }
             // the files from before a pro look went on: the pro the account had then, or none
-            if (row.Backup.Reason == CfgTrigger.Pro || _s.ConfigOwnLook?.ContainsKey(row.Backup.SteamId) == true) RelabelProLooks(new[] { row.Backup.SteamId });
+            if (_s.ConfigOwnLook?.ContainsKey(row.Backup.SteamId) == true || Cfg.Backups().Any(b => b.SteamId == row.Backup.SteamId && b.Reason == CfgTrigger.Pro))
+                RelabelProLooks(new[] { row.Backup.SteamId });
             Log.Ok($"Config: restored the backup of {row.Account} from {row.When}.");
             Toast(Loc.F("{0}: config back as it was on {1}. Undo last sync reverts it.", row.Account, row.When), true);
             ShowConfigs();

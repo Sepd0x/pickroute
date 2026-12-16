@@ -26,6 +26,26 @@ static class MiraProsTests
     static Dictionary<string, string> Get(string ud, string id) =>
         Cs2Config.Flatten(File.Exists(Path.Combine(ud, Cs2Config.Id32(id), "730", Rel)) ? File.ReadAllText(Path.Combine(ud, Cs2Config.Id32(id), "730", Rel)) : null, CfgPart.Convars);
 
+    /// <summary>
+    /// O ficheiro como o CS2 o grava depois de jogar: os interruptores da mira em "true"/"false" e os números com seis casas
+    /// ("2.000000"), onde a app escreveu "1" e "2".
+    /// </summary>
+    static string ComoOCs2(string text)
+    {
+        var root = Vcfg.Parse(text);
+        var d = root.Child("config").Child("convars");
+        string[] flags = { "cl_crosshairdot", "cl_crosshair_t", "cl_crosshair_recoil", "cl_ironsight_usecrosshaircolor" };
+        for (var i = 0; i < d.Items.Count; i++)
+        {
+            if (d.Items[i].Value is not string v) continue;
+            var k = d.Items[i].Key;
+            if (flags.Contains(k)) v = v is "1" or "true" ? "true" : "false";
+            else if (ProLook.IsLookKey(k) && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var n)) v = n.ToString("0.000000", CultureInfo.InvariantCulture);
+            d.Items[i] = new(k, v);
+        }
+        return Cs2Config.Crlf(Vcfg.Write(root));
+    }
+
     /// <summary>The look keys of a pro as an account gets them.</summary>
     static Dictionary<string, string> LookOf(ProPlayer p) => Cs2Config.Flatten(ProLook.Apply(null, p), CfgPart.Convars);
 
@@ -38,8 +58,10 @@ static class MiraProsTests
         Sorteio(check);
         Ficheiro(check);
         Contas(check);
+        DepoisDoCs2(check);
         Ciclos(check);
         Pagina(check);
+        Textos(check);
         Definicoes(check);
     }
 
@@ -167,7 +189,8 @@ static class MiraProsTests
             var depois = ProLook.Match(store.Read(Novo).Get(CfgPart.Convars));
             check("Pros: Undo do pro seguinte repõe o anterior (donk, ropz, Undo = donk)", depois == ropz && store.UndoLast("u2") == 1
                 && ProLook.Match(store.Read(Novo).Get(CfgPart.Convars)) == donk && HasLook(Get(ud, Novo), donk), depois?.Nick);
-            // o backup de antes do donk deixa a conta sem nenhum pro
+            // o 2.º Undo seguido não faz nada (a app nunca teve Undo de vários níveis); o backup de antes do donk deixa a conta sem pro
+            check("Pros: um 2.º Undo seguido não faz nada", store.UndoLast("u3") == 0 && ProLook.Match(store.Read(Novo).Get(CfgPart.Convars)) == donk, "");
             check("Pros: o backup de antes do primeiro pro deixa a conta sem nenhum", store.Restore(store.Backups().First(b => b.SteamId == Novo && b.SyncId == "d1"), "r0")
                 && ProLook.Match(store.Read(Novo).Get(CfgPart.Convars)) == null && Get(ud, Novo) == null, "");
             check("Pros: um ficheiro com outra mira não é de nenhum pro", ProLook.Match(Convars(("cl_crosshair_length", "3"))) == null && ProLook.Match(null) == null, "");
@@ -283,6 +306,83 @@ static class MiraProsTests
         finally { try { Directory.Delete(root, true); } catch { } }
     }
 
+    /// <summary>
+    /// Depois de o CS2 gravar o ficheiro (true/false, 2.000000): a marca continua a contar e o login não tira o pro; o Undo de um
+    /// restauro devolve a marca; as contas novas (pro e cópia) num só sync id saem todas num Undo.
+    /// </summary>
+    static void DepoisDoCs2(Action<string, bool, string> check)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "srt-pro-cs2-" + Guid.NewGuid().ToString("N")[..8]);
+        var ud = Path.Combine(root, "userdata");
+        try
+        {
+            Put(ud, Main, Convars(("sensitivity", "2.5"), ("cl_crosshair_length", "9"), ("cl_crosshairstyle", "4"), ("viewmodel_fov", "54")));
+            var own = new Dictionary<string, string>();
+            var store = new Cs2ConfigStore(ud, Path.Combine(root, "store"))
+            {
+                Cs2Running = () => false, ProOf = id => own.TryGetValue(id, out var nick) ? nick : null, Cs2StartedAt = () => null,
+            };
+            string Texto(string id) => store.Read(id).Get(CfgPart.Convars);
+            var bad = new List<string>();
+            foreach (var p in ProLook.All)
+            {
+                var gravado = ComoOCs2(ProLook.Apply(null, p));
+                if (!ProLook.HasCrosshairOf(gravado, p) || ProLook.Match(gravado, p.Nick) != p) bad.Add(p.Nick);
+            }
+            check("Pros: com o ficheiro como o CS2 o grava (true/false, 2.000000), cada pro reconhece-se", bad.Count == 0, string.Join(", ", bad));
+
+            // os irmãos: "Já tem" no Aplicar a contas (pro e mira), o pro escolhido entre miras iguais e o Comparar leem "false" como "0"
+            var irmaos = new List<string>();
+            foreach (var p in ProLook.All)
+            {
+                var gravado = ComoOCs2(ProLook.Apply(null, p));
+                var set = new CfgSet { Files = { [CfgPart.Convars] = gravado } };
+                if (MainWindow.XhProFitOf(set, p) != MainWindow.XhFit.Has) irmaos.Add(p.Nick + ": pro");
+                if (CrosshairCode.TryDecode(p.Code, out var x) && MainWindow.XhFitOf(set, x) != MainWindow.XhFit.Has) irmaos.Add(p.Nick + ": mira");
+                if (ProLook.Match(gravado) != ProLook.Match(ProLook.Apply(null, p))) irmaos.Add(p.Nick + ": match");
+                if (!Cs2Config.SameSettings(CfgPart.Convars, gravado, ProLook.Apply(null, p))) irmaos.Add(p.Nick + ": comparar");
+            }
+            check("Pros: depois de o CS2 gravar, o Aplicar a contas, o Comparar e o pro escolhido veem o mesmo", irmaos.Count == 0, string.Join(", ", irmaos));
+
+            // a conta nova recebe o donk, joga (o CS2 grava), e o login seguinte não tira o pro
+            var donk = ProLook.Find("donk");
+            store.ApplyPro(donk, new[] { Novo }, "n1");
+            own[Novo] = donk.Nick;
+            Put(ud, Novo, ComoOCs2(Texto(Novo)));
+            check("Pros: depois de o CS2 gravar, a marca continua a contar", store.HasProLook(Novo, Texto(Novo)), "");
+            store.Push(new CfgJob { SourceId = Main, Target = Novo, Categories = Cs2Config.Categories.ToList(), Reason = CfgTrigger.Login }, "n2");
+            check("Pros: depois de o CS2 gravar, o login seguinte não tira o pro", ProLook.HasCrosshairOf(Texto(Novo), donk) && Get(ud, Novo)["sensitivity"] == "2.5"
+                && Get(ud, Novo)["viewmodel_fov"] != "54", string.Join(",", Get(ud, Novo).Where(k => ProLook.IsViewmodelKey(k.Key))));
+
+            // restauro do backup de antes do donk: a marca fica mas não conta; Undo desse restauro: o donk volta e conta outra vez
+            var b = store.Backups().First(x => x.SteamId == Novo && x.SyncId == "n1");
+            store.Restore(b, "r1");
+            MainWindow.ProMarksAfter(own, new[] { (Novo, Texto(Novo)) });
+            check("Pros: depois do restauro de antes do pro, a marca não conta", Texto(Novo) == null && !store.HasProLook(Novo, Texto(Novo)) && own[Novo] == "donk", "");
+            store.UndoLast("u1");
+            MainWindow.ProMarksAfter(own, new[] { (Novo, Texto(Novo)) });
+            check("Pros: o Undo do restauro devolve o donk, e a marca volta a contar", store.HasProLook(Novo, Texto(Novo)) && own[Novo] == "donk", "");
+            store.Push(new CfgJob { SourceId = Main, Target = Novo, Categories = Cs2Config.Categories.ToList(), Reason = CfgTrigger.Login }, "n3");
+            check("Pros: e o login seguinte não o tira", ProLook.HasCrosshairOf(Texto(Novo), donk), "");
+            var marcas = new Dictionary<string, string> { [Novo] = "donk" };
+            check("Pros: o Undo de um pro seguinte troca a marca para o do ficheiro", MainWindow.ProMarksAfter(marcas, new[] { (Novo, ProLook.Apply(null, ProLook.Find("ropz"))) })
+                && marcas[Novo] == "ropz", "");
+
+            // 20 contas novas: o pro e a cópia da principal no mesmo sync id; um Undo deixa-as todas como estavam
+            var ids = Enumerable.Range(0, 20).Select(i => (76561198000003000L + i).ToString()).ToList();
+            foreach (var id in ids)
+            {
+                store.ApplyPro(ProLook.Pick(id), new[] { id }, "lote");
+                own[id] = ProLook.Pick(id).Nick;
+                store.Push(new CfgJob { SourceId = Main, Target = id, Categories = Cs2Config.Categories.ToList(), Reason = CfgTrigger.New }, "lote");
+            }
+            var antes = ids.Count(id => ProLook.HasCrosshairOf(Texto(id), ProLook.Pick(id)) && Get(ud, id)["sensitivity"] == "2.5");
+            check("Pros: 20 contas novas com pro e a cópia da principal", antes == 20, antes.ToString());
+            check("Pros: um só Undo tira os pros e as cópias das 20", store.UndoLast("u2") == 20 && ids.All(id => Texto(id) == null), "");
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
+    }
+
     /// <summary>Ciclos seguidos de pro, Another one, Undo e Restore, numa conta com mira própria e noutra sem ficheiro; 60 contas.</summary>
     static void Ciclos(Action<string, bool, string> check)
     {
@@ -371,6 +471,41 @@ static class MiraProsTests
         t.Join();
         var screen = (int)Math.Ceiling(System.Windows.SystemParameters.VirtualScreenHeight / MainWindow.XhRowHeight) + 2 * MainWindow.IdleRowBlock;
         check("Pros: com 100 miras guardadas a lista só faz e desenha as linhas à vista", made > 0 && made < 100 && made <= screen && drawn == made, $"{made} feitas, {drawn} desenhadas");
+    }
+
+    /// <summary>As frases novas usam, em cada língua, o nome que essa língua dá ao botão e às páginas; o interruptor remoto para as três escritas.</summary>
+    static void Textos(Action<string, bool, string> check)
+    {
+        var langs = Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src", "Lang"), "*.json").Where(f => !f.EndsWith("countries.json")).ToList();
+        string[] frases =
+        {
+            "Another pro's crosshair and viewmodel on this account. Undo last sync takes it back.",
+            "{0} has {1}'s crosshair and viewmodel now. Configs > Undo last sync takes it back.",
+            "A pro player's crosshair and viewmodel. Pick another for an account on the Crosshairs page",
+        };
+        var mal = new List<string>();
+        foreach (var f in langs)
+        {
+            var d = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(f));
+            foreach (var k in frases)
+            {
+                if (!d.TryGetValue(k, out var t)) { mal.Add($"{Path.GetFileName(f)}: falta"); continue; }
+                foreach (var nome in new[] { "Undo last sync", "Configs", "Crosshairs" })
+                    if (k.Contains(nome) && d.TryGetValue(nome, out var tn) && tn != nome && !t.Contains(tn)) mal.Add($"{Path.GetFileName(f)}: {nome}");
+            }
+        }
+        check("Pros: as frases novas usam o nome traduzido do botão e das páginas", langs.Count == 6 && mal.Count == 0, string.Join(", ", mal));
+        var br = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(langs.First(f => f.EndsWith("pt-BR.json"))));
+        check("Pros: pt-BR diz \"em uma partida\" (não \"numa\")", br["Seen in a match: {0}"].StartsWith("Visto em uma partida")
+            && !br.Where(kv => kv.Key.Contains("recent match") || kv.Key.StartsWith("Seen in a match")).Any(kv => kv.Value.Contains("numa partida")), "");
+
+        // O interruptor remoto Crosshairs: Apply to accounts, as contas novas e Another one perguntam antes de escrever (XhOff)
+        var cfg = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Configs.cs"));
+        var xh = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Crosshairs.cs"));
+        string Corpo(string src, string assinatura) { var i = src.IndexOf(assinatura); return i < 0 ? "" : src.Substring(i, Math.Min(900, src.Length - i)); }
+        check("Pros: as três escritas param com o Crosshairs desligado pelo projeto", Corpo(cfg, "void GiveProLooks(").Contains("if (XhOff(quiet: true)) return;")
+            && Corpo(cfg, "void CfgRowAnotherPro_Click(").Contains("XhOff()) return;") && Corpo(xh, "void XhApply_Click(").Contains("XhOff()) return;")
+            && xh.Contains("if (ProjectSwitches.Off(sw) is not { } off) return false;"), "");
     }
 
     static void Definicoes(Action<string, bool, string> check)
