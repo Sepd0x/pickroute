@@ -30,6 +30,8 @@ static class RespostasTests
             Janela(check);
             Feedback.File_ = Path.Combine(tmp, "feedback-grande.json");
             await Grande(check);
+            Feedback.File_ = Path.Combine(tmp, "feedback-cortada.json");
+            await Cortada(check);
         }
         finally
         {
@@ -90,6 +92,67 @@ static class RespostasTests
         finally
         {
             Environment.SetEnvironmentVariable("SRT_FEEDBACK_URL", before);
+            l.Stop();
+            try { await servidor; } catch { }
+        }
+    }
+
+    /// <summary>
+    /// The server's answer cut in the middle (the headers, then the line drops): the report, the ask and your answer each say
+    /// offline, as with no network at all, and never throw.
+    /// </summary>
+    static async Task Cortada(Action<string, bool, string> check)
+    {
+        Feedback.TestHttp = null;
+        var now = new DateTime(2026, 12, 15, 9, 0, 0, DateTimeKind.Utc);
+        var tok = Feedback.NewToken();
+        Store.Save(Feedback.File_, new Feedback.Local { Sent = { new Feedback.Sent { Token = tok, Kind = "problem", At = now.AddDays(-1), Excerpt = "Change IP gets stuck",
+            Messages = { new() { Who = "dev", Ts = 1, Text = "Which phone is it?" } } } } });
+        var l = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        l.Start();
+        var port = ((System.Net.IPEndPoint)l.LocalEndpoint).Port;
+        var quiet = false;
+        using var end = new CancellationTokenSource();
+        var servidor = Task.Run(async () =>
+        {
+            while (true)
+            try
+            {
+                using var c = await l.AcceptTcpClientAsync();
+                var s = c.GetStream();
+                var buf = new byte[65536];
+                var lido = "";
+                while (!lido.Contains("\r\n\r\n")) { var n = await s.ReadAsync(buf); if (n == 0) break; lido += System.Text.Encoding.ASCII.GetString(buf, 0, n); }
+                await s.WriteAsync(System.Text.Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 1000\r\nConnection: close\r\n\r\n{\"r\":"));
+                await s.FlushAsync();
+                if (quiet) { try { await Task.Delay(30_000, end.Token); } catch (OperationCanceledException) { } continue; }   // says nothing more
+                c.Client.Shutdown(System.Net.Sockets.SocketShutdown.Send);   // the line ends 994 bytes short of what it said
+            }
+            catch { return; }   // l.Stop() at the end ends the wait
+        });
+        var before = Environment.GetEnvironmentVariable("SRT_FEEDBACK_URL");
+        Environment.SetEnvironmentVariable("SRT_FEEDBACK_URL", $"http://127.0.0.1:{port}");
+        try
+        {
+            async Task<string> Safe(Func<Task<string?>> f) { try { return await f() ?? "null"; } catch (Exception e) { return e.GetType().Name; } }
+            var sent = await Safe(() => Feedback.Send("problem", "Change IP gets stuck after the cable drops.", "10.0.26100", null));
+            var asked = await Safe(async () => (await Feedback.AskReplies(now, force: true))?.Count.ToString());
+            var answered = await Safe(() => Feedback.Answer(tok, "A Galaxy S21.", now));
+            check("Respostas (cortada): a resposta cortada a meio é offline no envio, na pergunta e na tua resposta, sem lançar",
+                sent == "offline" && asked == "null" && answered == "offline", $"{sent} {asked} {answered}");
+            // the server says nothing after the headers: the clock covers the body too, so it ends as offline, not never
+            quiet = true;
+            Feedback.HttpWait = TimeSpan.FromSeconds(1.5);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var still = await Safe(() => Feedback.Send("problem", "Change IP gets stuck after the cable drops.", "10.0.26100", null));
+            check("Respostas (cortada): um servidor que se cala depois dos cabeçalhos acaba em offline, no tempo do relógio",
+                still == "offline" && clock.Elapsed < TimeSpan.FromSeconds(10), $"{still} {clock.Elapsed.TotalSeconds:0.0} s");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("SRT_FEEDBACK_URL", before);
+            Feedback.HttpWait = TimeSpan.FromSeconds(60);
+            end.Cancel();
             l.Stop();
             try { await servidor; } catch { }
         }

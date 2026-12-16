@@ -253,20 +253,31 @@ public static partial class Feedback
         if (TestHttp != null) return await TestHttp(url, body).ConfigureAwait(false);
         // No redirects (a 307 or 308 would send the text and the .zip again to wherever it points); a slow phone line gets a minute
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }, true)
-            { Timeout = TimeSpan.FromSeconds(60), MaxResponseContentBufferSize = max };
+            { Timeout = System.Threading.Timeout.InfiniteTimeSpan, MaxResponseContentBufferSize = max };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.Name);
-        using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
-        using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
-        if (resp.Content.Headers.ContentLength > max) return (502, "");
-        using var stream = await resp.Content.ReadAsStreamAsync().ConfigureAwait(false);
-        using var kept = new MemoryStream();
-        var buf = new byte[16 * 1024];
-        int n;
-        while ((n = await stream.ReadAsync(buf).ConfigureAwait(false)) > 0)
+        // One clock for all of it, the body too (HttpClient.Timeout stops at the headers when the body is read as a stream), and a line
+        // that drops halfway is the same as no line: the callers know HttpRequestException and TaskCanceledException
+        using var wait = new CancellationTokenSource(HttpWait);
+        try
         {
-            if (kept.Length + n > max) return (502, "");
-            kept.Write(buf, 0, n);
+            using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+            using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, wait.Token).ConfigureAwait(false);
+            if (resp.Content.Headers.ContentLength > max) return (502, "");
+            using var stream = await resp.Content.ReadAsStreamAsync(wait.Token).ConfigureAwait(false);
+            using var kept = new MemoryStream();
+            var buf = new byte[16 * 1024];
+            int n;
+            while ((n = await stream.ReadAsync(buf, wait.Token).ConfigureAwait(false)) > 0)
+            {
+                if (kept.Length + n > max) return (502, "");
+                kept.Write(buf, 0, n);
+            }
+            return ((int)resp.StatusCode, Encoding.UTF8.GetString(kept.GetBuffer(), 0, (int)kept.Length));
         }
-        return ((int)resp.StatusCode, Encoding.UTF8.GetString(kept.GetBuffer(), 0, (int)kept.Length));
+        catch (IOException ex) { throw new HttpRequestException("The answer was cut: " + ex.Message, ex); }
+        catch (OperationCanceledException ex) when (ex is not TaskCanceledException) { throw new TaskCanceledException("No answer in time.", ex); }
     }
+
+    /// <summary>How long a request to Pickroute's server may take, its answer included: a slow phone line gets a minute. Tests shorten it.</summary>
+    public static TimeSpan HttpWait { get; set; } = TimeSpan.FromSeconds(60);
 }
