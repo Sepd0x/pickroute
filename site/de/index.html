@@ -106,7 +106,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
         "CS2 IP changer",
         "CS2IPChanger"
       ],
-      "description": "Server-Picker für CS2, Dota 2 und Deadlock unter Windows: eine Regel der Windows-Firewall nur für die exe des Spiels, alle 30 Sekunden geprüft, solange die App offen ist, mit dem Ping jeder Region und einem Test für Jitter und Paketverlust. CS2 bestätigt die Region: Die App liest das Konsolen-Log von CS2 und zeigt, wo jedes offizielle Match wirklich lief, mit einer Warnung, wenn es in einer Region gelandet ist, die du abgeschaltet hast. Außerdem leitet sie CS2 und Steam über die mobilen Daten deines Handys (Android oder iPhone), damit Community-Server die IP deines Mobilfunkanbieters statt deiner Heim-IP sehen, mit Kill Switch über die Windows-Firewall, IP-Wechsel per ADB und erneutem Serverbeitritt nach einem IP-Bann. Dazu ein Steam-Kontowechsler, ein Config- und Fadenkreuz-Manager für CS2, ein Steam-Profil-Editor und der Netzwerktest.",
+      "description": "Server-Picker für CS2, Dota 2 und Deadlock unter Windows: eine Regel der Windows-Firewall nur für die exe des Spiels, alle 30 Sekunden geprüft, solange die App offen ist, mit dem Ping jeder Region und einem Test für Jitter und Paketverlust. CS2 bestätigt die Region: Die App liest das Konsolen-Log von CS2 und zeigt, wo jedes offizielle Match wirklich lief, mit einer Warnung, wenn es in einer Region gelandet ist, die du abgeschaltet hast. Außerdem leitet sie CS2 und Steam über die mobilen Daten deines Handys (Android oder iPhone), damit Community-Server die IP deines Mobilfunkanbieters statt deiner Heim-IP sehen, mit Kill Switch über die Windows-Firewall und IP-Wechsel per ADB. Dazu ein Steam-Kontowechsler, ein Config- und Fadenkreuz-Manager für CS2, ein Steam-Profil-Editor und der Netzwerktest. Der Quellcode ist auf GitHub öffentlich (alle Rechte vorbehalten): einsehbar, aber nicht Open Source.",
       "applicationCategory": "UtilitiesApplication",
       "applicationSubCategory": "Netzwerk-Tool für Spiele",
       "operatingSystem": "Windows 10, Windows 11 (64-bit)",
@@ -171,7 +171,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
         "Regionswahl für CS2, Dota 2 und Deadlock: eine Regel der Windows-Firewall nur für die exe des Spiels, mit dem Ping jeder Region und einem Test für Jitter und Paketverlust",
         "CS2 bestätigt die Region: wo jedes offizielle Match wirklich lief, gelesen aus dem Konsolen-Log von CS2",
         "Routing nur fürs Spiel: CS2, Steam und deine Server über die mobilen Daten des Handys",
-        "IP-Wechsel per ADB und „IP wechseln & rejoinen“ nach einem Kick oder IP-Bann, mit dem nächsten Konto, das auf diesem Server nicht gebannt ist",
+        "IP-Wechsel per ADB und „IP wechseln & rejoinen“ auf Community-Servern",
         "Kill Switch über die Windows-Firewall: kein automatischer Wechsel zurück zur Heim-IP, wenn das Handy die Verbindung verliert",
         "Live-Prüfungen und ein IP-Leak-Test",
         "Serverliste mit Servername, Map, Spielerzahl und übers Handy gemessenem Ping",
@@ -1296,7 +1296,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
   <div class="beat b-cover" data-beat="0" id="top">
     <div class="wrap"><div class="copy">
       <h1 id="h1">Wähle, wo CS2 spielt, oder hol dir eine neue IP vom Handy</h1>
-      <p class="lead">Ein kostenloser Server-Picker für CS2, Dota 2 und Deadlock: Schalte die Regionen ab, die du nicht willst, ganz ohne Handy. Oder spiel über die mobilen Daten deines Handys, damit Community-Server die IP deines Mobilfunkanbieters sehen, nicht deine Heim-IP. IP gebannt? Auf Android holst du dir mit einem Klick eine neue IP und bist wieder auf dem Server; beim iPhone schaltest du den Flugmodus selbst ein und aus.</p>
+      <p class="lead">Ein kostenloser Server-Picker für CS2, Dota 2 und Deadlock: Schalte die Regionen ab, die du nicht willst, ganz ohne Handy. Oder spiel über die mobilen Daten deines Handys, damit Community-Server die IP deines Mobilfunkanbieters sehen, nicht deine Heim-IP.</p>
       <div class="get-desk">
         <div class="actions">
           <a class="btn" href="https://github.com/Sepd0x/pickroute/releases/download/v1.2.3/Pickroute.exe">
@@ -1466,7 +1466,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         <li class="rv" style="--i:2">
           <span class="rd sm" aria-hidden="true" id="ver-rd"><!--rel:ver-->v1.2.3<!--/rel--></span>
           <div class="tape" aria-hidden="true"><span>erstellt mit <b>GitHub Actions</b> · Quellcode: Sepd0x/pickroute · SHA-256 <!--rel:sha-->a9b31440e3c5b88cf72d544e80f33526cf630ba291bb8850759864d94ab4d38c<!--/rel--></span></div>
-          <p><b>Öffentlich nachvollziehbarer Build.</b> <span class="vh"><!--rel:ver-->v1.2.3<!--/rel-->, SHA-256 <!--rel:sha-->a9b31440e3c5b88cf72d544e80f33526cf630ba291bb8850759864d94ab4d38c<!--/rel-->. </span>GitHub Actions erstellt jedes Release aus dem öffentlichen Quellcode, inklusive eines überprüfbaren Herkunftsnachweises (Attestation).</p>
+          <p><b>Öffentlich nachvollziehbarer Build.</b> <span class="vh"><!--rel:ver-->v1.2.3<!--/rel-->, SHA-256 <!--rel:sha-->a9b31440e3c5b88cf72d544e80f33526cf630ba291bb8850759864d94ab4d38c<!--/rel-->. </span>GitHub Actions erstellt jedes Release aus dem öffentlichen Quellcode (einsehbar, aber nicht Open Source), inklusive eines überprüfbaren Herkunftsnachweises (Attestation).</p>
         </li>
         <li class="rv" style="--i:3">
           <span class="rd" aria-hidden="true">1&times;<small> SmartScreen fragt eventuell vorher</small></span>
@@ -1622,7 +1622,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
     <div class="wrap">
       <div class="copy">
         <h2 id="cta-h">Deine Heim-IP bleibt <span class="m">aus den Server-Logs raus.</span></h2>
-        <p class="lead">Kostenlos, nur eine .exe. GitHub Actions erstellt jedes Release aus dem öffentlichen Quellcode. Updates werden anhand einer Signatur überprüft.</p>
+        <p class="lead">Kostenlos, nur eine .exe. GitHub Actions erstellt jedes Release aus dem öffentlichen Quellcode (einsehbar, aber nicht Open Source). Updates werden anhand einer Signatur überprüft.</p>
         <p class="req">Windows 10/11 · Android oder iPhone, per USB-Kabel oder Hotspot · nutzt mobile Daten · Admin · App auf Deutsch (und auf English, Português, Español, Русский, Türkçe, Polski)</p>
         <div class="get-phone">
           <div class="copyrow">
