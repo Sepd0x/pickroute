@@ -23,6 +23,7 @@ import { loadDown, loadUp, loadRefused } from './load.js';
 import { crashReport } from './crash.js';
 import { feedbackRoute } from './feedback.js';
 import { repliesRoute, answerRoute } from './replies.js';
+import { source, target, countable, redirect, GETS_TABLE } from './get.js';
 
 /** The form's report and, since 1.2.4, the developer's answers to it and the person's answer back. */
 const FEEDBACK_PATHS = ['/v1/feedback', '/v1/feedback/replies', '/v1/feedback/answer'];
@@ -349,6 +350,7 @@ async function withinBudget(env, day, stmts, cost, kind = 'report') {
     await env.DB.prepare(LIVE_TABLE).run();
     await env.DB.prepare(ENV_TABLE).run();
     await env.DB.prepare(SITE_TABLE).run();
+    await env.DB.prepare(GETS_TABLE).run();
     await env.DB.prepare(PHONES_TABLE).run();
     await env.DB.prepare(FORGET_QUEUE_TABLE).run();
     for (const s of IDAY_DDL) await env.DB.prepare(s).run();
@@ -630,8 +632,13 @@ async function forget(request, env) {
   return withinBudget(env, day, stmts, stmts.length, first < yesterday ? 'forget' : 'forget-new');
 }
 
-/** The CORS headers for the website: only its origin, and answers vary with the Origin header. No credentials. */
-const siteHeaders = (extra = {}) => ({ 'access-control-allow-origin': SITE_ORIGIN, vary: 'Origin', 'cache-control': 'no-store', ...extra });
+/**
+ * The CORS headers for the website: only its origin, and answers vary with the Origin header. No credentials. x-pickroute-get: 1 says
+ * this Worker has the download link that counts its place (/get, src/get.js), and the page may read it (expose-headers): the site's
+ * Download goes through /get only when it reads that, so a Worker without /get (an older one, a rollback) leaves the link to GitHub.
+ */
+const siteHeaders = (extra = {}) => ({ 'access-control-allow-origin': SITE_ORIGIN, vary: 'Origin', 'cache-control': 'no-store',
+  'access-control-expose-headers': 'x-pickroute-get', 'x-pickroute-get': '1', ...extra });
 
 /**
  * POST /v1/site, from the website's pages: a visit or a click on Download, added into the day's counts by page,
@@ -672,9 +679,29 @@ async function siteHit(request, env) {
   return new Response(res.status === 204 ? null : res.body, { status: res.status, headers: h });
 }
 
+/**
+ * Adds 1 to the day's count of a download link's place (src/get.js): one row per UTC day and place, under the website's budget
+ * (SITE_ROWS) and its per-IP limit (RL_SITE). Never throws: the 302 doesn't wait on it or depend on it.
+ */
+async function getHit(request, env, src) {
+  try {
+    if (!env.DB || !countable(request, HOSTING) || !await ipAllowed(request, env.RL_SITE)) return;
+    const day = new Date().toISOString().slice(0, 10);
+    const stmt = env.DB.prepare('INSERT INTO gets (day, src, n) VALUES (?, ?, 1) ON CONFLICT (day, src) DO UPDATE SET n = n + 1').bind(day, src);
+    await withinBudget(env, day, [stmt], 2, 'site');
+  } catch { /* the download goes on */ }
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // A download link that says where it was put (src/get.js): a 302 to the exe on GitHub at once, counted after the answer
+    if (url.pathname === '/get') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('GET only', { status: 405, headers: { allow: 'GET, HEAD' } });
+      const hit = getHit(request, env, source(url));
+      if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(hit); else await hit;
+      return redirect(await target(url));
+    }
     if (url.pathname === '/v1/site') {
       if (request.method === 'OPTIONS')
         return request.headers.get('origin') === SITE_ORIGIN

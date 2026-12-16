@@ -166,6 +166,8 @@ svg { display: block; }
 /* beta.13: Como chegam in two groups (the site; GitHub and the app), and what a number includes under its bar */
 .arrive h3.grp { margin: 14px 0 8px; font-size: 12px; font-weight: 600; color: var(--ink3); text-transform: none; letter-spacing: 0; }
 .arrive h3.grp:first-of-type { margin-top: 4px; }
+/* 1.2.4: the download links' group, a step apart from the site and the app above it */
+.arrive h3.grp-links { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
 .br-s { grid-column: 1 / -1; margin-top: -6px; color: var(--ink3); font-size: 12px; line-height: 1.4; }
 @keyframes grow { from { transform: scaleX(0); } }
 .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }

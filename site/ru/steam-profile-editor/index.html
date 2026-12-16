@@ -86,7 +86,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
     "@id": "https://sepd0x.github.io/pickroute/ru/#author"
    },
    "datePublished": "2026-10-31",
-   "dateModified": "2026-12-13",
+   "dateModified": "2026-12-16",
    "breadcrumb": {
     "@id": "https://sepd0x.github.io/pickroute/ru/steam-profile-editor/#crumbs"
    },
@@ -1067,8 +1067,14 @@ __ldGet('../../assets/guides/world.min.js',964648,function(){window.__gw&&window
     var rf='';try{if(d.referrer){var u=new URL(d.referrer);if(u.hostname!==location.hostname)rf=u.hostname}}catch(x){}
     if(!rf&&rq)rf='ref:'+rq;
     var hit=function(ev){try{nv.sendBeacon('https://stats.cs2ipchanger.workers.dev/v1/site',JSON.stringify({v:1,p:pg,r:rf,e:ev}))}catch(x){}};
-    hit('view');
-    d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&/\/releases\/(latest\/)?download\//.test(a.href))hit('download')});
+    /* the visit goes by fetch, so the page hears from the stats Worker: only when its answer says it has the download link that counts
+       the site as the place (/get?from=site, a 302 to the same exe; header x-pickroute-get) does a plain click on Download go through it.
+       With no answer, an error, or a Worker without /get (an older one, a rollback), the link to GitHub is used as it is */
+    var up=0;
+    if(window.fetch){fetch('https://stats.cs2ipchanger.workers.dev/v1/site',{method:'POST',body:JSON.stringify({v:1,p:pg,r:rf,e:'view'}),keepalive:true,credentials:'omit'}).then(function(r){up=r.status<500&&r.headers.get('x-pickroute-get')==='1'}).catch(function(){})}else hit('view');
+    d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||!/\/releases\/(latest\/)?download\//.test(a.href))return;hit('download');
+      var m=/\/releases\/download\/(v[0-9A-Za-z.-]+)\/Pickroute\.exe$/.exec(a.href);
+      if(up&&m&&!e.defaultPrevented&&!e.button&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();location.href='https://stats.cs2ipchanger.workers.dev/get?from=site&v='+encodeURIComponent(m[1])}});
   }
   /* a click on Download opens "what comes next" by it, so the browser's and Windows' questions are no surprise; a Download with
      none by it (the one in the header) opens the one nearest the screen that shows, never one that is hidden */

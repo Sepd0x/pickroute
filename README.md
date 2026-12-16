@@ -381,6 +381,8 @@ The stats are kept by the author of this project (Sepd0x on GitHub), who decides
 <summary><b>The website</b></summary>
 
 The website counts visits and clicks on Download, with no cookies and no ID: each page sends which page it is, the name of the site you came from (never the page) and whether it was a visit or a Download click, with the country Cloudflare works out, kept only as counts per day. The only things the site keeps in your browser are your own choices (`cs2-lang`, the language, `cs2-fx` and `cs2-motion`, whether motion plays, and `cs2-3d`, the 3D level, only if you set it by hand) and, until you close the tab, the 3D level that suits your device (`cs2-3d-auto`), never an ID and never sent anywhere. With Do Not Track or Global Privacy Control on, nothing is sent. GitHub Pages, which hosts the site, keeps its own logs under GitHub's privacy statement.
+
+Download links that say where they were put (the website's buttons when our server says it can count them, and links we put elsewhere, like on GameBanana) go through `stats.cs2ipchanger.workers.dev/get?from=<place>`, which adds 1 to that place's count of the day and sends you straight to the exe on GitHub. Only the place, from a fixed list, and the day are kept: no cookies, no ID, no IP, no country. Not counted with Do Not Track or Global Privacy Control on. With our server down or without that link, the website's buttons go straight to GitHub. This README's buttons always go straight to GitHub.
 </details>
 
 <details>
@@ -487,7 +489,7 @@ Pull requests aren't accepted for now. If you found a fix, describe it in an iss
 
 ## License
 
-All rights reserved. The source is public so you can read it and check what the app does. The releases are free to download and use on your own PCs, for personal use. You can't copy, modify or redistribute the code or the exe without permission. That's so nobody can re-upload a changed exe under this name. Details in [LICENSE](LICENSE).
+All rights reserved. The source is public so you can read it and check what the app does: it is source-available, not open source. The releases are free to download and use on your own PCs, for personal use. You can't copy, modify or redistribute the code or the exe without permission. That's so nobody can re-upload a changed exe under this name. Details in [LICENSE](LICENSE).
 
 The app's sounds are made from numbers by [tools/tones.mjs](tools/tones.mjs), with no recordings from anyone else.
 

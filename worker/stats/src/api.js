@@ -275,7 +275,7 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
   const installFrom = atLeast(day(now - (INSTALL_DAYS - 1) * 864e5)), d90 = atLeast(day(now - 89 * 864e5));
   const FAILED = Symbol('rolled');
   const rolledP = rawFrom ? readRolledAll(db, W, { prevSince, installFrom, d90, rawFrom, keep }).catch(() => FAILED) : null;
-  const [pingsR, countsR, clicksR, heat, errorsR, envRows, installDaysR, hoursR, lastR, lastAnyRR, budgetR, recentR, errFirstR, siteR, firstRR, sumsRR, rolled, rawKept, phonesR] = await Promise.all([
+  const [pingsR, countsR, clicksR, heat, errorsR, envRows, installDaysR, hoursR, lastR, lastAnyRR, budgetR, recentR, errFirstR, siteR, firstRR, sumsRR, rolled, rawKept, phonesR, getsR] = await Promise.all([
     // The version and the mode of the day are the newest report's, not the highest text ("0.1.0-beta.10" < "0.1.0-beta.9" as
     // text). The link is the best the install-day had (USB, then hotspot), so a report from before the phone was up doesn't win.
     // v4: r = the reports of the install-day (data health: the share from builds before beta.10)
@@ -336,6 +336,8 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
     rawFrom ? all(`SELECT DISTINCT id FROM counts WHERE name >= 'id_install' AND name <= 'id_install' AND ${W.sql} AND day >= ?`, ...W.args, rawFrom) : [],
     // 1.2.0: the answers to "Did it work with your phone?" (no ID, like env: only dev and the period)
     soft('phones', all(`SELECT brand, model, os, osv, link, ok, step, SUM(n) AS n FROM phones WHERE dev = ? AND day >= ?${ud()} GROUP BY brand, model, os, osv, link, ok, step`, d, since)),
+    // 1.2.4: the download links that say where they were put (src/get.js), per day and place; no ID, like site
+    soft('gets', all(`SELECT day, src, n FROM gets WHERE day >= ?${ud()}`, prevAll)),
   ]);
   if (rolled === FAILED) return summary(db, { period, f, dev, now, exclude, sums, until, clock });
   // The written days and the days read from the tables, as one list of rows each (newest day first, as the queries return them)
@@ -793,6 +795,15 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
     site.pages7 = Object.values(p7).sort((a, b) => b.views - a.views || b.downloads - a.downloads || (a.k < b.k ? -1 : 1)).slice(0, 20);
     site.countries7 = list(c7).slice(0, 20);
     site.langs7 = list(l7);
+    // 1.2.4: the clicks on the download links that say where they were put (/get?from=..., src/get.js), per place: in the period,
+    // and over the same 7 complete days as above. A click is not a download nor an install: GitHub counts the downloads
+    const g = {}, g7 = {};
+    for (const r of getsR) {
+      if (r.day >= since) g[r.src] = (g[r.src] || 0) + (r.n || 0);
+      if (r.day >= a7 && r.day <= b7) g7[r.src] = (g7[r.src] || 0) + (r.n || 0);
+    }
+    site.gets = list(g);
+    site.gets7 = list(g7);
   }
 
   const v4 = v4Blocks({ now, today, since, prevSince, period, okAll, inWin, seen, firstDay, errors, errFirstR, heat, f });

@@ -4,6 +4,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Changed
+- Website: the Download buttons, and download links we put elsewhere (a guide, a video), now count which place they were clicked from, as one number per day and place, and send you straight to the exe on GitHub. No cookies, no ID, no IP, and nothing counted with Do Not Track or Global Privacy Control on. If our server is down, the website's buttons go straight to GitHub.
+
 ## [1.2.4] - 2026-12-16
 
 ### Added

@@ -79,6 +79,7 @@ export const DEFINITIONS = {
   top_site_refs_d7: 'Website visits by referrer host in the last 7 complete days (window.d7, today out); direct means no referrer was sent.',
   top_site_pages_d7: 'Website pages by visits in the 7 complete days (to yesterday), with the Download clicks made on each page. A visit is a page opened, so one person on two pages counts on both.',
   top_site_countries_d7: 'Website visits by country (from Cloudflare, never stored with anything else) in the 7 complete days, the 10 biggest. A share is of kpis.site_visits.d7 (every visit of the same days), not of these 10.',
+  download_link_clicks_d7: 'Clicks on the download links that name where they were put (/get?from=<place> on the stats Worker: readme, gamebanana, steam-guide, youtube, creator, ai, llms...; other = a name not in the list, none = no name) in the 7 complete days. A click, not a download nor an install. No ID, no IP, no country.',
   site_langs_d7: 'Website visits by the language of the page (en, pt-br, es, ru, tr, de, pl: the folder the page is in) in the 7 complete days, from every visit, not only the top pages.',
   top_github_refs_14d: 'GitHub repository visits by referrer over GitHub\'s own 14 days (live with the token, or the newest stored snapshot).',
   github_views_d7: 'GitHub repository views in the last 7 days, from the daily traffic snapshots the cron keeps (needs the token).',
@@ -352,6 +353,9 @@ export function buildBrief({ S, L = null, G = null, GH = { days: [] }, UC = null
     top_site_countries_d7: siteMissing || !S.site.countries7 ? null : S.site.countries7.slice(0, 10).map((r) => ({ country: r.k, n: r.n })),
     // Every language of the site (at most five) from every visit; shares of countries use kpis.site_visits.d7, the same 7 days
     site_langs_d7: siteMissing || !S.site.langs7 ? null : S.site.langs7.map((r) => ({ lang: r.k, n: r.n })),
+    // 1.2.4: clicks on the download links that name where they were put (/get?from=<place>), 7 complete days; null before the table exists.
+    // A click, not a download: the site's own buttons go through it only when the Worker answered the page, the README's always
+    download_link_clicks_d7: (S.warnings || []).some((w) => /^gets:/.test(w)) || !S.site.gets7 ? null : S.site.gets7.map((r) => ({ from: r.k, n: r.n })),
     top_github_refs_14d: G && Array.isArray(G.referrers) ? G.referrers.slice(0, 10).map((r) => ({ host: r.name, n: r.n, uniques: r.u })) : (TR && TR.refs && TR.refs.length ? TR.refs.slice(0, 10).map((r) => ({ host: r.name, n: r.n, uniques: r.u, as_of: TR.refsDay })) : null),
     ...(G && Array.isArray(G.referrers) ? {} : TR && TR.refs && TR.refs.length ? { github_refs_source: 'stored_snapshot' } : { github_refs_reason: tok.status === 'ok' ? 'no_source_rows' : `token_${tok.value}` }),
     github_views_d7: TR && TR.days && TR.days.length ? (() => { const l = TR.days.filter((x) => x.day >= from7); return { views: sum(l, 'views'), uniques_sum: sum(l, 'uniques'), days_covered: l.length }; })() : null,

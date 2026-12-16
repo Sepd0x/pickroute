@@ -106,7 +106,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
         "CS2 IP Changer",
         "CS2IPChanger"
       ],
-      "description": "Server picker para Windows para CS2, Dota 2 e Deadlock: uma regra do Firewall do Windows só para o exe do jogo, verificada a cada 30 segundos enquanto o app está aberto, com o ping de cada região e um teste de jitter e perda de pacotes. O CS2 confirma a região: o app lê o log do console do CS2 e mostra onde cada partida oficial realmente aconteceu, com um aviso se ela caiu numa região que você desligou. Ele também encaminha o CS2 e a Steam pelos dados móveis do celular (Android ou iPhone), para que os servidores comunitários vejam o IP da operadora, não o de casa, com kill switch do Firewall do Windows, troca de IP via ADB e reconexão ao servidor após um ban de IP. E ainda trocador de contas Steam, gerenciador de configs e miras do CS2, editor de perfis Steam e Teste de rede.",
+      "description": "Server picker para Windows para CS2, Dota 2 e Deadlock: uma regra do Firewall do Windows só para o exe do jogo, verificada a cada 30 segundos enquanto o app está aberto, com o ping de cada região e um teste de jitter e perda de pacotes. O CS2 confirma a região: o app lê o log do console do CS2 e mostra onde cada partida oficial realmente aconteceu, com um aviso se ela caiu numa região que você desligou. Ele também encaminha o CS2 e a Steam pelos dados móveis do celular (Android ou iPhone), para que os servidores comunitários vejam o IP da operadora, não o de casa, com kill switch do Firewall do Windows e troca de IP via ADB. E ainda trocador de contas Steam, gerenciador de configs e miras do CS2, editor de perfis Steam e Teste de rede. O código-fonte é público no GitHub (todos os direitos reservados): disponível para leitura, mas não é open source.",
       "applicationCategory": "UtilitiesApplication",
       "applicationSubCategory": "Ferramenta de rede para jogos",
       "operatingSystem": "Windows 10, Windows 11 (64-bit)",
@@ -171,7 +171,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
         "Seletor de região para CS2, Dota 2 e Deadlock: uma regra do Firewall do Windows só para o exe do jogo, com o ping de cada região e um teste de jitter e perda de pacotes",
         "O CS2 confirma a região: onde cada partida oficial realmente aconteceu, lido do log do console do CS2",
         "Modo Só o jogo: encaminha apenas o CS2, a Steam e as conexões com seus servidores pelos dados móveis do celular",
-        "Trocar IP via ADB e Trocar IP e reentrar após um kick ou ban de IP, usando a próxima conta que não foi banida pelo servidor",
+        "Trocar IP via ADB e Trocar IP e reentrar em servidores comunitários",
         "Kill switch do Firewall do Windows: impede que a conexão volte a usar o IP de casa quando o celular desconecta",
         "Verificações em tempo real e teste de vazamento",
         "Lista de servidores com nome, mapa, jogadores e ping pelo celular",
@@ -1296,7 +1296,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
   <div class="beat b-cover" data-beat="0" id="top">
     <div class="wrap"><div class="copy">
       <h1 id="h1">Escolha o servidor do CS2 ou pegue um IP novo pelo celular</h1>
-      <p class="lead">Um seletor de servidor (server picker) grátis para CS2, Dota 2 e Deadlock: desligue as regiões que você não quer, sem precisar de celular. Ou jogue pelos dados móveis do celular, e os servidores comunitários veem o IP da operadora, não o IP de casa. Levou ban de IP? No Android, um clique pega um IP novo e te coloca de volta no servidor; no iPhone, você mesmo liga e desliga o Modo Avião.</p>
+      <p class="lead">Um seletor de servidor (server picker) grátis para CS2, Dota 2 e Deadlock: desligue as regiões que você não quer, sem precisar de celular. Ou jogue pelos dados móveis do celular, e os servidores comunitários veem o IP da operadora, não o IP de casa.</p>
       <div class="get-desk">
         <div class="actions">
           <a class="btn" href="https://github.com/Sepd0x/pickroute/releases/download/v1.2.3/Pickroute.exe">
@@ -1466,7 +1466,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         <li class="rv" style="--i:2">
           <span class="rd sm" aria-hidden="true" id="ver-rd"><!--rel:ver-->v1.2.3<!--/rel--></span>
           <div class="tape" aria-hidden="true"><span>compilado pelo <b>GitHub Actions</b> · código-fonte Sepd0x/pickroute · sha256 <!--rel:sha-->a9b31440e3c5b88cf72d544e80f33526cf630ba291bb8850759864d94ab4d38c<!--/rel--></span></div>
-          <p><b>Compilação transparente.</b> <span class="vh"><!--rel:ver-->v1.2.3<!--/rel-->, sha256 <!--rel:sha-->a9b31440e3c5b88cf72d544e80f33526cf630ba291bb8850759864d94ab4d38c<!--/rel-->. </span>O GitHub Actions compila cada versão a partir do código público e gera uma comprovação de procedência que você pode verificar.</p>
+          <p><b>Compilação transparente.</b> <span class="vh"><!--rel:ver-->v1.2.3<!--/rel-->, sha256 <!--rel:sha-->a9b31440e3c5b88cf72d544e80f33526cf630ba291bb8850759864d94ab4d38c<!--/rel-->. </span>O GitHub Actions compila cada versão a partir do código público (disponível para leitura, mas não é open source) e gera uma comprovação de procedência que você pode verificar.</p>
         </li>
         <li class="rv" style="--i:3">
           <span class="rd" aria-hidden="true">1&times;<small> o SmartScreen pode perguntar antes</small></span>
@@ -1622,7 +1622,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
     <div class="wrap">
       <div class="copy">
         <h2 id="cta-h">Mantenha seu IP de casa <span class="m">fora dos logs deles.</span></h2>
-        <p class="lead">Grátis, em um único .exe. Cada versão é compilada pelo GitHub Actions a partir do código público, e as atualizações são verificadas por assinatura digital.</p>
+        <p class="lead">Grátis, em um único .exe. Cada versão é compilada pelo GitHub Actions a partir do código público (disponível para leitura, mas não é open source), e as atualizações são verificadas por assinatura digital.</p>
         <p class="req">Windows 10/11 · Android ou iPhone, por cabo USB ou hotspot · usa dados móveis · admin · app em português (e em English, Español, Русский, Türkçe, Deutsch, Polski)</p>
         <div class="get-phone">
           <div class="copyrow">
@@ -1744,8 +1744,14 @@ __ldGet('../assets/js/scenes.min.js',947114,function(){if(window.__worldReady)wi
     var rf='';try{if(d.referrer){var u=new URL(d.referrer);if(u.hostname!==location.hostname)rf=u.hostname}}catch(x){}
     if(!rf&&rq)rf='ref:'+rq;
     var hit=function(ev){try{nv.sendBeacon('https://stats.cs2ipchanger.workers.dev/v1/site',JSON.stringify({v:1,p:pg,r:rf,e:ev}))}catch(x){}};
-    hit('view');
-    d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&/\/releases\/(latest\/)?download\//.test(a.href))hit('download')});
+    /* the visit goes by fetch, so the page hears from the stats Worker: only when its answer says it has the download link that counts
+       the site as the place (/get?from=site, a 302 to the same exe; header x-pickroute-get) does a plain click on Download go through it.
+       With no answer, an error, or a Worker without /get (an older one, a rollback), the link to GitHub is used as it is */
+    var up=0;
+    if(window.fetch){fetch('https://stats.cs2ipchanger.workers.dev/v1/site',{method:'POST',body:JSON.stringify({v:1,p:pg,r:rf,e:'view'}),keepalive:true,credentials:'omit'}).then(function(r){up=r.status<500&&r.headers.get('x-pickroute-get')==='1'}).catch(function(){})}else hit('view');
+    d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||!/\/releases\/(latest\/)?download\//.test(a.href))return;hit('download');
+      var m=/\/releases\/download\/(v[0-9A-Za-z.-]+)\/Pickroute\.exe$/.exec(a.href);
+      if(up&&m&&!e.defaultPrevented&&!e.button&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();location.href='https://stats.cs2ipchanger.workers.dev/get?from=site&v='+encodeURIComponent(m[1])}});
   }
   /* a click on Download opens "what comes next" by it, so the browser's and Windows' questions are no surprise; a Download with
      none by it (the one in the header) opens the one nearest the screen that shows, never one that is hidden */

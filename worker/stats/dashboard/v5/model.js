@@ -55,6 +55,12 @@ const HOSTS = { 'youtube.com': 'YouTube', 'm.youtube.com': 'YouTube', 'google.co
   'twitter.com': 'X (Twitter)', 'x.com': 'X (Twitter)', 't.co': 'X (Twitter)', 'tiktok.com': 'TikTok', 'bing.com': 'Bing', 'duckduckgo.com': 'DuckDuckGo',
   'yandex.ru': 'Yandex', 'yandex.com': 'Yandex', 'yandex.com.tr': 'Yandex', 'ya.ru': 'Yandex', 'search.brave.com': 'Brave', 'facebook.com': 'Facebook', 'm.facebook.com': 'Facebook', 'l.facebook.com': 'Facebook', 'lm.facebook.com': 'Facebook',
   'chatgpt.com': 'ChatGPT', 'perplexity.ai': 'Perplexity', 'steamcommunity.com': 'Steam', 'nexusmods.com': 'Nexus Mods', other: 'Outros', direct: NO_REF, '': NO_REF };
+// 1.2.4: the places a download link can name (/get?from=<place>, worker/stats/src/get.js FROM), by their names here
+const PLACES = { site: 'Site da Pickroute', readme: 'README do GitHub', profile: 'Perfil do GitHub', release: 'Notas da versão', llms: 'Ficheiro llms.txt',
+  gamebanana: 'GameBanana', 'gamebanana-deadlock': 'GameBanana (Deadlock)', alternativeto: 'AlternativeTo', 'steam-guide': 'Guias da Steam',
+  youtube: 'YouTube (nosso)', creator: 'Vídeos de criadores', discord: 'Discord', reddit: 'Reddit', telegram: 'Telegram', vk: 'VK', x: 'X (Twitter)',
+  tiktok: 'TikTok', forum: 'Fóruns', ai: 'Respostas de AIs', other: 'Nome desconhecido', none: 'Sem nome' };
+export const placeName = (p) => PLACES[p] || p;
 export const hostName = (h) => {
   const x = String(h || '').replace(/^www\./, '');
   // Google from any country (google.com.tr, google.pt) is Google
@@ -329,6 +335,9 @@ export function buildHome({ B, G = null, L = null }) {
   const refs = [];
   for (const r of refsSrc) { const name = hostName(r.host); const o = refs.find((x) => x.name === name); if (o) o.n += r.n; else refs.push({ name, n: r.n }); }
   refs.sort((a, b) => b.n - a.n);
+  // 1.2.4: clicks on the download links that name where they were put; null before the Worker counts them (no group shown)
+  const LK = B.acquisition && B.acquisition.download_link_clicks_d7;
+  const links = Array.isArray(LK) ? LK.filter((x) => x.n > 0).map((x) => ({ name: placeName(x.from), n: x.n })).sort((a, b) => b.n - a.n) : null;
   const refTotal = sum(refs.map((x) => x.n));
   for (const r of refs) r.share = refTotal ? r.n / refTotal : 0;
 
@@ -356,7 +365,7 @@ export function buildHome({ B, G = null, L = null }) {
   // ---------------- the five numbers of the week, each with its unit, its days and its base
   const five = fiveNumbers({ B, NI, journey, quality });
   const updated = at ? new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' }).format(at) : null;
-  return { empty: !anyData, status, headline, tiles, changes, journey, five, wins: wins(B.totals, K.people, staleMin != null, K.live_now), arrive, cap, rate, refs: refs.slice(0, 5), live, markers, updated, path, pages, langs, countries, quality,
+  return { empty: !anyData, status, headline, tiles, changes, journey, five, wins: wins(B.totals, K.people, staleMin != null, K.live_now), arrive, cap, rate, refs: refs.slice(0, 5), links, live, markers, updated, path, pages, langs, countries, quality,
     counting: counting(B.counting, today, L, newShare(B, all, cut, NI.from)),
     open: B.counting && B.counting.counted ? openNow(B.counting.counted.app_open, B.counting.counted.update_checks, { ...B.series, new_installs: NI.series }, today, NI.from) : null };
 }
