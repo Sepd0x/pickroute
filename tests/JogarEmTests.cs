@@ -382,6 +382,7 @@ static class JogarEmTests
             parisRange == null && MaxPing.SafeValue(parisRange) == null && MaxPing.FixValue(parisRange, 150) == null, $"{parisRange?.Low} {parisRange?.High}");
 
         ParisSoRelay(check, cfg, regions, Id);
+        CopiaDeDefinicoes(check);
 
         // ---------------- Voltar ao que estava: sempre ao de antes do primeiro Play in, só no CS2
         var s = new Settings
@@ -571,5 +572,44 @@ static class JogarEmTests
             pLondon.NearestOff != "Paris" && pMadrid.NearestOff != "Paris", Show(pLondon) + " || " + Show(pMadrid));
         var pGuam = PlayIn.Plan(new PlayPlace("city:" + Id("Guam"), "Guam", PlayKind.City, new[] { Id("Guam") }), regions, pings, cfg, null, relayOnly: Cs2Sites.RelayOnly);
         check("Jogar em Guam: só relay também", pGuam is { Fail: PlayFail.RelayOnly }, Show(pGuam));
+    }
+
+    // ---------------- O Play in é estado deste PC: uma cópia das definições não o leva nem o traz
+    // Uma cópia feita durante um Play in (ou a de outra pessoa) trazia o cartão e um Back com os pings máximos e as regiões dela, e
+    // os pops da tabela do CS2 de outro PC mudavam os planos daqui.
+    static void CopiaDeDefinicoes(Action<string, bool, string> check)
+    {
+        const string plantado = "\"PlayIn\":{\"Key\":\"country:Brazil\",\"Name\":\"Brazil\",\"Keep\":[\"x\"],\"MaxPing\":228,\"Done\":false,"
+            + "\"PrevBlocked\":[\"y\"],\"PrevMaxPing\":{\"76561198000000031\":30}},\"Cs2RatedPops\":[\"gru\"]";
+        var tmp = Path.Combine(Path.GetTempPath(), "srt-jogar-em-copia-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            static byte[] Zip(params (string Name, string Text)[] files)
+            {
+                using var ms = new MemoryStream();
+                using (var z = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, true))
+                    foreach (var (n, t) in files) { using var s = z.CreateEntry(n).Open(); s.Write(System.Text.Encoding.UTF8.GetBytes(t)); }
+                return ms.ToArray();
+            }
+            var aqui = Path.Combine(tmp, "aqui");
+            Directory.CreateDirectory(aqui);
+            File.WriteAllText(Path.Combine(aqui, "settings.json"), "{\"Language\":\"en\"}");
+            var plan = SettingsBackup.Inspect(new MemoryStream(Zip(("pickroute-backup.json", "{\"Kind\":\"pickroute-backup\",\"Format\":1,\"App\":\"Pickroute 1.2.4\"}"),
+                ("settings.json", "{\"Language\":\"tr\"," + plantado + "}"))));
+            SettingsBackup.Restore(plan, aqui, DateTime.UtcNow);
+            Store.TryParse<Settings>(File.ReadAllText(Path.Combine(aqui, "settings.json")), out var s);
+            check("Jogar em: repor uma cópia das definições não traz o Play in nem os pops do CS2 de lá (o resto vem)",
+                plan.Ok && s != null && s.PlayIn == null && s.Cs2RatedPops == null && s.Language == "tr", File.ReadAllText(Path.Combine(aqui, "settings.json")));
+
+            var instala = Path.Combine(tmp, "instala");
+            Directory.CreateDirectory(instala);
+            File.WriteAllText(Path.Combine(instala, "settings.json"), "{\"Language\":\"tr\"," + plantado + "}");
+            SettingsBackup.TameFile(Path.Combine(instala, "settings.json"));
+            Store.TryParse<Settings>(File.ReadAllText(Path.Combine(instala, "settings.json")), out var si);
+            check("Jogar em: as definições copiadas da pasta de onde se instala também chegam sem o Play in nem os pops do CS2",
+                si != null && si.PlayIn == null && si.Cs2RatedPops == null && si.Language == "tr", File.ReadAllText(Path.Combine(instala, "settings.json")));
+            check("Jogar em: uma cópia nova não leva o Play in nem os pops", SettingsBackup.SettingsLeftOut.Contains("PlayIn") && SettingsBackup.SettingsLeftOut.Contains("Cs2RatedPops"), "");
+        }
+        finally { try { Directory.Delete(tmp, true); } catch { } }
     }
 }

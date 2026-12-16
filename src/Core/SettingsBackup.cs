@@ -112,6 +112,9 @@ public static class SettingsBackup
         // Keys that work in every program and how this PC gets fixes: a backup someone shared could make Ctrl+V do Change IP & rejoin
         // anywhere, stop the checks for new versions and signed data, or move you to the test versions, and the question said none of it
         "HotkeySwitch", "HotkeyRejoin", "CheckUpdates", "DataUpdates", "TestVersions",
+        // Regions > Play in on this PC (its Back writes each account's max ping and the regions from before) and the pops CS2 rated
+        // here: one from a backup offered a Back to someone else's values, and another PC's pops changed the plans
+        "PlayIn", "Cs2RatedPops",
     };
 
     /// <summary>
@@ -371,6 +374,9 @@ public static class SettingsBackup
         }
         var template = s.Any(kv => kv.Key.Equals("ProfileAutoTemplateId", StringComparison.OrdinalIgnoreCase) && kv.Value != null);
         RemoveKey(s, "ProfileAutoTemplateId");
+        // A Play in from outside would offer a Back that writes its values as admin (the backup's restore keeps this PC's: SettingsLeftOut)
+        RemoveKey(s, "PlayIn");
+        RemoveKey(s, "Cs2RatedPops");
         return (kept, openWith, template, AutomationsOff(s));
     }
 
