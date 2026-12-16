@@ -333,6 +333,16 @@ public partial class MainWindow
         ShowCheckNow();
     }
 
+    /// <summary>
+    /// Update's question, once GitHub answered (up to 20 s after the click): a question that opened meanwhile (a new account's Restart
+    /// Steam?, an offer) is answered first, instead of being closed with a no.
+    /// </summary>
+    async Task<bool> AskUpdate(Updater.Release r, string size)
+    {
+        await OpenQuestionFirst();
+        return await Ask(Loc.T("Update Pickroute"), UpdateQuestion(r.Version, r.Test, size, MobileDataNote(), _protOn) + UpdateCs2Note(Steam.Cs2Running), Loc.T("Update"));
+    }
+
     async void Update_Click(object sender, RoutedEventArgs e)
     {
         // Remove everything running: an update installed under it put back the Installed apps entry and the Start menu link
@@ -366,7 +376,7 @@ public partial class MainWindow
             }
             HideProgress();
             var size = r.Size > 0 ? Loc.F(" (about {0} MB)", Math.Max(1, (r.Size + 500_000) / 1_000_000)) : "";
-            if (!await Ask(Loc.T("Update Pickroute"), UpdateQuestion(r.Version, r.Test, size, MobileDataNote(), _protOn) + UpdateCs2Note(Steam.Cs2Running), Loc.T("Update"))) { Telemetry.Count("upd_declined"); return; }
+            if (!await AskUpdate(r, size)) { Telemetry.Count("upd_declined"); return; }
             Telemetry.Count("upd_accepted");
             ShowProgress(Loc.T("Downloading the update…"));
             var sha = await Updater.Download(r, new Progress<string>(t => ProgressText.Text = t));

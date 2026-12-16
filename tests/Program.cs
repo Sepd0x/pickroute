@@ -168,6 +168,7 @@ if (args is ["--pergunta-sobre-pergunta"]) { PerguntaSobrePerguntaTests.Run(Chec
 if (args is ["--pergunta-depois-da-espera"])
 {
     PerguntaDepoisDaEsperaTests.Run(Check);
+    PerguntaUpdateTests.Run(Check);
     return fails == 0 ? 0 : 1;
 }
 // "--motivo-da-vigia": só os do motivo das automations de servidor em cada sessão do CS2 e do aviso sem consola (MotivoDaVigiaTests.cs)
@@ -1110,6 +1111,7 @@ ConsolaBansTests.Run(Check);
 PerguntaSobrePerguntaTests.Run(Check);
 // Uma pergunta que vem depois de uma espera (Perfis, Update, sair de No phone, hotspot) não fecha a que abriu entretanto
 PerguntaDepoisDaEsperaTests.Run(Check);
+PerguntaUpdateTests.Run(Check);
 // O motivo das automations de servidor paradas volta ao Log em cada sessão do CS2, e o aviso sem consola diz que param (MotivoDaVigiaTests.cs)
 MotivoDaVigiaTests.Run(Check);
 // O chat, uma mensagem de plugin ou um nome não fazem um ban nem põem o servidor na firewall (ChatNaoEBanTests.cs)
