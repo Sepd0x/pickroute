@@ -5175,5 +5175,7 @@
  "No CS2 datacenter is within your {0} ms limit, so Valve still uses one of the closest: {1}.": "Ни один дата-центр CS2 не укладывается в ваш лимит {0} мс, поэтому Valve всё равно использует один из ближайших: {1}.",
  "Above {0} ms: {1}.": "Выше {0} мс: {1}.",
  "{0} on": "{0} включено",
- "other restricted": "другой ограничен|других ограничено|других ограничено"
+ "other restricted": "другой ограничен|других ограничено|других ограничено",
+ "Regions are back. CS2's max ping goes back when CS2 closes.": "Регионы возвращены. Максимальный пинг CS2 вернётся, когда CS2 закроется.",
+ "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "Регионы возвращены, но максимальный пинг CS2 не вернулся на {0}. Причина в журнале."
 }

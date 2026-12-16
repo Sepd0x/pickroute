@@ -66,6 +66,11 @@ public sealed class CfgJob
     /// click, and that choice is left as it is.
     /// </summary>
     public int? MaxPingWas { get; set; }
+    /// <summary>
+    /// The account's own max ping going back (Play in's Back to how it was): the player's value, not one worked out for some regions,
+    /// so it never goes stale in the queue.
+    /// </summary>
+    public bool MaxPingRestore { get; set; }
     public List<string> Categories { get; set; } = new();
     public string Reason { get; set; }
     public DateTime At { get; set; }
@@ -888,12 +893,12 @@ public sealed class Cs2ConfigStore
     /// each one waits in the queue (CS2 saves its settings as it closes and would put the old value back). One sync id for all, so
     /// Undo last sync takes them all back.
     /// </summary>
-    public List<CfgResult> ApplyMaxPing(int ms, IEnumerable<string> targets, string syncId, string forRegions = null)
+    public List<CfgResult> ApplyMaxPing(int ms, IEnumerable<string> targets, string syncId, string forRegions = null, bool restore = false)
     {
         var results = new List<CfgResult>();
         foreach (var t in targets.Where(t => t != null).Distinct())
         {
-            var job = new CfgJob { Target = t, MaxPing = ms, MaxPingFor = forRegions, Categories = new() { "hud" }, Reason = CfgTrigger.MaxPing, At = AppClock.Now };
+            var job = new CfgJob { Target = t, MaxPing = ms, MaxPingFor = forRegions, MaxPingRestore = restore, Categories = new() { "hud" }, Reason = CfgTrigger.MaxPing, At = AppClock.Now };
             try { results.Add(Push(job, syncId, $"max ping {ms}")); }
             catch (Exception ex) { results.Add(new CfgResult(CfgOutcome.Failed, t, job.Categories, Why(ex))); }
         }

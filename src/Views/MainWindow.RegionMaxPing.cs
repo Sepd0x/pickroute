@@ -84,7 +84,8 @@ public partial class MainWindow
     /// </summary>
     public static bool QueuedStillHolds(CfgJob j, string blockedNow, MaxPingRange range) =>
         j?.MaxPing is int ms && ms >= MaxPing.Cs2Lowest && ms <= MaxPing.Cs2Highest
-        && j.MaxPingFor != null && j.MaxPingFor == blockedNow && (range == null || MaxPing.StillSafe(range, ms));
+        // an account's own value going back (Play in's Back) holds whatever the regions: it was never worked out for them
+        && (j.MaxPingRestore || j.MaxPingFor != null && j.MaxPingFor == blockedNow && (range == null || MaxPing.StillSafe(range, ms)));
 
     /// <summary>
     /// What happens to a queued max ping: null, it stays; else it leaves the queue and this is said on screen (the toast had promised

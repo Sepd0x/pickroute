@@ -72,6 +72,67 @@ static class RegioesTravaoTests
         Pagina(check);
         Auditoria(check);
         LinhasFalsas(check);
+        PlayInBack(check);
+    }
+
+    // ---------------- Play in: Back to how it was repõe o ping máximo de antes do 1.º Play in, nos ficheiros
+    static void PlayInBack(Action<string, bool, string> check)
+    {
+        PlayPlan Plano(int ms) => new(new PlayPlace("city:x", "X", PlayKind.City, new[] { "x" }), new[] { "x" }, Array.Empty<string>(), ms, 30, 30, null, -1, null, false, PlayFail.None);
+        var mRel = Cs2Config.PathsOf(CfgPart.Machine).Local;
+
+        // B2: 150 -> Play in 67 -> outro Play in 228 -> Back: volta ao 150 (e o 39 da outra conta), não ao 67 da escrita do meio
+        var root = Path.Combine(Path.GetTempPath(), "srt-playin-b2-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            var ud = Path.Combine(root, "userdata");
+            Put(ud, A, mRel, Machine(("adsp_debug", "0"), ("mm_dedicated_search_maxping", "150")));
+            Put(ud, B, mRel, Machine(("adsp_debug", "0"), ("mm_dedicated_search_maxping", "39")));
+            var store = new Cs2ConfigStore(ud, Path.Combine(root, "store")) { Cs2Running = () => false };
+            var s = new Settings { BlockedRegions = new() { "y" } };
+            MainWindow.PlayInPrepare(s, Plano(67), new() { [A] = 150, [B] = 39 }, DateTime.Now);
+            store.ApplyMaxPing(67, new[] { A, B }, "p1", "y");
+            MainWindow.PlayInPrepare(s, Plano(228), null, DateTime.Now);
+            store.ApplyMaxPing(228, new[] { A, B }, "p2", "y");
+            var (_, _, antes) = MainWindow.PlayInBackTo(s);
+            var r = MainWindow.PlayInMaxPingBack(store, 228, antes, () => "b2");
+            check("Play in, Back (B2): dois Play in seguidos e Back voltam ao de antes do primeiro (150 e 39), não ao do meio",
+                Saved(ud, A) == 150 && Saved(ud, B) == 39 && r is { Back: 2, Failed: 0 }, $"{Saved(ud, A)} {Saved(ud, B)} {r}");
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
+
+        // B1: 228 já escrito, Back com o CS2 aberto: o 150 entra na fila, fica lá quando a página confere a fila, e é escrito quando o
+        // CS2 fecha (antes saía da fila logo a seguir, por não ter as regiões, e ficava o 228)
+        var root1 = Path.Combine(Path.GetTempPath(), "srt-playin-b1-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            var ud = Path.Combine(root1, "userdata");
+            Put(ud, A, mRel, Machine(("adsp_debug", "0"), ("mm_dedicated_search_maxping", "150")));
+            var running = false;
+            var store = new Cs2ConfigStore(ud, Path.Combine(root1, "store")) { Cs2Running = () => running };
+            var s = new Settings { BlockedRegions = new() { "y" } };
+            MainWindow.PlayInPrepare(s, Plano(228), new() { [A] = 150 }, DateTime.Now);
+            store.ApplyMaxPing(228, new[] { A }, "p1", "y");
+            running = true;
+            var (_, _, antes) = MainWindow.PlayInBackTo(s);
+            var r = MainWindow.PlayInMaxPingBack(store, 228, antes, () => "b1");
+            var job = store.State.Pending.SingleOrDefault(j => j.MaxPing != null);
+            // A página confere a fila com as regiões de agora e um intervalo onde 150 não é seguro (como o SetBlocked do Back faz)
+            var verdict = MainWindow.MaxPingQueueVerdict(job!, "", new MaxPingRange("Frankfurt", 25, "Stockholm", 46));
+            running = false;
+            store.FlushPending("f1", null, j => j.MaxPing != null);
+            check("Play in, Back (B1): com o CS2 aberto, o 150 fica na fila mesmo com outras regiões e é escrito quando o CS2 fecha",
+                r is { Queued: 1, Failed: 0 } && job?.MaxPing == 150 && verdict == null && Saved(ud, A) == 150, $"{r} {job?.MaxPing} {verdict ?? "fica"} {Saved(ud, A)}");
+        }
+        finally { try { Directory.Delete(root1, true); } catch { } }
+
+        // O aviso do Back só diz "Back to how it was" quando é verdade
+        check("Play in, Back: o aviso diz o que aconteceu (tudo, à espera do CS2, ou o que falhou)",
+            MainWindow.PlayInBackText(true, (2, 0, 0)) == ("Back to how it was.", true)
+            && MainWindow.PlayInBackText(true, (0, 0, 0)) == ("Back to how it was.", true)
+            && MainWindow.PlayInBackText(true, (0, 0, 1)) == ("Regions are back. CS2's max ping goes back when CS2 closes.", true)
+            && MainWindow.PlayInBackText(true, (1, 1, 0)) == ("Regions are back, but CS2's max ping couldn't go back on 1 account. The Log says why.", false)
+            && MainWindow.PlayInBackText(false, (2, 0, 0)) == ("The regions couldn't go back. The Log says why.", false), "");
     }
 
     // ---------------- 7. Linhas que imitam o CS2 (auditoria de atacante da 1.2.4, S-D2)
@@ -154,7 +215,7 @@ static class RegioesTravaoTests
             posto != null && System.Text.RegularExpressions.Regex.Matches(posto, "\"mm_dedicated_search_maxping\"\\s+\"35\"").Count == 2 && !posto.Contains("\"150\"")
             && MaxPing.ReadSaved(posto, null) == 35, posto ?? "null");
 
-        // D-1 (2.ª auditoria): a linha duas vezes com valores diferentes, pelo botão (Push). A página lê a primeira (150) e oferece 35;
+        // D-1: a linha duas vezes com valores diferentes, pelo botão (Push). A página lê a primeira (150) e oferece 35;
         // a comparação via só a última (35), dava Same, não escrevia, e o botão voltava sempre
         var rootD1 = Path.Combine(Path.GetTempPath(), "srt-travao-dd1-" + Guid.NewGuid().ToString("N")[..8]);
         try

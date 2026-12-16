@@ -21,7 +21,8 @@ public partial class MainWindow
     (List<string> Cities, int Ping, bool? InPlace)? _playInMatch;
 
     /// <summary>The demo's max ping waiting for CS2 to close (the card as it is with CS2 open).</summary>
-    int? _demoPlayInQueued;
+    // set only by the demo (outside the public source): given here, so a build without it has no "never assigned" warning
+    int? _demoPlayInQueued = null;
 
     /// <summary>A Play in is being put in place now (its state is saved but not Done yet).</summary>
     bool _playInBusy;
@@ -365,25 +366,9 @@ public partial class MainWindow
         if (p == null) { Toast(Loc.T("Nothing to undo yet."), false); return; }
         var (blocked, keep, maxPings) = PlayInBackTo(_s);
         if (_demo) { SaveSettings(); ShowRegionsStatus(); Toast(Loc.T("Back to how it was."), true); return; }
-        try
-        {
-            if (Cfg.DropQueuedMaxPing(j => j.MaxPing == p.MaxPing) > 0) Log.Info("Regions: Play in, the max ping waiting for CS2 to close was taken back.");
-            else if (p.SyncId != null && Cfg.State.LastSyncId == p.SyncId && !Steam.Cs2Running)
-            {
-                var failed = new List<string>();
-                var n = Cfg.UndoLast(NewSyncId(), failed);
-                if (failed.Count > 0) Log.Warn($"Regions: Play in, the max ping undo left {Fmt.CountEn(failed.Count, "account")} as it was. Configs > Backups has the copy.");
-                if (n > 0) Log.Ok($"Regions: Play in, CS2's max ping is back as it was on {Fmt.CountEn(n, "account")}.");
-            }
-            else
-            {
-                // Another sync came after (or CS2 is open: then it goes in when CS2 closes): each account's own value from before
-                foreach (var g in maxPings.GroupBy(kv => kv.Value))
-                    Cfg.ApplyMaxPing(g.Key, g.Select(kv => kv.Key).ToList(), NewSyncId());
-                if (maxPings.Count > 0) Log.Ok($"Regions: Play in, CS2's max ping goes back to what each account had ({Fmt.CountEn(maxPings.Count, "account")}).");
-            }
-        }
-        catch (Exception ex) { Log.Warn("Regions: Play in, CS2's max ping back: " + Cs2ConfigStore.Why(ex)); }
+        (int Back, int Failed, int Queued) mp = (0, 0, 0);
+        try { mp = PlayInMaxPingBack(Cfg, p.MaxPing, maxPings, NewSyncId); }
+        catch (Exception ex) { Log.Warn("Regions: Play in, CS2's max ping back: " + Cs2ConfigStore.Why(ex)); mp = (mp.Back, Math.Max(1, maxPings.Count - mp.Back - mp.Queued), mp.Queued); }
         _maxPingSync = null;
         _maxPingDone = null;
         _cs2Ping = default;
@@ -391,9 +376,38 @@ public partial class MainWindow
         var ok = _cs2Regions?.Infos == null || await SetBlocked(blocked, keep: keep, state: _cs2Regions, quiet: true);
         SaveSettings();
         ShowRegionsStatus();
-        Log.Info($"Regions: Play in {p.Name} ended: the regions and CS2's max ping are back as they were before it.");
-        Toast(ok ? Loc.T("Back to how it was.") : Loc.T("The regions couldn't go back. The Log says why."), ok ? Tone.Ok : Tone.Warn);
+        Log.Info($"Regions: Play in {p.Name} ended: regions {(ok ? "back" : "not back")}; CS2's max ping back on {mp.Back}, waiting for CS2 to close on {mp.Queued}, failed on {mp.Failed}.");
+        var (text, good) = PlayInBackText(ok, mp);
+        Toast(text, good ? Tone.Ok : Tone.Warn);
     }
+
+    /// <summary>
+    /// The max ping part of Back to how it was: each account gets its own value from before the first Play in (two Play in in a row
+    /// go back to that, not to the one in between, which Undo of the last sync gave), and a Play in value still waiting for CS2 to
+    /// close leaves the queue. With CS2 open the value from before waits in the queue as a restore, which no change of regions takes
+    /// out (it was taken out at once before, by the Back's own change of regions, and the Play in value stayed). How many accounts
+    /// are back (written or already so), failed, and wait for CS2 to close.
+    /// </summary>
+    public static (int Back, int Failed, int Queued) PlayInMaxPingBack(Cs2ConfigStore cfg, int playInMs, IReadOnlyDictionary<string, int> before, Func<string> newSync)
+    {
+        cfg.DropQueuedMaxPing(j => j.MaxPing == playInMs && !j.MaxPingRestore);
+        int back = 0, failed = 0, queued = 0;
+        foreach (var g in (before ?? new Dictionary<string, int>()).GroupBy(kv => kv.Value))
+            foreach (var r in cfg.ApplyMaxPing(g.Key, g.Select(kv => kv.Key).ToList(), newSync(), restore: true))
+            {
+                if (r.Outcome is CfgOutcome.Copied or CfgOutcome.Same) back++;
+                else if (r.Outcome == CfgOutcome.Queued) queued++;
+                else { failed++; Log.Warn($"Regions: Play in, CS2's max ping didn't go back on an account: {r.Detail}."); }
+            }
+        return (back, failed, queued);
+    }
+
+    /// <summary>What Back says: "Back to how it was." only when it is (the regions and every account's max ping).</summary>
+    public static (string Text, bool Ok) PlayInBackText(bool regionsOk, (int Back, int Failed, int Queued) mp) =>
+        !regionsOk ? (Loc.T("The regions couldn't go back. The Log says why."), false)
+        : mp.Failed > 0 ? (Loc.F("Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.", Fmt.Count(mp.Failed, "account", "accounts")), false)
+        : mp.Queued > 0 ? (Loc.T("Regions are back. CS2's max ping goes back when CS2 closes."), true)
+        : (Loc.T("Back to how it was."), true);
 
     void RegionsPlayInCopy_Click(object sender, RoutedEventArgs e)
     {

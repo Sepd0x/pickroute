@@ -5175,5 +5175,7 @@
  "No CS2 datacenter is within your {0} ms limit, so Valve still uses one of the closest: {1}.": "Nenhum datacenter do CS2 fica dentro do seu limite de {0} ms, então a Valve usa mesmo assim um dos mais próximos: {1}.",
  "Above {0} ms: {1}.": "Acima de {0} ms: {1}.",
  "{0} on": "{0} ligado",
- "other restricted": "outra restrita|outras restritas"
+ "other restricted": "outra restrita|outras restritas",
+ "Regions are back. CS2's max ping goes back when CS2 closes.": "As regiões voltaram. O ping máximo do CS2 volta quando o CS2 fechar.",
+ "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "As regiões voltaram, mas o ping máximo do CS2 não voltou em {0}. O Log diz porquê."
 }

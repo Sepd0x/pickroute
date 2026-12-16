@@ -5175,5 +5175,7 @@
  "No CS2 datacenter is within your {0} ms limit, so Valve still uses one of the closest: {1}.": "Hiçbir CS2 veri merkezi {0} ms sınırınızın içinde değil, bu yüzden Valve yine de en yakınlardan birini kullanır: {1}.",
  "Above {0} ms: {1}.": "{0} ms üstü: {1}.",
  "{0} on": "{0} açık",
- "other restricted": "diğeri kısıtlandı|diğeri kısıtlandı"
+ "other restricted": "diğeri kısıtlandı|diğeri kısıtlandı",
+ "Regions are back. CS2's max ping goes back when CS2 closes.": "Bölgeler geri geldi. CS2'nin maksimum pingi CS2 kapanınca geri gelir.",
+ "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "Bölgeler geri geldi, ancak CS2'nin maksimum pingi {0} üzerinde geri gelmedi. Nedeni Log'da."
 }
