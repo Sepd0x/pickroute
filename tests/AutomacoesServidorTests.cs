@@ -223,7 +223,7 @@ static class AutomacoesServidorTests
 
         // 16 dez. (ronda de desenho): "Check the server every", com uma dica que diz o recuo como ele é (AskBackoff: 5 s durante 10 min)
         const string rotulo = "Check the server every";
-        var dica = $"If the server stops answering, checks slow to {AskBackoff.Slow.TotalSeconds:0} s for {AskBackoff.For.TotalMinutes:0} min.";
+        var dica = $"Under {AskBackoff.Slow.TotalSeconds:0} s: if the server stops responding, checks switch to {AskBackoff.Slow.TotalSeconds:0} s intervals for {AskBackoff.For.TotalMinutes:0} min.";
         var xaml = Src("MainWindow.xaml");
         var combo = Regex.Match(xaml, "<ComboBox x:Name=\"AutoEdAskEvery\"[^>]*/>").Value;
         check("Perguntar cada: o editor diz Check the server every, e a dica da escolha diz o recuo de 5 s durante 10 min",

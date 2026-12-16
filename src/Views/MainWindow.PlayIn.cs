@@ -160,7 +160,7 @@ public partial class MainWindow
             ? Loc.T("Dota 2 picks the region itself: in Dota 2, open Play Dota, then pick the regions under Find Match. Pickroute leaves that to the game.")
             : state?.Game == RegionGames.Deadlock
                 ? Loc.T("Pick a place. Pickroute turns on only that place. Deadlock has no max ping setting, so it can still put you in a place right next to it.")
-                : Loc.T("Pick a place. Pickroute turns on only that place and sets CS2's max ping to include it. Valve still picks the server.");
+                : Loc.T("Pick a place. Pickroute turns on only that place, and CS2's max ping is set high enough to consider this region. Valve still picks the server.");
         RegionsPlayInFoot.Visibility = RegionsPlayInSearch.Visibility = dota ? Visibility.Collapsed : Visibility.Visible;
         if (dota || state?.Infos == null) return;
         var places = PlayIn.Places(state.Infos, state.Config, RelayOnlyOf(state)).Where(p => PlayInMatches(p, state.Infos, search)).ToList();
@@ -507,7 +507,7 @@ public partial class MainWindow
                 : Loc.F("Last match: {0} ms, the place can't be told", m.Ping);
             RegionsPlayInStep3.Foreground = inPlace ? Ui.Good : Ui.Warn;
             RegionsPlayInRing.Stroke = Ui.Warn;
-            RegionsPlayInStep3Sub.Text = inPlace ? Loc.F("Queue again to keep playing in {0}, or use Back to how it was.", where)
+            RegionsPlayInStep3Sub.Text = inPlace ? Loc.F("Queue again to keep playing in {0} (Premier may not follow it), or use Back to how it was.", where)
                 : Loc.T("Valve can still send a match elsewhere, for example after a long queue. Queue again, or go back.");
         }
         else
