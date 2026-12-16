@@ -27,6 +27,23 @@ static class AbertasTests
         }
     }
 
+    /// <summary>Um Worker falso com as duas portas: 204 ao sinal (/v1/open) e as tags à procura (/v1/latest), e quantos pedidos teve cada uma.</summary>
+    sealed class LatestAndOpen : HttpMessageHandler
+    {
+        public int Open, Latest;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct)
+        {
+            if (r.RequestUri!.AbsolutePath == "/v1/open") { Interlocked.Increment(ref Open); return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent)); }
+            if (r.RequestUri.AbsolutePath == "/v1/latest")
+            {
+                Interlocked.Increment(ref Latest);
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                { Content = new StringContent("{\"stable\":\"v99.0.0\",\"test\":\"v99.1.0-beta.1\"}", System.Text.Encoding.UTF8, "application/json") });
+            }
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        }
+    }
+
     const string W = Updater.WorkerBase;
 
     public static void Run(Action<string, bool, string> check)
@@ -102,7 +119,43 @@ static class AbertasTests
             && tick.Contains("DateTime.UtcNow"), "");
         check("Apps abertas: o canal é o das definições (Get test versions)", mw.Contains("var test = s.TestVersions;") && mw.Contains("Updater.SignalOpen(worker, test, handler)"), "");
         check("Apps abertas: o tick de 5 s chama-o, ao lado da procura diária", Read("src", "MainWindow.xaml.cs").Contains("OpenSignalTick();"), "");
-        check("Apps abertas: a procura verdadeira continua uma vez por dia", mw.Contains("now - t >= TimeSpan.FromHours(24)"), "");
+        // A procura verdadeira continua uma vez por dia, pelo comportamento: 72 h com a app aberta, um tique por minuto, a decisão, o pedido e o
+        // que fica gravado como a app faz (CheckWaits, RunCheck, TakeCheck), e o sinal ao lado (OpenSignalDue, NextOpenSignal, OpenSignal)
+        {
+            var lo = new LatestAndOpen();
+            int gh = 0;
+            var rel = new Updater.Release("99.0.0", "v99.0.0", "https://github.com/Sepd0x/pickroute/releases/tag/v99.0.0", "x", "x");
+            Task<Updater.Release> Github(bool test, CancellationToken ct) { gh++; return Task.FromResult(rel); }
+            var start = new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Local);
+            var s = new Settings { CheckUpdates = true, CountUpdateCheck = true, LastGithubCheck = start.AddDays(-2), LastUpdateCheck = start.AddDays(-2) };
+            var waits = new MainWindow.CheckWaits();
+            var checks = new List<DateTime>();
+            var r7 = new Random(7);
+            DateTime next = default;
+            int signals = 0;
+            for (var t = start; t < start.AddHours(72); t = t.AddMinutes(1))
+            {
+                var kind = waits.Due(s, false, t == start, t);
+                if (kind != MainWindow.CheckKind.NotDue)
+                {
+                    var res = MainWindow.RunCheck(s, kind, t, W, lo, Github).Result;
+                    if (res != null) MainWindow.TakeCheck(s, false, res, t);
+                    waits.Done(kind, res == null, t);
+                    checks.Add(t);
+                }
+                var u = t.ToUniversalTime();
+                if (Updater.OpenSignalDue(next, u))
+                {
+                    next = Updater.NextOpenSignal(u, r7.NextDouble());
+                    if (MainWindow.OpenSignal(s, false, false, W, lo).Result) signals++;
+                }
+            }
+            var between = checks.Zip(checks.Skip(1), (a, b) => b - a).ToArray();
+            check("Apps abertas: a procura verdadeira continua uma vez por dia (72 h abertas: 3 procuras, 24 h entre elas, a 1.ª ao arrancar)",
+                checks.Count == 3 && lo.Latest + gh == 3 && checks[0] == start && between.All(g => g >= TimeSpan.FromHours(24)),
+                $"{checks.Count} procuras, {lo.Latest} ao Worker, {gh} ao GitHub, {string.Join(" ", between.Select(g => g.TotalHours.ToString("0.0")))}");
+            check("Apps abertas: e o sinal sai à volta de um a cada 30 minutos nessas 72 h (130 a 160)", signals == lo.Open && signals is >= 130 and <= 160, $"{signals} {lo.Open}");
+        }
 
         // ---- dito em todo o lado, como o sinal anónimo da procura (sem dizer para que se conta): What the app contacts, README, TELEMETRY, privacidade, o site
         var line = Contacts.All.SingleOrDefault(c => c.What.StartsWith("An anonymous signal with no ID, to check for updates and now and then while the app is open"));
