@@ -415,7 +415,19 @@ export function atOnceToday(all, withStats) {
   return { pre: 'Pico de apps abertas hoje:', text: dash(n), label: n != null && withStats != null ? `, ${num(withStats)} com estatísticas` : '' };
 }
 /** A linha curta do recorde de apps abertas: os dias que ele não conta. */
-export const RECORD_SKIP_NOTE = 'sem os dias de release e o seguinte (máquinas de teste)';
+export const RECORD_SKIP_NOTE = 'Exclui o dia de cada lançamento e o seguinte (atividade de teste).';
+
+/**
+ * Onde fica o balão de um gráfico, inteiro dentro da parte visível da janela e sem encolher: centrado no ponto (x, na horizontal),
+ * encostado à esquerda quando não cabe à direita (e à direita quando não cabe à esquerda), com o fundo em y (por cima do ponto);
+ * sem espaço por cima, desce até ao topo da janela. x e y na janela; vw e vh a parte visível (clientWidth e clientHeight, sem a
+ * barra de deslocação); w e h o tamanho do balão; sx e sy o deslocamento da página. Dá { left, top } na página.
+ */
+export function tipPlace({ x, y, w, h, vw, vh = Infinity, sx = 0, sy = 0, m = 8 }) {
+  const left = Math.max(m, Math.min(vw - w - m, x - w / 2));
+  const top = Math.max(m, Math.min(vh - h - m, y - h));
+  return { left: left + sx, top: top + sy };
+}
 /** "3 apps abertas agora · 1 com estatísticas" (o "agora" do topo, 14 dez.). */
 export function openLine(all, withStats) {
   return `${all === 1 ? 'app aberta' : 'apps abertas'} agora · ${withStats == null ? 'sem sinal com estatísticas' : `${num(withStats)} com estatísticas`}`;

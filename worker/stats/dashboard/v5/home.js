@@ -1,7 +1,7 @@
 // Dashboard v5: desenha a página principal a partir do model.js. Três pedidos (/api/brief, /api/github, /api/live),
 // o ao vivo outra vez a cada minuto e o resto a cada 5. Gráficos em SVG feitos aqui (sem bibliotecas: a CSP só deixa 'self').
 // Os números contam até ao valor ao aparecer (menos com "reduzir movimento"). Nada de jargão: o detalhe está em /data.
-import { buildHome, num, dayPt, NO_REF, hm, halfHour, dayOf, releaseAlert, openAll, openLine } from './model.js';
+import { buildHome, num, dayPt, NO_REF, hm, halfHour, dayOf, releaseAlert, openAll, openLine, tipPlace } from './model.js';
 import { buildImpact, num1 } from './impact.js';
 import { renderImpact, drawImpactCharts } from './impact-view.js';
 import { sentHtml } from './sent.js';
@@ -104,8 +104,8 @@ function drawChart(host, tile, markers) {
     tip.innerHTML = `<div class="t-d">${dayPt(p.date)}</div><div class="t-v">${p.v == null ? 'sem dados' : `<b>${num(p.v)}</b> ${esc(unit(tile, p.v))}`}</div>${sp}${m.length ? `<div class="t-m">${esc(m.join(' · '))}</div>` : ''}`;
     tip.hidden = false;
     const tx = r.left + (CX(i) / W) * r.width, tw = tip.offsetWidth;
-    tip.style.left = `${Math.max(8, Math.min(innerWidth - tw - 8, tx - tw / 2)) + scrollX}px`;
-    tip.style.top = `${r.top + scrollY + ((p.v != null ? Y(p.v) : base) / Hh) * r.height - tip.offsetHeight - 12}px`;
+    const at = tipPlace({ x: tx, y: r.top + ((p.v != null ? Y(p.v) : base) / Hh) * r.height - 12, w: tw, h: tip.offsetHeight, vw: document.documentElement.clientWidth, vh: document.documentElement.clientHeight, sx: scrollX, sy: scrollY });
+    tip.style.left = `${at.left}px`; tip.style.top = `${at.top}px`;
   };
   const hide = () => { cross.setAttribute('visibility', 'hidden'); svg.classList.remove('hovering'); for (const b of $$('.bar', svg)) b.classList.remove('on'); tip.hidden = true; };
   const hit = $('.hit', svg);
@@ -356,8 +356,8 @@ function drawWindows(host, pts) {
     tip.innerHTML = `<div class="t-d">${esc(dayOf(p.at))}, ${esc(halfHour(p.at))}</div><div class="t-v">${p.v == null ? 'sem dados' : `<b>${num(p.v)}</b> ${p.v === 1 ? 'app aberta' : 'apps abertas'}`}</div>`;
     tip.hidden = false;
     const tx = r.left + (cx / W) * r.width, tw = tip.offsetWidth;
-    tip.style.left = `${Math.max(8, Math.min(innerWidth - tw - 8, tx - tw / 2)) + scrollX}px`;
-    tip.style.top = `${r.top + scrollY + (Y(p.v) / Hh) * r.height - tip.offsetHeight - 12}px`;
+    const at = tipPlace({ x: tx, y: r.top + (Y(p.v) / Hh) * r.height - 12, w: tw, h: tip.offsetHeight, vw: document.documentElement.clientWidth, vh: document.documentElement.clientHeight, sx: scrollX, sy: scrollY });
+    tip.style.left = `${at.left}px`; tip.style.top = `${at.top}px`;
   };
   const hide = () => { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; };
   const hit = $('.hit', svg);

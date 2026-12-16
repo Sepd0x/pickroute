@@ -1,7 +1,7 @@
 // Dashboard v5: desenha o bloco "Impacto" (impact.js faz as contas). Gráficos em SVG feitos aqui, sem bibliotecas (a CSP só
 // deixa 'self'). Colunas começam sempre no zero; uma linha começa acima do zero quando o zero esconde a mudança, e o eixo diz
 // onde começa. Cada versão nova é uma linha vertical com o nome; hoje aparece às riscas, "até agora".
-import { num, dayPt, openLine, halfHour, RECORD_SKIP_NOTE } from './model.js';
+import { num, dayPt, openLine, halfHour, RECORD_SKIP_NOTE, tipPlace } from './model.js';
 import { num1 } from './impact.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -98,8 +98,9 @@ export function dayChart(host, o) {
     tip.innerHTML = `<div class="t-d">${i === o.today ? 'Hoje, até agora' : dayPt(o.days[i])}</div>${rows.map(([l, v]) => `<div class="t-v">${esc(l)}: <b>${v == null ? 'sem dados' : fmt(Math.round(v * 10) / 10)}</b></div>`).join('')}${rel.length ? `<div class="t-m">${esc(rel.join(' · '))}</div>` : ''}`;
     tip.hidden = false;
     const tx = r.left + (CX(i) / W) * r.width, tw = tip.offsetWidth;
-    tip.style.left = `${Math.max(8, Math.min(innerWidth - tw - 8, tx - tw / 2)) + scrollX}px`;
-    tip.style.top = `${r.top + scrollY - tip.offsetHeight + 8}px`;
+    // Always whole inside the visible window (model.js tipPlace): to the left near the right edge, never smaller
+    const at = tipPlace({ x: tx, y: r.top + 8, w: tw, h: tip.offsetHeight, vw: document.documentElement.clientWidth, vh: document.documentElement.clientHeight, sx: scrollX, sy: scrollY });
+    tip.style.left = `${at.left}px`; tip.style.top = `${at.top}px`;
   };
   const hide = () => { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; };
   const hit = $('.hit', el);

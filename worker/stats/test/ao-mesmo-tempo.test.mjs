@@ -11,7 +11,7 @@ import { live } from '../src/api.js';
 import { impact } from '../src/impact.js';
 import { refreshTags } from '../src/latest.js';
 import { tally, recordCandidates, releaseDaysOf, recordSkip, keepReleaseDays, readKept, RELEASE_DAYS_KEY } from '../src/totals.js';
-import { buildHome, RECORD_SKIP_NOTE } from '../dashboard/v5/model.js';
+import { buildHome, RECORD_SKIP_NOTE, tipPlace } from '../dashboard/v5/model.js';
 import { buildImpact } from '../dashboard/v5/impact.js';
 
 const NOW = Date.parse('2026-12-16T22:52:00Z');
@@ -45,7 +45,7 @@ test('Resumo: the peak today and the record count every app open, with the part 
   assert.deepEqual([t.pre, t.text, t.label], ['Pico de apps abertas hoje:', '4', ', 1 com estatísticas'], 'the 4 at 13:30, not the 1 with stats');
   const rec = H.wins.cards.find((c) => c.id === 'record_once');
   assert.deepEqual([rec.label, rec.text, rec.sub, rec.note], ['Recorde de apps abertas', '4', 'com e sem estatísticas, a 16 dez.', RECORD_SKIP_NOTE]);
-  assert.equal(RECORD_SKIP_NOTE, 'sem os dias de release e o seguinte (máquinas de teste)');
+  assert.equal(RECORD_SKIP_NOTE, 'Exclui o dia de cada lançamento e o seguinte (atividade de teste).');
   // The top's "agora" says the same peak
   assert.deepEqual([H.live.peakToday, H.live.peakTodayStats], [4, 1]);
 });
@@ -100,4 +100,22 @@ test('Impacto: the peak today and the chart by day count every app open, the par
   assert.deepEqual([yday.v, yday.stats], [3, 1]);
   assert.equal(X.now.peakDays.length, 14);
   assert.equal(X.now.peakEver.n, Number(H.wins.cards.find((c) => c.id === 'record_once').text));
+});
+
+test('Balão: at 380 px, on the rightmost bar, the whole tooltip stays inside the visible window, at its own size', () => {
+  // The rightmost bar of the chart at x 368 of a 380 px window; the tooltip 141 x 99 px ("Com estatísticas: 140")
+  const vw = 380, vh = 800, w = 141, h = 99;
+  for (const x of [368, 379, 200, 4]) {
+    const p = tipPlace({ x, y: 300, w, h, vw, vh });
+    assert.ok(p.left >= 0 && p.left + w <= vw, `x ${x}: left ${p.left}, right ${p.left + w} inside ${vw}`);
+    assert.ok(p.top >= 0 && p.top + h <= vh);
+  }
+  assert.equal(tipPlace({ x: 368, y: 300, w, h, vw, vh }).left, vw - w - 8, 'near the right edge it opens to the left');
+  assert.equal(tipPlace({ x: 200, y: 300, w, h, vw, vh }).left, 200 - w / 2, 'with room it stays centred on the bar');
+  // No room above the bar (the chart at the top of the window): it comes down inside the window, never cut at the top
+  assert.equal(tipPlace({ x: 200, y: 40, w, h, vw, vh }).top, 8);
+  // The page scrolled: the same place, in page coordinates
+  assert.deepEqual(tipPlace({ x: 368, y: 300, w, h, vw, vh, sx: 0, sy: 1500 }), { left: vw - w - 8, top: 300 - h + 1500 });
+  // A window narrower than the tooltip: its start (the day and the total) stays in view, the letters keep their size
+  assert.equal(tipPlace({ x: 100, y: 300, w: 300, h, vw: 280, vh }).left, 8);
 });
