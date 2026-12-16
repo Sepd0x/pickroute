@@ -905,6 +905,8 @@
                                      pointer, Accent when picked) and 16 px, so its filled shape carries the same ink as the 22 px line icons -->
                                 <Path x:Name="mark" Data="{TemplateBinding local:Look.Mark}" Fill="{Binding Foreground, ElementName=icon}" Stretch="Uniform" Width="16" Height="16"
                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <!-- 1.2.4 (Look.Dot): something new to read on the page (a reply from the developer on the Log), 7 px in Accent at the icon's top right -->
+                                <Ellipse x:Name="dot" Width="7" Height="7" Fill="{StaticResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-1,-5,0" Visibility="Collapsed"/>
                             </Grid>
                             <ContentPresenter HorizontalAlignment="Center" Margin="{DynamicResource NavNameGap}" TextBlock.TextAlignment="Center"/>
                         </StackPanel>
@@ -912,6 +914,9 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="local:Look.Mark" Value="{x:Null}">
                             <Setter TargetName="mark" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="local:Look.Dot" Value="True">
+                            <Setter TargetName="dot" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="b" Property="Background" Value="{StaticResource Surface}"/>
@@ -956,6 +961,8 @@
                                      centred in the icon's 16 px column so the name stays 52 px in -->
                                 <Path x:Name="mark" Data="{TemplateBinding local:Look.Mark}" Fill="{Binding Foreground, ElementName=icon}" Stretch="Uniform" Width="12" Height="12"
                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <!-- 1.2.4 (Look.Dot): something new to read on the page, 6 px in Accent at the icon's top right -->
+                                <Ellipse x:Name="dot" Width="6" Height="6" Fill="{StaticResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-4,0" Visibility="Collapsed"/>
                             </Grid>
                             <ContentPresenter Margin="12,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
@@ -963,6 +970,9 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="local:Look.Mark" Value="{x:Null}">
                             <Setter TargetName="mark" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="local:Look.Dot" Value="True">
+                            <Setter TargetName="dot" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="b" Property="Background" Value="{StaticResource Surface}"/>

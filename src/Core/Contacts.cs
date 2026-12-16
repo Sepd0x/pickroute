@@ -39,6 +39,8 @@ public static class Contacts
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
             "Report a problem: what you write and, when ticked, the bug report's .zip, only when you press Send after checking it.", _ => true),
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
+            "Replies from the developer: at most once a day, only while a report you sent in the last 90 days is open, the app asks for them with each report's own random token; your answer only when you press Send reply.", _ => true),
+        new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
             "The test under load on the Network test page, only when you press Test under load: up to 16 MB down and up through the phone and 48 MB at home, nothing kept.", _ => true),
         new("GitHub", ["api.github.com", "github.com"],
             "The update check when the count is off, once a week, by hand, when our server doesn't answer or for a second check on the same UTC day when the app opens, and the download of an update you accept.", s => s.CheckUpdates,

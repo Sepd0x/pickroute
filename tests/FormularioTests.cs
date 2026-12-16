@@ -183,8 +183,9 @@ static class FormularioTests
         {
             var keys = d.RootElement.EnumerateObject().Select(p => p.Name).OrderBy(n => n).ToList();
             var id = d.RootElement.GetProperty("id").GetString();
-            check("Formulário: o pedido vai para /v1/feedback com v, id, app, kind, text, win e o .zip em base64, e mais nada",
-                r == null && url!.EndsWith("/v1/feedback") && string.Join(",", keys) == "app,id,kind,text,v,win,zip"
+            // 1.2.4: mais o t, o token só deste relatório para a resposta do programador (RespostasTests.cs); o contacto só quando é dado
+            check("Formulário: o pedido vai para /v1/feedback com v, id, app, kind, text, win, t e o .zip em base64, e mais nada",
+                r == null && url!.EndsWith("/v1/feedback") && string.Join(",", keys) == "app,id,kind,t,text,v,win,zip"
                 && Convert.FromBase64String(d.RootElement.GetProperty("zip").GetString()!).SequenceEqual(zip), string.Join(",", keys));
             check("Formulário: o ID é próprio do formulário (feedback.json), feito e guardado só ao enviar",
                 id is { Length: 32 } && Feedback.Load().Id == id && Path.GetFileName(Feedback.File_) == "feedback.json", id ?? "");
@@ -225,10 +226,10 @@ static class FormularioTests
         var form = Read("src", "Views", "MainWindow.FeedbackForm.cs");
         var send = form[form.IndexOf("async void FeedbackSend_Click", StringComparison.Ordinal)..form.IndexOf("void FeedbackOpenZip_Click", StringComparison.Ordinal)];
         check("Formulário: o Send liberta sempre o formulário (try/finally à volta do envio, e qualquer erro vira uma frase)",
-            send.Contains("try { err = await Feedback.Send(kind, _fbText, Feedback.Windows, _fbZip?.Bytes); }") && send.Contains("catch (Exception ex) { err = \"server\";")
+            send.Contains("try { err = await Feedback.Send(kind, _fbText, Feedback.Windows, _fbZip?.Bytes, _fbContact); }") && send.Contains("catch (Exception ex) { err = \"server\";")
             && send.Contains("finally { FeedbackBusy(false); }") && send.Split("FeedbackBusy(false)").Length == 2, "");
         var core = Read("src", "Core", "Feedback.cs");
-        check("Formulário: o ID é pedido dentro do try do envio", core.IndexOf("        try\n        {\n            var body = Body(IdOrUnsaved(), App, kind, text, win, zip);", StringComparison.Ordinal) > 0
+        check("Formulário: o ID é pedido dentro do try do envio", core.IndexOf("        try\n        {\n            var token = NewToken();\n            var body = Body(IdOrUnsaved(), App, kind, text, win, zip, token, contact);", StringComparison.Ordinal) > 0
             && !core.Contains("Body(IdFor()"), "");
 
         // Um .zip que não se conseguiu montar não é "grande demais"

@@ -27,6 +27,9 @@ public partial class MainWindow
     async Task<UpdateCheckResult> CheckForUpdates(bool force = false, bool atStart = false)
     {
         if (_demo || !_s.CheckUpdates) { ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
+        // 1.2.4 (MainWindow.Replies.cs): with the update check, the developer's replies to what you sent (at most once a UTC day, and
+        // only while a report you sent is open)
+        _ = AskRepliesNow();
         // A switch changed while a check ran (Get test versions): that one's answer is for the old channel, so this runs after it
         if (_checkingUpdate) { _checkAgain |= force; ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
         var kind = CheckDue(_s, force, atStart, _updateRetryAt, DateTime.Now);

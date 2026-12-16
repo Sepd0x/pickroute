@@ -14,7 +14,7 @@ namespace SRT.Core;
 /// the day, and a short hash of the sender's address with the day, both for the daily limit and gone the next day. No IP, name or
 /// account in a report. Off in the demo and the recording build.
 /// </summary>
-public static class Feedback
+public static partial class Feedback
 {
     public const int Min = 10, MaxText = 4000;
     /// <summary>The most the .zip may be, the server's FEEDBACK_ZIP (what its free plan reads and decodes within one request's CPU).</summary>
@@ -24,7 +24,14 @@ public static class Feedback
     /// <summary>How much of each log goes in the form's .zip, from its end: the first that fits <see cref="MaxZip"/>.</summary>
     public static readonly long[] Tails = { 2 << 20, 1 << 20, 512 << 10, 256 << 10, 96 << 10, 32 << 10 };
 
-    public sealed class Local { public string Id { get; set; } }
+    public sealed class Local
+    {
+        public string Id { get; set; }
+        /// <summary>1.2.4: the reports sent from this PC that can get an answer (FeedbackReplies.cs), newest first.</summary>
+        public List<Sent> Sent { get; set; } = new();
+        /// <summary>1.2.4: the UTC day the app last asked for answers (yyyy-MM-dd): once a day at most.</summary>
+        public string Asked { get; set; }
+    }
 
     static string Server =>
 #if DEBUG || PRIVADO
@@ -104,10 +111,13 @@ public static class Feedback
     /// .zip goes as bytes, which the serializer writes as plain base64: as a string its every plus sign became six characters (u002B
     /// escaped), and a .zip near <see cref="MaxZip"/> made a body over the server's FEEDBACK_BODY.
     /// </summary>
-    public static string Body(string id, string app, string kind, string text, string win, byte[] zip)
+    public static string Body(string id, string app, string kind, string text, string win, byte[] zip, string token = null, string contact = null)
     {
         var b = new Dictionary<string, object> { ["v"] = 1, ["id"] = id, ["app"] = app, ["kind"] = kind, ["text"] = text, ["win"] = win };
         if (zip != null) b["zip"] = zip;
+        // 1.2.4 (FeedbackReplies.cs): this report's own token, for the developer's answer, and the contact only when you gave one
+        if (token != null) b["t"] = token;
+        if (token != null && contact != null) b["contact"] = contact;
         return JsonSerializer.Serialize(b);
     }
 
@@ -168,13 +178,15 @@ public static class Feedback
         : (n / 1_000_000.0).ToString("0.0 MB", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>The second step's list, in English as it goes: every field of the request, then every file in the .zip with its size.</summary>
-    public static string Preview(string kind, string text, string win, Attachment zip)
+    public static string Preview(string kind, string text, string win, Attachment zip, string contact = null)
     {
         var sb = new StringBuilder();
         sb.Append("Kind: ").AppendLine(kind == "idea" ? "Idea" : "Problem");
         sb.Append("App: ").AppendLine(App);
         sb.Append("Windows: ").AppendLine(win);
         sb.AppendLine("A random ID made for this form (not the usage stats one), kept only as a hash for the daily limit");
+        sb.AppendLine("A random token made for this report only, so the app can ask for the developer's reply (the server keeps a hash of it)");
+        sb.Append("Contact: ").AppendLine(contact ?? "none");
         sb.AppendLine();
         sb.AppendLine("Your text:");
         sb.AppendLine(text);
@@ -188,28 +200,51 @@ public static class Feedback
     /// <summary>The most the server's answer may be: a word or two of JSON.</summary>
     const int MaxAnswer = 16 * 1024;
 
+    /// <summary>The server's error word in its answer ({ "error": "limit" }), or null.</summary>
+    static string ErrorOf(string answer)
+    {
+        try { using var d = JsonDocument.Parse(answer ?? ""); if (d.RootElement.ValueKind == JsonValueKind.Object && d.RootElement.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String) return e.GetString(); }
+        catch (JsonException) { }
+        return null;
+    }
+
     /// <summary>
     /// Sends it. Null when the server has it; otherwise an error word: short, big, limit (3 today from this PC), full (the server
-    /// takes no more today), busy, offline or server.
+    /// takes no more today), busy, offline, server, or contact (<paramref name="contact"/> isn't an e-mail or a Discord name). 1.2.4: it
+    /// goes with a token made for this report only, kept in feedback.json when the server has it, so the app can ask for the reply.
     /// </summary>
-    public static async Task<string> Send(string kind, string text, string win, byte[] zip)
+    public static async Task<string> Send(string kind, string text, string win, byte[] zip, string contact = null, DateTime? now = null)
     {
         if (!Kinds.Contains(kind)) return "server";
         if (zip != null && zip.Length > MaxZip) return "big";
+        // 1.2.4: a contact goes only as one (CleanContact), never what was typed when it isn't one
+        if (contact != null && (contact = CleanContact(contact)) == null) return "contact";
         try
         {
-            var body = Body(IdOrUnsaved(), App, kind, text, win, zip);
+            var token = NewToken();
+            var body = Body(IdOrUnsaved(), App, kind, text, win, zip, token, contact);
             var (status, answer) = await Http(Url, body).ConfigureAwait(false);
-            if (status is 200 or 201 or 204) return null;
-            string err = null;
-            try { using var d = JsonDocument.Parse(answer ?? ""); if (d.RootElement.ValueKind == JsonValueKind.Object && d.RootElement.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String) err = e.GetString(); }
-            catch (JsonException) { }
+            if (status is 200 or 201 or 204) { Remember(token, kind, text, now ?? DateTime.UtcNow); return null; }
+            var err = ErrorOf(answer);
+            // A server from before 1.2.4 refuses the token and the contact it doesn't know (400, not "short"): the report goes again once
+            // without them, so it is never lost, only it can't get a reply in the app
+            if (status == 400 && err != "short")
+            {
+                (status, answer) = await Http(Url, Body(IdOrUnsaved(), App, kind, text, win, zip)).ConfigureAwait(false);
+                if (status is 200 or 201 or 204)
+                {
+                    Log.Info("Report a problem: Pickroute's server is older than this app, so the report went without its token" + (contact != null ? " and your contact" : "")
+                        + ": the developer can't reply to it in the app.");
+                    return null;
+                }
+                err = ErrorOf(answer);
+            }
             return err is "short" or "big" or "limit" or "full" or "busy" ? err : status == 413 ? "big" : status == 429 ? "busy" : "server";
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException) { return "offline"; }
     }
 
-    static async Task<(int Status, string Body)> Http(string url, string body)
+    internal static async Task<(int Status, string Body)> Http(string url, string body)
     {
         if (TestHttp != null) return await TestHttp(url, body).ConfigureAwait(false);
         // No redirects (a 307 or 308 would send the text and the .zip again to wherever it points); a slow phone line gets a minute

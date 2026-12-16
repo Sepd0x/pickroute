@@ -4,6 +4,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+- The developer can now answer what you send with Log > Report a problem, even just to say thanks. The reply shows on a card at the top of the Log page, with a dot on Log and a notification until you read it, and says when your problem was fixed ("Fixed in 1.2.5"). You can answer back up to 3 times. No e-mail needed: each report goes with a random token made only for it, and the app asks for replies at most once a day, only while a report you sent in the last 90 days is open. You can also leave an e-mail or a Discord name on the form (off unless you tick it); it is deleted after 30 days or when the conversation closes. Reports sent before this version can't be answered.
+
 ## [1.2.4] - 2026-12-14
 
 ### Added

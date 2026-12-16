@@ -4,7 +4,8 @@ namespace SRT.Core;
 /// Where a notice came from: the page or part of the app it is about. A page's area has the page's id (<see cref="PageRegistry"/>).
 /// Kept in notices.json as a number: new areas only go at the end.
 /// </summary>
-public enum NoticeArea { App, Connection, Servers, Regions, Accounts, Configs, Profiles, Settings, Update, Drops, NetworkTest, Idle, Achievements, Cleanup, Crosshairs, Automations, Discord }
+// Replies (1.2.4): the developer's reply to a report you sent; its row opens the Log, where the reply is (MainWindow.Replies.cs)
+public enum NoticeArea { App, Connection, Servers, Regions, Accounts, Configs, Profiles, Settings, Update, Drops, NetworkTest, Idle, Achievements, Cleanup, Crosshairs, Automations, Discord, Replies }
 
 public enum NoticeLevel { Info, Ok, Warn, Error }
 
@@ -276,7 +277,7 @@ public sealed class NoticeCenter
 
     /// <summary>The area of a page, by its id in the sidebar ("Connection", "NetworkTest"…); App for anything else (the Log, a module's page).</summary>
     public static NoticeArea AreaOf(string page) =>
-        page != null && !page.Any(char.IsDigit) && Enum.TryParse<NoticeArea>(page, true, out var a) && a != NoticeArea.Drops && a != NoticeArea.Update ? a : NoticeArea.App;
+        page != null && !page.Any(char.IsDigit) && Enum.TryParse<NoticeArea>(page, true, out var a) && a != NoticeArea.Drops && a != NoticeArea.Update && a != NoticeArea.Replies ? a : NoticeArea.App;
 
     /// <summary>The page a notice's row opens (the weekly drops live in Accounts, an update in Settings), or null for the app as a whole.</summary>
     public static string PageOf(NoticeArea area) => area switch
@@ -284,6 +285,7 @@ public sealed class NoticeCenter
         NoticeArea.App => null,
         NoticeArea.Drops => "Accounts",
         NoticeArea.Update => "Settings",
+        NoticeArea.Replies => "Log",
         _ => area.ToString(),
     };
 

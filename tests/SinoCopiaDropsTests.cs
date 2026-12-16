@@ -44,7 +44,8 @@ static class SinoCopiaDropsTests
             && NoticeCenter.PageOf(NoticeArea.Update) == "Settings" && NoticeCenter.PageOf(NoticeArea.App) == null
             && Enum.GetValues<NoticeArea>().Where(a => a is not (NoticeArea.App or NoticeArea.Drops or NoticeArea.Update)).All(a => PageRegistry.Find(NoticeCenter.PageOf(a)) != null), "");
         check("Sino: abrir as Accounts marca como lidos os avisos dela e os dos drops",
-            NoticeCenter.AreasOfPage("Accounts").OrderBy(a => a).SequenceEqual(new[] { NoticeArea.Accounts, NoticeArea.Drops }) && NoticeCenter.AreasOfPage("Log").Length == 0, "");
+            // 1.2.4: o Log passou a ter a sua área, Replies (a resposta do programador a um relatório, RespostasTests.cs)
+            NoticeCenter.AreasOfPage("Accounts").OrderBy(a => a).SequenceEqual(new[] { NoticeArea.Accounts, NoticeArea.Drops }) && NoticeCenter.AreasOfPage("Log").SequenceEqual(new[] { NoticeArea.Replies }), "");
         var m = new NoticeCenter(null);
         m.Add(NoticeArea.Accounts, NoticeLevel.Warn, "a", now);
         m.Add(NoticeArea.Drops, NoticeLevel.Info, "b", now);

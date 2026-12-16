@@ -22,6 +22,10 @@ import { ideasRoute, IDEAS_PATHS } from './ideas.js';
 import { loadDown, loadUp, loadRefused } from './load.js';
 import { crashReport } from './crash.js';
 import { feedbackRoute } from './feedback.js';
+import { repliesRoute, answerRoute } from './replies.js';
+
+/** The form's report and, since 1.2.4, the developer's answers to it and the person's answer back. */
+const FEEDBACK_PATHS = ['/v1/feedback', '/v1/feedback/replies', '/v1/feedback/answer'];
 import { appVersion } from './versions.js';
 import { liveKey, liveReady, oldLive, LIVE_DDL } from './livekey.js';
 import { keptFrom, PHONE_DAYS } from './retain.js';
@@ -722,9 +726,14 @@ export default {
     if (url.pathname === '/v1/crash') return crashReport(request, env, { allowed: await appAllowed(request, env, sideLimiter(env)) });
     // 1.2.0 (src/feedback.js): a problem or an idea from the app's form, with the .zip of Save bug report when ticked; the same per-IP limit.
     // The sender's address goes in only to count its reports of the day, as a short hash (feedback.js ipMark); it is never kept
-    if (url.pathname === '/v1/feedback') {
+    // 1.2.4 (src/replies.js): the developer's answers to a report, asked with the report's own token, and the person's answer back,
+    // under the same per-IP limit; nothing about the sender is kept
+    if (FEEDBACK_PATHS.includes(url.pathname)) {
+      const allowed = await appAllowed(request, env, sideLimiter(env));
+      if (url.pathname === '/v1/feedback/replies') return repliesRoute(request, env, { allowed });
+      if (url.pathname === '/v1/feedback/answer') return answerRoute(request, env, { allowed });
       const from = request.headers.get('cf-connecting-ip');
-      return feedbackRoute(request, env, { allowed: await appAllowed(request, env, sideLimiter(env)), ip: from ? senderKey(from, request.cf) : null });
+      return feedbackRoute(request, env, { allowed, ip: from ? senderKey(from, request.cf) : null });
     }
     if (url.pathname === '/v1/forget' && !await appAllowed(request, env, sideLimiter(env))) return slowDown();
     if (['/v1', '/v1/live', '/v1/env', '/v1/phone'].includes(url.pathname) && !await appAllowed(request, env)) return slowDown();

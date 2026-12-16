@@ -292,6 +292,10 @@ public partial class MainWindow : Window
             if (_servers.Count > 0) _ = QueryServers(true);
             AfterUpdateStart();
             _ = CheckForUpdates(atStart: true);
+            // 1.2.4 (MainWindow.Replies.cs): the Log's dot for a reply not read yet, and the day's ask for replies (with the update
+            // check off too; at most once a UTC day either way)
+            ShowReplyState();
+            _ = AskRepliesNow();
             _ = AutostartAtStart();
             _ = AskOldFolderAtStart();
             ShowData();
