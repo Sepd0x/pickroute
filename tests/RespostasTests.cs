@@ -32,6 +32,8 @@ static class RespostasTests
             await Grande(check);
             Feedback.File_ = Path.Combine(tmp, "feedback-cortada.json");
             await Cortada(check);
+            Feedback.File_ = Path.Combine(tmp, "feedback-partido.json");
+            await Partido(check);
         }
         finally
         {
@@ -156,6 +158,29 @@ static class RespostasTests
             l.Stop();
             try { await servidor; } catch { }
         }
+    }
+
+    /// <summary>
+    /// An answer with a broken character (a lone surrogate, only a server gone bad sends it) is the server's error: nothing thrown,
+    /// and it counts as the day's ask, so the app doesn't fetch up to 4 MB again at every chance on a phone's data.
+    /// </summary>
+    static async Task Partido(Action<string, bool, string> check)
+    {
+        // a day of its own: the tests before asked at 2026-12-15 09:00, and the 10 minutes after a failed ask hold for the whole app
+        var now = new DateTime(2026, 12, 20, 9, 0, 0, DateTimeKind.Utc);
+        var tok = Feedback.NewToken();
+        Store.Save(Feedback.File_, new Feedback.Local { Sent = { new Feedback.Sent { Token = tok, Kind = "problem", At = now.AddDays(-1), Excerpt = "Change IP gets stuck" } } });
+        var asks = 0;
+        Feedback.TestHttp = (_, _) => { asks++; return Task.FromResult((200, "{\"r\":{\"" + tok + "\":{\"m\":[{\"who\":\"dev\",\"ts\":1,\"text\":\"\\ud800\"}]}}}")); };
+        Exception? ex = null;
+        List<Feedback.Sent>? got = null;
+        try { got = await Feedback.AskReplies(now); } catch (Exception e) { ex = e; }
+        check("Respostas (partido): um carácter partido na resposta não lança e conta como a pergunta do dia",
+            ex == null && got == null && Feedback.Load().Asked == "2026-12-20", ex?.GetType().Name ?? Feedback.Load().Asked ?? "null");
+        Exception? again = null;
+        try { await Feedback.AskReplies(now.AddMinutes(11)); } catch (Exception e) { again = e; }
+        check("Respostas (partido): e não volta a pedir no mesmo dia", again == null && asks == 1, asks.ToString());
+        Feedback.TestHttp = null;
     }
 
     static void Contacto(Action<string, bool, string> check)
