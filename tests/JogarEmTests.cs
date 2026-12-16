@@ -347,33 +347,40 @@ static class JogarEmTests
         // e os do XAML do Play in (a dica do botão, o cartão)
         var xamlPlayIn = File.ReadAllLines(Path.Combine(repo, "src", "MainWindow.xaml")).Where(l => l.Contains("PlayIn") || l.Contains("Play in")).ToList();
         textos.AddRange(xamlPlayIn.SelectMany(l => System.Text.RegularExpressions.Regex.Matches(l, "(?:ToolTip|Text)=\"([^\"{]+)\"").Select(m => m.Groups[1].Value)));
-        var promete = textos.Where(t => System.Text.RegularExpressions.Regex.IsMatch(t,
-            @"\b(always|guarantee[ds]?|every (next )?match|will stay|next match:|after each queue|keeps to it)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToList();
-        check("Jogar em: nenhum texto promete (always, guaranteed, every match, Next match:, after each queue, keeps to it), também no XAML",
+        static bool Promete(string t) => System.Text.RegularExpressions.Regex.IsMatch(t,
+            @"\b(always|guarantee[ds]?|every (next )?match|will stay|next match:|after each queue|keeps to it)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            // 16 dez.: "keep playing in" só com a ressalva do Premier ao lado
+            || (t.Contains("keep playing in", StringComparison.OrdinalIgnoreCase) && !t.Contains("Premier may not follow it"));
+        var promete = textos.Where(Promete).ToList();
+        check("Jogar em: nenhum texto promete (always, guaranteed, every match, Next match:, after each queue, keeps to it, keep playing in sem o Premier), também no XAML",
             promete.Count == 0 && textos.Count > 30 && xamlPlayIn.Count > 5, string.Join(" | ", promete));
+        check("Jogar em: \"keep playing in\" sem a ressalva do Premier conta como promessa; com ela não",
+            Promete("Queue again to keep playing in {0}, or use Back to how it was.") && !Promete("Queue again to keep playing in {0} (Premier may not follow it), or use Back to how it was."), "");
         check("Jogar em: How it works diz que a Valve ainda decide e que a fila pode demorar ou não dar partida",
             textos[3].StartsWith("Pickroute limits the server regions CS2 can use. Valve still decides where your match is hosted. Some queues may take longer or find no match.")
             && textos[3].Contains("estimate"), textos[3]);
 
-        // 16 dez. (ronda de desenho): o max ping "inclui" o lugar (não o "favorece"), e a linha depois de uma partida no sítio diz o que
-        // fazer (fila outra vez, ou Back) em vez de prometer onde ficam as próximas
-        const string incluir = "Pick a place: only it stays on, and CS2's max ping is set to include it";
-        const string fila = "Queue again to keep playing in {0}, or use Back to how it was.";
+        // 16 dez. (ronda de desenho): o max ping fica alto o bastante para o CS2 considerar o lugar (não o "favorece" nem o "inclui"), e a
+        // linha depois de uma partida no sítio diz o que fazer (fila outra vez, ou Back) em vez de prometer onde ficam as próximas
+        const string incluir = "Pick a place: only it stays on, and CS2's max ping is set high enough to consider this region";
+        const string linha = "Pick a place. Pickroute turns on only that place, and CS2's max ping is set high enough to consider this region. Valve still picks the server.";
+        const string fila = "Queue again to keep playing in {0} (Premier may not follow it), or use Back to how it was.";
         var playInCs = File.ReadAllText(Path.Combine(repo, "src", "Views", "MainWindow.PlayIn.cs"));
         var xamlTodo = File.ReadAllText(Path.Combine(repo, "src", "MainWindow.xaml"));
-        check("Jogar em: a dica do Play in diz que o max ping inclui o lugar, e nenhum texto diz favour it",
-            xamlTodo.Contains("ToolTip=\"" + incluir + "\"") && !textos.Any(t => t.Contains("favour it")), "");
+        check("Jogar em: a dica do Play in e a linha da região dizem que o max ping fica alto o bastante para o lugar, e nenhum texto diz favour it nem include it",
+            xamlTodo.Contains("ToolTip=\"" + incluir + "\"") && xamlTodo.Contains("Text=\"" + linha + "\"") && playInCs.Contains("Loc.T(\"" + linha + "\")")
+            && !textos.Any(t => t.Contains("favour it") || t.Contains("include it")), "");
         check("Jogar em: depois de uma partida no sítio, fila outra vez ou Back, sem a promessa das próximas partidas",
             playInCs.Contains("inPlace ? Loc.F(\"" + fila + "\", where)") && !textos.Any(t => t.Contains("Next matches") || t.Contains("should stay in")), "");
         var semTraducao = new List<string>();
         foreach (var code in Loc.Codes.Where(c => c != "en"))
         {
             var d = Loc.Load(code);
-            foreach (var k in new[] { incluir, fila, "Pick a place. Pickroute turns on only that place and sets CS2's max ping to include it. Valve still picks the server." })
+            foreach (var k in new[] { incluir, fila, linha })
                 if (!d.ContainsKey(k)) semTraducao.Add(code + ": " + k);
             // a linha nomeia o botão como ele se chama nessa língua
             if (!d.TryGetValue(fila, out var t) || !d.TryGetValue("Back to how it was", out var back) || !t.Contains(back) || !t.Contains("{0}")) semTraducao.Add(code + ": Back");
-            if (d.Keys.Any(k => k.Contains("favour it") || k.StartsWith("Next matches should stay in"))) semTraducao.Add(code + ": texto antigo");
+            if (d.Keys.Any(k => k.Contains("favour it") || k.Contains("include it") || k.StartsWith("Next matches should stay in"))) semTraducao.Add(code + ": texto antigo");
         }
         check("Jogar em: os textos novos do Play in nas 6 línguas, com o nome do Back de cada uma, e os antigos fora", semTraducao.Count == 0, string.Join(" | ", semTraducao));
 
