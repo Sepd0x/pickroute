@@ -192,3 +192,15 @@ test('update check: the part that sends stats never passes 100 % (14 installs wi
   const home = readFileSync(new URL('../dashboard/v5/home.js', import.meta.url), 'utf8');
   assert.match(home, /s\.over \? .*Há mais instalações com estatísticas do que procuras, por isso fica em 100 %/);
 });
+
+test('update check: from 1.2.4 the brief and the page say what is counted now, and that the numbers rise by the method', async () => {
+  const { DEFINITIONS } = await import('../src/brief.js');
+  // 1.2.4 checks again when the app opens 12 h after the last check: "at most once in 24 hours" is no longer true
+  for (const k of ['update_checks', 'people', 'stats_share_14d']) assert.doesNotMatch(DEFINITIONS[k], /at most once in 24 hours/, k);
+  // the counts rise as 1.2.4 spreads: whoever reads the brief to decide is told it is the method, not growth
+  for (const k of ['update_checks', 'people']) assert.match(DEFINITIONS[k], /Method change in 1\.2\.4.*rise by the method, not by growth/, k);
+  assert.match(DEFINITIONS.update_checks, /at most once a UTC day/);
+  const home = readFileSync(new URL('../dashboard/v5/home.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(home, /uma vez em 24 horas/);
+  assert.match(home, /conta no máximo uma procura por dia \(/);
+});

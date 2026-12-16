@@ -26,6 +26,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Regions: a CS2 settings file edited by hand with the max ping line twice now gets every line set, also when the two lines had different values (the button kept coming back before).
 - A new Steam account no longer gets two questions where the second closes the first: Restart Steam? (CS2's launch options) now waits until the New account question of Profiles is answered, instead of closing it and answering Not now for you. Both also wait for a running Join or Next account to finish.
 - Server automations no longer seem to stop for no reason when CS2 opens without its console log (for example on a new account after Not now): the notice now says they are paused until CS2 is reopened with it, and the Log says why again in each CS2 session, not only once while the app is open.
+- When the check for updates at start fails (for example no network yet when the app starts with Windows), the app tries it again an hour later while it stays open. Before, a version that came out after the last check was only seen at the next daily check, up to 12 hours later.
+- With Count my daily update check off, turning Check for updates on no longer asks GitHub twice within a few seconds.
+- The notice of a new version now says the Update button is above the version number, where it is. It said under.
 
 ## [1.2.4] - 2026-12-14
 

@@ -203,9 +203,9 @@ are checked exactly as before. The release notes never come from this server. Fr
 | `ch` | The channel asked for: `stable`, or `test` with Get test versions on | `stable` |
 
 With the count off, a check by hand, once a week, or when the server doesn't answer, the app asks GitHub instead.
-The automatic check runs 24 hours after the last daily one; from 1.2.4 also when the app opens and the last check is 12 hours old. That
-check at start goes to GitHub when the last daily one was on the same UTC day; it and a check by hand don't move the next daily
-one, so the server counts at most one check a UTC day per install.
+The automatic check runs 24 hours after the last daily one; from 1.2.4 also when the app opens and the last check (on a new UTC day,
+the last daily one) is 12 hours old. That check at start goes to GitHub when the last daily one was on the same UTC day; it and a
+check by hand don't move the next daily one, so the server counts at most one check a UTC day per install.
 
 ## Crash report
 

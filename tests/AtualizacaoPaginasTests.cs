@@ -146,13 +146,57 @@ static class AtualizacaoPaginasTests
         check("A semanal ao GitHub também (uma data no futuro vai ao GitHub, que a acerta)", !Updater.ViaWorker(false, true, "https://w", now.AddDays(3), now), "");
         var tick = Src("MainWindow.xaml.cs");
         var updW = Src("Views", "MainWindow.Update.cs");
-        // 1.2.4: a regra passou para o CheckDue (a diária a partir da última diária); o teste pede o mesmo, que os dois usam a mesma decisão
-        check("O temporizador e a procura usam a mesma regra", tick.Contains("CheckDue(_s, false, false, _updateRetryAt, DateTime.Now) != CheckKind.NotDue")
-            && updW.Contains("var kind = CheckDue(_s, force, atStart, _updateRetryAt, DateTime.Now);")
+        // 1.2.4: a regra passou para o CheckDue (a diária a partir da última diária); depois as esperas passaram para o CheckWaits (a
+        // antecipada que falha tem a sua hora e repete-se): o teste pede o mesmo, que os dois usam a mesma decisão e as mesmas esperas
+        check("O temporizador e a procura usam a mesma regra", tick.Contains("_waits.Due(_s, false, false, DateTime.Now) != CheckKind.NotDue")
+            && updW.Contains("var kind = _waits.Due(_s, force, atStart, DateTime.Now);")
             && !updW.Contains("(DateTime.Now - t).TotalHours < 24"), "");
-        check("Ao arrancar a app pede a procura de arranque, e a procura usa o tipo para perguntar e para a linha do Check now",
+        check("Ao arrancar a app pede a procura de arranque, e a procura usa o tipo para perguntar, para as esperas e para a linha do Check now",
             tick.Contains("_ = CheckForUpdates(atStart: true);") && updW.Contains("res = await RunCheck(_s, kind, DateTime.Now, Updater.WorkerInUse, ct: cts.Token);")
+            && updW.Contains("_waits.Done(kind, outcome.Outcome == UpdateOutcome.Failed, DateTime.Now);")
             && updW.Contains("if (ShowsOnCheckNow(kind, outcome)) _lastCheck = outcome;"), "");
+
+        // A antecipada que falha ao arrancar (arranque com o Windows, sem rede ainda) perdia-se: o temporizador só fazia a diária, e a
+        // hora de espera dela segurava a diária. Agora tem a sua hora e o temporizador repete-a; nunca segura a diária
+        var t0 = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc).ToLocalTime();
+        var w1 = new MainWindow.CheckWaits();
+        var s1 = new Settings { LastUpdateCheck = t0.AddHours(-13), LastDailyCheck = t0.AddHours(-13) };
+        var k1 = w1.Due(s1, false, true, t0);
+        w1.Done(k1, true, t0);
+        check("Uma antecipada que falha ao arrancar repete-se pelo temporizador depois da hora de espera, e não antes",
+            Early(k1) && w1.Due(s1, false, false, t0.AddMinutes(30)) == MainWindow.CheckKind.NotDue && Early(w1.Due(s1, false, false, t0.AddMinutes(61))),
+            $"{k1} {w1.Due(s1, false, false, t0.AddMinutes(61))}");
+        w1.Done(MainWindow.CheckKind.Early, false, t0.AddMinutes(61));
+        check("Depois de correr bem, o temporizador volta só à diária", w1.Due(s1, false, false, t0.AddHours(2)) == MainWindow.CheckKind.NotDue, "");
+        var w2 = new MainWindow.CheckWaits();
+        var s2 = new Settings { LastUpdateCheck = t0.AddHours(-23.5), LastDailyCheck = t0.AddHours(-23.5) };
+        var k2 = w2.Due(s2, false, true, t0);
+        w2.Done(k2, true, t0);
+        check("A falha da antecipada não segura a diária: meia hora depois a diária vence e corre",
+            Early(k2) && w2.Due(s2, false, false, t0.AddMinutes(31)) == MainWindow.CheckKind.Daily, $"{k2} {w2.Due(s2, false, false, t0.AddMinutes(31))}");
+        var w3 = new MainWindow.CheckWaits();
+        w3.Done(MainWindow.CheckKind.Daily, true, t0);
+        check("A diária que falha espera a sua hora, como antes", w3.Due(new Settings(), false, false, t0.AddMinutes(30)) == MainWindow.CheckKind.NotDue
+            && w3.Due(new Settings(), false, false, t0.AddMinutes(61)) == MainWindow.CheckKind.Daily && !w3.EarlyPending, "");
+
+        // Instalação sem procura nenhuma (o Check for updates ligado depois): a procura à mão gravava só a última procura e a diária
+        // esperava 24 h a partir dela; agora a diária fica por fazer
+        var n1 = new Settings { CheckUpdates = true };
+        MainWindow.TakeCheck(n1, false, new Updater.CheckResult(null, false) { NotDaily = true }, now);
+        check("Sem procura nenhuma antes, a procura à mão não empurra a diária", MainWindow.CheckDue(n1, false, false, default, now.AddMinutes(1)) == MainWindow.CheckKind.Daily
+            && n1.LastUpdateCheck == now, $"{n1.LastDailyCheck}");
+
+        // Na mudança de hora, 24 h no relógio local são 23 h a sério: a diária corria duas vezes no mesmo dia UTC. As contas fazem-se em UTC
+        var spring = Enumerable.Range(0, 366 * 24).Select(h => new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddHours(h))
+            .FirstOrDefault(u => TimeZoneInfo.Local.GetUtcOffset(u.AddHours(1)) > TimeZoneInfo.Local.GetUtcOffset(u));
+        if (spring != default)
+        {
+            var before = spring.AddMinutes(-50).ToLocalTime();   // 50 minutes before the clocks go forward
+            var dayLater = before.AddDays(1);                     // the same time on the clock the next day: 23 hours later in fact
+            check("Na mudança de hora, a diária conta 24 h a sério e não 24 h do relógio", !MainWindow.AutoCheckDue(before, default, dayLater)
+                && MainWindow.AutoCheckDue(before, default, dayLater.AddHours(1)), $"{before:o} {dayLater:o}");
+        }
+        else check("Na mudança de hora, a diária conta 24 h a sério e não 24 h do relógio (este fuso não muda a hora)", MainWindow.AutoCheckDue(now.AddHours(-24), default, now), "");
     }
 
     static void Window(Action<string, bool, string> check)
