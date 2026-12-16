@@ -338,8 +338,8 @@ public partial class MainWindow
     /// set stays and how long it takes (9 saw it in a week, 1 updated: it only said where to click).
     /// </summary>
     public static string UpdateToast(string v, bool test) => test
-        ? Loc.F("Test version {0} is out. Click Update under the version number.", v)
-        : Loc.F("Pickroute {0} is available. Click Update under the version number: it takes a few seconds and keeps your settings.", v);
+        ? Loc.F("Test version {0} is out. Click Update above the version number.", v)
+        : Loc.F("Pickroute {0} is available. Click Update above the version number: it takes a few seconds and keeps your settings.", v);
 
     /// <summary>The Update button's tooltip.</summary>
     public static string UpdateTip(string v, bool test) =>

@@ -7,6 +7,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 ### Fixed
 - When the check for updates at start fails (for example no network yet when the app starts with Windows), the app tries it again an hour later while it stays open. Before, a version that came out after the last check was only seen at the next daily check, up to 12 hours later.
 - With Count my daily update check off, turning Check for updates on no longer asks GitHub twice within a few seconds.
+- The notice of a new version now says the Update button is above the version number, where it is. It said under.
 
 ## [1.2.4] - 2026-12-14
 
