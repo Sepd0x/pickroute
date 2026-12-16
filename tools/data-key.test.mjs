@@ -67,7 +67,7 @@ test('data-key: refuses what the app refuses', () => {
   assert.ok(bad('flags.json', { off: [], url: 'https://example.com' }).some((p) => p.includes('never controlled')));
   assert.ok(bad('flags.json', { off: [{ what: 'nope', reason: 'x' }] }).length);
   assert.deepEqual(bad('params.json', { 'server-ask-seconds': 30 }), []);
-  assert.ok(bad('params.json', { 'server-ask-seconds': 5 }).some((p) => p.includes('outside 10 to 300')));
+  assert.ok(bad('params.json', { 'server-ask-seconds': 0 }).some((p) => p.includes('outside 1 to 300')));
   assert.ok(bad('params.json', { 'server-ask-seconds': 30.5 }).length);
   assert.ok(bad('params.json', { telemetry: 0 }).some((p) => p.includes('never controlled')));
   assert.ok(bad('params.json', { 'something-new': 1 }).some((p) => p.includes('unknown field')));

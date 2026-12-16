@@ -5070,6 +5070,8 @@
  "Answers lost": "Verlorene Antworten",
  "of its answers": "seiner Antworten",
  "The server you are on, asked through the phone every 5 s.": "Der Server, auf dem du bist, alle 5 s über das Handy abgefragt.",
+ "The server you are on, asked through the phone.": "Der Server, auf dem du bist, über das Handy abgefragt.",
+ "Ask the server every": "Server abfragen alle",
  "Pick up to 6 servers from your list. Each one is asked every 15 s.": "Wähle bis zu 6 Server aus deiner Liste. Jeder wird alle 15 s abgefragt.",
  "Each one is asked every 15 s; it starts when one goes from full to a free slot.": "Jeder wird alle 15 s abgefragt; sie startet, wenn einer von voll zu einem freien Platz wechselt.",
  "Phone tool installed. Next: USB debugging on the phone.": "ADB-Tool installiert. Jetzt USB-Debugging auf dem Handy.",

@@ -30,6 +30,34 @@ public partial class MainWindow
     public static TimeSpan WatchEvery(bool playerJoinedOn, bool lagOn = false) =>
         DataNow.Seconds(playerJoinedOn || lagOn ? DataParam.FlaggedAskSeconds : DataParam.ServerAskSeconds);   // 5 s and AskEvery, unless a data update sets them
 
+    /// <summary>The pace one server automation asks at: its own "Ask the server every", or as before (<see cref="WatchEvery(bool, bool)"/>).</summary>
+    public static TimeSpan AskEveryOf(AutoSetup s, AutoTrigger t) => s?.AskSeconds is int a
+        ? TimeSpan.FromSeconds(Math.Clamp(a, AutoSetup.MinAsk, AutoSetup.MaxAsk))
+        : WatchEvery(t == AutoTrigger.PlayerJoined, t == AutoTrigger.ServerLag);
+
+    /// <summary>The watch's pace: the fastest of the server automations on (null: none is on).</summary>
+    public static TimeSpan? WatchEvery(IEnumerable<AutoSetup> setups)
+    {
+        var paces = (setups ?? []).Where(s => s is { On: true, Paused: false }).Select(s => (s, t: AutoCatalog.Of(s)?.Trigger))
+            .Where(x => x.t is { } t && AutoCatalog.FromServer(t)).Select(x => AskEveryOf(x.s, x.t.Value)).ToList();
+        return paces.Count == 0 ? null : paces.Min();
+    }
+
+    /// <summary>
+    /// The watch is called every second. How often it reads the rest (CS2's process, the list): every 5 s, or at the pace when it is
+    /// faster; and how long after its last ask it asks again: the pace less 3 s, or less half a second under 5 s (a tick a moment early
+    /// doesn't wait a whole second more).
+    /// </summary>
+    public static TimeSpan WatchLook(TimeSpan every) => every < TimeSpan.FromSeconds(5) ? every - TimeSpan.FromSeconds(0.5) : TimeSpan.FromSeconds(5);
+
+    public static TimeSpan WatchGap(TimeSpan every) => every < TimeSpan.FromSeconds(5) ? every - TimeSpan.FromSeconds(0.5) : every - TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// An answer older than the pace less this is asked again; a newer one (the Servers page's own) is used. Up to 1 s: an answer comes
+    /// a moment after its ask, so at the pace itself every other tick used the last one and the server was asked half as often.
+    /// </summary>
+    public static TimeSpan WatchSlack(TimeSpan every) => TimeSpan.FromTicks(Math.Min(TimeSpan.TicksPerSecond, every.Ticks / 2));
+
     /// <summary>
     /// One ask of the watch, for "your server lags": the ping of a new answer, -1 for an ask that got none, null when there is nothing
     /// new to count (no ask was sent and the answer is one already counted, or none was sent at all).
@@ -78,9 +106,9 @@ public partial class MainWindow
         if (_demo || _restored || _autoServerBusy) return;
         if (ProjectSwitches.Off(ProjectSwitch.ServerAutomations) != null || AutoProjectOff()) return;   // turned off by the project: the server isn't asked
         var on = AutoSetups.Where(s => s is { On: true, Paused: false }).Select(s => AutoCatalog.Of(s)?.Trigger).Where(t => t is { } x && AutoCatalog.FromServer(x)).ToList();
-        if (on.Count == 0) return;
-        // called every second: the rest (CS2's process, the list) is read at most every 5 s
-        if (DateTime.Now - _autoWatchLookedAt < TimeSpan.FromSeconds(5) && DateTime.Now >= _autoWatchLookedAt) return;
+        if (on.Count == 0 || WatchEvery(AutoSetups) is not TimeSpan every) return;
+        // called every second: the rest (CS2's process, the list) is read at most every 5 s, or at a faster pace you picked
+        if (AppClock.Within(_autoWatchLookedAt, DateTime.Now, WatchLook(every))) return;
         _autoWatchLookedAt = DateTime.Now;
         if (!Steam.Cs2Running) return;
         var key = _consoleServer;
@@ -93,8 +121,7 @@ public partial class MainWindow
         }
         var joinedOn = on.Contains(AutoTrigger.PlayerJoined);
         var lagOn = on.Contains(AutoTrigger.ServerLag);
-        var every = WatchEvery(joinedOn, lagOn);
-        if (AppClock.Within(_autoServerAt, DateTime.Now, every - TimeSpan.FromSeconds(3))) return;
+        if (AppClock.Within(_autoServerAt, DateTime.Now, WatchGap(every))) return;
         _autoServerAt = DateTime.Now;
         _autoServerBusy = true;
         try
@@ -102,7 +129,7 @@ public partial class MainWindow
             var asked = false;
             var answered = false;
             // a server not routed through the phone yet isn't asked at all (QueryOne): that is no lost answer
-            if (DateTime.Now - srv.AnsweredAt >= every && AskEgress() is Adapter eg) { asked = OnHome || Routed(srv); answered = await QueryOne(srv, eg); }
+            if (DateTime.Now - srv.AnsweredAt >= every - WatchSlack(every) && AskEgress() is Adapter eg) { asked = OnHome || Routed(srv); answered = await QueryOne(srv, eg); }
             else answered = srv.Answered == true;
             // the server's own lag: each ask counts once (its ping, or no answer), through the phone as CS2's own traffic goes
             if (lagOn && LagSample(asked, answered, srv.PingMs, srv.AnsweredAt, _lagCountedAt) is int ms)

@@ -5070,6 +5070,8 @@
  "Answers lost": "Потерянные ответы",
  "of its answers": "ответов",
  "The server you are on, asked through the phone every 5 s.": "Сервер, на котором вы играете, опрашивается через телефон каждые 5 с.",
+ "The server you are on, asked through the phone.": "Сервер, на котором вы играете, опрашивается через телефон.",
+ "Ask the server every": "Опрашивать сервер каждые",
  "Pick up to 6 servers from your list. Each one is asked every 15 s.": "Выберите до 6 серверов из своего списка. Каждый опрашивается каждые 15 с.",
  "Each one is asked every 15 s; it starts when one goes from full to a free slot.": "Каждый опрашивается каждые 15 с; она срабатывает, когда на заполненном сервере освобождается место.",
  "Phone tool installed. Next: USB debugging on the phone.": "Инструмент для телефона установлен. Дальше: отладка по USB на телефоне.",

@@ -109,7 +109,8 @@ static class CorrecoesPassagemTests
         check("No futuro (relógio para trás) não está dentro", !AppClock.Within(t.AddHours(1), t, TimeSpan.FromSeconds(20)), "");
         check("O mesmo kick com o relógio para trás conta outra vez", !MainWindow.SameDisconnect(KickKind.Kick, t.AddHours(1), KickKind.Kick, t, null), "");
         var auto = Src("Views", "MainWindow.AutomationServer.cs");
-        check("A vigia e a cadeia usam o relógio seguro", auto.Contains("if (AppClock.Within(_autoServerAt, DateTime.Now, every - TimeSpan.FromSeconds(3))) return;")
+        check("A vigia e a cadeia usam o relógio seguro", auto.Contains("if (AppClock.Within(_autoServerAt, DateTime.Now, WatchGap(every))) return;")
+            && MainWindow.WatchGap(TimeSpan.FromSeconds(30)) == TimeSpan.FromSeconds(27)
             && auto.Contains("!AppClock.Within(_chainAskedAt, DateTime.Now, ChainEvery)"), "");
     }
 

@@ -121,8 +121,8 @@ public static partial class DataUpdate
     /// <summary>The numbers a data update may set. The defaults are the app's own constants, so the data it came with is exactly as before.</summary>
     public static readonly IReadOnlyList<DataParamRule> Params =
     [
-        new(DataParam.FlaggedAskSeconds, "flagged-player-ask-seconds", 5, 3, 60, "How often the server you are on is asked when \"a player I flagged joins\" is on"),
-        new(DataParam.ServerAskSeconds, "server-ask-seconds", 30, 10, 300, "How often the server you are on is asked for the other server automations"),
+        new(DataParam.FlaggedAskSeconds, "flagged-player-ask-seconds", 5, 1, 60, "How often the server you are on is asked when \"a player I flagged joins\" is on"),
+        new(DataParam.ServerAskSeconds, "server-ask-seconds", 30, 1, 300, "How often the server you are on is asked for the other server automations"),
         new(DataParam.Cs2MaxPingDefault, "cs2-max-ping-default", MaxPing.Cs2Default, 25, 350, "CS2's Max Acceptable Matchmaking Ping when its file doesn't set one"),
         new(DataParam.BadLossPercent, "bad-loss-percent", Quality.BadLossPct, 5, 60, "Packet loss (%) from which a line or a region counts as bad"),
         new(DataParam.Cs2OpenGiveUpSeconds, "cs2-open-give-up-seconds", 150, 60, 600, "How long a join waits for CS2 to open"),
