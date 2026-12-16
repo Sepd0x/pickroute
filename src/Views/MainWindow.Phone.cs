@@ -886,6 +886,16 @@ public partial class MainWindow
         _setupFirstTodo = _setupLeft = null;
     }
 
+    /// <summary>
+    /// Phone setup's hotspot question, once the Wi-Fi was read again: a question that opened meanwhile (a new account's Restart Steam?,
+    /// an offer) is answered first, instead of being closed with a no.
+    /// </summary>
+    async Task<bool> AskHotspot(string ssid)
+    {
+        await OpenQuestionFirst();
+        return await Ask(Loc.T("Phone hotspot"), HotspotAskText(NetShown(ssid)), Loc.T("It's the phone"));
+    }
+
     /// <summary>The button of a step: the app does it, the row says what is happening, then the steps are read again.</summary>
     async void SetupAction_Click(object sender, RoutedEventArgs e)
     {
@@ -937,7 +947,7 @@ public partial class MainWindow
                     var wifi = HotspotJoined(await Task.Run(Net.Scan), _hotspotFrom, _hotspotFromGateway);
                     if (wifi?.Ssid != ssid) { why = Loc.T(Texts.HotspotMoved); break; }
                     // The same question as Connection > Phone > How the PC connects to the phone (the app can't tell a phone from a router)
-                    if (!await Ask(Loc.T("Phone hotspot"), HotspotAskText(NetShown(ssid)), Loc.T("It's the phone"))) break;
+                    if (!await AskHotspot(ssid)) break;
                     Busy(Loc.T("Using the phone's hotspot…"));
                     Telemetry.Count("phone_hotspot_ok");
                     await UseOffer(new ConnectionOffer(wifi.Id, ssid, null, true));

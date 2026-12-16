@@ -29,6 +29,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Profiles: with two or more new Steam accounts, the next New account question now waits for a question that opened while the last account signed in (Restart Steam?, a rejoin offer) instead of closing it. A new account is only remembered once you answer its question, so one whose question was closed by another is offered again instead of never.
 - Update: the Update Pickroute question now waits for a question that opened while the app asked GitHub (up to 20 seconds) instead of closing it and answering no for you.
 - Leaving No phone: Turn on protection now? now waits for a question that opened while the rules changed instead of closing it and answering no for you.
+- Phone setup: the Phone hotspot question now waits for a question that opened while the Wi-Fi was read again instead of closing it and answering no for you.
 
 ## [1.2.4] - 2026-12-14
 
