@@ -54,3 +54,14 @@ test('Resumo: today\'s "at once" is the live peak (with stats), not the open app
   assert.equal(x.text, '1');
   assert.match(x.label, /com estatísticas/);
 });
+
+test('Resumo: the brief says what the records are, so an agent never reads apps used against a record of installs with stats', async () => {
+  const b = await readBrief({ DB: dec() }, { now: NOW, fetchFn: noNet, definitions: true });
+  const d = b.definitions.totals;
+  assert.match(d, /record_people_day: the day with the most installs with stats/);
+  assert.match(d, /not kpis\.people/);
+  assert.match(d, /record_at_once: the highest live count with stats/);
+  assert.doesNotMatch(d, /most people \(kpis\.people\)|open-app window or live/);
+  assert.match(b.definitions.new_installs, /dashboard page counts the first opens/);
+  assert.match(b.definitions.people, /first opens include the test machines/);
+});

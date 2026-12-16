@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { seed } from './v4.test.mjs';
 import { readBrief } from '../src/dashboard.js';
-import { buildHome } from '../dashboard/v5/model.js';
+import { buildHome, NEW_LEGEND } from '../dashboard/v5/model.js';
 import { buildImpact } from '../dashboard/v5/impact.js';
 import { impactFrom } from '../src/impact.js';
 
@@ -112,7 +112,10 @@ test('Resumo: "apps usadas por dia" is the average of the same bars the chart dr
 // ------------------------------------------------ percentages with their base, sentences by their numbers
 test('Resumo: the part that sends stats is counted on the new installs (1 of 11), not estimated from the old ones\' days of use', async () => {
   const H = buildHome({ B: await brief(await dec16()) });
-  assert.deepEqual(H.counting.newShare, { from: ago(2), to: ago(1), first: 11, withStats: 1, text: '9% (1 de 11)' });
+  const { note, ...ns } = H.counting.newShare;
+  assert.deepEqual(ns, { from: ago(2), to: ago(1), first: 11, withStats: 1, text: '9% (1 de 11)' });
+  assert.match(note, /máquinas de teste/, 'the first opens have the test machines in: said where the share is read');
+  assert.match(NEW_LEGEND[0].text, /máquinas de teste/, 'and in the legend of the new installs');
 });
 
 test('Resumo: the day-after return of the last 14 days is said next to the 30 days\'', async () => {
@@ -208,6 +211,8 @@ test('Resumo: the five numbers of the week, each with its unit, its days and its
   assert.equal(by.active.text, String(B.kpis.active_installs.d7));
   assert.match(by.active.sub, /sem estimativa/);
   assert.equal(by.activated.text, '5 de 8', 'under 10 in the base: the count, not a percentage');
+  assert.match(by.activated.sub, /de 8 com estatísticas que instalaram/, 'its base is the new installs with stats, not the 14 first opens beside it');
+  assert.match(by.played.sub, /com estatísticas/);
   assert.match(by.activated.sub, /que instalaram de \d+ dez\. a \d+ dez\./);
   assert.equal(by.played.text, '0 de 8');
   assert.equal(by.crash.text, '26 de 26');

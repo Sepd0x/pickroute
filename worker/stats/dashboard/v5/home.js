@@ -273,7 +273,7 @@ function renderCounting() {
   const right = ns ? `<div class="ct-c ct-e"><h3 class="grp">Quem envia estatísticas</h3>
         <div class="ct-s"><span class="ps-n">${esc(ns.text)}</span><span class="ps-l">Das instalações novas escolheram Enviar</span>
           <span class="ps-s">Instalações novas com estatísticas contra as primeiras aberturas, de ${dayPt(ns.from)} a ${dayPt(ns.to)}</span></div>
-        <p class="note">Por isso os números "com estatísticas" (à esquerda, no Impacto, nas versões e nos países) são só uma parte de quem usa a app. Não se estima o resto: as procuras de atualizações são por dia e sem ID, não pessoas.</p>
+        <p class="note">${esc(ns.note)}</p>
       </div>` : null;
   el.innerHTML = `<h2>${ns ? 'Contado sem ID e com estatísticas' : 'Quantas pessoas usam a app'}</h2><p class="lead">${ns ? 'Os sinais sem ID e as instalações que enviam estatísticas, cada um com o seu nome.' : 'O que se conta à esquerda; o que se estima a partir disso à direita, com a conta à vista.'}</p>
     <div class="ct">

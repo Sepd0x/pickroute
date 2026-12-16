@@ -379,8 +379,8 @@ export function fiveNumbers({ B, NI, journey, quality }) {
   const cw = journey && journey.window ? (journey.closed ? `instalaram de ${days(journey.window)}` : `instalaram de ${dayPt(journey.window[0])} até hoje`) : null;
   const u = cw ? journey.end.find((x) => x.label === 'Usaram uma das portas') : null, p = cw ? journey.end.find((x) => x.label === STEP.played) : null;
   {
-    out.push(!u || u.n == null ? none('activated', 'Usaram uma porta na 1.ª semana', 'ainda ninguém teve a 1.ª semana') : { id: 'activated', text: of(u.n, journey.base), label: 'Usaram uma porta na 1.ª semana', sub: `regiões ou proteção; ${num(u.n)} de ${num(journey.base)} que ${cw}` });
-    out.push(!p || p.n == null ? none('played', 'Jogaram com a app aberta na 1.ª semana', 'ainda ninguém teve a 1.ª semana') : { id: 'played', text: of(p.n, journey.base), label: 'Jogaram com a app aberta na 1.ª semana', sub: `${num(p.n)} de ${num(journey.base)} que ${cw}` });
+    out.push(!u || u.n == null ? none('activated', 'Usaram uma porta na 1.ª semana', 'ainda ninguém teve a 1.ª semana') : { id: 'activated', text: of(u.n, journey.base), label: 'Usaram uma porta na 1.ª semana', sub: `regiões ou proteção; ${num(u.n)} de ${num(journey.base)} com estatísticas que ${cw}` });
+    out.push(!p || p.n == null ? none('played', 'Jogaram com a app aberta na 1.ª semana', 'ainda ninguém teve a 1.ª semana') : { id: 'played', text: of(p.n, journey.base), label: 'Jogaram com a app aberta na 1.ª semana', sub: `${num(p.n)} de ${num(journey.base)} com estatísticas que ${cw}` });
   }
   const c = quality && quality.crashFree;
   out.push(!c ? none('crash', 'Sessões sem crash', `${days(w7)}: nenhuma sessão de quem envia estatísticas`) : { id: 'crash', text: `${num(c.sessions - c.crashes)} de ${num(c.sessions)}`, label: 'Sessões sem crash', sub: `${days(w7)}, de quem envia estatísticas` });
@@ -417,7 +417,7 @@ export const PEOPLE_LEGEND = [
 ];
 // The legend of "Instalações novas": the first opens, and inside them the new installs that send stats
 export const NEW_LEGEND = [
-  { part: 'all', text: 'Instalações novas: as primeiras aberturas da app (1.2.3 ou mais nova, sem ID), também de quem não envia estatísticas. Antes de haver essa contagem, só as com estatísticas.' },
+  { part: 'all', text: 'Instalações novas: as primeiras aberturas da app (1.2.3 ou mais nova, sem ID), também de quem não envia estatísticas. Contam também as máquinas de teste (uma VM limpa não tem marca): num dia de release com instalações de teste, o número fica um pouco acima. Antes de haver essa contagem, só as com estatísticas.' },
   { part: 'stats', text: 'Com estatísticas: as novas que escolheram Enviar.' },
 ];
 
@@ -434,7 +434,8 @@ export function newShare(B, all, cut, from) {
   const first = F.slice(i, cut).reduce((a, x) => a + (x || 0), 0), withStats = Math.min(first, E.slice(i, cut).reduce((a, x) => a + (x || 0), 0));
   if (!first) return null;
   return { from, to: all[cut - 1], first, withStats,
-    text: first >= 10 ? `${Math.round((100 * withStats) / first)}% (${num(withStats)} de ${num(first)})` : `${num(withStats)} de ${num(first)}` };
+    text: first >= 10 ? `${Math.round((100 * withStats) / first)}% (${num(withStats)} de ${num(first)})` : `${num(withStats)} de ${num(first)}`,
+    note: 'Por isso os números "com estatísticas" (à esquerda, no Impacto, nas versões e nos países) são só uma parte de quem usa a app. Não se estima o resto: as procuras de atualizações são por dia e sem ID, não pessoas. As primeiras aberturas contam também as máquinas de teste (uma VM limpa não tem marca), por isso num dia de release com instalações de teste esta parte fica um pouco abaixo da real.' };
 }
 
 /**
