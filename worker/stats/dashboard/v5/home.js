@@ -232,6 +232,14 @@ function renderQuality() {
     <div class="pr"><div class="ps"><span class="ps-n">${c.sessions >= 10 ? `${Math.floor(1000 * c.value) / 10}%`.replace('.', ',') : `${num(c.sessions - c.crashes)} de ${num(c.sessions)}`}</span><span class="ps-l">Sessões sem crash</span><span class="ps-s">${esc(q.text)}</span></div></div>
     <p class="note">Uma sessão é cada vez que a app abre, nas instalações que enviam estatísticas. Os erros e onde a app fechou estão em <a href="/data#qualidade">Dados</a>; os relatórios que as pessoas enviaram (1.1.2 em diante), em <a href="/crashes">Crashes</a>; os problemas e as ideias enviados pelo formulário da app, com o .zip, em <a href="/feedback">Problemas</a>.</p>`;
 }
+// The five numbers of the week (model.js fiveNumbers): one unit each, with its days and its base
+function renderFive() {
+  const el = $('#five');
+  if (!el) return;
+  el.hidden = !H.five || H.empty;
+  if (el.hidden) return;
+  el.innerHTML = `<h2>Os 5 números da semana</h2><div class="pr">${H.five.map((x) => `<div class="ps"><span class="ps-n">${esc(x.text)}</span><span class="ps-l">${esc(x.label)}</span><span class="ps-s">${esc(x.sub)}</span></div>`).join('')}</div>`;
+}
 // What makes the day, at the top, only from real numbers (model.js wins): since the start, the records, the next milestone and today.
 // No source: "-", never 0. The drops and the alarms stay further down ("O que mudou", the quality, the crashes).
 function renderWins() {
@@ -384,7 +392,7 @@ function renderEmpty() {
 
 function render() {
   document.body.classList.toggle('empty', H.empty);
-  renderHero(); pill(); renderChanges();
+  renderHero(); pill(); renderChanges(); renderFive();
   const cap = document.querySelector('.b-cap'); if (cap && H.cap) cap.textContent = H.cap;   // beta.13: the cards' days, said with their dates
   renderImpact($('#impact'), H.empty ? null : IX);
   renderOpen();

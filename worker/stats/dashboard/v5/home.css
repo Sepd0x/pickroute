@@ -59,7 +59,7 @@ h1, h2 { margin: 0; font-family: var(--font-d); }
 main { max-width: 1160px; margin: 0 auto; padding: 36px max(20px, env(safe-area-inset-left)) 48px; display: grid; gap: var(--gap); grid-template-columns: repeat(12, minmax(0, 1fr)); }
 .hero, .changes, .board, .welcome, .foot { grid-column: 1 / -1; }
 .arrive { grid-column: span 6; } .journey { grid-column: span 6; }
-.path, .pages, .quality, .counting, .open, .sent, .wins { grid-column: 1 / -1; }
+.path, .pages, .quality, .counting, .open, .sent, .wins, .five { grid-column: 1 / -1; }
 body:not(.empty) .welcome, body.empty .board, body.empty .arrive, body.empty .journey, body.empty .path, body.empty .pages, body.empty .quality, body.empty .counting { display: none; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 24px; min-width: 0; box-shadow: var(--shadow); }
 .card h2 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
@@ -186,6 +186,9 @@ svg { display: block; }
 /* Three cells to come back to (the day after, the second week, a month on) get the room of three */
 .pbs.b3 { grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 3fr); }
 .quality .pr { max-width: 260px; }
+.five h2 { margin-bottom: 12px; }
+.five .pr { flex-wrap: wrap; row-gap: 14px; }
+.five .ps { flex: 1 1 150px; }
 .sent .pr { max-width: 640px; }
 .pb { min-width: 0; padding: 0 24px; border-left: 1px solid var(--line); }
 .pb:first-child { padding-left: 0; border-left: 0; }

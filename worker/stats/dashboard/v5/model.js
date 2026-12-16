@@ -214,7 +214,7 @@ export function buildHome({ B, G = null, L = null }) {
       if (reg != null) steps.push({ id: 'regions', n: reg });
       if (played != null) steps.push({ id: 'played', n: played });
       const dr = B.funnel && B.funnel.doors;
-      journey = { base: st[0].n, steps: steps.map((x) => ({ id: x.id, label: STEP[x.id] || x.id, n: x.n, share: x.n / st[0].n })),
+      journey = { base: st[0].n, window: w, closed, steps: steps.map((x) => ({ id: x.id, label: STEP[x.id] || x.id, n: x.n, share: x.n / st[0].n })),
         // What the first start's question got (null until an install sends it)
         // Of the new installs of the last 30 days, not of the week above it: said, so 27 under "8 instalaram" doesn't read as wrong
         doors: dr && dr.measured && dr.shown > 0 ? `Na pergunta do primeiro arranque, nos últimos 30 dias: ${plural(dr.shown, 'pessoa viu', 'pessoas viram')}; ${num(dr.regions)} escolheram as regiões, ${num(dr.phone)} o telemóvel, ${num(dr.tour)} a visita e ${num(dr.later)} ficaram para depois.` : null,
@@ -353,10 +353,36 @@ export function buildHome({ B, G = null, L = null }) {
     text: cf.den - cf.num ? `A app fechou sozinha ${plural(cf.den - cf.num, 'vez', 'vezes')} em ${plural(cf.den, 'sessão', 'sessões')}.` : `Nenhum crash em ${plural(cf.den, 'sessão', 'sessões')}.` } : null;
 
   const at = B.generated_at ? new Date(B.generated_at) : null;
+  // ---------------- the five numbers of the week, each with its unit, its days and its base
+  const five = fiveNumbers({ B, NI, journey, quality });
   const updated = at ? new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' }).format(at) : null;
-  return { empty: !anyData, status, headline, tiles, changes, journey, wins: wins(B.totals, K.people, staleMin != null, K.live_now), arrive, cap, rate, refs: refs.slice(0, 5), live, markers, updated, path, pages, langs, countries, quality,
+  return { empty: !anyData, status, headline, tiles, changes, journey, five, wins: wins(B.totals, K.people, staleMin != null, K.live_now), arrive, cap, rate, refs: refs.slice(0, 5), live, markers, updated, path, pages, langs, countries, quality,
     counting: counting(B.counting, today, L, newShare(B, all, cut, NI.from)),
     open: B.counting && B.counting.counted ? openNow(B.counting.counted.app_open, B.counting.counted.update_checks, { ...B.series, new_installs: NI.series }, today, NI.from) : null };
+}
+
+/**
+ * The five numbers of the week (16 Dec.), one unit each, said with its days and its base: the new installs (first opens), the active
+ * installs with stats (counted, no estimate), who used a door and who played in their first week (the same cohort as "Depois de
+ * instalar") and the sessions without a crash. A number with no source is left out, never 0. Null with none.
+ */
+export function fiveNumbers({ B, NI, journey, quality }) {
+  const K = B.kpis || {}, w7 = B.window && B.window.d7;
+  const days = (w) => (w ? `${dayPt(w[0])} a ${dayPt(w[1])}` : 'últimos 7 dias');
+  const of = (n, base) => (base >= 10 ? `${Math.round((100 * n) / base)}%` : `${num(n)} de ${num(base)}`);
+  const out = [];
+  if (NI.d7 != null) out.push({ id: 'new', text: num(NI.d7), label: 'Instalações novas', sub: `${NI.from ? '1.ª abertura' : 'com estatísticas'}, ${days(w7)}${NI.from ? `; ${num(NI.with_stats_d7)} com estatísticas` : ''}` });
+  const ai = K.active_installs;
+  if (ai && ai.d7 != null) out.push({ id: 'active', text: num(ai.d7), label: 'Ativas com estatísticas', sub: `instalações diferentes, ${days(w7)}; sem estimativa` });
+  if (journey && journey.window) {
+    const cw = journey.closed ? `instalaram de ${days(journey.window)}` : `instalaram de ${dayPt(journey.window[0])} até hoje`;
+    const u = journey.end.find((x) => x.label === 'Usaram uma das portas'), p = journey.end.find((x) => x.label === STEP.played);
+    if (u && u.n != null) out.push({ id: 'activated', text: of(u.n, journey.base), label: 'Usaram uma porta na 1.ª semana', sub: `regiões ou proteção; ${num(u.n)} de ${num(journey.base)} que ${cw}` });
+    if (p && p.n != null) out.push({ id: 'played', text: of(p.n, journey.base), label: 'Jogaram com a app aberta na 1.ª semana', sub: `${num(p.n)} de ${num(journey.base)} que ${cw}` });
+  }
+  const c = quality && quality.crashFree;
+  if (c) out.push({ id: 'crash', text: `${num(c.sessions - c.crashes)} de ${num(c.sessions)}`, label: 'Sessões sem crash', sub: `${days(w7)}, de quem envia estatísticas` });
+  return out.length ? out : null;
 }
 
 // The versions shown one by one, the newest first; the rest in one line, so the list adds up to every download (it stopped at 12)

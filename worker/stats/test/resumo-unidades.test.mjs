@@ -192,3 +192,25 @@ test('Resumo: where the visits come from is of the 7 complete days, as the pages
   const refs = (await brief(DB)).acquisition.top_site_refs_d7.map((r) => r.host);
   assert.deepEqual(refs, ['yesterday.example']);
 });
+
+// ------------------------------------------------ the five numbers of the week
+test('Resumo: the five numbers of the week, each with its unit, its days and its base, never a made-up 0', async () => {
+  const B = await brief(await dec16());
+  const A = B.funnel.activation;
+  A.steps = [{ id: 'first_start', n: 8 }, { id: 'phone_seen', n: 1 }, { id: 'protected', n: 0 }, { id: 'first_match', n: 0 }];
+  Object.assign(A.regions, { n: 5, match: 0 }); Object.assign(A.played, { n: 0 }); Object.assign(A.activated, { n: 5 });
+  B.kpis.crash_free_sessions_7d = { value: 1, num: 26, den: 26, low_n: true };
+  const F = buildHome({ B }).five;
+  assert.deepEqual(F.map((x) => x.id), ['new', 'active', 'activated', 'played', 'crash']);
+  const by = Object.fromEntries(F.map((x) => [x.id, x]));
+  assert.equal(by.new.text, '14');
+  assert.match(by.new.sub, /^1\.ª abertura, 9 dez\. a 15 dez\.; 4 com estatísticas$/);
+  assert.equal(by.active.text, String(B.kpis.active_installs.d7));
+  assert.match(by.active.sub, /sem estimativa/);
+  assert.equal(by.activated.text, '5 de 8', 'under 10 in the base: the count, not a percentage');
+  assert.match(by.activated.sub, /que instalaram de \d+ dez\. a \d+ dez\./);
+  assert.equal(by.played.text, '0 de 8');
+  assert.equal(by.crash.text, '26 de 26');
+  // No source, no number: an empty database has none of them
+  assert.equal(buildHome({ B: await brief(seed([], { now: NOW })) }).five.find((x) => x.id === 'crash'), undefined);
+});
