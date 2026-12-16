@@ -28,12 +28,70 @@ static class RespostasTests
             await Responder(check);
             Cartao(check);
             Janela(check);
+            Feedback.File_ = Path.Combine(tmp, "feedback-grande.json");
+            await Grande(check);
         }
         finally
         {
             Feedback.TestHttp = null;
             Feedback.File_ = null;
             try { Directory.Delete(tmp, true); } catch { }
+        }
+    }
+
+    /// <summary>
+    /// The answer to the ask can be long (20 talks of up to 20 messages): it comes through the real HttpClient, from a server on this
+    /// PC, and not through TestHttp, which goes around the client's size limit. A huge answer still gives nothing, without throwing.
+    /// </summary>
+    static async Task Grande(Action<string, bool, string> check)
+    {
+        Feedback.TestHttp = null;
+        var now = new DateTime(2026, 12, 15, 9, 0, 0, DateTimeKind.Utc);
+        var tok = Feedback.NewToken();
+        Store.Save(Feedback.File_, new Feedback.Local { Sent = { new Feedback.Sent { Token = tok, Kind = "problem", At = now.AddDays(-1), Excerpt = "Change IP gets stuck" } } });
+        var dev = string.Join(" ", Enumerable.Repeat("This is a long answer.", 90))[..Feedback.MaxDevText];
+        byte[] answer = System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { r = new Dictionary<string, object> {
+            [tok] = new { @fixed = (string?)null, closed = false, answers = 0, m = Enumerable.Range(0, 17).Select(i => new { who = "dev", ts = 1765800000000L + i, text = dev }) } } }));
+        var l = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        l.Start();
+        var port = ((System.Net.IPEndPoint)l.LocalEndpoint).Port;
+        var servidor = Task.Run(async () =>
+        {
+            while (true)
+            try
+            {
+                using var c = await l.AcceptTcpClientAsync();
+                var s = c.GetStream();
+                var buf = new byte[65536];
+                var lido = "";
+                while (!lido.Contains("\r\n\r\n")) { var n = await s.ReadAsync(buf); if (n == 0) break; lido += System.Text.Encoding.ASCII.GetString(buf, 0, n); }
+                var head = $"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {answer.Length}\r\nConnection: close\r\n\r\n";
+                await s.WriteAsync(System.Text.Encoding.ASCII.GetBytes(head));
+                try { await s.WriteAsync(answer); } catch (IOException) { }   // the app may stop reading a huge one
+            }
+            catch { return; }   // l.Stop() at the end ends the wait
+        });
+        var before = Environment.GetEnvironmentVariable("SRT_FEEDBACK_URL");
+        Environment.SetEnvironmentVariable("SRT_FEEDBACK_URL", $"http://127.0.0.1:{port}");
+        try
+        {
+            check("Respostas (grande): o teste pergunta ao servidor deste PC", Feedback.RepliesUrl == $"http://127.0.0.1:{port}/v1/feedback/replies", Feedback.RepliesUrl);
+            check("Respostas (grande): a resposta passa dos 16 KB do envio", answer.Length > 16 * 1024, answer.Length.ToString());
+            var news = await Feedback.AskReplies(now, force: true);
+            var got = Feedback.Load().Sent.Single().Messages;
+            check("Respostas (grande): 17 mensagens compridas do programador chegam todas", news is { Count: 1 } && got.Count == 17 && got.All(m => m.Text == dev), $"{news?.Count} {got.Count}");
+            answer = new byte[8 * 1024 * 1024];
+            Array.Fill(answer, (byte)' ');
+            List<Feedback.Sent>? huge = null;
+            Exception? ex = null;
+            try { huge = await Feedback.AskReplies(now.AddDays(1), force: true); } catch (Exception e) { ex = e; }
+            check("Respostas (grande): uma resposta de 8 MB não dá nada e não lança", huge == null && ex == null && Feedback.Load().Sent.Single().Messages.Count == 17, ex?.Message ?? "");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("SRT_FEEDBACK_URL", before);
+            l.Stop();
+            try { await servidor; } catch { }
         }
     }
 

@@ -244,14 +244,29 @@ public static partial class Feedback
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException) { return "offline"; }
     }
 
-    internal static async Task<(int Status, string Body)> Http(string url, string body)
+    /// <summary>
+    /// POSTs the JSON and reads the answer up to <paramref name="max"/> bytes (MaxAnswer unless said). An answer past that is read no
+    /// further and comes back as a 502 with no body: the server's fault, not the connection's.
+    /// </summary>
+    internal static async Task<(int Status, string Body)> Http(string url, string body, int max = MaxAnswer)
     {
         if (TestHttp != null) return await TestHttp(url, body).ConfigureAwait(false);
         // No redirects (a 307 or 308 would send the text and the .zip again to wherever it points); a slow phone line gets a minute
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }, true)
-            { Timeout = TimeSpan.FromSeconds(60), MaxResponseContentBufferSize = MaxAnswer };
+            { Timeout = TimeSpan.FromSeconds(60), MaxResponseContentBufferSize = max };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.Name);
-        using var resp = await http.PostAsync(url, new StringContent(body, Encoding.UTF8, "application/json")).ConfigureAwait(false);
-        return ((int)resp.StatusCode, await resp.Content.ReadAsStringAsync().ConfigureAwait(false));
+        using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+        if (resp.Content.Headers.ContentLength > max) return (502, "");
+        using var stream = await resp.Content.ReadAsStreamAsync().ConfigureAwait(false);
+        using var kept = new MemoryStream();
+        var buf = new byte[16 * 1024];
+        int n;
+        while ((n = await stream.ReadAsync(buf).ConfigureAwait(false)) > 0)
+        {
+            if (kept.Length + n > max) return (502, "");
+            kept.Write(buf, 0, n);
+        }
+        return ((int)resp.StatusCode, Encoding.UTF8.GetString(kept.GetBuffer(), 0, (int)kept.Length));
     }
 }

@@ -17,6 +17,11 @@ namespace SRT.Core;
 public static partial class Feedback
 {
     public const int KeepDays = 90, MaxAnswerText = 1000, MaxAsk = 20, MaxSent = 30, MaxDevText = 2000, MaxMessages = 20, MaxAnswers = 3, ContactMax = 100;
+    /// <summary>
+    /// The most the answer to the ask may be: <see cref="MaxAsk"/> talks of <see cref="MaxMessages"/> messages of up to
+    /// <see cref="MaxDevText"/> characters, 3 bytes each in UTF-8, is about 2.4 MB. Past this it is a server error, the day's ask.
+    /// </summary>
+    const int MaxRepliesAnswer = 4 * 1024 * 1024;
     public static string RepliesUrl => Server + "/v1/feedback/replies";
     public static string AnswerUrl => Server + "/v1/feedback/answer";
 
@@ -208,7 +213,7 @@ public static partial class Feedback
         }
         int status;
         string answer;
-        try { (status, answer) = await Http(RepliesUrl, JsonSerializer.Serialize(new Dictionary<string, object> { ["v"] = 1, ["t"] = tokens })).ConfigureAwait(false); }
+        try { (status, answer) = await Http(RepliesUrl, JsonSerializer.Serialize(new Dictionary<string, object> { ["v"] = 1, ["t"] = tokens }), MaxRepliesAnswer).ConfigureAwait(false); }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException) { return null; }
         var got = status == 200 ? ReadReplies(answer, tokens) : null;
         lock (Gate)
