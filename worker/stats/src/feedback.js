@@ -23,7 +23,7 @@
 import { allKey } from './all.js';
 import { appVersion } from './versions.js';
 import { topBar, REPORT_CSS } from './tabs.js';
-import { THREAD_DDL, THREAD_KEEP_DAYS, THREAD_DEV_TEXT, THREAD_ANSWERS, threadKey, validToken, cleanContact, openThreadStmt, pruneThreads, listThreads, threadsOf } from './replies.js';
+import { THREAD_DDL, THREAD_KEEP_DAYS, THREAD_DEV_TEXT, THREAD_ANSWERS, threadKey, validToken, cleanContact, openThreadStmt, pruneThreads, listThreads, threadsOf, liveContact, dropContactsStmt } from './replies.js';
 
 export const FEEDBACK_KINDS = ['problem', 'idea'];
 export const FEEDBACK_MIN = 10;              // letters and digits, as the feature ideas
@@ -259,6 +259,8 @@ export async function feedbackRoute(request, env, { allowed = true, now = Date.n
       .bind(day, Math.floor(now / 3600_000) * 3600_000, app, b.kind, b.win || '', b.text, zip, zip.length)
       : env.DB.prepare('INSERT INTO feedback (day, ts, app, kind, win, text, zip, zip_size) VALUES (CASE WHEN (SELECT rows FROM budget WHERE day = ?) <= ? THEN ? END, ?, ?, ?, ?, ?, NULL, 0)')
         .bind(`${day}:fbtext`, FEEDBACK_TEXTS, day, Math.floor(now / 3600_000) * 3600_000, app, b.kind, b.win || '', b.text),
+    // 1.2.4: the contacts past their 30 days go with each report too, so the promise doesn't hang on the dashboard's cron
+    dropContactsStmt(env.DB, now),
     // 1.2.4: the talk of this report (replies.js), when the app sent a token; a token used before refuses the whole batch
     ...(th ? [openThreadStmt(env.DB, th, day, b.kind, b.contact === undefined ? null : cleanContact(b.contact), now)] : []),
   ];
@@ -416,7 +418,7 @@ export async function queryFeedback(db, { f = 'all', q = '', p = 1 } = {}) {
     .bind(...s.args, FEEDBACK_PAGE, (page - 1) * FEEDBACK_PAGE).all()).results ?? [];
   const msgs = await threadsOf(db, rows.filter((r) => r.h).map((r) => r.h));
   for (const r of rows) {
-    const thread = r.h ? { h: r.h, contact: r.contact || null, fixed: r.fixed || null, closed: !!r.closed, last: Number(r.last), you: Number(r.you) || 0, m: msgs.get(r.h)?.m ?? [] } : null;
+    const thread = r.h ? { h: r.h, contact: liveContact(r.contact, r.day), fixed: r.fixed || null, closed: !!r.closed, last: Number(r.last), you: Number(r.you) || 0, m: msgs.get(r.h)?.m ?? [] } : null;
     out.push(r.gone ? { gone: true, day: r.day, kind: r.kind, ts: Number(r.ts), thread }
       : { id: Number(r.id), day: r.day, ts: Number(r.ts), app: r.app, kind: r.kind, win: r.win, text: r.text, zip_size: Number(r.zip_size), ...(thread ? { thread } : {}) });
   }

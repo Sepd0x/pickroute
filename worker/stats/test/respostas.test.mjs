@@ -13,7 +13,7 @@ import { resetAccessCache } from '../src/access.js';
 import { FEEDBACK_DDL, feedbackPage, listFeedback, withThreads, pruneFeedback, feedbackRoute, queryFeedback, feedbackView } from '../src/feedback.js';
 import {
   THREAD_DDL, THREAD_ANSWERS, THREAD_ANSWER, THREAD_ASK, THREAD_MSGS, THREAD_KEEP_DAYS, THREAD_ANSWERS_DAY, CONTACT_MAX,
-  threadKey, cleanContact, devAction, feedbackAdmin, pruneThreads,
+  threadKey, cleanContact, devAction, feedbackAdmin, pruneThreads, listThreads,
 } from '../src/replies.js';
 
 const ID = (n) => n.toString(16).padStart(32, '0');
@@ -418,4 +418,21 @@ test('replies: a body with no Content-Length is read only up to the limit, on bo
     assert.equal((await worker.fetch(r, env())).status, 400, path);
     assert.ok(pulled < 64, `${path}: ${pulled} KB read of 1 MB`);
   }
+});
+
+test('replies: a contact past 30 days is never shown, and the next report deletes it, cron or not', async () => {
+  const E = env();
+  await send(E, { t: TOK(1), contact: 'player@example.com' });
+  const h = await keyOf(TOK(1));
+  const old = new Date(Date.now() - 31 * 864e5).toISOString().slice(0, 10);
+  E.DB.raw.prepare('UPDATE feedback_threads SET day = ? WHERE h = ?').run(old, h);
+  // no cron ran: the page and the API don't show it
+  const page = await queryFeedback(E.DB, { f: 'all' });
+  assert.equal(page.find((r) => r.thread?.h === h)?.thread.contact, null, 'the page');
+  assert.equal((await listThreads(E.DB)).find((r) => r.thread.h === h)?.thread.contact, null, 'the API');
+  // and someone else's report deletes it
+  await send(E, { id: ID(2), t: TOK(2) });
+  assert.equal(thread(E.DB, h).contact, null, 'gone with the next report');
+  await send(E, { id: ID(3), t: TOK(3), contact: 'ghost_player' });
+  assert.equal(thread(E.DB, await keyOf(TOK(3))).contact, 'ghost_player', 'a new one stays');
 });

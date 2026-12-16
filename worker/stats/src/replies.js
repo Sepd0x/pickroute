@@ -16,6 +16,11 @@ import { allKey } from './all.js';
 import { readCapped } from './index.js';
 
 export const THREAD_KEEP_DAYS = 90;
+export const CONTACT_KEEP_DAYS = 30;     // a contact is kept as long as its report (FEEDBACK_KEEP_DAYS), never longer
+/** The contact of a talk opened on <day>, or null once it is past CONTACT_KEEP_DAYS (shown or not, whether the prune ran or not). */
+export const liveContact = (contact, day, now = Date.now()) => (contact && day >= ymd(now - CONTACT_KEEP_DAYS * 864e5) ? contact : null);
+/** The statement that deletes the contacts past CONTACT_KEEP_DAYS: in the prune and in each new report's batch. */
+export const dropContactsStmt = (db, now) => db.prepare('UPDATE feedback_threads SET contact = NULL WHERE contact IS NOT NULL AND day < ?').bind(ymd(now - CONTACT_KEEP_DAYS * 864e5));
 export const THREAD_DEV_TEXT = 2000;     // characters in a message of the developer
 export const THREAD_ANSWER = 1000;       // characters in an answer from the app (Feedback.MaxAnswer in the app)
 export const THREAD_ANSWER_MIN = 2;      // letters and digits ("ok", "yes" counts)
@@ -202,7 +207,7 @@ export async function listThreads(db, { limit = 300 } = {}) {
     for (let i = 0; i < rows.length; i += 90) for (const [k, v] of await threadsOf(db, rows.slice(i, i + 90).map((r) => r.h))) msgs.set(k, v);
     return rows.map((r) => ({
       day: r.day, kind: r.kind,
-      thread: { h: r.h, contact: r.contact || null, fixed: r.fixed || null, closed: !!r.closed, last: Number(r.last), you: msgs.get(r.h)?.you ?? 0, m: msgs.get(r.h)?.m ?? [] },
+      thread: { h: r.h, contact: liveContact(r.contact, r.day), fixed: r.fixed || null, closed: !!r.closed, last: Number(r.last), you: msgs.get(r.h)?.you ?? 0, m: msgs.get(r.h)?.m ?? [] },
       report: r.fid == null ? null : { id: Number(r.fid), day: r.day, ts: Number(r.ts), app: r.app, kind: r.kind, win: r.win, text: r.text, zip_size: Number(r.zip_size) },
     }));
   } catch (e) { if (noTable(e)) return []; throw e; }
@@ -254,7 +259,7 @@ export async function pruneThreads(db, now = Date.now(), keepDays = 30) {
   const cut = ymd(now - keepDays * 864e5);
   let n = 0;
   try {
-    await db.prepare('UPDATE feedback_threads SET contact = NULL WHERE contact IS NOT NULL AND day < ?').bind(cut).run();
+    await dropContactsStmt(db, now).run();
     const r = await db.prepare('DELETE FROM feedback_threads WHERE last < ? OR (dev = 0 AND fixed IS NULL AND day < ?)').bind(now - THREAD_KEEP_DAYS * 864e5, cut).run();
     n = Number(r?.meta?.changes ?? 0);
   } catch (e) { if (!noTable(e)) throw e; }
