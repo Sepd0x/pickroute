@@ -1851,6 +1851,60 @@
                                     </Setter.Value>
                                 </Setter>
                             </Style>
+                            <!-- Play in's list: a country or area is a 30 px row (Lift under the mouse), a city a 24 px chip in Surface2; a place
+                                 that can't be kept apart (Tag "no") is Faint, and its chip has a dashed LineStrong outline instead of the fill -->
+                            <Style x:Key="PlayRow" TargetType="Button">
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="b" Height="30" Padding="8,0" CornerRadius="5" Background="Transparent">
+                                                <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="b" Property="Background" Value="{StaticResource Lift}"/>
+                                                </Trigger>
+                                                <Trigger Property="Tag" Value="no">
+                                                    <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                            <Style x:Key="PlayChip" TargetType="Button">
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="Margin" Value="0,0,6,4"/>
+                                <Setter Property="FocusVisualStyle" Value="{StaticResource PillFocusRing}"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Grid>
+                                                <Border x:Name="b" Height="24" Padding="9,0" CornerRadius="12" Background="{StaticResource Surface2}">
+                                                    <ContentPresenter VerticalAlignment="Center"/>
+                                                </Border>
+                                                <Rectangle x:Name="dash" RadiusX="12" RadiusY="12" Stroke="{StaticResource LineStrong}" StrokeDashArray="3,2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                                            </Grid>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="b" Property="Background" Value="{StaticResource Surface3}"/>
+                                                </Trigger>
+                                                <Trigger Property="Tag" Value="no">
+                                                    <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                                    <Setter TargetName="b" Property="Background" Value="Transparent"/>
+                                                    <Setter TargetName="dash" Property="Visibility" Value="Visible"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
                             <!-- Preset: a 28 px pill (Surface2, the accent dot, the preset, a chevron) that opens the presets under it -->
                             <Style x:Key="PresetPill" TargetType="Expander">
                                 <Setter Property="Foreground" Value="{StaticResource Text}"/>
@@ -2152,6 +2206,42 @@
                                 </StackPanel>
                             </Expander>
                             <Border Width="1" Height="18" Background="{StaticResource LineStrong}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <!-- Play in: one click keeps CS2 in a city, country or area (only it on, and CS2's max ping set between it and the
+                                 closest place outside). The list opens under it; the card at the top of the list says what it did (MainWindow.PlayIn.cs) -->
+                            <Button x:Name="RegionsPlayInBtn" Style="{StaticResource Pill}" Margin="0,0,10,0" IsEnabled="False" Click="RegionsPlayIn_Click" ToolTipService.ShowOnDisabled="True"
+                                    ToolTip="Pick a place: only it stays on, and CS2's max ping is set so matchmaking keeps to it" AutomationProperties.Name="Play in">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="RegionsPlayInDot" Width="6" Height="6" Fill="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,0,8,0" Visibility="Collapsed"/>
+                                    <TextBlock x:Name="RegionsPlayInText" Text="Play in…" MaxWidth="170" TextTrimming="CharacterEllipsis" local:Look.TrimTip="True"/>
+                                    <Path Data="M 0,0 L 3,3 L 6,0" Stroke="{StaticResource Muted}" StrokeThickness="1.5" VerticalAlignment="Center" Margin="8,1,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Popup x:Name="RegionsPlayInPop" PlacementTarget="{Binding ElementName=RegionsPlayInBtn}" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True">
+                                <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="10" Padding="14,12,14,10" Width="600">
+                                    <StackPanel>
+                                        <TextBlock Text="Play in" FontFamily="{StaticResource DisplayFont}" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="RegionsPlayInSub" Style="{StaticResource Sub}" Margin="0,2,0,0" TextWrapping="Wrap"
+                                                   Text="Pick a place. Pickroute turns on only that place and sets CS2's max ping to favour it. Valve still picks the server."/>
+                                        <TextBox x:Name="RegionsPlayInSearch" Style="{StaticResource FieldBox}" Width="200" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                                 Tag="Search a city or country" TextChanged="RegionsPlayInSearch_Changed"/>
+                                        <ScrollViewer MaxHeight="470" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="250"/>
+                                                    <ColumnDefinition Width="18"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel x:Name="RegionsPlayInAreas"/>
+                                                <StackPanel x:Name="RegionsPlayInCities" Grid.Column="2"/>
+                                            </Grid>
+                                        </ScrollViewer>
+                                        <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,8,0,0">
+                                            <TextBlock x:Name="RegionsPlayInFoot" Style="{StaticResource Sub}" TextWrapping="Wrap"
+                                                       Text="Ping from this PC now. A dashed place can't be kept apart from a neighbour: CS2 would still use the neighbour."/>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
                             <Button x:Name="RegionsClosestBtn" Style="{StaticResource Pill}" Margin="0,0,10,0" IsEnabled="False" Click="RegionsClosest_Click" Content="Closest 3" ToolTipService.ShowOnDisabled="True" ToolTip="Keeps the 3 regions with the lowest ping and turns the rest off"/>
                             <Button x:Name="RegionsContinentBtn" Style="{StaticResource Pill}" Margin="0,0,10,0" IsEnabled="False" Click="RegionsContinent_Click" Content="Europe only" Visibility="Collapsed" ToolTipService.ShowOnDisabled="True" ToolTip="Keeps every region in your continent and turns the rest off"/>
                             <Button x:Name="RegionsAllowAllBtn" Style="{StaticResource Pill}" Margin="0" IsEnabled="False" Click="RegionsAllowAll_Click" Content="Allow all" ToolTip="Turns every region back on and removes the Firewall rule. CS2 picks as usual."/>
@@ -2160,6 +2250,68 @@
                         <!-- Left: Ping under, the list by continent, the warning and the tip -->
                         <ScrollViewer Grid.Row="2" Margin="0,16,0,0" VerticalScrollBarVisibility="Auto" Padding="0,0,0,12">
                             <StackPanel>
+                                <!-- Play in: what it did, in three lines (only that place on; CS2's max ping; where the next match goes, then where
+                                     the last one went), Back to how it was on the right, and how it works folded (MainWindow.PlayIn.cs) -->
+                                <Border x:Name="RegionsPlayIn" Margin="0,0,0,12" Padding="14,10,14,8" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Accent}"
+                                        BorderThickness="2,0,0,0" CornerRadius="0,6,6,0" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button x:Name="RegionsPlayInBack" DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Margin="10,0,-8,0" VerticalAlignment="Center"
+                                                    Click="RegionsPlayInBack_Click" Content="Back to how it was"
+                                                    ToolTip="Puts back the regions and CS2's max ping you had before Play in"/>
+                                            <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                                                <Run x:Name="RegionsPlayInTitle" Text="Playing in" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold"/>
+                                                <Run x:Name="RegionsPlayInWhere" Text="" Foreground="{StaticResource Muted}"/>
+                                            </TextBlock>
+                                        </DockPanel>
+                                        <DockPanel Margin="0,8,0,0">
+                                            <Path x:Name="RegionsPlayInMark1" Data="M 1,5 L 4.5,8.5 L 11,1.5" Stroke="{StaticResource Accent}" StrokeThickness="1.75" Width="14" VerticalAlignment="Top" Margin="0,4,10,0"/>
+                                            <StackPanel>
+                                                <TextBlock x:Name="RegionsPlayInStep1" TextWrapping="Wrap"/>
+                                                <Button x:Name="RegionsPlayInKeep" Style="{StaticResource LinkBtn}" Margin="-8,2,0,0" HorizontalAlignment="Left" Click="RegionsPlayInKeep_Click"
+                                                        Content="Keep it as it is now" Visibility="Collapsed"
+                                                        ToolTip="Ends Play in and keeps the regions and ping limit you have now"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <DockPanel Margin="0,6,0,0">
+                                            <Grid Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,10,0">
+                                                <Path x:Name="RegionsPlayInMark2" Data="M 1,5 L 4.5,8.5 L 11,1.5" Stroke="{StaticResource Accent}" StrokeThickness="1.75" Margin="0,2,0,0"/>
+                                                <Ellipse x:Name="RegionsPlayInWait" Stroke="{StaticResource Warn}" StrokeThickness="1.5" StrokeDashArray="2,1.5" Visibility="Collapsed"/>
+                                            </Grid>
+                                            <StackPanel>
+                                                <TextBlock x:Name="RegionsPlayInStep2" TextWrapping="Wrap"/>
+                                                <WrapPanel x:Name="RegionsPlayInConsole" Margin="0,4,0,0" Visibility="Collapsed">
+                                                    <TextBlock Text="Apply it now in the CS2 console:" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                    <Border Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center">
+                                                        <TextBlock x:Name="RegionsPlayInCommand" FontFamily="{StaticResource Mono}" FontSize="11.5" Foreground="{StaticResource Info}"/>
+                                                    </Border>
+                                                    <Button Style="{StaticResource LinkBtn}" Margin="2,0,0,0" VerticalAlignment="Center" Click="RegionsPlayInCopy_Click" Content="Copy"
+                                                            ToolTip="Copies the command: paste it in CS2's console (the ~ key) and press Enter"/>
+                                                </WrapPanel>
+                                                <Button x:Name="RegionsPlayInAgain" Style="{StaticResource LinkBtn}" Margin="-8,2,0,0" HorizontalAlignment="Left" Click="RegionsPlayInAgain_Click"
+                                                        Content="Set it again" Visibility="Collapsed"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <DockPanel Margin="0,6,0,0">
+                                            <Grid Width="14" Height="14" VerticalAlignment="Top" Margin="0,3,10,0">
+                                                <Ellipse x:Name="RegionsPlayInRing" Stroke="{StaticResource Accent}" StrokeThickness="1.5"/>
+                                                <Ellipse x:Name="RegionsPlayInDotIn" Width="5" Height="5" Fill="{StaticResource Accent}"/>
+                                                <Path x:Name="RegionsPlayInMark3" Data="M 1,5 L 4.5,8.5 L 11,1.5" Stroke="{StaticResource Good}" StrokeThickness="1.75" Margin="0,1,0,0" Visibility="Collapsed"/>
+                                            </Grid>
+                                            <StackPanel>
+                                                <TextBlock x:Name="RegionsPlayInStep3" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                <TextBlock x:Name="RegionsPlayInStep3Sub" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                                <TextBlock x:Name="RegionsPlayInTight" Foreground="{StaticResource Warn}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <Expander x:Name="RegionsPlayInHow" Style="{StaticResource FoldLine}" Margin="-8,4,-8,0">
+                                            <Expander.Header>
+                                                <TextBlock Text="How it works" Foreground="{StaticResource Muted}" FontSize="12"/>
+                                            </Expander.Header>
+                                            <TextBlock x:Name="RegionsPlayInHowText" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="-26,0,0,0"/>
+                                        </Expander>
+                                    </StackPanel>
+                                </Border>
                                 <Grid Height="30" ToolTip="Keeps only the regions that answered with a ping at or under this value. It doesn't change CS2's own max ping.">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -2233,7 +2385,14 @@
                                                     <CheckBox Grid.Column="1" Style="{StaticResource Check}" IsChecked="{Binding Allowed}" Click="RegionToggle_Click" VerticalAlignment="Center"
                                                               ToolTip="On: CS2 can play here. Off: cs2.exe can't reach this region's relays."/>
                                                     <TextBlock x:Name="city" Grid.Column="3" Text="{Binding City}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}"/>
-                                                    <TextBlock Grid.Column="4" Text="{Binding Country}" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" local:Look.TrimTip="True"/>
+                                                    <!-- a relay with no CS2 servers (Paris, Guam): a small tag after the country, its tooltip says where matches go -->
+                                                    <DockPanel Grid.Column="4" VerticalAlignment="Center" LastChildFill="True">
+                                                        <Border DockPanel.Dock="Right" CornerRadius="4" BorderThickness="1" BorderBrush="{StaticResource LineStrong}" Padding="5,0,5,1" Margin="0,0,10,0"
+                                                                VerticalAlignment="Center" ToolTip="{Binding Tip}" Visibility="{Binding RelayOnly, Converter={StaticResource Vis}}">
+                                                            <TextBlock Text="{Binding RelayBadge}" FontSize="11" Foreground="{StaticResource Muted}"/>
+                                                        </Border>
+                                                        <TextBlock Text="{Binding Country}" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" local:Look.TrimTip="True"/>
+                                                    </DockPanel>
                                                     <!-- the ping as a bar on the 0 to 200 ms scale, the tick at Ping under -->
                                                     <Grid x:Name="bar" Grid.Column="5" Width="104" Height="10" VerticalAlignment="Center">
                                                         <Grid.Style>

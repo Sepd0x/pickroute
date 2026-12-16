@@ -70,6 +70,219 @@ static class RegioesTravaoTests
         Zip(check);
         Travao(check);
         Pagina(check);
+        Auditoria(check);
+        LinhasFalsas(check);
+        PlayInBack(check);
+    }
+
+    // ---------------- Play in: Back to how it was repõe o ping máximo de antes do 1.º Play in, nos ficheiros
+    static void PlayInBack(Action<string, bool, string> check)
+    {
+        PlayPlan Plano(int ms) => new(new PlayPlace("city:x", "X", PlayKind.City, new[] { "x" }), new[] { "x" }, Array.Empty<string>(), ms, 30, 30, null, -1, null, false, PlayFail.None);
+        var mRel = Cs2Config.PathsOf(CfgPart.Machine).Local;
+
+        // B2: 150 -> Play in 67 -> outro Play in 228 -> Back: volta ao 150 (e o 39 da outra conta), não ao 67 da escrita do meio
+        var root = Path.Combine(Path.GetTempPath(), "srt-playin-b2-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            var ud = Path.Combine(root, "userdata");
+            Put(ud, A, mRel, Machine(("adsp_debug", "0"), ("mm_dedicated_search_maxping", "150")));
+            Put(ud, B, mRel, Machine(("adsp_debug", "0"), ("mm_dedicated_search_maxping", "39")));
+            var store = new Cs2ConfigStore(ud, Path.Combine(root, "store")) { Cs2Running = () => false };
+            var s = new Settings { BlockedRegions = new() { "y" } };
+            MainWindow.PlayInPrepare(s, Plano(67), new() { [A] = 150, [B] = 39 }, DateTime.Now);
+            store.ApplyMaxPing(67, new[] { A, B }, "p1", "y");
+            MainWindow.PlayInPrepare(s, Plano(228), null, DateTime.Now);
+            store.ApplyMaxPing(228, new[] { A, B }, "p2", "y");
+            var (_, _, antes) = MainWindow.PlayInBackTo(s);
+            var r = MainWindow.PlayInMaxPingBack(store, 228, antes, () => "b2");
+            check("Play in, Back (B2): dois Play in seguidos e Back voltam ao de antes do primeiro (150 e 39), não ao do meio",
+                Saved(ud, A) == 150 && Saved(ud, B) == 39 && r is { Back: 2, Failed: 0 }, $"{Saved(ud, A)} {Saved(ud, B)} {r}");
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
+
+        // B1: 228 já escrito, Back com o CS2 aberto: o 150 entra na fila, fica lá quando a página confere a fila, e é escrito quando o
+        // CS2 fecha (antes saía da fila logo a seguir, por não ter as regiões, e ficava o 228)
+        var root1 = Path.Combine(Path.GetTempPath(), "srt-playin-b1-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            var ud = Path.Combine(root1, "userdata");
+            Put(ud, A, mRel, Machine(("adsp_debug", "0"), ("mm_dedicated_search_maxping", "150")));
+            var running = false;
+            var store = new Cs2ConfigStore(ud, Path.Combine(root1, "store")) { Cs2Running = () => running };
+            var s = new Settings { BlockedRegions = new() { "y" } };
+            MainWindow.PlayInPrepare(s, Plano(228), new() { [A] = 150 }, DateTime.Now);
+            store.ApplyMaxPing(228, new[] { A }, "p1", "y");
+            running = true;
+            var (_, _, antes) = MainWindow.PlayInBackTo(s);
+            var r = MainWindow.PlayInMaxPingBack(store, 228, antes, () => "b1");
+            var job = store.State.Pending.SingleOrDefault(j => j.MaxPing != null);
+            // A página confere a fila com as regiões de agora e um intervalo onde 150 não é seguro (como o SetBlocked do Back faz)
+            var verdict = MainWindow.MaxPingQueueVerdict(job!, "", new MaxPingRange("Frankfurt", 25, "Stockholm", 46));
+            running = false;
+            store.FlushPending("f1", null, j => j.MaxPing != null);
+            check("Play in, Back (B1): com o CS2 aberto, o 150 fica na fila mesmo com outras regiões e é escrito quando o CS2 fecha",
+                r is { Queued: 1, Failed: 0 } && job?.MaxPing == 150 && verdict == null && Saved(ud, A) == 150, $"{r} {job?.MaxPing} {verdict ?? "fica"} {Saved(ud, A)}");
+        }
+        finally { try { Directory.Delete(root1, true); } catch { } }
+
+        // O aviso do Back só diz "Back to how it was" quando é verdade
+        check("Play in, Back: o aviso diz o que aconteceu (tudo, à espera do CS2, ou o que falhou)",
+            MainWindow.PlayInBackText(true, (2, 0, 0)) == ("Back to how it was.", true)
+            && MainWindow.PlayInBackText(true, (0, 0, 0)) == ("Back to how it was.", true)
+            && MainWindow.PlayInBackText(true, (0, 0, 1)) == ("Regions are back. CS2's max ping goes back when CS2 closes.", true)
+            && MainWindow.PlayInBackText(true, (1, 1, 0)) == ("Regions are back, but CS2's max ping couldn't go back on 1 account. The Log says why.", false)
+            && MainWindow.PlayInBackText(false, (2, 0, 0)) == ("The regions couldn't go back. The Log says why.", false), "");
+    }
+
+    // ---------------- 7. Linhas que imitam o CS2 (auditoria de atacante da 1.2.4, S-D2)
+    // O console.log também tem o chat e o que os servidores comunitários escrevem. Uma linha "Measured RTT to ..." ou "Selecting
+    // ... as primary" a meio de outra (depois do nome de quem fala) não é do CS2: não começa uma tabela, não parte a verdadeira
+    // e não diz onde foi a partida.
+    static void LinhasFalsas(Action<string, bool, string> check)
+    {
+        var real = new[]
+        {
+            "12/14 14:24:05 Measured RTT to 3 POPs.  mm_dedicated_search_maxping=228",
+            "12/14 14:24:05   gru: 213ms via direct route",
+            "12/14 14:24:05   eze: 241ms via gru (front=213ms, back=28ms)",
+            "12/14 14:24:06 [ALL] someone: Measured RTT to 1 POPs.  mm_dedicated_search_maxping=350",
+            "12/14 14:24:06   eze: 5ms via gru (front=213ms, back=1ms)",
+        };
+        var t = MaxPing.ReadTable(real);
+        check("Linhas falsas: um \"Measured RTT\" no chat não começa outra tabela; fica a do CS2 (228, eze a 241)",
+            t is { MaxPing: 228 } && t.Pops["eze"].Ms == 241, $"{t?.MaxPing} {(t?.Pops.TryGetValue("eze", out var e) == true ? e.Ms : -1)}");
+        var soFalsa = MaxPing.ReadTable(new[] { "12/14 14:30:00 [ALL] someone: Measured RTT to 1 POPs.  mm_dedicated_search_maxping=350", "12/14 14:30:00   fra: 5ms via direct route" });
+        check("Linhas falsas: só com a linha do chat não há tabela", soFalsa == null, $"{soFalsa?.MaxPing}");
+        var chat = "12/14 14:31:00 [ALL] someone: [#1 SDR server steamid:1 vport 0] Selecting sto#1 (203.0.113.9:27015) as primary.  (Ping = 30 = 20+10 (front+back).";
+        check("Linhas falsas: um \"Selecting ... as primary\" no chat não diz onde foi a partida", MatchRegion.Primary(chat) == null, "");
+        check("Linhas falsas: a linha verdadeira continua a ler-se",
+            MatchRegion.Primary("12/07 14:36:36 [SteamNetSockets] [#831706730 SDR server steamid:90299078791474178 vport 0] Selecting mad#73 (203.0.113.39:27041) as primary.  (Ping = 35 = 35+0+0 (front+interior+remote).  Rank=1 Score=38)") is { Pop: "mad", Ping: 35 }, "");
+    }
+
+    // ---------------- 6. A auditoria da 1.2.4 (D1 a D5)
+    static void Auditoria(Action<string, bool, string> check)
+    {
+        var cabe = new MaxPingRange("Frankfurt", 25, "Stockholm", 46);   // parte segura 30..40, o meio 35
+        // D1: pings de outro caminho não dão botão; o botão diz por onde foram medidos
+        var velho = MainWindow.MaxPingFixView(true, 35, null, true, " without the phone", null, false, cabe);
+        check("Auditoria D1: com os pings medidos noutra ligação, sem botão e a nota manda medir outra vez",
+            !velho.Button && velho.Note == "The ping on the page was measured on another connection. Press Refresh to measure it on the one the game uses now.", velho.Note ?? "null");
+        var novo = MainWindow.MaxPingFixView(true, 35, null, false, " through the phone", null, false, cabe);
+        check("Auditoria D1: com os pings desta ligação, botão e nota a dizer por onde foram medidos",
+            novo.Button && novo.Note == "From pings measured through the phone. On another connection, measure and set it again.", novo.Note ?? "null");
+        // 16 dez. (revisão de desenho): com o intervalo apertado, a dica já diz que região desligar; a nota por baixo repetia a mesma frase
+        var apertadoNota = MainWindow.MaxPingFixView(true, null, null, false, " through the phone", null, false, new MaxPingRange("Frankfurt", 47, "Amsterdam", 54));
+        check("Ping máximo: com o intervalo apertado, sem botão e sem repetir na nota o que a dica já diz",
+            !apertadoNota.Button && apertadoNota.Note == null
+            && MaxPing.Advice(new MaxPingRange("Frankfurt", 47, "Amsterdam", 54), 63)!.Detail.Contains("Too close to set safely"), apertadoNota.Note ?? "null");
+        var naFila = MainWindow.MaxPingFixView(false, null, 35, true, "", null, false, null);
+        check("Auditoria D1: a fila mostra-se com o Undo mesmo fora da dica e com pings velhos", !naFila.Button && naFila.Undo && naFila.Note == "CS2 is open: 35 goes in when it closes.", naFila.Note ?? "null");
+
+        // D2: a dica nunca dá como seguro um número que a regra do botão recusa
+        var apertado = new MaxPingRange("Paris", 40, "Stockholm", 46);
+        var baixo = new MaxPingRange("Frankfurt", 4, "Stockholm", 25, false, "Frankfurt");
+        var meio = new MaxPingRange("Frankfurt", 6, "Stockholm", 36, false, "Frankfurt");
+        foreach (var (nome, r) in new[] { ("apertado", apertado), ("baixo", baixo), ("meio", meio), ("por saber", cabe with { Unsure = true }) })
+        {
+            var a = MaxPing.Advice(r, 150)!;
+            var safe = MaxPing.SafeValue(r);
+            var picks = System.Text.RegularExpressions.Regex.Matches(a.Detail, @"(\d+) is a safe pick").Select(m => int.Parse(m.Groups[1].Value)).ToList();
+            check($"Auditoria D2 ({nome}): a dica só dá como seguro o valor do botão ({safe?.ToString() ?? "nenhum"})",
+                safe is int s ? picks.SequenceEqual(new[] { s }) && a.Detail.Contains($"mm_dedicated_search_maxping {s}") : picks.Count == 0 && a.Head.StartsWith("No safe max ping"),
+                a.Head + " | " + a.Detail);
+        }
+        check("Auditoria D2: com folga pequena e o CS2 no intervalo (41), não diz que está certo",
+            MaxPing.Advice(apertado, 41) is { } x41 && !x41.Head.Contains("right for these regions") && x41.Head.StartsWith("No safe max ping"), MaxPing.Advice(apertado, 41)?.Head ?? "null");
+        var borda = MaxPing.Advice(cabe, 44)!;
+        check("Auditoria D2: no intervalo mas a menos de 5 ms da ponta (44 com teto 45) é aviso, com o valor do botão, e há botão",
+            borda.Alert && borda.Head == "CS2's Max Acceptable Matchmaking Ping is 44, too close to the edge of the range. Set it to 35." && MaxPing.FixValue(cabe, 44) == 35, borda.Head);
+        check("Auditoria D2: no meio da parte segura (35) diz que está certo e não há botão",
+            MaxPing.Advice(cabe, 35) is { Alert: false } a35 && a35.Head.Contains("right for these regions") && MaxPing.FixValue(cabe, 35) == null, "");
+
+        // D4: tirar da fila diz-se no ecrã
+        var job = new CfgJob { MaxPing = 35, MaxPingFor = "stockholm-sweden" };
+        check("Auditoria D4: com as mesmas regiões e o mesmo intervalo, fica e não diz nada", MainWindow.MaxPingQueueVerdict(job, "stockholm-sweden", cabe) == null, "");
+        var subiu = MainWindow.MaxPingQueueVerdict(job, "stockholm-sweden", cabe with { Low = 31 });
+        check("Auditoria D4: a permitida mais lenta 6 ms acima tira-a da fila e diz-o no ecrã, com o valor",
+            subiu == "CS2's max ping won't change to 35: the regions you blocked or their ping changed since. Open Regions to set it again.", subiu ?? "null");
+        check("Auditoria D4: outras regiões bloqueadas também", MainWindow.MaxPingQueueVerdict(job, "", null) != null, "");
+
+        // D5: a linha duas vezes no ficheiro (mexido à mão): todas mudam
+        var duas = Machine(("mm_dedicated_search_maxping", "150"), ("adsp_debug", "0"), ("mm_dedicated_search_maxping", "150"));
+        var posto = Cs2Config.SetMaxPing(duas, 35);
+        check("Auditoria D5: com a linha duas vezes, as duas passam a 35 e a leitura dá 35",
+            posto != null && System.Text.RegularExpressions.Regex.Matches(posto, "\"mm_dedicated_search_maxping\"\\s+\"35\"").Count == 2 && !posto.Contains("\"150\"")
+            && MaxPing.ReadSaved(posto, null) == 35, posto ?? "null");
+
+        // D-1: a linha duas vezes com valores diferentes, pelo botão (Push). A página lê a primeira (150) e oferece 35;
+        // a comparação via só a última (35), dava Same, não escrevia, e o botão voltava sempre
+        var rootD1 = Path.Combine(Path.GetTempPath(), "srt-travao-dd1-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            var udD1 = Path.Combine(rootD1, "userdata");
+            var mRelD1 = Cs2Config.PathsOf(CfgPart.Machine).Local;
+            Put(udD1, A, mRelD1, Machine(("mm_dedicated_search_maxping", "150"), ("adsp_debug", "0"), ("mm_dedicated_search_maxping", "35")));
+            var storeD1 = new Cs2ConfigStore(udD1, Path.Combine(rootD1, "store")) { Cs2Running = () => false };
+            var rD1 = storeD1.ApplyMaxPing(35, new[] { A }, "dd1");
+            var fileD1 = Get(udD1, A, mRelD1) ?? "";
+            check("Auditoria D-1: com 150 e 35 no ficheiro, o botão a 35 escreve, as duas linhas ficam 35 e a página lê 35 (o botão não volta)",
+                rD1.Single().Outcome == CfgOutcome.Copied && Saved(udD1, A) == 35
+                && System.Text.RegularExpressions.Regex.Matches(fileD1, "\"mm_dedicated_search_maxping\"\\s+\"35\"").Count == 2 && !fileD1.Contains("\"150\""),
+                rD1.Single().Outcome + " " + Saved(udD1, A));
+            check("Auditoria D-1: com as duas linhas já iguais, continua a não escrever nada",
+                storeD1.ApplyMaxPing(35, new[] { A }, "dd2").Single().Outcome == CfgOutcome.Same, "");
+        }
+        finally { try { Directory.Delete(rootD1, true); } catch { } }
+
+        // D3: mudado à mão no CS2 depois do clique: fica o do jogador
+        var root = Path.Combine(Path.GetTempPath(), "srt-travao-d3-" + Guid.NewGuid().ToString("N")[..8]);
+        var ud = Path.Combine(root, "userdata");
+        var mRel = Cs2Config.PathsOf(CfgPart.Machine).Local;
+        try
+        {
+            Put(ud, A, mRel, Machine(("adsp_debug", "0"), ("mm_dedicated_search_maxping", "150")));
+            Put(ud, B, mRel, Machine(("adsp_debug", "0"), ("mm_dedicated_search_maxping", "150")));
+            var running = true;
+            var store = new Cs2ConfigStore(ud, Path.Combine(root, "store")) { Cs2Running = () => running };
+            store.ApplyMaxPing(35, new[] { A, B }, "d1", "stockholm-sweden");
+            check("Auditoria D3: a fila guarda o valor que cada conta tinha ao clicar (150)", store.State.Pending.All(j => j.MaxPingWas == 150), "");
+            Put(ud, A, mRel, Machine(("adsp_debug", "1"), ("mm_dedicated_search_maxping", "80")));    // mudado no CS2 durante a partida
+            Put(ud, B, mRel, Machine(("adsp_debug", "1"), ("mm_dedicated_search_maxping", "150")));   // só o resto mudou
+            running = false;
+            var r = store.FlushPending("d2", null, j => j.MaxPing != null);
+            var ra = r.FirstOrDefault(x => x.Target == A);
+            check("Auditoria D3: o 80 posto à mão depois do clique fica, com a razão; a outra conta recebe o 35",
+                ra is { Outcome: CfgOutcome.Skipped } && ra.Detail.Contains("was changed in CS2 to 80") && Saved(ud, A) == 80
+                && r.FirstOrDefault(x => x.Target == B)?.Outcome == CfgOutcome.Copied && Saved(ud, B) == 35,
+                string.Join(" | ", r.Select(x => x.Target[^2..] + " " + x.Outcome + " " + x.Detail)));
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
+
+        // S-D3 (atacante): a fila só escreve o que o botão escreveria, 25 a 350. Um state.json mexido com 999 ou 3 não chega às contas
+        var root2 = Path.Combine(Path.GetTempPath(), "srt-travao-sd3-" + Guid.NewGuid().ToString("N")[..8]);
+        var ud2 = Path.Combine(root2, "userdata");
+        try
+        {
+            Put(ud2, A, mRel, Machine(("adsp_debug", "0"), ("mm_dedicated_search_maxping", "150")));
+            Put(ud2, B, mRel, Machine(("adsp_debug", "0"), ("mm_dedicated_search_maxping", "150")));
+            var store = new Cs2ConfigStore(ud2, Path.Combine(root2, "store")) { Cs2Running = () => false };
+            store.State.Pending.Add(new CfgJob { Target = A, MaxPing = 999, MaxPingFor = "stockholm-sweden", Categories = new() { "hud" }, Reason = CfgTrigger.MaxPing, At = AppClock.Now });
+            store.State.Pending.Add(new CfgJob { Target = B, MaxPing = 3, MaxPingFor = "stockholm-sweden", Categories = new() { "hud" }, Reason = CfgTrigger.MaxPing, At = AppClock.Now });
+            var r = store.FlushPending("sd3", null, j => j.MaxPing != null);
+            check("Auditoria S-D3: um 999 ou um 3 na fila não é escrito em conta nenhuma (fica o 150), e diz porquê",
+                Saved(ud2, A) == 150 && Saved(ud2, B) == 150 && r.Count == 2 && r.All(x => x.Outcome == CfgOutcome.Failed && x.Detail.Contains("25 to 350")),
+                string.Join(" | ", r.Select(x => x.Outcome + " " + x.Detail)));
+            var direct = store.ApplyMaxPing(999, new[] { A }, "sd3b");
+            check("Auditoria S-D3: escrever 999 diretamente também é recusado", Saved(ud2, A) == 150 && direct.All(x => x.Outcome == CfgOutcome.Failed), "");
+            check("Auditoria S-D3: o ficheiro com 351 ou 24 não se faz; 25 e 350 sim",
+                Cs2Config.SetMaxPing(Machine(("mm_dedicated_search_maxping", "150")), 351) == null && Cs2Config.SetMaxPing(Machine(("mm_dedicated_search_maxping", "150")), 24) == null
+                && Cs2Config.SetMaxPing(Machine(("mm_dedicated_search_maxping", "150")), 25) != null && Cs2Config.SetMaxPing(Machine(("mm_dedicated_search_maxping", "150")), 350) != null, "");
+            var bad = new CfgJob { Target = A, MaxPing = 999, MaxPingFor = "stockholm-sweden" };
+            check("Auditoria S-D3: um 999 na fila não fica como válido, mesmo sem intervalo conhecido",
+                !MainWindow.QueuedStillHolds(bad, "stockholm-sweden", null), "");
+        }
+        finally { try { Directory.Delete(root2, true); } catch { } }
     }
 
     // ---------------- 1. Pops sem relays contam na sua cidade
@@ -163,7 +376,8 @@ static class RegioesTravaoTests
         // A perna de trás separa-as; o que pode não separar é uma região permitida mais lenta (Madrid a 50 com Estocolmo a 46).
         var tabela = MaxPing.ReadTable(TabelaFra);
         RegionPing P(string city, bool allowed, int ms, params string[] codes) => new(city, codes, allowed, ms);
-        var caso4 = MaxPing.Range(new[] { P("Frankfurt", true, 24, "fra", "dfra"), P("Paris", true, 33, "par"), P("Stockholm", false, 70, "sto", "sto2", "dsto") }, tabela);
+        // 16 dez.: a segunda região ligada era Paris, que é só relay e já não conta como a permitida mais lenta; Londres, com o mesmo ping
+        var caso4 = MaxPing.Range(new[] { P("Frankfurt", true, 24, "fra", "dfra"), P("London", true, 33, "lhr"), P("Stockholm", false, 70, "sto", "sto2", "dsto") }, tabela);
         check("Travão (#4): Frankfurt a 24, Estocolmo por Frankfurt a 24 + 21 = 45: botão com folga dos dois lados",
             caso4 is { NearestOffMs: 45, Low: 33 } && MaxPing.FixValue(caso4, 150) is int v4 && v4 - caso4.Low >= MaxPing.Margin && caso4.NearestOffMs - v4 > MaxPing.Margin,
             $"{caso4?.Low}..{caso4?.High} {MaxPing.FixValue(caso4!, 150)}");

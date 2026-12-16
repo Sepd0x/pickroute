@@ -38,11 +38,13 @@ static class RegioesPingViaTests
         check("Ping via: a mais perto é Amsterdão a 74 pela tabela (69 + 5), não Paris a 58 nem Madrid a 56 da app",
             range is { NearestOff: "Amsterdam", NearestOffMs: 74, High: 73, Low: 69, Unsure: false }, $"{range?.NearestOff} {range?.NearestOffMs} {range?.Unsure}");
 
-        var parOnly = new[] { R("Paris", true, 53, "par"), R("Madrid", false, 56, "mad") };
-        var parTable = MaxPing.ReadTable(new[] { "Measured RTT to 2 POPs.  mm_dedicated_search_maxping=150", "  par: 53ms via direct route", "  mad: 72ms via par (front=53ms, back=19ms)" });
-        check("Ping via: com Paris, Madrid a 72 (53 + 19 por par), como o CS2 disse, e não 56",
+        // 16 dez.: estes casos usavam Paris como a região ligada; Paris é só relay (sem servidores do CS2) e sozinho já não dá intervalo.
+        // Londres faz o mesmo papel, com os mesmos números
+        var parOnly = new[] { R("London", true, 53, "lhr"), R("Madrid", false, 56, "mad") };
+        var parTable = MaxPing.ReadTable(new[] { "Measured RTT to 2 POPs.  mm_dedicated_search_maxping=150", "  lhr: 53ms via direct route", "  mad: 72ms via lhr (front=53ms, back=19ms)" });
+        check("Ping via: com Londres, Madrid a 72 (53 + 19 por lhr), como o CS2 disse, e não 56",
             Try(() => MaxPing.Reach(parOnly[1], parOnly, parTable!) == 72), "");
-        var parNoPing = new[] { R("Paris", true, -1, "par"), R("Madrid", false, 56, "mad") };
+        var parNoPing = new[] { R("London", true, -1, "lhr"), R("Madrid", false, 56, "mad") };
         check("Ping via: sem ping da app ao relay permitido, conta o total do próprio CS2",
             Try(() => MaxPing.Reach(parNoPing[1], parNoPing, parTable!) == 72), "");
 
@@ -56,16 +58,16 @@ static class RegioesPingViaTests
             && adv.Detail.Contains("Restart CS2 after changing regions") && !adv.Detail.Contains("56") && !adv.Detail.Contains("Madrid"), adv?.Head ?? "");
         var low = MaxPing.Advice(none, 40);
         check("Ping via: sem tabela e abaixo da permitida mais lenta continua a ser aviso",
-            low is { Alert: true } && low.Head == "CS2's Max Acceptable Matchmaking Ping is 40, so it won't use Paris. Set it to 53.", low?.Head ?? "");
+            low is { Alert: true } && low.Head == "CS2's Max Acceptable Matchmaking Ping is 40, so it won't use London. Set it to 53.", low?.Head ?? "");
         var diag = Diagnosis.MaxPingLine(none, 150, 1);
         check("Ping via: no Network test, sem saber o de cima, a linha não diz que o ping máximo está certo",
             diag.Level == DiagLevel.Skipped && diag.Detail == adv!.Head, $"{diag.Level} {diag.Detail}");
 
         // Tabela de antes do bloqueio: Madrid estava direta
-        var old = MaxPing.ReadTable(new[] { "Measured RTT to 3 POPs.  mm_dedicated_search_maxping=150", "  mad: 35ms via direct route", "  par: 53ms via direct route", "  ams: 60ms via par (front=53ms, back=7ms)" });
-        var oldRows = new[] { R("Paris", true, 53, "par"), R("Madrid", false, 56, "mad"), R("Amsterdam", false, 70, "ams") };
+        var old = MaxPing.ReadTable(new[] { "Measured RTT to 3 POPs.  mm_dedicated_search_maxping=150", "  mad: 35ms via direct route", "  lhr: 53ms via direct route", "  ams: 60ms via lhr (front=53ms, back=7ms)" });
+        var oldRows = new[] { R("London", true, 53, "lhr"), R("Madrid", false, 56, "mad"), R("Amsterdam", false, 70, "ams") };
         var oldRange = MaxPing.Range(oldRows, old);
-        check("Ping via: uma tabela de antes do bloqueio (Madrid direta) não dá número a Madrid; Amsterdão por Paris conta (60)",
+        check("Ping via: uma tabela de antes do bloqueio (Madrid direta) não dá número a Madrid; Amsterdão por Londres conta (60)",
             Try(() => MaxPing.Reach(oldRows[1], oldRows, old!) == -1) && oldRange is { NearestOff: "Amsterdam", NearestOffMs: 60, Unsure: true },
             $"{oldRange?.NearestOff} {oldRange?.NearestOffMs} {oldRange?.Unsure}");
         check("Ping via: com uma parte por saber, o texto aberto diz para reiniciar o CS2",

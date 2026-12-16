@@ -269,7 +269,10 @@ public partial class MainWindow
         foreach (var info in infos)
         {
             var (ping, quality) = old.TryGetValue(info.Id, out var o) ? o : (-2, null);
-            state.Rows.Add(new RegionItem { Info = info, Allowed = !blocked.Contains(info.Id), PingMs = ping, Quality = quality });
+            // CS2 only: Paris and Guam are relays with no CS2 servers (Dota 2 and Deadlock have their own lists of servers)
+            var relayOnly = state.Game == RegionGames.Cs2 && Cs2Sites.IsRelayOnly(info);
+            state.Rows.Add(new RegionItem { Info = info, Allowed = !blocked.Contains(info.Id), PingMs = ping, Quality = quality,
+                RelayOnly = relayOnly, RelayTo = relayOnly ? Cs2Sites.Through(info, state.Config, null, infos) : null });
         }
         ShowRegionsStatus();
     }
@@ -631,7 +634,8 @@ public partial class MainWindow
     /// shortcut keeps on, saved so cities Valve adds later stay off too; a single toggle or Allow all clears it. True when the set was
     /// saved and the Firewall rule is in line with it (the notification area says so).
     /// </summary>
-    async Task<bool> SetBlocked(HashSet<string> blocked, bool keepUnknown = false, IEnumerable<string> keep = null, bool onStart = false, RegionGameState state = null)
+    /// <param name="quiet">Play in: its own toast says what happened, so not the one about CS2 being open.</param>
+    async Task<bool> SetBlocked(HashSet<string> blocked, bool keepUnknown = false, IEnumerable<string> keep = null, bool onStart = false, RegionGameState state = null, bool quiet = false)
     {
         state ??= _regionGame;
         if (state.Infos == null) return false;
@@ -658,7 +662,7 @@ public partial class MainWindow
         ShowRegionsStatus();
         if (_demo) return true;
         await ApplyRegions(state, quiet: onStart);
-        if (!onStart && Speaks(state) && state.Error == null && state.Game.IsRunning)
+        if (!onStart && !quiet && Speaks(state) && state.Error == null && state.Game.IsRunning)
             Toast(state == _cs2Regions ? Cs2OpenRegionsText(blocked.Count)
                 : Loc.F("{0} is open. Restart it between matches if it still uses the previous regions.", state.Game.Name), Tone.Info);
         return state.Error == null;
@@ -971,7 +975,8 @@ public partial class MainWindow
 
         // CS2's own limit, from both sides: under the slowest region you allow, that region never comes up; over the
         // closest region turned off, CS2 can put you there through an allowed relay (Stockholm came up with Madrid only).
-        var advice = state == _cs2Regions && off > 0 ? MaxPingAdviceNow(_regions) : null;
+        // While playing in a place its card says all of it (the tip would give a second number for the same thing)
+        var advice = state == _cs2Regions && off > 0 && _s.PlayIn == null ? MaxPingAdviceNow(_regions) : null;
         RegionsMaxPingHint.Visibility = advice != null ? Visibility.Visible : Visibility.Collapsed;
         if (advice != null)
         {
@@ -988,6 +993,7 @@ public partial class MainWindow
         ShowMaxPingFix(advice != null);
         _maxPingAlert = advice?.Alert == true;
         ShowLastMatch();
+        ShowPlayIn();
     }
 
     bool _maxPingAlert;
@@ -999,7 +1005,26 @@ public partial class MainWindow
         var regions = rows.Select(r => new RegionPing(r.City, r.Info.Codes, r.Allowed, r.PingMs)).ToList();
         var range = MaxPing.Range(regions, table);
         _maxPingNow = (range, current);   // the button under the tip sets this range's pick (MainWindow.RegionMaxPing.cs)
-        return MaxPing.Advice(range, current);
+        return MaxPingAdviceFor(rows.ToList(), regions, range, table, current, _cs2Regions?.Config);
+    }
+
+    /// <summary>
+    /// The tip for these rows: <see cref="MaxPing.Advice"/> with what CS2's max ping now lets in and leaves out, or, with only
+    /// relay-only regions on (Paris), where matches go through them. Pure, for the tests.
+    /// </summary>
+    public static MaxPingAdvice MaxPingAdviceFor(IReadOnlyList<RegionItem> rows, IReadOnlyList<RegionPing> regions, MaxPingRange range, Cs2PingTable table, int? current, SdrConfig cfg)
+    {
+        var infos = rows.Select(r => r.Info).ToList();
+        var reached = MaxPing.Reached(regions, table, code => Cs2Sites.CityOf(code, cfg, infos));
+        if (range == null)
+        {
+            var relays = rows.Where(r => r.Allowed && Cs2Sites.IsRelayOnly(r.Info)).ToList();
+            if (relays.Count == 0 || rows.Any(r => r.Allowed && !Cs2Sites.IsRelayOnly(r.Info))) return null;
+            var to = relays.SelectMany(r => Cs2Sites.Through(r.Info, cfg, table, infos)).Distinct(StringComparer.OrdinalIgnoreCase).Take(3).ToList();
+            return MaxPing.RelayOnlyAdvice(relays.Select(r => r.City).ToList(), to, reached, current);
+        }
+        var advice = MaxPing.Advice(range, current);
+        return advice != null && current is int now && MaxPing.LetsInText(reached, now) is string lets ? advice with { Detail = advice.Detail + "\n\n" + lets } : advice;
     }
 
     // CS2's numbers, read again at most every 10 s (the page shows its status often): its last ping table in console.log, and its
@@ -1070,6 +1095,13 @@ public partial class MainWindow
         if (anyOff && (place.RelayOff || place.InOff == true)) Log.Warn(line);
         else if (anyOff && place.InOff == false) Log.Ok(line);
         else Log.Info(line);
+        // Playing in a place: its card says where the match went (and CS2's fresh numbers correct the max ping), not the toast
+        if (_s.PlayIn != null && !place.RelayOff)
+        {
+            PlayInMatched(route, place);
+            ShowRegionsStatus();
+            return;
+        }
         // The max ping that keeps CS2 out, the same safe pick as the page's tip (none when no max ping can)
         var ping = MatchRegion.NoticePing(MaxPing.Range(state.Rows.Select(r => new RegionPing(r.City, r.Info.Codes, r.Allowed, r.PingMs)).ToList(), table));
         // Regions keeps it in a line until the regions change or a next match is outside them

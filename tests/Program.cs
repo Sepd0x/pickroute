@@ -152,6 +152,8 @@ if (args is ["--confirma-partida"]) { RegioesConfirmaPartidaTests.Run(Check); re
 if (args is ["--travao"]) { RegioesTravaoTests.Run(Check); RegioesConfirmaPartidaTests.Run(Check); RegioesPingViaTests.Run(Check); RegioesPingMaximoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--ping-via": só os testes do ping "via" e do ping máximo gravado (RegioesPingViaTests.cs)
 if (args is ["--ping-via"]) { RegioesPingViaTests.Run(Check); RegioesPingMaximoTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--jogar-em": só os testes do Play in da Regions (JogarEmTests.cs)
+if (args is ["--jogar-em"]) { JogarEmTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--settings-atualizacoes": só os testes de Settings e atualizações (SettingsAtualizacoesTests.cs)
 if (args is ["--settings-atualizacoes"]) { SettingsAtualizacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--dotnet10": só os testes da passagem para o .NET 10 (Dotnet10Tests.cs)
@@ -1050,6 +1052,8 @@ RegioesConfirmaPartidaTests.Run(Check);
 RegioesTravaoTests.Run(Check);
 // O ping "via" da dica só da tabela do CS2, e o ping máximo do cs2_machine_convars (RegioesPingViaTests.cs)
 RegioesPingViaTests.Run(Check);
+// Play in <lugar>: só esse lugar ligado e o ping máximo entre ele e o de fora mais perto, sem esperar pelo CS2 (JogarEmTests.cs)
+JogarEmTests.Run(Check);
 // Regions: presets, leitura de hora a hora, bandeja e o aviso de dados (RegioesAtalhosTests.cs)
 RegioesAtalhosTests.Run(Check);
 // O plafond de dados móveis: avisos a 80 % e 100 %, nunca com o CS2 aberto (PlafondTests.cs)

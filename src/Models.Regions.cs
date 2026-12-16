@@ -17,6 +17,43 @@ public sealed partial class Settings : RegionSettings
 {
     public RegionSettings DotaRegions { get; set; } = new();
     public RegionSettings DeadlockRegions { get; set; } = new();
+    /// <summary>Regions > Play in on CS2: what it did and what was there before, for Back to how it was (null: not playing in a place).</summary>
+    public PlayInState PlayIn { get; set; }
+    /// <summary>The pops CS2's last ping table listed (codes only): Play in counts only these when CS2's console.log has no table now.</summary>
+    public List<string> Cs2RatedPops { get; set; }
+}
+
+/// <summary>What Regions > Play in did, saved so the card and Back to how it was outlive a restart. No account names, only SteamIDs.</summary>
+public sealed class PlayInState
+{
+    public string Key { get; set; }
+    public string Name { get; set; }
+    public List<string> Keep { get; set; } = new();
+    public List<string> Along { get; set; } = new();
+    public int MaxPing { get; set; }
+    public int Best { get; set; }
+    public int Worst { get; set; }
+    public string NearestOff { get; set; }
+    public int NearestOffMs { get; set; }
+    public string NearestVia { get; set; }
+    public bool Estimated { get; set; }
+    /// <summary>It fits only with a steady ping (Madrid at 14 with 25, CS2's lowest): the card warns.</summary>
+    public bool Tight { get; set; }
+    /// <summary>
+    /// Saved before anything changes and set once the regions and the ping limit are in: an app that closed in between (a crash,
+    /// Windows shutting down) finds it false at the next start and offers Back to how it was.
+    /// </summary>
+    public bool Done { get; set; }
+    public DateTime At { get; set; }
+    /// <summary>CS2's own table, newer than <see cref="At"/>, was read and the max ping checked against it.</summary>
+    public bool Checked { get; set; }
+    /// <summary>The sync of the max ping written (Configs' Undo puts the backups back while it is the last one).</summary>
+    public string SyncId { get; set; }
+    public int Accounts { get; set; }
+    public List<string> PrevBlocked { get; set; } = new();
+    public List<string> PrevKeep { get; set; }
+    /// <summary>Each account's max ping before (SteamID, ms), for Back once Configs' Undo can't (another sync came after).</summary>
+    public Dictionary<string, int> PrevMaxPing { get; set; } = new();
 }
 
 /// <summary>One row on the Regions page.</summary>
@@ -30,10 +67,20 @@ public sealed class RegionItem : Observable
     public string City => Info.City;
     /// <summary>The country in the app's language; a US state only in the tooltip ("United States · Virg…" was cut).</summary>
     public string Country => Regions.CountryName(Info.Country);
+    /// <summary>The tag after the country of a <see cref="RelayOnly"/> region.</summary>
+    public string RelayBadge => Loc.T("Relay only");
     public string Continent => Info.Continent;
     public int ContinentRank => Regions.ContinentRank(Info.Continent);
     public string RelayText => Fmt.Count(Info.RelayIps.Count, "relay", "relays");
-    public string Tip => (Info.Area != null ? $"{Info.City}, {Info.Area} · " : "") + Loc.F("Valve code: {0} · {1}", string.Join(", ", Info.Codes), RelayText);
+    public string Tip => (Info.Area != null ? $"{Info.City}, {Info.Area} · " : "") + Loc.F("Valve code: {0} · {1}", string.Join(", ", Info.Codes), RelayText)
+        + (RelayOnly ? "\n" + (RelayTo is { Count: > 0 } to
+            ? Loc.F("No CS2 servers here, only a relay. Matches may use {0} through it.", string.Join(", ", to))
+            : Loc.T("No CS2 servers here, only a relay.")) : "");
+
+    /// <summary>A CS2 region with no CS2 servers (Paris, Guam): a relay, never where a match is (<see cref="Cs2Sites"/>).</summary>
+    public bool RelayOnly { get; init; }
+    /// <summary>For a <see cref="RelayOnly"/> region: the cities CS2 puts a match in through it, closest first.</summary>
+    public IReadOnlyList<string> RelayTo { get; init; }
 
     /// <summary>On = CS2 can reach this region. Off = its relays are blocked for cs2.exe.</summary>
     public bool Allowed { get => _allowed; set => Set(ref _allowed, value); }

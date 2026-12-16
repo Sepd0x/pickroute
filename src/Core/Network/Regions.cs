@@ -26,6 +26,17 @@ public sealed class SdrConfig
     /// through another relay. <see cref="Regions.Group"/> counts their codes in the city that has relays, so a match there is told.
     /// </summary>
     public IReadOnlyList<Pop> Unrelayed { get; init; } = Array.Empty<Pop>();
+    /// <summary>
+    /// Valve's typical ping between two pops ("typical_pings": gru-eze 28), by <see cref="LegKey"/>. The relay-to-pop leg of a route
+    /// CS2 rates through a relay: it doesn't depend on your connection (CS2 measured gru to eze 28, gru to scl 53, as here).
+    /// </summary>
+    public IReadOnlyDictionary<string, int> Legs { get; init; } = new Dictionary<string, int>();
+
+    /// <summary>The key of a pair of pops in <see cref="Legs"/>, the same both ways.</summary>
+    public static string LegKey(string a, string b) => string.CompareOrdinal(a, b) <= 0 ? a + "|" + b : b + "|" + a;
+
+    /// <summary>Valve's typical ping between two pops (null: not in its list).</summary>
+    public int? Leg(string a, string b) => a == null || b == null ? null : a == b ? 0 : Legs.TryGetValue(LegKey(a, b), out var ms) ? ms : null;
 }
 
 /// <summary>
@@ -93,7 +104,28 @@ public static class Regions
         if (ignored > 0) Log.WarnOnce(IgnoredLogKey(game), $"The relay list has {ignored} relay(s) that aren't on the internet or have a bad port range: left out ({(game ?? RegionGames.Cs2).Name})");
         if (list.Count == 0) throw new InvalidDataException("The relay list is empty");
         var rev = root.TryGetProperty("revision", out var rv) && rv.ValueKind == JsonValueKind.Number && rv.TryGetInt64(out var n) ? n : 0;
-        return new SdrConfig { Revision = rev, Pops = list, FetchedAt = fetchedAt, FromCache = fromCache, IgnoredRelays = ignored, Unrelayed = unrelayed };
+        return new SdrConfig { Revision = rev, Pops = list, FetchedAt = fetchedAt, FromCache = fromCache, IgnoredRelays = ignored, Unrelayed = unrelayed, Legs = TypicalPings(root) };
+    }
+
+    /// <summary>
+    /// "typical_pings": [["gru","eze",28], …]. A pair that isn't two codes and a whole number of 0..1000 ms is left out (one bad pair
+    /// never throws the list away); a pair twice keeps its lower number.
+    /// </summary>
+    static Dictionary<string, int> TypicalPings(JsonElement root)
+    {
+        var legs = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (!root.TryGetProperty("typical_pings", out var tp) || tp.ValueKind != JsonValueKind.Array) return legs;
+        foreach (var p in tp.EnumerateArray())
+        {
+            if (p.ValueKind != JsonValueKind.Array || p.GetArrayLength() != 3) continue;
+            if (p[0].ValueKind != JsonValueKind.String || p[1].ValueKind != JsonValueKind.String || p[2].ValueKind != JsonValueKind.Number) continue;
+            if (!p[2].TryGetInt32(out var ms) || ms < 0 || ms > 1000) continue;
+            string a = p[0].GetString(), b = p[1].GetString();
+            if (string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b)) continue;
+            var key = SdrConfig.LegKey(a.Trim().ToLowerInvariant(), b.Trim().ToLowerInvariant());
+            legs[key] = legs.TryGetValue(key, out var had) ? Math.Min(had, ms) : ms;
+        }
+        return legs;
     }
 
     /// <summary>The Log says once per game how many relays its list left out.</summary>

@@ -30,7 +30,8 @@ public static class MatchRegion
     public const int Slack = 4;
 
     static readonly Regex Selecting = new(
-        @"\[#(\d+)\s+SDR server[^\]]*\]\s+Selecting\s+([a-z0-9]+)#\d+\s+\((\d{1,3}(?:\.\d{1,3}){3}):\d+\)\s+as primary\.\s*\(Ping\s*=\s*(\d+)\s*=\s*(\d+)\+(\d+)(?:\+(\d+))?",
+        // At the start of the line (its time, then CS2's [SteamNetSockets]): the same words in the chat are not CS2's
+        @"^\s*(?:\d{2}/\d{2}\s+\d{2}:\d{2}:\d{2}\s+)?(?:\[SteamNetSockets\]\s+)?\[#(\d+)\s+SDR server[^\]]*\]\s+Selecting\s+([a-z0-9]+)#\d+\s+\((\d{1,3}(?:\.\d{1,3}){3}):\d+\)\s+as primary\.\s*\(Ping\s*=\s*(\d+)\s*=\s*(\d+)\+(\d+)(?:\+(\d+))?",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     /// <summary>The relay of a "Selecting … as primary" line (null for any other line).</summary>
