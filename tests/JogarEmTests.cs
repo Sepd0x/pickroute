@@ -611,5 +611,23 @@ static class JogarEmTests
             check("Jogar em: uma cópia nova não leva o Play in nem os pops", SettingsBackup.SettingsLeftOut.Contains("PlayIn") && SettingsBackup.SettingsLeftOut.Contains("Cs2RatedPops"), "");
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
+
+        // O settings.json estragado ou mexido: lido como a app o lê ao abrir
+        static Settings? Lido(string playIn) => Store.TryParse<Settings>("{\"PlayIn\":" + playIn + "}", out var s)
+            ? Store.FillLists(s).ChangeIpInRange().PinnedKnown().PlayInChecked() : null;
+        var nulos = Lido("{\"Key\":\"country:Brazil\",\"Name\":\"" + new string('x', 100_000) + "\",\"Keep\":null,\"Along\":null,\"MaxPing\":228,"
+            + "\"PrevBlocked\":null,\"PrevKeep\":null,\"PrevMaxPing\":null}");
+        var p = nulos?.PlayIn;
+        Exception? erro = null;
+        try { if (nulos != null) { MainWindow.PlayInHolds(p, Array.Empty<RegionInfo>(), nulos.BlockedRegions); MainWindow.PlayInBackTo(nulos); } }
+        catch (Exception ex) { erro = ex; }
+        check("Jogar em: um Play in lido com listas nulas e um nome enorme não rebenta o cartão nem o Back",
+            p != null && p.Keep.Count == 0 && p.Along.Count == 0 && p.PrevBlocked.Count == 0 && p.PrevMaxPing.Count == 0 && p.Name.Length <= PlayInState.MaxText && erro == null,
+            erro?.Message ?? "");
+        check("Jogar em: um Play in com um ping máximo que o CS2 não aceita (999) não é lido",
+            Lido("{\"Key\":\"country:Brazil\",\"Name\":\"Brazil\",\"MaxPing\":999}") is { PlayIn: null } && Lido("{\"Name\":\"Brazil\",\"MaxPing\":228}") is { PlayIn: null }, "");
+        var antes = Lido("{\"Key\":\"country:Brazil\",\"Name\":\"Brazil\",\"MaxPing\":228,\"PrevMaxPing\":{\"76561198000000031\":150,\"76561198000000032\":999,\"..\\\\x\":60,\"76561198000000033\":3}}");
+        check("Jogar em: o Back só põe de volta pings máximos que o CS2 aceita, em SteamIDs",
+            antes?.PlayIn?.PrevMaxPing is { Count: 1 } m && m["76561198000000031"] == 150, string.Join(",", antes?.PlayIn?.PrevMaxPing?.Keys ?? Enumerable.Empty<string>()));
     }
 }

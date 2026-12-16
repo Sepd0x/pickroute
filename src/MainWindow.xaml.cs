@@ -89,6 +89,7 @@ public partial class MainWindow : Window
         _s = _demo ? new Settings() : Store.FillLists(Store.Load(Paths.File(AppIds.Files.Settings), Settings.NewInstall)).ChangeIpInRange().PinnedKnown();   // M4: no null lists; no file yet = a new install
         ApplyPartsAtStart();   // with the phone part off, nothing reaches the phone, the IP sites or ipwho.is
         PlaceAtStart();   // where the window was last time, while it still fits on a screen (MainWindow.Place.cs)
+        _s.PlayInChecked();   // Regions > Play in as read from the file: no null lists, values CS2 takes (Models.Regions.cs)
         // settings.json couldn't be read (another program held it): nothing changed in this session is saved, and the window says so
         // until it is closed, not only the Log
         if (!_demo && Store.IsHeld(Paths.File(AppIds.Files.Settings))) Loaded += (_, _) => Toast(Store.HeldText(Paths.File(AppIds.Files.Settings)), Tone.Error);
