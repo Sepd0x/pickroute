@@ -2,7 +2,7 @@
 // o ao vivo outra vez a cada minuto e o resto a cada 5. Gráficos em SVG feitos aqui (sem bibliotecas: a CSP só deixa 'self').
 // Os números contam até ao valor ao aparecer (menos com "reduzir movimento"). Nada de jargão: o detalhe está em /data.
 import { buildHome, num, dayPt, NO_REF, hm, halfHour, dayOf, releaseAlert, openAll, openLine } from './model.js';
-import { buildImpact } from './impact.js';
+import { buildImpact, num1 } from './impact.js';
 import { renderImpact, drawImpactCharts } from './impact-view.js';
 import { sentHtml } from './sent.js';
 
@@ -29,11 +29,13 @@ function countTo(el, to) {
   if (to == null) { el.textContent = '—'; el._v = null; return; }
   const from = el._v ?? 0;
   el._v = to;
-  if (REDUCE || from === to) { el.textContent = num(to); return; }
+  // An average keeps its decimal (8,6), a count stays whole
+  const f = Number.isInteger(to) ? num : num1;
+  if (REDUCE || from === to) { el.textContent = f(to); return; }
   const t0 = performance.now(), dur = first ? 1100 : 500;
   const step = (t) => {
     const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4);
-    el.textContent = num(from + (to - from) * e);
+    el.textContent = f(from + (to - from) * e);
     if (k < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -147,7 +149,7 @@ function renderBoard() {
   if (!H.tiles.some((t) => t.id === metric)) metric = 'active';
   $('#tiles').innerHTML = H.tiles.map((t) => `<button class="tile" role="tab" id="t-${t.id}" aria-selected="${t.id === metric}" aria-controls="panel" tabindex="${t.id === metric ? 0 : -1}" data-m="${t.id}">
     <span class="t-l">${esc(t.label)}</span>
-    <span class="t-n" data-count="${t.value ?? ''}">${first ? '0' : num(t.value)}</span>
+    <span class="t-n" data-count="${t.value ?? ''}">${first ? '0' : (Number.isInteger(t.value) ? num : num1)(t.value)}</span>
     <span class="t-s">${chip(t.delta)}${t.sub ? `<span class="t-p">${esc(t.sub)}</span>` : ''}</span></button>`).join('');
   counters($('#tiles'));
   for (const b of $$('.tile')) b.addEventListener('click', () => select(b.dataset.m));

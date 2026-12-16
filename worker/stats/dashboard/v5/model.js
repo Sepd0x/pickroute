@@ -32,7 +32,9 @@ export function delta(value, prev) {
   if (d === 0) return value ? { dir: 'flat', text: 'igual' } : null;
   if (prev === 0) return { dir: 'new', text: `+${num(value)}` };
   // Abaixo de 20 antes, a diferença em número (o brief marca low_n: 94 contra 17 não é "5,5×", é "+77")
-  if (prev < 20) return { dir: d > 0 ? 'up' : 'down', text: `${d > 0 ? '+' : '−'}${num(Math.abs(d))}` };
+  // An average (7,1 against 6,9) keeps its one decimal: rounded to units it said "↑ +0"
+  const f = Number.isInteger(value) && Number.isInteger(prev) ? num : one;
+  if (prev < 20) return { dir: d > 0 ? 'up' : 'down', text: `${d > 0 ? '+' : '−'}${f(Math.abs(d))}` };
   const r = value / prev;
   if (r >= 2) return { dir: 'up', text: `${one(r)}× mais` };
   return { dir: d > 0 ? 'up' : 'down', text: `${d > 0 ? '+' : '−'}${Math.round(100 * Math.abs(d / prev))}%` };
@@ -121,9 +123,10 @@ export function buildHome({ B, G = null, L = null }) {
   // New installs are the first opens (1.2.3 on, everyone) from the first day they were counted, and before it the new installs with
   // stats; never fewer than those with stats. The two weeks are compared only when both have the first opens in every day.
   const NI = newInstalls(B, all, cut);
+  const PA = P ? appsAvg(P, S.people, cut, NI.from) : null;
   const tiles = [
-    P ? { id: 'active', label: 'Apps usadas por dia', value: P.d7_avg, prev: P.prev7_avg, series: pts(S.people), stack: pts(S.people_with_stats), today: P.today,
-      sub: 'média por dia; sinais sem ID, não pessoas', unit: ['app usada', 'apps usadas'], what: 'Apps abertas em cada dia, também as que não enviam estatísticas (sinais sem ID, por isso apps e não pessoas)', legend: PEOPLE_LEGEND }
+    P ? { id: 'active', label: 'Apps usadas por dia', value: PA.value, prev: PA.prev, series: pts(S.people), stack: pts(S.people_with_stats), today: P.today,
+      sub: PA.sub, unit: ['app usada', 'apps usadas'], what: 'Apps abertas em cada dia, também as que não enviam estatísticas (sinais sem ID, por isso apps e não pessoas)', legend: PEOPLE_LEGEND }
       : { id: 'active', label: 'Pessoas a usar', value: K.active_installs.d7, prev: K.active_installs.prev7, series: pts(S.active_installs), today: K.active_installs.today,
         sub: W7, unit: ['pessoa', 'pessoas'], what: 'Pessoas diferentes que abriram a app em cada dia' },
     { id: 'new', label: 'Instalações novas', value: NI.d7, prev: NI.prev7, series: pts(NI.series), stack: NI.from ? pts(S.new_installs) : undefined, today: NI.today,
@@ -151,14 +154,15 @@ export function buildHome({ B, G = null, L = null }) {
   const A = tiles[0];
   const people = (n) => plural(n, 'pessoa usou', 'pessoas usaram');
   // An average a day: "6 apps usadas por dia", never "6 pessoas" (signals with no ID are apps, not people)
-  const perDay = (n) => `${num(n)} ${Math.round(n) === 1 ? 'app usada' : 'apps usadas'} por dia`;
+  // The average keeps its decimal, as the tile does: "8,6", never a rounded 9 next to the tile's 8,6
+  const perDay = (n) => `${one(n)} ${n === 1 ? 'app usada' : 'apps usadas'} por dia`;
   let headline;
   if (!anyData) headline = { tone: 'flat', text: 'À espera dos primeiros utilizadores.' };
   else if (P && A.value != null) {
     const r = A.prev ? A.value / A.prev : null;
-    headline = A.prev != null && A.prev >= 5 && r >= 1.15 ? { tone: 'up', text: `Semana a crescer: ${perDay(A.value)}, em média, ${r >= 2 ? `${one(r)} vezes mais` : `mais ${num(A.value - A.prev)}`} do que na semana anterior.` }
-      : A.prev != null && A.prev >= 5 && r <= 0.85 ? { tone: 'down', text: `Semana mais calma: ${perDay(A.value)}, em média, menos ${num(A.prev - A.value)} do que na semana anterior.` }
-        : { tone: A.value ? 'up' : 'flat', text: A.value ? `${perDay(A.value)} nos últimos 7 dias, em média${A.prev ? ` (na semana anterior, ${num(A.prev)})` : ''}.` : 'Ninguém usou a app nos últimos 7 dias.' };
+    headline = A.prev != null && A.prev >= 5 && r >= 1.15 ? { tone: 'up', text: `Semana a crescer: ${perDay(A.value)}, em média, ${r >= 2 ? `${one(r)} vezes mais` : `mais ${one(A.value - A.prev)}`} do que na semana anterior.` }
+      : A.prev != null && A.prev >= 5 && r <= 0.85 ? { tone: 'down', text: `Semana mais calma: ${perDay(A.value)}, em média, menos ${one(A.prev - A.value)} do que na semana anterior.` }
+        : { tone: A.value ? 'up' : 'flat', text: A.value ? `${perDay(A.value)} nos últimos 7 dias, em média${A.prev ? ` (na semana anterior, ${one(A.prev)})` : ''}.` : 'Ninguém usou a app nos últimos 7 dias.' };
   } else if (A.prev != null && A.prev >= 20) {
     const r = A.value / A.prev;
     headline = r >= 1.15 ? { tone: 'up', text: `Semana a crescer: ${people(A.value)} a app, ${r >= 2 ? `${one(r)} vezes mais` : `mais ${num(A.value - A.prev)}`} do que na semana anterior.` }
@@ -362,6 +366,21 @@ export const NEW_LEGEND = [
   { part: 'all', text: 'Instalações novas: as primeiras aberturas da app (1.2.3 ou mais nova, sem ID), também de quem não envia estatísticas. Antes de haver essa contagem, só as com estatísticas.' },
   { part: 'stats', text: 'Com estatísticas: as novas que escolheram Enviar.' },
 ];
+
+/**
+ * The apps used a day of the tile: the average of the 7 complete days of the same bars the chart draws (with the first opens). The
+ * week before is compared only on the same basis: while it has days from before the first opens were counted, the brief's averages
+ * without them (P.d7_avg against P.prev7_avg) are said in the sub, and there is no arrow.
+ */
+export function appsAvg(P, list, cut, firstFrom) {
+  const l = Array.isArray(list) ? list.slice(Math.max(0, cut - 7), cut).filter((x) => x != null) : [];
+  const shown = l.length ? Math.round((10 * l.reduce((a, x) => a + x, 0)) / l.length) / 10 : P.d7_avg;
+  if (P.avg_with_first_opens !== false || !firstFrom) return { value: shown, prev: P.prev7_avg, sub: 'média por dia; sinais sem ID, não pessoas' };
+  const back = new Date(Date.parse(firstFrom + 'T00:00:00Z') + 14 * 864e5).toISOString().slice(0, 10);
+  return { value: shown, prev: null,
+    sub: P.d7_avg == null || P.prev7_avg == null ? `média por dia, sinais sem ID; sem comparação até ${dayPt(back)}`
+      : `média por dia, sinais sem ID; sem as 1.ªs aberturas, ${one(P.d7_avg)} contra ${one(P.prev7_avg)} na semana anterior (tudo comparável a partir de ${dayPt(back)})` };
+}
 
 /**
  * The new installs of the page, one unit for every number: per day the first opens (series.first_opens) from the first day they were

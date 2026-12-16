@@ -88,3 +88,23 @@ test('Resumo: the signals with no ID are apps used, never people; what counts on
   const X = buildImpact({ I: impactFrom({ rows, firsts: [], today: ago(0), kept: ago(89) }), B });
   for (const x of X.active) assert.match(x.sub, /com estatísticas/, x.id);
 });
+
+// ------------------------------------------------ the arrows and the averages
+test('Resumo: an average against another keeps its decimal; "↑ +0" from rounding is gone', async () => {
+  const { delta } = await import('../dashboard/v5/model.js');
+  assert.deepEqual(delta(7.1, 6.9), { dir: 'up', text: '+0,2' });
+  assert.deepEqual(delta(2.9, 5), { dir: 'down', text: '−2,1' });
+  assert.deepEqual(delta(7, 6), { dir: 'up', text: '+1' }, 'whole counts stay whole');
+});
+
+test('Resumo: "apps usadas por dia" is the average of the same bars the chart draws; the week before is compared on its own basis', async () => {
+  const B = await brief(await dec16());
+  const H = buildHome({ B });
+  const t = H.tiles.find((x) => x.id === 'active');
+  const bars = t.series.slice(-7).map((p) => p.v);
+  assert.equal(t.value, Math.round((10 * bars.reduce((a, x) => a + x, 0)) / 7) / 10, 'the bars have the first opens: so does the average');
+  assert.notEqual(t.value, B.kpis.people.d7_avg, 'the brief\'s average leaves them out while the week before has none');
+  assert.equal(t.delta, null, 'no arrow between two different counts');
+  assert.match(t.sub, /sem as 1\.ªs aberturas, [\d,]+ contra [\d,]+ na semana anterior \(tudo comparável a partir de 28 dez\.\)/);
+  assert.match(H.headline.text, new RegExp(`^${String(t.value).replace('.', ',')} apps usadas por dia`), 'the headline says the tile\'s number, with its decimal');
+});
