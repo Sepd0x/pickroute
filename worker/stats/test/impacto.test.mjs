@@ -120,8 +120,8 @@ test('impact model: releases of the same day are one marker; downloads per day l
 
 test('impact model: one sentence says how the week changed and where the change comes from, only when it can', () => {
   const W = (n, prev, fresh, prevComplete = true) => ({ n, prev, new: fresh, returning: n - fresh, prevComplete });
-  assert.equal(verdict(W(22, 11, 16)), 'Pessoas por semana: duplicou (11 para 22). 16 das 22 são novas: o número depende sobretudo de quem chega.');
-  assert.match(verdict(W(30, 11, 5)), /^Pessoas por semana: mais do que duplicou \(11 para 30\)\. 25 das 30 já tinham a app/);
+  assert.equal(verdict(W(22, 11, 16)), 'Pessoas com estatísticas por semana: duplicou (11 para 22). 16 das 22 são novas: o número depende sobretudo de quem chega.');
+  assert.match(verdict(W(30, 11, 5)), /^Pessoas com estatísticas por semana: mais do que duplicou \(11 para 30\)\. 25 das 30 já tinham a app/);
   assert.match(verdict(W(20, 21, 10)), /ficou estável \(21 para 20\)\. Metade são novas \(10\)/);
   assert.match(verdict(W(10, 20, 2)), /desceu \(20 para 10\)/);
   assert.equal(verdict(W(22, 11, 16, false)), null, 'the week before not all measured');

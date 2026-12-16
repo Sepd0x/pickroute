@@ -228,7 +228,7 @@ function renderQuality() {
   const c = q.crashFree;
   el.innerHTML = `<h2>A app a funcionar</h2><p class="lead">Últimos 7 dias completos</p>
     <div class="pr"><div class="ps"><span class="ps-n">${c.sessions >= 10 ? `${Math.floor(1000 * c.value) / 10}%`.replace('.', ',') : `${num(c.sessions - c.crashes)} de ${num(c.sessions)}`}</span><span class="ps-l">Sessões sem crash</span><span class="ps-s">${esc(q.text)}</span></div></div>
-    <p class="note">Uma sessão é cada vez que a app abre. Os erros e onde a app fechou estão em <a href="/data#qualidade">Dados</a>; os relatórios que as pessoas enviaram (1.1.2 em diante), em <a href="/crashes">Crashes</a>; os problemas e as ideias enviados pelo formulário da app, com o .zip, em <a href="/feedback">Problemas</a>.</p>`;
+    <p class="note">Uma sessão é cada vez que a app abre, nas instalações que enviam estatísticas. Os erros e onde a app fechou estão em <a href="/data#qualidade">Dados</a>; os relatórios que as pessoas enviaram (1.1.2 em diante), em <a href="/crashes">Crashes</a>; os problemas e as ideias enviados pelo formulário da app, com o .zip, em <a href="/feedback">Problemas</a>.</p>`;
 }
 // What makes the day, at the top, only from real numbers (model.js wins): since the start, the records, the next milestone and today.
 // No source: "-", never 0. The drops and the alarms stay further down ("O que mudou", the quality, the crashes).
@@ -299,9 +299,9 @@ function renderOpen() {
     ${head}
     ${o.atCap.length ? `<p class="note warn">Em ${o.atCap.length === 1 ? '1 meia hora' : `${o.atCap.length} meias horas`} a contagem chegou ao limite${o.cap ? ` de ${num(o.cap)}` : ''}: o número real é maior.</p>` : ''}
     <h3 class="op-h">Dos downloads às apps abertas, dia a dia</h3>
-    <div class="op-tw"><table class="op-t"><thead><tr><th scope="col">Dia</th><th scope="col">Downloads<span>GitHub, o .exe</span></th><th scope="col">Novas<span>com estatísticas</span></th><th scope="col">Procuras<span>de atualizações</span></th><th scope="col">Pico<span>apps abertas</span></th></tr></thead>
+    <div class="op-tw"><table class="op-t"><thead><tr><th scope="col">Dia</th><th scope="col">Downloads<span>GitHub, o .exe</span></th><th scope="col">Novas<span>${o.newFrom ? '1.ª abertura' : 'com estatísticas'}</span></th><th scope="col">Procuras<span>de atualizações</span></th><th scope="col">Pico<span>apps abertas</span></th></tr></thead>
       <tbody>${rows}</tbody></table></div>
-    <p class="note">Nos 7 dias completos: <b>${num(w.downloads)}</b> downloads, <b>${num(w.fresh)}</b> instalações novas com estatísticas, <b>${num(w.checks)}</b> procuras de atualizações${w.peak != null ? ` e, no máximo, <b>${num(w.peak)}</b> ${w.peak === 1 ? 'app aberta' : 'apps abertas'} na mesma meia hora` : ''}.
+    <p class="note">Nos 7 dias completos: <b>${num(w.downloads)}</b> downloads, <b>${num(w.fresh)}</b> instalações novas${o.newFrom ? '' : ' com estatísticas'}, <b>${num(w.checks)}</b> procuras de atualizações${w.peak != null ? ` e, no máximo, <b>${num(w.peak)}</b> ${w.peak === 1 ? 'app aberta' : 'apps abertas'} na mesma meia hora` : ''}.
       Os downloads contam tudo o que descarrega o .exe (pessoas, robôs, antivírus e a própria app a atualizar-se); o resto só conta quem abriu a app.</p>
     <p class="note">Só contam as apps 1.2.0 ou mais novas com a procura de atualizações e a sua contagem ligadas. Sem ID: uma app que fecha e abre na mesma meia hora conta duas vezes; os teus PCs também contam.</p>`;
   counters(el);
