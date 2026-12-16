@@ -170,7 +170,8 @@ test('docs facts: README, the privacy page, llms.txt and the safety guide say wh
   assert.match(read('docs/PRIVACY-AND-SECURITY.md'), /only if you accept them at the first start \(the question comes before any usage stats are sent/);
   // the code behind it: the notice is answered before the app opens, and closing it (false) is Don't send
   const app = read('src/App.xaml.cs');
-  assert.match(app, /var on = ask\(\);\n\s*return new\(true, JustAccepted: true, AskedAgain: had > 0, Off: !on\);/);
+  // (an install over an older copy's settings is also asked again, not a first start: AskedAgain can carry more than had > 0)
+  assert.match(app, /var on = ask\(\);\n(?:\s*\/\/[^\n]*\n)?\s*return new\(true, JustAccepted: true, AskedAgain: had > 0[^,]*, Off: !on\);/);
 });
 
 // 1.2.0 sends a crash report when the person presses Send. Where the README says so, the site's privacy text (in every language)
