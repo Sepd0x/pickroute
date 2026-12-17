@@ -1339,7 +1339,10 @@ public partial class MainWindow
             }
             // Not after a Change IP either (its new IP is still being checked), nor while USB tethering is being turned on already
             if (!TetherAgainWhenNoAnswer(_droppedSinceAnswer, PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi), IpChanging || _command != null || TetherBusy)) return;
-            if (AdbPhoneElsewhere()) return;   // two phones: the one on USB debugging isn't the one sharing, its USB mode is left alone
+            // Two phones: the one on USB debugging isn't the one sharing, its USB mode is left alone. Read again first: after a drop the
+            // last report's gateway can be the old subnet's, and the reset was skipped in the very case it is for
+            if (await AdbPhoneNotTheConnection(hotspot: false)) return;
+            if (IpChanging || _command != null || TetherBusy) return;   // started while the phone was read
             _droppedSinceAnswer = false;   // once per drop: a phone that has no signal isn't reset again and again
             // Change IP (the tray, an automation) waits for it, as for Turn on USB tethering: started in the middle, it asked for
             // tethering again, reset the phone's USB link under the first request and said the cable dropped

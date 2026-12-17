@@ -45,7 +45,7 @@ static class DoisTelemoveisTests
     /// Um Change IP com o telemóvel do adb a responder <paramref name="addr"/> ao "ip addr" e <paramref name="usbState"/> ao sys.usb.state:
     /// se a troca começou, os comandos mandados ao telemóvel e as linhas do Log.
     /// </summary>
-    static (bool Started, List<string> Sent, List<string> Lines) Change(string addr, string usbState, bool? tetherOn, string[] usbIps)
+    static (bool Started, List<string> Sent, List<string> Lines) Change(string addr, string usbState, bool? tetherOn, string[] usbIps, Adapter? windowsSees = null)
     {
         var was = Adb.TestRun;
         var phoneWas = PhoneWork.On;
@@ -61,7 +61,8 @@ static class DoisTelemoveisTests
             Adb.TestRun = a =>
             {
                 lock (sent) sent.Add(a);
-                if (a.Contains("ip -4 -o addr show", StringComparison.Ordinal)) return Task.FromResult(new ProcResult(0, addr));
+                // addr null: a leitura falha (o adb deste PC não é de confiança para os endereços; uma leitura falhada não muda nada)
+                if (a.Contains("ip -4 -o addr show", StringComparison.Ordinal)) return Task.FromResult(addr == null ? new ProcResult(1, "") : new ProcResult(0, addr));
                 if (a.Contains("sys.usb.state", StringComparison.Ordinal)) return Task.FromResult(new ProcResult(0, usbState));
                 return Task.FromResult(new ProcResult(0, ""));
             };
@@ -70,6 +71,8 @@ static class DoisTelemoveisTests
             Set(w, "_phone", new PhoneInfo("R58CARREGA1", "device", "SM-CARREGA", "Operadora", "LTE", 64, WifiOn: true, WifiConnected: true));
             Set(w, "_phoneTetherOn", tetherOn);
             Set(w, "_last", new GuardReport { Egress = Sharing, Candidate = Sharing, EffectiveMode = "game", Adapters = new() { Sharing } });
+            // as placas que o Windows vê agora (por omissão as do último relatório), não as deste PC
+            Set(w, "_scanNow", (Func<List<Adapter>>)(() => new() { windowsSees ?? Sharing }));
             var task = (Task)Call(w, "ChangeIp", false)!;
             try { task.Wait(TimeSpan.FromSeconds(10)); } catch (AggregateException) { }   // sem ecrã, o toast e o resto da troca lançam
             List<string> s, l;
@@ -101,6 +104,58 @@ static class DoisTelemoveisTests
         // Sem nada lido ainda: não se recusa
         var (unread, _, _) = Change("", "", null, Array.Empty<string>());
         check("Um telemóvel sem os endereços lidos ainda: o Change IP começa como antes", unread, "");
+
+        // Um telemóvel só cuja partilha voltou noutra sub-rede (Android 11 ou mais recente, ao acordar o PC ou voltar o cabo): o
+        // gateway do último relatório ainda é o antigo, o Windows já vê o novo. Não é "outro telemóvel". O telemóvel já listava a
+        // sub-rede nova; a leitura nova falha e não muda nada, por isso só as placas do Windows lidas de novo decidem
+        var (moved, movedSent, _) = Change(null!, "rndis,adb", true, new[] { "192.168.77.129" }, Moved);
+        check("Um telemóvel só com a partilha noutra sub-rede (gateway do relatório antigo): o Change IP começa", moved, string.Join(" | ", movedSent));
+        // Dois telemóveis de verdade: o Windows continua a ver o gateway do outro, a recusa fica
+        var (still, _, _) = Change(null!, "rndis,adb", true, new[] { "192.168.77.129" });
+        check("Dois telemóveis com o Windows ainda no gateway do outro: o Change IP continua a recusar", !still, "");
+        ResetLido(check);
+    }
+
+    /// <summary>A placa da partilha depois de voltar noutra sub-rede.</summary>
+    static readonly Adapter Moved = new() { Index = 43, Name = "Ethernet 6", Description = "Remote NDIS based Internet Sharing Device", Id = "{rndis-dois-novo}", Up = true, IsPhone = true, LocalIp = "192.168.77.47", Gateway = "192.168.77.129" };
+
+    /// <summary>O reset automático da partilha (30 s sem resposta depois de o cabo voltar) com o gateway do relatório antigo: corre.</summary>
+    static void ResetLido(Action<string, bool, string> check)
+    {
+        var was = Adb.TestRun;
+        var phoneWas = PhoneWork.On;
+        var usbWas = Net.PhoneUsbIps.ToArray();
+        var sent = new List<string>();
+        var reached = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var never = new TaskCompletionSource<ProcResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            PhoneWork.Set(true);
+            Net.SetPhoneUsbIps(new[] { "192.168.77.129" });   // o telemóvel já lista a sub-rede nova; o relatório ainda tem a antiga
+            Adb.TestRun = a =>
+            {
+                lock (sent) sent.Add(a);
+                if (a.Contains("mobile_data", StringComparison.Ordinal)) return Task.FromResult(new ProcResult(0, "1"));
+                if (a.Contains("ip -4 -o addr show", StringComparison.Ordinal)) return Task.FromResult(new ProcResult(1, ""));   // falha: fica a leitura de antes
+                if (a.Contains("sys.usb.state", StringComparison.Ordinal)) return Task.FromResult(new ProcResult(0, "rndis,adb"));
+                reached.TrySetResult(a);   // o pedido da partilha: fica a meio, nada sai para um telemóvel
+                return never.Task;
+            };
+            var w = Window(new Settings());
+            Set(w, "_adb", "adb-falso.exe");
+            Set(w, "_phone", new PhoneInfo("R58RESET01", "device", "SM-RESET", null, null, 80));
+            Set(w, "_phoneTetherOn", true);
+            Set(w, "_droppedSinceAnswer", true);
+            Set(w, "_last", new GuardReport { Egress = Sharing, Candidate = Sharing, EffectiveMode = "game", Adapters = new() { Sharing } });
+            Set(w, "_scanNow", (Func<List<Adapter>>)(() => new() { Moved }));
+            _ = (Task)Call(w, "PhoneDataOnWhenNoAnswer")!;
+            var got = reached.Task.Wait(TimeSpan.FromSeconds(30));
+            List<string> s;
+            lock (sent) s = sent.ToList();
+            check("Reset sem resposta com a partilha noutra sub-rede (gateway do relatório antigo): lê de novo e pede a partilha",
+                got && !(bool)Get(w, "_droppedSinceAnswer")!, string.Join(" | ", s));
+        }
+        finally { Adb.TestRun = was; PhoneWork.Set(phoneWas); Net.SetPhoneUsbIps(usbWas); }
     }
 
     /// <summary>
@@ -180,6 +235,7 @@ static class DoisTelemoveisTests
             step > 0 && phone.IndexOf("AdbPhoneNotTheConnection(", step, StringComparison.Ordinal) is var at && at > step && at < phone.IndexOf("await TurnPhoneWifiOff();", step, StringComparison.Ordinal), "");
         var reset = Body(Src("Views", "MainWindow.Protection.cs"), "async Task PhoneDataOnWhenNoAnswer()");
         check("Irmão: o reset automático da partilha não mexe no USB do telemóvel do adb que não é o da ligação",
-            reset.Contains("if (AdbPhoneElsewhere()) return;") && reset.IndexOf("if (AdbPhoneElsewhere()) return;", StringComparison.Ordinal) < reset.IndexOf("TurnOnTethering(", StringComparison.Ordinal), "");
+            reset.Contains("if (await AdbPhoneNotTheConnection(hotspot: false)) return;")
+            && reset.IndexOf("if (await AdbPhoneNotTheConnection(hotspot: false)) return;", StringComparison.Ordinal) < reset.IndexOf("TurnOnTethering(", StringComparison.Ordinal), "");
     }
 }

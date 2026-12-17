@@ -1344,8 +1344,15 @@ public partial class MainWindow
         if (hotspot || _phone?.Ready != true || !AdbPhoneElsewhere()) return false;
         _phoneAddrsAt = DateTime.MinValue;
         await ReadPhoneAddresses(_phone.Serial);
-        return AdbPhoneElsewhere();
+        if (!AdbPhoneElsewhere()) return false;
+        // The connection's gateway is the last report's, up to 5 s old: Android 11 and later give tethering a new subnet each time it
+        // comes back (the PC waking, the cable, the reset after no answer). Windows' adapters are read again too before saying no
+        var exit = Net.PickEgress(await Task.Run(_scanNow ?? Net.Scan), _s.EgressAdapterId, _s.EgressSsid);
+        return PhoneLink.AdbPhoneElsewhere(exit, Net.PhoneUsbIps, _phoneTetherOn);
     }
+
+    /// <summary>Tests only: Windows' adapters, instead of this PC's (<see cref="AdbPhoneNotTheConnection"/>).</summary>
+    Func<List<Adapter>> _scanNow = null;
 
     bool AdbPhoneElsewhere() => PhoneLink.AdbPhoneElsewhere(PhoneLink.Exit(_last), Net.PhoneUsbIps, _phoneTetherOn);
 
