@@ -30,7 +30,7 @@ static class PartilhaUsbResetTests
     public static void Run(Action<string, bool, string> check)
     {
         Exception? error = null;
-        var t = new Thread(() => { try { Janela(check); } catch (Exception ex) { error = ex.GetBaseException(); } });
+        var t = new Thread(() => { try { Janela(check); Contagem(check); } catch (Exception ex) { error = ex.GetBaseException(); } });
         t.SetApartmentState(ApartmentState.STA);
         t.Start();
         t.Join();
@@ -69,7 +69,18 @@ static class PartilhaUsbResetTests
             check("Partilha USB a meio: o reset sem resposta chega ao pedido da partilha ao telemóvel", got && !reset.IsCompleted,
                 got ? reached.Task.Result : "não chegou: " + string.Join(" | ", sent));
             if (!got) return;
-            check("Partilha USB a meio: com o reset a correr, a partilha conta como a ser ligada", (bool)Get(w, "_tetherBusy")!, "");
+            check("Partilha USB a meio: com o reset a correr, a partilha conta como a ser ligada", (int)Get(w, "_tetherRuns")! == 1, "");
+
+            // O botão Turn on USB tethering a meio do reset: não pede a partilha outra vez (o 2.º pedido reiniciava o USB do telemóvel)
+            int sentBefore;
+            lock (sent) sentBefore = sent.Count;
+            var click = (Task)Call(w, "TetherClicked")!;
+            try { click.Wait(TimeSpan.FromSeconds(5)); } catch (AggregateException) { }   // o toast sem ecrã lança
+            List<string> clickSent;
+            lock (sent) clickSent = sent.Skip(sentBefore).ToList();
+            check("Partilha USB a meio: o botão Turn on USB tethering não pede a partilha outra vez e diz que está ocupado",
+                clickSent.Count == 0 && (int)Get(w, "_tetherRuns")! == 1 && click.IsFaulted && (click.Exception?.ToString().Contains("PushToast", StringComparison.Ordinal) ?? false),
+                string.Join(" | ", clickSent) + " " + click.Status);
 
             // Um Change IP (a bandeja, uma automação) a meio: não arranca, nada de dados desligados no telemóvel
             var change = (Task)Call(w, "ChangeIp", false)!;
@@ -88,7 +99,7 @@ static class PartilhaUsbResetTests
             Set(other, "_phone", new PhoneInfo("R58TESTE02", "device", "SM-TESTE", null, null, 80));
             Set(other, "_droppedSinceAnswer", true);
             Set(other, "_last", new GuardReport { Candidate = phone, EffectiveMode = "game" });
-            Set(other, "_tetherBusy", true);
+            Set(other, "_tetherRuns", 1);
             int before;
             lock (sent) before = sent.Count;
             var second = (Task)Call(other, "PhoneDataOnWhenNoAnswer")!;
@@ -98,8 +109,57 @@ static class PartilhaUsbResetTests
             check("Partilha USB a meio: com a partilha já a ser ligada, o reset sem resposta não a pede outra vez",
                 second.IsCompleted && !extra.Any(a => a.Contains("setFunctions", StringComparison.Ordinal) || a.Contains("sys.usb.state", StringComparison.Ordinal))
                 && (bool)Get(other, "_droppedSinceAnswer")!, string.Join(" | ", extra));
+
+            // Turn on protection sem o telemóvel ligado, com a partilha já a ser ligada: não lê o telemóvel nem pede a partilha outra vez
+            var prot = Window(new Settings());
+            Set(prot, "_adb", "adb-falso.exe");
+            Set(prot, "_phone", new PhoneInfo("R58TESTE02", "device", "SM-TESTE", null, null, 80));
+            Set(prot, "_phoneBusy", true);   // a leitura do telemóvel (RefreshPhone) não corre neste teste
+            Set(prot, "_protOn", true);
+            Set(prot, "_last", new GuardReport { EffectiveMode = "game" });
+            Set(prot, "_tetherRuns", 1);
+            var lines = new List<string>();
+            void Line(LogEntry e) { lock (lines) lines.Add(e.Text); }
+            Log.Added += Line;
+            int protBefore;
+            lock (sent) protBefore = sent.Count;
+            try
+            {
+                var on = (Task)Call(prot, "ConnectPhoneAfterTurnOn", false)!;
+                on.Wait(TimeSpan.FromSeconds(10));
+                List<string> protSent, protLines;
+                lock (sent) protSent = sent.Skip(protBefore).ToList();
+                lock (lines) protLines = lines.ToList();
+                check("Turn on protection com a partilha já a ser ligada: não pede a partilha outra vez nem diz que está a ligar o telemóvel",
+                    on.IsCompletedSuccessfully && protSent.Count == 0 && !protLines.Any(l => l.Contains("Connecting the phone", StringComparison.Ordinal) || l.Contains("Protection is on", StringComparison.Ordinal)),
+                    string.Join(" | ", protSent.Concat(protLines)));
+            }
+            finally { Log.Added -= Line; }
         }
         finally { Adb.TestRun = was; PhoneWork.Set(phoneWas); Net.SetPhoneUsbIps(usbWas); }
+    }
+
+    /// <summary>Dois pedidos da partilha ao mesmo tempo: o primeiro a acabar não deixa o outro por marcar (o Change IP espera pelos dois).</summary>
+    static void Contagem(Action<string, bool, string> check)
+    {
+        var w = Window(new Settings());
+        Set(w, "_phone", new PhoneInfo("R58TESTE03", "device", "SM-TESTE", null, null, 80));
+        var tethering = typeof(MainWindow).GetMethod("Tethering", Inst)!.MakeGenericMethod(typeof(int));
+        var a = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var b = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var first = (Task<int>)tethering.Invoke(w, new object[] { (Func<Task<int>>)(() => a.Task) })!;
+        var second = (Task<int>)tethering.Invoke(w, new object[] { (Func<Task<int>>)(() => b.Task) })!;
+        check("Partilha USB: dois pedidos ao mesmo tempo contam os dois", (int)Get(w, "_tetherRuns")! == 2, "");
+        a.SetResult(1);
+        first.Wait(TimeSpan.FromSeconds(5));
+        var change = (Task)Call(w, "ChangeIp", false)!;
+        try { change.Wait(TimeSpan.FromSeconds(5)); } catch (AggregateException) { }
+        check("Partilha USB: acabado o primeiro pedido, com o outro a correr, o Change IP ainda espera",
+            (int)Get(w, "_tetherRuns")! == 1 && Get(w, "_ipChangeStartAt") == null && change.IsFaulted && (change.Exception?.ToString().Contains("PushToast", StringComparison.Ordinal) ?? false),
+            change.Status.ToString());
+        b.SetException(new InvalidOperationException("o adb caiu"));
+        try { second.Wait(TimeSpan.FromSeconds(5)); } catch (AggregateException) { }
+        check("Partilha USB: o pedido que falha também deixa de contar", (int)Get(w, "_tetherRuns")! == 0, "");
     }
 
     static void Irmaos(Action<string, bool, string> check)
@@ -107,13 +167,17 @@ static class PartilhaUsbResetTests
         check("Reset sem resposta: depois de uma queda, fora do hotspot e sem nada a correr, desliga e liga a partilha", MainWindow.TetherAgainWhenNoAnswer(true, false, false), "");
         var prot = Body(Src("Views", "MainWindow.Protection.cs"), "async Task PhoneDataOnWhenNoAnswer()");
         check("Reset sem resposta: espera pelo fim do Change IP inteiro (IP por verificar incluído) e por outro pedido da partilha",
-            prot.Contains("IpChanging || _command != null || _tetherBusy"), "");
+            prot.Contains("IpChanging || _command != null || TetherBusy") && prot.Contains("await Tethering(() => TurnOnTethering(null, nothingThrough: true))"), "");
         var phone = Src("Views", "MainWindow.Phone.cs");
         var setup = phone.IndexOf("case PhoneStep.TetherOff:\n", StringComparison.Ordinal);
-        var busy = phone.IndexOf("_tetherBusy = true;", setup, StringComparison.Ordinal);
-        var ask = phone.IndexOf("await TurnOnTethering(t => Busy(t));", setup, StringComparison.Ordinal);
-        check("Phone setup: o passo USB tethering marca a partilha como a ser ligada (o Change IP espera por ela)",
-            setup > 0 && busy > setup && ask > busy && phone.IndexOf("finally { _tetherBusy = false; }", ask, StringComparison.Ordinal) > ask
-            && phone.IndexOf("finally { _tetherBusy = false; }", ask, StringComparison.Ordinal) < phone.IndexOf("case PhoneStep.WifiOn", setup, StringComparison.Ordinal), "");
+        var ask = phone.IndexOf("await Tethering(() => TurnOnTethering(t => Busy(t)));", setup, StringComparison.Ordinal);
+        check("Phone setup: o passo USB tethering conta o pedido (o Change IP espera por ele)",
+            setup > 0 && ask > setup && ask < phone.IndexOf("case PhoneStep.WifiOn", setup, StringComparison.Ordinal), "");
+        var refused = phone.IndexOf("case PhoneStep.TetherOff when TetherBusy:", StringComparison.Ordinal);
+        check("Phone setup: com outro pedido da partilha a correr, o passo USB tethering não pede outra vez", refused > 0 && refused < setup, "");
+        check("Partilha depois do cabo: não arranca com outro pedido da partilha a correr", phone.Contains("IpChanging || TetherBusy || _command != null || _setupBusy != null"), "");
+        var turnOn = Body(Src("Views", "MainWindow.Protection.cs"), "async Task ConnectPhoneAfterTurnOn(");
+        check("Turn on protection: conta o pedido da partilha, com o Wi-Fi do telemóvel a desligar incluído",
+            turnOn.Contains("await Tethering(async () =>") && turnOn.IndexOf("await Tethering(", StringComparison.Ordinal) < turnOn.IndexOf("await TurnPhoneWifiOff();", StringComparison.Ordinal), "");
     }
 }

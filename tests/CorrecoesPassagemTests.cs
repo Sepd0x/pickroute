@@ -75,9 +75,10 @@ static class CorrecoesPassagemTests
     static void TrocaDeIp(Action<string, bool, string> check)
     {
         var phone = Src("Views", "MainWindow.Phone.cs");
-        check("O Change IP espera pelo tethering em curso", phone.Contains("if (_tetherBusy) { Toast(ChangeIpTetherBusyText, Tone.Warn); return false; }")
-            // o botão, o tethering depois do cabo e o passo USB tethering do Phone setup (o reset sem resposta marca-o na Protection.cs)
-            && phone.Split("_tetherBusy = true;").Length == 4 && phone.Split("_tetherBusy = false;").Length == 4, "");
+        check("O Change IP espera pelo tethering em curso", phone.Contains("if (TetherBusy) { Toast(ChangeIpTetherBusyText, Tone.Warn); return false; }")
+            // o botão, o tethering depois do cabo e o passo USB tethering do Phone setup contam o pedido (Tethering); o reset sem
+            // resposta e o Turn on protection contam-no na Protection.cs
+            && phone.Split("await Tethering(").Length == 4, "");
         // O "on" pendente de um reset do tethering limpa-se quando o tethering volta por outro caminho
         var p = typeof(Adb).GetField("_pendingTether", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
         p.SetValue(null, new Adb.PendingCommand("adb", "SER1", "svc usb setFunctions rndis"));

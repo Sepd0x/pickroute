@@ -292,6 +292,6 @@ static class TrocaIpCaboTests
         check("Troca com cabo: a queda marca-se no relatório e a resposta do IP limpa-a",
             prot.Contains("if (rep.Candidate == null && _last?.Candidate != null) _droppedSinceAnswer = true;") && prot.Contains("if (e != null) _droppedSinceAnswer = false;"), "");
         check("Troca com cabo: sem resposta depois da queda, a proteção desliga e liga o tethering",
-            prot.Contains("await TurnOnTethering(null, nothingThrough: true)"), "");
+            prot.Contains("await Tethering(() => TurnOnTethering(null, nothingThrough: true))"), "");
     }
 }

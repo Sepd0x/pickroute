@@ -148,7 +148,7 @@ static class DoisTelemoveisTests
     {
         var (other, otherSent) = Race(w => Set(w, "_ipChangeQuiet", true));
         check("Corrida: outro Change IP começa enquanto este relê os endereços: este não começa por cima", !other && !Acts(otherSent), string.Join(" | ", otherSent));
-        var (tether, tetherSent) = Race(w => Set(w, "_tetherBusy", true));
+        var (tether, tetherSent) = Race(w => Set(w, "_tetherRuns", 1));
         check("Corrida: a partilha USB começa a ser ligada enquanto o Change IP relê os endereços: o Change IP espera", !tether && !Acts(tetherSent), string.Join(" | ", tetherSent));
         var (alone, _) = Race(_ => { });
         check("Corrida: sem nada a meio, o Change IP começa depois da leitura nova", alone, "");
@@ -180,6 +180,6 @@ static class DoisTelemoveisTests
             step > 0 && phone.IndexOf("AdbPhoneNotTheConnection(", step, StringComparison.Ordinal) is var at && at > step && at < phone.IndexOf("await TurnPhoneWifiOff();", step, StringComparison.Ordinal), "");
         var reset = Body(Src("Views", "MainWindow.Protection.cs"), "async Task PhoneDataOnWhenNoAnswer()");
         check("Irmão: o reset automático da partilha não mexe no USB do telemóvel do adb que não é o da ligação",
-            reset.Contains("if (AdbPhoneElsewhere()) return;") && reset.IndexOf("if (AdbPhoneElsewhere()) return;", StringComparison.Ordinal) < reset.IndexOf("await TurnOnTethering(", StringComparison.Ordinal), "");
+            reset.Contains("if (AdbPhoneElsewhere()) return;") && reset.IndexOf("if (AdbPhoneElsewhere()) return;", StringComparison.Ordinal) < reset.IndexOf("TurnOnTethering(", StringComparison.Ordinal), "");
     }
 }

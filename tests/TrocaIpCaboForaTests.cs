@@ -107,7 +107,7 @@ static class TrocaIpCaboForaTests
             auto > core2.IndexOf("await Adb.ResendPendingOn(info.Serial)"), "");
         var after = Body(Src("Views", "MainWindow.Phone.cs"), "async Task TetherOnAfterCable()");
         check("Partilha USB após o cabo: faz o mesmo que o botão Turn on USB tethering e diz-o",
-            after.Contains("await TurnOnTethering(t => ProgressText.Text = t);") && after.Contains("Loc.F(\"USB tethering is on: Windows sees the phone as {0}.\", adapter.Name)")
+            after.Contains("await Tethering(() => TurnOnTethering(t => ProgressText.Text = t));") && after.Contains("Loc.F(\"USB tethering is on: Windows sees the phone as {0}.\", adapter.Name)")
             && after.Contains("Toast(why, false);") && after.Contains("Log.Info("), "");
     }
 }

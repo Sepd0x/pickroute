@@ -303,20 +303,27 @@ public partial class MainWindow
     {
         try
         {
-            if (_last?.Candidate != null) return;
+            // USB tethering being turned on already (the button, after the cable or no answer, Phone setup), or Change IP: that one
+            // connects the phone and says how it went; a second request would reset the phone's USB link under it
+            if (_last?.Candidate != null || TetherBusy || IpChanging) return;
             await RefreshPhone();
             var next = NextAfterTurnOn(_last?.Candidate != null, PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi), _phone?.Ready == true, PhoneWifiOn);
             if (next == TurnOnStep.None) return;
             if (next is TurnOnStep.Tether or TurnOnStep.WifiThenTether)
             {
+                if (TetherBusy || IpChanging) return;   // started while the phone was read
                 Toast(Loc.T("Protection is on. Connecting the phone: turning on USB tethering…"), Tone.Info);
                 ShowProgress(Loc.T("Connecting the phone: turning on USB tethering…"));
                 Step(Loc.T("turning on USB tethering on the phone…"));
                 using var wait = _command != null ? CommandWait() : null;
                 try
                 {
-                    if (next == TurnOnStep.WifiThenTether) { await TurnPhoneWifiOff(); await Task.Delay(2000); }
-                    var (adapter, why) = await TurnOnTethering(t => ProgressText.Text = t);
+                    // Counted from the phone's Wi-Fi going off: Change IP from the tray waits for the whole of it
+                    var (adapter, why) = await Tethering(async () =>
+                    {
+                        if (next == TurnOnStep.WifiThenTether) { await TurnPhoneWifiOff(); await Task.Delay(2000); }
+                        return await TurnOnTethering(t => ProgressText.Text = t);
+                    });
                     if (CommandCancelled || !_protOn) return;   // Cancel at the top (protection stays on), or protection turned off meanwhile
                     if (adapter != null) { Toast(Loc.F("Phone connected ({0}). The app checks its IP, then servers see it.", adapter.Name), true); return; }
                     Log.Warn("Turn on protection: the phone didn't connect by itself. " + why);
@@ -1331,15 +1338,12 @@ public partial class MainWindow
                 return;
             }
             // Not after a Change IP either (its new IP is still being checked), nor while USB tethering is being turned on already
-            if (!TetherAgainWhenNoAnswer(_droppedSinceAnswer, PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi), IpChanging || _command != null || _tetherBusy)) return;
+            if (!TetherAgainWhenNoAnswer(_droppedSinceAnswer, PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi), IpChanging || _command != null || TetherBusy)) return;
             if (AdbPhoneElsewhere()) return;   // two phones: the one on USB debugging isn't the one sharing, its USB mode is left alone
             _droppedSinceAnswer = false;   // once per drop: a phone that has no signal isn't reset again and again
             // Change IP (the tray, an automation) waits for it, as for Turn on USB tethering: started in the middle, it asked for
             // tethering again, reset the phone's USB link under the first request and said the cable dropped
-            Adapter adapter;
-            _tetherBusy = true;
-            try { (adapter, _) = await TurnOnTethering(null, nothingThrough: true); }
-            finally { _tetherBusy = false; }
+            var (adapter, _) = await Tethering(() => TurnOnTethering(null, nothingThrough: true));
             if (adapter == null) return;
             await Task.Delay(3000);
             await RefreshPublicIps();
