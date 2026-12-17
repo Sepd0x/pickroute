@@ -1,0 +1,134 @@
+#nullable enable
+using System.IO;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using SRT;
+using SRT.Core;
+
+// Dois telemóveis no PC: um com a depuração USB autorizada só a carregar, outro a partilhar a ligação por USB sem ADB. O Change IP
+// desligava e ligava os dados do que carrega (o IP da ligação ficava igual) e o Turn off phone Wi-Fi desligava-lhe o Wi-Fi. Agora a app
+// recusa e diz que o telemóvel do ADB não é o da ligação; nada é mandado ao telemóvel que carrega.
+// A janela usa-se sem o construtor, com um adb de mentira (Adb.TestRun): nada sai para um telemóvel.
+static class DoisTelemoveisTests
+{
+    const BindingFlags Inst = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
+    static string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo(), "src" }.Concat(p).ToArray())).Replace("\r\n", "\n");
+    static MainWindow Window(Settings s) { var w = (MainWindow)RuntimeHelpers.GetUninitializedObject(typeof(MainWindow)); Set(w, "_s", s); return w; }
+    static void Set(object o, string name, object? v) => o.GetType().GetField(name, Inst)!.SetValue(o, v);
+    static object? Get(object o, string name) => o.GetType().GetField(name, Inst)!.GetValue(o);
+    static object? Call(object o, string name, params object?[] a) => o.GetType().GetMethod(name, Inst)!.Invoke(o, a);
+
+    static string Body(string src, string from)
+    {
+        var at = src.IndexOf(from, StringComparison.Ordinal);
+        if (at < 0) return "";
+        var end = src.IndexOf("\n    }\n", at, StringComparison.Ordinal);
+        return end < 0 ? src[at..] : src[at..end];
+    }
+
+    /// <summary>O telemóvel que partilha a ligação, sem ADB: a placa do Windows com o gateway dele.</summary>
+    static readonly Adapter Sharing = new() { Index = 41, Name = "Ethernet 5", Description = "Remote NDIS based Internet Sharing Device", Id = "{rndis-dois-test}", Up = true, IsPhone = true, LocalIp = "192.168.42.47", Gateway = "192.168.42.129" };
+
+    public static void Run(Action<string, bool, string> check)
+    {
+        Exception? error = null;
+        var t = new Thread(() => { try { Janela(check); } catch (Exception ex) { error = ex.GetBaseException(); } });
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+        t.Join();
+        check("Dois telemóveis: os cenários da janela correram até ao fim", error == null, error?.ToString() ?? "");
+        Regra(check);
+        Irmaos(check);
+    }
+
+    /// <summary>
+    /// Um Change IP com o telemóvel do adb a responder <paramref name="addr"/> ao "ip addr" e <paramref name="usbState"/> ao sys.usb.state:
+    /// se a troca começou, os comandos mandados ao telemóvel e as linhas do Log.
+    /// </summary>
+    static (bool Started, List<string> Sent, List<string> Lines) Change(string addr, string usbState, bool? tetherOn, string[] usbIps)
+    {
+        var was = Adb.TestRun;
+        var phoneWas = PhoneWork.On;
+        var usbWas = Net.PhoneUsbIps.ToArray();
+        var sent = new List<string>();
+        var lines = new List<string>();
+        void Line(LogEntry e) { lock (lines) lines.Add(e.Text); }
+        Log.Added += Line;
+        try
+        {
+            PhoneWork.Set(true);
+            Net.SetPhoneUsbIps(usbIps);
+            Adb.TestRun = a =>
+            {
+                lock (sent) sent.Add(a);
+                if (a.Contains("ip -4 -o addr show", StringComparison.Ordinal)) return Task.FromResult(new ProcResult(0, addr));
+                if (a.Contains("sys.usb.state", StringComparison.Ordinal)) return Task.FromResult(new ProcResult(0, usbState));
+                return Task.FromResult(new ProcResult(0, ""));
+            };
+            var w = Window(new Settings());
+            Set(w, "_adb", "adb-falso.exe");
+            Set(w, "_phone", new PhoneInfo("R58CARREGA1", "device", "SM-CARREGA", "Operadora", "LTE", 64, WifiOn: true, WifiConnected: true));
+            Set(w, "_phoneTetherOn", tetherOn);
+            Set(w, "_last", new GuardReport { Egress = Sharing, Candidate = Sharing, EffectiveMode = "game", Adapters = new() { Sharing } });
+            var task = (Task)Call(w, "ChangeIp", false)!;
+            try { task.Wait(TimeSpan.FromSeconds(10)); } catch (AggregateException) { }   // sem ecrã, o toast e o resto da troca lançam
+            List<string> s, l;
+            lock (sent) s = sent.ToList();
+            lock (lines) l = lines.ToList();
+            return (Get(w, "_ipChangeStartAt") != null, s, l);
+        }
+        finally { Log.Added -= Line; Adb.TestRun = was; PhoneWork.Set(phoneWas); Net.SetPhoneUsbIps(usbWas); }
+    }
+
+    static bool Acts(List<string> sent) => sent.Any(a => a.Contains("svc data", StringComparison.Ordinal) || a.Contains("airplane", StringComparison.Ordinal) || a.Contains("svc wifi", StringComparison.Ordinal));
+
+    static void Janela(Action<string, bool, string> check)
+    {
+        // O que carrega não partilha: não tem endereços de partilha USB e diz que a partilha USB está desligada
+        var (started, sent, lines) = Change("1: lo    inet 127.0.0.1/8 scope host lo\n", "mtp,adb", false, Array.Empty<string>());
+        check("Dois telemóveis: o Change IP não arranca com o telemóvel do adb só a carregar", !started && !Acts(sent), string.Join(" | ", sent));
+        check("Dois telemóveis: o Log diz que o telemóvel do adb não é o que partilha a ligação",
+            lines.Any(l => l.StartsWith("Change IP didn't start: the phone on ADB isn't the one sharing", StringComparison.Ordinal)), string.Join(" | ", lines));
+        check("Dois telemóveis: antes de recusar, lê outra vez os endereços do telemóvel", sent.Any(a => a.Contains("ip -4 -o addr show", StringComparison.Ordinal)), string.Join(" | ", sent));
+
+        // (O do adb a partilhar por outra placa depende de o adb deste PC ser de confiança para os endereços: fica na Regra.)
+        // Um telemóvel só, o da ligação: a troca começa como antes
+        var (same, _, _) = Change("12: rndis0    inet 192.168.42.129/24 brd 192.168.42.255 scope global rndis0\n", "rndis,adb", true, new[] { "192.168.42.129" });
+        check("Um telemóvel só (o do adb partilha a ligação): o Change IP começa como antes", same, "");
+        // A leitura antiga dizia "desligada", mas o telemóvel acabou de ligar a partilha: a leitura nova vale
+        var (fresh, _, _) = Change("12: rndis0    inet 192.168.42.129/24 brd 192.168.42.255 scope global rndis0\n", "rndis,adb", false, Array.Empty<string>());
+        check("Um telemóvel só que acabou de ligar a partilha: lê outra vez e o Change IP começa", fresh, "");
+        // Sem nada lido ainda: não se recusa
+        var (unread, _, _) = Change("", "", null, Array.Empty<string>());
+        check("Um telemóvel sem os endereços lidos ainda: o Change IP começa como antes", unread, "");
+    }
+
+    static void Regra(Action<string, bool, string> check)
+    {
+        var none = Array.Empty<string>();
+        check("Regra: o do adb lista endereços de partilha e nenhum é o gateway da ligação: é outro", PhoneLink.AdbPhoneElsewhere(Sharing, new[] { "192.0.2.129" }, true), "");
+        check("Regra: o do adb lista o gateway da ligação: é ele", !PhoneLink.AdbPhoneElsewhere(Sharing, new[] { "192.168.42.129" }, true), "");
+        check("Regra: o do adb sem endereços e com a partilha desligada: é outro", PhoneLink.AdbPhoneElsewhere(Sharing, none, false), "");
+        check("Regra: sem endereços e com a partilha ligada (nome de interface desconhecido): conta como ele", !PhoneLink.AdbPhoneElsewhere(Sharing, none, true), "");
+        check("Regra: nada lido ainda não conta", !PhoneLink.AdbPhoneElsewhere(Sharing, none, null) && !PhoneLink.AdbPhoneElsewhere(Sharing, null!, null), "");
+        var wifi = new Adapter { Index = 42, Name = "Wi-Fi", Id = "{wifi-dois-test}", Up = true, IsWifi = true, LocalIp = "192.0.2.20", Gateway = "192.0.2.1" };
+        check("Regra: no hotspot (Wi-Fi) não se decide por isto", !PhoneLink.AdbPhoneElsewhere(wifi, new[] { "192.0.2.129" }, false), "");
+        check("Regra: sem ligação nenhuma não se decide", !PhoneLink.AdbPhoneElsewhere(null!, new[] { "192.0.2.129" }, false), "");
+        var text = MainWindow.AdbPhoneElsewhereText("Change IP");
+        check("Texto: diz o que não começou, porquê e o que fazer", text.StartsWith("Change IP didn't start:", StringComparison.Ordinal) && text.Contains("Unplug the other phone", StringComparison.Ordinal), text);
+    }
+
+    static void Irmaos(Action<string, bool, string> check)
+    {
+        var phone = Src("Views", "MainWindow.Phone.cs");
+        var wifiOff = Body(phone, "async void WifiOff_Click(");
+        check("Irmão: Turn off phone Wi-Fi recusa com o telemóvel do adb que não é o da ligação, antes de mandar alguma coisa",
+            wifiOff.Contains("if (await AdbPhoneNotTheConnection(") && wifiOff.IndexOf("AdbPhoneNotTheConnection(", StringComparison.Ordinal) < wifiOff.IndexOf("TurnPhoneWifiOff()", StringComparison.Ordinal), "");
+        var step = phone.IndexOf("case PhoneStep.WifiOn:\n", StringComparison.Ordinal);
+        check("Irmão: o passo do Wi-Fi do Phone setup também recusa",
+            step > 0 && phone.IndexOf("AdbPhoneNotTheConnection(", step, StringComparison.Ordinal) is var at && at > step && at < phone.IndexOf("await TurnPhoneWifiOff();", step, StringComparison.Ordinal), "");
+        var reset = Body(Src("Views", "MainWindow.Protection.cs"), "async Task PhoneDataOnWhenNoAnswer()");
+        check("Irmão: o reset automático da partilha não mexe no USB do telemóvel do adb que não é o da ligação",
+            reset.Contains("if (AdbPhoneElsewhere()) return;") && reset.IndexOf("if (AdbPhoneElsewhere()) return;", StringComparison.Ordinal) < reset.IndexOf("await TurnOnTethering(", StringComparison.Ordinal), "");
+    }
+}

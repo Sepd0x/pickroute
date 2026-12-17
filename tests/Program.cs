@@ -92,8 +92,8 @@ void Check(string name, bool ok, string detail = "")
 // "--por-corrigir": só os erros ainda por corrigir, um teste por erro, que falham até à correção (ErrosPorCorrigirTests.cs); fora da corrida completa
 if (args is ["--por-corrigir"]) { await ErrosPorCorrigirTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--rede-telemovel": só os da Steam pelo telemóvel depois do Change IP e da proteção ligada (SteamPeloTelemovelTests.cs) e do reset
-// automático da partilha USB com um Change IP a meio (PartilhaUsbResetTests.cs)
-if (args is ["--rede-telemovel"]) { SteamPeloTelemovelTests.Run(Check); PartilhaUsbResetTests.Run(Check); return fails == 0 ? 0 : 1; }
+// automático da partilha USB com um Change IP a meio (PartilhaUsbResetTests.cs) e dos dois telemóveis (DoisTelemoveisTests.cs)
+if (args is ["--rede-telemovel"]) { SteamPeloTelemovelTests.Run(Check); PartilhaUsbResetTests.Run(Check); DoisTelemoveisTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--cartao": só os testes do cartão para partilhar e do CS2 max ping (CartaoPartilharTests.cs); "--cartao <pasta>": as versões em PNG
 if (args is ["--cartao"]) { CartaoPartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 if (args is ["--cartao", var cartaoDir]) return CartaoPartilharTests.Shots(cartaoDir);
@@ -1256,6 +1256,8 @@ await CenariosReaisTests.Run(Check);
 SteamPeloTelemovelTests.Run(Check);
 // O reset automático da partilha USB marca-a como a ser ligada: um Change IP a meio espera, como com o botão (PartilhaUsbResetTests.cs)
 PartilhaUsbResetTests.Run(Check);
+// Dois telemóveis (o do ADB só a carregar, outro a partilhar): o Change IP e o Turn off phone Wi-Fi recusam em vez de mexer no que carrega (DoisTelemoveisTests.cs)
+DoisTelemoveisTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");

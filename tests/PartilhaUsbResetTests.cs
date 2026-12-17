@@ -42,6 +42,8 @@ static class PartilhaUsbResetTests
     {
         var was = Adb.TestRun;
         var phoneWas = PhoneWork.On;
+        var usbWas = Net.PhoneUsbIps.ToArray();
+        Net.SetPhoneUsbIps(new[] { "192.168.42.129" });   // o telemóvel do adb é o da ligação
         var sent = new List<string>();
         var reached = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var never = new TaskCompletionSource<ProcResult>(TaskCreationOptions.RunContinuationsAsynchronously);   // o pedido da partilha fica a meio
@@ -97,7 +99,7 @@ static class PartilhaUsbResetTests
                 second.IsCompleted && !extra.Any(a => a.Contains("setFunctions", StringComparison.Ordinal) || a.Contains("sys.usb.state", StringComparison.Ordinal))
                 && (bool)Get(other, "_droppedSinceAnswer")!, string.Join(" | ", extra));
         }
-        finally { Adb.TestRun = was; PhoneWork.Set(phoneWas); }
+        finally { Adb.TestRun = was; PhoneWork.Set(phoneWas); Net.SetPhoneUsbIps(usbWas); }
     }
 
     static void Irmaos(Action<string, bool, string> check)

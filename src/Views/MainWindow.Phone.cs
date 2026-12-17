@@ -287,6 +287,8 @@ public partial class MainWindow
         if (_phone?.Ready != true) return;
         // Mid Change IP the data is off on purpose: turning the Wi-Fi off reads that as "data off" and turned it back on, cutting the change short
         if (IpChanging) { Toast(WifiBusyText, Tone.Warn); return; }
+        // Two phones: the Wi-Fi of the one on USB debugging says nothing about the one sharing the connection
+        if (await AdbPhoneNotTheConnection(PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi))) { SayAdbPhoneElsewhere("Turn off phone Wi-Fi"); return; }
         // The phone takes a few seconds to answer and to move to mobile data: the button says so until the IPs are read again
         await Working(sender, "Turning off…", async () =>
         {
@@ -985,6 +987,7 @@ public partial class MainWindow
                     why = WifiBusyText;
                     break;
                 case PhoneStep.WifiOn:
+                    if (await AdbPhoneNotTheConnection(PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi))) { why = AdbPhoneElsewhereText(Loc.T("Turn off phone Wi-Fi")); break; }
                     Busy(Loc.T("Turning off the phone's Wi-Fi…"));
                     await TurnPhoneWifiOff();
                     await Task.Delay(3000);
@@ -1314,6 +1317,31 @@ public partial class MainWindow
     /// </summary>
     public static string IpBeforeChange(string shown, string newestInHistory) => shown ?? newestInHistory;
 
+    /// <summary>
+    /// The phone on ADB isn't the one the PC's connection comes from (PhoneLink.AdbPhoneElsewhere). When the last read says so, its
+    /// addresses are read again first (they are read every 10 s or so), so a phone that just turned on tethering isn't refused.
+    /// </summary>
+    async Task<bool> AdbPhoneNotTheConnection(bool hotspot)
+    {
+        if (hotspot || _phone?.Ready != true || !AdbPhoneElsewhere()) return false;
+        _phoneAddrsAt = DateTime.MinValue;
+        await ReadPhoneAddresses(_phone.Serial);
+        return AdbPhoneElsewhere();
+    }
+
+    bool AdbPhoneElsewhere() => PhoneLink.AdbPhoneElsewhere(PhoneLink.Exit(_last), Net.PhoneUsbIps, _phoneTetherOn);
+
+    /// <summary>Change IP or Turn off phone Wi-Fi refused for <see cref="AdbPhoneNotTheConnection"/>: the Log and a toast (<paramref name="action"/> in English).</summary>
+    void SayAdbPhoneElsewhere(string action)
+    {
+        Log.Warn($"{action} didn't start: the phone on ADB isn't the one sharing the PC's connection (another phone or a USB adapter is), so nothing was sent to it.");
+        Toast(AdbPhoneElsewhereText(Loc.T(action)), Tone.Warn);
+    }
+
+    /// <summary>What to do when the phone on USB debugging isn't the one sharing the connection (<paramref name="action"/>: the button, translated).</summary>
+    public static string AdbPhoneElsewhereText(string action) =>
+        Loc.F("{0} didn't start: the phone on USB debugging isn't the one sharing this PC's connection. Unplug the other phone, or share the connection from the phone on USB debugging.", action);
+
     async Task<bool> ChangeIp(bool confirm)
     {
         if (IpChanging) return false;
@@ -1338,6 +1366,8 @@ public partial class MainWindow
             Toast(_adb == null ? Loc.T("Install the phone tool first (button under Phone).") : Loc.T("The phone is not ready on ADB. See \"Phone setup\"."), false);
             return false;
         }
+        // Two phones: the one on USB debugging only charging, another sharing the connection. Its data would go off and on, not this one's
+        if (await AdbPhoneNotTheConnection(hotspot)) { SayAdbPhoneElsewhere("Change IP"); return false; }
         // With protection off CS2 is on the home connection and doesn't drop, unless the whole PC is on the phone
         if (confirm && Steam.Cs2Running && IpChangeDrops && !await Ask(Loc.T("CS2 is open"), Loc.T("If you are on a server, you will be disconnected when the IP changes. Continue?"), Loc.T("Change IP"))) return false;
 

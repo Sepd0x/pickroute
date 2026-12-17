@@ -5253,5 +5253,6 @@
  "{0} on": "{0} an",
  "other restricted": "andere eingeschränkt|andere eingeschränkt",
  "Regions are back. CS2's max ping goes back when CS2 closes.": "Die Regionen sind zurück. Der maximale Ping von CS2 kommt zurück, wenn CS2 schließt.",
- "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "Die Regionen sind zurück, aber der maximale Ping von CS2 kam bei {0} nicht zurück. Das Log sagt, warum."
+ "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "Die Regionen sind zurück, aber der maximale Ping von CS2 kam bei {0} nicht zurück. Das Log sagt, warum.",
+ "{0} didn't start: the phone on USB debugging isn't the one sharing this PC's connection. Unplug the other phone, or share the connection from the phone on USB debugging.": "{0} ist nicht gestartet: Das Handy mit USB-Debugging ist nicht das, das die Verbindung dieses PCs teilt. Ziehe das andere Handy ab oder teile die Verbindung über das Handy mit USB-Debugging."
 }
