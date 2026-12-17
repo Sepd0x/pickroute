@@ -142,12 +142,22 @@ const prevDay = (d) => new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOStrin
 const legend = (items) => `<p class="ilg">${items.map(([cls, t, short]) => `<span${cls === 'k-unit' ? ' class="lg-u"' : ''}>${cls === 'k-unit' ? '' : `<i class="${cls}"></i>`}${short ? `<span class="lg-l">${esc(t)}</span><span class="lg-s">${esc(short)}</span>` : esc(t)}</span>`).join('')}</p>`;
 const shareRow = (x) => `<div class="br"><span class="br-l">${esc(x.name)}</span><span class="br-t"><i style="width:${Math.max(1.5, x.pct).toFixed(1)}%"></i></span><span class="br-n">${num(x.n)}<span class="br-p"> · ${x.pct}%</span></span></div>`;
 
+/**
+ * A peak as "<b>4</b> apps abertas (16 dez., 20h)": the day and the Lisbon hour it began. 17 Dec.: today's peak (noDay) says its hour
+ * too, "(20h)", as the record beside it does; no hour known, nothing in brackets.
+ */
+export function peakText(p, what) {
+  if (!p) return '<span class="na">sem dados</span>';
+  const when = [p.date ? (p.today ? 'hoje' : dayPt(p.date)) : null, (p.date || p.noDay) && p.hour != null ? `${p.hour}h` : null].filter(Boolean).join(', ');
+  return `<b>${num(p.n)}</b> ${what}${when ? ` <span class="dim">(${when})</span>` : ''}`;
+}
+
 /** O bloco inteiro dentro de el. X = buildImpact(...) ou null. */
 export function renderImpact(el, X) {
   if (!X) { el.hidden = true; return; }
   el.hidden = false;
   const N = X.now;
-  const peak = (p, what) => (p ? `<b>${num(p.n)}</b> ${what}${p.date ? ` <span class="dim">(${p.today ? 'hoje' : dayPt(p.date)}${p.hour != null ? `, ${p.hour}h` : ''})</span>` : ''}` : '<span class="na">sem dados</span>');
+  const peak = peakText;
   // 17 Dec.: the open apps first: they arrive with no ID, also while the reports with stats are late (then no part with stats)
   const nowBlock = N.open != null ? `<div class="in-n"><span class="dot${N.open > 0 ? ' on' : ''}" aria-hidden="true"></span>${num(N.open)}</div><div class="in-t">${esc(openLine(N.open, N.n))}</div>
         ${N.n ? `<ul class="in-l"><li>com o CS2 aberto: <b>${esc(N.game.text)}</b></li><li>com a proteção ligada: <b>${esc(N.prot.text)}</b></li></ul>` : ''}
@@ -159,7 +169,7 @@ export function renderImpact(el, X) {
   el.innerHTML = `<div class="ih"><h2>Impacto</h2>${X.verdict ? `<p class="iv">${esc(X.verdict)}</p>` : ''}<p class="lead">Quantas pessoas usam a app, contadas por instalação (uma pessoa com dois PCs conta duas), sem os teus PCs. Os números de pessoas contam só quem envia estatísticas. Agora, os picos e as apps usadas por dia contam todas as apps, também as que não enviam. Hoje ainda vai a meio e fica fora das médias.</p></div>
     <div class="igrid">
       <div class="icard inow">${nowBlock}
-        <div class="in-p"><div>Pico de hoje: ${peak(N.peakToday && { ...N.peakToday, date: null }, N.peakToday && N.peakToday.n === 1 ? 'app aberta' : 'apps abertas')}${N.peakToday ? `<span class="in-ps">${esc(statsPart(N.peakToday.stats))}</span>` : ''}</div>
+        <div class="in-p"><div>Pico de hoje: ${peak(N.peakToday && { ...N.peakToday, date: null, noDay: true }, N.peakToday && N.peakToday.n === 1 ? 'app aberta' : 'apps abertas')}${N.peakToday ? `<span class="in-ps">${esc(statsPart(N.peakToday.stats))}</span>` : ''}</div>
           <div>Recorde: ${peak(N.peakEver, N.peakEver && N.peakEver.n === 1 ? 'app aberta' : 'apps abertas')} <span class="dim">· ${esc(RECORD_SKIP_NOTE)}</span></div>
           ${N.bestDay ? `<div>Dia com mais pessoas com estatísticas: <b>${num(N.bestDay.n)}</b> <span class="dim">(${dayPt(N.bestDay.day)})</span></div>` : ''}</div>
         <p class="ich-h">Máximo diário de apps abertas</p><div class="plotbox ip-peaks"></div>
