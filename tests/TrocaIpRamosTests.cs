@@ -163,6 +163,27 @@ static class TrocaIpRamosTests
         check("Suite: o resumo sai antes do veredicto, que fica na última linha",
             programa.IndexOf("Saltos.Resumo(saltos.Quantos)", StringComparison.Ordinal) is > 0 and var a && a < programa.IndexOf("Console.WriteLine(fails == 0 ? \"\\nTUDO OK\"", StringComparison.Ordinal), "");
 
+        // ---- Só os SALTO da lista curta: qualquer outro é uma FALHA no fim, neste PC e no runner
+        List<string> Falhas(bool noRunner, params string[] linhas)
+        {
+            var s = new Saltos(new StringWriter(), noRunner);
+            foreach (var l in linhas) s.WriteLine(l);
+            var falhas = new List<string>();
+            s.Fecha((n, ok, d) => { if (!ok) falhas.Add(d); });
+            return falhas;
+        }
+        var daLista = Saltos.Permitidos.Select(n => $"SALTO {n} (precisa de admin ou do modo de programador)").Append("SALTO Arranque (caminho, admin): o exe ou a pasta de cima").ToArray();
+        check("Suite: os 7 SALTO da lista curta não falham", Saltos.Permitidos.Length == 7 && Falhas(false, daLista).Count == 0, string.Join(" | ", Falhas(false, daLista)));
+        var fora = Falhas(false, "OK   uma", "SALTO Cartão: hard link (não foi possível criar)", "SALTO SafeFile: apagar um linkzinho", "SALTO Steam encontrado (depende do PC) ", "SALTO Processos: os helpers (só sem admin; este processo é admin)", "SALTO Outra conta no UAC: sem utilizador na sessão");
+        check("Suite: um SALTO fora da lista é uma FALHA neste PC, também os de Env, de admin e só do runner, e um nome que só começa como um da lista",
+            fora.SequenceEqual(["Cartão: hard link (não foi possível criar)", "SafeFile: apagar um linkzinho", "Steam encontrado (depende do PC)", "Processos: os helpers (só sem admin; este processo é admin)", "Outra conta no UAC: sem utilizador na sessão"]), string.Join(" | ", fora));
+        var runner = Falhas(true, "SALTO Steam encontrado (depende do PC) ", "SALTO Processos: os helpers (só sem admin; este processo é admin)", "SALTO Outra conta no UAC: sem utilizador na sessão",
+            "SALTO .NET 10: NativeDirSafe com uma pasta extraída real (nenhuma base em ProgramData neste PC)", "SALTO Saídas: a imagem do diálogo largada (as animações do Windows estão desligadas)", "SALTO Limpeza: link simbólico (precisa de admin)", "SALTO Linked: não deu para criar a junção");
+        check("Suite: no runner do GitHub ficam também os de Env, os de admin e os três do runner, mas não outro", runner.SequenceEqual(["Linked: não deu para criar a junção"]), string.Join(" | ", runner));
+        check("Suite: o fim da corrida passa os SALTO fora da lista ao Check, antes do resumo e do veredicto",
+            programa.IndexOf("saltos.Fecha(Check);", StringComparison.Ordinal) is > 0 and var fecha && fecha < programa.IndexOf("Saltos.Resumo(saltos.Quantos)", StringComparison.Ordinal)
+            && programa.Contains("new Saltos(Console.Out, noRunner: Environment.GetEnvironmentVariable(\"GITHUB_ACTIONS\") == \"true\")"), "");
+
         // ---- A Firewall já não tem escritores diretos que ninguém chama (tudo passa pelo broker)
         var firewall = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Network", "Firewall.cs"));
         check("Firewall: sem RemoveAll nem RemoveProtection diretos; os do broker ficam", !firewall.Contains("public static void RemoveAll(") && !firewall.Contains("public static void RemoveProtection(")

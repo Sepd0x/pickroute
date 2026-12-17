@@ -82,7 +82,7 @@ if (args.Length > 0 && args[0] == "--bufferbloat-real")
 // Testes só de leitura: não mexem em rotas, Firewall nem no Steam deste PC.
 var fails = 0;
 // O que é saltado conta-se e diz-se no fim, antes do veredicto (a última linha fica "TUDO OK", que os scripts leem)
-var saltos = new Saltos(Console.Out);
+var saltos = new Saltos(Console.Out, noRunner: Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true");
 Console.SetOut(saltos);
 void Check(string name, bool ok, string detail = "")
 {
@@ -1250,6 +1250,8 @@ await Correcoes123OutrosJogosTests.Run(Check);
 // Cenários reais: o hotspot depois do cabo, a conta escondida, o ficheiro de config vazio, o Install por cima de uma cópia antiga (CenariosReaisTests.cs)
 await CenariosReaisTests.Run(Check);
 
+// Um SALTO fora da lista curta (tests/Saltos.cs) é uma FALHA: a corrida não sai TUDO OK com provas saltadas sem razão
+saltos.Fecha(Check);
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;
