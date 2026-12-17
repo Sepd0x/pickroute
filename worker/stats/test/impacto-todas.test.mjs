@@ -149,3 +149,32 @@ test('every app per day: where the days shown begin is not said as the start of 
   assert.ok(lg.includes('todas, sem separar novas e que voltam (até 1 dez.)'), lg.join(' | '));
   assert.ok(!lg.some((t) => /desde 1 dez|1 dez\. a/.test(t)));
 });
+
+test('every app per day: the sentence beside the chart says the Resumo\'s number, also while the 7 days cross the start of the first opens', async () => {
+  const { buildHome } = await import('../dashboard/v5/model.js');
+  const DB = seeded();
+  const I = await impact(DB, { now: NOW });
+  const B = await readBrief({ DB }, { now: NOW, fetchFn: noNet });
+  // the 7 complete days run from 7 days ago, before the first opens were counted (3 days ago), to yesterday
+  assert.ok(FIRST_FROM < 7);
+  const tiles = buildHome({ B }).tiles || buildHome({ B }).cards;
+  const active = tiles.find((t) => t.id === 'active');
+  const X = buildImpact({ I, B });
+  const said = Number(/: ([\d,]+) apps usadas/.exec(X.stick)[1].replace(',', '.'));
+  assert.equal(said, Math.round(active.value * 10) / 10, 'the Impact\'s sentence and the Resumo\'s tile');
+});
+
+test('every app per day: an ID of EXCLUDE_IDS comes off the apps used once a day, written in any case, as in the Resumo', async () => {
+  const { excludeIds } = await import('../src/dashboard.js');
+  const X = 'cd'.repeat(16);
+  for (const listed of [X, X.toUpperCase(), ` ${X},`]) {
+    const DB = seeded();
+    // the developer's PC without the dev mark (a release build): only EXCLUDE_IDS says it is his
+    DB.raw.prepare("INSERT INTO pings (day, ts, id, app, os, mode, link, minutes, dev, country) VALUES (?, ?, ?, '1.2.4', 'w11', 'game', 'usb', 5, 0, 'PT')").run(day(2), NOW - 2 * 864e5 - 60_000, X);
+    const I = await impact(DB, { now: NOW, exclude: excludeIds(listed) });
+    const B = await readBrief({ DB, EXCLUDE_IDS: listed }, { now: NOW, fetchFn: noNet });
+    const d = day(2), v = I.series.all.values[I.series.days.indexOf(d)];
+    assert.equal(v, B.series.people[B.series.days.indexOf(d)], `"${listed}": the Impact and the Resumo agree`);
+    if (excludeIds(listed).length) assert.equal(I.series.active[I.series.days.indexOf(d)], 3, 'not one of the installs with stats');
+  }
+});
