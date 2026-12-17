@@ -75,7 +75,10 @@ export function buildImpact({ I, B = null, G = null, L = null }) {
       sub: `pessoas diferentes com estatísticas de ${dayPt(M.from)} a ${dayPt(M.to)}`,
       prevText: M.prevComplete ? `${num(M.prev)} nos 30 dias antes` : `sem comparação: os dados começam a ${dayPt(I.dataFrom)}, só ${M.prevCovered} dos 30 dias antes foram medidos` },
   ];
-  const stick = I.stickiness && I.stickiness.mau ? `Num dia normal abrem a app ${num1(I.stickiness.avg7)} das ${num(I.stickiness.mau)} pessoas do mês (${Math.round(100 * I.stickiness.value)}%).` : null;
+  // 17 Dec.: beside the chart of every app, a sentence of every app (the one of the month's people needs distinct people: only with stats)
+  const A7 = I.series.all ? appsWeek(I.series.all, I.series.days, I.today) : null;
+  const stick = I.series.all ? (A7 ? `Com e sem estatísticas: ${num1(A7.avg)} apps usadas por dia, média dos últimos 7 dias; ontem ${num(A7.yesterday)}.` : null)
+    : I.stickiness && I.stickiness.mau ? `Num dia normal abrem a app ${num1(I.stickiness.avg7)} das ${num(I.stickiness.mau)} pessoas do mês (${Math.round(100 * I.stickiness.value)}%).` : null;
 
   // ---------------- as séries: os dias completos e hoje (marcado "até agora"), para o gráfico mudar ao longo do dia
   // From the first day with reports (a month of empty days said nothing), but never fewer than 14 days
@@ -83,9 +86,9 @@ export function buildImpact({ I, B = null, G = null, L = null }) {
   const S = Object.fromEntries(Object.entries(S0).map(([k, v]) => [k, Array.isArray(v) ? v.slice(cut) : v]));
   const days = S.days;
   const ti = days.indexOf(I.today);
-  const avg = rolling(S.active.map((v, i) => (i === ti ? null : v)));
   const releases = markersOf(G, days);
-  const people = { days, today: ti, returning: S.returning, fresh: S.new, active: S.active, avg, releases };
+  const A = S.all ? Object.fromEntries(['values', 'fresh', 'basis'].map((k) => [k, S.all[k].slice(cut)])) : null;
+  const people = A ? appsPeople(A, days, ti, releases, S.all) : { days, today: ti, returning: S.returning, fresh: S.new, active: S.active, avg: rolling(S.active.map((v, i) => (i === ti ? null : v))), releases };
   const weekly = { days, today: ti, values: S.wau, releases };
 
   // ---------------- novos e os que voltam (7 dias completos), e a retenção do brief
@@ -119,6 +122,40 @@ export function buildImpact({ I, B = null, G = null, L = null }) {
   const countries = { from: I.countries.from, to: I.countries.to, of: I.countries.of, n: I.countries.list.length, list: top(I.countries.list, I.countries.of, 8, countryName) };
 
   return { verdict: verdict(Wk), now, active, stick, people, weekly, newRet, retention, github, versions, countries, dataFrom: I.dataFrom };
+}
+
+/**
+ * 17 Dec.: o gráfico por dia com todas as apps (com e sem estatísticas). A = { values, fresh, basis } já cortados aos dias mostrados.
+ * Por dia uma só coluna de uma base: 'split' as que voltam e as novas, 'total' a coluna inteira (antes da contagem das novas), 'stats'
+ * só as com estatísticas (antes das procuras contadas). A média de 7 dias nunca junta 'stats' com as outras: parte-se na mudança.
+ */
+export function appsPeople(A, days, ti, releases, meta = {}) {
+  const at = (b, f) => A.values.map((v, i) => (v != null && A.basis[i] === b ? f(v, i) : null));
+  const group = (b) => (b === 'stats' ? 'stats' : b ? 'all' : null);
+  const masked = (g) => rolling(A.values.map((v, i) => (i === ti || group(A.basis[i]) !== g ? null : v)));
+  const aAll = masked('all'), aStats = masked('stats');
+  return { all: true, days, today: ti, releases, values: A.values, basis: A.basis,
+    returning: at('split', (v, i) => v - (A.fresh[i] || 0)), fresh: at('split', (v, i) => A.fresh[i] || 0), total: at('total', (v) => v), stats: at('stats', (v) => v),
+    avg: aAll.map((x, i) => x ?? aStats[i]), checksFrom: meta.checksFrom || null, firstFrom: meta.firstFrom || null,
+    // the days with stats only, shaded; a tick where each count began (only when it began inside the days shown)
+    bands: band(A.basis, 'stats'), marks: [meta.checksFrom, meta.firstFrom].map((d) => days.indexOf(d)).filter((i) => i > 0).map((i) => ({ i })),
+    has: { split: A.basis.includes('split'), total: A.basis.includes('total'), stats: A.basis.includes('stats') } };
+}
+
+/** The runs of days on one base: [{ from, to, cls }] (indexes, both in). */
+function band(basis, b) {
+  const out = [];
+  basis.forEach((x, i) => { if (x !== b) return; const l = out.at(-1); if (l && l.to === i - 1) l.to = i; else out.push({ from: i, to: i, cls: 'b-' + b }); });
+  return out;
+}
+
+/** A média das apps usadas nos 7 dias completos e ontem; null quando um desses dias não as tem todas (só com estatísticas, ou por medir). */
+export function appsWeek(all, days, today) {
+  const ti = days.indexOf(today), end = ti < 0 ? days.length : ti;
+  if (end < 7) return null;
+  const w = all.values.slice(end - 7, end), b = all.basis.slice(end - 7, end);
+  if (w.some((x) => x == null) || b.some((x) => x === 'stats')) return null;
+  return { avg: w.reduce((a, x) => a + x, 0) / 7, yesterday: w[6] };
 }
 
 /**

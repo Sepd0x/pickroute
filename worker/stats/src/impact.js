@@ -3,8 +3,10 @@
 // versions in use and the countries of the people who use it. Only counts leave here: never an install ID, never a list of them.
 // UTC days, like the brief (day_basis utc). Read from the kept days only (keptFrom), the developer's PCs left out (who).
 
-import { who } from './api.js';
+import { who, compareVersions, COUNTED_FROM } from './api.js';
 import { keptFrom } from './retain.js';
+import { readChecks } from './latest.js';
+import { readFirst, perDay, ownMap, peopleOf } from './totals.js';
 
 const ymd = (t) => new Date(t).toISOString().slice(0, 10);
 const addD = (d, n) => ymd(Date.parse(d + 'T00:00:00Z') + n * 864e5);
@@ -20,23 +22,66 @@ export async function impact(db, { now, dev = false, exclude = [], clock = now }
   const W = who(dev, exclude);
   const today = ymd(now), kept = keptFrom(clock);
   const all = async (sql, args) => { try { return (await db.prepare(sql).bind(...args).all()).results ?? []; } catch (e) { if (noTable(e)) return []; throw e; } };
-  const [days, firsts, acc, clk, peak] = await Promise.all([
+  // 17 Dec.: the apps used per day, with stats or not (series.all), from the counts with no ID of the series' days (totals.js peopleOf,
+  // as the brief's series.people). The developer's PCs and dev builds come off them: read in the same pass over pings as the rest
+  // (one read of the days, not two), kept apart by dev and ID here
+  const ids = new Set((exclude || []).filter((x) => /^[0-9a-f]{32}$/.test(x)));
+  const from = addD(today, -SERIES_DAYS);
+  const [pingDays, firsts, acc, clk, peak, UC, FD] = await Promise.all([
     // One row per install-day: the newest report of the day gives its version and country (SQLite: the bare columns come from MAX's row)
-    all(`SELECT day, id, MAX(ts) AS ts, app, country, MIN(COALESCE(SUM(minutes), 0), 1440) AS m FROM pings WHERE ${W.sql} AND day >= ? AND day <= ? GROUP BY day, id`, [...W.args, kept, today]),
+    // w = 1 for the reports the view counts (who()), 0 for the rest: each side grouped by install and day as before (one row per
+    // install-day, minutes added across its reports); apps = the day's versions, for the highest as readOwn has it (MAX(app)) for the developer's PCs; not a second MAX(), which
+    // would leave the bare columns' row to SQLite
+    all(`SELECT day, id, (CASE WHEN ${W.sql} THEN 1 ELSE 0 END) AS w, MAX(ts) AS ts, app, GROUP_CONCAT(DISTINCT app) AS apps, country, MIN(COALESCE(SUM(minutes), 0), 1440) AS m FROM pings WHERE day >= ? AND day <= ? GROUP BY day, id, w`, [...W.args, kept, today]),
     all(`SELECT day, id FROM counts WHERE ${W.sql} AND name = 'first_start' AND n > 0 AND day >= ? AND day <= ? GROUP BY day, id`, [...W.args, kept, today]),
     // What makes an install-day real, as the summary has it (api.js): an account, a click or a minute
     all(`SELECT DISTINCT day, id FROM counts WHERE ${W.sql} AND name = 'accounts' AND n >= 1 AND day >= ? AND day <= ?`, [...W.args, kept, today]),
     all(`SELECT DISTINCT day, id FROM clicks WHERE ${W.sql} AND day >= ? AND day <= ?`, [...W.args, kept, today]),
     all('SELECT hour, n, game, prot FROM live_hourly WHERE dev = ? ORDER BY n DESC, hour DESC LIMIT 1', [dev ? 1 : 0]),
+    dev ? null : readChecks(db, from, today),
+    dev ? null : readFirst(db, from, today),
   ]);
+  const days = pingDays.filter((r) => Number(r.w) === 1);
+  // readOwn's rows from the same read: one per install and day (an excluded ID with dev 0 and dev 1 reports the same day is one)
+  const ownBy = new Map();
+  if (!dev) for (const r of pingDays) if (r.day >= from && Number(r.w) === 0) ownBy.set(`${r.day}|${r.id}`, { day: r.day, ex: ids.has(r.id) ? 1 : 0, app: String(r.apps || r.app).split(',').reduce((a, x) => (x > a ? x : a), ''), n: 1 });
   const k = (r) => `${r.day}|${r.id}`;
   const other = new Set([...acc.map(k), ...clk.map(k)]);
   const rows = days.filter((r) => r.m >= 1 || other.has(k(r)));
-  return impactFrom({ rows, firsts, peak: peak[0] || null, today, kept });
+  const noId = dev || !Array.isArray(UC) ? null : { checks: perDay(UC), firsts: Array.isArray(FD) && FD.length ? perDay(FD) : null, own: ownMap([...ownBy.values()]) };
+  return impactFrom({ rows, firsts, peak: peak[0] || null, today, kept, noId });
 }
 
-/** The same from rows already read (the tests give them straight). Pure. */
-export function impactFrom({ rows, firsts, peak = null, today, kept }) {
+/**
+ * 17 Dec.: the apps used on each day of the series, with stats or not: values (null: not measured), fresh (the first opens, from
+ * the first day they were counted; null before) and basis: 'stats' before the update checks were counted (only the installs with
+ * stats), 'total' while there were checks but no first-open count (no split between new and returning), 'split' from then on.
+ * The same per day as the brief's series.people (peopleOf), so the Resumo and the Impact never say two numbers for one day.
+ */
+export function appsByDay({ days, byDay, dataFrom, noId }) {
+  if (!noId || !noId.checks) return null;
+  const { checks, firsts, own } = noId;
+  const checksFrom = [...checks.keys()].sort()[0] ?? null;
+  const firstFrom = firsts ? [...firsts].filter(([, n]) => n > 0).map(([d]) => d).sort()[0] ?? null : null;
+  const out = { values: [], fresh: [], basis: [], checksFrom, firstFrom };
+  for (const d of days) {
+    const ids = byDay.get(d) || new Map();
+    const measured = !dataFrom || d >= dataFrom;
+    if (checksFrom && d >= checksFrom) {
+      let counted = 0;
+      for (const app of ids.values()) if (compareVersions(String(app), COUNTED_FROM) >= 0) counted++;
+      const split = !!firstFrom && d >= firstFrom, first = firsts ? firsts.get(d) || 0 : 0;
+      const v = peopleOf({ users: ids.size, usersCounted: counted, checks: checks.get(d) || 0, first, own: own.get(d) || 0 });
+      out.values.push(v); out.fresh.push(split ? Math.min(first, v) : null); out.basis.push(split ? 'split' : 'total');
+    } else {
+      out.values.push(measured ? ids.size : null); out.fresh.push(null); out.basis.push(measured ? 'stats' : null);
+    }
+  }
+  return out;
+}
+
+/** The same from rows already read (the tests give them straight). Pure. noId: the counts with no ID ({ checks, firsts, own } Maps). */
+export function impactFrom({ rows, firsts, peak = null, today, kept, noId = null }) {
   const byDay = new Map();   // day -> Set of ids
   for (const r of rows) { if (!byDay.has(r.day)) byDay.set(r.day, new Set()); byDay.get(r.day).add(r.id); }
   const firstDay = new Map();   // id -> the day of its first start (the earliest one kept)
@@ -77,6 +122,10 @@ export function impactFrom({ rows, firsts, peak = null, today, kept }) {
     series.wau.push(dataFrom && addD(d, -6) >= dataFrom ? distinct(addD(d, -6), d).size : null);
     series.mau.push(dataFrom && addD(d, -29) >= dataFrom ? distinct(addD(d, -29), d).size : null);
   }
+  // The apps used per day, with stats or not (null without the update-check table, or for the developer's own view)
+  const appOf = new Map();   // day -> Map id -> the version of its newest report that day
+  for (const r of rows) { if (!appOf.has(r.day)) appOf.set(r.day, new Map()); const m = appOf.get(r.day), o = m.get(r.id); if (o == null || (r.ts ?? 0) >= (o.ts ?? 0)) m.set(r.id, { app: r.app, ts: r.ts }); }
+  series.all = appsByDay({ days: series.days, byDay: new Map([...appOf].map(([d, m]) => [d, new Map([...m].map(([id, x]) => [id, x.app]))])), dataFrom, noId });
   // The highest active day kept (complete days only)
   let best = null;
   for (const [d, ids] of byDay) if (d < today && (!best || ids.size > best.n || (ids.size === best.n && d > best.day))) best = { day: d, n: ids.size };
