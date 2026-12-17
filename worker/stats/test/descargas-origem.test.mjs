@@ -6,6 +6,15 @@ import { readFileSync } from 'node:fs';
 import { fakeD1 } from './d1.mjs';
 import ingest, { SITE_ROWS } from '../src/index.js';
 import { FROM, source, exeOf, target, forgetReleaseMemo, RELEASE_JSON } from '../src/get.js';
+import { summary } from '../src/api.js';
+import { buildBrief } from '../src/brief.js';
+import { githubHistory, tableNames, updateChecks, openWindows } from '../src/dashboard.js';
+import { buildHome } from '../dashboard/v5/model.js';
+
+// The brief as the dashboard builds it, with no live count and no GitHub picture. Not imported from brief.test.mjs: importing a test
+// file inside a test makes its tests children of this one, and a slower machine (CI) cancels them before they end.
+const briefAt = async (DB, now) => buildBrief({ S: await summary(DB, { period: 30, f: { version: 'all', country: 'all', mode: 'all', link: 'all' }, dev: false, now }),
+  L: null, G: null, GH: await githubHistory(DB, now), UC: await updateChecks(DB, now), OW: await openWindows(DB, now), tables: await tableNames(DB), now, excluded: 2 });
 
 const EXE = (tag) => `https://github.com/Sepd0x/pickroute/releases/download/${tag}/Pickroute.exe`;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -160,8 +169,6 @@ test('download link: the place is never joined to anything about the sender, in 
 });
 
 test('download link: the dashboard shows the clicks per place over the 7 complete days, by name, and nothing before the table exists', async () => {
-  const { briefOf } = await import('./brief.test.mjs');
-  const { buildHome } = await import('../dashboard/v5/model.js');
   const NOW = Date.parse('2026-11-20T15:30:00Z');
   const d = (n) => new Date(NOW - n * 864e5).toISOString().slice(0, 10);
   const DB = fakeD1();
@@ -169,7 +176,7 @@ test('download link: the dashboard shows the clicks per place over the 7 complet
   ins.run(d(1), 'gamebanana', 3); ins.run(d(2), 'gamebanana', 2); ins.run(d(3), 'readme', 4); ins.run(d(1), 'other', 1);
   ins.run(d(0), 'readme', 50);   // today: left out until it ends
   ins.run(d(9), 'youtube', 70);  // before the 7 days
-  const B = JSON.parse(JSON.stringify(await briefOf(DB, { G: null, L: null, now: NOW })));
+  const B = JSON.parse(JSON.stringify(await briefAt(DB, NOW)));
   assert.deepEqual(B.acquisition.download_link_clicks_d7, [{ from: 'gamebanana', n: 5 }, { from: 'readme', n: 4 }, { from: 'other', n: 1 }]);
   assert.ok(B.definitions.download_link_clicks_d7.includes('not a download'));
   const H = buildHome({ B, G: null, L: null });
@@ -177,7 +184,7 @@ test('download link: the dashboard shows the clicks per place over the 7 complet
   // Before the migration: no group, never zeros said as data
   const old = fakeD1();
   old.raw.exec('DROP TABLE gets');
-  const B0 = JSON.parse(JSON.stringify(await briefOf(old, { G: null, L: null, now: NOW })));
+  const B0 = JSON.parse(JSON.stringify(await briefAt(old, NOW)));
   assert.equal(B0.acquisition.download_link_clicks_d7, null);
   assert.equal(buildHome({ B: B0, G: null, L: null }).links, null);
 });
