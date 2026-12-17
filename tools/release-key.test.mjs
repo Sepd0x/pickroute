@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { proofProblems, previousStable, PROOF_DIR, SIGN_RUNS, STABLE_RUNS } from './release-key.mjs';
+import { proofProblems, previousStable, latestProblem, PROOF_DIR, SIGN_RUNS, STABLE_RUNS } from './release-key.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SHA = '0123456789abcdef'.repeat(4);
@@ -131,4 +131,24 @@ test('release key: run alone it says how; stable refuses a known bad version bef
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /1\.2\.1 is in tools\/known-bad\.json/);
   assert.match(node('stable', 'v1.2.3-beta.1').stderr, /usage/, 'only a stable version');
+});
+
+test('release key: sign refuses a known bad version too, before asking git or GitHub anything', () => {
+  const r = spawnSync(process.execPath, ['tools/release-key.mjs', 'sign', 'v1.2.0'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, PATH: '' }, timeout: 30_000 });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /1\.2\.0 is in tools\/known-bad\.json/);
+});
+
+test('release key: GitHub\'s Latest has to be the version it should be after the edit', () => {
+  const list = (latest) => [{ tagName: 'v1.2.3', isLatest: latest === 'v1.2.3' }, { tagName: 'v1.2.4', isLatest: latest === 'v1.2.4' }];
+  assert.equal(latestProblem(list('v1.2.3'), 'v1.2.3'), null, 'the pre-release left the previous stable Latest');
+  assert.equal(latestProblem(list('v1.2.3'), '1.2.3'), null, 'with or without the v');
+  assert.match(latestProblem(list('v1.2.4'), 'v1.2.3'), /Latest is v1\.2\.4, not v1\.2\.3/, 'a pre-release made Latest');
+  assert.match(latestProblem(list(null), 'v1.2.3'), /Latest is none/);
+  assert.match(latestProblem([{ tagName: 'v1.2.3', isLatest: true }, { tagName: 'v1.2.4', isLatest: true }], 'v1.2.3'), /v1\.2\.3, v1\.2\.4/, 'two Latest is not one');
+  const src = readFileSync(join(ROOT, 'tools', 'release-key.mjs'), 'utf8');
+  const sign = src.slice(src.indexOf('async function sign()'), src.indexOf('async function stable()'));
+  assert.ok(sign.indexOf('checkLatest(') > sign.indexOf("'--draft=false', '--prerelease'"), 'sign checks the Latest after it publishes the pre-release');
+  const stable = src.slice(src.indexOf('async function stable()'));
+  assert.ok(stable.indexOf('checkLatest(tag') > stable.indexOf("'--prerelease=false', '--latest'"), 'stable checks its own tag is Latest');
 });

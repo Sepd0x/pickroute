@@ -107,6 +107,13 @@ export function proofProblems(dir, sha, since, runs, from) {
   return out;
 }
 
+/** What is wrong with GitHub's Latest (a list of { tagName, isLatest }): null when exactly `want` is Latest. */
+export function latestProblem(releases, want) {
+  const bare = (t) => String(t ?? '').replace(/^v/i, '');
+  const latest = (releases ?? []).filter((r) => r?.isLatest === true).map((r) => r.tagName);
+  return latest.length === 1 && bare(latest[0]) === bare(want) ? null : `GitHub's Latest is ${latest.join(', ') || 'none'}, not ${want}`;
+}
+
 const [cmd, ...rest] = process.argv.slice(2);
 const opt = (name) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : undefined; };
 const flag = (name) => rest.includes(name);
@@ -225,6 +232,15 @@ function stableBefore(tag) {
   return { versao, sha256: new RegExp(`^([0-9a-f]{64})  ${EXES[0].replace('.', '\\.')}\\n?$`).exec(sha.stdout ?? '')?.[1] };
 }
 
+/** Stops unless GitHub's Latest is `want` after an edit: everyone's update check and the Download links follow it. */
+function checkLatest(want, after) {
+  const list = gh(['release', 'list', '--limit', '200', '--json', 'tagName,isLatest'], { quiet: true });
+  if (list.status !== 0) fail(`${after}, but GitHub's Latest couldn't be read: check on the releases page that it is ${want}`);
+  const problem = latestProblem(JSON.parse(list.stdout), want);
+  if (problem) fail(`${after}, but ${problem}. Put it back: gh release edit ${want} --latest`);
+  console.log(`GitHub's Latest is ${want}.`);
+}
+
 /** Stops unless the test VMs proved these runs on this very exe, after it was put on the release (docs/RELEASING.md). */
 function needProof(files, since, runs, what, from) {
   const lack = proofProblems(PROOF_DIR, files[0].actual, since, runs, from);
@@ -235,12 +251,14 @@ function needProof(files, since, runs, what, from) {
 async function sign() {
   const tag = rest.find((a) => !a.startsWith('--') && a !== opt('--key'));
   if (!tag || !/^v\d+\.\d+\.\d+/.test(tag)) fail('usage: node tools/release-key.mjs sign v1.2.3 [--key <file>] [--no-publish]');
+  if (knownBad(tag)) fail(knownBad(tag));
   const pub = publicKeyInRepo();
   if (!pub) fail('the repo has no public key yet: run "node tools/release-key.mjs new" first');
   const { commit, branches } = localCommit(tag);
 
   const { isDraft, dir, files, since } = downloadRelease(tag);
-  needProof(files, since, SIGN_RUNS, 'signing', stableBefore(tag));
+  const before = stableBefore(tag);
+  needProof(files, since, SIGN_RUNS, 'signing', before);
 
   console.log(`Checking that the exe was built by this repo's Release workflow, from this tag and from commit ${commit} (attestation)…`);
   for (const { name, exe } of files) {
@@ -272,6 +290,8 @@ async function sign() {
     // stable (Latest) once the update from inside the app was tried on it, with node tools/release-key.mjs stable <tag>.
     if (gh(['release', 'edit', tag, '--draft=false', '--prerelease']).status !== 0) fail('the release is signed but still a draft; publish it on GitHub as a pre-release');
     console.log(`Published as a pre-release (test version). After fase5 on it: node tools/release-key.mjs stable ${tag}`);
+    // A pre-release is never Latest: the stable version before it stays the one everyone gets
+    if (before?.versao) checkLatest(`v${before.versao}`, `${tag} is published as a pre-release`);
   } else if (isDraft) console.log('Left as a draft (--no-publish).');
 }
 
@@ -296,6 +316,7 @@ async function stable() {
   needProof(files, since, STABLE_RUNS, 'making it stable', stableBefore(tag));
   if (!isPrerelease) console.log(`${tag} is already stable; marking it Latest.`);
   if (gh(['release', 'edit', tag, '--prerelease=false', '--latest']).status !== 0) fail('gh release edit failed: the release is as it was');
+  checkLatest(tag, `${tag} is marked stable`);
   console.log(`${tag} is stable and Latest. Next: node tools/site-pages.mjs --release ${tag} --vt <flagged>/<engines>`);
 }
 
