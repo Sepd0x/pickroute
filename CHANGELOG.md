@@ -7,7 +7,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 ### Changed
 - Website: the Download buttons, and download links we put elsewhere (a guide, a video), now count which place they were clicked from, as one number per day and place, and send you straight to the exe on GitHub. No cookies, no ID, no IP, and nothing counted with Do Not Track or Global Privacy Control on. If our server is down, the website's buttons go straight to GitHub.
 
-## [1.2.4] - 2026-12-16
+## [1.2.4] - 2026-12-17
 
 ### Added
 - Regions: a button under the max ping tip sets CS2's Max Acceptable Matchmaking Ping for you, to a value that keeps nearby blocked regions over it, when there are a few ms of room either side for the ping to move and within CS2's own 25 to 350 (if not, it says which region to turn off instead). Blocking a region blocks its relays, but CS2 can still put you in a nearby blocked region (Stockholm through Frankfurt) unless its own max ping is lower: now that is one click. CS2's max ping is a preference: when no server fits it, CS2 still uses the closest official one. It goes on every account on this PC with a backup first, waits for CS2 to close if it is open (and is dropped if you change the regions before that), and Undo puts it back. The page also says why nearby regions can still come up, and that Ping under doesn't change CS2's max ping.
