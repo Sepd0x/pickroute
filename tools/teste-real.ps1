@@ -305,7 +305,16 @@ function Close-App([string]$answer) {
 }
 
 function State { Text (ById $script:Win 'SideState') }
-function Rules { @(Get-NetFirewallRule -DisplayName $Prefixes -ErrorAction SilentlyContinue).Count }
+# The app's Firewall rules by name. No rule with that name is an empty list; a Firewall that can't be read is an error (the run's
+# FALHA), never "0 rules" that pass the check
+function Firewall-Rules($names) {
+  $err = $null
+  $r = @(Get-NetFirewallRule -DisplayName $names -ErrorAction SilentlyContinue -ErrorVariable err)
+  $real = @($err | Where-Object { $_.CategoryInfo.Category -ne 'ObjectNotFound' })
+  if ($real.Count -gt 0) { throw "the Firewall couldn't be read: $($real[0].Exception.Message)" }
+  return ,$r
+}
+function Rules { (Firewall-Rules $Prefixes).Count }
 # Each page's group in the sidebar (src/Core/PageRegistry.cs). Under 1336 px wide the sidebar is tiles and their groups start
 # closed (and in the list a group can be folded): a page there that isn't pinned is found after its group's title or tile opens
 # it. The toggle means open on a tile and folded on a title, so it is clicked once and clicked back when the page still hides.
@@ -408,7 +417,7 @@ function Phase-Admin {
 # ---------- Regions (1.1.0, plans D and E) ----------
 # The rule the app wrote, read back from Windows Firewall: how many address ranges it blocks (0: no rule)
 function Region-Rule {
-  $r = @(Get-NetFirewallRule -DisplayName $RegionsRule -ErrorAction SilentlyContinue)
+  $r = Firewall-Rules $RegionsRule
   if ($r.Count -eq 0) { return 0 }
   $n = 0; foreach ($x in $r) { $n += @(($x | Get-NetFirewallAddressFilter).RemoteAddress | Where-Object { $_ -and $_ -ne 'Any' }).Count }
   return $n
@@ -617,10 +626,11 @@ function Test-PickMyRegions {
   $t1 = Get-Date
   while (((Get-Date) - $t1).TotalSeconds -lt 75) {
     Get-Process adb -ErrorAction SilentlyContinue | Where-Object { try { $_.StartTime -ge $t } catch { $true } } | ForEach-Object { $adbAfter[$_.Id] = 1 }
-    Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $pids -contains $_.OwningProcess -and $ips.ContainsKey($_.RemoteAddress) } | ForEach-Object { $conns["$($_.RemoteAddress) ($($ips[$_.RemoteAddress]))"] = 1 }
+    # a TCP table or DNS cache that can't be read stops the run as a FALHA, not "no connection"
+    Get-NetTCPConnection -ErrorAction Stop | Where-Object { $pids -contains $_.OwningProcess -and $ips.ContainsKey($_.RemoteAddress) } | ForEach-Object { $conns["$($_.RemoteAddress) ($($ips[$_.RemoteAddress]))"] = 1 }
     Start-Sleep 2
   }
-  $dns = @(Get-DnsClientCache -ErrorAction SilentlyContinue | Where-Object { $e = $_.Entry; @($IpSites | Where-Object { $e -like "*$_" }).Count -gt 0 } | ForEach-Object { $_.Entry } | Select-Object -Unique)
+  $dns = @(Get-DnsClientCache -ErrorAction Stop | Where-Object { $e = $_.Entry; @($IpSites | Where-Object { $e -like "*$_" }).Count -gt 0 } | ForEach-Object { $_.Entry } | Select-Object -Unique)
   $lines = Log-Since $t
   $off = $lines | Where-Object { $_ -match 'Phone features \(Connection, Servers\) are off' } | Select-Object -First 1
   $named = @($lines | Where-Object { $l = $_; @($IpSites | Where-Object { $l -match [regex]::Escape($_) }).Count -gt 0 })

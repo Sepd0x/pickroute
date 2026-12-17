@@ -127,3 +127,36 @@ test('a fim.txt for another exe fails; the one for the exe given passes', { skip
   // the stand-in writes what dentro.ps1 writes: the verdict, then the exe it tested
   assert.ok(INSIDE.includes(`Set-Content -Path (Join-Path $Saida 'fim.txt') -Value @($verdict, "exe $testedSha")`), 'dentro.ps1 names the exe in fim.txt');
 });
+
+// dentro.ps1's lists from Windows (Firewall rules, routes, tasks) with a stand-in for the cmdlet: one that can't be read is a FALHA
+// and no list, never an empty list that reads as "nothing of the app is left"
+test('a Firewall or task list Windows can\'t give is a FALHA, not "nothing left"', { skip: process.platform !== 'win32' && 'not Windows' }, () => {
+  const must = (body) => {
+    const ps = [
+      `$ast = [System.Management.Automation.Language.Parser]::ParseFile('${join(ROOT, 'tools', 'sandbox', 'dentro.ps1').replace(/'/g, "''")}', [ref]$null, [ref]$null)`,
+      "foreach ($f in $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)) { if ($f.Name -eq 'Must') { . ([scriptblock]::Create($f.Extent.Text)) } }",
+      "$ErrorActionPreference = 'Stop'; $notes = @()",
+      "function Note([string]$fase, [string]$passo, [string]$estado) { $script:notes += \"$estado $passo\" }",
+      `function Get-NetFirewallRule { [CmdletBinding()] param() ${body} }`,
+      "$r = Must 'as regras da Firewall' { Get-NetFirewallRule | Where-Object { $_ -match '^Pickroute' } }",
+      "if ($null -eq $r) { 'null' } else { 'list ' + $r.Count }; $notes",
+    ].join('\n');
+    return spawnSync('powershell', ['-NoProfile', '-Command', ps], { encoding: 'utf8' }).stdout.trim().split(/\r?\n/);
+  };
+  assert.deepEqual(must("'Windows Remote Management'"), ['list 0'], 'none of the app: an empty list, no note');
+  assert.deepEqual(must("'Pickroute - one'; 'other'"), ['list 1']);
+  assert.deepEqual(must("Write-Error -Message 'The RPC server is unavailable' -Category ResourceUnavailable"), ['null', 'FALHA Ler as regras da Firewall']);
+  for (const [what, call] of [['regra da Firewall', "Must 'as regras da Firewall' { Get-NetFirewallRule |"], ['rota', "Must 'as rotas' { Get-NetRoute |"], ['tarefa', "Must 'as tarefas' { Get-ScheduledTask |"]])
+    assert.ok(INSIDE.includes(`$s['${what}'] = ${call}`), `Snapshot reads ${what} with Must`);
+  assert.doesNotMatch(INSIDE, /Get-(NetFirewallRule|ScheduledTask|NetRoute) -ErrorAction SilentlyContinue/);
+});
+
+test('the Remove passes only on the app\'s own "removed" title, in every language the app has', () => {
+  assert.match(INSIDE, /\$removed = \(Names 'Pickroute was removed'\) -contains "\$head"\.Trim\(\)/);
+  assert.doesNotMatch(INSIDE, /Not everything\|Nem tudo/, 'no list of a few languages');
+  const langs = readdirSync(join(ROOT, 'src/Lang')).filter((f) => f.endsWith('.json') && f !== 'countries.json');
+  for (const l of langs) {
+    const t = JSON.parse(read(`src/Lang/${l}`));
+    assert.ok(t['Pickroute was removed'] && t['Pickroute was removed'] !== t['Not everything was removed'], `${l}: the two titles differ`);
+  }
+});

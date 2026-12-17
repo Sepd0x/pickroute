@@ -178,3 +178,24 @@ test('an elevated part that reaches its end passes, unless it exits with another
   assert.equal(one.status, 1, one.text);
   assert.ok(one.rows.some((r) => r.estado === 'FALHA' && /codigo 1/.test(r.detalhe)), JSON.stringify(one.rows));
 });
+
+// The app's Firewall rules counted with a stand-in for Get-NetFirewallRule: no rule of that name is 0, a Firewall that can't be
+// read stops the check (the run notes a FALHA) instead of reading as 0 rules
+test('a Firewall that can\'t be read is an error, not "0 rules"', { skip: process.platform !== 'win32' && 'not Windows' }, () => {
+  const rules = (body) => {
+    const ps = [
+      `$ast = [System.Management.Automation.Language.Parser]::ParseFile('${join(ROOT, 'tools', 'teste-real.ps1').replace(/'/g, "''")}', [ref]$null, [ref]$null)`,
+      "foreach ($f in $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)) { if ($f.Name -in 'Rules', 'Firewall-Rules') { . ([scriptblock]::Create($f.Extent.Text)) } }",
+      "$ErrorActionPreference = 'Stop'; $Prefixes = 'Pickroute - *'",
+      `function Get-NetFirewallRule { [CmdletBinding()] param($DisplayName) ${body} }`,
+      "try { 'rules ' + (Rules) } catch { 'error ' + $_.Exception.Message }",
+    ].join('\n');
+    return spawnSync('powershell', ['-NoProfile', '-Command', ps], { encoding: 'utf8' }).stdout.trim();
+  };
+  assert.equal(rules("Write-Error -Message 'No MSFT_NetFirewallRule objects found' -Category ObjectNotFound"), 'rules 0');
+  assert.equal(rules("'a'; 'b'"), 'rules 2');
+  assert.match(rules("Write-Error -Message 'Access is denied' -Category PermissionDenied"), /^error the Firewall couldn't be read: Access is denied/);
+  assert.match(SCRIPT, /\n {2}\$r = Firewall-Rules \$RegionsRule\n/, 'the regions rule is read the same way');
+  assert.match(SCRIPT, /Get-NetTCPConnection -ErrorAction Stop/);
+  assert.match(SCRIPT, /Get-DnsClientCache -ErrorAction Stop/);
+});

@@ -238,11 +238,17 @@ function Names-In([string]$dir, [int]$depth = 0) {
 }
 function Keys-In([string]$key) { try { @(Get-ChildItem -LiteralPath $key -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }) } catch { @() } }
 function Values-In([string]$key) { try { $p = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue; if ($p) { @($p.PSObject.Properties | Where-Object { $_.Name -notlike 'PS*' } | ForEach-Object { "$key\$($_.Name)=$($_.Value)" }) } else { @() } } catch { @() } }
+# A list Windows has to give (Firewall rules, routes, tasks): when it can't, that is a FALHA, never an empty list read as "nothing
+# there". The list (maybe empty), or $null when it failed
+function Must([string]$what, [scriptblock]$get) {
+  try { $ErrorActionPreference = 'Stop'; return ,@(& $get) }
+  catch { Note '0 Ambiente' "Ler $what" 'FALHA' "o Windows nao deu a lista: $($_.Exception.Message)" '' 'alta'; return $null }
+}
 function Snapshot {
   $s = [ordered]@{}
-  $s['regra da Firewall'] = @(Get-NetFirewallRule -ErrorAction SilentlyContinue | ForEach-Object { $_.DisplayName })
-  $s['rota'] = @(Get-NetRoute -ErrorAction SilentlyContinue | ForEach-Object { "$($_.DestinationPrefix) via $($_.NextHop) (if $($_.InterfaceIndex))" })
-  $s['tarefa'] = @(Get-ScheduledTask -ErrorAction SilentlyContinue | ForEach-Object { $_.TaskPath + $_.TaskName })
+  $s['regra da Firewall'] = Must 'as regras da Firewall' { Get-NetFirewallRule | ForEach-Object { $_.DisplayName } }
+  $s['rota'] = Must 'as rotas' { Get-NetRoute | ForEach-Object { "$($_.DestinationPrefix) via $($_.NextHop) (if $($_.InterfaceIndex))" } }
+  $s['tarefa'] = Must 'as tarefas' { Get-ScheduledTask | ForEach-Object { $_.TaskPath + $_.TaskName } }
   $s['servico'] = @(Get-Service -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
   $s['processo'] = @(Get-Process -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
   $files = @()
@@ -569,7 +575,10 @@ if ($main) {
       $res = Wait-For { foreach ($w in App-Windows) { if (-not (ById $w 'NavSettings') -and (Shown (ById $w 'OkBtn'))) { return $w } }; $null } 120
       if ($res) {
         $head = Text (ById $res 'Heading')
-        Note '6 Remover' "Resultado: '$head'" $(if ($head -match 'Not everything|Nem tudo|No todo|Не все|Her şey') { 'FALHA' } else { 'OK' }) (Cut (Text (ById $res 'Body')) 600) (Shot $res 'remove-resultado') $(if ($head -match 'Not everything|Nem tudo') { 'alta' })
+        # OK only for the app's own "removed" title, in any of its languages (textos.json): "Not everything was removed", or any
+        # other title, is a FALHA (a list of a few languages passed a German or Polish failure as OK)
+        $removed = (Names 'Pickroute was removed') -contains "$head".Trim()
+        Note '6 Remover' "Resultado: '$head'" $(if ($removed) { 'OK' } else { 'FALHA' }) (Cut (Text (ById $res 'Body')) 600) (Shot $res 'remove-resultado') $(if (-not $removed) { 'alta' })
         [void](Click (ById $res 'OkBtn'))
       } else { Note '6 Remover' 'Resultado do Remove' 'FALHA' 'nenhuma janela de resultado em 2 minutos' (Shot-Screen 'remove-sem-resultado') 'alta' }
       $gone = Wait-For { (Ours).Count -eq 0 } 60
@@ -604,10 +613,10 @@ if (-not $Ensaio -and $before) {
   # The download itself stays (a person deletes it); said so it isn't read as a leftover
   Note '7 Depois do Remove' 'Nada da app ficou (Firewall, rotas, tarefa, servicos, atalhos, Program Files, ProgramData, registo)' (Ok (-not $leftAny)) "o Pickroute.exe descarregado continua em $Downloads, como em qualquer PC" '' $(if ($leftAny) { 'alta' })
   foreach ($d in $InstallDir, $PdDir) { Note '7 Depois do Remove' "$d apagada" (Ok (-not (Test-Path $d))) '' '' $(if (Test-Path $d) { 'alta' }) }
-  $rules = @(Get-NetFirewallRule -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -match '^(Pickroute|CS2 IP Changer|ServerRouteTool)' })
-  Note '7 Depois do Remove' 'Regras da Firewall da app' (Ok ($rules.Count -eq 0)) "$($rules.Count) regras" '' $(if ($rules.Count) { 'alta' })
-  $task = @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -match 'Pickroute|CS2 IP Changer' })
-  Note '7 Depois do Remove' 'Tarefa Start with Windows' (Ok ($task.Count -eq 0)) "$($task.Count) tarefas" '' $(if ($task.Count) { 'alta' })
+  $rules = Must 'as regras da Firewall' { Get-NetFirewallRule | Where-Object { $_.DisplayName -match '^(Pickroute|CS2 IP Changer|ServerRouteTool)' } }
+  if ($null -ne $rules) { Note '7 Depois do Remove' 'Regras da Firewall da app' (Ok ($rules.Count -eq 0)) "$($rules.Count) regras" '' $(if ($rules.Count) { 'alta' }) }
+  $task = Must 'as tarefas' { Get-ScheduledTask | Where-Object { $_.TaskName -match 'Pickroute|CS2 IP Changer' } }
+  if ($null -ne $task) { Note '7 Depois do Remove' 'Tarefa Start with Windows' (Ok ($task.Count -eq 0)) "$($task.Count) tarefas" '' $(if ($task.Count) { 'alta' }) }
 }
 
 # ---------- the report ----------

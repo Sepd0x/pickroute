@@ -110,7 +110,7 @@ foreach ($modo in $runs) {
   # The few names dentro.ps1 finds by what they say, in every language of the app (the Sandbox has this PC's Windows language)
   $lang = Join-Path $Repo 'src\Lang'
   if (Test-Path $lang) {
-    $want = 'Remove Pickroute', 'How it works'
+    $want = 'Remove Pickroute', 'How it works', 'Pickroute was removed'
     $map = [ordered]@{}
     foreach ($k in $want) { $map[$k] = @() }
     foreach ($f in Get-ChildItem $lang -Filter '*.json' | Where-Object { $_.Name -ne 'countries.json' }) {
