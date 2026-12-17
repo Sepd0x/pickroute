@@ -18,7 +18,7 @@ import { rollMissing, lastRolled } from './roll.js';
 import { ASSETS } from './assets.js';
 import { buildBrief, renderMd } from './brief.js';
 import { annotations } from './annotations.js';
-import { refreshTags, readChecks, readOpen, pruneOpen, pruneFirst, windowOf, OPEN_WINDOW_MS } from './latest.js';
+import { refreshTags, readTags, readChecks, readOpen, pruneOpen, pruneFirst, windowOf, OPEN_WINDOW_MS } from './latest.js';
 import { ideasApi } from './ideas-admin.js';
 import { listCrashes, listCrashSeen, countCrashes, crashesPage, pruneCrashes } from './crash.js';
 import { listFeedback, countFeedback, feedbackZip, feedbackStore, feedbackPage, pruneFeedback, withThreads, queryFeedback, feedbackView } from './feedback.js';
@@ -350,6 +350,20 @@ export async function openWindows(db, now, historical = false) {
   return readOpen(db, Date.parse(ymd(now) + 'T00:00:00Z') - 14 * 864e5, historical ? windowOf(now) + OPEN_WINDOW_MS : null);
 }
 
+/**
+ * 17 Dec.: the newest report from the current stable release (the stable tag the cron keeps, release_tags) and a release build
+ * (dev = 0), the developer's PCs included: { version, at } (at null: none since yesterday). It shows the public exe's path to the
+ * Worker works; a dev build or another version does not (a bug only in the stable, or a field refused to it, would hide behind them).
+ * Null with no stable tag.
+ */
+export async function stableSeen(db, now) {
+  const t = await readTags(db, now);
+  if (!t || !t.stable) return null;
+  const version = String(t.stable).replace(/^v/, '');
+  const r = await db.prepare('SELECT MAX(ts) AS t FROM pings WHERE day >= ? AND dev = 0 AND app = ?').bind(ymd(now - 864e5), version).first();
+  return { version, at: r && r.t != null ? Number(r.t) : null };
+}
+
 export async function tableNames(db) {
   try { return ((await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()).results ?? []).map((r) => r.name); } catch { return null; }
 }
@@ -364,7 +378,7 @@ export async function readBrief(env, { now, dev = false, date = null, fetchFn = 
   const exclude = excludeIds(env.EXCLUDE_IDS);
   let at = now, historical = false;
   if (date && date < ymd(now) && date >= ymd(now - BRIEF_BACK_DAYS * 864e5)) { at = Date.parse(date + 'T23:59:59Z'); historical = true; }
-  const [S, L, G, GH, tables, UC, OW, KP, FD, OD] = await Promise.all([
+  const [S, L, G, GH, tables, UC, OW, KP, FD, OD, SS] = await Promise.all([
     cachedSummary(env.DB, { period: 30, f: ALL, dev, now: at, exclude, until: historical ? date : null }, now),
     historical ? null : liveKeys(env.LIVE_SALT, exclude).then((keys) => live(env.DB, { dev, now: at, exclude: keys, peaks: cachedPeaks(now), off: liveOff(env) })).catch(() => null),
     historical ? null : github(env, fetchFn, now).catch(() => null),
@@ -376,8 +390,9 @@ export async function readBrief(env, { now, dev = false, date = null, fetchFn = 
     readKept(env.DB).catch(() => null),
     readFirst(env.DB, ymd(at - 44 * 864e5), historical ? date : null).catch(() => null),
     cachedOwn(env.DB, ymd(at - 44 * 864e5), exclude, historical ? date : null, now).catch(() => null),
+    historical ? null : stableSeen(env.DB, at).catch(() => null),
   ]);
-  return buildBrief({ S, L, G, GH, tables, now: at, dev, excluded: exclude.length, historical, requested: date, UC, OW, KP, FD, OD });
+  return buildBrief({ S, L, G, GH, tables, now: at, dev, excluded: exclude.length, historical, requested: date, UC, OW, KP, FD, OD, SS });
 }
 // To stay inside D1's free reads (see memo.js): what a load reads, kept in the memo table. The summary is worked out again
 // when it is SUMMARY_MAX_AGE old and something was written since (the day's budget rows, the live share left out: it changes every
