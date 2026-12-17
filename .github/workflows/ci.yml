@@ -14,6 +14,10 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # every day on main, so a test that depends on the date fails on that day and not at the next push (05:17 UTC, off the hour
+  # when GitHub's scheduled runs queue up)
+  schedule:
+    - cron: '17 5 * * *'
 
 permissions:
   contents: read
@@ -92,3 +96,50 @@ jobs:
       # code's (Quality.Rate, RegionTest) in every language, and the comparison's drawing with Valve's relay on the right
       - name: Check the packet loss guide
         run: node --test tools/site-perda.test.mjs
+
+  # A red main (a push, the daily run or one by hand) opens one issue, or comments on it when it is already open: everyone who
+  # watches the repo is told, not only who pushed. Only issues can be written, with the run's own token.
+  red-main:
+    needs: test
+    if: failure() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          title='CI on main is red'
+          n=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          body="The CI failed on main ($EVENT) at $SHA: $RUN"
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+
+  # Green again on main: that issue is closed, so the next red one is news again. Closing it can't turn a green run red (the
+  # site's workflow only goes out after a CI that passed)
+  green-main:
+    needs: test
+    if: success() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      issues: write
+    steps:
+      - name: Close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          title='CI on main is red'
+          n=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          if [ -n "$n" ]; then gh issue close "$n" --comment "Green again at $SHA: $RUN"; fi
