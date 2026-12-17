@@ -92,3 +92,21 @@ test('apps kept per day, the cost: the tally adds one read of the update checks 
   await tally(db3, NOW + 864e5);
   assert.deepEqual(seen, [day(29, NOW + 864e5)], 'the second run reads the last 30 days');
 });
+
+test('apps kept per day, hostile or broken memo: a kept day that is not [n, base] is dropped, the tally still writes every row', async () => {
+  const kept = { '2026-11-01': null, '2026-11-02': 'x', '2026-11-03': [5, 'stats', null], '2026-11-04': [-3, 'total', null], 'nonsense': [1, 'stats', null], '2026-02-30': [1, 'stats', null] };
+  const out = mergeApps(kept, { days: [], checks: new Map([['2026-11-05', 2]]), until: '2026-11-05' });
+  assert.deepEqual(out, { '2026-11-03': [5, 'stats', null] }, 'only real days with a count of 0 or more and a known base');
+  const DB = seeded();
+  DB.raw.prepare('INSERT INTO memo (k, at, stamp, v) VALUES (?, ?, NULL, ?)').run(APPS_KEY, NOW, JSON.stringify({ [day(60)]: null }));
+  const k = await tally(DB, NOW);
+  assert.ok(k.apps[day(2)], 'the run is not stopped by a broken kept day');
+  assert.ok(Object.keys((await readKept(DB)).firsts).length, 'and the other rows are written too');
+});
+
+test('apps kept per day: a read cut at the row limit (oldest days missing) writes only its last 7 days', () => {
+  const days = Array.from({ length: 20 }, (_, i) => ({ date: `2026-11-${String(i + 1).padStart(2, '0')}`, users: 3, usersCounted: 3 }));
+  const out = mergeApps({}, { days, checks: new Map([['2026-11-01', 9]]), until: '2026-11-20', truncated: true });
+  assert.deepEqual(Object.keys(out), ['2026-11-14', '2026-11-15', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20']);
+  assert.equal(out['2026-11-14'][1], 'total', 'the base still from the first day of the checks');
+});

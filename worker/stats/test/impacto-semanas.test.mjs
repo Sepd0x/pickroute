@@ -122,3 +122,20 @@ test('a bar a month: the coverage of a half-measured month, the versions on thei
   assert.match(lg.at(-1)[1], /^cada barra: a média de apps usadas por dia do mês; cada app conta uma vez por dia/);
   assert.match(lg.map(([, t]) => t).join(' | '), /^só com estatísticas \(até \d+ \w+\.\) \| todas, sem separar novas e que voltam/);
 });
+
+test('history and bars, broken data: a kept day that is not a real day or has no real count is left out; a version with no day is too', async () => {
+  const I = await impact(seeded(0, { '2026-02-30': [5, 'stats', null], [day(30)]: [-4, 'stats', null], [day(31)]: [1e12, 'stats', null], '1900-01-01': [1, 'stats', null] }), { now: NOW });
+  assert.equal(I.series.history.days[0], I.series.days[I.series.all.basis.findIndex((b) => b != null)], 'none of the broken days starts the history');
+  const days = [], values = [], basis = [], fresh = [];
+  for (let k = 120; k >= 0; k--) { days.push(day(k)); values.push(3); basis.push('stats'); fresh.push(null); }
+  const P = appsPeriods({ days, values, basis, fresh }, TODAY, 'week', { releases: [{ tag: 'v1.0.0', date: 'soon' }, { tag: 'v1.2.4', date: TODAY }] });
+  assert.deepEqual(P.releases.map((r) => r.label), ['1.2.4'], 'a version with no real day is not drawn, the block still is');
+});
+
+test('a bar a week across the new year says both years', () => {
+  const days = [], values = [], basis = [], fresh = [];
+  for (let d = Date.UTC(2026, 11, 28); d <= Date.UTC(2027, 3, 10); d += 864e5) { days.push(new Date(d).toISOString().slice(0, 10)); values.push(2); basis.push('stats'); fresh.push(null); }
+  const P = appsPeriods({ days, values, basis, fresh }, days.at(-1), 'week');
+  assert.equal(P.titles[0], 'Semana de 28 dez. de 2026 a 3 jan. de 2027');
+  assert.equal(P.titles[1], 'Semana de 4 jan. a 10 jan. de 2027');
+});

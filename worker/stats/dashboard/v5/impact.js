@@ -184,7 +184,7 @@ export function appsPeriods(H, today, unit, G = null) {
     P.days.push(from); P.values.push(v); P.basis.push(b); P.avg.push(null);
     // with the year: a year of weeks has two "15 dez."
     P.labels.push(unit === 'month' ? `${MES3[+k.slice(5) - 1]} ${k.slice(0, 4)}` : `${dayPt(from)} ${from.slice(0, 4)}`);
-    P.titles.push(unit === 'month' ? `${MESES[+k.slice(5) - 1]} de ${k.slice(0, 4)}` : `Semana de ${dayPt(from)} a ${dayPt(to)} de ${to.slice(0, 4)}`);
+    P.titles.push(unit === 'month' ? `${MESES[+k.slice(5) - 1]} de ${k.slice(0, 4)}` : (from.slice(0, 4) === to.slice(0, 4) ? `Semana de ${dayPt(from)} a ${dayPt(to)} de ${to.slice(0, 4)}` : `Semana de ${dayPt(from)} de ${from.slice(0, 4)} a ${dayPt(to)} de ${to.slice(0, 4)}`));
     const fr = b === 'split' ? mean((i) => H.fresh[i] || 0) : null;
     P.returning.push(b === 'split' ? v - fr : null); P.fresh.push(fr); P.total.push(b === 'total' ? v : null); P.stats.push(b === 'stats' ? v : null);
     P.cover.push({ from, to, len, used: used.length, count, out: done.length - used.length, current: cur });
@@ -196,7 +196,8 @@ export function appsPeriods(H, today, unit, G = null) {
   // the versions: one mark a period, with every version of it
   const rel = new Map();
   for (const r of (G && Array.isArray(G.releases) ? G.releases : [])) {
-    if (!r.date || r.draft || r.date < P.days[0] || r.date > today) continue;
+    // a release with no real day is left out (weekOf would throw and the whole block would not show)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(r.date)) || Number.isNaN(Date.parse(r.date + 'T00:00:00Z')) || r.draft || r.date < P.days[0] || r.date > today) continue;
     const i = P.days.indexOf(unit === 'month' ? r.date.slice(0, 8) + '01' : weekOf(r.date));
     if (i < 0) continue;
     if (!rel.has(i)) rel.set(i, []);

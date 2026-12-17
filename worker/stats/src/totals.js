@@ -182,6 +182,17 @@ export function mergeRecords(kept, cand) {
   return out;
 }
 
+export const APP_BASES = new Set(['stats', 'total', 'split']);
+// The most apps a day a kept day may say (well above the Worker's caps): a bigger number is a broken row, not a day
+export const APPS_DAY_MAX = 10_000_000;
+/** A kept day of APPS_KEY that can be drawn: a real UTC day, [apps (0 to APPS_DAY_MAX), a known base, new or null]. */
+export function goodAppDay(d, v) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d + 'T00:00:00Z')) || ymd(Date.parse(d + 'T00:00:00Z')) !== d) return false;
+  if (!Array.isArray(v) || !APP_BASES.has(v[1])) return false;
+  const n = Number(v[0]), f = v[2] == null ? 0 : Number(v[2]);
+  return v[0] !== null && Number.isFinite(n) && n >= 0 && n <= APPS_DAY_MAX && Number.isFinite(f) && f >= 0;
+}
+
 /**
  * The kept apps per day with this read's days written over them up to <until> (a day read again is replaced, never added to).
  * days: the summary's [{ date, users, usersCounted }]; checks, firsts, own: Maps day -> n (perDay, ownMap). The count of every app
@@ -189,15 +200,16 @@ export function mergeRecords(kept, cand) {
  * the Impact's series.all (impact.js appsByDay). Days before the first one measured are left out (not measured is not 0 apps).
  * Without the update-check table (checks null) the kept days stay as they were.
  */
-export function mergeApps(kept, { days = [], checks = null, firsts = null, own = null, until }) {
-  const out = { ...(kept && typeof kept === 'object' && !Array.isArray(kept) ? kept : {}) };
+export function mergeApps(kept, { days = [], checks = null, firsts = null, own = null, until, truncated = false }) {
+  const out = Object.fromEntries(Object.entries(kept && typeof kept === 'object' && !Array.isArray(kept) ? kept : {}).filter(([d, v]) => goodAppDay(d, v)));
   if (!checks) return out;
   const keptDays = Object.keys(out).sort();
   const firstOf = (list) => list.sort()[0] ?? null;
   const pick = (a, b) => (a && b ? (a < b ? a : b) : a || b);
   const checksFrom = pick(firstOf(keptDays.filter((d) => out[d][1] !== 'stats')), firstOf([...checks.keys()]));
   const firstFrom = pick(firstOf(keptDays.filter((d) => out[d][1] === 'split')), firsts ? firstOf([...firsts].filter(([, n]) => n > 0).map(([d]) => d)) : null);
-  const read = (days || []).filter((x) => x && x.date && x.date <= until).sort((a, b) => (a.date < b.date ? -1 : 1));
+  // A read cut at the row limit (summary truncated) lost its oldest days: only its last 7 are written (the newest rows are kept)
+  const read = (days || []).filter((x) => x && x.date && x.date <= until && (!truncated || x.date >= ymd(Date.parse(until + 'T00:00:00Z') - 6 * 864e5))).sort((a, b) => (a.date < b.date ? -1 : 1));
   const startRead = read.find((x) => (x.users || 0) > 0 || (checksFrom && x.date >= checksFrom))?.date ?? null;
   const from = pick(keptDays[0] ?? null, startRead);
   for (const x of read) {
@@ -309,7 +321,7 @@ export async function tally(db, now, { exclude = [] } = {}) {
     countries: mergeCountries(K.countries, (S.countries || []).map((c) => c.k)),
     records: mergeRecords(K.records, recordCandidates({ days, openPeaks: dayPeaks(OW, Math.floor(now / OPEN_WINDOW_MS) * OPEN_WINDOW_MS), live: LH.map((r) => ({ n: r.n, at: r.hour * 3600_000 })), until: yesterday, skip: recordSkip(K.releases) })),
     // OD null (no pings table): nothing comes off, as the Impact
-    apps: mergeApps(K.apps, { days, checks: perDay(UC), firsts, own: ownMap(OD), until: yesterday }),
+    apps: mergeApps(K.apps, { days, checks: perDay(UC), firsts, own: ownMap(OD), until: yesterday, truncated: (S.truncated || []).length > 0 }),
   };
   const put = (k, v) => db.prepare('INSERT INTO memo (k, at, stamp, v) VALUES (?, ?, NULL, ?) ON CONFLICT (k) DO UPDATE SET at = excluded.at, v = excluded.v').bind(k, now, JSON.stringify(v));
   const all = () => db.batch([put(FIRSTS_KEY, kept.firsts), put(COUNTRIES_KEY, kept.countries), put(RECORDS_KEY, kept.records), put(APPS_KEY, kept.apps)]);

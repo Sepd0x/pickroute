@@ -6,13 +6,15 @@
 import { who, compareVersions, COUNTED_FROM } from './api.js';
 import { keptFrom } from './retain.js';
 import { readChecks } from './latest.js';
-import { readFirst, readApps, perDay, ownMap, peopleOf } from './totals.js';
+import { readFirst, readApps, perDay, ownMap, peopleOf, goodAppDay } from './totals.js';
 
 const ymd = (t) => new Date(t).toISOString().slice(0, 10);
 const addD = (d, n) => ymd(Date.parse(d + 'T00:00:00Z') + n * 864e5);
 const noTable = (e) => /no such table/i.test(String(e && e.message));
 // The daily series the page draws: the last SERIES_DAYS complete days and today
 export const SERIES_DAYS = 60;
+// The oldest kept day the chart reads (a broken row with a year far back would make a chart of thousands of days)
+export const HISTORY_YEARS = 10;
 
 /**
  * Everything the block needs, worked out from one read of pings (one row per install and day), one of the first starts and one of
@@ -54,7 +56,6 @@ export async function impact(db, { now, dev = false, exclude = [], clock = now }
   return impactFrom({ rows, firsts, peak: peak[0] || null, today, kept, noId, keptApps: KA });
 }
 
-const BASES = new Set(['stats', 'total', 'split']);
 /**
  * 17 Dec.: every app per day from the first day measured to today: the kept days (the tally's row) with the series' days written over
  * them (worked out now, from the reports still kept). { days, values, fresh, basis, checksFrom, firstFrom } with the start of each
@@ -64,7 +65,8 @@ export function historyOf(all, days, kept, today) {
   if (!all) return null;
   const m = new Map();
   for (const [d, v] of Object.entries(kept && typeof kept === 'object' ? kept : {})) {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d < today && Array.isArray(v) && Number.isFinite(Number(v[0])) && BASES.has(v[1])) m.set(d, [Number(v[0]), v[1], v[2] == null ? null : Number(v[2])]);
+    // a broken kept row (memo data is read as hostile) is left out; and nothing older than HISTORY_YEARS
+    if (goodAppDay(d, v) && d < today && d >= addD(today, -366 * HISTORY_YEARS)) m.set(d, [Number(v[0]), v[1], v[2] == null ? null : Number(v[2])]);
   }
   days.forEach((d, i) => { if (all.basis[i] != null) m.set(d, [all.values[i], all.basis[i], all.fresh[i]]); });
   if (!m.size) return null;
