@@ -56,9 +56,19 @@ jobs:
       - name: Run the tests
         run: dotnet run --project tests/Tests.csproj -c Debug
 
-      # The stats Worker and the design tokens, with the Node that comes on the runner (no packages to install)
+      # The stats Worker and the design tokens, with the Node that comes on the runner. Wrangler brings Miniflare, the local D1 a
+      # few Worker tests need: without it they were skipped and node --test still passed. A skip that isn't on the list fails the
+      # step; only the tests that need the private backup of the stats database (never in the repo) may skip here.
+      - name: Install wrangler (Miniflare, for the Worker tests)
+        run: npm install -g wrangler@4.101.0 --no-fund --no-audit
+
       - name: Run the Worker tests
-        run: node --test (Get-ChildItem worker/stats/test/*.test.mjs).FullName
+        run: |
+          node --test --test-reporter=tap (Get-ChildItem worker/stats/test/*.test.mjs).FullName > worker-tests.tap
+          $code = $LASTEXITCODE
+          Get-Content worker-tests.tap
+          if ($code -ne 0) { exit $code }
+          node tools/test-skips.mjs worker-tests.tap --allow '^no backup \('
 
       - name: Check the design tokens
         run: node tools/design-tokens.mjs --check
