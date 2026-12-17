@@ -424,10 +424,11 @@ var ads = Net.Scan();
 Check("Placas lidas", ads.Count > 0, $"{ads.Count}");
 foreach (var ad in ads.Where(x => x.Up)) Console.WriteLine($"     [{ad.Index}] {ad.Kind,-16} {ad.Name} · {ad.Description} · {ad.LocalIp} gw {ad.Gateway}");
 var best = Net.BestInterface("1.1.1.1");
-Env("Rota escolhida pelo Windows", best > 0, $"IF {best}");
+// A rota, a tabela de rotas e o Notepad leem-se também no runner do GitHub: uma falha delas é uma FALHA, nunca um SALTO de Env()
+Check("Rota escolhida pelo Windows", best > 0, $"IF {best}");
 Console.WriteLine("     Firewall: " + (Firewall.CheckEnabled() ?? "ligado"));
 var routes = await Net.ListRoutes();
-Env("Tabela de rotas lida (netsh)", routes?.Count > 0, $"{routes?.Count ?? 0} rotas");
+Check("Tabela de rotas lida (netsh)", routes?.Count > 0, $"{routes?.Count ?? 0} rotas");
 var ip = await Net.AnyPublicIp();
 Env("IP público", ip != null, ip == null ? "" : Fmt.MaskIp(ip));
 var home = await Net.HomePublicIp(best);
@@ -744,7 +745,7 @@ catch (Exception ex) { Env("Operadora por HTTPS (ipwho.is)", false, ex.Message);
 
 // alpha.4: Open with CS2 só aceita .exe que existem, nunca o CS2, o Steam nem a app
 var notepad = Path.Combine(Environment.SystemDirectory, "notepad.exe");
-Env("Notepad pode abrir", ShellLaunch.IsLaunchable(notepad, out _));
+Check("Notepad pode abrir", ShellLaunch.IsLaunchable(notepad, out _));
 Check("Não .exe", !ShellLaunch.IsLaunchable(Path.Combine(Environment.SystemDirectory, "drivers", "etc", "hosts"), out var w1), w1);
 Check("Ficheiro que não existe", !ShellLaunch.IsLaunchable(@"C:\nao\existe.exe", out var w2), w2);
 Check("Caminho relativo", !ShellLaunch.IsLaunchable("notepad.exe", out var w3), w3);

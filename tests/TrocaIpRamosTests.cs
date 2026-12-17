@@ -184,6 +184,10 @@ static class TrocaIpRamosTests
             programa.IndexOf("saltos.Fecha(Check);", StringComparison.Ordinal) is > 0 and var fecha && fecha < programa.IndexOf("Saltos.Resumo(saltos.Quantos)", StringComparison.Ordinal)
             && programa.Contains("new Saltos(Console.Out, noRunner: Environment.GetEnvironmentVariable(\"GITHUB_ACTIONS\") == \"true\")"), "");
 
+        // ---- O que corre no runner do GitHub (a rota, a tabela de rotas, o Notepad) falha lá como aqui: Check, não Env (que no CI faz SALTO)
+        foreach (var nome in new[] { "Rota escolhida pelo Windows", "Tabela de rotas lida (netsh)", "Notepad pode abrir" })
+            check($"Suite: \"{nome}\" falha no CI em vez de saltar", programa.Contains($"Check(\"{nome}\"") && !programa.Contains($"Env(\"{nome}\""), "");
+
         // ---- A Firewall já não tem escritores diretos que ninguém chama (tudo passa pelo broker)
         var firewall = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Network", "Firewall.cs"));
         check("Firewall: sem RemoveAll nem RemoveProtection diretos; os do broker ficam", !firewall.Contains("public static void RemoveAll(") && !firewall.Contains("public static void RemoveProtection(")
