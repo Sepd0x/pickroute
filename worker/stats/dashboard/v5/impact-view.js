@@ -144,12 +144,12 @@ const legend = (items) => `<p class="ilg">${items.map(([cls, t, short]) => `<spa
 const shareRow = (x) => `<div class="br"><span class="br-l">${esc(x.name)}</span><span class="br-t"><i style="width:${Math.max(1.5, x.pct).toFixed(1)}%"></i></span><span class="br-n">${num(x.n)}<span class="br-p"> · ${x.pct}%</span></span></div>`;
 
 /**
- * A peak as "<b>4</b> apps abertas (16 dez., 20h)": the day and the Lisbon hour it began. 17 Dec.: today's peak (noDay) says its hour
- * too, "(20h)", as the record beside it does; no hour known, nothing in brackets.
+ * A peak as "<b>4</b> apps abertas (16 dez., às 20h)": the day and the Lisbon hour it began ("à 1h", "às 0h": "(1h)" read as one
+ * hour long). 17 Dec.: today's peak (noDay) says its hour too, "(às 20h)", as the record beside it does; no hour, nothing in brackets.
  */
 export function peakText(p, what) {
   if (!p) return '<span class="na">sem dados</span>';
-  const when = [p.date ? (p.today ? 'hoje' : dayPt(p.date)) : null, (p.date || p.noDay) && p.hour != null ? `${p.hour}h` : null].filter(Boolean).join(', ');
+  const when = [p.date ? (p.today ? 'hoje' : dayPt(p.date)) : null, (p.date || p.noDay) && p.hour != null ? `${p.hour === 1 ? 'à' : 'às'} ${p.hour}h` : null].filter(Boolean).join(', ');
   return `<b>${num(p.n)}</b> ${what}${when ? ` <span class="dim">(${when})</span>` : ''}`;
 }
 
