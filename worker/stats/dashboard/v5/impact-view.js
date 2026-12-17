@@ -130,9 +130,10 @@ export function dayChart(host, o) {
 export function peopleLegend(P) {
   if (!P.all) return [['k-back', 'voltaram'], ['k-new', 'novas'], ['k-avg', 'média de 7 dias'], ['k-rel', 'versão nova'], ['k-today', 'hoje, até agora']];
   // in the order of the days (oldest base first); [cls, text, shorter text for a phone]
-  const totalTo = P.firstFrom ? `${dayPt(P.checksFrom)} a ${dayPt(prevDay(P.firstFrom))}` : `desde ${dayPt(P.checksFrom)}`;
+  // the first day of a base is said only when the base before it is in the days shown too (else it is only where the window begins)
+  const totalTo = P.has.stats ? (P.firstFrom ? `${dayPt(P.checksFrom)} a ${dayPt(prevDay(P.firstFrom))}` : `desde ${dayPt(P.checksFrom)}`) : P.firstFrom ? `até ${dayPt(prevDay(P.firstFrom))}` : '';
   return [...(P.has.stats ? [['k-stats', `só com estatísticas (até ${dayPt(prevDay(P.checksFrom))})`]] : []),
-    ...(P.has.total ? [['k-all', `todas, sem separar novas e que voltam (${totalTo})`, `todas, sem separar (${totalTo})`]] : []),
+    ...(P.has.total ? [['k-all', `todas, sem separar novas e que voltam${totalTo ? ` (${totalTo})` : ''}`, `todas, sem separar${totalTo ? ` (${totalTo})` : ''}`]] : []),
     ...(P.has.split ? [['k-back', 'voltaram'], ['k-new', 'novas']] : []),
     ['k-avg', 'média de 7 dias', 'média 7 dias'], ['k-rel', 'versão nova', 'versão'], ['k-today', 'hoje, até agora', 'hoje'],
     // the unit: a signal with no ID per install and day, so apps, not people
@@ -218,7 +219,8 @@ export function drawImpactCharts(el, X) {
     // only those with stats before the update checks were), said in the tooltip
     dayChart(box('.ip-people'), { days: P.days, today: P.today, releases: P.releases, aria: 'Apps usadas por dia, com e sem estatísticas, as que voltam e as novas', hideNull: true,
       total: (i) => (P.basis[i] === 'split' ? 'Apps usadas' : null),
-      note: (i) => (P.days[i] === P.checksFrom ? 'Início da contagem sem estatísticas' : P.days[i] === P.firstFrom ? 'Início da contagem das novas'
+      // a count's first day only when it began inside the days shown (marks), not where the days shown begin
+      note: (i) => (P.marks.some((m) => m.i === i) && P.days[i] === P.checksFrom ? 'Início da contagem sem estatísticas' : P.marks.some((m) => m.i === i) && P.days[i] === P.firstFrom ? 'Início da contagem das novas'
         : P.basis[i] === 'total' ? 'Todas, sem separar novas e que voltam' : P.basis[i] === 'stats' ? 'Só quem envia estatísticas' : null),
       bands: P.bands, marks: P.marks,
       stacks: [{ values: P.returning, cls: 's-back', label: 'Voltaram' }, { values: P.fresh, cls: 's-new', label: 'Novas' }, { values: P.total, cls: 's-all', label: 'Apps usadas' },

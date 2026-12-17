@@ -113,3 +113,39 @@ test('every app per day: the axis has room for its widest number, so "20 000" is
   assert.ok(axisRoom(['0', '10 000', '20 000'], true) >= 6 * 5 + 7, 'five digits and a space');
   assert.ok(axisRoom(['0', '500 000', '1 000 000'], false) > axisRoom(['0', '10 000', '20 000'], false));
 });
+
+test('every app per day: a developer\'s PC on two versions in one day comes off as the Resumo takes it off (the highest version)', async () => {
+  const DB = seeded();
+  // an update test from an old version on the developer's PC: 1.2.4 first, then 1.0.9 (which can't check through the Worker)
+  const ping = DB.raw.prepare("INSERT INTO pings (day, ts, id, app, os, mode, link, minutes, dev, country) VALUES (?, ?, ?, ?, 'w11', 'game', 'usb', 5, 1, 'PT')");
+  ping.run(day(2), NOW - 2 * 864e5 - 7200_000, ID(600), '1.2.4');
+  ping.run(day(2), NOW - 2 * 864e5 - 60_000, ID(600), '1.0.9');
+  const I = await impact(DB, { now: NOW });
+  const B = await readBrief({ DB }, { now: NOW, fetchFn: noNet });
+  const d = day(2);
+  assert.equal(I.series.all.values[I.series.days.indexOf(d)], B.series.people[B.series.days.indexOf(d)]);
+});
+
+test('every app per day: the developer\'s view groups each install-day as before, an excluded ID with dev 0 and dev 1 reports one row', async () => {
+  const DB = fakeD1();
+  const X = 'ab'.repeat(16);
+  const ping = DB.raw.prepare("INSERT INTO pings (day, ts, id, app, os, mode, link, minutes, dev, country) VALUES (?, ?, ?, ?, 'w11', 'game', 'usb', ?, ?, ?)");
+  // the newest report of the day has no minutes and dev 0; the older one has minutes and dev 1: one install-day with 5 minutes
+  ping.run(day(1), NOW - 864e5 - 7200_000, X, '1.2.4', 5, 1, 'ES');
+  ping.run(day(1), NOW - 864e5 - 60_000, X, '0.0.0-other', 0, 0, 'FR');
+  const I = await impact(DB, { now: NOW, dev: true, exclude: [X] });
+  assert.equal(I.dau.yesterday, 1);
+  assert.deepEqual(I.versions.list, [{ name: '0.0.0-other', n: 1 }], 'the newest report of the install-day gives the version, as before');
+  assert.deepEqual(I.countries.list, [{ name: 'FR', n: 1 }]);
+  // and in the normal view that ID is not counted, and comes off the counts with no ID once
+  const N = await impact(DB, { now: NOW, exclude: [X] });
+  assert.equal(N.dau.yesterday, 0);
+});
+
+test('every app per day: where the days shown begin is not said as the start of a count', () => {
+  const days = ['2026-12-01', '2026-12-02', '2026-12-03'];
+  const P = { all: true, days, has: { stats: false, total: true, split: true }, checksFrom: '2026-12-01', firstFrom: '2026-12-02', marks: [{ i: 1 }] };
+  const lg = peopleLegend(P).map(([, t]) => t);
+  assert.ok(lg.includes('todas, sem separar novas e que voltam (até 1 dez.)'), lg.join(' | '));
+  assert.ok(!lg.some((t) => /desde 1 dez|1 dez\. a/.test(t)));
+});

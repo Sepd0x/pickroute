@@ -26,11 +26,13 @@ export async function impact(db, { now, dev = false, exclude = [], clock = now }
   // as the brief's series.people). The developer's PCs and dev builds come off them: read in the same pass over pings as the rest
   // (one read of the days, not two), kept apart by dev and ID here
   const ids = new Set((exclude || []).filter((x) => /^[0-9a-f]{32}$/.test(x)));
-  const mine = (r) => Number(r.dev) === 1 || ids.has(r.id);
   const from = addD(today, -SERIES_DAYS);
   const [pingDays, firsts, acc, clk, peak, UC, FD] = await Promise.all([
     // One row per install-day: the newest report of the day gives its version and country (SQLite: the bare columns come from MAX's row)
-    all('SELECT day, id, dev, MAX(ts) AS ts, app, country, MIN(COALESCE(SUM(minutes), 0), 1440) AS m FROM pings WHERE day >= ? AND day <= ? GROUP BY day, id, dev', [kept, today]),
+    // w = 1 for the reports the view counts (who()), 0 for the rest: each side grouped by install and day as before (one row per
+    // install-day, minutes added across its reports); apps = the day's versions, for the highest as readOwn has it (MAX(app)) for the developer's PCs; not a second MAX(), which
+    // would leave the bare columns' row to SQLite
+    all(`SELECT day, id, (CASE WHEN ${W.sql} THEN 1 ELSE 0 END) AS w, MAX(ts) AS ts, app, GROUP_CONCAT(DISTINCT app) AS apps, country, MIN(COALESCE(SUM(minutes), 0), 1440) AS m FROM pings WHERE day >= ? AND day <= ? GROUP BY day, id, w`, [...W.args, kept, today]),
     all(`SELECT day, id FROM counts WHERE ${W.sql} AND name = 'first_start' AND n > 0 AND day >= ? AND day <= ? GROUP BY day, id`, [...W.args, kept, today]),
     // What makes an install-day real, as the summary has it (api.js): an account, a click or a minute
     all(`SELECT DISTINCT day, id FROM counts WHERE ${W.sql} AND name = 'accounts' AND n >= 1 AND day >= ? AND day <= ?`, [...W.args, kept, today]),
@@ -39,10 +41,10 @@ export async function impact(db, { now, dev = false, exclude = [], clock = now }
     dev ? null : readChecks(db, from, today),
     dev ? null : readFirst(db, from, today),
   ]);
-  const days = pingDays.filter((r) => mine(r) === !!dev);
+  const days = pingDays.filter((r) => Number(r.w) === 1);
   // readOwn's rows from the same read: one per install and day (an excluded ID with dev 0 and dev 1 reports the same day is one)
   const ownBy = new Map();
-  for (const r of pingDays) if (r.day >= from && mine(r)) { const q = `${r.day}|${r.id}`, o = ownBy.get(q); if (!o || String(r.app) > String(o.app)) ownBy.set(q, { day: r.day, ex: ids.has(r.id) ? 1 : 0, app: r.app, n: 1 }); }
+  if (!dev) for (const r of pingDays) if (r.day >= from && Number(r.w) === 0) ownBy.set(`${r.day}|${r.id}`, { day: r.day, ex: ids.has(r.id) ? 1 : 0, app: String(r.apps || r.app).split(',').reduce((a, x) => (x > a ? x : a), ''), n: 1 });
   const k = (r) => `${r.day}|${r.id}`;
   const other = new Set([...acc.map(k), ...clk.map(k)]);
   const rows = days.filter((r) => r.m >= 1 || other.has(k(r)));
