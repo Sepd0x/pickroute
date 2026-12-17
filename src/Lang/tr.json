@@ -5254,5 +5254,6 @@
  "other restricted": "diğeri kısıtlandı|diğeri kısıtlandı",
  "Regions are back. CS2's max ping goes back when CS2 closes.": "Bölgeler geri geldi. CS2'nin maksimum pingi CS2 kapanınca geri gelir.",
  "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "Bölgeler geri geldi, ancak CS2'nin maksimum pingi {0} üzerinde geri gelmedi. Nedeni Log'da.",
- "{0} didn't start: the phone on USB debugging isn't the one sharing this PC's connection. Unplug the other phone, or share the connection from the phone on USB debugging.": "{0} başlamadı: USB hata ayıklaması açık telefon, bu bilgisayarın bağlantısını paylaşan telefon değil. Diğer telefonu çıkar ya da bağlantıyı USB hata ayıklaması açık telefondan paylaş."
+ "{0} didn't start: the phone on USB debugging isn't the one sharing this PC's connection. Unplug the other phone, or share the connection from the phone on USB debugging.": "{0} başlamadı: USB hata ayıklaması açık telefon, bu bilgisayarın bağlantısını paylaşan telefon değil. Diğer telefonu çıkar ya da bağlantıyı USB hata ayıklaması açık telefondan paylaş.",
+ "Steam was connected through your home network: it reconnects through the phone now.": "Steam ev ağın üzerinden bağlıydı: şimdi telefon üzerinden yeniden bağlanıyor."
 }

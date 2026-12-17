@@ -501,8 +501,11 @@ public partial class MainWindow
         if (path != "home") (_steamCuts, _steamHomeSaid) = (0, false);
         // Steam on the home network with Valve's blocks already through the phone: its connections are cut, and it reconnects through
         // the phone. Turning protection on with Steam already connected, or Steam reconnecting during a Change IP, left it at home
-        var gameOpen = path == "home" && _s.SteamOnEgress && (Steam.Cs2Running || Guard.OtherGamesOpen().Count > 0);
-        var cut = SteamBackToPhone(_s.SteamOnEgress, path, rep.SteamRoutesOk, IpChanging || _command != null, gameOpen, _steamCuts, _steamCutAt, DateTime.Now);
+        // Any game Steam runs (another Steam game, Remote Play's, the app's Idle and Achievements) counts as open, as CS2 and the locked
+        // games do; Steam logging in (just started, or the PC just woke) waits without a warning, and is sent back once it is done
+        var use = path == "home" && _s.SteamOnEgress && rep.SteamRoutesOk == true ? (_steamUseNow ?? ReadSteamUse)() : default;
+        var gameOpen = use.GameOpen;
+        var cut = SteamBackToPhone(_s.SteamOnEgress, path, rep.SteamRoutesOk, IpChanging || _command != null || use.LoggingIn, gameOpen, _steamCuts, _steamCutAt, DateTime.Now);
         // Not said while the app is about to send it back: Change IP does once its routes are back, and this does after a command
         // or a minute after the last try. Said once each time Steam is left on the other network
         var later = !cut && (IpChanging || SteamBackToPhone(_s.SteamOnEgress, path, rep.SteamRoutesOk, false, gameOpen, _steamCuts, null, DateTime.Now));
@@ -521,6 +524,57 @@ public partial class MainWindow
             Log.Info($"Steam is connected to Valve through another network ({string.Join(", ", link.LocalIps)}), not the phone connection: closed {Fmt.CountEn(n, "Steam connection")} so it reconnects through the phone.");
         }
         _steamPath = path;
+        // Said on screen too, once a series: Steam drops for a few seconds (friends, a download), and the Log alone hid why
+        if (cut && _steamCuts == 1) Toast(Loc.T("Steam was connected through your home network: it reconnects through the phone now."), Tone.Info);
+    }
+
+    /// <summary>What Steam is doing now that keeps its connections: a game open, or logging in (<see cref="ReadSteamUse"/>).</summary>
+    public readonly record struct SteamUse(bool GameOpen, bool LoggingIn);
+
+    /// <summary>Tests only: what Steam is doing, instead of this PC's (<see cref="ReadSteamUse"/>).</summary>
+    Func<SteamUse> _steamUseNow = null;
+    /// <summary>When the PC last woke from sleep: Steam logs in again then.</summary>
+    DateTime? _resumedAt;
+
+    SteamUse ReadSteamUse()
+    {
+        var appGames = _games?.Sessions.Any(g => g.State is GameRunState.Running or GameRunState.Starting) == true;
+        return new(SteamGameOpen(Steam.Cs2Running, Guard.OtherGamesOpen().Count, SteamRunningAppId(), appGames),
+            SteamLoggingIn(SteamStartedAt(), _resumedAt, DateTime.Now));
+    }
+
+    /// <summary>
+    /// A game keeps Steam's connections: CS2, Dota 2 or Deadlock (<paramref name="lockedGames"/>), any game Steam says runs
+    /// (<paramref name="steamRunningAppId"/>: another Steam game, one streamed by Remote Play), or the app's own Idle and Achievements.
+    /// </summary>
+    public static bool SteamGameOpen(bool cs2, int lockedGames, uint steamRunningAppId, bool appGames) =>
+        cs2 || lockedGames > 0 || steamRunningAppId != 0 || appGames;
+
+    /// <summary>Steam is still logging in: started, or the PC woke, less than <see cref="SteamLogonTime"/> ago.</summary>
+    public static bool SteamLoggingIn(DateTime? steamStarted, DateTime? resumedAt, DateTime now) =>
+        steamStarted is DateTime s && now >= s && now - s < SteamLogonTime || resumedAt is DateTime r && now >= r && now - r < SteamLogonTime;
+
+    public static readonly TimeSpan SteamLogonTime = TimeSpan.FromMinutes(2);
+
+    /// <summary>The game Steam says runs now (RunningAppID in the user's Steam key; 0 = none, or not read).</summary>
+    static uint SteamRunningAppId()
+    {
+        try
+        {
+            using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
+            return k?.GetValue("RunningAppID") is int id ? unchecked((uint)id) : 0;
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>When this session's steam.exe started (the oldest; null with none, or when Windows doesn't say).</summary>
+    static DateTime? SteamStartedAt()
+    {
+        DateTime? first = null;
+        foreach (var p in SessionProcesses.Named(Steam.ProcessName))
+            using (p)
+                try { var t = p.StartTime; if (first is not DateTime f || t < f) first = t; } catch { }
+        return first;
     }
 
     /// <summary>Times in a row Steam was sent back to the phone while it stayed on another network (0 once it leaves it), and the last time.</summary>

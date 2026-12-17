@@ -29,11 +29,16 @@ static class SteamPeloTelemovelTests
 
     static readonly Adapter Phone = new() { Index = 7, Name = "Ethernet 4", Id = "{phone-steam}", Up = true, IsPhone = true, LocalIp = "192.168.42.47", Gateway = "192.168.42.129" };
 
-    /// <summary>Um relatório com a Steam ligada à Valve pela rede de casa e os blocos da Valve no telemóvel (ou não).</summary>
+    static int _homeIp;
+
+    /// <summary>
+    /// Um relatório com a Steam ligada à Valve pela rede de casa e os blocos da Valve no telemóvel (ou não). O IP de casa muda a cada
+    /// relatório: o Log conta a mesma linha repetida dentro de um minuto em vez de a escrever, e o teste não a veria.
+    /// </summary>
     static GuardReport HomeReport(bool? routesOk) => new()
     {
         Egress = Phone, Candidate = Phone, EffectiveMode = "game",
-        Steam = new SteamLink { LocalIps = new() { "192.0.2.10" }, Keys = new() { "203.0.113.50:27017|50123" } },
+        Steam = new SteamLink { LocalIps = new() { $"192.0.2.{10 + Interlocked.Increment(ref _homeIp) % 200}" }, Keys = new() { "203.0.113.50:27017|50123" } },
         SteamOnEgress = false, SteamRoutesOk = routesOk,
     };
 
@@ -44,21 +49,66 @@ static class SteamPeloTelemovelTests
         SteamOnEgress = true, SteamRoutesOk = true,
     };
 
-    /// <summary>O TrackSteam da janela com um relatório: as linhas do Log e se mostrou um toast (sem ecrã, o toast lança).</summary>
+    /// <summary>
+    /// O TrackSteam da janela com um relatório: as linhas do Log e se mostrou um toast (sem ecrã, o toast lança). Só conta como toast
+    /// o que lançou de dentro do PushToast; outro erro sobe e o cenário falha.
+    /// </summary>
     static (List<string> Lines, bool Toast) Track(MainWindow w, GuardReport rep)
     {
         var lines = new List<string>();
         void Line(LogEntry e) { lines.Add(e.Text); }
         Log.Added += Line;
         try { typeof(MainWindow).GetMethod("TrackSteam", Inst)!.Invoke(w, new object[] { rep }); return (lines, false); }
-        catch (TargetInvocationException) { return (lines, true); }
+        catch (TargetInvocationException ex) when (ex.InnerException?.StackTrace?.Contains("PushToast", StringComparison.Ordinal) == true) { return (lines, true); }
         finally { Log.Added -= Line; }
+    }
+
+    /// <summary>O que a Steam está a fazer neste teste, em vez do que corre neste PC (o CS2 do dono, a Steam a abrir).</summary>
+    static MainWindow Use(MainWindow w, bool game = false, bool login = false)
+    {
+        Set(w, "_steamUseNow", (Func<MainWindow.SteamUse>)(() => new MainWindow.SteamUse(game, login)));
+        return w;
+    }
+
+    static bool CutIn(List<string> lines) => lines.Any(l => l.Contains("so it reconnects through the phone", StringComparison.Ordinal));
+    static bool WarnIn(List<string> lines) => lines.Any(l => l.Contains("Restart Steam before playing", StringComparison.Ordinal));
+
+    // ---------------- A Steam a ser usada: outro jogo Steam, o Idle da app, Remote Play, o login (o PC a acordar)
+    static void EmUso(Action<string, bool, string> check)
+    {
+        // Um jogo a correr na Steam (RunningAppID, o Idle da app): não corta, avisa como com o CS2 aberto
+        var game = Use(Window(new Settings { SteamOnEgress = true }), game: true);
+        var (g, gToast) = Track(game, HomeReport(true));
+        check("Steam por casa com um jogo Steam a correr (outro jogo, o Idle da app, Remote Play): não corta e avisa como antes",
+            !CutIn(g) && WarnIn(g) && gToast, string.Join(" | ", g));
+
+        // A Steam a fazer login (acabou de abrir, ou o PC acordou): nem corta nem avisa; acabado o login, corta
+        var login = Use(Window(new Settings { SteamOnEgress = true }), login: true);
+        var (l, lToast) = Track(login, HomeReport(true));
+        check("Steam por casa a meio do login (Steam a abrir, PC a acordar): não corta nem avisa", l.Count == 0 && !lToast, string.Join(" | ", l));
+        Use(login);
+        var (after, afterToast) = Track(login, HomeReport(true));
+        check("Steam por casa com o login acabado: corta para religar pelo telemóvel e diz-o num toast", CutIn(after) && afterToast && !WarnIn(after), string.Join(" | ", after));
+
+        // O toast só no primeiro corte da série (a Steam cai uns segundos de cada vez)
+        Set(login, "_steamCutAt", DateTime.Now.AddMinutes(-5));
+        var (second, secondToast) = Track(login, HomeReport(true));
+        check("Steam por casa, segundo corte da série: corta sem outro toast (fica no Log)", CutIn(second) && !secondToast, string.Join(" | ", second));
+
+        var now = DateTime.Now;
+        check("Regra: qualquer jogo que a Steam diz a correr conta como aberto", MainWindow.SteamGameOpen(false, 0, 570, false), "");
+        check("Regra: o Idle ou as conquistas da app a correr contam como jogo aberto", MainWindow.SteamGameOpen(false, 0, 0, true), "");
+        check("Regra: CS2 ou um jogo com cadeado contam como antes", MainWindow.SteamGameOpen(true, 0, 0, false) && MainWindow.SteamGameOpen(false, 1, 0, false), "");
+        check("Regra: nada a correr não conta", !MainWindow.SteamGameOpen(false, 0, 0, false), "");
+        check("Regra: Steam aberta há menos de 2 minutos está a fazer login", MainWindow.SteamLoggingIn(now.AddSeconds(-30), null, now) && !MainWindow.SteamLoggingIn(now.AddMinutes(-3), null, now), "");
+        check("Regra: o PC acordou há menos de 2 minutos: a Steam está a fazer login", MainWindow.SteamLoggingIn(now.AddHours(-5), now.AddSeconds(-40), now) && !MainWindow.SteamLoggingIn(now.AddHours(-5), now.AddMinutes(-3), now), "");
+        check("Regra: sem Steam nem PC a acordar não há login, e um relógio que andou para trás não prende", !MainWindow.SteamLoggingIn(null, null, now) && !MainWindow.SteamLoggingIn(now.AddMinutes(10), null, now), "");
     }
 
     public static void Run(Action<string, bool, string> check)
     {
         Exception? error = null;
-        var t = new Thread(() => { try { Janela(check); } catch (Exception ex) { error = ex.GetBaseException(); } });
+        var t = new Thread(() => { try { Janela(check); EmUso(check); } catch (Exception ex) { error = ex.GetBaseException(); } });
         t.SetApartmentState(ApartmentState.STA);
         t.Start();
         t.Join();
@@ -70,15 +120,14 @@ static class SteamPeloTelemovelTests
     // ---------------- (b) A proteção ligada com a Steam já ligada por casa
     static void Janela(Action<string, bool, string> check)
     {
-        // Um jogo aberto neste PC (o CS2 do dono) muda o esperado: com um jogo aberto a app só avisa, como antes
-        var gameOpen = Steam.Cs2Running || Guard.OtherGamesOpen().Count > 0;
-        var w = Window(new Settings { SteamOnEgress = true });
+        // Sem jogo aberto nem login, seja o que for que corre neste PC (Use); com um jogo aberto a app só avisa, como antes
+        var w = Use(Window(new Settings { SteamOnEgress = true }));
         var (lines, toast) = Track(w, HomeReport(true));
-        var cutLine = lines.Any(l => l.Contains("so it reconnects through the phone", StringComparison.Ordinal));
-        if (!gameOpen)
+        var cutLine = CutIn(lines);
         {
-            check("Steam por casa com os blocos da Valve no telemóvel: a app corta as ligações dela para religar pelo telemóvel",
-                cutLine && !toast, string.Join(" | ", lines) + (toast ? " | toast" : ""));
+            // O toast do corte é novo (a Steam cai uns segundos e só o Log dizia porquê)
+            check("Steam por casa com os blocos da Valve no telemóvel: a app corta as ligações dela para religar pelo telemóvel, com um toast",
+                cutLine && toast, string.Join(" | ", lines) + (toast ? " | toast" : ""));
             check("Steam por casa: não diz 'restart Steam' quando é a app que a manda para o telemóvel",
                 !lines.Any(l => l.Contains("Restart Steam before playing", StringComparison.Ordinal)), string.Join(" | ", lines));
 
@@ -101,17 +150,19 @@ static class SteamPeloTelemovelTests
             Track(w, PhoneReport());
             check("Steam pelo telemóvel outra vez: a contagem dos cortes volta a zero", (int)Get(w, "_steamCuts")! == 0, "");
         }
-        else check("Steam por casa com um jogo aberto neste PC: a app só avisa (não corta a Steam a meio de uma partida)",
-            toast && !cutLine, string.Join(" | ", lines));
+        var open = Use(Window(new Settings { SteamOnEgress = true }), game: true);
+        var (op, opToast) = Track(open, HomeReport(true));
+        check("Steam por casa com um jogo aberto: a app só avisa (não corta a Steam a meio de uma partida)",
+            opToast && !CutIn(op) && WarnIn(op), string.Join(" | ", op));
 
         // Os blocos da Valve ainda não estão no telemóvel: cortar só a fazia religar por casa. Avisa como antes
-        var noRoutes = Window(new Settings { SteamOnEgress = true });
+        var noRoutes = Use(Window(new Settings { SteamOnEgress = true }));
         var (nr, nrToast) = Track(noRoutes, HomeReport(false));
         check("Steam por casa sem os blocos da Valve no telemóvel: não corta e avisa como antes",
             nrToast && !nr.Any(l => l.Contains("so it reconnects", StringComparison.Ordinal)), string.Join(" | ", nr));
 
         // A meio de um Change IP: nem corta nem avisa (a troca corta ela própria quando as rotas voltam)
-        var changing = Window(new Settings { SteamOnEgress = true });
+        var changing = Use(Window(new Settings { SteamOnEgress = true }));
         Set(changing, "_ipChangeQuiet", true);
         var (ch, chToast) = Track(changing, HomeReport(true));
         check("Steam por casa a meio de um Change IP: não corta nem avisa", ch.Count == 0 && !chToast, string.Join(" | ", ch));
