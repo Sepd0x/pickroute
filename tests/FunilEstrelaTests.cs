@@ -184,7 +184,8 @@ static class FunilEstrelaTests
 
         // o pedido fica no centro, que guarda em notices.json, e lê-se de volta como pedido
         var st3 = new StarAskState { Days = new() { "2026-12-01", "2026-12-02", "2026-12-03" } };
-        var n3 = StarAsk.Ask(c2, st3, false, d1.AddDays(2));
+        // Com a hora de hoje: o centro lido outra vez tira os avisos com mais de 14 dias, e uma data fixa deixava de passar com o tempo
+        var n3 = StarAsk.Ask(c2, st3, false, AppClock.Now);
         var lido = new NoticeCenter(Path.Combine(tmp, NoticeCenter.FileName));
         check("Estrela: a linha guarda-se no notices.json com o Ask", n3 != null && lido.Items.Count == 1 && lido.Items[0].Ask == NoticeAsk.Star && lido.Items[0].Text == StarAsk.Text, "");
 

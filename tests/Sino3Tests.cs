@@ -129,11 +129,14 @@ static class Sino3Tests
         try
         {
             var file = Path.Combine(tmp, NoticeCenter.FileName);
+            // Com a hora de hoje: o centro lido outra vez tira os avisos com mais de 14 dias, e uma data fixa deixava de passar com o tempo
+            var hoje = AppClock.Now;
+            hoje = hoje.AddTicks(-(hoje.Ticks % TimeSpan.TicksPerSecond));
             var s = new NoticeCenter(file);
-            s.Add(NoticeArea.Connection, NoticeLevel.Warn, "Dropped.", now, kind: NoticeKind.Protection, account: A);
-            s.Resolve(NoticeKind.Protection, now.AddMinutes(1));
+            s.Add(NoticeArea.Connection, NoticeLevel.Warn, "Dropped.", hoje, kind: NoticeKind.Protection, account: A);
+            s.Resolve(NoticeKind.Protection, hoje.AddMinutes(1));
             var back = new NoticeCenter(file).Items.Single();
-            check("Resolvidos: o tipo, a hora da resolução e a conta ficam no notices.json", back.Kind == NoticeKind.Protection && back.Resolved == now.AddMinutes(1) && back.Account == A, "");
+            check("Resolvidos: o tipo, a hora da resolução e a conta ficam no notices.json", back.Kind == NoticeKind.Protection && back.Resolved == hoje.AddMinutes(1) && back.Account == A, "");
             File.WriteAllText(file, File.ReadAllText(file).Replace(A, "not-an-id"));
             check("Resolvidos: uma conta que não é um SteamID64 num ficheiro mexido não abre nada", new NoticeCenter(file).Items.Single().Account == null, "");
         }
