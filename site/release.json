@@ -1,12 +1,12 @@
 {
  "note": "The latest published release. One source for the site, README.md and llms.txt: node tools/site-pages.mjs --release <tag> --vt <flagged>/<engines> fills it, then writes the pages.",
- "tag": "v1.2.3",
- "version": "1.2.3",
- "published": "2026-12-13",
+ "tag": "v1.2.4",
+ "version": "1.2.4",
+ "published": "2026-12-17",
  "firstRelease": "2026-10-27",
  "asset": "Pickroute.exe",
- "size": 64697599,
- "sha256": "a9b31440e3c5b88cf72d544e80f33526cf630ba291bb8850759864d94ab4d38c",
+ "size": 64806689,
+ "sha256": "df94cc5a40db2daebfd8a8d85b6be2304482acbd5e621ba3f2684864a324414a",
  "virustotal": {
   "flagged": 0,
   "engines": 69
