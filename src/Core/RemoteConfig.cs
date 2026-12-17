@@ -396,7 +396,7 @@ public static class ProjectSwitches
     /// The entry that turns <paramref name="s"/> off now for this version, or null: the project config's, else the data update's in
     /// force (Core/DataUpdates.cs). Either only ever turns off.
     /// </summary>
-    public static ProjectOff Off(ProjectSwitch s) => Config?.Active(DateTime.UtcNow)?.OffFor(s, AppInfo.Version, DateTime.UtcNow) ?? DataNow.Off(s, AppInfo.Version);
+    public static ProjectOff Off(ProjectSwitch s) => Config?.Active(AppClock.UtcNow)?.OffFor(s, AppInfo.Version, AppClock.UtcNow) ?? DataNow.Off(s, AppInfo.Version);
 
     /// <summary>"Turned off by the project: &lt;reason&gt;. It comes back with an update." in the app's language, or null when it is on.</summary>
     public static string Says(ProjectSwitch s) => Off(s) is { } o ? Text(o) : null;

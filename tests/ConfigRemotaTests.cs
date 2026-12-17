@@ -161,7 +161,15 @@ static class ConfigRemotaTests
             var semRede = new ProjectConfig(file, pub);
             check("Config: a última boa fica no disco e vale no arranque seguinte, sem rede", semRede.Active(now)?.Serial == 12 && semRede.Active(now).OffFor(ProjectSwitch.Idle, v, now) != null, "");
             ProjectSwitches.Config = semRede;
-            check("Config: ProjectSwitches lê a guardada", ProjectSwitches.Off(ProjectSwitch.Idle) != null || DateTime.UtcNow >= semRede.Current.Expires, "");
+            // O relógio da app parado na data da configuração: o teste não caduca com a hora real (a 2 jan. 2027 passava sem testar nada)
+            try
+            {
+                AppClock.StopAt(now.ToLocalTime());
+                check("Config: ProjectSwitches lê a guardada", ProjectSwitches.Off(ProjectSwitch.Idle) != null, "");
+                AppClock.StopAt(semRede.Current.Expires.AddHours(1).ToLocalTime());
+                check("Config: ProjectSwitches pela hora da app: depois de caducar a guardada já não desliga nada", ProjectSwitches.Off(ProjectSwitch.Idle) == null, "");
+            }
+            finally { AppClock.Run(); }
             ProjectSwitches.Config = null;
             var r13 = pc.Offer(Block(key, Json(13, now, now.AddDays(20))), v, now);
             check("Config: um número mais alto substitui e diz o que volta", r13.Outcome == ProjectConfig.Outcome.Taken && r13.Changes.Contains("Project config 13: Idle back on."), string.Join(" | ", r13.Changes));
