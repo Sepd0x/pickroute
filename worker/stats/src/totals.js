@@ -12,6 +12,7 @@
 //                     first opens are in the counts with no ID too)
 // and never fewer than the installs with stats that day.
 
+import { readOpen, OPEN_WINDOW_MS } from './latest.js';
 import { summary, compareVersions, COUNTED_FROM } from './api.js';
 import { lastRolled } from './roll.js';
 import { MEMO_TABLE } from './memo.js';
@@ -20,8 +21,18 @@ export const KEEP = 'keep|';
 export const FIRSTS_KEY = 'keep|firsts-by-day';
 export const COUNTRIES_KEY = 'keep|countries-ever';
 // 16 Dec.: a new row. The records under 'keep|records' came from the signals with no ID, with the developer's PCs and the test
-// machines in them, and records only go up: that row is never read again.
-export const RECORDS_KEY = 'keep|records-2';
+// machines in them, and records only go up: that row is never read again. 'keep|records-2' (16 Dec., the live count only, no rule
+// for release days) is left behind the same way.
+export const RECORDS_KEY = 'keep|records-3';
+// 16 Dec.: "at once" counts every app open again (the open windows, no ID), from this UTC day on (the days before were read with the
+// developer's PCs and test machines in, by a rule that no longer holds).
+export const OPEN_RECORD_FROM = '2026-12-16';
+// The UTC days a release was made, published or changed on GitHub (created_at, published_at, updated_at of each release, drafts and
+// pre-releases in), kept by the dashboard's cron as it reads the releases (latest.js refreshTags). The install tests' clean VMs open
+// the app on those days and the next, so the record at once leaves out each of them and the day after (recordSkip).
+export const RELEASE_DAYS_KEY = 'keep|release-days';
+// Release days kept: the last 120 (more than the 90 days of open windows the first tally reads)
+export const RELEASE_DAYS_KEPT = 120;
 // The daily run of the tally, apart from the 03:07 cleanup so each has the free plan's queries a run to itself (wrangler.dashboard.jsonc)
 export const TALLY_CRON = '37 3 * * *';
 // The next milestone of the installs since the start
@@ -172,23 +183,56 @@ export async function readKept(db) {
   let rows = [];
   try { rows = (await db.prepare('SELECT k, v FROM memo WHERE k >= ? AND k < ?').bind(KEEP, KEEP + '~').all()).results ?? []; } catch (e) { if (!noTable(e)) throw e; }
   const get = (k) => { const r = rows.find((x) => x.k === k); if (!r) return null; try { return JSON.parse(r.v); } catch { return null; } };
-  return { firsts: get(FIRSTS_KEY), countries: get(COUNTRIES_KEY), records: get(RECORDS_KEY) };
+  return { firsts: get(FIRSTS_KEY), countries: get(COUNTRIES_KEY), records: get(RECORDS_KEY), releases: get(RELEASE_DAYS_KEY) };
+}
+
+/** The UTC days of GitHub's releases list (each release's created_at, published_at and updated_at), sorted, each once. */
+export function releaseDaysOf(list) {
+  const out = new Set();
+  for (const r of Array.isArray(list) ? list : []) for (const f of ['created_at', 'published_at', 'updated_at']) {
+    const t = r && typeof r[f] === 'string' ? Date.parse(r[f]) : NaN;
+    if (Number.isFinite(t)) out.add(ymd(t));
+  }
+  return [...out].sort();
+}
+
+/** The days the record at once leaves out: each release day and the day after (a VM test past UTC midnight). */
+export function recordSkip(releaseDays) {
+  const s = new Set();
+  for (const d of Array.isArray(releaseDays) ? releaseDays : []) if (/^\d{4}-\d{2}-\d{2}$/.test(d)) { s.add(d); s.add(ymd(Date.parse(d + 'T00:00:00Z') + 864e5)); }
+  return s;
+}
+
+/** The cron, with GitHub's releases list: the release days kept so far and these, the last RELEASE_DAYS_KEPT. Only goes up. */
+export async function keepReleaseDays(db, list, now) {
+  const K = await readKept(db);
+  const from = ymd(now - RELEASE_DAYS_KEPT * 864e5);
+  const days = [...new Set([...(Array.isArray(K.releases) ? K.releases : []), ...releaseDaysOf(list)])].filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= from).sort();
+  const put = () => db.prepare('INSERT INTO memo (k, at, stamp, v) VALUES (?, ?, NULL, ?) ON CONFLICT (k) DO UPDATE SET at = excluded.at, v = excluded.v').bind(RELEASE_DAYS_KEY, now, JSON.stringify(days)).run();
+  try { await put(); } catch (e) { if (!noTable(e)) throw e; await db.prepare(MEMO_TABLE).run(); await put(); }
+  return days;
 }
 
 /**
- * Candidates for the records, only from what leaves the developer's PCs out: the installs with stats of each day (EXCLUDE_IDS and dev
- * builds already off) and the live peak (the same). The signals with no ID (update checks, first opens, open apps) can't tell the
- * developer's PCs or a test machine from a user, and a record never comes down: one from them stayed too high for good.
+ * Candidates for the records. People in a day: only the installs with stats of each day (EXCLUDE_IDS and dev builds already off): the
+ * update checks and first opens can't tell the developer's PCs or a test machine from a user, and a record never comes down.
+ * At once (16 Dec.): every app open, with stats or not: the highest open window of each day from OPEN_RECORD_FROM on (openPeaks, a Map
+ * day -> { n, at }), or the live peak with stats when higher (live: one { n, at } or a list, highest first). Never on a day of <skip>
+ * (recordSkip: a release day and the next, when the install tests' clean VMs open the app), for both.
  */
-export function recordCandidates({ days = [], live = null, until }) {
+export function recordCandidates({ days = [], openPeaks = null, live = null, until, skip = null }) {
   let people = null;
   for (const x of days) {
     if (x.date > until) continue;
     const n = x.users || 0;
     if (n > 0 && (!people || n > people.n)) people = { n, day: x.date };
   }
+  const out = (d) => !!(skip && skip.has(d));
+  const iso = (t) => new Date(t).toISOString().replace(/\.\d{3}Z$/, 'Z');
   let once = null;
-  if (live && live.n > 0 && (!once || live.n > once.n)) once = { n: live.n, at: new Date(live.at).toISOString().replace(/\.\d{3}Z$/, 'Z'), source: 'live' };
+  for (const [d, p] of openPeaks || []) if (d >= OPEN_RECORD_FROM && d <= until && !out(d) && p.n > 0 && (!once || p.n > once.n)) once = { n: p.n, at: iso(p.at), source: 'open' };
+  const lv = (Array.isArray(live) ? live : live ? [live] : []).find((x) => x && x.n > 0 && !out(ymd(x.at)));
+  if (lv && (!once || lv.n > once.n)) once = { n: lv.n, at: iso(lv.at), source: 'live' };
   return { people_day: people, at_once: once };
 }
 
@@ -204,17 +248,20 @@ export async function tally(db, now, { exclude = [] } = {}) {
   const period = K.firsts && K.records ? 30 : 90;
   const from = ymd(now - (period - 1) * 864e5);
   const rolledTo = await lastRolled(db).catch(() => null);
-  const [S, FD, LH] = await Promise.all([
+  const [S, FD, LH, OW] = await Promise.all([
     summary(db, { period, f: { version: 'all', country: 'all', mode: 'all', link: 'all' }, dev: false, now, exclude, rolledTo, clock: now }),
     readFirst(db, from).catch(() => null),
-    db.prepare('SELECT hour, n FROM live_hourly WHERE dev = 0 ORDER BY n DESC, hour LIMIT 1').first().catch(() => null),
+    // The highest hours, so one on a release day can be passed over (recordSkip)
+    db.prepare('SELECT hour, n FROM live_hourly WHERE dev = 0 AND n > 0 ORDER BY n DESC, hour LIMIT 100').all().then((r) => r.results ?? []).catch(() => []),
+    // The open windows of the last 8 days (90 with a new records row), never before OPEN_RECORD_FROM
+    readOpen(db, Math.max(Date.parse(OPEN_RECORD_FROM + 'T00:00:00Z'), now - (K.records ? 8 : 90) * 864e5)).catch(() => null),
   ]);
   const firsts = Array.isArray(FD) && FD.length ? perDay(FD) : null;   // no row yet: not counted, never 0
   const days = (S.days || []).filter((x) => x.date < today);
   const kept = {
     firsts: mergeFirsts(K.firsts, days, firsts, yesterday),
     countries: mergeCountries(K.countries, (S.countries || []).map((c) => c.k)),
-    records: mergeRecords(K.records, recordCandidates({ days, live: LH ? { n: LH.n, at: LH.hour * 3600_000 } : null, until: yesterday })),
+    records: mergeRecords(K.records, recordCandidates({ days, openPeaks: dayPeaks(OW, Math.floor(now / OPEN_WINDOW_MS) * OPEN_WINDOW_MS), live: LH.map((r) => ({ n: r.n, at: r.hour * 3600_000 })), until: yesterday, skip: recordSkip(K.releases) })),
   };
   const put = (k, v) => db.prepare('INSERT INTO memo (k, at, stamp, v) VALUES (?, ?, NULL, ?) ON CONFLICT (k) DO UPDATE SET at = excluded.at, v = excluded.v').bind(k, now, JSON.stringify(v));
   const all = () => db.batch([put(FIRSTS_KEY, kept.firsts), put(COUNTRIES_KEY, kept.countries), put(RECORDS_KEY, kept.records)]);

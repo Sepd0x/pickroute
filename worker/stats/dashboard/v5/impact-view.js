@@ -1,7 +1,7 @@
 // Dashboard v5: desenha o bloco "Impacto" (impact.js faz as contas). Gráficos em SVG feitos aqui, sem bibliotecas (a CSP só
 // deixa 'self'). Colunas começam sempre no zero; uma linha começa acima do zero quando o zero esconde a mudança, e o eixo diz
 // onde começa. Cada versão nova é uma linha vertical com o nome; hoje aparece às riscas, "até agora".
-import { num, dayPt, openLine, halfHour } from './model.js';
+import { num, dayPt, openLine, halfHour, RECORD_SKIP_NOTE, tipPlace } from './model.js';
 import { num1 } from './impact.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -92,13 +92,15 @@ export function dayChart(host, o) {
     const r = el.getBoundingClientRect(), px = ((ev.clientX - r.left) / r.width) * W;
     const i = Math.max(0, Math.min(n - 1, Math.floor((px - L) / slot)));
     cross.setAttribute('x1', CX(i)); cross.setAttribute('x2', CX(i)); cross.setAttribute('visibility', 'visible');
-    const rows = [...stacks.map((s) => [s.label, s.values[i]]), ...(o.line ? [[o.line.label, lineV[i]]] : [])];
+    // o.total: the stacks' sum first, under its own name (the open apps: total, then with and without stats)
+    const rows = [...(o.total ? [[o.total, tot[i]]] : []), ...stacks.map((s) => [s.label, s.values[i]]), ...(o.line ? [[o.line.label, lineV[i]]] : [])];
     const rel = (o.releases || []).filter((x) => x.i === i).map((x) => `Saiu a ${x.label}`);
     tip.innerHTML = `<div class="t-d">${i === o.today ? 'Hoje, até agora' : dayPt(o.days[i])}</div>${rows.map(([l, v]) => `<div class="t-v">${esc(l)}: <b>${v == null ? 'sem dados' : fmt(Math.round(v * 10) / 10)}</b></div>`).join('')}${rel.length ? `<div class="t-m">${esc(rel.join(' · '))}</div>` : ''}`;
     tip.hidden = false;
     const tx = r.left + (CX(i) / W) * r.width, tw = tip.offsetWidth;
-    tip.style.left = `${Math.max(8, Math.min(innerWidth - tw - 8, tx - tw / 2)) + scrollX}px`;
-    tip.style.top = `${r.top + scrollY - tip.offsetHeight + 8}px`;
+    // Always whole inside the visible window (model.js tipPlace): to the left near the right edge, never smaller
+    const at = tipPlace({ x: tx, y: r.top + 8, w: tw, h: tip.offsetHeight, vw: document.documentElement.clientWidth, vh: document.documentElement.clientHeight, sx: scrollX, sy: scrollY });
+    tip.style.left = `${at.left}px`; tip.style.top = `${at.top}px`;
   };
   const hide = () => { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; };
   const hit = $('.hit', el);
@@ -121,13 +123,14 @@ export function renderImpact(el, X) {
     : N.n == null ? '<div class="in-n">—</div><div class="in-t">sem sinal ao vivo</div>'
       : `<div class="in-n"><span class="dot${N.n > 0 ? ' on' : ''}" aria-hidden="true"></span>${num(N.n)}</div><div class="in-t">${N.n === 1 ? 'pessoa com a app aberta agora' : 'pessoas com a app aberta agora'}</div>
         ${N.n ? `<ul class="in-l"><li>com o CS2 aberto: <b>${esc(N.game.text)}</b></li><li>com a proteção ligada: <b>${esc(N.prot.text)}</b></li></ul>` : ''}`;
-  el.innerHTML = `<div class="ih"><h2>Impacto</h2>${X.verdict ? `<p class="iv">${esc(X.verdict)}</p>` : ''}<p class="lead">Quantas pessoas que enviam estatísticas usam a app, contadas por instalação (uma pessoa com dois PCs conta duas), sem os teus PCs. Quem escolheu não enviar não está aqui. Hoje ainda vai a meio e fica fora das médias.</p></div>
+  el.innerHTML = `<div class="ih"><h2>Impacto</h2>${X.verdict ? `<p class="iv">${esc(X.verdict)}</p>` : ''}<p class="lead">Quantas pessoas usam a app, contadas por instalação (uma pessoa com dois PCs conta duas), sem os teus PCs. Os números de pessoas contam só quem envia estatísticas. Agora e os picos contam todas as apps abertas, também as que não enviam. Hoje ainda vai a meio e fica fora das médias.</p></div>
     <div class="igrid">
       <div class="icard inow">${nowBlock}
-        <div class="in-p"><div>Pico de hoje ao mesmo tempo, com estatísticas: ${peak(N.peakToday && { ...N.peakToday, date: null }, N.peakToday && N.peakToday.n === 1 ? 'pessoa' : 'pessoas')}</div>
-          <div>Pico de sempre ao mesmo tempo, com estatísticas: ${peak(N.peakEver, N.peakEver && N.peakEver.n === 1 ? 'pessoa' : 'pessoas')}</div>
+        <div class="in-p"><div>Pico de hoje: ${peak(N.peakToday && { ...N.peakToday, date: null }, `${N.peakToday && N.peakToday.n === 1 ? 'app aberta' : 'apps abertas'}${N.peakToday ? `, ${num(N.peakToday.stats || 0)} com estatísticas` : ''}`)}</div>
+          <div>Recorde: ${peak(N.peakEver, N.peakEver && N.peakEver.n === 1 ? 'app aberta' : 'apps abertas')} <span class="dim">· ${esc(RECORD_SKIP_NOTE)}</span></div>
           ${N.bestDay ? `<div>Dia com mais pessoas com estatísticas: <b>${num(N.bestDay.n)}</b> <span class="dim">(${dayPt(N.bestDay.day)})</span></div>` : ''}</div>
-        <p class="ich-h">O máximo ao mesmo tempo, por dia</p><div class="plotbox ip-peaks"></div></div>
+        <p class="ich-h">Máximo diário de apps abertas</p><div class="plotbox ip-peaks"></div>
+        ${legend([['k-peak', 'com estatísticas'], ['k-peak-o', 'sem estatísticas']])}</div>
       <div class="icard iact"><div class="ia-row">${X.active.map((a) => `<div class="ia"><span class="ia-l">${esc(a.label)}</span><span class="ia-n">${a.fmt(a.value)}</span>
           <span class="ia-d">${chip(a.delta)}<span class="ia-p">${esc(a.prevText)}</span></span><span class="ia-s">${esc(a.sub)}</span></div>`).join('')}</div>
         ${X.stick ? `<p class="note">${esc(X.stick)}</p>` : ''}
@@ -161,7 +164,10 @@ export function drawImpactCharts(el, X) {
   const pk = X.now.peakDays;
   const box = (c) => $(c, el);
   if (box('.ip-peaks')) {
-    if (pk.length) dayChart(box('.ip-peaks'), { days: pk.map((d) => d.date), today: pk.length - 1, height: 150, stacks: [{ values: pk.map((d) => d.v), cls: 's-peak', label: 'Máximo ao mesmo tempo' }], aria: 'Máximo de pessoas ao mesmo tempo, por dia, 14 dias' });
+    // 16 Dec.: every app open, the part with stats at the bottom and the rest (no stats) on top
+    if (pk.length) dayChart(box('.ip-peaks'), { days: pk.map((d) => d.date), today: pk.length - 1, height: 150, aria: 'Máximo diário de apps abertas, com e sem estatísticas, 14 dias', total: 'Apps abertas',
+      stacks: [{ values: pk.map((d) => (d.v == null ? null : Math.min(d.stats || 0, d.v))), cls: 's-peak', label: 'Com estatísticas' },
+        { values: pk.map((d) => (d.v == null ? null : d.v - Math.min(d.stats || 0, d.v))), cls: 's-peak-o', label: 'Sem estatísticas' }] });
     else box('.ip-peaks').innerHTML = '<p class="none">Sem amostras do sinal ao vivo.</p>';
   }
   dayChart(box('.ip-people'), { days: P.days, today: P.today, releases: P.releases, aria: 'Pessoas por dia, as que voltam e as novas',

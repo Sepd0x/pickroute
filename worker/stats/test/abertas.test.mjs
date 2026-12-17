@@ -147,9 +147,11 @@ test('open apps: the brief block: the last complete window, the one running, tod
   add.run(Date.UTC(2026, 11, 4, 21, 30), 'stable', 2);   // running
   add.run(Date.UTC(2026, 11, 4, 18, 30), 'stable', 6);   // today's peak
   add.run(Date.UTC(2026, 11, 3, 20, 0), 'stable', OPEN_CAP);   // yesterday, at the cap
-  add.run(Date.UTC(2026, 10, 26, 12, 0), 'stable', 9);   // before the 7 days: not read
+  add.run(Date.UTC(2026, 10, 26, 12, 0), 'stable', 9);   // before the 7 days: read (16 Dec.: 14 days, for Impacto's peaks by day), not in the block
+  add.run(Date.UTC(2026, 10, 19, 12, 0), 'stable', 9);   // before the 14 days: not read
   const OW = await openWindows(DB, NOW);
-  assert.ok(OW.every((r) => r.at >= Date.UTC(2026, 10, 27)), 'from the UTC midnight 7 days before today');
+  assert.ok(OW.every((r) => r.at >= Date.UTC(2026, 10, 20)), 'from the UTC midnight 14 days before today');
+  assert.ok(OW.some((r) => r.at === Date.UTC(2026, 10, 26, 12, 0)));
   const b = openBlock(OW, NOW, { today });
   assert.equal(b.window_minutes, 30);
   assert.deepEqual(b.last_window, { at: '2026-12-04T21:00:00Z', n: 4, stable: 3, test: 1 });

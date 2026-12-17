@@ -57,13 +57,15 @@ export function pickTags(releases) {
 }
 
 /** The cron's step: GitHub's releases (with the token when there is one) into release_tags. False when GitHub didn't answer or has no stable tag. */
-export async function refreshTags(db, env, fetchFn, now, repo) {
+export async function refreshTags(db, env, fetchFn, now, repo, onList = null) {
   const token = String(env.GITHUB_TOKEN || '').trim();
   const headers = { accept: 'application/vnd.github+json', 'user-agent': 'cs2ipc-stats-dashboard', 'x-github-api-version': '2022-11-28' };
   const get = async (auth) => { const r = await fetchFn(`https://api.github.com/repos/${repo}/releases?per_page=50`, { headers: auth ? { authorization: `Bearer ${token}`, ...headers } : headers }); return r.ok ? r.json() : null; };
   let list = token ? await get(true).catch(() => null) : null;
   if (!Array.isArray(list)) list = await get(false).catch(() => null);
   if (!Array.isArray(list)) return false;
+  // 16 Dec. (totals.js keepReleaseDays): the same list gives the release days the record at once leaves out; on its own
+  if (onList) await Promise.resolve().then(() => onList(list)).catch(() => {});
   const t = pickTags(list);
   if (!t.stable) return false;
   await db.prepare(RELEASE_TAGS_DDL).run();
