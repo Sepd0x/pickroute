@@ -136,7 +136,8 @@ test('top: "N apps abertas agora · M com estatísticas", N from the last comple
   assert.equal(H.live.openAt, '2026-12-14T09:30:00Z');
   assert.equal(H.live.open, 3);
   assert.equal(openLine(H.live.open, H.live.now), 'apps abertas agora · 1 com estatísticas');
-  assert.equal(openLine(1, 0), 'app aberta agora · 0 com estatísticas');
+  // 17 Dec.: 0 with stats is said as none, as on the peak line
+  assert.equal(openLine(1, 0), 'app aberta agora · nenhuma com estatísticas');
   assert.equal(buildHome({ B, L: { now: 5, inGame: 0, protectedN: 0 } }).live.open, 5, 'more live with stats than the last window: never fewer');
   // The Impact block (the top of the page when it is there) says the same
   const X = buildImpact({ I: await impact(DB, { now: NOW }), B, L: { now: 1, inGame: 1, protectedN: 0 } });

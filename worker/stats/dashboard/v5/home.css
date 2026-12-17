@@ -321,6 +321,10 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
 .in-w { margin: 8px 0 0; color: var(--ink3); font-size: 12.5px; }
 .in-l b, .in-p b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .in-p { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line2); display: grid; gap: 5px; font-size: 13.5px; color: var(--ink2); }
+/* The peak's part with stats: on the same line on a wide screen; on a phone always on its own line, so 1, 2 or 3 digits never
+   move a number to the next line nor change the card's height */
+.in-ps::before { content: ", "; }
+@media (max-width: 640px) { .in-ps { display: block; } .in-ps::before { content: none; } }
 .ia-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .ia { display: flex; flex-direction: column; gap: 3px; padding: 2px 12px 2px 0; border-right: 1px solid var(--line); min-width: 0; }
 .ia:last-child { border-right: 0; }

@@ -11,7 +11,7 @@ import { fakeD1 } from './d1.mjs';
 import { readBrief } from '../src/dashboard.js';
 import { impact } from '../src/impact.js';
 import { RELEASE_TAGS_DDL, forgetTagsMemo } from '../src/latest.js';
-import { buildHome } from '../dashboard/v5/model.js';
+import { buildHome, openLine, statsPart, atOnceToday } from '../dashboard/v5/model.js';
 import { buildImpact } from '../dashboard/v5/impact.js';
 
 const NOW = Date.parse('2026-12-17T12:33:00Z');
@@ -103,4 +103,22 @@ test('17 Dec.: Impacto and the top keep the open apps while they arrive, also wh
   const { H, X } = await view(DB);
   assert.equal(X.now.open, null);
   assert.equal(H.live.stale, true);
+});
+
+test('Texts: none with stats is "nenhuma com estatísticas", one app is singular, on the line of now and the peak alike', () => {
+  assert.equal(openLine(1, null), 'app aberta agora · nenhuma com estatísticas', 'the reports with stats late');
+  assert.equal(openLine(1, 0), 'app aberta agora · nenhuma com estatísticas');
+  assert.equal(openLine(1, 1), 'app aberta agora · 1 com estatísticas');
+  assert.equal(openLine(2, 1), 'apps abertas agora · 1 com estatísticas');
+  assert.equal(openLine(128, 87), 'apps abertas agora · 87 com estatísticas');
+  assert.equal(openLine(1234, 1000), 'apps abertas agora · 1000 com estatísticas'.replace('1000', new Intl.NumberFormat('pt-PT').format(1000)));
+  assert.deepEqual([statsPart(0), statsPart(null), statsPart(1)], ['nenhuma com estatísticas', 'nenhuma com estatísticas', '1 com estatísticas']);
+  assert.equal(atOnceToday(4, 0).label, ', nenhuma com estatísticas');
+  assert.equal(atOnceToday(104, 87).label, ', 87 com estatísticas');
+});
+
+test('Brief: the definition says a new stable day can stay red until a report from it arrives (the reports still come from the one before)', async () => {
+  const B = await readBrief({ DB: db(), EXCLUDE_IDS: OWN }, { now: NOW, fetchFn: noNet, definitions: true });
+  assert.match(B.definitions.stale_kind, /On the day a version becomes the stable, the reports still come almost all from the one before/);
+  assert.match(B.definitions.stale_kind, /can stay red until the first report from the new stable arrives/);
 });

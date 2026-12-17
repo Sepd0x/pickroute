@@ -425,7 +425,7 @@ export const atOnce = (all, withStats) => (all == null && withStats == null ? nu
 /** A linha "Hoje" do Resumo: "Pico de apps abertas hoje: 4, 1 com estatísticas" (o nome de todo o lado: apps abertas). */
 export function atOnceToday(all, withStats) {
   const n = atOnce(all, withStats);
-  return { pre: 'Pico de apps abertas hoje:', text: dash(n), label: n != null && withStats != null ? `, ${num(withStats)} com estatísticas` : '' };
+  return { pre: 'Pico de apps abertas hoje:', text: dash(n), label: n != null && withStats != null ? `, ${statsPart(withStats)}` : '' };
 }
 /** A linha curta do recorde de apps abertas: os dias que ele não conta. */
 export const RECORD_SKIP_NOTE = 'Exclui o dia de cada lançamento e o seguinte (atividade de teste).';
@@ -441,9 +441,11 @@ export function tipPlace({ x, y, w, h, vw, vh = Infinity, sx = 0, sy = 0, m = 8 
   const top = Math.max(m, Math.min(vh - h - m, y - h));
   return { left: left + sx, top: top + sy };
 }
+/** A parte com estatísticas das apps abertas: "1 com estatísticas", "87 com estatísticas"; 0 ou nenhuma conhecida (os relatórios atrasados) é "nenhuma com estatísticas" (17 dez.). */
+export const statsPart = (n) => (n ? `${num(n)} com estatísticas` : 'nenhuma com estatísticas');
 /** "3 apps abertas agora · 1 com estatísticas" (o "agora" do topo, 14 dez.). */
 export function openLine(all, withStats) {
-  return `${all === 1 ? 'app aberta' : 'apps abertas'} agora · ${withStats == null ? 'sem sinal com estatísticas' : `${num(withStats)} com estatísticas`}`;
+  return `${all === 1 ? 'app aberta' : 'apps abertas'} agora · ${statsPart(withStats)}`;
 }
 
 // The legend of the two parts of each bar of "Apps usadas por dia" (said what each number counts)
