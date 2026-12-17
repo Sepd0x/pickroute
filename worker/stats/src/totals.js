@@ -1,6 +1,6 @@
 // Numbers since the start, for the top of the dashboard page: installs since the start, countries, records and the next milestone.
 // The rows with an install ID go after RETAIN_DAYS (retain.js), so a count "since the start" can't be read from them. Once a day
-// (TALLY_CRON, its own run) the dashboard Worker adds up what it needs into three memo rows under "keep|": new installs per UTC day
+// (TALLY_CRON, its own run) the dashboard Worker adds up what it needs into memo rows under "keep|": new installs per UTC day
 // (no ID), the country codes ever seen (no ID) and the records with their date. Only counts, codes and maxima, never an ID, so
 // Delete my stats has nothing to find here. pruneMemo leaves keep| rows alone; each run writes them again over the old ones.
 //
@@ -12,7 +12,7 @@
 //                     first opens are in the counts with no ID too)
 // and never fewer than the installs with stats that day.
 
-import { readOpen, OPEN_WINDOW_MS } from './latest.js';
+import { readOpen, readChecks, OPEN_WINDOW_MS } from './latest.js';
 import { summary, compareVersions, COUNTED_FROM } from './api.js';
 import { lastRolled } from './roll.js';
 import { MEMO_TABLE } from './memo.js';
@@ -31,6 +31,10 @@ export const OPEN_RECORD_FROM = '2026-12-16';
 // pre-releases in), kept by the dashboard's cron as it reads the releases (latest.js refreshTags). The install tests' clean VMs open
 // the app on those days and the next, so the record at once leaves out each of them and the day after (recordSkip).
 export const RELEASE_DAYS_KEY = 'keep|release-days';
+// 17 Dec.: the apps used on each complete UTC day, with stats or not, and the base each was counted on (no ID): { 'YYYY-MM-DD':
+// [apps, basis, new | null] }, basis 'stats' (before the update checks were counted: only the installs with stats), 'total' (checks,
+// no first-open count yet) or 'split' (new = the first opens). The Impact's chart reads it for the days the pings no longer have.
+export const APPS_KEY = 'keep|apps-by-day';
 // Release days kept: the last 120 (more than the 90 days of open windows the first tally reads)
 export const RELEASE_DAYS_KEPT = 120;
 // The daily run of the tally, apart from the 03:07 cleanup so each has the free plan's queries a run to itself (wrangler.dashboard.jsonc)
@@ -178,12 +182,51 @@ export function mergeRecords(kept, cand) {
   return out;
 }
 
-/** The three kept rows, parsed (null for a row that isn't there or can't be read). One read. */
+/**
+ * The kept apps per day with this read's days written over them up to <until> (a day read again is replaced, never added to).
+ * days: the summary's [{ date, users, usersCounted }]; checks, firsts, own: Maps day -> n (perDay, ownMap). The count of every app
+ * starts on the first day with update checks (kept or read), the split on the first with first opens: the same rule and numbers as
+ * the Impact's series.all (impact.js appsByDay). Days before the first one measured are left out (not measured is not 0 apps).
+ * Without the update-check table (checks null) the kept days stay as they were.
+ */
+export function mergeApps(kept, { days = [], checks = null, firsts = null, own = null, until }) {
+  const out = { ...(kept && typeof kept === 'object' && !Array.isArray(kept) ? kept : {}) };
+  if (!checks) return out;
+  const keptDays = Object.keys(out).sort();
+  const firstOf = (list) => list.sort()[0] ?? null;
+  const pick = (a, b) => (a && b ? (a < b ? a : b) : a || b);
+  const checksFrom = pick(firstOf(keptDays.filter((d) => out[d][1] !== 'stats')), firstOf([...checks.keys()]));
+  const firstFrom = pick(firstOf(keptDays.filter((d) => out[d][1] === 'split')), firsts ? firstOf([...firsts].filter(([, n]) => n > 0).map(([d]) => d)) : null);
+  const read = (days || []).filter((x) => x && x.date && x.date <= until).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const startRead = read.find((x) => (x.users || 0) > 0 || (checksFrom && x.date >= checksFrom))?.date ?? null;
+  const from = pick(keptDays[0] ?? null, startRead);
+  for (const x of read) {
+    const d = x.date;
+    if (!from || d < from) continue;
+    if (checksFrom && d >= checksFrom) {
+      const first = firsts ? firsts.get(d) || 0 : 0, split = !!firstFrom && d >= firstFrom;
+      const v = peopleOf({ users: x.users || 0, usersCounted: x.usersCounted || 0, checks: checks.get(d) || 0, first, own: own ? own.get(d) || 0 : 0 });
+      out[d] = [v, split ? 'split' : 'total', split ? Math.min(first, v) : null];
+    } else out[d] = [x.users || 0, 'stats', null];
+  }
+  return Object.fromEntries(Object.entries(out).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+}
+
+/** The kept rows, parsed (null for a row that isn't there or can't be read). One read. */
 export async function readKept(db) {
   let rows = [];
   try { rows = (await db.prepare('SELECT k, v FROM memo WHERE k >= ? AND k < ?').bind(KEEP, KEEP + '~').all()).results ?? []; } catch (e) { if (!noTable(e)) throw e; }
   const get = (k) => { const r = rows.find((x) => x.k === k); if (!r) return null; try { return JSON.parse(r.v); } catch { return null; } };
-  return { firsts: get(FIRSTS_KEY), countries: get(COUNTRIES_KEY), records: get(RECORDS_KEY), releases: get(RELEASE_DAYS_KEY) };
+  return { firsts: get(FIRSTS_KEY), countries: get(COUNTRIES_KEY), records: get(RECORDS_KEY), releases: get(RELEASE_DAYS_KEY), apps: get(APPS_KEY) };
+}
+
+/** The kept apps per day alone ({} when there is none yet), for the Impact: one read of one memo row. */
+export async function readApps(db) {
+  try {
+    const r = await db.prepare('SELECT v FROM memo WHERE k = ?').bind(APPS_KEY).first();
+    const v = r ? JSON.parse(r.v) : null;
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  } catch (e) { if (noTable(e) || e instanceof SyntaxError) return {}; throw e; }
 }
 
 /** The UTC days of GitHub's releases list (each release's created_at, published_at and updated_at), sorted, each once. */
@@ -244,17 +287,20 @@ export function recordCandidates({ days = [], openPeaks = null, live = null, unt
 export async function tally(db, now, { exclude = [] } = {}) {
   const today = ymd(now), yesterday = ymd(now - 864e5);
   const K = await readKept(db);
-  // The first run, and the first with a new records row, reads the 90 days still kept
-  const period = K.firsts && K.records ? 30 : 90;
+  // The first run, and the first with a new records or apps row, reads the 90 days still kept
+  const period = K.firsts && K.records && K.apps ? 30 : 90;
   const from = ymd(now - (period - 1) * 864e5);
   const rolledTo = await lastRolled(db).catch(() => null);
-  const [S, FD, LH, OW] = await Promise.all([
+  const [S, FD, LH, OW, UC, OD] = await Promise.all([
     summary(db, { period, f: { version: 'all', country: 'all', mode: 'all', link: 'all' }, dev: false, now, exclude, rolledTo, clock: now }),
     readFirst(db, from).catch(() => null),
     // The highest hours, so one on a release day can be passed over (recordSkip)
     db.prepare('SELECT hour, n FROM live_hourly WHERE dev = 0 AND n > 0 ORDER BY n DESC, hour LIMIT 100').all().then((r) => r.results ?? []).catch(() => []),
     // The open windows of the last 8 days (90 with a new records row), never before OPEN_RECORD_FROM
     readOpen(db, Math.max(Date.parse(OPEN_RECORD_FROM + 'T00:00:00Z'), now - (K.records ? 8 : 90) * 864e5)).catch(() => null),
+    // 17 Dec.: the apps per day (APPS_KEY): the update checks (no ID) and the developer's installs that reported, of the same days
+    readChecks(db, from, yesterday).catch(() => null),
+    readOwn(db, from, exclude, yesterday).catch(() => null),
   ]);
   const firsts = Array.isArray(FD) && FD.length ? perDay(FD) : null;   // no row yet: not counted, never 0
   const days = (S.days || []).filter((x) => x.date < today);
@@ -262,9 +308,11 @@ export async function tally(db, now, { exclude = [] } = {}) {
     firsts: mergeFirsts(K.firsts, days, firsts, yesterday),
     countries: mergeCountries(K.countries, (S.countries || []).map((c) => c.k)),
     records: mergeRecords(K.records, recordCandidates({ days, openPeaks: dayPeaks(OW, Math.floor(now / OPEN_WINDOW_MS) * OPEN_WINDOW_MS), live: LH.map((r) => ({ n: r.n, at: r.hour * 3600_000 })), until: yesterday, skip: recordSkip(K.releases) })),
+    // OD null (no pings table): nothing comes off, as the Impact
+    apps: mergeApps(K.apps, { days, checks: perDay(UC), firsts, own: ownMap(OD), until: yesterday }),
   };
   const put = (k, v) => db.prepare('INSERT INTO memo (k, at, stamp, v) VALUES (?, ?, NULL, ?) ON CONFLICT (k) DO UPDATE SET at = excluded.at, v = excluded.v').bind(k, now, JSON.stringify(v));
-  const all = () => db.batch([put(FIRSTS_KEY, kept.firsts), put(COUNTRIES_KEY, kept.countries), put(RECORDS_KEY, kept.records)]);
+  const all = () => db.batch([put(FIRSTS_KEY, kept.firsts), put(COUNTRIES_KEY, kept.countries), put(RECORDS_KEY, kept.records), put(APPS_KEY, kept.apps)]);
   try { await all(); } catch (e) { if (!noTable(e)) throw e; await db.prepare(MEMO_TABLE).run(); await all(); }
   return kept;
 }

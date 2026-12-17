@@ -241,6 +241,6 @@ test('since the start: the tally has its own cron, writes only the keep| rows, a
   const counted = { ...DB, prepare: (sql) => { q++; return DB.prepare(sql); }, batch: async (l) => { q -= l.length - 1; return DB.batch(l); } };
   await dashboard.scheduled({ cron: TALLY_CRON, scheduledTime: NOW }, { DB: counted });
   assert.ok(q <= 50, `the tally cron: ${q} queries`);
-  assert.deepEqual(DB.raw.prepare("SELECT k FROM memo WHERE k LIKE 'keep|%' ORDER BY k").all().map(at('k')), ['keep|countries-ever', 'keep|firsts-by-day', 'keep|records-3']);
+  assert.deepEqual(DB.raw.prepare("SELECT k FROM memo WHERE k LIKE 'keep|%' ORDER BY k").all().map(at('k')), ['keep|apps-by-day', 'keep|countries-ever', 'keep|firsts-by-day', 'keep|records-3']);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM pings').get().n, 3, 'it deletes nothing');
 });
