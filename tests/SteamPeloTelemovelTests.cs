@@ -73,6 +73,27 @@ static class SteamPeloTelemovelTests
     static bool CutIn(List<string> lines) => lines.Any(l => l.Contains("so it reconnects through the phone", StringComparison.Ordinal));
     static bool WarnIn(List<string> lines) => lines.Any(l => l.Contains("Restart Steam before playing", StringComparison.Ordinal));
 
+    // ---------------- O limite de 3 cortes seguidos: depois de um corte a Steam fica uns segundos sem ligação ("off") e volta por casa
+    static void Serie(Action<string, bool, string> check)
+    {
+        var w = Use(Window(new Settings { SteamOnEgress = true }));
+        var off = new GuardReport { Egress = Phone, Candidate = Phone, EffectiveMode = "game", Steam = new SteamLink(), SteamRoutesOk = true };
+        var cuts = 0;
+        var warned = 0;
+        for (var i = 0; i < 6; i++)
+        {
+            Set(w, "_steamCutAt", DateTime.Now.AddMinutes(-5));   // um minuto passou desde o último corte
+            var (home, _) = Track(w, HomeReport(true));
+            if (CutIn(home)) cuts++;
+            if (WarnIn(home)) warned++;
+            Track(w, off);   // a religar: sem ligação nenhuma à Valve por um momento
+        }
+        check("Steam que volta sempre por casa, com relatórios sem ligação pelo meio: corta no máximo 3 vezes", cuts == MainWindow.SteamCutsInRow, $"{cuts} cortes");
+        check("Steam que volta sempre por casa: depois dos 3 cortes avisa para reiniciar a Steam, uma vez", warned == 1, $"{warned} avisos");
+        Track(w, PhoneReport());
+        check("Steam pelo telemóvel: a contagem volta a zero (só assim)", (int)Get(w, "_steamCuts")! == 0 && !(bool)Get(w, "_steamHomeSaid")!, "");
+    }
+
     // ---------------- A Steam a ser usada: outro jogo Steam, o Idle da app, Remote Play, o login (o PC a acordar)
     static void EmUso(Action<string, bool, string> check)
     {
@@ -108,7 +129,7 @@ static class SteamPeloTelemovelTests
     public static void Run(Action<string, bool, string> check)
     {
         Exception? error = null;
-        var t = new Thread(() => { try { Janela(check); EmUso(check); } catch (Exception ex) { error = ex.GetBaseException(); } });
+        var t = new Thread(() => { try { Janela(check); EmUso(check); Serie(check); } catch (Exception ex) { error = ex.GetBaseException(); } });
         t.SetApartmentState(ApartmentState.STA);
         t.Start();
         t.Join();

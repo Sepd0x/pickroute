@@ -498,7 +498,9 @@ public partial class MainWindow
     {
         var link = rep.Steam;
         var path = !link.Connected ? "off" : rep.SteamOnEgress == true ? "egress" : rep.SteamOnEgress == false ? "home" : "?";
-        if (path != "home") (_steamCuts, _steamHomeSaid) = (0, false);
+        // Only Steam through the phone starts the count again: right after a cut Steam has no connection for a moment ("off"), and
+        // counting from zero then cut it every minute without end, and without the warning
+        if (path == "egress") (_steamCuts, _steamHomeSaid) = (0, false);
         // Steam on the home network with Valve's blocks already through the phone: its connections are cut, and it reconnects through
         // the phone. Turning protection on with Steam already connected, or Steam reconnecting during a Change IP, left it at home
         // Any game Steam runs (another Steam game, Remote Play's, the app's Idle and Achievements) counts as open, as CS2 and the locked
@@ -577,10 +579,10 @@ public partial class MainWindow
         return first;
     }
 
-    /// <summary>Times in a row Steam was sent back to the phone while it stayed on another network (0 once it leaves it), and the last time.</summary>
+    /// <summary>Times in a row Steam was sent back to the phone while it stayed on another network (0 once it is through the phone), and the last time.</summary>
     int _steamCuts;
     DateTime? _steamCutAt;
-    /// <summary>Steam on another network was said (Log and toast) since it last left it.</summary>
+    /// <summary>Steam on another network was said (Log and toast) since it was last through the phone.</summary>
     bool _steamHomeSaid;
 
     /// <summary>
