@@ -4,7 +4,8 @@
 // a FALHA that is the script's, not the app's. On Windows it also checks that PowerShell parses the script.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -131,4 +132,49 @@ test('saving the Start with Windows tasks skips one that isn\'t there, under Sto
   const r = spawnSync('powershell', ['-NoProfile', '-Command', ps], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout.trim(), 'saved 0', r.stdout + r.stderr);
+});
+
+// The whole script with -Exe (a small file, no build) and a stand-in for Start-Process: the elevated part is never started, so no
+// UAC. The stand-in refuses the UAC, or plays an elevated part that dies at once, or one that ends (its last line) with a code.
+function run(elevated) {
+  const dir = mkdtempSync(join(tmpdir(), 'teste-real-teste-'));
+  const exe = join(dir, 'Pickroute.exe');
+  writeFileSync(exe, 'not a real exe');
+  const out = join(dir, 'out');
+  const end = `'{"fase":"2 Admin","passo":"Fim da parte elevada","estado":"OK","detalhe":"","captura":"","hora":"00:00:00"}'`;
+  const fake = {
+    recusado: "throw 'The operation was canceled by the user.'",
+    morreu: '',
+    acabou: `Add-Content -Path (Join-Path $env:TESTE_REAL_OUT 'resultados.jsonl') -Value ${end} -Encoding UTF8`,
+    'acabou-com-1': `Add-Content -Path (Join-Path $env:TESTE_REAL_OUT 'resultados.jsonl') -Value ${end} -Encoding UTF8; $c = 1`,
+  }[elevated];
+  const ps = [
+    `function Start-Process { $c = 0; ${fake}; $o = [pscustomobject]@{ ExitCode = $c }; $o | Add-Member ScriptMethod WaitForExit { }; $o }`,
+    // never the real Start-Process (it would ask for the UAC)
+    "if ((Get-Command Start-Process).CommandType -ne 'Function') { exit 99 }",
+    `& '${join(ROOT, 'tools', 'teste-real.ps1').replace(/'/g, "''")}' -Exe '${exe.replace(/'/g, "''")}' -Out '${out.replace(/'/g, "''")}'`,
+    'exit $LASTEXITCODE',
+  ].join('\n');
+  const r = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps], { encoding: 'utf8', env: { ...process.env, TESTE_REAL_OUT: out }, timeout: 120000 });
+  const rows = readFileSync(join(out, 'resultados.jsonl'), 'utf8').split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l.replace(/^\uFEFF/, '')));
+  return { status: r.status, rows, text: r.stdout + r.stderr };
+}
+
+test('a refused UAC, or an elevated part that dies before its end, fails the run', { skip: process.platform !== 'win32' }, () => {
+  const refused = run('recusado');
+  assert.notEqual(refused.status, 99, 'the stand-in for Start-Process was used');
+  assert.equal(refused.status, 1, `a refused UAC passed:\n${refused.text}`);
+  assert.ok(refused.rows.some((r) => r.passo === 'UAC' && r.estado === 'FALHA'), JSON.stringify(refused.rows));
+  const died = run('morreu');
+  assert.equal(died.status, 1, `an elevated part that wrote nothing passed:\n${died.text}`);
+  assert.ok(died.rows.some((r) => r.passo === 'Fim da parte elevada' && r.estado === 'FALHA'), JSON.stringify(died.rows));
+});
+
+test('an elevated part that reaches its end passes, unless it exits with another code', { skip: process.platform !== 'win32' }, () => {
+  const ok = run('acabou');
+  assert.equal(ok.status, 0, `${ok.text}\n${JSON.stringify(ok.rows)}`);
+  assert.ok(ok.rows.every((r) => r.estado === 'OK'), JSON.stringify(ok.rows));
+  const one = run('acabou-com-1');
+  assert.equal(one.status, 1, one.text);
+  assert.ok(one.rows.some((r) => r.estado === 'FALHA' && /codigo 1/.test(r.detalhe)), JSON.stringify(one.rows));
 });

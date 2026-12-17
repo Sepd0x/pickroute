@@ -6,7 +6,9 @@
 #   powershell -ExecutionPolicy Bypass -File teste-real.ps1 -Jogo             on the PC that plays CS2: run from a folder with the
 #                                          final Pickroute.exe next to this file (no repo there); asks before each step done by hand and
 #                                          ends with a zip of the results next to this file
-# Output: publish/testes-auto/<date>/ in the repo, or resultados-<date>/ next to this file without the repo.
+# Output: publish/testes-auto/<date>/ in the repo, or resultados-<date>/ next to this file without the repo. Exit 0 when every step
+# is OK (or VER, to look at), 1 when one failed or was skipped: a refused UAC, or an elevated part that ends without its last line,
+# is a FALHA.
 # It never types or reads sign-in secrets, changes no Steam profiles or CS2 configs (Configs is off in the copy with -Jogo), sends no
 # stats (Don't send at the first start), uses its own data folder in C:\Program Files\Pickroute teste (an old one is renamed, never
 # deleted), and ends with --restore and a check that no Firewall rule of the app is left.
@@ -31,6 +33,14 @@ function Note([string]$fase, [string]$passo, [string]$estado, [string]$detalhe =
   Write-Host ('{0,-8} {1}  {2}' -f $estado, $passo, $detalhe)
 }
 function Ok([bool]$b) { if ($b) { 'OK' } else { 'FALHA' } }
+# The results noted so far, after the first $skip lines of resultados.jsonl
+function Rows([int]$skip = 0) {
+  if (-not (Test-Path $Res)) { return @() }
+  @(Get-Content $Res -Encoding UTF8 | Select-Object -Skip $skip | Where-Object { $_ } | ForEach-Object { $_ | ConvertFrom-Json })
+}
+function Lines { if (Test-Path $Res) { @(Get-Content $Res -Encoding UTF8).Count } else { 0 } }
+# Exit 1 when a step failed or was skipped: a run with a step that never ran isn't a pass
+function Exit-Code($rows) { if (@($rows | Where-Object { $_.estado -in 'FALHA', 'SALTADO' }).Count -gt 0) { 1 } else { 0 } }
 
 # A process with its output in files and no wait on its children (the test suite leaves adb running, and adb holds a pipe)
 function Run-Logged([string]$name, [string]$file, [string]$argline, [hashtable]$envs = @{}) {
@@ -923,16 +933,30 @@ function Pack {
 }
 
 if ($Elevado) {
+  $first = Lines
   try { Phase-Admin; Phase-App $Exe } catch { Note 'admin' 'Erro' 'FALHA' $_.Exception.Message }
-  exit 0
+  # The line the launcher waits for: without it the elevated part died before its end
+  $mine = Rows $first
+  Note '2 Admin' 'Fim da parte elevada' 'OK' "$($mine.Count) passos"
+  exit (Exit-Code $mine)
 }
 $exe = if ($HasRepo -and -not $Exe) { Phase-Code } else { $f = Find-Exe; if ($f) { Note-Exe $f } else { Note '1 Exe' 'Exe para testar' 'FALHA' "nao ha Pickroute.exe ao pe de $PSCommandPath" }; $f }
 if (-not $SoCodigo -and $exe -and (Test-Path $exe)) {
   Write-Host 'A pedir o UAC para os testes --admin e a app real...'
   $a = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Elevado -Out `"$Out`" -Exe `"$exe`""
   if ($Jogo) { $a += ' -Jogo' }
+  $before = Lines
+  $p = $null; $code = $null
   try { $p = Start-Process powershell -Verb RunAs -ArgumentList $a -PassThru; $p.WaitForExit() }
-  catch { Note '2 Admin' 'UAC' 'SALTADO' 'o UAC foi recusado' }
+  catch { Note '2 Admin' 'UAC' 'FALHA' 'o UAC foi recusado: os testes --admin e a app real nao correram' }
+  if ($p) {
+    try { $code = $p.ExitCode } catch {}
+    $theirs = Rows $before
+    $end = @($theirs | Where-Object { $_.passo -eq 'Fim da parte elevada' })
+    if (-not $end) { Note '2 Admin' 'Fim da parte elevada' 'FALHA' "a parte elevada acabou sem chegar ao fim (codigo $code): os passos que faltam nao correram" }
+    elseif ($null -ne $code -and $code -ne (Exit-Code $theirs)) { Note '2 Admin' 'Fim da parte elevada' 'FALHA' "a parte elevada saiu com o codigo $code" }
+  }
 }
 Report
 if ($Jogo -or -not $HasRepo) { Pack }
+exit (Exit-Code (Rows))
