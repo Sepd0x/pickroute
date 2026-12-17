@@ -134,7 +134,7 @@ test('saving the Start with Windows tasks skips one that isn\'t there, under Sto
   assert.equal(r.stdout.trim(), 'saved 0', r.stdout + r.stderr);
 });
 
-// The whole script with -Exe (a small file, no build) and a stand-in for Start-Process: the elevated part is never started, so no
+// The whole script with -Exe (a small file, no build) and a stand-in for the cmdlet that asks for the UAC: the elevated part is never started, so no
 // UAC. The stand-in refuses the UAC, or plays an elevated part that dies at once, or one that ends (its last line) with a code.
 function run(elevated) {
   const dir = mkdtempSync(join(tmpdir(), 'teste-real-teste-'));
@@ -149,8 +149,8 @@ function run(elevated) {
     'acabou-com-1': `Add-Content -Path (Join-Path $env:TESTE_REAL_OUT 'resultados.jsonl') -Value ${end} -Encoding UTF8; $c = 1`,
   }[elevated];
   const ps = [
-    `function Start-Process { $c = 0; ${fake}; $o = [pscustomobject]@{ ExitCode = $c }; $o | Add-Member ScriptMethod WaitForExit { }; $o }`,
-    // never the real Start-Process (it would ask for the UAC)
+    `\${function:Start-Process} = { $c = 0; ${fake}; $o = [pscustomobject]@{ ExitCode = $c }; $o | Add-Member ScriptMethod WaitForExit { }; $o }`,
+    // never the real cmdlet (it would ask for the UAC)
     "if ((Get-Command Start-Process).CommandType -ne 'Function') { exit 99 }",
     `& '${join(ROOT, 'tools', 'teste-real.ps1').replace(/'/g, "''")}' -Exe '${exe.replace(/'/g, "''")}' -Out '${out.replace(/'/g, "''")}'`,
     'exit $LASTEXITCODE',
@@ -162,7 +162,7 @@ function run(elevated) {
 
 test('a refused UAC, or an elevated part that dies before its end, fails the run', { skip: process.platform !== 'win32' }, () => {
   const refused = run('recusado');
-  assert.notEqual(refused.status, 99, 'the stand-in for Start-Process was used');
+  assert.notEqual(refused.status, 99, 'the stand-in for the UAC was used');
   assert.equal(refused.status, 1, `a refused UAC passed:\n${refused.text}`);
   assert.ok(refused.rows.some((r) => r.passo === 'UAC' && r.estado === 'FALHA'), JSON.stringify(refused.rows));
   const died = run('morreu');
