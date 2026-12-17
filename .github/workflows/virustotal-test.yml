@@ -46,7 +46,14 @@ jobs:
           [ -n "$VT_KEY" ] || { echo "The VT_API_KEY secret is missing."; exit 1; }
           api=https://www.virustotal.com/api/v3
           vt() { curl -sS --fail-with-body -H "x-apikey: $VT_KEY" "$@"; }
-          if ! vt "$api/files/$SHA" -o known.json 2>/dev/null; then
+          # Only a 404 means VirusTotal doesn't know the exe yet: a bad key (401), the rate limit (429) or an outage stops here
+          code=$(curl -sS -o known.json -w '%{http_code}' -H "x-apikey: $VT_KEY" "$api/files/$SHA")
+          case "$code" in
+            200) ;;
+            404) unknown=1 ;;
+            *) echo "VirusTotal answered $code for the exe's SHA-256: $(head -c 300 known.json)"; exit 1 ;;
+          esac
+          if [ "${unknown:-0}" = 1 ]; then
             url=$(vt "$api/files/upload_url" | jq -r .data)
             id=$(vt -F "file=@out/Pickroute.exe" "$url" | jq -r .data.id)
             for i in $(seq 1 60); do
@@ -61,6 +68,8 @@ jobs:
           vt "$api/files/$SHA" -o file.json
           flagged=$(jq '.data.attributes.last_analysis_stats | .malicious + .suspicious' file.json)
           engines=$(jq '[.data.attributes.last_analysis_results[] | select(.category | IN("malicious","suspicious","undetected","harmless"))] | length' file.json)
+          # A result with no engines (null, an error body) is no result: the job fails instead of writing "null of 0"
+          [[ "$flagged" =~ ^[0-9]+$ && "$engines" =~ ^[0-9]+$ ]] && [ "$engines" -ge 1 ] || { echo "VirusTotal gave no result for $SHA (flagged: $flagged, engines: $engines)"; exit 1; }
           link="https://www.virustotal.com/gui/file/$SHA/detection"
           echo "VirusTotal, ${{ matrix.variant.name }}: $flagged of $engines engines flag it. $link"
           {

@@ -27,6 +27,10 @@ jobs:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ github.token }}
       VT_KEY: ${{ secrets.VT_API_KEY }}
+    # bash with pipefail: a curl that fails inside a pipe or a $(...) stops the job instead of reading as an empty answer
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Download the exe
         run: |
@@ -43,7 +47,14 @@ jobs:
         run: |
           api=https://www.virustotal.com/api/v3
           vt() { curl -sS --fail-with-body -H "x-apikey: $VT_KEY" "$@"; }
-          if ! vt "$api/files/$SHA" -o known.json 2>/dev/null; then
+          # Only a 404 means VirusTotal doesn't know the exe yet: a bad key (401), the rate limit (429) or an outage stops here
+          code=$(curl -sS -o known.json -w '%{http_code}' -H "x-apikey: $VT_KEY" "$api/files/$SHA")
+          case "$code" in
+            200) ;;
+            404) unknown=1 ;;
+            *) echo "VirusTotal answered $code for the exe's SHA-256: $(head -c 300 known.json)"; exit 1 ;;
+          esac
+          if [ "${unknown:-0}" = 1 ]; then
             # Files over 32 MB go to a one-time upload URL
             url=$(vt "$api/files/upload_url" | jq -r .data)
             id=$(vt -F "file=@$EXE" "$url" | jq -r .data.id)
@@ -61,6 +72,8 @@ jobs:
           flagged=$(jq '.data.attributes.last_analysis_stats | .malicious + .suspicious' file.json)
           # Like the VirusTotal page: only the engines that scanned it (not "type unsupported", timeouts or failures)
           engines=$(jq '[.data.attributes.last_analysis_results[] | select(.category | IN("malicious","suspicious","undetected","harmless"))] | length' file.json)
+          # A result with no engines (null, an error body) is no result: the job fails instead of writing "null of 0"
+          [[ "$flagged" =~ ^[0-9]+$ && "$engines" =~ ^[0-9]+$ ]] && [ "$engines" -ge 1 ] || { echo "VirusTotal gave no result for $SHA (flagged: $flagged, engines: $engines)"; exit 1; }
           link="https://www.virustotal.com/gui/file/$SHA/detection"
           echo "VirusTotal for $TAG: $flagged of $engines engines flag it. $link"
           {
