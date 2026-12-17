@@ -31,12 +31,21 @@ export function lineFloor(vals) {
 }
 
 /**
+ * 17 Dec.: the room on the left of a chart for the widest number of its axis (11 px tabular figures: 6.3 px a digit, 3.5 px a space
+ * or comma), never under 30 px on a phone and 38 px on a PC. With every app, "20 000" was cut on a phone.
+ */
+export function axisRoom(labels, small) {
+  const w = (t) => [...String(t)].reduce((a, c) => a + (/\d/.test(c) ? 6.3 : 3.5), 0);
+  return Math.max(small ? 30 : 38, Math.ceil(Math.max(0, ...labels.map(w))) + 7);
+}
+
+/**
  * Um gráfico por dia. o = { days, today, stacks: [{ values, cls, label }], line: { values, cls, label }, lineOnly, releases, unit, avgLabel }.
  * stacks são colunas empilhadas (do zero); line uma linha por cima (no mesmo eixo, ou sozinha com lineOnly).
  */
 export function dayChart(host, o) {
   const W = Math.max(280, host.clientWidth), small = W < 560, H = o.height || (small ? 180 : 220);
-  const L = small ? 30 : 38, R = 6, T = 22, Bm = 30;
+  const R = 6, T = 22, Bm = 30;
   const n = o.days.length, base = H - Bm;
   const stacks = o.stacks || [];
   const tot = o.days.map((_, i) => (stacks.length ? stacks.reduce((a, s) => (s.values[i] == null ? a : (a ?? 0) + s.values[i]), null) : null));
@@ -45,11 +54,12 @@ export function dayChart(host, o) {
   if (!all.length) { host.innerHTML = '<p class="none">Ainda sem dias medidos.</p>'; return; }
   const lo = o.lineOnly ? lineFloor(lineV) : 0;
   const top = lo ? lo + niceTop(Math.max(...all) - lo) : niceTop(Math.max(...all));
+  const ticks = [lo, lo + (top - lo) / 2, top];
+  const fmt = (v) => (Number.isInteger(v) ? num(v) : num1(v));
+  const L = axisRoom(ticks.map(fmt), small);
   const slot = (W - L - R) / n, bw = Math.max(2, Math.min(16, slot - 2));
   const X = (i) => L + i * slot + (slot - bw) / 2, CX = (i) => L + i * slot + slot / 2;
   const Y = (v) => T + (1 - (v - lo) / (top - lo)) * (base - T);
-  const ticks = [lo, lo + (top - lo) / 2, top];
-  const fmt = (v) => (Number.isInteger(v) ? num(v) : num1(v));
   let svg = ticks.map((g) => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(g).toFixed(1)}" y2="${Y(g).toFixed(1)}"/><text class="yl" x="${L - 6}" y="${(Y(g) + 4).toFixed(1)}">${fmt(g)}</text>`).join('');
   if (lo) svg += `<path class="brk" d="M${L - 4},${base - 3}l4,-4l4,4" /><text class="yl0" x="${L + 4}" y="${base - 6}">o eixo começa em ${fmt(lo)}</text>`;
   // as versões: uma linha vertical e o nome em cima
@@ -84,7 +94,9 @@ export function dayChart(host, o) {
   svg += `<line class="base" x1="${L}" x2="${W - R}" y1="${base}" y2="${base}"/>`;
   const xi = [0, Math.round((n - 1) / 2), n - 1];
   svg += xi.map((i, k) => `<text class="xl" x="${(k === 0 ? L : k === 2 ? W - R : CX(i)).toFixed(1)}" y="${H - 8}" text-anchor="${k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}">${i === o.today ? 'hoje' : dayPt(o.days[i])}</text>`).join('');
-  host.innerHTML = `<svg class="ich" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(o.aria || '')}">${svg}
+  // 17 Dec.: the whole column of a day before the new ones were counted is striped (both kinds in one), so it never reads as today
+  const defs = stacks.some((s) => s.cls === 's-all') ? '<defs><pattern id="ip-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hb" width="4" height="4"/><rect class="hf" width="2" height="4"/></pattern></defs>' : '';
+  host.innerHTML = `<svg class="ich" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(o.aria || '')}">${defs}${svg}
     <line class="cross" x1="0" x2="0" y1="${T}" y2="${base}" visibility="hidden"/><rect class="hit" x="${L}" y="0" width="${W - L - R}" height="${H}"/></svg>`;
   // o balão: o dia, cada valor com o nome, a versão que saiu nesse dia
   const el = $('svg', host), cross = $('.cross', el), tip = $('#tip');
@@ -93,8 +105,11 @@ export function dayChart(host, o) {
     const i = Math.max(0, Math.min(n - 1, Math.floor((px - L) / slot)));
     cross.setAttribute('x1', CX(i)); cross.setAttribute('x2', CX(i)); cross.setAttribute('visibility', 'visible');
     // o.total: the stacks' sum first, under its own name (the open apps: total, then with and without stats)
-    const rows = [...(o.total ? [[o.total, tot[i]]] : []), ...stacks.map((s) => [s.label, s.values[i]]), ...(o.line ? [[o.line.label, lineV[i]]] : [])];
-    const rel = (o.releases || []).filter((x) => x.i === i).map((x) => `Saiu a ${x.label}`);
+    // o.total may be a function of the day (null: no total row); o.hideNull leaves out the stacks with nothing that day; o.note(i) a line
+    const totalLabel = typeof o.total === 'function' ? o.total(i) : o.total;
+    const parts = stacks.filter((s) => !o.hideNull || s.values[i] != null).map((s) => [s.label, s.values[i]]);
+    const rows = [...(totalLabel ? [[totalLabel, tot[i]]] : []), ...parts, ...(o.line ? [[o.line.label, lineV[i]]] : [])];
+    const rel = [...(o.note && o.note(i) ? [o.note(i)] : []), ...(o.releases || []).filter((x) => x.i === i).map((x) => `Saiu a ${x.label}`)];
     tip.innerHTML = `<div class="t-d">${i === o.today ? 'Hoje, até agora' : dayPt(o.days[i])}</div>${rows.map(([l, v]) => `<div class="t-v">${esc(l)}: <b>${v == null ? 'sem dados' : fmt(Math.round(v * 10) / 10)}</b></div>`).join('')}${rel.length ? `<div class="t-m">${esc(rel.join(' · '))}</div>` : ''}`;
     tip.hidden = false;
     const tx = r.left + (CX(i) / W) * r.width, tw = tip.offsetWidth;
@@ -107,6 +122,14 @@ export function dayChart(host, o) {
   hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show); hit.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') hide(); });
 }
 
+/** A legenda do gráfico por dia: só as bases que aparecem nos dias mostrados, cada uma com o dia em que mudou. */
+export function peopleLegend(P) {
+  if (!P.all) return [['k-back', 'voltaram'], ['k-new', 'novas'], ['k-avg', 'média de 7 dias'], ['k-rel', 'versão nova'], ['k-today', 'hoje, até agora']];
+  return [...(P.has.split ? [['k-back', 'voltaram'], ['k-new', 'novas']] : []),
+    ...(P.has.total ? [['k-all', `antes da contagem das novas${P.firstFrom ? ` (${dayPt(P.firstFrom)})` : ''}`]] : []),
+    ...(P.has.stats ? [['k-stats', `só com estatísticas, antes de ${dayPt(P.checksFrom)}`]] : []),
+    ['k-avg', 'média de 7 dias'], ['k-rel', 'versão nova'], ['k-today', 'hoje, até agora']];
+}
 const legend = (items) => `<p class="ilg">${items.map(([cls, t]) => `<span><i class="${cls}"></i>${esc(t)}</span>`).join('')}</p>`;
 const shareRow = (x) => `<div class="br"><span class="br-l">${esc(x.name)}</span><span class="br-t"><i style="width:${Math.max(1.5, x.pct).toFixed(1)}%"></i></span><span class="br-n">${num(x.n)}<span class="br-p"> · ${x.pct}%</span></span></div>`;
 
@@ -124,7 +147,7 @@ export function renderImpact(el, X) {
     : N.n == null ? '<div class="in-n">—</div><div class="in-t">sem sinal ao vivo</div>'
       : `<div class="in-n"><span class="dot${N.n > 0 ? ' on' : ''}" aria-hidden="true"></span>${num(N.n)}</div><div class="in-t">${N.n === 1 ? 'pessoa com a app aberta agora' : 'pessoas com a app aberta agora'}</div>
         ${N.n ? `<ul class="in-l"><li>com o CS2 aberto: <b>${esc(N.game.text)}</b></li><li>com a proteção ligada: <b>${esc(N.prot.text)}</b></li></ul>` : ''}`;
-  el.innerHTML = `<div class="ih"><h2>Impacto</h2>${X.verdict ? `<p class="iv">${esc(X.verdict)}</p>` : ''}<p class="lead">Quantas pessoas usam a app, contadas por instalação (uma pessoa com dois PCs conta duas), sem os teus PCs. Os números de pessoas contam só quem envia estatísticas. Agora e os picos contam todas as apps abertas, também as que não enviam. Hoje ainda vai a meio e fica fora das médias.</p></div>
+  el.innerHTML = `<div class="ih"><h2>Impacto</h2>${X.verdict ? `<p class="iv">${esc(X.verdict)}</p>` : ''}<p class="lead">Quantas pessoas usam a app, contadas por instalação (uma pessoa com dois PCs conta duas), sem os teus PCs. Os números de pessoas contam só quem envia estatísticas. Agora, os picos e as apps usadas por dia contam todas as apps, também as que não enviam. Hoje ainda vai a meio e fica fora das médias.</p></div>
     <div class="igrid">
       <div class="icard inow">${nowBlock}
         <div class="in-p"><div>Pico de hoje: ${peak(N.peakToday && { ...N.peakToday, date: null }, N.peakToday && N.peakToday.n === 1 ? 'app aberta' : 'apps abertas')}${N.peakToday ? `<span class="in-ps">${esc(statsPart(N.peakToday.stats))}</span>` : ''}</div>
@@ -135,8 +158,8 @@ export function renderImpact(el, X) {
       <div class="icard iact"><div class="ia-row">${X.active.map((a) => `<div class="ia"><span class="ia-l">${esc(a.label)}</span><span class="ia-n">${a.fmt(a.value)}</span>
           <span class="ia-d">${chip(a.delta)}<span class="ia-p">${esc(a.prevText)}</span></span><span class="ia-s">${esc(a.sub)}</span></div>`).join('')}</div>
         ${X.stick ? `<p class="note">${esc(X.stick)}</p>` : ''}
-        <p class="ich-h">Pessoas com estatísticas por dia: as que voltam e as novas, com a média de 7 dias</p><div class="plotbox ip-people"></div>
-        ${legend([['k-back', 'voltaram'], ['k-new', 'novas'], ['k-avg', 'média de 7 dias'], ['k-rel', 'versão nova'], ['k-today', 'hoje, até agora']])}
+        <p class="ich-h">${X.people.all ? 'Apps usadas por dia, com e sem estatísticas: as que voltam e as novas, com a média de 7 dias' : 'Pessoas com estatísticas por dia: as que voltam e as novas, com a média de 7 dias'}</p><div class="plotbox ip-people"></div>
+        ${legend(peopleLegend(X.people))}
         <p class="ich-h">Pessoas diferentes com estatísticas nos 7 dias até cada dia</p><div class="plotbox ip-week"></div></div>
     </div>
     <div class="igrid i2">
@@ -171,7 +194,15 @@ export function drawImpactCharts(el, X) {
         { values: pk.map((d) => (d.v == null ? null : d.v - Math.min(d.stats || 0, d.v))), cls: 's-peak-o', label: 'Sem estatísticas' }] });
     else box('.ip-peaks').innerHTML = '<p class="none">Sem amostras do sinal ao vivo.</p>';
   }
-  dayChart(box('.ip-people'), { days: P.days, today: P.today, releases: P.releases, aria: 'Pessoas por dia, as que voltam e as novas',
+  if (P.all) {
+    // 17 Dec.: every app used, with stats or not; one base a day (the split, the whole column before the new ones were counted, or
+    // only those with stats before the update checks were), said in the tooltip
+    dayChart(box('.ip-people'), { days: P.days, today: P.today, releases: P.releases, aria: 'Apps usadas por dia, com e sem estatísticas, as que voltam e as novas', hideNull: true,
+      total: (i) => (P.basis[i] === 'split' ? 'Apps usadas' : null),
+      note: (i) => (P.basis[i] === 'total' ? 'Antes da contagem das novas' : P.basis[i] === 'stats' ? `Antes de ${dayPt(P.checksFrom)} só há quem envia estatísticas` : null),
+      stacks: [{ values: P.returning, cls: 's-back', label: 'Voltaram' }, { values: P.fresh, cls: 's-new', label: 'Novas' }, { values: P.total, cls: 's-all', label: 'Apps usadas' },
+        { values: P.stats, cls: 's-stats', label: 'Com estatísticas' }], line: { values: P.avg, cls: 'l-avg', label: 'Média de 7 dias' } });
+  } else dayChart(box('.ip-people'), { days: P.days, today: P.today, releases: P.releases, aria: 'Pessoas por dia, as que voltam e as novas',
     stacks: [{ values: P.returning, cls: 's-back', label: 'Voltaram' }, { values: P.fresh, cls: 's-new', label: 'Novas' }], line: { values: P.avg, cls: 'l-avg', label: 'Média de 7 dias' } });
   dayChart(box('.ip-week'), { days: X.weekly.days, today: X.weekly.today, releases: X.weekly.releases, lineOnly: true, height: 170, aria: 'Pessoas diferentes nos 7 dias até cada dia',
     line: { values: X.weekly.values, cls: 'l-week', label: 'Pessoas diferentes em 7 dias' } });
