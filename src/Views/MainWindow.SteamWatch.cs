@@ -93,6 +93,13 @@ public partial class MainWindow
         finally { HideProgress(); }
     }
 
+    /// <summary>
+    /// After a Change IP that got an IP back: Steam's old connections are cut so it reconnects now, not in 30 s. With Steam through the
+    /// phone only once Valve's blocks go through the phone again (<paramref name="steamRoutesOk"/>): they are off it until the new IP is
+    /// checked, and cut before that, Steam reconnected through the home network in a second and stayed there.
+    /// </summary>
+    public static bool CutSteamAfterChange(bool gotIp, bool steamOnPhone, bool? steamRoutesOk) => gotIp && (!steamOnPhone || steamRoutesOk == true);
+
     /// <summary>After the IP changes: cuts Steam's old connections so it reconnects now, not in 30 s.</summary>
     void ResetSteamAfterIpChange()
     {

@@ -7,6 +7,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 ### Changed
 - Website: the Download buttons, and download links we put elsewhere (a guide, a video), now count which place they were clicked from, as one number per day and place, and send you straight to the exe on GitHub. No cookies, no ID, no IP, and nothing counted with Do Not Track or Global Privacy Control on. If our server is down, the website's buttons go straight to GitHub.
 
+### Fixed
+- Steam through the phone: after Change IP, Steam no longer reconnects through your home network and stays there. The app now makes Steam reconnect only once its routes are back on the phone. And when Steam is connected through another network while its routes already go through the phone (for example, you turned protection on with Steam already signed in), the app makes it reconnect through the phone by itself. With a game open it still only tells you to restart Steam, as before, so a match isn't cut.
+
 ## [1.2.4] - 2026-12-17
 
 ### Added

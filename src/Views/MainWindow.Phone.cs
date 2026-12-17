@@ -1342,6 +1342,7 @@ public partial class MainWindow
         // Started on a connection that came back from a drop with nothing through it since (checked before trust goes below)
         var staleTether = TetherStale(_droppedSinceAnswer, _noAnswerSince != null, hotspot);
         (string Ip, string Range, bool SameRange)? newIp = null;   // a new IP came: checked through the phone before it turns green
+        var steamCut = false;   // an IP came back: Steam's old connections are cut once Valve's blocks are back on the phone (finally)
         (_ipChangeStartAt, _ipChangeEndAt) = (DateTime.Now, null);   // a timeout CS2 writes just after the change is the change's (LostToOwnChange)
         _changingIp = true;
         ShowCancel();
@@ -1410,7 +1411,8 @@ public partial class MainWindow
                 return false;
             }
 
-            if (got != null) ResetSteamAfterIpChange();
+            // Not cut here: Valve's blocks are off the phone until the new IP is checked, and Steam reconnected through the home network
+            steamCut = got != null;
             if (got != null && got != first && got != (_homePublic ?? _s.LastHomeIp))
                 Telemetry.IpChange(ByAirplane(method, hotspot), took.Elapsed, tries, measured, goodRetries);
             Diag.Write("ip-changed", new { from = first, to = got });
@@ -1473,6 +1475,7 @@ public partial class MainWindow
                 // Measures the new connection: only a confirmed IP that isn't the home one lifts the block.
                 await RefreshPublicIps();
                 await SyncNow();   // waits for the sync that trust started, so no report from before it raises the alarm
+                if (CutSteamAfterChange(steamCut, _s.SteamOnEgress, _last?.SteamRoutesOk)) { ResetSteamAfterIpChange(); _steamCutAt = DateTime.Now; }
             }
             finally
             {

@@ -498,17 +498,49 @@ public partial class MainWindow
     {
         var link = rep.Steam;
         var path = !link.Connected ? "off" : rep.SteamOnEgress == true ? "egress" : rep.SteamOnEgress == false ? "home" : "?";
-        if (path != _steamPath)
+        if (path != "home") (_steamCuts, _steamHomeSaid) = (0, false);
+        // Steam on the home network with Valve's blocks already through the phone: its connections are cut, and it reconnects through
+        // the phone. Turning protection on with Steam already connected, or Steam reconnecting during a Change IP, left it at home
+        var gameOpen = path == "home" && _s.SteamOnEgress && (Steam.Cs2Running || Guard.OtherGamesOpen().Count > 0);
+        var cut = SteamBackToPhone(_s.SteamOnEgress, path, rep.SteamRoutesOk, IpChanging || _command != null, gameOpen, _steamCuts, _steamCutAt, DateTime.Now);
+        // Not said while the app is about to send it back: Change IP does once its routes are back, and this does after a command
+        // or a minute after the last try. Said once each time Steam is left on the other network
+        var later = !cut && (IpChanging || SteamBackToPhone(_s.SteamOnEgress, path, rep.SteamRoutesOk, false, gameOpen, _steamCuts, null, DateTime.Now));
+        if (path == "egress" && path != _steamPath) Log.Ok($"Steam is connected to Valve through the phone ({rep.Egress?.LocalIp}).");
+        else if (path == "home" && !cut && !later && !_steamHomeSaid)
         {
-            if (path == "egress") Log.Ok($"Steam is connected to Valve through the phone ({rep.Egress?.LocalIp}).");
-            else if (path == "home")
-            {
-                Log.Warn($"Steam is connected to Valve through another network ({string.Join(", ", link.LocalIps)}), not the phone connection. Restart Steam before playing.");
-                if (_s.SteamOnEgress) Toast(Loc.T("Steam is on another network: restart it (or switch account) before playing, or you'll get kicked with \"No Steam logon\"."), false);
-            }
+            _steamHomeSaid = true;
+            Log.Warn($"Steam is connected to Valve through another network ({string.Join(", ", link.LocalIps)}), not the phone connection. Restart Steam before playing.");
+            if (_s.SteamOnEgress) Toast(Loc.T("Steam is on another network: restart it (or switch account) before playing, or you'll get kicked with \"No Steam logon\"."), false);
+        }
+        if (cut)
+        {
+            (_steamCuts, _steamCutAt) = (_steamCuts + 1, DateTime.Now);
+            var n = Net.ResetLink(link);
+            Diag.Write("steam-back-to-phone", new { connections = n, total = link.Keys.Count, cuts = _steamCuts });
+            Log.Info($"Steam is connected to Valve through another network ({string.Join(", ", link.LocalIps)}), not the phone connection: closed {Fmt.CountEn(n, "Steam connection")} so it reconnects through the phone.");
         }
         _steamPath = path;
     }
+
+    /// <summary>Times in a row Steam was sent back to the phone while it stayed on another network (0 once it leaves it), and the last time.</summary>
+    int _steamCuts;
+    DateTime? _steamCutAt;
+    /// <summary>Steam on another network was said (Log and toast) since it last left it.</summary>
+    bool _steamHomeSaid;
+
+    /// <summary>
+    /// Steam is on another network than the phone with Steam through the phone on, and Valve's blocks already go through the phone
+    /// (<paramref name="steamRoutesOk"/>): cutting its connections makes it reconnect through the phone. Not while Change IP or another
+    /// command runs (<paramref name="busy"/>: Change IP cuts them itself once the routes are back), not with a game open (Steam
+    /// reconnecting in a match is the "No Steam logon" kick: Join asks then), and at most once a minute, 3 times in a row.
+    /// </summary>
+    public static bool SteamBackToPhone(bool steamOnEgress, string path, bool? steamRoutesOk, bool busy, bool gameOpen, int cutsInRow, DateTime? lastCut, DateTime now) =>
+        steamOnEgress && path == "home" && steamRoutesOk == true && !busy && !gameOpen && cutsInRow < SteamCutsInRow
+        && (lastCut is not DateTime at || now - at >= SteamCutEvery || now < at);
+
+    public const int SteamCutsInRow = 3;
+    public static readonly TimeSpan SteamCutEvery = TimeSpan.FromMinutes(1);
 
     void UpdateStatusUi()
     {

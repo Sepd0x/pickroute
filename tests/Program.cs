@@ -91,6 +91,8 @@ void Check(string name, bool ok, string detail = "")
 }
 // "--por-corrigir": só os erros ainda por corrigir, um teste por erro, que falham até à correção (ErrosPorCorrigirTests.cs); fora da corrida completa
 if (args is ["--por-corrigir"]) { await ErrosPorCorrigirTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--rede-telemovel": só os da Steam pelo telemóvel depois do Change IP e da proteção ligada (SteamPeloTelemovelTests.cs)
+if (args is ["--rede-telemovel"]) { SteamPeloTelemovelTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--cartao": só os testes do cartão para partilhar e do CS2 max ping (CartaoPartilharTests.cs); "--cartao <pasta>": as versões em PNG
 if (args is ["--cartao"]) { CartaoPartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 if (args is ["--cartao", var cartaoDir]) return CartaoPartilharTests.Shots(cartaoDir);
@@ -1249,6 +1251,8 @@ await Correcoes123TextosPrivacidadeTests.RunSignal(Check);
 await Correcoes123OutrosJogosTests.Run(Check);
 // Cenários reais: o hotspot depois do cabo, a conta escondida, o ficheiro de config vazio, o Install por cima de uma cópia antiga (CenariosReaisTests.cs)
 await CenariosReaisTests.Run(Check);
+// Steam pelo telemóvel: o Change IP corta as ligações da Steam só com os blocos da Valve de volta, e a Steam por casa com eles no telemóvel volta a ele (SteamPeloTelemovelTests.cs)
+SteamPeloTelemovelTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
