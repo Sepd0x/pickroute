@@ -76,6 +76,10 @@ export function dayChart(host, o) {
     svg += `<line class="rl" x1="${x}" x2="${x}" y1="${T - 6}" y2="${base}"/>`;
     if (right <= room) { svg += `<text class="rt" x="${x}" y="${T - 9}" text-anchor="${anchor}">${esc(r.label)}</text>`; room = left; }
   }
+  // 17 Dec.: o.bands, days on another base, shaded behind the columns (the cut is seen), and o.marks, a tick under the axis where a
+  // count began (the balloon of that day says which)
+  for (const b of o.bands || []) svg = `<rect class="band ${b.cls || ''}" x="${(L + b.from * slot).toFixed(1)}" y="${T}" width="${((b.to - b.from + 1) * slot).toFixed(1)}" height="${base - T}"/>` + svg;
+  for (const m of o.marks || []) svg += `<path class="mk" d="M${(L + m.i * slot).toFixed(1)},${base - 4}v10"/>`;
   // colunas empilhadas, hoje às riscas
   for (let i = 0; i < n; i++) {
     let acc = 0;
@@ -108,7 +112,7 @@ export function dayChart(host, o) {
     // o.total may be a function of the day (null: no total row); o.hideNull leaves out the stacks with nothing that day; o.note(i) a line
     const totalLabel = typeof o.total === 'function' ? o.total(i) : o.total;
     const parts = stacks.filter((s) => !o.hideNull || s.values[i] != null).map((s) => [s.label, s.values[i]]);
-    const rows = [...(totalLabel ? [[totalLabel, tot[i]]] : []), ...parts, ...(o.line ? [[o.line.label, lineV[i]]] : [])];
+    const rows = [...(totalLabel ? [[totalLabel, tot[i]]] : []), ...parts, ...(o.line && !(o.hideNull && lineV[i] == null) ? [[o.line.label, lineV[i]]] : [])];
     const rel = [...(o.note && o.note(i) ? [o.note(i)] : []), ...(o.releases || []).filter((x) => x.i === i).map((x) => `Saiu a ${x.label}`)];
     tip.innerHTML = `<div class="t-d">${i === o.today ? 'Hoje, até agora' : dayPt(o.days[i])}</div>${rows.map(([l, v]) => `<div class="t-v">${esc(l)}: <b>${v == null ? 'sem dados' : fmt(Math.round(v * 10) / 10)}</b></div>`).join('')}${rel.length ? `<div class="t-m">${esc(rel.join(' · '))}</div>` : ''}`;
     tip.hidden = false;
@@ -125,12 +129,15 @@ export function dayChart(host, o) {
 /** A legenda do gráfico por dia: só as bases que aparecem nos dias mostrados, cada uma com o dia em que mudou. */
 export function peopleLegend(P) {
   if (!P.all) return [['k-back', 'voltaram'], ['k-new', 'novas'], ['k-avg', 'média de 7 dias'], ['k-rel', 'versão nova'], ['k-today', 'hoje, até agora']];
-  return [...(P.has.split ? [['k-back', 'voltaram'], ['k-new', 'novas']] : []),
-    ...(P.has.total ? [['k-all', `antes da contagem das novas${P.firstFrom ? ` (${dayPt(P.firstFrom)})` : ''}`]] : []),
-    ...(P.has.stats ? [['k-stats', `só com estatísticas, antes de ${dayPt(P.checksFrom)}`]] : []),
-    ['k-avg', 'média de 7 dias'], ['k-rel', 'versão nova'], ['k-today', 'hoje, até agora']];
+  // in the order of the days (oldest base first); [cls, text, shorter text for a phone]
+  const totalTo = P.firstFrom ? `${dayPt(P.checksFrom)} a ${dayPt(prevDay(P.firstFrom))}` : `desde ${dayPt(P.checksFrom)}`;
+  return [...(P.has.stats ? [['k-stats', `só com estatísticas (até ${dayPt(prevDay(P.checksFrom))})`]] : []),
+    ...(P.has.total ? [['k-all', `todas, sem separar novas e que voltam (${totalTo})`, `todas, sem separar (${totalTo})`]] : []),
+    ...(P.has.split ? [['k-back', 'voltaram'], ['k-new', 'novas']] : []),
+    ['k-avg', 'média de 7 dias', 'média 7 dias'], ['k-rel', 'versão nova', 'versão'], ['k-today', 'hoje, até agora', 'hoje']];
 }
-const legend = (items) => `<p class="ilg">${items.map(([cls, t]) => `<span><i class="${cls}"></i>${esc(t)}</span>`).join('')}</p>`;
+const prevDay = (d) => new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
+const legend = (items) => `<p class="ilg">${items.map(([cls, t, short]) => `<span><i class="${cls}"></i>${short ? `<span class="lg-l">${esc(t)}</span><span class="lg-s">${esc(short)}</span>` : esc(t)}</span>`).join('')}</p>`;
 const shareRow = (x) => `<div class="br"><span class="br-l">${esc(x.name)}</span><span class="br-t"><i style="width:${Math.max(1.5, x.pct).toFixed(1)}%"></i></span><span class="br-n">${num(x.n)}<span class="br-p"> · ${x.pct}%</span></span></div>`;
 
 /** O bloco inteiro dentro de el. X = buildImpact(...) ou null. */
@@ -155,7 +162,7 @@ export function renderImpact(el, X) {
           ${N.bestDay ? `<div>Dia com mais pessoas com estatísticas: <b>${num(N.bestDay.n)}</b> <span class="dim">(${dayPt(N.bestDay.day)})</span></div>` : ''}</div>
         <p class="ich-h">Máximo diário de apps abertas</p><div class="plotbox ip-peaks"></div>
         ${legend([['k-peak', 'com estatísticas'], ['k-peak-o', 'sem estatísticas']])}</div>
-      <div class="icard iact"><div class="ia-row">${X.active.map((a) => `<div class="ia"><span class="ia-l">${esc(a.label)}</span><span class="ia-n">${a.fmt(a.value)}</span>
+      <div class="icard iact"><p class="ich-h ia-h">Só com estatísticas (quem as envia)</p><div class="ia-row">${X.active.map((a) => `<div class="ia"><span class="ia-l">${esc(a.label)}</span><span class="ia-n">${a.fmt(a.value)}</span>
           <span class="ia-d">${chip(a.delta)}<span class="ia-p">${esc(a.prevText)}</span></span><span class="ia-s">${esc(a.sub)}</span></div>`).join('')}</div>
         ${X.stick ? `<p class="note">${esc(X.stick)}</p>` : ''}
         <p class="ich-h">${X.people.all ? 'Apps usadas por dia, com e sem estatísticas: as que voltam e as novas, com a média de 7 dias' : 'Pessoas com estatísticas por dia: as que voltam e as novas, com a média de 7 dias'}</p><div class="plotbox ip-people"></div>
@@ -199,9 +206,11 @@ export function drawImpactCharts(el, X) {
     // only those with stats before the update checks were), said in the tooltip
     dayChart(box('.ip-people'), { days: P.days, today: P.today, releases: P.releases, aria: 'Apps usadas por dia, com e sem estatísticas, as que voltam e as novas', hideNull: true,
       total: (i) => (P.basis[i] === 'split' ? 'Apps usadas' : null),
-      note: (i) => (P.basis[i] === 'total' ? 'Antes da contagem das novas' : P.basis[i] === 'stats' ? `Antes de ${dayPt(P.checksFrom)} só há quem envia estatísticas` : null),
+      note: (i) => (P.days[i] === P.checksFrom ? 'Início da contagem sem estatísticas' : P.days[i] === P.firstFrom ? 'Início da contagem das novas'
+        : P.basis[i] === 'total' ? 'Todas, sem separar novas e que voltam' : P.basis[i] === 'stats' ? 'Só quem envia estatísticas' : null),
+      bands: P.bands, marks: P.marks,
       stacks: [{ values: P.returning, cls: 's-back', label: 'Voltaram' }, { values: P.fresh, cls: 's-new', label: 'Novas' }, { values: P.total, cls: 's-all', label: 'Apps usadas' },
-        { values: P.stats, cls: 's-stats', label: 'Com estatísticas' }], line: { values: P.avg, cls: 'l-avg', label: 'Média de 7 dias' } });
+        { values: P.stats, cls: 's-stats', label: 'Só com estatísticas' }], line: { values: P.avg, cls: 'l-avg', label: 'Média de 7 dias' } });
   } else dayChart(box('.ip-people'), { days: P.days, today: P.today, releases: P.releases, aria: 'Pessoas por dia, as que voltam e as novas',
     stacks: [{ values: P.returning, cls: 's-back', label: 'Voltaram' }, { values: P.fresh, cls: 's-new', label: 'Novas' }], line: { values: P.avg, cls: 'l-avg', label: 'Média de 7 dias' } });
   dayChart(box('.ip-week'), { days: X.weekly.days, today: X.weekly.today, releases: X.weekly.releases, lineOnly: true, height: 170, aria: 'Pessoas diferentes nos 7 dias até cada dia',

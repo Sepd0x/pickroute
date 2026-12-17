@@ -347,6 +347,7 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
 .ich .bar.s-dl { fill: var(--acc-bar2); }
 .ich .bar.s-all { fill: url(#ip-hatch); } .ich .hb { fill: var(--acc-bar2); } .ich .hf { fill: var(--acc-bar); }
 .ich .bar.s-stats { fill: var(--old-bar); }
+.ich .band.b-stats { fill: var(--card2); } .ich .mk { stroke: var(--ink3); stroke-width: 1.5; }
 .ich .bar.today { opacity: .45; }
 .ich .ln { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .ich .ln.l-avg { stroke: var(--warn); stroke-width: 2.2; }
@@ -365,6 +366,8 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
 .ilg .k-back { background: var(--acc-bar); } .ilg .k-new { background: var(--good); opacity: .85; }
 .ilg .k-avg { height: 3px; background: var(--warn); } .ilg .k-rel { width: 0; height: 12px; border-left: 1px dashed var(--ink3); border-radius: 0; }
 .ilg .k-today { background: var(--acc-bar); opacity: .45; }
+.ilg .lg-s { display: none; }
+.ia-h { margin: 0 0 10px; }
 .ilg .k-all { background: repeating-linear-gradient(45deg, var(--acc-bar) 0 1.5px, var(--acc-bar2) 1.5px 3px); } .ilg .k-stats { background: var(--old-bar); }
 .ilg .k-peak { background: var(--live); opacity: .8; } .ilg .k-peak-o { background: var(--peak-o); }
 .br-p { color: var(--ink3); font-weight: 400; }
@@ -403,6 +406,7 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
 .op-t tbody th { color: var(--ink2); font-weight: 500; }
 .op-t td.nd { color: var(--ink3); }
 .op-today th, .op-today td { color: var(--ink3); }
+@media (max-width: 560px) { .ilg .lg-l { display: none; } .ilg .lg-s { display: inline; } }
 @media (max-width: 560px) {
   .op-n { font-size: 38px; }
   .op-t { table-layout: fixed; font-size: 13px; }

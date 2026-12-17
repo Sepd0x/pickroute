@@ -137,7 +137,16 @@ export function appsPeople(A, days, ti, releases, meta = {}) {
   return { all: true, days, today: ti, releases, values: A.values, basis: A.basis,
     returning: at('split', (v, i) => v - (A.fresh[i] || 0)), fresh: at('split', (v, i) => A.fresh[i] || 0), total: at('total', (v) => v), stats: at('stats', (v) => v),
     avg: aAll.map((x, i) => x ?? aStats[i]), checksFrom: meta.checksFrom || null, firstFrom: meta.firstFrom || null,
+    // the days with stats only, shaded; a tick where each count began (only when it began inside the days shown)
+    bands: band(A.basis, 'stats'), marks: [meta.checksFrom, meta.firstFrom].map((d) => days.indexOf(d)).filter((i) => i > 0).map((i) => ({ i })),
     has: { split: A.basis.includes('split'), total: A.basis.includes('total'), stats: A.basis.includes('stats') } };
+}
+
+/** The runs of days on one base: [{ from, to, cls }] (indexes, both in). */
+function band(basis, b) {
+  const out = [];
+  basis.forEach((x, i) => { if (x !== b) return; const l = out.at(-1); if (l && l.to === i - 1) l.to = i; else out.push({ from: i, to: i, cls: 'b-' + b }); });
+  return out;
 }
 
 /** A média das apps usadas nos 7 dias completos e ontem; null quando um desses dias não as tem todas (só com estatísticas, ou por medir). */
