@@ -171,10 +171,14 @@ export function buildBrief({ S, L = null, G = null, GH = { days: [] }, UC = null
   // Today's update checks and first opens have no hour: one in the morning would say "arriving" to midnight. After 12 h with no
   // real report only the open apps of the last complete hour count, so a stats Worker down all day still ends as bad.
   const noId = noIdSignals({ OW, UC, FD, now, today, since: fr.lastTs, dayCounts: fm != null && fm <= 720 });
-  const quietNoStats = (fm == null || fm > 180) && noId.flowing && noId.open_since_report != null && noId.open_since_report < STALE_OPEN_WINDOWS;
+  // 17 Dec.: a report from any PC in the last 3 h (the developer's and dev builds included: they go through the same Worker and
+  // the same tables) shows the path works, so then the open windows' count is not an alarm: with few installs sending stats, one
+  // app without them open all morning passes 20 windows, and the developer's own open apps are in them too (no ID to take off)
+  const pathSeen = anyM != null && anyM <= 180;
+  const quietNoStats = (fm == null || fm > 180) && noId.flowing && noId.open_since_report != null && (noId.open_since_report < STALE_OPEN_WINDOWS || pathSeen);
   const staleKind = fm != null && fm <= 180 ? null : quietNoStats ? 'quiet_without_stats' : B.rows === 0 && (anyM == null || anyM > 720) ? 'nothing_arrived' : anyM != null && anyM <= 180 ? 'only_owner_or_dev_pcs' : 'quiet';
   add({ id: 'freshness', status: quietNoStats ? 'ok' : fm == null ? 'bad' : fm > 720 ? 'bad' : fm > 180 ? 'warn' : 'ok', value: fm, unit: 'min', at: iso(fr.lastTs),
-    rule: `warn>180 bad>720, unless signals with no ID arrive (open apps in the last complete hour; update checks or first opens today only while the last real report is 12 h old or less) and the open-app windows since the last real report add up to fewer than ${STALE_OPEN_WINDOWS}: then ok, stale_kind quiet_without_stats`,
+    rule: `warn>180 bad>720, unless signals with no ID arrive (open apps in the last complete hour; update checks or first opens today only while the last real report is 12 h old or less) and the open-app windows since the last real report add up to fewer than ${STALE_OPEN_WINDOWS} or a report from any PC (the developer\'s included) came in the last 180 min: then ok, stale_kind quiet_without_stats`,
     stale_kind: staleKind, rows_today: B.rows, no_id: { open_last_hour: noId.open_last_hour, open_since_report: noId.open_since_report, update_checks_today: noId.update_checks_today, first_opens_today: noId.first_opens_today },
     ...(fm == null ? { reason: 'no_source_rows' } : {}) });
   add({ id: 'any_pc_freshness', status: 'ok', value: anyM, unit: 'min', at: iso(fr.lastAny), note: 'any PC, the developer\'s and dev builds included' });

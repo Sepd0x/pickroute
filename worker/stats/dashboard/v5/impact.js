@@ -2,7 +2,7 @@
 // mês contra o período antes, novos e os que voltam, a retenção, downloads e estrelas por dia, versões e países.
 // Só contas, a partir do /api/impact, do /api/brief, do /api/github e do /api/live; quem desenha é o impact-view.js.
 // Regra: cada percentagem leva o "quantos" ao lado ("23%, 15 de 64"); o que não foi medido diz-se, nunca é um 0.
-import { num, dayPt, delta, relName, countryName, openWindow, openAll } from './model.js';
+import { num, dayPt, delta, relName, countryName, openWindow, openAll, noIdFlowing } from './model.js';
 
 const NF1 = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 1 });
 /** 6.1 -> "6,1"; 7 -> "7". */
@@ -31,6 +31,8 @@ export function buildImpact({ I, B = null, G = null, L = null }) {
   const K = (B && B.kpis) || {};
   const fresh = B && B.health && B.health.checks ? B.health.checks.find((c) => c.id === 'freshness') : null;
   const stale = !!(fresh && fresh.status !== 'ok' && fresh.value != null);
+  // 17 Dec.: the open apps (no ID) are their own signal: shown while it arrives, even when the reports with stats are late
+  const noIdOn = !stale || noIdFlowing(fresh);
 
   // ---------------- agora e os picos (ao mesmo tempo)
   const lv = K.live_now || {};
@@ -43,7 +45,7 @@ export function buildImpact({ I, B = null, G = null, L = null }) {
   if (P && Array.isArray(P.today)) P.today.forEach((v, h) => { if (v != null && (!peakToday || v > peakToday.n)) peakToday = { n: v, hour: h }; });
   if (nowN != null && nowN > 0 && (!peakToday || nowN > peakToday.n)) peakToday = { n: nowN, hour: P ? P.hour : null };
   const PP = K.people || {}, todayStats = peakToday ? peakToday.n : 0;
-  if (!stale && PP.peak_today != null && PP.peak_today > todayStats) peakToday = { n: PP.peak_today, hour: PP.peak_today_at ? lisbonHourOf(PP.peak_today_at) : null };
+  if (noIdOn && PP.peak_today != null && PP.peak_today > todayStats) peakToday = { n: PP.peak_today, hour: PP.peak_today_at ? lisbonHourOf(PP.peak_today_at) : null };
   if (peakToday) peakToday.stats = todayStats;
   // 16 Dec.: the record is the Resumo's, the same number by the same rule (every app open, never a release day or the next: the
   // brief's totals.record_at_once, today's peak already in it); /api/impact's live peak only without a brief
@@ -58,7 +60,7 @@ export function buildImpact({ I, B = null, G = null, L = null }) {
   const now = {
     stale, n: nowN, game: nowN ? share(game, nowN) : null, prot: nowN ? share(prot, nowN) : null,
     // 14 Dec.: the apps open with no ID too (the last complete half hour), never fewer than those with stats
-    open: stale ? null : openAll(openWindow(B) ? openWindow(B).n : null, nowN), openAt: openWindow(B) ? openWindow(B).at : null,
+    open: !noIdOn ? null : openAll(openWindow(B) ? openWindow(B).n : null, nowN), openAt: openWindow(B) ? openWindow(B).at : null,
     peakToday, peakEver, peakDays, bestDay: I.bestDay,
   };
 

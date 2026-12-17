@@ -108,6 +108,8 @@ export function buildHome({ B, G = null, L = null }) {
   // ---------------- dados parados (o último relatório real é velho): nada de "0 agora"
   const fresh = B.health && B.health.checks ? B.health.checks.find((c) => c.id === 'freshness') : null;
   const staleMin = fresh && fresh.status !== 'ok' && fresh.value != null ? fresh.value : null;
+  // 17 Dec.: the open apps still arrive (no ID): the top and the "Hoje" row keep them, even when the reports with stats are late
+  const noIdStale = staleMin != null && !noIdFlowing(fresh);
 
   // ---------------- os seis números (cada um é também um separador do gráfico)
   const ghDays = G && G.history && Array.isArray(G.history.days) ? G.history.days : [];
@@ -346,7 +348,7 @@ export function buildHome({ B, G = null, L = null }) {
   const now = L ? L.now : lv.value ?? null;
   // 14 Dec.: also the apps open with no ID (the last complete half hour), so the top counts who sends no stats too
   const ow = openWindow(B);
-  const live = { stale: staleMin != null, staleText: staleMin != null ? `sem dados há ${span(staleMin)}` : null,
+  const live = { stale: noIdStale, staleText: noIdStale ? `sem dados há ${span(staleMin)}` : null,
     now, inGame: L ? L.inGame : lv.in_game ?? null, protectedN: L ? L.protectedN : lv.protected ?? null,
     // 16 Dec.: every app open (kpis.people.peak_today: the open windows or the live count), the part with stats apart
     peakTodayStats: lv.peak_today != null || now != null ? Math.max(lv.peak_today || 0, now || 0) : null,
@@ -367,7 +369,7 @@ export function buildHome({ B, G = null, L = null }) {
   // ---------------- the five numbers of the week, each with its unit, its days and its base
   const five = fiveNumbers({ B, NI, journey, quality });
   const updated = at ? new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' }).format(at) : null;
-  return { empty: !anyData, status, headline, tiles, changes, journey, five, wins: wins(B.totals, K.people, staleMin != null, K.live_now), arrive, cap, rate, refs: refs.slice(0, 5), links, live, markers, updated, path, pages, langs, countries, quality,
+  return { empty: !anyData, status, headline, tiles, changes, journey, five, wins: wins(B.totals, K.people, noIdStale, K.live_now), arrive, cap, rate, refs: refs.slice(0, 5), links, live, markers, updated, path, pages, langs, countries, quality,
     counting: counting(B.counting, today, L, newShare(B, all, cut, NI.from)),
     open: B.counting && B.counting.counted ? openNow(B.counting.counted.app_open, B.counting.counted.update_checks, { ...B.series, new_installs: NI.series }, today, NI.from) : null };
 }
@@ -416,6 +418,8 @@ export function openWindow(B) {
 }
 /** Apps abertas agora: as da última meia hora completa, nunca menos do que as com estatísticas ao vivo. Null sem as primeiras. */
 export const openAll = (win, withStats) => (win == null ? null : Math.max(win, withStats || 0));
+/** Os sinais sem ID (apps abertas) a chegar: alguma na última hora completa (a saúde do brief, freshness.no_id). */
+export const noIdFlowing = (fresh) => !!(fresh && fresh.no_id && (fresh.no_id.open_last_hour || 0) > 0);
 /** O máximo de hoje ao mesmo tempo, com e sem estatísticas: o maior das janelas e do ao vivo, nunca menos do que as com estatísticas. */
 export const atOnce = (all, withStats) => (all == null && withStats == null ? null : Math.max(all || 0, withStats || 0));
 /** A linha "Hoje" do Resumo: "Pico de apps abertas hoje: 4, 1 com estatísticas" (o nome de todo o lado: apps abertas). */

@@ -118,9 +118,14 @@ test('page: quiet_without_stats keeps today\'s numbers, the "agora" and the "Hoj
   assert.match(H.wins.today[1].text, /^2$/, 'today\'s first opens');
   const S = buildHome({ B: await brief(db({ open: after(3) })) });
   assert.ok(S.status && /Não chegam dados novos/.test(S.status.text));
-  assert.equal(S.live.stale, true);
-  assert.equal(S.wins.today, null);
   assert.ok(S.tiles.every((t) => t.today == null));
+  // 17 Dec.: the open apps are their own signal: while they arrive (3 in the last hour) the top and the "Hoje" row keep them
+  assert.equal(S.live.stale, false);
+  assert.ok(S.wins.today);
+  // Nothing arriving with no ID either: they go too, no "0 now"
+  const N = buildHome({ B: await brief(db({ last: Date.parse('2026-12-13T20:00:00Z'), open: [[D0 + 10 * W, 2]] })) });
+  assert.equal(N.live.stale, true);
+  assert.equal(N.wins.today, null);
 });
 
 test('top: "N apps abertas agora · M com estatísticas", N from the last complete half hour and never below M', async () => {
@@ -140,7 +145,8 @@ test('top: "N apps abertas agora · M com estatísticas", N from the last comple
   // An older brief (no app_open block): no open count, the old line
   const old = JSON.parse(JSON.stringify(B)); delete old.counting.counted.app_open;
   assert.equal(buildHome({ B: old, L: { now: 1 } }).live.open, null);
-  // With the data stale for real, the top shows no open count either
+  // 17 Dec.: with the reports with stats stale for real, the top still shows the open apps while they arrive
   const S = buildHome({ B: await brief(db({ open: after(3) })) });
-  assert.equal(S.live.stale, true);
+  assert.equal(S.live.stale, false);
+  assert.equal(S.live.open, 3);
 });
