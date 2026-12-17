@@ -1370,6 +1370,10 @@ public partial class MainWindow
         if (await AdbPhoneNotTheConnection(hotspot)) { SayAdbPhoneElsewhere("Change IP"); return false; }
         // With protection off CS2 is on the home connection and doesn't drop, unless the whole PC is on the phone
         if (confirm && Steam.Cs2Running && IpChangeDrops && !await Ask(Loc.T("CS2 is open"), Loc.T("If you are on a server, you will be disconnected when the IP changes. Continue?"), Loc.T("Change IP"))) return false;
+        // The phone's addresses and the question above are waited for: another Change IP (the hotkey again, an automation) or a
+        // USB tethering request may have started meanwhile
+        if (IpChanging) return false;
+        if (_tetherBusy) { Toast(ChangeIpTetherBusyText, Tone.Warn); return false; }
 
         // Cancel in the top bar stops it at any step (CancelWhile): the phone's data is turned back on, protection stays as it is
         var ct = _commandCts?.Token ?? CancellationToken.None;

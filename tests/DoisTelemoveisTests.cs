@@ -32,7 +32,7 @@ static class DoisTelemoveisTests
     public static void Run(Action<string, bool, string> check)
     {
         Exception? error = null;
-        var t = new Thread(() => { try { Janela(check); } catch (Exception ex) { error = ex.GetBaseException(); } });
+        var t = new Thread(() => { try { Janela(check); Corrida(check); } catch (Exception ex) { error = ex.GetBaseException(); } });
         t.SetApartmentState(ApartmentState.STA);
         t.Start();
         t.Join();
@@ -101,6 +101,57 @@ static class DoisTelemoveisTests
         // Sem nada lido ainda: não se recusa
         var (unread, _, _) = Change("", "", null, Array.Empty<string>());
         check("Um telemóvel sem os endereços lidos ainda: o Change IP começa como antes", unread, "");
+    }
+
+    /// <summary>
+    /// A leitura dos endereços antes de recusar espera pelo telemóvel; entretanto começa outra coisa (<paramref name="meanwhile"/>: outro
+    /// Change IP, ou um pedido da partilha USB). O Change IP deste clique: começou ou não, e os comandos mandados ao telemóvel.
+    /// </summary>
+    static (bool Started, List<string> Sent) Race(Action<MainWindow> meanwhile)
+    {
+        var was = Adb.TestRun;
+        var phoneWas = PhoneWork.On;
+        var usbWas = Net.PhoneUsbIps.ToArray();
+        var sent = new List<string>();
+        var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<ProcResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            PhoneWork.Set(true);
+            Net.SetPhoneUsbIps(Array.Empty<string>());   // a última leitura dizia "outro telemóvel"
+            Adb.TestRun = a =>
+            {
+                lock (sent) sent.Add(a);
+                if (a.Contains("ip -4 -o addr show", StringComparison.Ordinal)) { reached.TrySetResult(); return release.Task; }
+                if (a.Contains("sys.usb.state", StringComparison.Ordinal)) return Task.FromResult(new ProcResult(0, "rndis,adb"));
+                return Task.FromResult(new ProcResult(0, ""));
+            };
+            var w = Window(new Settings());
+            Set(w, "_adb", "adb-falso.exe");
+            Set(w, "_phone", new PhoneInfo("R58CORRIDA1", "device", "SM-CORRIDA", "Operadora", "LTE", 64));
+            Set(w, "_phoneTetherOn", false);
+            Set(w, "_last", new GuardReport { Egress = Sharing, Candidate = Sharing, EffectiveMode = "game", Adapters = new() { Sharing } });
+            var task = (Task)Call(w, "ChangeIp", false)!;
+            if (!reached.Task.Wait(TimeSpan.FromSeconds(10))) return (false, new() { "não chegou à leitura dos endereços" });
+            meanwhile(w);
+            // a leitura nova diz que é este o telemóvel da ligação
+            release.TrySetResult(new ProcResult(0, "12: rndis0    inet 192.168.42.129/24 brd 192.168.42.255 scope global rndis0\n"));
+            try { task.Wait(TimeSpan.FromSeconds(10)); } catch (AggregateException) { }   // sem ecrã, o toast e o resto da troca lançam
+            List<string> s;
+            lock (sent) s = sent.ToList();
+            return (Get(w, "_ipChangeStartAt") != null, s);
+        }
+        finally { Adb.TestRun = was; PhoneWork.Set(phoneWas); Net.SetPhoneUsbIps(usbWas); }
+    }
+
+    static void Corrida(Action<string, bool, string> check)
+    {
+        var (other, otherSent) = Race(w => Set(w, "_ipChangeQuiet", true));
+        check("Corrida: outro Change IP começa enquanto este relê os endereços: este não começa por cima", !other && !Acts(otherSent), string.Join(" | ", otherSent));
+        var (tether, tetherSent) = Race(w => Set(w, "_tetherBusy", true));
+        check("Corrida: a partilha USB começa a ser ligada enquanto o Change IP relê os endereços: o Change IP espera", !tether && !Acts(tetherSent), string.Join(" | ", tetherSent));
+        var (alone, _) = Race(_ => { });
+        check("Corrida: sem nada a meio, o Change IP começa depois da leitura nova", alone, "");
     }
 
     static void Regra(Action<string, bool, string> check)
