@@ -57,6 +57,8 @@ test('no backup', { skip: 'no backup (publish/x.sql or D1_BACKUP)' }, () => {});
   const none = tapOf('none', '');
   assert.match(problems(none.tap).join(), /ran no test: .*none\.test\.mjs/, 'a file whose tests never registered');
   assert.match(problems('').join(), /no test ran/);
+  const named = tapOf('named', `test('Share: the names are written by tools/site-share-regions.mjs', () => {});`);
+  assert.deepEqual(problems(named.tap), [], 'a test whose name ends in .mjs is a test, not an empty file');
   assert.equal(check(none.file).status, 1);
 });
 

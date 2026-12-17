@@ -29,8 +29,8 @@ export function problems(tap, allow = []) {
   if (!s.tests || !s.pass) out.push('no test ran (or the TAP output has no summary)');
   if (s.fail !== 0) out.push(`${s.fail ?? 'an unknown number of'} test(s) failed`);
   if (s.cancelled) out.push(`${s.cancelled} test(s) cancelled`);
-  // a file with no test of its own is reported as one passing test named by its path
-  for (const m of String(tap).matchAll(/^ok \d+ - (.*\.m?[jt]s)\s*$/gm)) out.push(`ran no test: ${m[1].replace(/\\\\/g, '\\')}`);
+  // a file with no test of its own is reported as one passing test named by its full path (a test's own name can end in .mjs)
+  for (const m of String(tap).matchAll(/^ok \d+ - ((?:[A-Za-z]:\\\\|\/).*\.m?[jt]s)\s*$/gm)) out.push(`ran no test: ${m[1].replace(/\\\\/g, '\\')}`);
   const skips = skipsOf(tap);
   for (const k of skips) if (!k.reason || !allow.some((re) => re.test(k.reason))) out.push(`skipped, not on the list: ${k.name}${k.reason ? ` (${k.reason})` : ' (no reason given)'}`);
   if (s.skipped != null && s.skipped > skips.length) out.push(`${s.skipped} skipped in the summary, ${skips.length} found in the lines`);
