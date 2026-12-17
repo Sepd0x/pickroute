@@ -93,6 +93,7 @@ test('every app per day, the page: the 7-day average never mixes bases, the sent
   // oldest base first, each with its days; a shorter text for a phone where it is long
   assert.match(lg, /^só com estatísticas \(até 27 nov\.\) \| todas, sem separar novas e que voltam \(28 nov\. a 13 dez\.\) \| voltaram \| novas \| /);
   assert.equal(peopleLegend(P).find(([c]) => c === 'k-all')[2], 'todas, sem separar (28 nov. a 13 dez.)');
+  assert.match(lg, /cada app conta uma vez por dia, também aberta na bandeja$/, 'the unit is said: apps, once a day');
   // the cut is seen: the days with stats only are one shaded run, and a tick marks where each count began
   assert.deepEqual(P.bands, [{ from: 0, to: ix(CHECKS_FROM + 1), cls: 'b-stats' }]);
   assert.deepEqual(P.marks, [{ i: ix(CHECKS_FROM) }, { i: ix(FIRST_FROM) }]);

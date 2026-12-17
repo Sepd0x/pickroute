@@ -134,10 +134,12 @@ export function peopleLegend(P) {
   return [...(P.has.stats ? [['k-stats', `só com estatísticas (até ${dayPt(prevDay(P.checksFrom))})`]] : []),
     ...(P.has.total ? [['k-all', `todas, sem separar novas e que voltam (${totalTo})`, `todas, sem separar (${totalTo})`]] : []),
     ...(P.has.split ? [['k-back', 'voltaram'], ['k-new', 'novas']] : []),
-    ['k-avg', 'média de 7 dias', 'média 7 dias'], ['k-rel', 'versão nova', 'versão'], ['k-today', 'hoje, até agora', 'hoje']];
+    ['k-avg', 'média de 7 dias', 'média 7 dias'], ['k-rel', 'versão nova', 'versão'], ['k-today', 'hoje, até agora', 'hoje'],
+    // the unit: a signal with no ID per install and day, so apps, not people
+    ['k-unit', 'cada app conta uma vez por dia, também aberta na bandeja']];
 }
 const prevDay = (d) => new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
-const legend = (items) => `<p class="ilg">${items.map(([cls, t, short]) => `<span><i class="${cls}"></i>${short ? `<span class="lg-l">${esc(t)}</span><span class="lg-s">${esc(short)}</span>` : esc(t)}</span>`).join('')}</p>`;
+const legend = (items) => `<p class="ilg">${items.map(([cls, t, short]) => `<span${cls === 'k-unit' ? ' class="lg-u"' : ''}>${cls === 'k-unit' ? '' : `<i class="${cls}"></i>`}${short ? `<span class="lg-l">${esc(t)}</span><span class="lg-s">${esc(short)}</span>` : esc(t)}</span>`).join('')}</p>`;
 const shareRow = (x) => `<div class="br"><span class="br-l">${esc(x.name)}</span><span class="br-t"><i style="width:${Math.max(1.5, x.pct).toFixed(1)}%"></i></span><span class="br-n">${num(x.n)}<span class="br-p"> · ${x.pct}%</span></span></div>`;
 
 /** O bloco inteiro dentro de el. X = buildImpact(...) ou null. */

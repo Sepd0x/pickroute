@@ -366,7 +366,7 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
 .ilg .k-back { background: var(--acc-bar); } .ilg .k-new { background: var(--good); opacity: .85; }
 .ilg .k-avg { height: 3px; background: var(--warn); } .ilg .k-rel { width: 0; height: 12px; border-left: 1px dashed var(--ink3); border-radius: 0; }
 .ilg .k-today { background: var(--acc-bar); opacity: .45; }
-.ilg .lg-s { display: none; }
+.ilg .lg-s { display: none; } .ilg .lg-u { flex-basis: 100%; font-style: italic; }
 .ia-h { margin: 0 0 10px; }
 .ilg .k-all { background: repeating-linear-gradient(45deg, var(--acc-bar) 0 1.5px, var(--acc-bar2) 1.5px 3px); } .ilg .k-stats { background: var(--old-bar); }
 .ilg .k-peak { background: var(--live); opacity: .8; } .ilg .k-peak-o { background: var(--peak-o); }
