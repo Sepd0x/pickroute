@@ -630,7 +630,10 @@ foreach ($r in $rows) { $md.Add("| $($r.passo -replace '\|', '/') | **$($r.estad
 [IO.File]::WriteAllLines((Join-Path $Saida 'relatorio.md'), $md, (New-Object System.Text.UTF8Encoding $false))
 $verdict = if ($falhas.Count -eq 0) { "TUDO OK ($Modo): $sum" } else { "FALHOU ($Modo): $($falhas.Count) falhas, $($altas.Count) altas. $sum" }
 try { Stop-Transcript | Out-Null } catch {}
-Set-Content -Path (Join-Path $Saida 'fim.txt') -Value $verdict -Encoding UTF8
+# The second line names the exe this run tested: pc-limpo.ps1 only takes a fim.txt with the SHA-256 of the exe it gave
+$tested = if ($Ensaio) { $Ensaio } else { Join-Path $Entrada 'Pickroute.exe' }
+$testedSha = if (Test-Path $tested) { (Get-FileHash $tested -Algorithm SHA256).Hash.ToLower() } else { 'nenhum' }
+Set-Content -Path (Join-Path $Saida 'fim.txt') -Value @($verdict, "exe $testedSha") -Encoding UTF8
 Write-Host $verdict
 if ($Ensaio) { Write-Host "Saida: $Saida" }
 # The Sandbox ends with its Windows: everything in it is gone, the output folder stays on the PC

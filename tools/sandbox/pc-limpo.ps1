@@ -6,12 +6,14 @@
 #   ... -Exe C:\path\Pickroute.exe       that exe (the release's, downloaded) instead of a build
 #   ... -Rede com | sem | as-duas        one run only, with or without the Internet (as-duas is the default)
 #   ... -Fica                            the Sandbox stays open at the end, to look around (close its window yourself)
-#   ... -Out <folder>                    where the runs go (default publish\pc-limpo\<date> in the repo)
+#   ... -Out <folder>                    where the runs go (default publish\pc-limpo\<date> in the repo); the results of an
+#                                        earlier run there are renamed *-antigo-<time> first, so they are never read as this one's
+#   ... -SandboxExe <program>            for the script's own tests: a program started in place of WindowsSandbox.exe
 # Nothing here asks for admin on this PC: starting Windows Sandbox doesn't. It needs the Windows feature "Windows Sandbox" on
 # (Windows 10/11 Pro or above); turning it on is one admin step and a restart, done once.
 # Output per run: <Out>\<sem-rede|com-rede>\relatorio.md (read this first), capturas\, logs\, resultados.jsonl. Exit 0 all OK,
 # 1 something failed, 2 couldn't run.
-param([string]$Exe, [ValidateSet('com', 'sem', 'as-duas')][string]$Rede = 'as-duas', [switch]$Fica, [string]$Out, [int]$Minutos = 25)
+param([string]$Exe, [ValidateSet('com', 'sem', 'as-duas')][string]$Rede = 'as-duas', [switch]$Fica, [string]$Out, [int]$Minutos = 25, [string]$SandboxExe)
 $ErrorActionPreference = 'Stop'
 $Here = $PSScriptRoot
 $Repo = Split-Path -Parent (Split-Path -Parent $Here)
@@ -24,7 +26,7 @@ New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
 function Say([string]$s) { Write-Host $s; Add-Content -Path (Join-Path $Out 'pc-limpo.txt') -Value $s -Encoding UTF8 }
 
-$Sandbox = Join-Path $env:windir 'System32\WindowsSandbox.exe'
+$Sandbox = if ($SandboxExe) { $SandboxExe } else { Join-Path $env:windir 'System32\WindowsSandbox.exe' }
 if (-not (Test-Path $Sandbox)) {
   Say "NAO CORREU: o Windows Sandbox nao esta ligado neste PC. Liga-o uma vez em 'Ativar ou desativar funcionalidades do Windows' > Sandbox do Windows (pede admin e um reinicio) e corre outra vez."
   exit 2
@@ -123,6 +125,13 @@ foreach ($modo in $runs) {
   }
   $file = Join-Path $Out "$modo.wsb"
   [IO.File]::WriteAllText($file, $wsb, (New-Object System.Text.UTF8Encoding $false))
+  # An earlier run's results in this folder (the same -Out, or two runs in the same minute) are set aside, never read as this one's:
+  # an old fim.txt with TUDO OK ended the wait at once and passed a run that never happened
+  $antigo = Get-Date -Format 'yyyyMMdd-HHmmss'
+  foreach ($old in 'fim.txt', 'comecou.txt', 'resultados.jsonl', 'relatorio.md') {
+    $f = Join-Path $saida $old
+    if (Test-Path $f) { Move-Item -LiteralPath $f -Destination (Join-Path $saida ('{0}-antigo-{1}{2}' -f [IO.Path]::GetFileNameWithoutExtension($old), $antigo, [IO.Path]::GetExtension($old))) -Force }
+  }
   Say "`n=== ${modo}: a abrir o Windows Sandbox ($(Get-Date -Format HH:mm)) ==="
   $t0 = Get-Date
   Start-Process -FilePath $Sandbox -ArgumentList "`"$file`""
@@ -150,7 +159,9 @@ foreach ($modo in $runs) {
   if (Test-Path $done) {
     $sum = Get-Content $done -Encoding UTF8 -Raw
     Say "  $($sum.Trim())"
+    # dentro.ps1 names the exe it tested on the second line: a verdict for another exe isn't this one's
     if ($sum -notmatch '^\s*TUDO OK') { $fail = $true }
+    elseif ($sum -notmatch "(?m)^exe $sha\s*$") { Say "  FALHOU: o fim.txt nao e do exe dado (SHA-256 $sha)"; $fail = $true }
   } else { $fail = $true }
   if (Test-Path $rel) { Say "  relatorio: $rel" }
   if ($Fica) { Say '  -Fica: o Sandbox ficou aberto; fecha a janela para o apagar.'; break }

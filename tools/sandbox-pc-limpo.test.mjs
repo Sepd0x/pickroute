@@ -5,7 +5,9 @@
 // folders the script expects aren't the ones the .wsb maps. On Windows it also checks that PowerShell parses both scripts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -78,4 +80,50 @@ test('PowerShell parses both scripts', { skip: process.platform !== 'win32' }, (
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout.trim(), '0', `PowerShell found errors in tools/sandbox/${f}`);
   }
+});
+
+// The launcher's verdict with a stand-in for Windows Sandbox (-SandboxExe): a .cmd that writes what dentro.ps1 would, or nothing. No
+// Sandbox, no build (-Exe is a small file), no admin.
+const sandboxOpen = () => process.platform === 'win32'
+  && spawnSync('powershell', ['-NoProfile', '-Command', '[bool](Get-Process WindowsSandboxRemoteSession, WindowsSandboxClient -ErrorAction SilentlyContinue)'], { encoding: 'utf8' }).stdout.trim() !== 'False'
+  && 'a Windows Sandbox is open on this PC (the launcher would refuse to start another)';
+function launch(what, { minutos, oldVerdict } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'pc-limpo-teste-'));
+  const exe = join(dir, 'Pickroute.exe');
+  writeFileSync(exe, 'not a real exe ' + dir);
+  const sha = createHash('sha256').update(readFileSync(exe)).digest('hex');
+  const out = join(dir, 'out');
+  if (oldVerdict) { mkdirSync(join(out, 'sem-rede'), { recursive: true }); writeFileSync(join(out, 'sem-rede', 'fim.txt'), oldVerdict); }
+  // The stand-in reads the run's output folder from the .wsb, as the real Sandbox maps it
+  writeFileSync(join(dir, 'sandbox.ps1'), [
+    'param($wsb)',
+    "$h = @(([xml](Get-Content -Raw $wsb)).Configuration.MappedFolders.MappedFolder | ForEach-Object HostFolder)",
+    '$saida = $h[2]',
+    "if ($env:PC_LIMPO_TESTE -eq 'nada') { exit }",
+    "Set-Content (Join-Path $saida 'comecou.txt') 'x'",
+    "Set-Content (Join-Path $saida 'fim.txt') @('TUDO OK (sem-rede): 40 OK', \"exe $env:PC_LIMPO_TESTE\")",
+  ].join('\r\n'));
+  writeFileSync(join(dir, 'sandbox.cmd'), '@powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0sandbox.ps1" %1\r\n');
+  const r = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(ROOT, 'tools', 'sandbox', 'pc-limpo.ps1'), '-Exe', exe, '-Rede', 'sem',
+    '-Out', out, '-Minutos', String(minutos ?? 1), '-SandboxExe', join(dir, 'sandbox.cmd')],
+  { encoding: 'utf8', env: { ...process.env, PC_LIMPO_TESTE: what === 'certo' ? sha : what }, timeout: 120000 });
+  return { status: r.status, text: r.stdout + r.stderr, out };
+}
+
+test('an old fim.txt in the output folder is never read as this run\'s verdict', { skip: process.platform !== 'win32' ? 'not Windows' : sandboxOpen() }, () => {
+  const r = launch('nada', { minutos: 0, oldVerdict: 'TUDO OK (sem-rede): 40 OK\r\n' });
+  assert.notEqual(r.status, 0, `a run that never happened passed on an old fim.txt:\n${r.text}`);
+  assert.doesNotMatch(r.text, /TUDO OK/);
+  assert.ok(readdirSync(join(r.out, 'sem-rede')).some((f) => /^fim-antigo-\d{8}-\d{6}\.txt$/.test(f)), 'the old fim.txt is kept, renamed');
+});
+
+test('a fim.txt for another exe fails; the one for the exe given passes', { skip: process.platform !== 'win32' ? 'not Windows' : sandboxOpen() }, () => {
+  const other = launch('0'.repeat(64));
+  assert.equal(other.status, 1, `a verdict for another exe was taken:\n${other.text}`);
+  assert.match(other.text, /nao e do exe dado/);
+  const right = launch('certo');
+  assert.equal(right.status, 0, right.text);
+  assert.match(right.text, /TUDO OK \(sem-rede\)/);
+  // the stand-in writes what dentro.ps1 writes: the verdict, then the exe it tested
+  assert.ok(INSIDE.includes(`Set-Content -Path (Join-Path $Saida 'fim.txt') -Value @($verdict, "exe $testedSha")`), 'dentro.ps1 names the exe in fim.txt');
 });
