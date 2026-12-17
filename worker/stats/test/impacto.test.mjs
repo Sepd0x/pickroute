@@ -107,7 +107,7 @@ test('impact model: releases of the same day are one marker; downloads per day l
   const days = [day(3), day(2), day(1), day(0)];
   const G = { releases: [{ tag: 'v1.1.1', date: day(2) }, { tag: 'v1.1.0', date: day(2) }, { tag: 'v1.0.0', date: day(40) }],
     stars: 21, history: { days: [{ day: day(2), exeDay: 5, stars: 10 }, { day: day(1), exeDay: 7, stars: 12 }, { day: day(0), exeDay: 9, stars: 20 }] } };
-  assert.deepEqual(markersOf(G, days), [{ date: day(2), i: 1, label: '1.1.0 e 1.1.1' }]);
+  assert.deepEqual(markersOf(G, days), [{ date: day(2), i: 1, label: '1.1.0 e 1.1.1', list: [{ v: '1.1.0', date: day(2) }, { v: '1.1.1', date: day(2) }] }]);
   const I = impactFrom({ rows: [{ day: day(1), id: 'a', ts: 1, app: '1.1.1', country: 'PT' }], firsts: [], today: day(0), kept: day(89) });
   const X = buildImpact({ I, G, B: { kpis: { stars: { total: 21, d7_added: 14 } } } });
   const at = (d) => X.github.downloads[X.github.days.indexOf(d)];
