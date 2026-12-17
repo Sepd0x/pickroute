@@ -1,15 +1,39 @@
 // What a release has to be before the site, README, llms.txt, winget or Scoop send people to it: published (not a draft),
-// stable (not a pre-release), signed (Pickroute.exe.sha256.sig), with GitHub's own SHA-256 digest of Pickroute.exe, and not a
+// stable (not a pre-release), signed (Pickroute.exe.sha256.sig is the project's signature of its .sha256 for that version, checked
+// with the key in src/Core/UpdateKey.cs as the app checks it), with GitHub's own SHA-256 digest of Pickroute.exe, and not a
 // version in tools/known-bad.json. tools/site-pages.mjs --release and tools/winget/make.mjs and tools/scoop/make.mjs check it
 // before they write anything; the Pages workflow runs this file before it publishes the site.
 //   node tools/release-gate.mjs [--root <folder>]   checks the release in <folder>/site/release.json (the repo's by default)
 // It reads GitHub's public API, with $GITHUB_TOKEN when there is one (the Pages workflow gives it, for the rate limit).
+import { verify } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const EXE = 'Pickroute.exe';
 const API = 'https://api.github.com/repos/Sepd0x/pickroute/releases/tags/';
+const DOWNLOAD = 'https://github.com/Sepd0x/pickroute/releases/download/';
+
+// The public half of the release key, as the app has it (src/Core/UpdateKey.cs). The tests that run this file alone sign with a key
+// of their own and leave its public half in globalThis[Symbol.for('release-gate.test-key')] before it loads
+let key = null;
+const repoKey = () => globalThis[Symbol.for('release-gate.test-key')] ?? (key ??= /PublicKey\s*=\s*"([^"]+)"/.exec(readFileSync(new URL('../src/Core/UpdateKey.cs', import.meta.url), 'utf8'))?.[1] ?? '');
+
+/**
+ * Why a release's .sha256 and .sig (their bytes) aren't the project's signed hash of GitHub's digest for this tag, or null. The
+ * .sha256 is exactly "<digest>  Pickroute.exe" on one line, and the .sig verifies over "CS2IPChanger <version>\n" and it, as
+ * Updater.SignedMessage in the app.
+ */
+export function signatureProblem(tag, shaFile, sig, digest, pub = repoKey()) {
+  const sha = Buffer.from(shaFile);
+  if (sha.toString('utf8') !== `${digest}  ${EXE}\n`) return `${EXE}.sha256 is not exactly "${digest}  ${EXE}" (GitHub's digest) on one line`;
+  let ok = false;
+  try {
+    const msg = Buffer.concat([Buffer.from(`CS2IPChanger ${String(tag).replace(/^v/i, '')}\n`, 'utf8'), sha]);
+    ok = !!pub && verify('sha256', msg, { key: Buffer.from(pub, 'base64'), format: 'der', type: 'spki' }, Buffer.from(String(sig).trim(), 'base64'));
+  } catch { ok = false; }
+  return ok ? null : `${EXE}.sha256.sig is not the project's signature of its .sha256 for ${tag} (src/Core/UpdateKey.cs): no copy of the app would install it`;
+}
 
 /** The versions in tools/known-bad.json: version -> why. */
 export const knownBadList = () => JSON.parse(readFileSync(new URL('./known-bad.json', import.meta.url), 'utf8')).versions ?? {};
@@ -56,6 +80,17 @@ export async function checkRelease(tag, expect = {}, opts = {}) {
   const r = res.ok ? await res.json() : null;
   const problems = r ? releaseProblems(r, { tag, ...expect }) : [res.status === 404
     ? 'GitHub has no published release with that tag (a draft isn\'t public)' : `GitHub answered ${res.status}`];
+  if (!problems.length) {
+    // the .sha256 and .sig on the release, checked as the app checks them before it installs an update
+    const file = async (name) => {
+      const f = await get(DOWNLOAD + encodeURIComponent(tag) + '/' + name);
+      if (!f.ok) throw new Error(`${tag} can't go on the site or a package manager:\n - couldn't download ${name} (${f.status})`);
+      return Buffer.from(await f.arrayBuffer());
+    };
+    const digest = r.assets.find((a) => a?.name === EXE).digest.slice('sha256:'.length);
+    const bad = signatureProblem(tag, await file(`${EXE}.sha256`), (await file(`${EXE}.sha256.sig`)).toString('utf8'), digest, opts.publicKey ?? repoKey());
+    if (bad) problems.push(bad);
+  }
   if (problems.length) throw new Error(`${tag} can't go on the site or a package manager:\n - ${problems.join('\n - ')}`);
   return r;
 }

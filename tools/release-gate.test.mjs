@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { releaseProblems, checkRelease, knownBad, knownBadList } from './release-gate.mjs';
+import { generateKeyPairSync, sign } from 'node:crypto';
+import { releaseProblems, checkRelease, knownBad, knownBadList, signatureProblem } from './release-gate.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const now = JSON.parse(readFileSync(join(ROOT, 'site', 'release.json'), 'utf8'));
@@ -19,13 +20,41 @@ const good = (tag = 'v1.2.2', sha = SHA, size = 1000) => ({
 });
 const without = (r, name) => ({ ...r, assets: r.assets.filter((a) => a.name !== name) });
 
-// A fetch that answers with the release in $FAKE_GITHUB_RELEASE and never goes out, loaded before the tool with --import
+// The release's .sha256 and its .sig as the release key makes them, with a key made here (the tool is given its public half)
+const DL = 'https://github.com/Sepd0x/pickroute/releases/download/';
+const testKey = () => {
+  const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  return { pub: publicKey.export({ type: 'spki', format: 'der' }).toString('base64'), privateKey };
+};
+const signed = (privateKey, tag, sha) => {
+  const shaFile = Buffer.from(`${sha}  Pickroute.exe\n`);
+  return { shaFile, sig: sign('sha256', Buffer.concat([Buffer.from(`CS2IPChanger ${tag.replace(/^v/, '')}\n`), shaFile]), privateKey).toString('base64') + '\n' };
+};
+// The real 1.2.4's, signed with the project's key (src/Core/UpdateKey.cs): the gate checks them as the app does
+const REAL = { tag: 'v1.2.4', sha: 'df94cc5a40db2daebfd8a8d85b6be2304482acbd5e621ba3f2684864a324414a',
+  sig: 'MEQCIEEQdsAr3f5Mf1z7asVuBzSImg8PoK9K0WHe07DSu9hbAiAO/q3zwovU/vyZLzFCaoPMR557J9kkcx2JzdtBbIAdFA==' };
+
+// A fetch that answers with the release in $FAKE_GITHUB_RELEASE (and its .sha256 and .sig, signed with a key made here, unless
+// fx.files says otherwise) and never goes out, loaded before the tool with --import
 const tmp = mkdtempSync(join(tmpdir(), 'release-gate-'));
 const STUB = join(tmp, 'fake-github.mjs');
-writeFileSync(STUB, `const fx = JSON.parse(process.env.FAKE_GITHUB_RELEASE);
+writeFileSync(STUB, `import { generateKeyPairSync, sign } from 'node:crypto';
+const fx = JSON.parse(process.env.FAKE_GITHUB_RELEASE);
+const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+globalThis[Symbol.for('release-gate.test-key')] = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
 globalThis.fetch = async (url) => {
-  if (!String(url).startsWith('https://api.github.com/repos/Sepd0x/pickroute/releases/tags/')) throw new Error('no network in this test: ' + url);
-  return new Response(JSON.stringify(fx.body ?? { message: 'Not Found' }), { status: fx.status ?? 200, headers: { 'content-type': 'application/json' } });
+  const u = String(url);
+  if (u.startsWith('https://api.github.com/repos/Sepd0x/pickroute/releases/tags/'))
+    return new Response(JSON.stringify(fx.body ?? { message: 'Not Found' }), { status: fx.status ?? 200, headers: { 'content-type': 'application/json' } });
+  if (!u.startsWith('${DL}')) throw new Error('no network in this test: ' + u);
+  const [tag, name] = u.slice('${DL}'.length).split('/');
+  if (fx.files && name in fx.files) return new Response(fx.files[name], { status: fx.files[name] == null ? 404 : 200 });
+  const exe = (fx.body?.assets ?? []).find((a) => a.name === 'Pickroute.exe');
+  const shaFile = Buffer.from(String(exe?.digest ?? '').slice(7) + '  Pickroute.exe\\n');
+  if (name === 'Pickroute.exe.sha256') return new Response(shaFile);
+  if (name === 'Pickroute.exe.sha256.sig')
+    return new Response(sign('sha256', Buffer.concat([Buffer.from('CS2IPChanger ' + tag.replace(/^v/, '') + '\\n'), shaFile]), privateKey).toString('base64') + '\\n');
+  return new Response('', { status: 404 });
 };
 `);
 const run = (args, fake) => spawnSync(process.execPath, ['--import', pathToFileURL(STUB).href, ...args], {
@@ -67,8 +96,14 @@ test('release gate: a published, stable, signed release with its digest passes; 
 
 test('release gate: checkRelease asks GitHub for that tag and throws with every problem', async () => {
   const asked = [];
-  const fake = (status, body) => async (url, init) => { asked.push([url, init]); return new Response(JSON.stringify(body), { status }); };
-  assert.equal((await checkRelease('v1.2.2', { sha256: SHA }, { fetch: fake(200, good()), token: 't' })).tag_name, 'v1.2.2');
+  const k = testKey(), files = signed(k.privateKey, 'v1.2.2', SHA);
+  const fake = (status, body) => async (url, init) => {
+    asked.push([url, init]);
+    if (url === `${DL}v1.2.2/Pickroute.exe.sha256`) return new Response(files.shaFile);
+    if (url === `${DL}v1.2.2/Pickroute.exe.sha256.sig`) return new Response(files.sig);
+    return new Response(JSON.stringify(body), { status });
+  };
+  assert.equal((await checkRelease('v1.2.2', { sha256: SHA }, { fetch: fake(200, good()), token: 't', publicKey: k.pub })).tag_name, 'v1.2.2');
   assert.equal(asked[0][0], 'https://api.github.com/repos/Sepd0x/pickroute/releases/tags/v1.2.2');
   assert.equal(asked[0][1].headers.authorization, 'Bearer t');
   await assert.rejects(checkRelease('v1.2.3', {}, { fetch: fake(404, { message: 'Not Found' }), token: '' }), /no published release.*draft/);
@@ -151,4 +186,32 @@ test('release gate: the Pages workflow runs only after the CI passed on a push t
   const gate = build.indexOf('run: node tools/release-gate.mjs');
   assert.ok(gate > build.indexOf('actions/checkout@') && gate < build.indexOf('actions/upload-pages-artifact@'), 'the release is checked before the site is packed');
   assert.match(wf.slice(wf.indexOf('\n  deploy:')), /needs: build/);
+});
+
+test('release gate: "signed" means the .sig is the project\'s signature of that .sha256 for that version, not only that a .sig is there', async () => {
+  // the real 1.2.4, with the key in src/Core/UpdateKey.cs
+  const realSha = Buffer.from(`${REAL.sha}  Pickroute.exe\n`);
+  assert.equal(signatureProblem(REAL.tag, realSha, REAL.sig, REAL.sha), null);
+  assert.match(signatureProblem('v1.2.5', realSha, REAL.sig, REAL.sha), /not the project's signature/, 'the signature is for 1.2.4 only');
+  assert.match(signatureProblem(REAL.tag, realSha, REAL.sig.replace(/^MEQCIEEQ/, 'MEQCIEER'), REAL.sha), /not the project's signature/);
+  assert.match(signatureProblem(REAL.tag, Buffer.from(`${REAL.sha}  Pickroute.exe\nab  other.exe\n`), REAL.sig, REAL.sha), /not exactly/, 'one line only');
+  assert.match(signatureProblem(REAL.tag, realSha, REAL.sig, 'cd'.repeat(32)), /not exactly/, 'the .sha256 is of GitHub\'s digest');
+  // checkRelease downloads both from the release and refuses a .sig of another key, or none
+  const other = testKey(), mine = testKey();
+  const fake = (files) => async (url) => {
+    if (url.startsWith(DL)) { const f = files[url.slice(url.lastIndexOf('/') + 1)]; return f == null ? new Response('', { status: 404 }) : new Response(f); }
+    return new Response(JSON.stringify(good()));
+  };
+  const byOther = signed(other.privateKey, 'v1.2.2', SHA), byMine = signed(mine.privateKey, 'v1.2.2', SHA);
+  await assert.rejects(checkRelease('v1.2.2', {}, { fetch: fake({ 'Pickroute.exe.sha256': byOther.shaFile, 'Pickroute.exe.sha256.sig': byOther.sig }), token: '', publicKey: mine.pub }),
+    /not the project's signature/);
+  await assert.rejects(checkRelease('v1.2.2', {}, { fetch: fake({ 'Pickroute.exe.sha256': byMine.shaFile }), token: '', publicKey: mine.pub }), /couldn't download Pickroute\.exe\.sha256\.sig/);
+  assert.equal((await checkRelease('v1.2.2', {}, { fetch: fake({ 'Pickroute.exe.sha256': byMine.shaFile, 'Pickroute.exe.sha256.sig': byMine.sig }), token: '', publicKey: mine.pub })).tag_name, 'v1.2.2');
+  // run alone, a junk .sig on the release fails the gate
+  const root = mkdtempSync(join(tmp, 'sig-'));
+  mkdirSync(join(root, 'site'));
+  writeFileSync(join(root, 'site', 'release.json'), JSON.stringify(now));
+  const junk = run(['tools/release-gate.mjs', '--root', root], { body: good(now.tag, now.sha256, now.size), files: { 'Pickroute.exe.sha256.sig': 'MEUCIQ==\n' } });
+  assert.equal(junk.status, 1, junk.stdout);
+  assert.match(junk.stderr, /not the project's signature/);
 });
