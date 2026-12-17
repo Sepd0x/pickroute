@@ -2,7 +2,7 @@
 // The TAP here is node's own: small test files run with node --test --test-reporter=tap.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -71,4 +71,18 @@ test('the CI installs wrangler for the Worker tests and allows only the skip of 
   assert.match(step, /if \(\$code -ne 0\) \{ exit \$code \}/, 'a failed test still fails the step');
   // the version the tests ask for
   for (const f of ['forget-queue', 'orcamentos', 'seguranca-1-2-1']) assert.match(readFileSync(join(ROOT, 'worker', 'stats', 'test', `${f}.test.mjs`), 'utf8'), /wrangler@4\.101\.0/);
+});
+
+test('the CI runs every tools test, and only the browser tests may skip there (no Playwright on the runner)', () => {
+  const wf = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8').replace(/\r\n/g, '\n');
+  const run = wf.indexOf('node --test --test-reporter=tap (Get-ChildItem tools/*.test.mjs).FullName > tools-tests.tap');
+  const gate = wf.indexOf("node tools/test-skips.mjs tools-tests.tap --allow '^no Playwright' --allow '^no WebGL'\n");
+  assert.ok(run > 0 && run < gate, 'all of tools/*.test.mjs, then the skips held to the list');
+  assert.match(wf.slice(run, gate), /if \(\$code -ne 0\) \{ exit \$code \}/);
+  // the skips the browser tests give without Playwright are the ones on the list
+  for (const f of readdirSync(join(ROOT, 'tools')).filter((n) => n.endsWith('.test.mjs') && n !== 'test-skips.test.mjs')) {
+    const src = readFileSync(join(ROOT, 'tools', f), 'utf8');
+    for (const m of src.matchAll(/why = '([^']+)'/g)) assert.match(m[1], /^no Playwright/, `${f}: "${m[1]}"`);
+  }
+  assert.match(wf, /\n {4}timeout-minutes: 25\n/, 'room for the tools tests');
 });

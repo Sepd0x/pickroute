@@ -29,7 +29,7 @@ concurrency:
 jobs:
   test:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       DOTNET_NOLOGO: '1'
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
@@ -106,6 +106,17 @@ jobs:
       # code's (Quality.Rate, RegionTest) in every language, and the comparison's drawing with Valve's relay on the right
       - name: Check the packet loss guide
         run: node --test tools/site-perda.test.mjs
+
+      # Every tools/*.test.mjs: the release tools (release-gate, release-key, release-notes, winget, scoop), the language and key
+      # checks, the clean-Windows and real-PC scripts, the workflows and the site. The runner has no Playwright: the browser tests
+      # skip with "no Playwright" (they run on a PC before a release, docs/RELEASING.md); any other skip fails the step.
+      - name: Run the tools tests
+        run: |
+          node --test --test-reporter=tap (Get-ChildItem tools/*.test.mjs).FullName > tools-tests.tap
+          $code = $LASTEXITCODE
+          Get-Content tools-tests.tap
+          if ($code -ne 0) { exit $code }
+          node tools/test-skips.mjs tools-tests.tap --allow '^no Playwright' --allow '^no WebGL'
 
   # A red main (a push, the daily run or one by hand) opens one issue, or comments on it when it is already open: everyone who
   # watches the repo is told, not only who pushed. Only issues can be written, with the run's own token.
