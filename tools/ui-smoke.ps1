@@ -5,13 +5,15 @@
 #   oldname   the old name of the app on screen (CS2 IP Changer, CS2IPChanger, ServerRouteTool)
 #   cut       a text that doesn't fit its room, with no tip showing the rest (seen inside the app, SRT_UI_SMOKE)
 #   binding   a data binding that failed (seen inside the app)
+#   skip      a page, group, drop-down or fold the walk couldn't look at (never on the known list, like a crash)
 # Problems already there are listed in tools/ui-smoke-known.txt: only new ones fail. docs/SMOKE.md says how to read and update it.
 #
 #   powershell -ExecutionPolicy Bypass -File tools\ui-smoke.ps1            build (Debug, without src/Privado), run, compare
 #   powershell -ExecutionPolicy Bypass -File tools\ui-smoke.ps1 -Proof     the same with a page broken on purpose: passes only when
 #                                                                           the smoke test catches every planted problem
 #   ... -NoBuild                use the last build in the output folder
-#   ... -Update                 write what this run saw as the known list (after fixing, or to accept a change on purpose)
+#   ... -Update                 write what this run saw as the known list (after fixing, or to accept a change on purpose); refused
+#                               (exit 1) after a crash, a skip or a walk that stopped before the end
 #   ... -Lang ru                another language (SRT_LANG); the known list is for English
 #
 # Nothing leaves the PC on purpose: the update check, the stats and the ideas go to 127.0.0.1:9 (SRT_UPDATE_URL, SRT_TELEMETRY_URL,
@@ -308,14 +310,14 @@ function Visit-Menus($main, [string]$page) {
       foreach ($w in Windows-Of-App) { if ($w.Current.NativeWindowHandle -ne $main.Current.NativeWindowHandle) { Check-Tree $w "$page > list $label" "$page > list $label" } }
       Check-Tree $cb "$page > list $label"
       $p.Collapse()
-    } catch { }
+    } catch { Add-Finding "skip|$page > list $label|couldn't be opened" (Short $_.Exception.Message 120) }
   }
   foreach ($g in Visible-Of $main $CT::Group) {
     $p = $null
     if (-not $g.TryGetCurrentPattern($Exp, [ref]$p)) { continue }
     if ($p.Current.ExpandCollapseState -ne [System.Windows.Automation.ExpandCollapseState]::Collapsed) { continue }
     $label = if ($g.Current.AutomationId) { $g.Current.AutomationId } elseif ($g.Current.Name) { Short $g.Current.Name 30 } else { 'fold' }
-    try { $p.Expand(); Start-Sleep -Milliseconds 300; Check-Tree $g "$page > $label"; $p.Collapse() } catch { }
+    try { $p.Expand(); Start-Sleep -Milliseconds 300; Check-Tree $g "$page > $label"; $p.Collapse() } catch { Add-Finding "skip|$page > $label|couldn't be opened" (Short $_.Exception.Message 120) }
   }
   $null = Check-Inside $page
 }
@@ -375,7 +377,7 @@ try {
   foreach ($id in $navs) {
     $opened = if ($inGroup.ContainsKey($id) -and (Toggle-Id $main $inGroup[$id])) { $inGroup[$id] } else { $null }
     $nav = $main.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::AutomationIdProperty, $id)))
-    if (-not $nav -or $nav.Current.IsOffscreen) { Say "  $id went away before its turn"; if ($opened) { $null = Toggle-Id $main $opened }; continue }
+    if (-not $nav -or $nav.Current.IsOffscreen) { Say "  $id went away before its turn"; Add-Finding "skip|$id|went away before its turn" 'a page of the sidebar not looked at'; if ($opened) { $null = Toggle-Id $main $opened }; continue }
     $page = if ($nav.Current.Name) { Short $nav.Current.Name 30 } else { $id }
     $nav.GetCurrentPattern($Sel).Select()
     if (-not (Visit-Step $page $page $main)) { throw 'the app closed' }
@@ -388,7 +390,7 @@ try {
       # eight times
       $was = try { $s.GetCurrentPattern($Sel).Current.IsSelected } catch { $true }
       $before = Page-Texts $main
-      try { $s.GetCurrentPattern($Sel).Select() } catch { continue }
+      try { $s.GetCurrentPattern($Sel).Select() } catch { Add-Finding "skip|$sub|couldn't be picked" (Short $_.Exception.Message 120); continue }
       if (-not (Visit-Step $page $sub $main -Group)) { throw 'the app closed' }
       if (-not $was -and (Page-Texts $main) -eq $before) { Add-Finding "a11y|$sub|picked from UI Automation, the page doesn't change" "a group inside a page" }
     }
@@ -426,23 +428,27 @@ if (Test-Path $Known) {
     $knownMap[$f[0]] = if ($f.Count -gt 1) { [int]$f[1] } else { 1 }
   }
 }
+# A crash, the old name, a public IP or a part of the app the walk couldn't look at never goes on the known list
+function Listable([string]$k) { $k -notlike 'crash|*' -and $k -notlike 'oldname|*' -and $k -notlike 'ip|*' -and $k -notlike 'skip|*' }
+# -Update: what this run saw becomes the known list, only after a walk that went to the end, with no crash and nothing skipped
+function Write-Known {
+  $broke = @($Found.Keys | Where-Object { $_ -like 'crash|*' -or $_ -like 'skip|*' } | Sort-Object)
+  if (-not $ok -or $broke) { Quit 1 "Known list NOT written: this run $(if ($broke) { 'crashed or skipped part of the app' } else { 'stopped before the end' }) ($($broke -join ', ')). Fix that and run -Update again." }
+  $head = @(Get-Content -Path $Known -Encoding UTF8 -ErrorAction SilentlyContinue | Where-Object { $_.StartsWith('#') })
+  $body = @($Found.Keys | Where-Object { Listable $_ } | Sort-Object | ForEach-Object { "$_`t$($Found[$_].Count)" })
+  [System.IO.File]::WriteAllLines($Known, [string[]]($head + $body), (New-Object System.Text.UTF8Encoding $false))
+  Quit 0 "Known list written in $([int]((Get-Date) - $t0).TotalSeconds) s: $($body.Count) lines ($Known). Read its diff before the commit."
+}
 $new = @(); $seenKnown = 0
 foreach ($k in ($Found.Keys | Sort-Object)) {
   $n = $Found[$k].Count
-  # A crash, the old name or a public IP never goes on the known list
-  $listable = $k -notlike 'crash|*' -and $k -notlike 'oldname|*' -and $k -notlike 'ip|*'
-  if ($listable -and $knownMap.ContainsKey($k) -and $n -le $knownMap[$k]) { $seenKnown++; continue }
+  if ((Listable $k) -and $knownMap.ContainsKey($k) -and $n -le $knownMap[$k]) { $seenKnown++; continue }
   $was = if ($knownMap.ContainsKey($k)) { " (known: $($knownMap[$k]))" } else { '' }
   $new += "  NEW  $k  x$n$was  $($Found[$k].Detail)"
 }
 $gone = @($knownMap.Keys | Where-Object { -not $Found.ContainsKey($_) } | Sort-Object)
 
-if ($Update) {
-  $head = @(Get-Content -Path $Known -Encoding UTF8 -ErrorAction SilentlyContinue | Where-Object { $_.StartsWith('#') })
-  $body = @($Found.Keys | Where-Object { $_ -notlike 'crash|*' -and $_ -notlike 'oldname|*' -and $_ -notlike 'ip|*' } | Sort-Object | ForEach-Object { "$_`t$($Found[$_].Count)" })
-  [System.IO.File]::WriteAllLines($Known, [string[]]($head + $body), (New-Object System.Text.UTF8Encoding $false))
-  Quit 0 "Known list written in $([int]((Get-Date) - $t0).TotalSeconds) s: $($body.Count) lines ($Known). Read its diff before the commit."
-}
+if ($Update) { Write-Known }
 
 $secs = "$([int]((Get-Date) - $t0).TotalSeconds) s ($([int]((Get-Date) - $tRun).TotalSeconds) s with the app open)"
 if ($Proof) {
