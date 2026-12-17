@@ -1,7 +1,7 @@
 // Dashboard v5: desenha o bloco "Impacto" (impact.js faz as contas). Gráficos em SVG feitos aqui, sem bibliotecas (a CSP só
 // deixa 'self'). Colunas começam sempre no zero; uma linha começa acima do zero quando o zero esconde a mudança, e o eixo diz
 // onde começa. Cada versão nova é uma linha vertical com o nome; hoje aparece às riscas, "até agora".
-import { num, dayPt, openLine, halfHour, RECORD_SKIP_NOTE, tipPlace } from './model.js';
+import { num, dayPt, openLine, halfHour, RECORD_SKIP_NOTE, tipPlace, statsPart } from './model.js';
 import { num1 } from './impact.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -116,17 +116,18 @@ export function renderImpact(el, X) {
   el.hidden = false;
   const N = X.now;
   const peak = (p, what) => (p ? `<b>${num(p.n)}</b> ${what}${p.date ? ` <span class="dim">(${p.today ? 'hoje' : dayPt(p.date)}${p.hour != null ? `, ${p.hour}h` : ''})</span>` : ''}` : '<span class="na">sem dados</span>');
-  const nowBlock = N.stale ? '<div class="in-n">—</div><div class="in-t">sem dados novos da app: o "agora" volta quando voltarem</div>'
-    : N.open != null ? `<div class="in-n"><span class="dot${N.open > 0 ? ' on' : ''}" aria-hidden="true"></span>${num(N.open)}</div><div class="in-t">${esc(openLine(N.open, N.n))}</div>
+  // 17 Dec.: the open apps first: they arrive with no ID, also while the reports with stats are late (then no part with stats)
+  const nowBlock = N.open != null ? `<div class="in-n"><span class="dot${N.open > 0 ? ' on' : ''}" aria-hidden="true"></span>${num(N.open)}</div><div class="in-t">${esc(openLine(N.open, N.n))}</div>
         ${N.n ? `<ul class="in-l"><li>com o CS2 aberto: <b>${esc(N.game.text)}</b></li><li>com a proteção ligada: <b>${esc(N.prot.text)}</b></li></ul>` : ''}
-        ${N.openAt ? `<p class="in-w">apps abertas na meia hora das ${esc(halfHour(N.openAt))}: sinais sem ID, também dos teus PCs com a 1.2.3 ou mais antiga${N.n ? '; o CS2 e a proteção só das com estatísticas' : ''}</p>` : ''}`
+        ${N.openAt ? `<p class="in-w">${N.open === 1 ? 'app aberta' : 'apps abertas'} na meia hora das ${esc(halfHour(N.openAt))}: sinais sem ID, também dos teus PCs com a 1.2.3 ou mais antiga${N.n ? '; o CS2 e a proteção só das com estatísticas' : ''}</p>` : ''}`
+    : N.stale ? '<div class="in-n">—</div><div class="in-t">sem dados novos da app: o "agora" volta quando voltarem</div>'
     : N.n == null ? '<div class="in-n">—</div><div class="in-t">sem sinal ao vivo</div>'
       : `<div class="in-n"><span class="dot${N.n > 0 ? ' on' : ''}" aria-hidden="true"></span>${num(N.n)}</div><div class="in-t">${N.n === 1 ? 'pessoa com a app aberta agora' : 'pessoas com a app aberta agora'}</div>
         ${N.n ? `<ul class="in-l"><li>com o CS2 aberto: <b>${esc(N.game.text)}</b></li><li>com a proteção ligada: <b>${esc(N.prot.text)}</b></li></ul>` : ''}`;
   el.innerHTML = `<div class="ih"><h2>Impacto</h2>${X.verdict ? `<p class="iv">${esc(X.verdict)}</p>` : ''}<p class="lead">Quantas pessoas usam a app, contadas por instalação (uma pessoa com dois PCs conta duas), sem os teus PCs. Os números de pessoas contam só quem envia estatísticas. Agora e os picos contam todas as apps abertas, também as que não enviam. Hoje ainda vai a meio e fica fora das médias.</p></div>
     <div class="igrid">
       <div class="icard inow">${nowBlock}
-        <div class="in-p"><div>Pico de hoje: ${peak(N.peakToday && { ...N.peakToday, date: null }, `${N.peakToday && N.peakToday.n === 1 ? 'app aberta' : 'apps abertas'}${N.peakToday ? `, ${num(N.peakToday.stats || 0)} com estatísticas` : ''}`)}</div>
+        <div class="in-p"><div>Pico de hoje: ${peak(N.peakToday && { ...N.peakToday, date: null }, N.peakToday && N.peakToday.n === 1 ? 'app aberta' : 'apps abertas')}${N.peakToday ? `<span class="in-ps">${esc(statsPart(N.peakToday.stats))}</span>` : ''}</div>
           <div>Recorde: ${peak(N.peakEver, N.peakEver && N.peakEver.n === 1 ? 'app aberta' : 'apps abertas')} <span class="dim">· ${esc(RECORD_SKIP_NOTE)}</span></div>
           ${N.bestDay ? `<div>Dia com mais pessoas com estatísticas: <b>${num(N.bestDay.n)}</b> <span class="dim">(${dayPt(N.bestDay.day)})</span></div>` : ''}</div>
         <p class="ich-h">Máximo diário de apps abertas</p><div class="plotbox ip-peaks"></div>

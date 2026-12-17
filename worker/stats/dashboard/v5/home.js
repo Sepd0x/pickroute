@@ -1,7 +1,7 @@
 // Dashboard v5: desenha a página principal a partir do model.js. Três pedidos (/api/brief, /api/github, /api/live),
 // o ao vivo outra vez a cada minuto e o resto a cada 5. Gráficos em SVG feitos aqui (sem bibliotecas: a CSP só deixa 'self').
 // Os números contam até ao valor ao aparecer (menos com "reduzir movimento"). Nada de jargão: o detalhe está em /data.
-import { buildHome, num, dayPt, NO_REF, hm, halfHour, dayOf, releaseAlert, openAll, openLine, tipPlace } from './model.js';
+import { buildHome, num, dayPt, NO_REF, hm, halfHour, dayOf, releaseAlert, openAll, openLine, tipPlace, statsPart } from './model.js';
 import { buildImpact, num1 } from './impact.js';
 import { renderImpact, drawImpactCharts } from './impact-view.js';
 import { sentHtml } from './sent.js';
@@ -121,7 +121,7 @@ function nowHtml() {
   // 14 Dec.: the apps open with no ID too ("3 apps abertas agora · 1 com estatísticas"); an older brief keeps the line it had
   if (v.open != null) return `<div class="now-n"><span class="dot${v.open > 0 ? ' on' : ''}" aria-hidden="true"></span><span class="nn" data-count="${v.open}">${first ? '0' : num(v.open)}</span></div>
     <div class="now-t">${esc(openLine(v.open, v.now))}</div>
-    <div class="now-s">${[v.now ? `${num(v.inGame)} em jogo · ${num(v.protectedN)} com a proteção ligada` : '', v.openAt ? `apps abertas na meia hora das ${halfHour(v.openAt)}` : '', v.peakToday ? `pico de apps abertas hoje: ${num(v.peakToday)}, ${num(v.peakTodayStats || 0)} com estatísticas` : ''].filter(Boolean).join('<br>')}</div>`;
+    <div class="now-s">${[v.now ? `${num(v.inGame)} em jogo · ${num(v.protectedN)} com a proteção ligada` : '', v.openAt ? `${v.open === 1 ? 'app aberta' : 'apps abertas'} na meia hora das ${halfHour(v.openAt)}` : '', v.peakToday ? `pico de apps abertas hoje: ${num(v.peakToday)}, ${statsPart(v.peakTodayStats)}` : ''].filter(Boolean).join('<br>')}</div>`;
   if (v.now == null) return '<div class="now-n"><span class="dot" aria-hidden="true"></span><span class="nn">—</span></div><div class="now-t">a usar agora</div><div class="now-s">sem sinal ao vivo</div>';
   return `<div class="now-n"><span class="dot${v.now > 0 ? ' on' : ''}" aria-hidden="true"></span><span class="nn" data-count="${v.now}">${first ? '0' : num(v.now)}</span></div>
     <div class="now-t">${v.now === 1 ? 'pessoa a usar agora' : 'pessoas a usar agora'}</div>

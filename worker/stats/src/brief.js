@@ -84,7 +84,7 @@ export const DEFINITIONS = {
   top_github_refs_14d: 'GitHub repository visits by referrer over GitHub\'s own 14 days (live with the token, or the newest stored snapshot).',
   github_views_d7: 'GitHub repository views in the last 7 days, from the daily traffic snapshots the cron keeps (needs the token).',
   top_setup_step: 'The Phone setup step (PhoneSetup key, like nousbdebugging = USB debugging off) the pane was on when opened, most common among the installs that never saw the phone.',
-  stale_kind: 'Why the data is stale: nothing_arrived (no row written today by anyone, the developer\'s PCs included: the pipeline, or nobody at all), only_owner_or_dev_pcs (those report, the rest not), quiet (reports, none real), quiet_without_stats (14 Dec. 2026: no real report, but the signals with no ID arrive, so apps are opened by people who send no stats; freshness is then ok and today\'s numbers stand).',
+  stale_kind: 'Why the data is stale: nothing_arrived (no row written today by anyone, the developer\'s PCs included: the pipeline, or nobody at all), only_owner_or_dev_pcs (those report, the rest not), quiet (reports, none real), quiet_without_stats (14 Dec. 2026: no real report, but the signals with no ID arrive, so apps are opened by people who send no stats; freshness is then ok and today\'s numbers stand), stable_path_seen (17 Dec. 2026: the same but with 20 or more open-app windows since the last real report, while a report from the current stable release and a release build, the developer\'s PCs included, came in the last 3 h: warn, not bad; dev builds and other versions never count for it). On the day a version becomes the stable, the reports still come almost all from the one before until people update, so the banner can stay red until the first report from the new stable arrives: that is expected, not a broken path.',
   no_id: 'health freshness.no_id (14 Dec. 2026): the signals with no ID next to the last real report. open_last_hour: open-app signals in the two last complete 30-minute windows; open_since_report: in the complete windows that began after the last real report (every window read, 7 days and today, when there is none); update_checks_today and first_opens_today: today\'s counts. null: the table is missing. With open_last_hour above 0, or update_checks_today or first_opens_today above 0 while the last real report is 12 h old or less (they have no hour, so after that only the last hour counts), and open_since_report under 20 (with about a quarter sending stats, no report in 20 open windows is under 0.5 %), freshness is ok with stale_kind quiet_without_stats; otherwise warn > 3 h and bad > 12 h as before.',
   yesterday_complete: 'Yesterday as a complete day, with the day before and the same weekday a week before.',
   severity: 'Order of anomalies: bad, high, warn, medium, info (rank 0 to 4). bad and warn are data problems; high, medium and info are about the product.',
@@ -144,7 +144,7 @@ const untrustedLine = (u) => (u ? `   untrusted: type ${quoteOut(u.type)}, place
  * The brief from what was read: S = summary(period 30), L = live() (null when historical or no answer), G = github() (null when
  * not asked or no answer), GH = githubHistory(), tables = names of the tables in the database (null when unknown).
  */
-export function buildBrief({ S, L = null, G = null, GH = { days: [] }, UC = null, OW = null, KP = null, FD = null, OD = null, tables = null, now, dev = false, excluded = 0, historical = false, requested = null, definitions = true, annotations = checkedAnnotations() }) {
+export function buildBrief({ S, L = null, G = null, GH = { days: [] }, UC = null, OW = null, KP = null, FD = null, OD = null, SS = null, tables = null, now, dev = false, excluded = 0, historical = false, requested = null, definitions = true, annotations = checkedAnnotations() }) {
   // d7 and prev7 are 7 complete days (to yesterday) and the 7 before (today's partial day against 7 full days made a
   // fall at 00:30 out of nothing); "today" stays apart, against yesterday and last week at the same time
   const D = S.days, T = D.at(-1), Y = D.at(-2), d7 = D.slice(-8, -1), p7 = D.slice(-15, -8);
@@ -172,9 +172,16 @@ export function buildBrief({ S, L = null, G = null, GH = { days: [] }, UC = null
   // real report only the open apps of the last complete hour count, so a stats Worker down all day still ends as bad.
   const noId = noIdSignals({ OW, UC, FD, now, today, since: fr.lastTs, dayCounts: fm != null && fm <= 720 });
   const quietNoStats = (fm == null || fm > 180) && noId.flowing && noId.open_since_report != null && noId.open_since_report < STALE_OPEN_WINDOWS;
-  const staleKind = fm != null && fm <= 180 ? null : quietNoStats ? 'quiet_without_stats' : B.rows === 0 && (anyM == null || anyM > 720) ? 'nothing_arrived' : anyM != null && anyM <= 180 ? 'only_owner_or_dev_pcs' : 'quiet';
-  add({ id: 'freshness', status: quietNoStats ? 'ok' : fm == null ? 'bad' : fm > 720 ? 'bad' : fm > 180 ? 'warn' : 'ok', value: fm, unit: 'min', at: iso(fr.lastTs),
-    rule: `warn>180 bad>720, unless signals with no ID arrive (open apps in the last complete hour; update checks or first opens today only while the last real report is 12 h old or less) and the open-app windows since the last real report add up to fewer than ${STALE_OPEN_WINDOWS}: then ok, stale_kind quiet_without_stats`,
+  // 17 Dec.: with few installs sending stats, one app without them open all morning passes 20 windows (the developer's own open
+  // apps are in them too, with no ID to take off). A report in the last 3 h from the current stable release and a release build
+  // (SS, dashboard.js stableSeen: the developer's PCs included, dev builds and other versions not) shows the public exe's path
+  // works: then it is a warning, not the red alarm. Without it, the rule above as it was.
+  const stableM = SS && SS.at != null ? mins(now, SS.at) : null;
+  const pathSeen = !quietNoStats && (fm == null || fm > 180) && noId.flowing && stableM != null && stableM <= 180;
+  const staleKind = fm != null && fm <= 180 ? null : quietNoStats ? 'quiet_without_stats' : pathSeen ? 'stable_path_seen' : B.rows === 0 && (anyM == null || anyM > 720) ? 'nothing_arrived' : anyM != null && anyM <= 180 ? 'only_owner_or_dev_pcs' : 'quiet';
+  add({ id: 'freshness', status: quietNoStats ? 'ok' : pathSeen ? 'warn' : fm == null ? 'bad' : fm > 720 ? 'bad' : fm > 180 ? 'warn' : 'ok', value: fm, unit: 'min', at: iso(fr.lastTs),
+    rule: `warn>180 bad>720, unless signals with no ID arrive (open apps in the last complete hour; update checks or first opens today only while the last real report is 12 h old or less) and the open-app windows since the last real report add up to fewer than ${STALE_OPEN_WINDOWS}: then ok, stale_kind quiet_without_stats; with ${STALE_OPEN_WINDOWS} or more, warn (stale_kind stable_path_seen) while a report from the current stable release and a release build (the developer\'s PCs included) came in the last 180 min`,
+    stable_seen: SS ? { version: SS.version, at: iso(SS.at) } : null,
     stale_kind: staleKind, rows_today: B.rows, no_id: { open_last_hour: noId.open_last_hour, open_since_report: noId.open_since_report, update_checks_today: noId.update_checks_today, first_opens_today: noId.first_opens_today },
     ...(fm == null ? { reason: 'no_source_rows' } : {}) });
   add({ id: 'any_pc_freshness', status: 'ok', value: anyM, unit: 'min', at: iso(fr.lastAny), note: 'any PC, the developer\'s and dev builds included' });
@@ -577,6 +584,7 @@ export function rules(b, { releases = [], now = Date.now(), byRelease = {} } = {
   // data
   rule(() => { const c = H.freshness; if (c.status === 'ok') return;
     const why = { nothing_arrived: ['Nothing was written today by anyone, your own PCs included: check the stats Worker answers (a report from one of your PCs).', 'Hoje não se escreveu nada, nem dos teus PCs: vê se o Worker stats responde (abre a app num PC teu).'],
+      stable_path_seen: ['A report from the current stable release came in the last 3 h, so the path from the public exe works: the open apps likely belong to people who send no stats. Look again if it lasts.', 'Chegou um relatório da versão estável atual nas últimas 3 h, por isso o caminho do exe público funciona: as apps abertas devem ser de quem não envia estatísticas. Vê outra vez se durar.'],
       only_owner_or_dev_pcs: ['Your own PCs report, the others do not: nobody else is using the app, or their builds send rarely (beta.9 and older).', 'Os teus PCs enviam, os outros não: ninguém mais está a usar a app, ou as versões deles enviam pouco (beta.9 e anteriores).'],
       quiet: ['Reports arrive but none is real: likely nobody is using the app (beta.9 and older also send rarely).', 'Chegam relatórios mas nenhum real: provavelmente ninguém está a usar a app (a beta.9 e anteriores também enviam pouco).'] }[c.stale_kind] || ['', ''];
     // 14 Dec.: with the open-app windows since the last real report said, so "nobody with stats" and "the path is broken" read apart
