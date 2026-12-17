@@ -1274,9 +1274,15 @@ public partial class MainWindow
                 await RefreshPublicIps();
                 return;
             }
-            if (!TetherAgainWhenNoAnswer(_droppedSinceAnswer, PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi), _changingIp || _command != null)) return;
+            // Not after a Change IP either (its new IP is still being checked), nor while USB tethering is being turned on already
+            if (!TetherAgainWhenNoAnswer(_droppedSinceAnswer, PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi), IpChanging || _command != null || _tetherBusy)) return;
             _droppedSinceAnswer = false;   // once per drop: a phone that has no signal isn't reset again and again
-            var (adapter, _) = await TurnOnTethering(null, nothingThrough: true);
+            // Change IP (the tray, an automation) waits for it, as for Turn on USB tethering: started in the middle, it asked for
+            // tethering again, reset the phone's USB link under the first request and said the cable dropped
+            Adapter adapter;
+            _tetherBusy = true;
+            try { (adapter, _) = await TurnOnTethering(null, nothingThrough: true); }
+            finally { _tetherBusy = false; }
             if (adapter == null) return;
             await Task.Delay(3000);
             await RefreshPublicIps();

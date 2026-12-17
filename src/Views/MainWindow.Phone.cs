@@ -972,7 +972,11 @@ public partial class MainWindow
                     break;
                 case PhoneStep.TetherOff:
                     Busy(Loc.T("Turning on USB tethering…"));
-                    var (adapter, w) = await TurnOnTethering(t => Busy(t));
+                    (Adapter, string) asked;
+                    _tetherBusy = true;   // Change IP (the tray, an automation) waits for it, as for Turn on USB tethering
+                    try { asked = await TurnOnTethering(t => Busy(t)); }
+                    finally { _tetherBusy = false; }
+                    var (adapter, w) = asked;
                     // The phone said no: the row says to do it in the phone's settings, with Try again (1.2.1)
                     _tetherFailed = adapter == null && !CommandCancelled;
                     if (adapter == null) why = w;

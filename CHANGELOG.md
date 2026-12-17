@@ -9,6 +9,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ### Fixed
 - Steam through the phone: after Change IP, Steam no longer reconnects through your home network and stays there. The app now makes Steam reconnect only once its routes are back on the phone. And when Steam is connected through another network while its routes already go through the phone (for example, you turned protection on with Steam already signed in), the app makes it reconnect through the phone by itself. With a game open it still only tells you to restart Steam, as before, so a match isn't cut.
+- Change IP from the tray or an automation no longer starts while the app is turning USB tethering off and on by itself (after the phone's IP didn't answer for 30 seconds), or while Phone setup turns it on: it says it is still busy, as it already did for Turn on USB tethering, instead of resetting the phone's USB connection a second time and saying the cable dropped.
 
 ## [1.2.4] - 2026-12-17
 
