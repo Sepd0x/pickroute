@@ -88,7 +88,12 @@ export function buildImpact({ I, B = null, G = null, L = null }) {
   const ti = days.indexOf(I.today);
   const releases = markersOf(G, days);
   const A = S.all ? Object.fromEntries(['values', 'fresh', 'basis'].map((k) => [k, S.all[k].slice(cut)])) : null;
-  const people = A ? appsPeople(A, days, ti, releases, S.all) : { days, today: ti, returning: S.returning, fresh: S.new, active: S.active, avg: rolling(S.active.map((v, i) => (i === ti ? null : v))), releases };
+  // 17 Dec.: the whole history of every app (the days kept by the daily tally and the series): per day up to DAYS_MAX days, then one
+  // bar a week, and past a year one a month
+  const H = S0.all ? S0.history : null;
+  const people = H && H.days.length > DAYS_MAX ? appsPeriods(H, I.today, H.days.length > WEEKS_MAX ? 'month' : 'week', G)
+    : H && H.days.length > days.length ? appsPeople(H, H.days, H.days.indexOf(I.today), markersOf(G, H.days), H)
+      : A ? appsPeople(A, days, ti, releases, S.all) : { days, today: ti, returning: S.returning, fresh: S.new, active: S.active, avg: rolling(S.active.map((v, i) => (i === ti ? null : v))), releases };
   const weekly = { days, today: ti, values: S.wau, releases };
 
   // ---------------- novos e os que voltam (7 dias completos), e a retenção do brief
@@ -140,6 +145,74 @@ export function appsPeople(A, days, ti, releases, meta = {}) {
     // the days with stats only, shaded; a tick where each count began (only when it began inside the days shown)
     bands: band(A.basis, 'stats'), marks: [meta.checksFrom, meta.firstFrom].map((d) => days.indexOf(d)).filter((i) => i > 0).map((i) => ({ i })),
     has: { split: A.basis.includes('split'), total: A.basis.includes('total'), stats: A.basis.includes('stats') } };
+}
+
+// Above 90 days of history the chart per day has too many columns to read: one bar a week, and above a year one a month
+export const DAYS_MAX = 90, WEEKS_MAX = 366;
+/** O que cada base quer dizer, no balão de uma semana ou mês (uma base nova sem nome diz "outra contagem"). */
+export const BASE_NAMES = { stats: 'só com estatísticas', total: 'todas, sem separar novas', split: 'novas e que voltam' };
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const MES3 = ['jan.', 'fev.', 'mar.', 'abr.', 'mai.', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'];
+/** A segunda-feira da semana de d (as semanas começam à segunda). */
+export const weekOf = (d) => addD(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7));
+const monthEnd = (m) => { const [y, k] = m.split('-').map(Number); return new Date(Date.UTC(y, k, 0)).toISOString().slice(0, 10); };
+
+/**
+ * 17 Dec.: a história inteira (H = /api/impact series.history: days, values, fresh, basis) em barras por semana ou por mês. Cada barra
+ * é a média de apps por dia dos dias completos do período, nunca uma soma (sem ID, 7 dias da mesma app são 7 apps-dia), e nunca junta
+ * 'stats' com as outras: num período com as duas, a média é das outras e os dias só com estatísticas ficam fora, ditos no balão.
+ * cover: quantos dias de cada base o período tem (vindo dos dados, para uma contagem nova não pedir legenda à mão).
+ */
+export function appsPeriods(H, today, unit, G = null) {
+  const key = unit === 'month' ? (d) => d.slice(0, 7) : weekOf;
+  const by = new Map();
+  H.days.forEach((d, i) => { const k = key(d); if (!by.has(k)) by.set(k, []); by.get(k).push(i); });
+  const P = { all: true, unit, days: [], labels: [], titles: [], today: -1, values: [], basis: [], returning: [], fresh: [], total: [], stats: [], avg: [], cover: [] };
+  for (const [k, idx] of by) {
+    const from = unit === 'month' ? k + '-01' : k, to = unit === 'month' ? monthEnd(k) : addD(k, 6);
+    const len = Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1;
+    const done = idx.filter((i) => H.days[i] < today && H.values[i] != null);
+    const count = {};
+    for (const i of done) count[H.basis[i]] = (count[H.basis[i]] || 0) + 1;
+    const others = done.filter((i) => H.basis[i] !== 'stats');
+    const used = others.length ? others : done;
+    const mean = (f) => (used.length ? used.reduce((a, i) => a + f(i), 0) / used.length : null);
+    const v = mean((i) => H.values[i]);
+    const b = !used.length ? null : !others.length ? 'stats' : used.every((i) => H.basis[i] === 'split') ? 'split' : 'total';
+    const cur = idx.some((i) => H.days[i] === today);
+    if (cur) P.today = P.days.length;
+    P.days.push(from); P.values.push(v); P.basis.push(b); P.avg.push(null);
+    // with the year: a year of weeks has two "15 dez."
+    P.labels.push(unit === 'month' ? `${MES3[+k.slice(5) - 1]} ${k.slice(0, 4)}` : `${dayPt(from)} ${from.slice(0, 4)}`);
+    P.titles.push(unit === 'month' ? `${MESES[+k.slice(5) - 1]} de ${k.slice(0, 4)}` : `Semana de ${dayPt(from)} a ${dayPt(to)} de ${to.slice(0, 4)}`);
+    const fr = b === 'split' ? mean((i) => H.fresh[i] || 0) : null;
+    P.returning.push(b === 'split' ? v - fr : null); P.fresh.push(fr); P.total.push(b === 'total' ? v : null); P.stats.push(b === 'stats' ? v : null);
+    P.cover.push({ from, to, len, used: used.length, count, out: done.length - used.length, current: cur });
+  }
+  P.checksFrom = H.checksFrom || null; P.firstFrom = H.firstFrom || null;
+  P.bands = band(P.basis, 'stats');
+  P.marks = [P.checksFrom, P.firstFrom].filter(Boolean).map((d) => P.days.indexOf(unit === 'month' ? d.slice(0, 8) + '01' : weekOf(d))).filter((i) => i > 0).map((i) => ({ i }));
+  P.has = { split: P.basis.includes('split'), total: P.basis.includes('total'), stats: P.basis.includes('stats') };
+  // the versions: one mark a period, with every version of it
+  const rel = new Map();
+  for (const r of (G && Array.isArray(G.releases) ? G.releases : [])) {
+    if (!r.date || r.draft || r.date < P.days[0] || r.date > today) continue;
+    const i = P.days.indexOf(unit === 'month' ? r.date.slice(0, 8) + '01' : weekOf(r.date));
+    if (i < 0) continue;
+    if (!rel.has(i)) rel.set(i, []);
+    rel.get(i).push(relName(r.tag));
+  }
+  P.releases = [...rel].sort((a, b) => a[0] - b[0]).map(([i, l]) => ({ date: P.days[i], i, label: [...new Set(l)].sort().join(' e ') }));
+  return P;
+}
+
+/** A cobertura de uma barra, para o balão: de quantos dias é a média e de que bases; os de fora e o período ainda a decorrer. */
+export function coverText(c, unit) {
+  if (!c.used) return c.current ? 'Ainda sem dias completos' : 'Sem dias medidos';
+  const bases = Object.entries(c.count).filter(([b]) => c.out ? b !== 'stats' : true);
+  const parts = bases.length > 1 ? ` (${bases.map(([b, n]) => `${n} ${BASE_NAMES[b] || 'outra contagem'}`).join(', ')})` : bases.length ? `, ${BASE_NAMES[bases[0][0]] || 'outra contagem'}` : '';
+  const of = c.used === c.len ? `dos ${c.len} dias` : `de ${c.used} ${c.used === 1 ? 'dia' : 'dias'} de ${c.len}`;
+  return `Média ${of}${parts}` + (c.out ? `; ${c.out} ${c.out === 1 ? 'dia' : 'dias'} só com estatísticas fora da média` : '') + (c.current ? `; ${unit === 'month' ? 'o mês' : 'a semana'} ainda vai a meio` : '');
 }
 
 /** The runs of days on one base: [{ from, to, cls }] (indexes, both in). */

@@ -2,7 +2,7 @@
 // deixa 'self'). Colunas começam sempre no zero; uma linha começa acima do zero quando o zero esconde a mudança, e o eixo diz
 // onde começa. Cada versão nova é uma linha vertical com o nome; hoje aparece às riscas, "até agora".
 import { num, dayPt, openLine, halfHour, RECORD_SKIP_NOTE, tipPlace, statsPart } from './model.js';
-import { num1 } from './impact.js';
+import { num1, coverText } from './impact.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -41,6 +41,7 @@ export function axisRoom(labels, small) {
 
 /**
  * Um gráfico por dia. o = { days, today, stacks: [{ values, cls, label }], line: { values, cls, label }, lineOnly, releases, unit, avgLabel }.
+ * 17 Dec.: o.label(i) and o.title(i), the axis' name and the balloon's title of a column that is not a day (a week, a month).
  * stacks são colunas empilhadas (do zero); line uma linha por cima (no mesmo eixo, ou sozinha com lineOnly).
  */
 export function dayChart(host, o) {
@@ -97,7 +98,7 @@ export function dayChart(host, o) {
   }
   svg += `<line class="base" x1="${L}" x2="${W - R}" y1="${base}" y2="${base}"/>`;
   const xi = [0, Math.round((n - 1) / 2), n - 1];
-  svg += xi.map((i, k) => `<text class="xl" x="${(k === 0 ? L : k === 2 ? W - R : CX(i)).toFixed(1)}" y="${H - 8}" text-anchor="${k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}">${i === o.today ? 'hoje' : dayPt(o.days[i])}</text>`).join('');
+  svg += xi.map((i, k) => `<text class="xl" x="${(k === 0 ? L : k === 2 ? W - R : CX(i)).toFixed(1)}" y="${H - 8}" text-anchor="${k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}">${o.label ? esc(o.label(i)) : i === o.today ? 'hoje' : dayPt(o.days[i])}</text>`).join('');
   // 17 Dec.: the whole column of a day before the new ones were counted is striped (both kinds in one), so it never reads as today
   const defs = stacks.some((s) => s.cls === 's-all') ? '<defs><pattern id="ip-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hb" width="4" height="4"/><rect class="hf" width="2" height="4"/></pattern></defs>' : '';
   host.innerHTML = `<svg class="ich" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(o.aria || '')}">${defs}${svg}
@@ -114,7 +115,7 @@ export function dayChart(host, o) {
     const parts = stacks.filter((s) => !o.hideNull || s.values[i] != null).map((s) => [s.label, s.values[i]]);
     const rows = [...(totalLabel ? [[totalLabel, tot[i]]] : []), ...parts, ...(o.line && !(o.hideNull && lineV[i] == null) ? [[o.line.label, lineV[i]]] : [])];
     const rel = [...(o.note && o.note(i) ? [o.note(i)] : []), ...(o.releases || []).filter((x) => x.i === i).map((x) => `Saiu a ${x.label}`)];
-    tip.innerHTML = `<div class="t-d">${i === o.today ? 'Hoje, até agora' : dayPt(o.days[i])}</div>${rows.map(([l, v]) => `<div class="t-v">${esc(l)}: <b>${v == null ? 'sem dados' : fmt(Math.round(v * 10) / 10)}</b></div>`).join('')}${rel.length ? `<div class="t-m">${esc(rel.join(' · '))}</div>` : ''}`;
+    tip.innerHTML = `<div class="t-d">${o.title ? esc(o.title(i)) : i === o.today ? 'Hoje, até agora' : dayPt(o.days[i])}</div>${rows.map(([l, v]) => `<div class="t-v">${esc(l)}: <b>${v == null ? 'sem dados' : fmt(Math.round(v * 10) / 10)}</b></div>`).join('')}${rel.length ? `<div class="t-m">${esc(rel.join(' · '))}</div>` : ''}`;
     tip.hidden = false;
     const tx = r.left + (CX(i) / W) * r.width, tw = tip.offsetWidth;
     // Always whole inside the visible window (model.js tipPlace): to the left near the right edge, never smaller
@@ -126,8 +127,17 @@ export function dayChart(host, o) {
   hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show); hit.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') hide(); });
 }
 
+const UNIT = { week: ['semana', 'da semana', 'semana atual, até agora', 'semana atual'], month: ['mês', 'do mês', 'mês atual, até agora', 'mês atual'] };
+/** 17 Dec.: a legenda com uma barra por semana ou mês: as mesmas bases com os seus dias, sem a média de 7 dias (cada barra já é uma média). */
+function periodLegend(P) {
+  const [, of, cur, curShort] = UNIT[P.unit];
+  const days = peopleLegend({ ...P, unit: null }).filter(([c]) => c !== 'k-avg' && c !== 'k-today' && c !== 'k-unit');
+  return [...days, ['k-today', cur, curShort], ['k-unit', `cada barra: a média de apps usadas por dia ${of}; cada app conta uma vez por dia, também aberta na bandeja`]];
+}
+
 /** A legenda do gráfico por dia: só as bases que aparecem nos dias mostrados, cada uma com o dia em que mudou. */
 export function peopleLegend(P) {
+  if (P.unit) return periodLegend(P);
   if (!P.all) return [['k-back', 'voltaram'], ['k-new', 'novas'], ['k-avg', 'média de 7 dias'], ['k-rel', 'versão nova'], ['k-today', 'hoje, até agora']];
   // in the order of the days (oldest base first); [cls, text, shorter text for a phone]
   // the first day of a base is said only when the base before it is in the days shown too (else it is only where the window begins)
@@ -178,7 +188,7 @@ export function renderImpact(el, X) {
       <div class="icard iact"><p class="ich-h ia-h">Só com estatísticas (quem as envia)</p><div class="ia-row">${X.active.map((a) => `<div class="ia"><span class="ia-l">${esc(a.label)}</span><span class="ia-n">${a.fmt(a.value)}</span>
           <span class="ia-d">${chip(a.delta)}<span class="ia-p">${esc(a.prevText)}</span></span><span class="ia-s">${esc(a.sub)}</span></div>`).join('')}</div>
         ${X.stick ? `<p class="note">${esc(X.stick)}</p>` : ''}
-        <p class="ich-h">${X.people.all ? 'Apps usadas por dia, com e sem estatísticas: as que voltam e as novas, com a média de 7 dias' : 'Pessoas com estatísticas por dia: as que voltam e as novas, com a média de 7 dias'}</p><div class="plotbox ip-people"></div>
+        <p class="ich-h">${X.people.unit ? `Apps usadas por dia, com e sem estatísticas: a média de cada ${UNIT[X.people.unit][0]}, as que voltam e as novas` : X.people.all ? 'Apps usadas por dia, com e sem estatísticas: as que voltam e as novas, com a média de 7 dias' : 'Pessoas com estatísticas por dia: as que voltam e as novas, com a média de 7 dias'}</p><div class="plotbox ip-people"></div>
         ${legend(peopleLegend(X.people))}
         <p class="ich-h">Pessoas diferentes com estatísticas nos 7 dias até cada dia</p><div class="plotbox ip-week"></div></div>
     </div>
@@ -214,7 +224,16 @@ export function drawImpactCharts(el, X) {
         { values: pk.map((d) => (d.v == null ? null : d.v - Math.min(d.stats || 0, d.v))), cls: 's-peak-o', label: 'Sem estatísticas' }] });
     else box('.ip-peaks').innerHTML = '<p class="none">Sem amostras do sinal ao vivo.</p>';
   }
-  if (P.all) {
+  if (P.unit) {
+    // 17 Dec.: more than DAYS_MAX days kept: one bar a week or a month, each the average of apps per day, its days said in the balloon
+    const what = P.unit === 'month' ? 'mês' : 'semana';
+    dayChart(box('.ip-people'), { days: P.days, today: P.today, releases: P.releases, aria: `Apps usadas por dia, com e sem estatísticas, média de cada ${what}`, hideNull: true,
+      label: (i) => P.labels[i], title: (i) => P.titles[i] + (i === P.today ? ', até agora' : ''),
+      total: (i) => (P.basis[i] === 'split' ? 'Apps usadas por dia' : null), note: (i) => coverText(P.cover[i], P.unit),
+      bands: P.bands, marks: P.marks,
+      stacks: [{ values: P.returning, cls: 's-back', label: 'Voltaram, por dia' }, { values: P.fresh, cls: 's-new', label: 'Novas, por dia' }, { values: P.total, cls: 's-all', label: 'Apps usadas por dia' },
+        { values: P.stats, cls: 's-stats', label: 'Só com estatísticas, por dia' }] });
+  } else if (P.all) {
     // 17 Dec.: every app used, with stats or not; one base a day (the split, the whole column before the new ones were counted, or
     // only those with stats before the update checks were), said in the tooltip
     dayChart(box('.ip-people'), { days: P.days, today: P.today, releases: P.releases, aria: 'Apps usadas por dia, com e sem estatísticas, as que voltam e as novas', hideNull: true,
