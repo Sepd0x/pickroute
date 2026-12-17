@@ -201,9 +201,11 @@ export function appsPeriods(H, today, unit, G = null) {
     const i = P.days.indexOf(unit === 'month' ? r.date.slice(0, 8) + '01' : weekOf(r.date));
     if (i < 0) continue;
     if (!rel.has(i)) rel.set(i, []);
-    rel.get(i).push(relName(r.tag));
+    rel.get(i).push({ v: relName(r.tag), date: r.date });
   }
-  P.releases = [...rel].sort((a, b) => a[0] - b[0]).map(([i, l]) => ({ date: P.days[i], i, label: [...new Set(l)].sort().join(' e ') }));
+  // list: each version with its day, oldest first (the balloon says them)
+  P.releases = [...rel].sort((a, b) => a[0] - b[0]).map(([i, l]) => { const list = [...new Map(l.map((x) => [x.v, x])).values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.v < b.v ? -1 : 1));
+    return { date: P.days[i], i, label: list.map((x) => x.v).sort().join(' e '), list }; });
   return P;
 }
 
@@ -256,7 +258,7 @@ export function markersOf(G, days) {
     if (!by.has(r.date)) by.set(r.date, []);
     by.get(r.date).push(relName(r.tag));
   }
-  return [...by].sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, l]) => ({ date, i: days.indexOf(date), label: l.sort().join(' e ') }));
+  return [...by].sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, l]) => ({ date, i: days.indexOf(date), label: l.sort().join(' e '), list: l.map((v) => ({ v, date })) }));
 }
 
 const LIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });

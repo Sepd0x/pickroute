@@ -114,12 +114,12 @@ test('a bar a month: the coverage of a half-measured month, the versions on thei
   assert.equal(P.unit, 'month');
   assert.ok(P.cover[0].used < P.cover[0].len, 'the first month is only partly measured');
   assert.match(coverText(P.cover[0], 'month'), /^Média de \d+ dias de 3\d, só com estatísticas$/);
-  assert.deepEqual(P.releases, [{ date: '2026-12-01', i: P.days.length - 1, label: '1.2.3 e 1.2.4' }]);
+  assert.deepEqual(P.releases, [{ date: '2026-12-01', i: P.days.length - 1, label: '1.2.3 e 1.2.4', list: [{ v: '1.2.3', date: '2026-12-13' }, { v: '1.2.4', date: '2026-12-17' }] }]);
   assert.ok(P.bands.length && P.bands[0].from === 0, 'the months with stats only are shaded');
   const lg = peopleLegend(P);
   assert.ok(!lg.some(([c]) => c === 'k-avg'), 'no 7-day average line: each bar is an average');
   assert.equal(lg.find(([c]) => c === 'k-today')[1], 'mês atual, até agora');
-  assert.match(lg.at(-1)[1], /^cada barra: a média de apps usadas por dia do mês; cada app conta uma vez por dia/);
+  assert.equal(lg.at(-1)[1], 'cada app conta uma vez por dia, também aberta na bandeja', 'what a bar is goes above the chart (barNote)');
   assert.match(lg.map(([, t]) => t).join(' | '), /^só com estatísticas \(até \d+ \w+\.\) \| todas, sem separar novas e que voltam/);
 });
 

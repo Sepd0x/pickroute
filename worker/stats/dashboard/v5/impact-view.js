@@ -66,9 +66,11 @@ export function dayChart(host, o) {
   // as versões: uma linha vertical e o nome em cima
   // the names from the newest back, each only with room beside the one on its right (the rest say it in the tooltip)
   // and a line only 8 px or more from the one drawn to its right (on a phone, close versions are one line; all are in the tooltip)
+  // 17 Dec.: versions whose names would run into each other are one marker on the newest, "3 versões" (groupReleases); the
+  // balloon of that day gives each one with its day
+  const groups = groupReleases(o.releases || [], CX, RELEASE_GAP);
   let room = Infinity, lastLine = Infinity;
-  for (const r of [...(o.releases || [])].reverse()) {
-    if (r.i < 0) continue;
+  for (const r of [...groups].reverse()) {
     const cx = CX(r.i), x = cx.toFixed(1), wText = 6.2 * r.label.length + 8;
     if (lastLine - cx < 8) continue;
     lastLine = cx;
@@ -114,7 +116,8 @@ export function dayChart(host, o) {
     const totalLabel = typeof o.total === 'function' ? o.total(i) : o.total;
     const parts = stacks.filter((s) => !o.hideNull || s.values[i] != null).map((s) => [s.label, s.values[i]]);
     const rows = [...(totalLabel ? [[totalLabel, tot[i]]] : []), ...parts, ...(o.line && !(o.hideNull && lineV[i] == null) ? [[o.line.label, lineV[i]]] : [])];
-    const rel = [...(o.note && o.note(i) ? [o.note(i)] : []), ...(o.releases || []).filter((x) => x.i === i).map((x) => `Saiu a ${x.label}`)];
+    const own = groups.find((g) => g.i === i), here = (o.releases || []).filter((x) => x.i === i).flatMap(relList);
+    const rel = [...(o.note && o.note(i) ? [o.note(i)] : []), ...(own ? [releaseNote(own.list)] : here.length ? [releaseNote(here)] : [])];
     tip.innerHTML = `<div class="t-d">${o.title ? esc(o.title(i)) : i === o.today ? 'Hoje, até agora' : dayPt(o.days[i])}</div>${rows.map(([l, v]) => `<div class="t-v">${esc(l)}: <b>${v == null ? 'sem dados' : fmt(Math.round(v * 10) / 10)}</b></div>`).join('')}${rel.length ? `<div class="t-m">${esc(rel.join(' · '))}</div>` : ''}`;
     tip.hidden = false;
     const tx = r.left + (CX(i) / W) * r.width, tw = tip.offsetWidth;
@@ -132,7 +135,37 @@ const UNIT = { week: ['semana', 'da semana', 'semana atual, até agora', 'semana
 function periodLegend(P) {
   const [, of, cur, curShort] = UNIT[P.unit];
   const days = peopleLegend({ ...P, unit: null }).filter(([c]) => c !== 'k-avg' && c !== 'k-today' && c !== 'k-unit');
-  return [...days, ['k-today', cur, curShort], ['k-unit', `cada barra: a média de apps usadas por dia ${of}; cada app conta uma vez por dia, também aberta na bandeja`]];
+  void of;
+  return [...days, ['k-today', cur, curShort], ['k-unit', 'cada app conta uma vez por dia, também aberta na bandeja']];
+}
+
+// The least room between two version markers before they are one (a version's name is about 40 px wide)
+export const RELEASE_GAP = 44;
+const relList = (r) => r.list || String(r.label).split(' e ').map((v) => ({ v, date: r.date }));
+/**
+ * 17 Dec.: the version markers of a chart, those closer than <gap> px to the one before (cx(i): the middle of column i) made one,
+ * on the newest. [{ i, first, list: [{ v, date }], label }]: label the version, or "N versões" for more than one.
+ */
+export function groupReleases(releases, cx, gap) {
+  const out = [];
+  for (const r of [...releases].filter((x) => x.i >= 0).sort((a, b) => a.i - b.i)) {
+    const last = out.at(-1);
+    if (last && (r.i === last.i || cx(r.i) - cx(last.i) < gap)) { last.list.push(...relList(r)); last.i = r.i; } else out.push({ i: r.i, first: r.i, list: [...relList(r)] });
+  }
+  return out.map((c) => ({ ...c, label: c.list.length > 1 ? `${c.list.length} versões` : c.list[0].v }));
+}
+/** O balão das versões: "Saiu a 1.2.4 (17 dez.)" ou "Saíram 3 versões: 1.2.2 (10 dez.), 1.2.3 (13 dez.) e 1.2.4 (17 dez.)". */
+export function releaseNote(list) {
+  const t = (x) => `${x.v} (${dayPt(x.date)})`;
+  return list.length === 1 ? `Saiu a ${t(list[0])}` : `Saíram ${list.length} versões: ${list.slice(0, -1).map(t).join(', ')} e ${t(list.at(-1))}`;
+}
+/** 17 Dec.: o que é uma barra do gráfico de todas as apps, sempre à vista por cima dele (também no telemóvel). */
+export function barNote(P) {
+  return P.unit === 'week' ? 'Cada barra é a média por dia da semana' : P.unit === 'month' ? 'Cada barra é a média por dia do mês' : 'Cada barra é um dia; a linha é a média dos últimos 7 dias';
+}
+/** 17 Dec.: o título do gráfico das pessoas diferentes em 7 dias diz os seus dias (o de cima pode mostrar anos). */
+export function weekTitle(days) {
+  return `Pessoas diferentes com estatísticas nos 7 dias até cada dia (de ${dayPt(days[0])} a hoje)`;
 }
 
 /** A legenda do gráfico por dia: só as bases que aparecem nos dias mostrados, cada uma com o dia em que mudou. */
@@ -188,9 +221,9 @@ export function renderImpact(el, X) {
       <div class="icard iact"><p class="ich-h ia-h">Só com estatísticas (quem as envia)</p><div class="ia-row">${X.active.map((a) => `<div class="ia"><span class="ia-l">${esc(a.label)}</span><span class="ia-n">${a.fmt(a.value)}</span>
           <span class="ia-d">${chip(a.delta)}<span class="ia-p">${esc(a.prevText)}</span></span><span class="ia-s">${esc(a.sub)}</span></div>`).join('')}</div>
         ${X.stick ? `<p class="note">${esc(X.stick)}</p>` : ''}
-        <p class="ich-h">${X.people.unit ? `Apps usadas por dia, com e sem estatísticas: a média de cada ${UNIT[X.people.unit][0]}, as que voltam e as novas` : X.people.all ? 'Apps usadas por dia, com e sem estatísticas: as que voltam e as novas, com a média de 7 dias' : 'Pessoas com estatísticas por dia: as que voltam e as novas, com a média de 7 dias'}</p><div class="plotbox ip-people"></div>
+        <p class="ich-h">${X.people.unit ? `Apps usadas por dia, com e sem estatísticas: a média de cada ${UNIT[X.people.unit][0]}, as que voltam e as novas` : X.people.all ? 'Apps usadas por dia, com e sem estatísticas: as que voltam e as novas, com a média de 7 dias' : 'Pessoas com estatísticas por dia: as que voltam e as novas, com a média de 7 dias'}</p><p class="ich-d">${esc(barNote(X.people))}</p><div class="plotbox ip-people"></div>
         ${legend(peopleLegend(X.people))}
-        <p class="ich-h">Pessoas diferentes com estatísticas nos 7 dias até cada dia</p><div class="plotbox ip-week"></div></div>
+        <p class="ich-h">${esc(weekTitle(X.weekly.days))}</p><div class="plotbox ip-week"></div></div>
     </div>
     <div class="igrid i2">
       <div class="icard"><h3 class="grp">Novas e as que voltam</h3><p class="lead">Das ${num(X.newRet.of)} pessoas com estatísticas de ${dayPt(X.newRet.from)} a ${dayPt(X.newRet.to)}</p>
