@@ -4,6 +4,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [1.2.5] - 2026-12-18
+
 ### Fixed
 - Idle and Achievements show the games you haven't opened yet again. Steam's December update moved the file the app reads them from, and after it those lists only had the games already played on this PC.
 
