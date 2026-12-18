@@ -497,8 +497,141 @@ static class IdleConquistasTests
         return m.ToArray();
     }
 
+    /// <summary>
+    /// Um appcache/appinfo/appinfo_XX.vdf da Steam de dezembro de 2026: cabeçalho (magic 0x0756442A, universo, número do ficheiro, 256,
+    /// nº de apps, bytes do índice, nº e bytes das chaves, bytes dos dados, 8 bytes), índice (id, posição, tamanho, metadados com o
+    /// comprimento dito; o da 2.ª app com 68 bytes), tabela de chaves do ficheiro e dados (SHA-1 e o VDF binário).
+    /// <paramref name="lixo"/>: uma app com o conteúdo estragado.
+    /// </summary>
+    static byte[] AppInfoDividido(uint numero, (uint Id, string Name, string Type)[] apps, uint lixo = 0)
+    {
+        var keys = new List<string>();
+        int K(string k) { var i = keys.IndexOf(k); if (i < 0) { keys.Add(k); i = keys.Count - 1; } return i; }
+        using var dados = new MemoryStream();
+        using var indice = new MemoryStream();
+        using var wi = new BinaryWriter(indice);
+        var lista = new[] { (lixo, "", "") }.Concat(apps).Where(a => a.Item1 != 0).ToArray();
+        for (var n = 0; n < lista.Length; n++)
+        {
+            var (id, name, type) = lista[n];
+            using var e = new MemoryStream();
+            using var b = new BinaryWriter(e);
+            if (id == lixo) b.Write(new byte[] { 0x09, 1, 2, 3, 4, 5 });
+            else
+            {
+                b.Write((byte)0); b.Write(K("appinfo"));
+                b.Write((byte)2); b.Write(K("appid")); b.Write((int)id);
+                b.Write((byte)0); b.Write(K("common"));
+                b.Write((byte)5); b.Write(K("wide")); b.Write(Encoding.Unicode.GetBytes("ab")); b.Write((short)0);
+                b.Write((byte)1); b.Write(K("name")); Str(b, name);
+                b.Write((byte)1); b.Write(K("type")); Str(b, type);
+                b.Write((byte)8);
+                b.Write((byte)0); b.Write(K("config")); b.Write((byte)1); b.Write(K("name")); Str(b, "not this one"); b.Write((byte)8);
+                b.Write((byte)8);
+                b.Write((byte)8);
+            }
+            var vdf = e.ToArray();
+            var blob = System.Security.Cryptography.SHA1.HashData(vdf).Concat(vdf).ToArray();
+            var meta = n == 1 ? 68 : 64;
+            wi.Write(id); wi.Write((uint)dados.Length); wi.Write((uint)blob.Length); wi.Write((uint)meta); wi.Write(new byte[meta]);
+            dados.Write(blob);
+        }
+        using var tabela = new MemoryStream();
+        using (var wt = new BinaryWriter(tabela, Encoding.UTF8, true)) foreach (var k in keys) Str(wt, k);
+        using var m = new MemoryStream();
+        using var w = new BinaryWriter(m);
+        w.Write(SteamLibrary.AppMagicSplit); w.Write(1u); w.Write(numero); w.Write(256u);
+        w.Write((uint)lista.Length); w.Write((uint)indice.Length); w.Write((uint)keys.Count); w.Write((uint)tabela.Length); w.Write((uint)dados.Length); w.Write(0UL);
+        w.Write(indice.ToArray()); w.Write(tabela.ToArray()); w.Write(dados.ToArray());
+        return m.ToArray();
+    }
+
+    /// <summary>Uma pasta da Steam a fingir, com os ficheiros dados (caminho relativo ao appcache), lida pelo ReadCandidates; apagada no fim.</summary>
+    static List<LibraryApp> CandidatosDaPasta(byte[] packages, params (string Nome, byte[] Dados)[] ficheiros)
+    {
+        var steam = Path.Combine(Path.GetTempPath(), "pickroute-appinfo-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(steam, "appcache"));
+            File.WriteAllBytes(Path.Combine(steam, "appcache", "packageinfo.vdf"), packages);
+            foreach (var (nome, dados) in ficheiros)
+            {
+                var p = Path.Combine(steam, "appcache", nome);
+                Directory.CreateDirectory(Path.GetDirectoryName(p)!);
+                File.WriteAllBytes(p, dados);
+            }
+            return SteamLibrary.ReadCandidates(steam, out _);
+        }
+        finally { try { Directory.Delete(steam, true); } catch { } }
+    }
+
+    static void AppInfoNovo(Action<string, bool, string> check)
+    {
+        var a = new (uint, string, string)[] { (70, "Half-Life", "Game"), (731, "CS2 Dedicated Server", "Tool"), (480, "Spacewar", "Game") };
+        var b = new (uint, string, string)[] { (730, "Counter-Strike 2", "Game"), (4000, "Garry's Mod" + (char)0x2067, "game"), (431960, "Wallpaper Engine", "Application") };
+        var fa = AppInfoDividido(0x00, a, lixo: 999);
+        var fb = AppInfoDividido(0xab, b);
+        var info = SteamLibrary.AppInfo(fa);
+        check("Biblioteca: um appinfo_XX.vdf da Steam nova (tabela de chaves própria, índice com metadados de tamanho variável) dá o nome e o tipo",
+            info.Count == 3 && info[70] == ("Half-Life", "game") && info[731].Kind == "tool" && info[480] == ("Spacewar", "game") && !info.ContainsKey(999),
+            string.Join(",", info.Select(x => $"{x.Key}={x.Value}")));
+
+        var pk = PackageInfo(true, (0, new uint[] { 480 }), (1, new uint[] { 70, 730, 731, 4000, 431960 }));
+        var ids = (List<LibraryApp>? c) => c == null ? "null" : string.Join(",", c.Select(x => x.AppId));
+        var novo = CandidatosDaPasta(pk, ("appinfo/appinfo_00.vdf", fa), ("appinfo/appinfo_ab.vdf", fb));
+        check("Biblioteca: com a Steam nova (appcache/appinfo/appinfo_00 a ff, sem appinfo.vdf) os candidatos vêm de todos os ficheiros",
+            ids(novo) == "70,480,730,4000,431960" && novo!.Single(x => x.AppId == 4000).Name == "Garry's Mod", ids(novo));
+
+        var velho = AppInfo(true, new (uint, string, string)[] { (70, "Half-Life velho", "Game"), (730, "Counter-Strike 2", "Game") });
+        var soVelho = CandidatosDaPasta(pk, ("appinfo.vdf", velho));
+        check("Biblioteca: com a Steam antiga (só appinfo.vdf) os candidatos continuam a vir dele", ids(soVelho) == "70,730", ids(soVelho));
+        var osDois = CandidatosDaPasta(pk, ("appinfo.vdf", velho), ("appinfo/appinfo_00.vdf", fa), ("appinfo/appinfo_ab.vdf", fb));
+        check("Biblioteca: com appinfo.vdf e appinfo/ ao mesmo tempo ganha o novo",
+            ids(osDois) == "70,480,730,4000,431960" && osDois!.Single(x => x.AppId == 70).Name == "Half-Life", ids(osDois));
+
+        // Partidos: cada um salta-se e os outros leem-se; nada rebenta
+        var cabecalho = (byte[])fb.Clone(); cabecalho[0] = 0x29;
+        var tamanho = (byte[])fb.Clone(); BitConverter.GetBytes(0xFFFFFFF0u).CopyTo(tamanho, 0x20);
+        var tabela = (byte[])fb.Clone(); BitConverter.GetBytes((uint)fb.Length).CopyTo(tabela, 0x1C);
+        var chaves = (byte[])fb.Clone(); BitConverter.GetBytes(0xFFFFFFFFu).CopyTo(chaves, 0x18);
+        var contagem = (byte[])fb.Clone(); BitConverter.GetBytes(0xFFFFFFFFu).CopyTo(contagem, 0x10);
+        var cortado = fb[..(fb.Length - 30)];
+        var fora = (byte[])fa.Clone(); BitConverter.GetBytes(0x7FFFFFF0u).CopyTo(fora, 0x2C + 4);   // 1.ª app (o lixo) aponta para fora dos dados
+        var partidos = new[] { cabecalho, tamanho, tabela, chaves, cortado, fb[..0x20], Array.Empty<byte>() };
+        check("Biblioteca: um appinfo_XX.vdf de cabeçalho errado, tamanhos ou tabela de chaves fora do ficheiro ou cortado a meio não dá nada",
+            partidos.All(p => SteamLibrary.AppInfo(p).Count == 0), string.Join(",", partidos.Select(p => SteamLibrary.AppInfo(p).Count)));
+        check("Biblioteca: uma app do appinfo_XX.vdf fora dos dados salta-se e as outras leem-se; uma contagem enorme lê só o índice",
+            SteamLibrary.AppInfo(fora).Count == 3 && SteamLibrary.AppInfo(contagem).Count == 3, $"{SteamLibrary.AppInfo(fora).Count} {SteamLibrary.AppInfo(contagem).Count}");
+        // A 3.ª app aponta para os dados da 2.ª (entradas de 80 e 84 bytes: metadados de 64 e 68): salta-se, não se lê outra vez
+        var sobreposto = (byte[])fb.Clone();
+        Array.Copy(fb, 0x2C + 80 + 4, sobreposto, 0x2C + 80 + 84 + 4, 8);
+        var lidoSobreposto = SteamLibrary.AppInfo(sobreposto);
+        check("Biblioteca: uma app do appinfo_XX.vdf que aponta para os dados de outra (ou para trás) salta-se e as de antes leem-se",
+            lidoSobreposto.Count == 2 && lidoSobreposto.ContainsKey(730) && lidoSobreposto.ContainsKey(4000) && !lidoSobreposto.ContainsKey(431960),
+            string.Join(",", lidoSobreposto.Select(x => $"{x.Key}={x.Value}")));
+        var comPartido = CandidatosDaPasta(pk, ("appinfo/appinfo_00.vdf", fa), ("appinfo/appinfo_ab.vdf", cortado), ("appinfo/appinfo_ac.vdf", tamanho),
+            ("appinfo/appinfo_100.vdf", fb), ("appinfo/outro.vdf", fb));
+        check("Biblioteca: um appinfo_XX.vdf cortado (a Steam a escrevê-lo) salta-se e os outros leem-se; outros nomes na pasta não se leem",
+            ids(comPartido) == "70,480", ids(comPartido));
+        var tudoPartido = CandidatosDaPasta(pk, ("appinfo.vdf", velho), ("appinfo/appinfo_00.vdf", cortado));
+        check("Biblioteca: se a pasta appinfo/ não dá nenhuma app, lê-se o appinfo.vdf", ids(tudoPartido) == "70,730", ids(tudoPartido));
+
+        // Ficheiro aberto pela Steam para escrita: lê-se na mesma
+        var steam = Path.Combine(Path.GetTempPath(), "pickroute-appinfo-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(steam, "appcache", "appinfo"));
+            File.WriteAllBytes(Path.Combine(steam, "appcache", "appinfo", "appinfo_00.vdf"), fa);
+            using var aberto = new FileStream(Path.Combine(steam, "appcache", "appinfo", "appinfo_00.vdf"), FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+            var lido = SteamLibrary.ReadSplitAppInfo(steam);
+            check("Biblioteca: um appinfo_XX.vdf aberto para escrita pela Steam lê-se na mesma", lido?.Count == 3, $"{lido?.Count}");
+        }
+        finally { try { Directory.Delete(steam, true); } catch { } }
+    }
+
     static void Biblioteca(Action<string, bool, string> check)
     {
+        AppInfoNovo(check);
         // packageinfo.vdf: as apps de cada pacote; o pacote 0 (o de todas as contas) à parte
         var pk = PackageInfo(true, (0, new uint[] { 480, 440 }), (965364, new uint[] { 70 }), (54029, new uint[] { 730, 731 }), (8538, new uint[] { 440 }));
         var (lic, todos) = SteamLibrary.PackageApps(pk);
