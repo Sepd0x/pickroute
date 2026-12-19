@@ -4,6 +4,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Fixed
+- Automations: a server move (like "Staff joins: next in my chain") no longer stops on the "Steam is on another network" question while you play. When Steam is on your home network and CS2 on the phone, an automation's join now goes ahead as Join anyway, because restarting Steam would close CS2 in the middle of the move. The Log says it, and you can restart Steam before your next match.
+
 ## [1.2.5] - 2026-12-18
 
 ### Fixed

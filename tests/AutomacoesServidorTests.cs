@@ -361,6 +361,13 @@ static class AutomacoesServidorTests
     {
         check("Prova real: uma entrada de automação nunca espera por uma pergunta escondida (minimizada ou na bandeja); com a janela à vista pergunta",
             MainWindow.AutoJoinSkipsAsk(true, false) && !MainWindow.AutoJoinSkipsAsk(true, true) && !MainWindow.AutoJoinSkipsAsk(false, false), "");
+        // Relatório #7: a automação de staff ficava parada na pergunta "Steam is on another network" (reiniciar a Steam pelo telemóvel)
+        check("Prova real: com a Steam na rede de casa, a entrada de uma automação segue (Join anyway) e a entrada à mão pergunta",
+            MainWindow.SteamNetworkStep(true, false, true) == MainWindow.SteamNetwork.JoinAnyway
+            && MainWindow.SteamNetworkStep(true, false, false) == MainWindow.SteamNetwork.Ask, "");
+        check("Prova real: Steam no telemóvel, por saber ou sem a opção ligada: nem pergunta nem aviso",
+            new[] { (true, (bool?)true, true), (true, null, true), (false, false, true), (false, false, false), (true, true, false) }
+                .All(x => MainWindow.SteamNetworkStep(x.Item1, x.Item2, x.Item3) == MainWindow.SteamNetwork.Fine), "");
         var ask = Src("Views", "MainWindow.Feedback.cs");
         check("Prova real: o Ask diz não antes de abrir a janela da bandeja, e guarda qual pergunta era",
             ask.IndexOf("AutoJoinSkipsAsk(_autoJoining", StringComparison.Ordinal) is var a && a > 0 && a < ask.IndexOf("ShowQuestion(ShowFor(", StringComparison.Ordinal)

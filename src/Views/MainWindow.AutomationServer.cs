@@ -406,6 +406,18 @@ public partial class MainWindow
     /// <summary>A join from an automation skips a question only when nobody can see it (the app minimized or in the tray).</summary>
     public static bool AutoJoinSkipsAsk(bool autoJoining, bool windowShown) => autoJoining && !windowShown;
 
+    /// <summary>What a join does when Steam isn't on the connection CS2 uses.</summary>
+    public enum SteamNetwork { Fine, Ask, JoinAnyway }
+
+    /// <summary>
+    /// Steam on the home network while CS2 goes through the phone (<paramref name="steamOnEgress"/> false, with Steam on the phone
+    /// asked for): a join by hand asks Restart and join or Join anyway. An automation's join goes on, as Join anyway: the player is
+    /// already in game that way, and Restart Steam would close CS2 in the middle of the move (it stopped on the question before,
+    /// waiting 2 min with the game in front, or at once with the app hidden).
+    /// </summary>
+    public static SteamNetwork SteamNetworkStep(bool steamOnPhoneWanted, bool? steamOnEgress, bool autoJoining) =>
+        !steamOnPhoneWanted || steamOnEgress != false ? SteamNetwork.Fine : autoJoining ? SteamNetwork.JoinAnyway : SteamNetwork.Ask;
+
     /// <summary>
     /// The normal Join (its checks, the protection, the full server), from an automation: a question it would ask with the app hidden
     /// is a "no", so the run never hangs on it, and the record says which question it was.

@@ -199,6 +199,19 @@ static class MiraProsTests
         var mine = Convars(("sensitivity", "1.7"), ("viewmodel_fov", "60"), ("cl_crosshairstyle", "2"), ("cl_righthand", "1"));
         var put = Cs2Config.Flatten(ProLook.Apply(mine, p), CfgPart.Convars);
         check("Pros: com ficheiro só a mira e o viewmodel mudam", put["sensitivity"] == "1.7" && put["cl_righthand"] == "1" && HasLook(put, p), "");
+        // Relatório #9: o pro muda só a mira e o viewmodel. Em todos os pros da lista, um ficheiro com o resto do jogo (sensibilidade,
+        // mão, preset e bob do viewmodel, volume, HUD, rato) fica igual chave a chave, e nenhuma chave sai
+        var cheio = Convars(("sensitivity", "1.25"), ("zoom_sensitivity_ratio", "1.1"), ("m_yaw", "0.022"), ("cl_righthand", "0"), ("viewmodel_presetpos", "2"),
+            ("cl_bob_lower_amt", "5"), ("cl_bobamt_lat", "0.1"), ("volume", "0.3"), ("snd_menumusic_volume", "0"), ("cl_hud_color", "4"), ("hud_scaling", "0.85"),
+            ("cl_radar_scale", "0.4"), ("fps_max", "400"), ("cl_autowepswitch", "0"), ("cl_crosshairstyle", "2"), ("viewmodel_fov", "60"));
+        var outrasCheio = Cs2Config.Flatten(cheio, CfgPart.Convars).Where(k => !ProLook.IsLookKey(k.Key)).ToList();
+        var mexeu = ProLook.All.Select(x => (x.Nick, Depois: Cs2Config.Flatten(ProLook.Apply(cheio, x), CfgPart.Convars)))
+            .Select(x => (x.Nick, Mal: x.Depois == null ? new List<string> { "não aplicou" }
+                : outrasCheio.Where(k => !x.Depois.TryGetValue(k.Key, out var v) || v != k.Value).Select(k => k.Key)
+                    .Concat(x.Depois.Keys.Where(k => !ProLook.IsLookKey(k) && outrasCheio.All(o => o.Key != k))).ToList()))
+            .Where(x => x.Mal.Count > 0).ToList();
+        check("Pros: em todos os pros, o resto do ficheiro fica igual (só a mira e o viewmodel mudam)", mexeu.Count == 0,
+            string.Join(" | ", mexeu.Select(x => x.Nick + ": " + string.Join(",", x.Mal))));
         check("Pros: ficheiro que não se lê inteiro não muda", ProLook.Apply("\"config\" { \"convars\" { \"a\" ", p) == null, "");
         var duas = Convars(("viewmodel_fov", "54"), ("sensitivity", "1"), ("viewmodel_fov", "60"));
         var umaSo = Cs2Config.Flatten(ProLook.Apply(duas, p), CfgPart.Convars);
