@@ -39,6 +39,18 @@ public static class UpdateRetry
     /// <param name="Accepted">Windows has just said it lets the exe start.</param>
     public sealed record Moment(DateTime NowUtc, string Current, TimeSpan Open, TimeSpan? SinceTry, bool CheckUpdates, bool GameOpen, bool Quiet, bool Accepted = false);
 
+    /// <summary>
+    /// What can be going on in the app, each true while it is. A restart cuts all of it: a Profiles run leaves an account half changed, and
+    /// a step that closed Steam never opens it again.
+    /// </summary>
+    public sealed record Doing(bool Protection = false, bool Closing = false, bool Command = false, bool Check = false, bool FirstStart = false, bool WaitingForSlot = false,
+        bool Question = false, bool Panel = false, bool OtherWindow = false, bool InUse = false, bool Backup = false, bool Automation = false, bool Idle = false,
+        bool Profiles = false, bool SteamStep = false, bool Cleanup = false, bool Achievements = false, bool NetworkTest = false, bool PlayIn = false,
+        bool SendingReport = false, bool PhoneStep = false, bool Undoing = false);
+
+    /// <summary>Nothing at all is going on: the app may restart itself. One thing more in <see cref="Doing"/> counts without changing this.</summary>
+    public static bool Quiet(Doing d) => d == new Doing();
+
     public static readonly TimeSpan AfterStart = TimeSpan.FromMinutes(5), Every = TimeSpan.FromHours(12), KeepFor = TimeSpan.FromDays(7);
 
     /// <summary>How far ahead of the clock a kept time may be (the clock being set right by a few minutes) before it makes no sense.</summary>

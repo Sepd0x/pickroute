@@ -42,12 +42,15 @@ public partial class MainWindow
     UpdateRetry.Moment RetryMoment(long opened, bool accepted = false) => new(DateTime.UtcNow, AppInfo.Version, SinceTick(opened),
         _retryTriedAt is { } t ? SinceTick(t) : null, _s.CheckUpdates, RegionGames.All.Any(g => g.IsRunning), NothingGoingOn(), accepted);
 
-    /// <summary>The app may restart itself: protection off, no command, question, layer, Idle, automation or backup, and nobody using the window.</summary>
-    bool NothingGoingOn() =>
-        !_protOn && !_closingDone && !_removing && !CommandBusy && !_checkingUpdate && !_doorsDue && _fullServer == null
-        && Dialog.Visibility != Visibility.Visible && !LayerOpen() && PagePanel.Visibility != Visibility.Visible && OwnedWindows.Count == 0
-        && !(IsVisible && IsActive) && !_backingUp && !_autoBackupRunning && !_autoServerBusy && !_autoProfilesBusy
-        && _games?.Idling is not { Count: > 0 } && !AutoSetups.Any(s => _auto?.RunningStep(s?.Id) != null);
+    bool NothingGoingOn() => UpdateRetry.Quiet(DoingNow());
+
+    /// <summary>What a restart would cut now, with nobody asked. In use: the window is in front.</summary>
+    UpdateRetry.Doing DoingNow() => new(
+        Protection: _protOn, Closing: _closingDone || _closeBusy || _removing, Command: CommandBusy, Check: _checkingUpdate, FirstStart: _doorsDue, WaitingForSlot: _fullServer != null,
+        Question: LayerOpen(), Panel: PagePanel.Visibility == Visibility.Visible, OtherWindow: OwnedWindows.Count > 0, InUse: IsVisible && IsActive,
+        Backup: _backingUp || _autoBackupRunning, Automation: _autoServerBusy || _autoProfilesBusy || AutoSetups.Any(s => _auto?.RunningStep(s?.Id) != null),
+        Idle: _idleStarting || _games?.Idling is { Count: > 0 }, Profiles: _profBusy, SteamStep: _steamSwitch is { IsCompleted: false }, Cleanup: _cleanBusy,
+        Achievements: _achBusy, NetworkTest: _ntRunning, PlayIn: _playInBusy, SendingReport: _fbBusy, PhoneStep: _tetherBusy || _iphoneReconnecting, Undoing: _undoing);
 
     async Task RetryBlockedUpdate(long opened)
     {

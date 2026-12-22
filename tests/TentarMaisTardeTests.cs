@@ -62,6 +62,18 @@ static class TentarMaisTardeTests
         D("aceite mas um jogo abriu entretanto, fica o botão", Um, Agora(1) with { Accepted = true, GameOpen = true }, Step.KeepButton);
         D("aceite mas já há uma mais nova, não instala", Um, Agora(1) with { Accepted = true }, Step.Forget, sabida: "1.4.0");
 
+        // ---- O que está a decorrer: cada coisa, sozinha, chega para não reiniciar (uma propriedade nova entra aqui sem se mexer no teste)
+        check("Tentar mais tarde: sem nada a decorrer a app pode reiniciar", UpdateRetry.Quiet(new()), "");
+        var coisas = typeof(UpdateRetry.Doing).GetProperties().Where(p => p.PropertyType == typeof(bool)).ToList();
+        foreach (var c in coisas)
+        {
+            var d = new UpdateRetry.Doing();
+            c.SetValue(d, true);
+            check($"Tentar mais tarde: com {c.Name} a decorrer não reinicia", !UpdateRetry.Quiet(d), "");
+        }
+        check("Tentar mais tarde: o Profiles, um passo com a Steam fechada, a limpeza, os achievements e o teste de rede contam",
+            new[] { "Profiles", "SteamStep", "Cleanup", "Achievements", "NetworkTest" }.All(n => coisas.Any(c => c.Name == n)), "");
+
         // ---- Que recusas
         check("Tentar mais tarde: as do Smart App Control sim", Updater.WindowsBlockCodes.Where(c => c != 1260).All(c => UpdateRetry.MayChangeItsMind(new Win32Exception(c))), "");
         check("Tentar mais tarde: a política de grupo (1260) e outros erros não", !UpdateRetry.MayChangeItsMind(new Win32Exception(1260)) && !UpdateRetry.MayChangeItsMind(new Win32Exception(5)) && !UpdateRetry.MayChangeItsMind(new IOException("x")), "");
