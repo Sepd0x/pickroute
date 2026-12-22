@@ -501,7 +501,7 @@ public sealed class SetupWindow : Window
         };
         _body.Children.Add(more);
         _body.Children.Add(rest);
-        // Check for updates, on as the app sets it, with what it does: once a day, and nothing installs until you click Update.
+        // Check for updates, on as the app sets it, with what it does: once a day, and only a version you clicked Update for installs.
         // The daily update check is counted apart, whatever the answer above: its own switch, here as in Settings > Updates,
         // and like there it waits while there is no check to count
         CheckBox count = null;
