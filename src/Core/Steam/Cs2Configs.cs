@@ -1106,8 +1106,9 @@ public sealed partial class Cs2ConfigStore
         CfgResult skipped = null;   // why nothing was written, when it isn't "already the same"
         // The parts this copy brings whole from an account or a snapshot (a mark left by a copy cut short loses them): never the ones where
         // it only puts something in the target's own file (a crosshair, a pro's look, the max ping), which don't bring what was missing
-        var whole = new HashSet<CfgPart>();
+        HashSet<CfgPart> whole = new(), locked = new();
         var ownEdit = job.Crosshair != null || job.Pro != null || job.MaxPing != null;
+        var asked = job.Reason == CfgTrigger.Copy && !ownEdit;
         bool Put(CfgPart p, string text)
         {
             if (Cs2Config.Blank(text)) return false;
@@ -1124,6 +1125,8 @@ public sealed partial class Cs2ConfigStore
             {
                 Log.Warn($"Config: {Path.GetFileName(ro)} is read-only, so it was left as it is.");
                 skipped = new CfgResult(CfgOutcome.Skipped, job.Target, cats, $"{Path.GetFileName(ro)} is read-only");
+                // A Copy the player asked for settles a mark all the same: the file stays because they set it so
+                if (asked && Whole(p, cats) && State.Cut?.GetValueOrDefault(job.Target) is { Damaged: false }) { whole.Add(p); locked.Add(p); }
                 return false;
             }
             plan[local] = Cs2Config.Crlf(text);
@@ -1157,14 +1160,13 @@ public sealed partial class Cs2ConfigStore
         }
         // A mark of a copy cut short (on the target, or on the account a Copy was asked from) loses the parts that are done now
         var none = new Dictionary<CfgPart, string>();
-        var asked = job.Reason == CfgTrigger.Copy && !ownEdit;
         var all = asked && (Ticked() ?? Cs2Config.Categories).All(cats.Contains);
         Dictionary<CfgPart, string> had = null;
         void Finish(IReadOnlyDictionary<CfgPart, string> wrote)
         {
             had ??= Shas(job.Target, current);
             // The crosshair alone leaves the file's other settings as they were: a change there is the player's, also when the crosshair was the same
-            var full = whole.Where(p => Cs2Config.Categories.Where(c => Cs2Config.PartsOf(c).Contains(p)).All(cats.Contains)).ToList();
+            var full = whole.Where(p => !locked.Contains(p) && Cs2Config.Categories.Where(c => Cs2Config.PartsOf(c).Contains(p)).All(cats.Contains)).ToList();
             FinishCut(job.Target, current, had, wrote, whole, full, all);
         }
         void SaveFinished(Action finish)
@@ -1193,8 +1195,8 @@ public sealed partial class Cs2ConfigStore
         MatchTwins(job.Target, current, Leaving(job.Target, whole, all).Where(p => !plan.ContainsKey(Cs2Config.PathsOf(p).Local)).ToList(), job.Reason);
         if (plan.Count == 0)
         {
+            if ((skipped == null || locked.Count > 0) && State.Cut?.ContainsKey(job.Target) == true) SaveFinished(() => Finish(none));
             if (skipped != null) return skipped;
-            if (State.Cut?.ContainsKey(job.Target) == true) SaveFinished(() => Finish(none));
             FinishSource();
             return new CfgResult(CfgOutcome.Same, job.Target, cats);
         }

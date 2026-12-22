@@ -422,6 +422,21 @@ static class CortesConfigsTests
         m.Abre();
         m.Fecha();
         check("Cortes: depois do Copy para ela, a sincronização volta", m.Todas() == $"{De1} | {De1} | {De1} | {De1}", m.Todas());
+
+        // Um ficheiro da conta a meio passou a só de leitura: fica como está, e o Copy tira a marca na mesma (com e sem mais para escrever)
+        foreach (var tudo in new[] { false, true })
+        {
+            m = new Mundo();
+            m.Corta(m.Job(S, X), CfgPart.Machine);
+            if (tudo) foreach (var p in Partes.Where(p => p != CfgPart.Machine)) m.Poe(X, p, Texto(p, 1));
+            var preso = Path.Combine(m.Ud, Cs2Config.Id32(X), "730", Cs2Config.PathsOf(CfgPart.Machine).Local);
+            File.SetAttributes(preso, FileAttributes.ReadOnly);
+            m.Loja.Push(m.Job(S, X), "a");
+            var auto = m.Marca(X) != null;
+            m.Copy(S, X);
+            check($"Cortes: um Copy tira a marca mesmo com um ficheiro só de leitura, que fica como está ({(tudo ? "só falta esse" : "faltam outros")}); a sincronização não", auto && m.Marca(X) == null && m.De(X) == "K1 S1 X1 V1 M2", $"{auto} {m.De(X)}");
+            File.SetAttributes(preso, FileAttributes.Normal);
+        }
     }
 
     // ---------------- contas novas
