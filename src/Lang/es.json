@@ -3981,7 +3981,7 @@
  "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "Todo el PC también gasta datos móviles en actualizaciones de Windows y descargas. Cambia a Solo el juego para ahorrar datos.",
  "Check for updates: {0}": "Buscar actualizaciones: {0}",
  "Fixes and improvements come out as stable versions right away. Only new features that need trying first can come out earlier as test versions (pre-releases on GitHub), signed and checked like the stable ones. Turned off, the app offers the next stable version that is newer than yours.": "Las correcciones y mejoras salen como versiones estables desde el principio. Solo las funciones nuevas que hay que probar primero pueden salir antes como versiones de prueba (pre-releases en GitHub), firmadas y verificadas como las estables. Apagado, la app ofrece la siguiente versión estable más nueva que la tuya.",
- "About once a day. It updates only when you click Update, never by itself.": "Más o menos una vez al día. Solo actualiza cuando haces clic en Actualizar, nunca sola.",
+ "About once a day. It only installs a version you clicked Update for.": "Más o menos una vez al día. Solo instala una versión para la que hayas hecho clic en Actualizar.",
  "Try new features before they come to everyone. Off: only stable versions.": "Prueba funciones nuevas antes de que lleguen a todos. Apagado: solo versiones estables.",
  "Choose the name shown on Discord. Leave blank to use Pickroute.": "Elige el nombre que muestra Discord. Déjalo vacío para usar Pickroute.",
  "Playing {0} or Competing in {0}.": "Jugando a {0} o Compitiendo en {0}.",

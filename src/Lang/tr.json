@@ -1526,7 +1526,7 @@
  "Now": "Şimdi",
  "OBS or Streamlabs is open (Settings > Privacy): the key stays hidden.": "OBS ya da Streamlabs açık (Ayarlar > Gizlilik): anahtar gizli kalır.",
  "OK": "Tamam",
- "About once a day. It updates only when you click Update, never by itself.": "Yaklaşık günde bir kez. Sadece Güncelle'ye tıkladığında güncellenir, asla kendiliğinden değil.",
+ "About once a day. It only installs a version you clicked Update for.": "Yaklaşık günde bir kez. Yalnızca Güncelle'ye tıkladığın sürümü yükler.",
  "Once a week, in SRT_Dados\\backups. The last 5 are kept.": "Haftada bir, SRT_Dados\\backups içinde. Son 5 tanesi saklanır.",
  "Once a week, in SRT_Dados\\{0}. The last {1} are kept.": "Haftada bir, SRT_Dados\\{0} içinde. Son {1} tanesi saklanır.",
  "Opens Accounts on this account": "Hesaplar'ı bu hesapta açar",

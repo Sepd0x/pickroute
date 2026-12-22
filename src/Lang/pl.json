@@ -1526,7 +1526,7 @@
  "Now": "Teraz",
  "OBS or Streamlabs is open (Settings > Privacy): the key stays hidden.": "OBS lub Streamlabs jest otwarty (Ustawienia > Prywatność): klucz pozostaje ukryty.",
  "OK": "OK",
- "About once a day. It updates only when you click Update, never by itself.": "Mniej więcej raz dziennie. Aktualizuje tylko po kliknięciu Zaktualizuj, nigdy sama.",
+ "About once a day. It only installs a version you clicked Update for.": "Mniej więcej raz dziennie. Instaluje tylko wersję, dla której kliknięto Zaktualizuj.",
  "Once a week, in SRT_Dados\\backups. The last 5 are kept.": "Raz w tygodniu, w SRT_Dados\\backups. Zostaje 5 ostatnich.",
  "Once a week, in SRT_Dados\\{0}. The last {1} are kept.": "Raz w tygodniu, w SRT_Dados\\{0}. Zostaje ostatnich: {1}.",
  "Opens Accounts on this account": "Otwiera Konta na tym koncie",
