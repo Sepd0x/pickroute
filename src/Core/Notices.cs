@@ -296,7 +296,7 @@ public sealed class NoticeCenter
     /// <summary>
     /// A toast seen as it came, so it goes in read: one that says it went well or tells something, while the window is open on a page.
     /// A warning or an error stays unread (a toast fades in seconds), and so does what came while the window was in the notification
-    /// area, or a reminder (the weekly drops).
+    /// area, or a reminder (the weekly drops). What is said once only stays unread whatever its level (MainWindow.ToastUnread).
     /// </summary>
     public static bool SeenAsItCame(NoticeLevel level, bool windowShown, bool reminder) =>
         windowShown && !reminder && level is NoticeLevel.Ok or NoticeLevel.Info;

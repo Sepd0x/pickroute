@@ -83,7 +83,7 @@ static class TentarMaisTardeTests
             new[] { "Profiles", "SteamStep", "Cleanup", "Achievements", "NetworkTest" }.All(n => coisas.Any(c => c.Name == n)), "");
 
         Exception? naJanela = null;
-        var sta = new Thread(() => { try { LigacaoAJanela(check); AvisosDaFalha(check); } catch (Exception ex) { naJanela = ex.GetBaseException(); } });
+        var sta = new Thread(() => { try { LigacaoAJanela(check); AvisosDaFalha(check); AvisosNoSino(check); } catch (Exception ex) { naJanela = ex.GetBaseException(); } });
         sta.SetApartmentState(ApartmentState.STA);
         sta.Start();
         sta.Join();
@@ -240,6 +240,20 @@ static class TentarMaisTardeTests
         }
     }
 
+    /// <summary>"Windows accepts…" é uma nota, mas fica por ler no sino com a janela à vista ou minimizada; as outras notas entram lidas, como antes.</summary>
+    static void AvisosNoSino(Action<string, bool, string> check)
+    {
+        var w = JanelaComAvisos();
+        var sino = (NoticeCenter)w.GetType().GetField("_notices", Inst)!.GetValue(w)!;
+        string Ver() => string.Join(" | ", sino.Items.Select(n => $"{n.Level} lido={n.Read}: {n.Text}"));
+        var toast = Avisa(w, () => Chama(w, "SayAccepted", "Windows accepts Pickroute 1.3.0 now. Click Update to install it."));
+        check("Aviso do Update: o Windows já aceita, com a janela à vista ou minimizada: uma nota (Info), não um aviso, por ler no sino",
+            w.IsVisible && toast is { Tone: "Info", Sticky: false } && sino.Unread == 1 && sino.Items is [{ Level: NoticeLevel.Info, Read: false }], Ver());
+        var info = Enum.Parse(typeof(MainWindow).GetNestedType("Tone", BindingFlags.NonPublic)!, "Info");
+        Avisa(w, () => typeof(MainWindow).GetMethod("Toast", Inst, [typeof(string), info.GetType()])!.Invoke(w, ["Another note.", info]));
+        check("Aviso do Update: a nota seguinte entra lida, como as outras", sino.Unread == 1 && sino.Items.Any(n => n is { Text: "Another note.", Read: true }), Ver());
+    }
+
     /// <summary>O corpo de RetryMoment: a janela que está à frente neste PC não se controla daqui, por isso a ligação prova-se pelo código.</summary>
     static string ReadMoment()
     {
@@ -291,9 +305,10 @@ static class TentarMaisTardeTests
             !FullScreen.Covers(new(-8, -8, 1928, 1040), ecra, "Chrome_WidgetWin_1") && !FullScreen.Covers(new(100, 100, 900, 700), ecra, "x")
             && !FullScreen.Covers(ecra, ecra, "Progman") && !FullScreen.Covers(ecra, ecra, "WorkerW") && !FullScreen.Covers(ecra, default, "x"), "");
         check("Ecrã inteiro: o momento da decisão pergunta por ele", ReadMoment().Contains("|| FullScreen.InFront()"), "");
-        // Pelo código, como a de cima: os dois avisos dizem-se uma só vez, por isso ficam por ler no sino (com a janela minimizada, um Info entra lá já lido)
-        check("Tentar mais tarde: os avisos ditos uma só vez ficam por ler no sino",
-            File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.UpdateRetry.cs")) is var retry && !retry.Contains("Tone.Info") && retry.Split("Tone.Warn").Length == 3, "");
+        // Pelo código, como a de cima: a tentativa de mais tarde diz que o Windows já aceita pelo SayAccepted (visto pelo que faz em AvisosNoSino) e que desistiu com um Warn
+        check("Tentar mais tarde: a janela diz que o Windows já aceita pelo SayAccepted, e que desistiu com um aviso",
+            File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.UpdateRetry.cs")) is var retry && retry.Contains("UpdateRetry.TellAccepted(kept, RetryMoment(opened).GameOpen, SayAccepted);")
+            && retry.Contains("Toast(UpdateRetry.GaveUpSays(kept.Version), Tone.Warn);"), "");
 
         // Depois do clique: só guarda o que o Windows pode aceitar mais tarde, e com a procura de atualizações ligada
         bool Guarda(int codigo, string? sha, bool procura = true)

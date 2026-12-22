@@ -61,7 +61,7 @@ public partial class MainWindow
             case UpdateRetry.Step.Forget: ForgetBlocked(kept, "it is no longer due"); return;
             case UpdateRetry.Step.GiveUp:
                 ForgetBlocked(kept, "7 days went by");
-                // Warn, as the one below: said once only, so it stays unread in the notice center (an Info counts as read there with the window minimized)
+                // Said once only: a warning stays unread in the notice center
                 if (UpdateRetry.Read() == null) Toast(UpdateRetry.GaveUpSays(kept.Version), Tone.Warn);   // still there (a file that can't be deleted): it would be said again and again
                 return;
             case not UpdateRetry.Step.Ask: return;
@@ -114,7 +114,7 @@ public partial class MainWindow
             else
             {
                 Log.Info($"Update {kept.Version}: Windows accepts it now, but something is going on. The Update button installs it.");
-                UpdateRetry.TellAccepted(kept, RetryMoment(opened).GameOpen, t => Toast(t, Tone.Warn));
+                UpdateRetry.TellAccepted(kept, RetryMoment(opened).GameOpen, SayAccepted);
             }
         }
         catch (Exception ex)
@@ -128,6 +128,9 @@ public partial class MainWindow
         }
         finally { _updating = false; UpdateBtn.IsEnabled = true; }
     }
+
+    /// <summary>Windows accepts the version now: good news, so a note and not a warning, but said once only, so it stays unread on the bell.</summary>
+    void SayAccepted(string text) => ToastUnread(text, Tone.Info);
 
     static void ForgetBlocked(UpdateRetry.Kept kept, string why)
     {

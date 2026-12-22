@@ -39,7 +39,7 @@ public partial class MainWindow
         try
         {
             var level = NoticeCenter.LevelOf(tone);
-            Notices.Add(_noticeArea ?? NoticeCenter.AreaOf(PageNow()), level, Loc.En(text), read: NoticeCenter.SeenAsItCame(level, IsVisible, _noticeArea != null),
+            Notices.Add(_noticeArea ?? NoticeCenter.AreaOf(PageNow()), level, Loc.En(text), read: !_noticeUnread && NoticeCenter.SeenAsItCame(level, IsVisible, _noticeArea != null),
                 kind: _noticeKind, account: _noticeAccount);
         }
         catch (Exception ex) { Log.WarnOnce("notices", "The notice center missed a notice (" + ex.Message + ")."); }
@@ -52,6 +52,19 @@ public partial class MainWindow
         try { Toast(text, tone); }
         finally { _noticeKind = null; }
     }
+
+    /// <summary>
+    /// A note said once only: it goes in unread in the notice center, also with the window open or minimized (where an Info goes in read),
+    /// since the toast leaves in seconds and it doesn't come again.
+    /// </summary>
+    void ToastUnread(string text, Tone tone)
+    {
+        _noticeUnread = true;
+        try { Toast(text, tone); }
+        finally { _noticeUnread = false; }
+    }
+
+    bool _noticeUnread;
 
     /// <summary>
     /// The page that is open, by its id in the sidebar's registry ("Connection", "NetworkTest"…), or "App" while the window is in the

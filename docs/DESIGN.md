@@ -325,7 +325,8 @@ there.
   problem; a version Windows blocked has none (`ToastNoButton`): a warning when the app tries again by itself, an error when only
   you can. At most 480 tall, then it scrolls. Empty: "No notifications." No coloured backgrounds, no
   animation on the bell. A toast that says OK or tells something while the window is open comes in read; a warning, an
-  error, what came while the window was in the notification area and the weekly drops' reminder count on the bell. Opening a
+  error, what came while the window was in the notification area and the weekly drops' reminder count on the bell, and so does a
+  note said once only (Windows accepts a version it had blocked, `ToastUnread`). Opening a
   page reads its notices. A notice the app sees the end of (the phone dropped, protection on without a phone) gets a line of
   its own under where and when once protection is back, "✓ Resolved · 14:05" in 11.5 px `Good`, and is read; it stays in the
   list. A notice about one account (the weekly drops reminder for one) opens Accounts searched to it. Then the activity pill

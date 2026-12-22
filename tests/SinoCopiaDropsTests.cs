@@ -107,7 +107,7 @@ static class SinoCopiaDropsTests
             && nt.Contains("if (NoticePop != null) NoticePop.IsOpen = false;"), "");
         var ext = Read("src", "Views", "MainWindow.Extras.cs");
         check("Sino: cada toast entra no centro, lido quando foi visto (SeenAsItCame), e o sino redesenha-se a cada mudança",
-            ext.Contains("read: NoticeCenter.SeenAsItCame(level, IsVisible, _noticeArea != null)") && ext.Contains("n.Changed += () => Dispatcher.BeginInvoke(ShowNoticeBell);"), "");
+            ext.Contains("read: !_noticeUnread && NoticeCenter.SeenAsItCame(level, IsVisible, _noticeArea != null)") && ext.Contains("n.Changed += () => Dispatcher.BeginInvoke(ShowNoticeBell);"), "");
     }
 
     // ------------------------------------------------------------ Cópia e restauro
