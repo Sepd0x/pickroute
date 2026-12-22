@@ -51,6 +51,9 @@ public static class CfgTrigger
 
     /// <summary>A copy the app's sync makes (not one the player asked for on one account): it never changes or spreads a pro look.</summary>
     public static bool IsSync(string reason) => reason is New or Login or Cs2 or Closed or Manual;
+
+    /// <summary>A copy the sync makes by itself (not Sync now).</summary>
+    public static bool Automatic(string reason) => IsSync(reason) && reason != Manual;
 }
 
 /// <summary>A copy to do: from an account or a snapshot, to one account. Waits in the queue while CS2 is open.</summary>
@@ -97,6 +100,10 @@ public sealed class CfgState
     /// <summary>SteamID64 -> part -> SHA-1 of what the app wrote last. A file that still has it was not changed in game.</summary>
     public Dictionary<string, Dictionary<string, string>> Written { get; set; } = new();
     public List<CfgJob> Pending { get; set; } = new();
+    /// <summary>SteamID64 -> the mark of a copy to it that hasn't finished: written before its first file, gone with the last (null: none).
+    /// An account still here after the app closed has only half of the copy.</summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(CfgCut.Json))]
+    public Dictionary<string, CfgCut> Cut { get; set; }
     public string LastSyncId { get; set; }
     public DateTime? LastSyncAt { get; set; }
     public string LastResult { get; set; }
@@ -586,7 +593,7 @@ public static partial class Cs2Config
 /// Copies, backups, snapshots and the queue. Every path comes in from outside, so the tests run on made-up userdata folders.
 /// Never writes while cs2.exe is open (the game saves on exit and would undo the copy): the copy waits in the queue.
 /// </summary>
-public sealed class Cs2ConfigStore
+public sealed partial class Cs2ConfigStore
 {
     public string UserData { get; }
     public string Root { get; }
@@ -794,9 +801,10 @@ public sealed class Cs2ConfigStore
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    /// <summary>Latest change wins: the account changed most recently in game (null if none was).</summary>
-    public string PickLatest(IEnumerable<string> ids) =>
-        ids.Select(i => (Id: i, At: Changed(i))).Where(x => x.At != null).OrderByDescending(x => x.At).Select(x => x.Id).FirstOrDefault();
+    /// <summary>Latest change wins: the account changed most recently in game (null if none was). Never one whose copy was cut short
+    /// (<see cref="CutOf"/>, for a sync of <paramref name="cats"/>): it has old files of its own next to the copied ones.</summary>
+    public string PickLatest(IEnumerable<string> ids, IEnumerable<string> cats = null) =>
+        ids.Where(i => CutOf(i, cats) == null).Select(i => (Id: i, At: Changed(i))).Where(x => x.At != null).OrderByDescending(x => x.At).Select(x => x.Id).FirstOrDefault();
 
     /// <summary>The account folder (or a folder on the way) is a link or junction: the app runs as admin and only writes to real folders.</summary>
     static bool Redirected(string dir730) =>
@@ -1065,6 +1073,16 @@ public sealed class Cs2ConfigStore
         }
         var dir = Dir(job.Target);
         if (dir == null) return new CfgResult(CfgOutcome.Failed, job.Target, cats, "no Steam userdata folder");
+        // An account whose copy was cut short (CfgCut): the sync never copies from it, and in Latest change wins it doesn't write over what
+        // was changed in game there since. A Copy the player asked for does both, and settles it
+        if (CfgTrigger.IsSync(job.Reason))
+        {
+            if (CutOf(job.SourceId, cats) != null)
+                return new CfgResult(CfgOutcome.Skipped, job.Target, cats, "a copy to the account it copies from was cut short, so that one has only part of it. Use Copy to pick the config to keep");
+            if (Mode() == CfgMode.Latest && CutOf(job.Target, cats) is CfgCut half && (half.Damaged || ChangedAfterCut(job.Target, half, cats)))
+                return new CfgResult(CfgOutcome.Skipped, job.Target, cats, (half.Damaged ? "a copy to it was cut short, and the note of what was copied can't be read"
+                    : "it changed in CS2 after a copy to it was cut short") + ". Use Copy to pick the config to keep");
+        }
         // Set by hand in CS2 after the click (the file has neither what it had then nor ours): the player's newer choice stays
         if (job.MaxPing is int want && job.MaxPingWas is int was && SavedMaxPing(job.Target) is int now && now != was && now != want)
             return new CfgResult(CfgOutcome.Skipped, job.Target, cats, $"its max ping was changed in CS2 to {now} after it was queued, so it was left");
@@ -1086,13 +1104,21 @@ public sealed class Cs2ConfigStore
         // nothing read, the merge wrote the crosshair alone and the rest of its settings (sensitivity, viewmodel...) were gone
         if (current.ReadFailed) return new CfgResult(CfgOutcome.Failed, job.Target, cats, "its CS2 config couldn't be read (a file in use or locked), so nothing was written");
         CfgResult skipped = null;   // why nothing was written, when it isn't "already the same"
+        // The parts this copy brings whole from an account or a snapshot (a mark left by a copy cut short loses them): never the ones where
+        // it only puts something in the target's own file (a crosshair, a pro's look, the max ping), which don't bring what was missing
+        var whole = new HashSet<CfgPart>();
+        var ownEdit = job.Crosshair != null || job.Pro != null || job.MaxPing != null;
         bool Put(CfgPart p, string text)
         {
             if (Cs2Config.Blank(text)) return false;
             var (local, last, remote) = Cs2Config.PathsOf(p);
             // Only when the file CS2 reads changes: then its cloud twins follow, as CS2 does when it saves.
             // The max ping line twice with two values is never "the same": the page reads one and the comparison the other
-            if (Cs2Config.SameSettings(p, text, current.Get(p)) && !(job.MaxPing != null && p == CfgPart.Machine && MaxPing.Conflicting(current.Get(p)))) return false;
+            if (Cs2Config.SameSettings(p, text, current.Get(p)) && !(job.MaxPing != null && p == CfgPart.Machine && MaxPing.Conflicting(current.Get(p))))
+            {
+                if (!ownEdit && Whole(p, cats)) whole.Add(p);
+                return false;
+            }
             // A file marked read-only is the player's choice (so CS2 keeps it): it stays, the other files still sync.
             if (new[] { local, last, remote }.FirstOrDefault(r => r != null && ReadOnly(Path.Combine(dir, r))) is string ro)
             {
@@ -1103,6 +1129,7 @@ public sealed class Cs2ConfigStore
             plan[local] = Cs2Config.Crlf(text);
             if (last != null && (clouded || File.Exists(Path.Combine(dir, last)))) plan[last] = Cs2Config.Crlf(text);
             if (remote != null && clouded) plan[remote] = Cs2Config.Lf(text);
+            if (!ownEdit && Whole(p, cats)) whole.Add(p);
             return true;
         }
         foreach (var c in cats.Where(Cs2Config.WholeFile))
@@ -1128,7 +1155,30 @@ public sealed class Cs2ConfigStore
                 if (game) done.Add("game");
             }
         }
-        if (plan.Count == 0) return skipped ?? new CfgResult(CfgOutcome.Same, job.Target, cats);
+        // A mark of a copy cut short (on the target, or on the account a Copy was asked from) loses the parts that are done now
+        Dictionary<CfgPart, string> had = null;
+        void Finish(IReadOnlyDictionary<CfgPart, string> wrote)
+        {
+            had ??= Shas(job.Target, current);
+            var asked = job.Reason == CfgTrigger.Copy && !ownEdit;
+            var all = asked && (Ticked() ?? Cs2Config.Categories).All(cats.Contains);
+            FinishCut(job.Target, current, had, wrote, whole, all);
+            if (asked && job.SourceId != null)
+                FinishCut(job.SourceId, src, Shas(job.SourceId, src), new Dictionary<CfgPart, string>(),
+                    Enum.GetValues<CfgPart>().Where(p => Whole(p, cats) && !Cs2Config.Blank(src.Get(p))).ToList(), all);
+        }
+        if (plan.Count == 0)
+        {
+            if (skipped != null) return skipped;
+            if (State.Cut != null && (State.Cut.ContainsKey(job.Target) || (job.SourceId != null && State.Cut.ContainsKey(job.SourceId))))
+            {
+                var kept = new Dictionary<string, CfgCut>(State.Cut);
+                Finish(new Dictionary<CfgPart, string>());
+                try { SaveState(); }
+                catch { State.Cut = kept; throw; }
+            }
+            return new CfgResult(CfgOutcome.Same, job.Target, cats);
+        }
         if (Redirected(dir)) return new CfgResult(CfgOutcome.Failed, job.Target, cats, Linked);
 
         var held = new List<SafeFileHandle>();
@@ -1138,6 +1188,15 @@ public sealed class Cs2ConfigStore
             try { real = Pin(job.Target, plan.Keys, held); }
             catch (IOException ex) { return new CfgResult(CfgOutcome.Failed, job.Target, cats, Why(ex)); }
             Backup(job.Target, dir, plan.Keys, job.Reason, fromLabel, syncId, real);
+            // Marked on the disk before the first file: if the app closes half-way, this account is known to have only part of the copy
+            var before = State.Cut?.GetValueOrDefault(job.Target);
+            had = Shas(job.Target, current);
+            var writes = Enum.GetValues<CfgPart>().Where(p => plan.ContainsKey(Cs2Config.PathsOf(p).Local)).ToDictionary(p => p, p => Cs2Config.SettingsSha(p, plan[Cs2Config.PathsOf(p).Local]));
+            try { SaveCut(job.Target, before?.Damaged == true ? before : CfgCut.Starting(before, had, writes, whole)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return new CfgResult(CfgOutcome.Failed, job.Target, cats, "the app couldn't save its note of this copy (state.json), so nothing was written");
+            }
             var wrote = new List<string>();
             try { foreach (var (rel, text) in plan) { WriteHeld(real, rel, text); wrote.Add(rel); } }
             finally
@@ -1148,7 +1207,12 @@ public sealed class Cs2ConfigStore
                     if (wrote.Contains(Cs2Config.PathsOf(p).Local)) mine[p.ToString()] = Cs2Config.Sha(plan[Cs2Config.PathsOf(p).Local]);
                 State.LastSyncId = syncId;
                 State.LastSyncAt = AppClock.Now;
-                SaveState();
+                // Every file is in, or none: this copy left nothing half done. A write that failed between two leaves the mark
+                var marks = State.Cut == null ? null : new Dictionary<string, CfgCut>(State.Cut);
+                if (wrote.Count == 0 || wrote.Count == plan.Count) SetCut(job.Target, before);
+                if (wrote.Count == plan.Count) Finish(writes);
+                try { SaveState(); }
+                catch { State.Cut = marks; throw; }   // as it still is on the disk
             }
         }
         finally { foreach (var h in held) h.Dispose(); }
@@ -1354,12 +1418,31 @@ public sealed class Cs2ConfigStore
             throw new IOException(Loc.F("{0} is read-only: clear that in its Properties first", Path.GetFileName(ro)));
         var held = new List<SafeFileHandle>();
         var left = new List<string>();
+        var had = new Dictionary<CfgPart, string>();
+        var puts = new Dictionary<CfgPart, string>();
+        var parts = new HashSet<CfgPart>();
+        CfgCut before = null;
         try
         {
             var real = Pin(b.SteamId, rels, held);
             // Every file the restore touches: one missing now goes in as created, so undoing the restore removes it again.
             Backup(b.SteamId, dir, rels, CfgTrigger.Restore, null, syncId, real);
-            foreach (var (rel, text) in saved) WriteHeld(real, rel, text);
+            // Marked like a copy (Push): a restore cut short leaves part of the backup next to files of now. A file it takes away has nothing
+            // to be written, so what it has now stands for it
+            var now = Read(b.SteamId);
+            had = Shas(b.SteamId, now);
+            parts = Enum.GetValues<CfgPart>().Where(p => rels.Contains(Cs2Config.PathsOf(p).Local)).ToHashSet();
+            before = State.Cut?.GetValueOrDefault(b.SteamId);
+            var writes = new Dictionary<CfgPart, string>();
+            foreach (var p in parts)
+            {
+                puts[p] = saved.FirstOrDefault(x => x.rel == Cs2Config.PathsOf(p).Local).text is string t ? Cs2Config.SettingsSha(p, t) : null;
+                if ((puts[p] ?? had.GetValueOrDefault(p)) is string sha) writes[p] = sha;
+            }
+            if (writes.Count > 0) SaveCut(b.SteamId, before?.Damaged == true ? before : CfgCut.Starting(before, had, writes, parts));
+            var wrote = 0;
+            try { foreach (var (rel, text) in saved) { WriteHeld(real, rel, text); wrote++; } }
+            catch when (wrote == 0) { SetCut(b.SteamId, before); SaveState(); throw; }   // nothing changed: no half restore
             // Files the copy created didn't exist before it: the account goes back to CS2's defaults there (deleted as themselves,
             // only in 730's real folder). One still there afterwards (in use, refused) is said, not taken as done.
             foreach (var rel in b.Created.Where(Safe))
@@ -1377,6 +1460,10 @@ public sealed class Cs2ConfigStore
             if (saved.FirstOrDefault(x => x.rel == local).text is string t) mine[p.ToString()] = Cs2Config.Sha(t);
             else if (b.Created.Contains(local) && !left.Contains(local)) mine.Remove(p.ToString());
         }
+        // The files the backup has are whole again. A mark from before the restore stays while a file of that copy isn't in this backup
+        parts.RemoveWhere(p => left.Contains(Cs2Config.PathsOf(p).Local));
+        if (before?.Damaged == true) { if (had.Keys.All(parts.Contains)) SetCut(b.SteamId, null); }
+        else if (State.Cut?.GetValueOrDefault(b.SteamId) is CfgCut cut) SetCut(b.SteamId, cut.Finished(had, puts, parts));
         State.LastSyncId = syncId;
         State.LastSyncAt = AppClock.Now;
         SaveState();

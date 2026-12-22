@@ -35,6 +35,8 @@ public partial class MainWindow
             {
                 ProOf = id => _s.ConfigOwnLook != null && _s.ConfigOwnLook.TryGetValue(id, out var nick) ? nick : null,
                 MainId = () => _s.ConfigMode == CfgMode.Main ? _s.ConfigMainId : null,
+                Mode = () => _s.ConfigMode,
+                Ticked = () => _s.ConfigCategories,
             };
             if (_demo) _cfg.Cs2Running = () => false;
             return _cfg;
@@ -65,14 +67,18 @@ public partial class MainWindow
             // Both under one sync id: Undo last sync takes the new accounts back as they were, pro looks included
             var syncId = NewSyncId();
             var withPro = _s.ConfigProOnNew ? GiveProLooks(fresh.Select(a => a.SteamId).ToList(), syncId) : new List<string>();
+            CfgWait wait = _s.ConfigMode == CfgMode.Latest && withPro.Count > 0 ? CfgLatestWait() : null;
             var jobs = _s.ConfigOnNewAccount && _s.ConfigMode != CfgMode.Off
-                ? fresh.SelectMany(a => CfgPlan(CfgTrigger.New, a.SteamId, PreviousAccount(a.SteamId))).ToList() : new List<CfgJob>();
+                ? fresh.SelectMany(a => { var l = CfgPlan(CfgTrigger.New, a.SteamId, PreviousAccount(a.SteamId), out var w); wait ??= w; return l; }).ToList() : new List<CfgJob>();
+            // The sync waits (an account whose copy was cut short): nothing goes to the new accounts by itself, also not the rest below
+            if (wait != null) { Log.Warn(CfgWaitLine(CfgTrigger.New, wait)); return; }
             // An account given a pro gets everything else always (from the sync's source, else the main or the account used last): without
             // it, it kept only the pro's crosshair and viewmodel and CS2's defaults for the rest. The other new accounts are never the
             // source (they have nothing yet), and a main picked once counts only in its own mode or with Sync off
             var newIds = fresh.Select(a => a.SteamId).ToHashSet();
-            var main = _s.ConfigMode is CfgMode.Main or CfgMode.Off && _s.ConfigMainId is string m && _accounts.Any(a => a.SteamId == m) ? m : null;
-            jobs = WithProRest(jobs, withPro, main, PreviousAccounts().Where(id => !newIds.Contains(id)), _s.ConfigOptOut);
+            var main = _s.ConfigMode is CfgMode.Main or CfgMode.Off && _s.ConfigMainId is string m && _accounts.Any(a => a.SteamId == m) && Cfg.CutOf(m) == null ? m : null;
+            // Nor from one whose copy was cut short: it has only part of it
+            jobs = WithProRest(jobs, withPro, main, PreviousAccounts().Where(id => !newIds.Contains(id) && Cfg.CutOf(id) == null), _s.ConfigOptOut);
             if (jobs.Count == 0) return;
             RunCfgJobs(jobs, CfgTrigger.New, false, syncId);
         }
@@ -125,8 +131,10 @@ public partial class MainWindow
     void FlushCfgQueue()
     {
         if (Cfg.State.Pending.Count == 0) return;
+        // Latest change wins waits for a Copy (an account changed in game after a copy to it was cut short): the sync's own copies stay in the queue
+        var wait = _s.ConfigMode == CfgMode.Latest && CfgLatestWait() != null;
         // The Regions page's max ping goes in on its own, with Configs on or off (FlushMaxPingQueue)
-        var results = Cfg.FlushPending(NewSyncId(), j => CfgSourceLabel(j), j => j.MaxPing == null);
+        var results = Cfg.FlushPending(NewSyncId(), j => CfgSourceLabel(j), j => j.MaxPing == null && !(wait && CfgTrigger.Automatic(j.Reason)));
         if (results.Count > 0) ReportCfg(results, CfgTrigger.Queued, false);
     }
 
@@ -148,14 +156,29 @@ public partial class MainWindow
     /// <summary>A queued crosshair or pro look from Crosshairs (not a sync copy, not the Regions page's max ping).</summary>
     public static bool IsLookJob(CfgJob j) => j.MaxPing == null && (j.Crosshair != null || j.Pro != null);
 
-    /// <summary>The copies for a trigger, from the settings (Sync on/off per account, mode, categories).</summary>
+    /// <summary>The copies for a trigger, from the settings (Sync on/off per account, mode, categories). <paramref name="wait"/>: why the
+    /// sync copies nothing by itself now, for the Log.</summary>
+    List<CfgJob> CfgPlan(string trigger, string target, string previous, out CfgWait wait) =>
+        Cfg.Plan(_s.ConfigMode, _s.ConfigMainId, previous, trigger, target, _accounts.Select(a => a.SteamId).ToList(), _s.ConfigOptOut.ToHashSet(), _s.ConfigCategories, out wait);
+
+    /// <summary>The same, and the Log says why when nothing is copied.</summary>
     List<CfgJob> CfgPlan(string trigger, string target, string previous)
     {
-        var ids = _accounts.Select(a => a.SteamId).ToList();
-        var opt = _s.ConfigOptOut.ToHashSet();
-        // An account with Sync off is never the source: the latest change among the others wins.
-        var latest = _s.ConfigMode == CfgMode.Latest ? Cfg.PickLatest(ids.Where(i => !opt.Contains(i))) : null;
-        return Cs2Config.Plan(_s.ConfigMode, _s.ConfigMainId, previous, latest, trigger, target, ids, opt, _s.ConfigCategories);
+        var jobs = CfgPlan(trigger, target, previous, out var wait);
+        if (wait != null && jobs.Count == 0) Log.Warn(CfgWaitLine(trigger, wait));
+        return jobs;
+    }
+
+    /// <summary>The accounts Latest change wins waits for (null: none).</summary>
+    CfgWait CfgLatestWait() => Cfg.LatestWait(_accounts.Select(a => a.SteamId).Where(i => !_s.ConfigOptOut.Contains(i)), _s.ConfigCategories);
+
+    /// <summary>The Log line of a sync that copied nothing because a copy to an account was cut short: which one, and that a Copy settles it.</summary>
+    string CfgWaitLine(string trigger, CfgWait w)
+    {
+        var names = string.Join(", ", w.Ids.Take(5).Select(CfgName)) + (w.Ids.Count > 5 ? $" and {w.Ids.Count - 5} more" : "");
+        return $"Config ({Loc.En(CfgReasonText(trigger))}): nothing was copied. " + (w.Source
+            ? $"A copy to {names}, {(_s.ConfigMode == CfgMode.Main ? "your main account" : "the account used before")}, was cut short, so it has only part of it."
+            : $"{names} changed in CS2 after a copy to {(w.Ids.Count == 1 ? "it" : "them")} was cut short.") + " Use Copy to pick the config to keep.";
     }
 
     /// <summary>The account used before this one: the one in use, else the last one logged in.</summary>
@@ -347,6 +370,9 @@ public partial class MainWindow
         if (jobs.Count == 0) return;
         var syncId = sharedSyncId ?? NewSyncId();
         var results = new List<CfgResult>();
+        // A Copy from an account whose own copy was cut short goes ahead (you picked it), and settles it: the Log says what that account had
+        var half = why == CfgTrigger.Copy ? jobs.Select(j => j.SourceId).FirstOrDefault(id => Cfg.CutOf(id, _s.ConfigCategories) != null) : null;
+        if (half != null) Log.Warn($"Config (copy): a copy to {CfgName(half)} had been cut short, so its config can be part of that copy and part its own. It is copied as it is now, as you asked.");
         foreach (var j in jobs)
         {
             j.Reason = why;
@@ -874,7 +900,8 @@ public partial class MainWindow
         if (_s.ConfigMode == CfgMode.Off) { Toast(Loc.T("Pick a mode under Sync first, or use Copy."), false); return; }
         if (_s.ConfigMode == CfgMode.Main && _s.ConfigMainId == null) { Toast(Loc.T("Pick the main account first."), false); return; }
         if (_s.ConfigCategories.Count == 0) { Toast(Loc.T("Tick something in Copy > What to copy first: the sync copies what is ticked there."), false); return; }
-        var jobs = CfgPlan(CfgTrigger.Manual, null, _accounts.FirstOrDefault(a => a.Active)?.SteamId ?? PreviousAccount(null));
+        var jobs = CfgPlan(CfgTrigger.Manual, null, _accounts.FirstOrDefault(a => a.Active)?.SteamId ?? PreviousAccount(null), out var wait);
+        if (jobs.Count == 0 && wait != null) { Log.Warn(CfgWaitLine(CfgTrigger.Manual, wait)); Toast(Loc.T("Some accounts weren't changed. Details are in the Log."), false); return; }
         if (jobs.Count == 0) { Toast(_s.ConfigMode == CfgMode.Latest ? Loc.T("No account has a config changed in game yet.") : Loc.T("No account to copy to: turn Sync on for some."), false); return; }
         RunCfgJobs(jobs, CfgTrigger.Manual, true);
     }

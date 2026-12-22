@@ -99,6 +99,17 @@ if (args is ["--por-corrigir"]) { await ErrosPorCorrigirTests.Run(Check); return
 if (args is ["--rede-telemovel"]) { SteamPeloTelemovelTests.Run(Check); PartilhaUsbResetTests.Run(Check); DoisTelemoveisTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--settings-sha": só os do SHA das definições de uma config, que fica no state.json (SettingsShaTests.cs)
 if (args is ["--settings-sha"]) { SettingsShaTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--configs-cortes": só os de uma cópia de configs cortada a meio (CortesConfigsTests.cs); "--configs": todos os que copiam configs do CS2
+if (args is ["--configs-cortes"]) { CortesConfigsTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--configs"])
+{
+    Paths.Ensure();
+    SettingsShaTests.Run(Check); CortesConfigsTests.Run(Check); ConfigTests.Run((n, ok, d) => Check(n, ok, d), (n, ok, d) => Check(n, ok, d)); MiraProsTests.Run(Check); CrosshairsTests.Run(Check);
+    ContasConfigsTests.Run(Check); ContasDesempenhoTests.Run(Check); Correcoes123DesfazerTests.Run(Check); Correcoes123AutomacoesTests.Run(Check); SnapshotsRestauroTests.Run(Check); CopiaRestauroTests.Run(Check);
+    RegioesTravaoTests.Run(Check); Critico112Tests.Run(Check); RevisaoDTests.Run(Check); CenariosReaisTests.Run(Check); SegundaPassagem27Tests.Run(Check); Atualizacao111Tests.Run(Check);
+    AtualizacaoPaginasTests.Run(Check); FechoLimpoTests.Run(Check); LocTests.Run(Check); RepoPublicoTests.Run(Check); PartesTests.Run(Check);
+    return fails == 0 ? 0 : 1;
+}
 // "--cartao": só os testes do cartão para partilhar e do CS2 max ping (CartaoPartilharTests.cs); "--cartao <pasta>": as versões em PNG
 if (args is ["--cartao"]) { CartaoPartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 if (args is ["--cartao", var cartaoDir]) return CartaoPartilharTests.Shots(cartaoDir);
@@ -922,6 +933,8 @@ RelaysPublicosTests.Run((n, ok, d) => Check(n, ok, d));
 ConfigTests.Run((n, ok, d) => Check(n, ok, d), (n, ok, d) => Env(n, ok, d));
 // O SHA das definições de uma config, que fica no state.json (SettingsShaTests.cs; "--settings-sha")
 SettingsShaTests.Run(Check);
+// Uma cópia de configs cortada a meio: a conta fica marcada e não passa às outras (CortesConfigsTests.cs; "--configs-cortes")
+CortesConfigsTests.Run(Check);
 // Saídas do CS2: 0x103 (ainda a correr) não é saída, uma linha por saída (SaidasCs2Tests.cs)
 SaidasCs2Tests.Run(Check);
 // Página Profiles (ProfileTests.cs): sem rede, Steam falso
