@@ -425,7 +425,7 @@ public partial class MainWindow
             if (_removing) { Log.Info($"Update {r.Version} not installed: Remove everything started while it downloaded."); return; }
             Log.Ok($"Update {r.Version} downloaded, SHA-256 matches ({sha[..12]}…). Restarting.");
             ProgressText.Text = Loc.T("Restarting…");
-            Telemetry.BeforeRestart();   // beta.13: the stats go and are saved before the new copy reads them (they arrived twice)
+            await Telemetry.BeforeRestartAsync();   // beta.13: the stats go and are saved before the new copy reads them (they arrived twice)
             // Off the window's thread: Install reads the 60 MB exe twice for its SHA-256, which held the window. What frees the
             // hotkeys and the single-instance lock still runs on the window's thread (the lock is released by the thread that holds it)
             var state = AppIds.Args.UpdateState(_protOn);

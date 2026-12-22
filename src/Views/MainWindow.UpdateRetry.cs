@@ -91,14 +91,19 @@ public partial class MainWindow
             if (!UpdateRetry.Write(kept with { Last = DateTime.UtcNow, Tries = kept.Tries + 1 })) return;
             var state = AppIds.Args.UpdateState(_protOn);
             var hidden = !IsVisible;
-            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, null, () => Dispatcher.Invoke(() =>
+            bool MayInstall() => UpdateRetry.Decide(kept, RetryMoment(opened, accepted: true), _s.UpdateLatest) == UpdateRetry.Step.Install;
+            async Task<bool> GoOn()
             {
-                if (UpdateRetry.Decide(kept, RetryMoment(opened, accepted: true), _s.UpdateLatest) != UpdateRetry.Step.Install) return false;
+                if (!MayInstall()) return false;
+                await Telemetry.BeforeRestartAsync();
+                // The report can take a few seconds and the window isn't held meanwhile: something may have started
+                if (!MayInstall()) { Telemetry.AfterFailedRestart(); return false; }
                 installing = true;
                 Log.Ok($"Update {kept.Version}: Windows accepts it now, and nothing is going on. Restarting.");
-                Telemetry.BeforeRestart();
                 return true;
-            }), hidden));
+            }
+            // GoOn runs on the window's thread, and only this worker waits for it
+            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, null, () => Dispatcher.Invoke(GoOn).GetAwaiter().GetResult(), hidden));
             if (installing) Application.Current.Shutdown();
             else Log.Info($"Update {kept.Version}: Windows accepts it now, but something is going on. Click Update to install it.");
         }

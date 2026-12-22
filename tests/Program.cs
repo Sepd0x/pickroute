@@ -224,7 +224,7 @@ if (args is ["--atualizar"])
 {
     NovaTentativaTests.Run(Check); SondaArranqueTests.Run(Check); ErroSemMensagemTests.Run(Check); FalhaAtualizacaoTests.Run(Check); TentarMaisTardeTests.Run(Check); BloqueioWindowsTests.Run(Check);
     InstalacaoAtualizacaoTests.Run(Check); InstalarComJogoAbertoTests.Run(Check); SegundaPassagem27Tests.Run(Check); Protecao112Tests.Run(Check); CanaisTests.Run(Check); ContagemUTests.Run(Check);
-    AtualizacoesTests.Run(Check); Beta13TelemetriaTests.Run(Check); RevisaoDTests.Run(Check); RespostaCliquesTests.Run(Check); ErrosComSaidaTests.Run(Check); LocTests.Run(Check); TurcoTests.Run(Check); RepoPublicoTests.Run(Check);
+    Estatisticas1_0Tests.Run(Check); AtualizacaoPaginasTests.Run(Check); AtualizacoesTests.Run(Check); Beta13TelemetriaTests.Run(Check); RevisaoDTests.Run(Check); RespostaCliquesTests.Run(Check); ErrosComSaidaTests.Run(Check); LocTests.Run(Check); TurcoTests.Run(Check); RepoPublicoTests.Run(Check);
     return fails == 0 ? 0 : 1;
 }
 CrosshairsTests.Run(Check);
