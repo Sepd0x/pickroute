@@ -170,6 +170,10 @@ static class ErrosComSaidaTests
         var close = src.IndexOf("await Steam.Close()) { Log.Warn(\"CS2 launch options: Steam didn't close", StringComparison.Ordinal);
         check("Steam: pergunta antes de reiniciar por uma conta nova", ask > 0 && close > ask, "");
         check("Steam: a pergunta diz o que acontece com Not now", MainWindow.RestartSteamText.Contains("Not now"), "");
+        // Relatório #6: com Not now as automações deixaram de ver o servidor e nada no ecrã o ligava a essa escolha
+        check("Steam: o Not now diz que as automações não veem o servidor e que os kicks e bans não se veem até a Steam fechar",
+            MainWindow.RestartSteamText[MainWindow.RestartSteamText.IndexOf("Not now", StringComparison.Ordinal)..] is var depois
+            && depois.Contains("automations") && depois.Contains("kicks and bans") && depois.Contains("until Steam"), "");
         var docs = Read("docs", "PRIVACY-AND-SECURITY.md") + Read("docs", "SETUP.md");
         check("Steam: os docs já não dizem que fecha o Steam sem perguntar", !docs.Contains("except once when a new Steam account") && !docs.Contains("and says so)"), "");
     }
