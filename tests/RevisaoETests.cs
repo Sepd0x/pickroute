@@ -200,7 +200,7 @@ static class RevisaoETests
         // Ao acordar do sono o telemóvel é medido outra vez
         var main = Src("MainWindow.xaml.cs");
         check("Ao acordar do sono o telemóvel é medido outra vez",
-            main.Contains("SystemEvents.PowerModeChanged += OnPowerModeChanged;") && Body(main, "void OnPowerModeChanged(").Contains("PowerModes.Resume")
+            main.Contains("SystemEvents.PowerModeChanged += OnPowerModeChanged") && Body(main, "void OnPowerModeChanged(").Contains("PowerModes.Resume")
             && Body(main, "void OnPowerModeChanged(").Contains("_verifiedKey = null;") && Body(main, "void OnPowerModeChanged(").Contains("Dispatcher.BeginInvoke"), "");
         check("E o evento sai ao fechar", Body(Src("Views", "MainWindow.Window.cs"), "protected override void OnClosed(").Contains("SystemEvents.PowerModeChanged -= OnPowerModeChanged;"), "");
 

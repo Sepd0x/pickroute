@@ -423,7 +423,7 @@ public partial class App : Application
     }
 
     /// <summary>An error of the window, said: the Log, the crash file, the error count and the window's own error line. Never throws.</summary>
-    static void SayUiError(Exception ex)
+    internal static void SayUiError(Exception ex)
     {
         try
         {

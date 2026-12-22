@@ -174,7 +174,7 @@ static class ProtecaoVerdeTests
         check("Um só caminho: o regresso do sono mede a ligação outra vez e sincroniza",
             resume > 0 && start.IndexOf("_verifiedKey = null;", resume, StringComparison.Ordinal) < start.IndexOf("_ = SyncNow(force: true);", resume, StringComparison.Ordinal), "");
         check("Um só caminho: a mudança de rede e o arranque sincronizam",
-            start.Contains("NetworkAddressChanged += (_, _) => Dispatcher.BeginInvoke(async () =>\n            {\n                await SyncNow();") && start.Contains("await SyncNow(force: true);"), "");
+            start.Contains("NetworkAddressChanged += (_, _) => Dispatcher.BeginInvoke(async () =>\n                {\n                    await SyncNow();") && start.Contains("await SyncNow(force: true);"), "");
         var regions = Src("Views", "MainWindow.Regions.cs");
         check("Um só caminho: a Regions lê a Firewall do mesmo relatório",
             regions.Contains("var fwOff = off > 0 ? _last?.FirewallProblem?.TrimEnd('.') : null;") && regions.Contains("RegionsNotEnforced(fwOff, _last?.FirewallIssue ?? FirewallIssue.Off)")

@@ -152,7 +152,7 @@ static class AtualizacaoPaginasTests
             && updW.Contains("var kind = _waits.Due(_s, force, atStart, DateTime.Now);")
             && !updW.Contains("(DateTime.Now - t).TotalHours < 24"), "");
         check("Ao arrancar a app pede a procura de arranque, e a procura usa o tipo para perguntar, para as esperas e para a linha do Check now",
-            tick.Contains("_ = CheckForUpdates(atStart: true);") && updW.Contains("res = await RunCheck(_s, kind, DateTime.Now, Updater.WorkerInUse, ct: cts.Token);")
+            tick.Contains("_ = CheckForUpdates(atStart: true)") && updW.Contains("res = await RunCheck(_s, kind, DateTime.Now, Updater.WorkerInUse, ct: cts.Token);")
             && updW.Contains("_waits.Done(kind, outcome.Outcome == UpdateOutcome.Failed, DateTime.Now);")
             && updW.Contains("if (ShowsOnCheckNow(kind, outcome)) _lastCheck = outcome;"), "");
 

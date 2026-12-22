@@ -61,7 +61,7 @@ static class ArranqueComWindowsTests
         finally { Autostart.Schtasks = schtasks; }
         var tray = Src("Views", "MainWindow.Tray.cs");
         check("Arranque: a janela refaz a tarefa antiga ao abrir, antes de mostrar o interruptor",
-            Src("MainWindow.xaml.cs").Contains("_ = AutostartAtStart();") && tray.Contains("await Autostart.Upgrade(Environment.ProcessPath);")
+            Src("MainWindow.xaml.cs").Contains("_ = AutostartAtStart()") && tray.Contains("await Autostart.Upgrade(Environment.ProcessPath);")
             && tray.IndexOf("await Autostart.Upgrade(", StringComparison.Ordinal) < tray.IndexOf("await ShowAutostart();\n    }\n\n    async Task ShowAutostart()", StringComparison.Ordinal), "");
 
         // ------------------------------------------------------------ O ambiente que a app recebe

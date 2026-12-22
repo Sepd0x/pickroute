@@ -70,7 +70,7 @@ static class Correcao25NovTests
         check("Arranque: uma vez só (não outra vez dentro de 2 minutos)", !MainWindow.RegionsPingDue(true, true, t.AddSeconds(-30), t) && MainWindow.RegionsPingDue(true, true, t.AddMinutes(-3), t), "");
         var regions = Src("Views", "MainWindow.Regions.cs");
         check("Arranque: pedidos quando a lista acaba de ser lida e quando a 1.ª sincronização acaba",
-            Body(regions, "async void PageRegions_Loaded").Contains("PingRegionsAtStart();") && startup.Contains("PingRegionsAtStart();"), "");
+            Body(regions, "async void PageRegions_Loaded").Contains("PingRegionsAtStart();") && startup.Contains("PingRegionsAtStart"), "");
     }
 
     // Com um hotspot guardado e o PC fora dele, o Phone setup diz o que falta em vez de "ready"

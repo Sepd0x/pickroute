@@ -158,6 +158,6 @@ static class BloqueioWindowsTests
         check("Pasta antiga: marca como perguntada antes de perguntar, e envia só para a Reciclagem", ask.IndexOf("_s.OldFolderAsked = true;", StringComparison.Ordinal) is var m and > 0
             && m < ask.IndexOf("await Ask(", StringComparison.Ordinal) && ask.Contains("Relocate.RecycleOldDir(p, Relocate.Unsafe, SteamCleanup.Recycle,")
             && Src("Core", "Steam", "SteamCleanup.cs").Contains("0x40 | 0x10 | 0x4 | 0x4000 /* ALLOWUNDO, NOCONFIRMATION, SILENT, WANTNUKEWARNING */"), "");
-        check("Pasta antiga: a pergunta corre no arranque", Src("MainWindow.xaml.cs").Contains("_ = AskOldFolderAtStart();"), "");
+        check("Pasta antiga: a pergunta corre no arranque", Src("MainWindow.xaml.cs").Contains("=> _ = AskOldFolderAtStart())"), "");
     }
 }

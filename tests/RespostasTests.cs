@@ -473,7 +473,7 @@ static class RespostasTests
             win.Contains("ShowReplies();\n            _ = AskRepliesNow();") && upd.Contains("_ = AskRepliesNow();"), "");
         var rep = Read("src", "Views", "MainWindow.Replies.cs");
         check("Respostas: no demo e na gravação nada sai", rep.Contains("if (FeedbackOffline || _askingReplies) return;") && rep.Contains("if (FeedbackOffline) { c.Open = false; Toast(Loc.T(\"Demo: nothing was sent.\"), true); return; }"), "");
-        check("Respostas: ao arrancar, o ponto do Log e a pergunta do dia", Read("src", "MainWindow.xaml.cs").Contains("ShowReplyState();\n            _ = AskRepliesNow();"), "");
+        check("Respostas: ao arrancar, o ponto do Log e a pergunta do dia", Read("src", "MainWindow.xaml.cs").Contains("() => { ShowReplyState(); _ = AskRepliesNow(); }"), "");
         // o sino: a área Replies abre o Log, abrir o Log lê-a, e as áreas antigas não mudam de número
         check("Respostas: o aviso no sino leva ao Log e abrir o Log lê-o", NoticeCenter.PageOf(NoticeArea.Replies) == "Log" && NoticeCenter.AreasOfPage("Log").SequenceEqual(new[] { NoticeArea.Replies })
             && NoticeCenter.AreaOf("Log") == NoticeArea.App && NoticeCenter.AreaOf("Replies") == NoticeArea.App && (int)NoticeArea.Discord == 16 && (int)NoticeArea.Replies == 17, "");

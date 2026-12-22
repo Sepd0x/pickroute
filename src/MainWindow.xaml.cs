@@ -279,32 +279,44 @@ public partial class MainWindow : Window
                 // Windows Firewall off for the network in use: said at the start, before anyone counts on the block
                 if (_last?.FirewallProblem is string fwOff) FirewallOffAtStart(fwOff);
             });
-            _ = RefreshPhone();
-            _ = RefreshPublicIps();
-            _tick.Start();
-            // A network change (cable, Wi-Fi jumping to another network) syncs right away, without waiting for the 5 s.
-            System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged += (_, _) => Dispatcher.BeginInvoke(async () =>
+            // One step per turn of the window's queue (Core/StartSteps.cs): right after Windows started, these ran as one piece and
+            // the window didn't respond for 18 s; now it answers between them, and the Log names a step that holds it
+            var started = await StartSteps.Run(new (string, Action)[]
             {
-                await SyncNow();
-                _ = RefreshPublicIps();
-            });
-            Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
-            _queryTimer.Start();
-            if (_servers.Count > 0) _ = QueryServers(true);
-            AfterUpdateStart();
-            _ = CheckForUpdates(atStart: true);
-            // 1.2.4 (MainWindow.Replies.cs): the Log's dot for a reply not read yet, and the day's ask for replies (with the update
-            // check off too; at most once a UTC day either way)
-            ShowReplyState();
-            _ = AskRepliesNow();
-            _ = AutostartAtStart();
-            _ = AskOldFolderAtStart();
-            ShowData();
-            StartTourWhenFree();   // the first start's two doors, once, before any phone
-            // No phone ever checked here, the window opens on Regions (what most people use the app for). The page is
-            // picked in the constructor (PickStartPage), never here: by now the window is on screen and a page may have been clicked.
-            // A window that opened on Regions gets its pings now that the first sync says which connection to measure through
-            PingRegionsAtStart();
+                // First what keeps the connection checked, so a start stopped half way (a close that then didn't happen) still has it
+                ("5 s check", () => _tick.Start()),
+                // A network change (cable, Wi-Fi jumping to another network) syncs right away, without waiting for the 5 s.
+                ("network changes", () => System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged += (_, _) => Dispatcher.BeginInvoke(async () =>
+                {
+                    await SyncNow();
+                    _ = RefreshPublicIps();
+                })),
+                ("sleep and wake", () => Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged),
+                ("phone", () => _ = RefreshPhone()),
+                ("public IPs", () => _ = RefreshPublicIps()),
+                ("servers", () => { _queryTimer.Start(); if (_servers.Count > 0) _ = QueryServers(true); }),
+                ("after an update", AfterUpdateStart),
+                ("update check", () => _ = CheckForUpdates(atStart: true)),
+                // 1.2.4 (MainWindow.Replies.cs): the Log's dot for a reply not read yet, and the day's ask for replies (with the update
+                // check off too; at most once a UTC day either way)
+                ("replies", () => { ShowReplyState(); _ = AskRepliesNow(); }),
+                ("start with Windows", () => _ = AutostartAtStart()),
+                ("old folder", () => _ = AskOldFolderAtStart()),
+                ("data", ShowData),
+                ("tour", StartTourWhenFree),   // the first start's two doors, once, before any phone
+                // No phone ever checked here, the window opens on Regions (what most people use the app for). The page is
+                // picked in the constructor (PickStartPage), never here: by now the window is on screen and a page may have been clicked.
+                // A window that opened on Regions gets its pings now that the first sync says which connection to measure through
+                ("region pings", PingRegionsAtStart),
+            }, async () =>
+            {
+                await Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                // A close or a Remove being asked can still be cancelled: the steps wait for the answer, so the 5 s check always starts then
+                while ((_closeBusy || _removing) && !_closingDone) await Task.Delay(250);
+            }, Log.Warn,
+                (name, ex) => { Log.Error($"Start: \"{name}\" failed."); App.SayUiError(ex); },
+                stop: () => _closingDone || _sessionEnding);
+            if (!started) return;   // closed meanwhile: its timers stay stopped
         }
         SizeChanged += (_, _) => PlaceTour();
         _secondTimer.Start();

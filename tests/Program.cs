@@ -223,6 +223,9 @@ CrosshairsTests.Run(Check);
 // "--pros": só os da mira e do viewmodel de pros nas contas (MiraProsTests.cs)
 if (args is ["--pros"]) { MiraProsTests.Run(Check); return fails == 0 ? 0 : 1; }
 MiraProsTests.Run(Check);
+// "--arranque": só os do arranque da janela aos passos (ArranqueAosPassosTests.cs)
+if (args is ["--arranque"]) { await ArranqueAosPassosTests.Run(Check); return fails == 0 ? 0 : 1; }
+await ArranqueAosPassosTests.Run(Check);
 // "--marcados": só os dos jogadores marcados: perfil, nota, visto, exportar e importar, Undo, várias, e o aspeto por link (JogadoresMarcadosTests.cs)
 if (args is ["--marcados"]) { JogadoresMarcadosTests.Run(Check); return fails == 0 ? 0 : 1; }
 JogadoresMarcadosTests.Run(Check);
