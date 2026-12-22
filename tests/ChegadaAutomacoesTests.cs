@@ -234,6 +234,24 @@ static class ChegadaAutomacoesTests
         check("Antes da entrada: nem de uma partida da Valve", Tira(Aqui, "[Client] CL:  Connected to '" + Valvula + "'") != null, "");
         check("Antes da entrada: no servidor do staff, no menu, ou já no servidor para onde ia, segue",
             Tira(Aqui) == null && Tira(Aqui, Ligado("loopback:1")) == null && Tira(Aqui, Ligado(Outro)) == null, "");
+        // Um acontecimento que não diz o servidor (o CS2 abriu), e uma partida da Valve que a app ainda não leu: o motor não a vê, e o
+        // sítio "esperado" já seria a própria partida
+        var abriu = new AutoEvent(AutoTrigger.Cs2Opened, DateTime.Now);
+        MainWindow EmPartida() { var w = Janela(); F("_consoleServer").SetValue(w, null); Escreve(w, DateTime.Now, "[Client] CL:  Connected to '" + Valvula + "'"); return w; }
+        var partida = EmPartida();
+        F("_autoJoinFlow").SetValue(partida, new AsyncLocal<bool> { Value = true });
+        var sai = false;
+        ComCs2(() =>
+        {
+            F("_autoJoinFrom").SetValue(partida, M(partida, "YourPlace", abriu));
+            sai = !(bool)M(partida, "AutoJoinPullsOut", new ServerItem { Ip = "192.0.2.11", Port = 27015 })!;
+        });
+        check("Antes da entrada: uma partida da Valve acabada de começar nunca se corta, também num acontecimento sem servidor", !sai, "a entrada saía");
+        // sem a verificação, o passo segue para fechar o CS2, que esta janela não tem: lança em vez de o fechar
+        AutoDone fechou = null;
+        try { ComCs2(() => fechou = ((Task<AutoDone>)M(EmPartida(), "ServerRun", new AutoStep(AutoCatalog.CloseCs2, AutoLevel.MovesServer), new AutoSetup { On = true }, abriu)!).GetAwaiter().GetResult()); }
+        catch (NullReferenceException) { }
+        check("Antes de fechar o CS2: nem com o passo que o fecha", fechou is { Ok: false, Stop: true } && fechou.Text.Contains("CS2 is on another server now"), fechou?.Text ?? "ia fechar o CS2");
         check("Antes da entrada: um Join à mão não passa por aqui", !((bool)M(Janela(), "AutoJoinPullsOut", new ServerItem { Ip = "192.0.2.11", Port = 27015 })!), "");
         AutoEvent Ev(AutoTrigger t) => new(t, DateTime.Now) { Server = Terceiro };
         check("Antes da entrada: o servidor do evento só é o teu quando o evento é do servidor onde estás",
