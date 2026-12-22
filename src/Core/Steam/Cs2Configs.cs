@@ -1162,10 +1162,12 @@ public sealed partial class Cs2ConfigStore
             had ??= Shas(job.Target, current);
             var asked = job.Reason == CfgTrigger.Copy && !ownEdit;
             var all = asked && (Ticked() ?? Cs2Config.Categories).All(cats.Contains);
-            FinishCut(job.Target, current, had, wrote, whole, all);
+            // The crosshair alone leaves the file's other settings as they were: a change there is the player's, also when the crosshair was the same
+            var full = whole.Where(p => Cs2Config.Categories.Where(c => Cs2Config.PartsOf(c).Contains(p)).All(cats.Contains)).ToList();
+            FinishCut(job.Target, current, had, wrote, whole, full, all);
             if (asked && job.SourceId != null)
                 FinishCut(job.SourceId, src, Shas(job.SourceId, src), new Dictionary<CfgPart, string>(),
-                    Enum.GetValues<CfgPart>().Where(p => Whole(p, cats) && !Cs2Config.Blank(src.Get(p))).ToList(), all);
+                    Enum.GetValues<CfgPart>().Where(p => Whole(p, cats) && !Cs2Config.Blank(src.Get(p))).ToList(), Array.Empty<CfgPart>(), all);
         }
         if (plan.Count == 0)
         {

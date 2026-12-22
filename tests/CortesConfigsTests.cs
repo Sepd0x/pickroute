@@ -248,6 +248,22 @@ static class CortesConfigsTests
         a.Fecha();
         check("Cortes: sem a pasta da conta no userdata, a marca não prende as outras e fica gravada", a.Todas(S, O, P) == $"{De1} | {De1} | {De1}" && (a.Marca(X) != null || a.De(X) == De1), a.Todas());
 
+        // A pasta dela passou a ser uma junção: a app não a lê nem escreve, por isso também não prende as outras
+        a = new Mundo();
+        a.Corta(a.Job(S, X), CfgPart.Machine);
+        a.Joga(X);
+        var pasta = Path.Combine(a.Ud, Cs2Config.Id32(X), "730");
+        Directory.Move(pasta, Path.Combine(a.Raiz, "fora"));
+        using (var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd", $"/c mklink /J \"{pasta}\" \"{Path.Combine(a.Raiz, "fora")}\"") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true }))
+            p.WaitForExit(10000);
+        if (Directory.Exists(pasta))
+        {
+            a.Fecha();
+            check("Cortes: com a pasta da conta numa junção, a marca não prende as outras", a.Todas(S, O, P) == $"{De1} | {De1} | {De1}" && a.De(X).Contains("X77"), a.Todas());
+            Directory.Delete(pasta);   // só a junção
+        }
+        else Console.WriteLine("SALTO Cortes: a pasta numa junção (mklink /J não correu)");
+
         // Com o Sync desligado nela, a conta não é origem nem destino: não prende as outras
         var d = new Mundo();
         d.Corta(d.Job(S, X), CfgPart.Machine);
@@ -527,6 +543,61 @@ static class CortesConfigsTests
         m.PoeMarca(X, new JsonObject { ["At"] = "2026-12-22T10:00:00", ["Before"] = Shas(2), ["Writes"] = Shas(1) });
         r = m.Loja.Push(m.Job(S, X), "c2");
         check("Cortes: a cópia seguinte, com tudo já igual, tira a marca", r.Outcome == CfgOutcome.Same && m.Marca(X) == null, r.Outcome.ToString());
+
+        // Uma parte que sai da marca com o que a cópia cortada escreveu é da app, por qualquer caminho: a conta não passa por última mudada
+        // (o Restore e o Copy a partir dela estão nos casos deles)
+        foreach (var (caminho, faz) in new (string, Action<Mundo>)[]
+        {
+            ("uma cópia inteira", x => x.Loja.Push(x.Job(S, X), "c")),
+            ("uma cópia que encontra tudo já igual", x => { foreach (var p in Partes) x.Poe(X, p, Texto(p, 1), DateTime.Now); x.Loja.Push(x.Job(S, X), "c"); }),
+            ("duas cópias de algumas partes", x => { x.Loja.Push(x.Job(S, X, CfgTrigger.Copy, "crosshair", "game", "video"), "c"); x.Loja.Push(x.Job(S, X, CfgTrigger.Copy, "binds", "hud"), "d"); }),
+            ("um Sync now", x => x.Sync()),
+            ("uma cópia de um snapshot", x => { x.Loja.SaveSnapshot("s", x.Loja.Read(S), "s"); x.Loja.Push(new CfgJob { Snapshot = "s", Target = X, Reason = CfgTrigger.Copy, Categories = Cs2Config.Categories.ToList() }, "c"); }),
+            ("só com as teclas com visto", x => { x.Def.ConfigCategories = new() { "binds" }; x.Loja.Push(x.Job(S, X), "c"); x.Loja.Push(x.Job(S, X, CfgTrigger.Closed, Cs2Config.Categories), "d"); }),
+        })
+        {
+            m = new Mundo();
+            m.Corta(m.Job(S, X), CfgPart.Machine);
+            faz(m);
+            m.Abre();
+            check($"Cortes: depois de {caminho}, as teclas que a cópia cortada escreveu não contam como mudança no jogo", m.De(X) == De1 && m.Marca(X) == null && m.Loja.PickLatest(m.Contas) == S && m.Loja.Changed(X) == null,
+                $"{m.De(X)} {m.Loja.PickLatest(m.Contas)?[^1]} {m.Loja.Changed(X)}");
+        }
+
+        // O caso completo: só as teclas com visto na cópia que acaba, o visto posto outra vez, e o CS2 fecha sem ninguém jogar
+        m = new Mundo();
+        m.PoeMarca(X, new JsonObject { ["At"] = "2026-12-22T10:00:00", ["Before"] = Shas(2), ["Writes"] = new JsonObject { ["Keys"] = Sha(CfgPart.Keys, 1) } });
+        m.Poe(X, CfgPart.Keys, Texto(CfgPart.Keys, 1), DateTime.Now);
+        m.Def.ConfigCategories = new() { "binds" };
+        m.Fecha();
+        var acabada = m.Marca(X) == null;
+        m.Def.ConfigCategories = Cs2Config.Categories.ToList();
+        m.Abre();
+        m.Fecha();
+        check("Cortes: acabada só com as teclas com visto, e com os vistos postos outra vez, nenhuma conta recebe nada dela", acabada && m.Todas() == $"{De1} | {De1} | {De1} | {De1}", $"{acabada} {m.Todas()}");
+
+        // O que não é da app nem desta cópia é da pessoa, e continua a contar como mudança dela quando a parte sai da marca: a sensibilidade
+        // mudada no jogo, com uma cópia só da mira (que já lá estava igual)
+        m = new Mundo();
+        m.Poe(X, CfgPart.Convars, Texto(CfgPart.Convars, 9, mira: 1), DateTime.Now);
+        m.Def.ConfigCategories = new() { "crosshair" };
+        m.PoeMarca(X, new JsonObject { ["At"] = "2026-12-22T10:00:00", ["Before"] = Shas(2), ["Writes"] = new JsonObject { ["Convars"] = Sha(CfgPart.Convars, 1) } });
+        r = m.Loja.Push(m.Job(S, X, CfgTrigger.Copy), "c");
+        check("Cortes: uma mudança da pessoa numa parte que sai da marca continua a contar como dela", r.Outcome == CfgOutcome.Same && m.Marca(X) == null && m.Loja.PickLatest(m.Contas) == X && m.De(X).Contains("S9"),
+            $"{r.Outcome} {m.Loja.PickLatest(m.Contas)?[^1]} {m.De(X)}");
+        // e a da conta de onde a pessoa copia, também
+        m = new Mundo();
+        m.Corta(m.Job(S, X), CfgPart.Machine);
+        m.Joga(X);
+        m.Loja.Push(m.Job(X, O, CfgTrigger.Copy), "c");
+        check("Cortes: no Copy a partir dela, só o que a app escreveu passa a ser da app", m.Marca(X) == null && m.Loja.State.Written[X].Keys.Order().SequenceEqual(new[] { "Keys", "Video" }) && m.Loja.PickLatest(new[] { S, X }) == X,
+            string.Join(",", m.Loja.State.Written.GetValueOrDefault(X)?.Keys.ToList() ?? new()));
+        // uma parte igual ao que esta cópia ia escrever, mas diferente do que a cortada escrevia
+        m = new Mundo();
+        m.Corta(m.Job(O, X), CfgPart.Machine);
+        foreach (var p in Partes) m.Poe(X, p, Texto(p, 1), DateTime.Now);
+        r = m.Loja.Push(m.Job(S, X, CfgTrigger.Copy), "c");
+        check("Cortes: o que já está como esta cópia ia escrever também passa a ser da app", r.Outcome == CfgOutcome.Same && m.Marca(X) == null && m.Loja.Changed(X) == null, $"{r.Outcome} {m.Loja.Changed(X)}");
     }
 
     static JsonObject Shas(int n) => new(Partes.Select(p => new KeyValuePair<string, JsonNode>(p.ToString(), Sha(p, n))));

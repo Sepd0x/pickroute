@@ -217,21 +217,23 @@ public sealed partial class Cs2ConfigStore
     }
 
     /// <summary>
-    /// The parts of a marked account that are done now: the mark loses them, and the ones that still have what the cut copy wrote count
-    /// as written by the app. Otherwise the half would pass for the last change made in game. In memory; the caller saves.
+    /// The parts of a marked account that are done now: the mark loses them, and the ones that have what the cut copy wrote, or what this
+    /// one was going to write, count as written by the app. Otherwise the half, with its new dates, would pass for the last change made in
+    /// game. Anything else there is the player's and stays a change. In memory; the caller saves.
     /// </summary>
+    /// <param name="same">The files this copy found already as it was going to write them, every setting of them from its source.</param>
     /// <param name="chosen">The player picked this config or this account by hand: also a mark that can't be understood goes.</param>
-    void FinishCut(string steamId, CfgSet read, IReadOnlyDictionary<CfgPart, string> now, IReadOnlyDictionary<CfgPart, string> wrote, ICollection<CfgPart> whole, bool chosen)
+    void FinishCut(string steamId, CfgSet read, IReadOnlyDictionary<CfgPart, string> now, IReadOnlyDictionary<CfgPart, string> wrote, ICollection<CfgPart> whole,
+        ICollection<CfgPart> same, bool chosen)
     {
-        if (State.Cut?.GetValueOrDefault(steamId) is not CfgCut cut) return;
-        if (cut.Damaged) { if (chosen) SetCut(steamId, null); return; }
+        if (State.Cut?.GetValueOrDefault(steamId) is not CfgCut cut || (cut.Damaged && !chosen)) return;
         foreach (var p in whole)
-            if (!wrote.ContainsKey(p) && cut.Wrote(p, now.GetValueOrDefault(p)))
+            if (!wrote.ContainsKey(p) && (cut.Damaged || cut.Writes.ContainsKey(p.ToString())) && (same.Contains(p) || cut.Wrote(p, now.GetValueOrDefault(p))))
             {
                 if (!State.Written.TryGetValue(steamId, out var mine)) State.Written[steamId] = mine = new();
                 mine[p.ToString()] = Cs2Config.Sha(read.Get(p));
             }
-        SetCut(steamId, cut.Finished(now, wrote, whole));
+        SetCut(steamId, cut.Damaged ? null : cut.Finished(now, wrote, whole));
     }
 
     /// <summary>
