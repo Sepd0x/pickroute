@@ -332,7 +332,7 @@ public partial class MainWindow
                 if (e.Trigger == AutoTrigger.PlayerJoined && current != null) _autoLeft[current] = DateTime.Now;
                 var to = ListServer(pick.Key);
                 if (to == null) return new(false, Loc.F("Didn't join {0} (the Log says why)", pick.Title));
-                var joined = await AutoJoin(to, false, () => Loc.F("Joined {0} ({1}/{2})", pick.Title, pick.Players, pick.Max));
+                var joined = await AutoJoin(to, false, () => Loc.F("Joined {0} ({1}/{2})", pick.Title, pick.Players, pick.Max), s);
                 return joined.Ok ? joined with { Finish = true } : joined;
             }
             case AutoCatalog.CloseCs2:
@@ -348,7 +348,7 @@ public partial class MainWindow
                 if (BackTo(e) == null) return new(false, Loc.T("no server to rejoin"));
                 if (ListServer(BackTo(e)) is not { } back) return new(false, Loc.T("The server isn't in your Servers list"));
                 _autoLeft.Remove(back.Key);
-                return await AutoJoin(back, false, () => Loc.F("Joined {0}", back.Title));
+                return await AutoJoin(back, false, () => Loc.F("Joined {0}", back.Title), s);
             }
             case AutoCatalog.WaitSlot:
                 return await WaitSlot(step, s, e);
@@ -427,17 +427,35 @@ public partial class MainWindow
 
     /// <summary>
     /// The normal Join (its checks, the protection, the full server), from an automation: a question it would ask with the app hidden
-    /// is a "no", so the run never hangs on it, and the record says which question it was.
+    /// is a "no", so the run never hangs on it, and the record says which question it was. "Joined" only once CS2's console names the
+    /// server (<see cref="FollowJoin"/>): opening the address in Steam said it with CS2 still where it was.
     /// </summary>
-    async Task<AutoDone> AutoJoin(ServerItem to, bool fromSlotWait, Func<string> joined)
+    async Task<AutoDone> AutoJoin(ServerItem to, bool fromSlotWait, Func<string> joined, AutoSetup s)
     {
+        JoinEnd? end = null;
+        SentJoin sent = null;
         _autoAsked = _autoToast = _autoTimedOut = null;
         _autoJoinFlow.Value = true;   // this join's own code only (this method's flow)
         _autoJoinsRunning++;
         _joinStoppedForClose = false;
         bool ok;
-        try { ok = await RunCommand(Loc.T("Join"), Loc.F("joining {0}…", to.Title), () => Connect(to, fromSlotWait)); }
+        try
+        {
+            ok = await RunCommand(Loc.T("Join"), Loc.F("joining {0}…", to.Title), async () =>
+            {
+                _sentJoin = null;
+                if (!await Connect(to, fromSlotWait)) return false;
+                sent = _sentJoin;
+                if (sent?.Key != to.Key) return true;   // nothing was sent: you chose to wait for a slot (or the demo)
+                end = await FollowJoin(to, sent, s);
+                // neither "done" nor "didn't finish" when it isn't known, or the server or you ended it: the pill just goes
+                if (end is not (JoinEnd.Arrived or JoinEnd.Stayed or JoinEnd.NotThere or JoinEnd.NotSent)) _commandDeclined = true;
+                return end == JoinEnd.Arrived;
+            });
+        }
         finally { _autoJoinsRunning--; }
+        if (end is { } e) return JoinStep(e, to.Title, joined(), PlaceNow != sent.From, sent.Refused, _autoToast);
+        if (ok && _slotServer?.Key == to.Key) return new(true, Loc.F("Waiting for a slot on {0} ({1}).", to.Title, to.PlayersText)) { Moved = false };
         if (ok) return new(true, joined());
         return new(false, JoinFailedText(to.Title, _autoAsked, _autoTimedOut, _autoToast));
     }
@@ -469,7 +487,7 @@ public partial class MainWindow
     }
 
     /// <summary>A run that got you somewhere: done, by an automation that moves you or changes the IP or the account (one that only warns doesn't count).</summary>
-    public static bool TookYouBack(IEnumerable<AutoRun> runs, IEnumerable<AutoSetup> setups) => runs.Any(r => r.End == RunEnd.Done
+    public static bool TookYouBack(IEnumerable<AutoRun> runs, IEnumerable<AutoSetup> setups) => runs.Any(r => r.End is RunEnd.Done or RunEnd.Sent
         && setups.FirstOrDefault(s => s?.Key == r.Id) is { } s && AutoCatalog.Of(s) is { } t && t.Steps.Any(x => AutoCatalog.MovesServer(x.Action) || AutoCatalog.ChangesIp(x.Action)));
 
     /// <summary>A server in "+ Add a server": "Retakes #2 · 203.0.113.1:27002"; with no name yet, its address once.</summary>
@@ -557,7 +575,7 @@ public partial class MainWindow
             {
                 // read again after the server's answer, right before the join
                 if (Elsewhere() is { } left) return left;
-                var joined = await AutoJoin(to, true, () => Loc.F("Joined {0} ({1})", to.Title, to.PlayersText));
+                var joined = await AutoJoin(to, true, () => Loc.F("Joined {0} ({1})", to.Title, to.PlayersText), s);
                 return joined.Ok ? joined with { Finish = true } : joined;
             }
             if (DateTime.Now - start >= TimeSpan.FromMinutes(minutes)) break;

@@ -8,6 +8,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Automations: a server move (like "Staff joins: next in my chain") no longer stops on the "Steam is on another network" question while you play. When Steam is on your home network and CS2 on the phone, an automation's join now goes ahead as Join anyway, because restarting Steam would close CS2 in the middle of the move. The Log says it, and you can restart Steam before your next match.
 - Automations: the Log no longer tells you to restart CS2 because its console "doesn't say which server you are on" while CS2 is only in the menu or still loading. It says so only when CS2 really runs without its console log, once.
 - Automations: only the moves that happened count towards the limit of 4 server moves in 10 minutes. A step that found no server that fits used one up, so an automation could stop early with a staff member on your server. When another limit then holds it, What happened and the Log now say that one too, once.
+- Automations: "Joined" and "Completed" now mean CS2 is really on the new server. The app waits up to 15 seconds for CS2's console to name it, sends the join once more if CS2 did nothing, and says plainly when CS2 didn't move. It isn't sent again if you went somewhere else, cancelled, the server turned you away or protection changed. Without CS2's console log it says the join was sent, not that you got in.
 
 ## [1.2.5] - 2026-12-18
 

@@ -5253,5 +5253,11 @@
  "{0} on": "{0} ligado",
  "other restricted": "outra restrita|outras restritas",
  "Regions are back. CS2's max ping goes back when CS2 closes.": "As regiões voltaram. O ping máximo do CS2 volta quando o CS2 fechar.",
- "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "As regiões voltaram, mas o ping máximo do CS2 não voltou em {0}. O Log diz porquê."
+ "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "As regiões voltaram, mas o ping máximo do CS2 não voltou em {0}. O Log diz porquê.",
+ "Sent the join for {0} to CS2. Without CS2's console log the app can't tell whether you got in": "A entrada em {0} foi enviada ao CS2. Sem o log do console do CS2, o app não tem como saber se você entrou",
+ "CS2 didn't move to {0}: the app sent the join twice and CS2 did nothing with it. Join it yourself": "O CS2 não foi para {0}: o app enviou a entrada duas vezes e o CS2 não fez nada. Entre você mesmo",
+ "CS2 took the join for {0}, but isn't on it": "O CS2 aceitou a entrada em {0}, mas não está nele",
+ "the server turned you away": "o servidor recusou você",
+ "CS2 is on another server now": "o CS2 está em outro servidor agora",
+ "sent, not confirmed": "enviado, sem confirmação"
 }

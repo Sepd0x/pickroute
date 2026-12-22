@@ -841,7 +841,7 @@ static class AutomacoesServidorTests
             srv.Contains("ChainEvery = TimeSpan.FromSeconds(60)") && srv.Contains("new SemaphoreSlim(4)") && srv.Contains(".Take(AutoStepSetup.MaxChain)"), "");
         check("Janela: esperar que saia pergunta uma vez por minuto", srv.Contains("GoneEvery = TimeSpan.FromSeconds(60)") && srv.Contains("await Task.Delay(GoneEvery)"), "");
         check("Janela: mudar de servidor usa o Connect normal; fechar o CS2 marca-o como fechado pela app (não é um crash)",
-            srv.Contains("() => Connect(to, fromSlotWait)") && srv.Contains("await _cs2.Close(\"an automation\")"), "");
+            srv.Contains("if (!await Connect(to, fromSlotWait)) return false;") && srv.Contains("await _cs2.Close(\"an automation\")"), "");
         check("Janela: nada de regras de firewall nem sites para os passos do servidor",
             !srv.Contains("Firewall") && !srv.Contains("Broker") && !srv.Contains("http"), "");
         check("Janela: num servidor da Valve o motor sabe-o pela consola", Src("Views", "MainWindow.Automation.cs").Contains("public bool OnValve => Steam.Cs2Running && w._kicks.OnValve;"), "");

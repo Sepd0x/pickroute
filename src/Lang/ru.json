@@ -5253,5 +5253,11 @@
  "{0} on": "{0} включено",
  "other restricted": "другой ограничен|других ограничено|других ограничено",
  "Regions are back. CS2's max ping goes back when CS2 closes.": "Регионы возвращены. Максимальный пинг CS2 вернётся, когда CS2 закроется.",
- "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "Регионы возвращены, но максимальный пинг CS2 не вернулся на {0}. Причина в журнале."
+ "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "Регионы возвращены, но максимальный пинг CS2 не вернулся на {0}. Причина в журнале.",
+ "Sent the join for {0} to CS2. Without CS2's console log the app can't tell whether you got in": "Вход на {0} отправлен в CS2. Без лога консоли CS2 приложение не может узнать, зашли ли вы",
+ "CS2 didn't move to {0}: the app sent the join twice and CS2 did nothing with it. Join it yourself": "CS2 не перешла на {0}: приложение отправило вход дважды, но CS2 ничего не сделала. Зайдите сами",
+ "CS2 took the join for {0}, but isn't on it": "CS2 приняла вход на {0}, но её там нет",
+ "the server turned you away": "сервер вас не пустил",
+ "CS2 is on another server now": "CS2 сейчас на другом сервере",
+ "sent, not confirmed": "отправлено, не подтверждено"
 }

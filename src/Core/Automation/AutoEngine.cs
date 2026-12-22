@@ -1,7 +1,10 @@
 namespace SRT.Core;
 
-/// <summary>How a run ended: did every step, didn't run (a condition, a limit, busy), a step failed, or waits (for the match to end).</summary>
-public enum RunEnd { Done, NotRun, Failed, Waiting }
+/// <summary>
+/// How a run ended: did every step, didn't run (a condition, a limit, busy), a step failed, waits (for the match to end), or did every
+/// step with a join nothing can confirm (CS2 has no console log).
+/// </summary>
+public enum RunEnd { Done, NotRun, Failed, Waiting, Sent }
 
 /// <summary>One line of a run's record: green (true), red (false) or plain (null), already in the app's language.</summary>
 public sealed record TraceLine(bool? Ok, string Text);
@@ -77,10 +80,12 @@ public sealed record AutoPlan(bool Can, string Text, AutoLevel? Level = null);
 /// don't run). <see cref="Stop"/>: it stopped without failing (they didn't leave in time): the run ends as not done, and it doesn't count
 /// towards the failures in a row. <see cref="Else"/>: it found nothing to do (no server of the chain fits), so the next steps (the "or
 /// else") run; as the last step, the run ends as not done. <see cref="Moved"/>: whether a server step really moved you, for the limit
-/// of moves all automations share; null: a step that went well and found something to do did.
+/// of moves all automations share; null: a step that went well and found something to do did. <see cref="Unconfirmed"/>: it was sent, and
+/// nothing can say whether it worked, so the run never reads as completed.
 /// </summary>
 public sealed record AutoDone(bool Ok, string Text)
 {
+    public bool Unconfirmed { get; init; }
     public bool? Moved { get; init; }
     public bool Finish { get; init; }
     public bool Stop { get; init; }
@@ -539,6 +544,7 @@ public sealed class AutoEngine
         // a step ran: what happens for the next 30 s was made by it (a run that stopped before its steps made nothing)
         var did = false;
         var stopped = (string)null;
+        var sent = (string)null;
         var askedYes = false;
         var gen = _gen.GetValueOrDefault(t.Id);
         try
@@ -714,7 +720,8 @@ public sealed class AutoEngine
                     _serverMoves.Remove(took);
                     if (done.Moved ?? (done.Ok && !done.Else)) _serverMoves.Add(_now());
                 }
-                run.Lines.Add(new(done.Ok, done.Text));
+                run.Lines.Add(new(done.Unconfirmed ? null : done.Ok, done.Text));
+                if (done.Unconfirmed) sent = done.Text;
                 // stopped without failing (they didn't leave in time): not a failure in a row
                 if (done.Stop) { stopped = done.Text; break; }
                 // no server of the chain fits: the steps after it are the "or else"; with none, the run did nothing
@@ -743,6 +750,7 @@ public sealed class AutoEngine
             }
         }
         else if (stopped != null) { run.End = RunEnd.NotRun; run.Result = Loc.F("Stopped: {0}", stopped); }
+        else if (sent != null) { run.End = RunEnd.Sent; run.Result = sent; _fails.Remove(t.Id); }
         else { run.End = RunEnd.Done; run.Result = Loc.T("Completed."); _fails.Remove(t.Id); }
         Trace.Add(run);
         return run;
