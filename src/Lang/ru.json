@@ -5256,5 +5256,8 @@
  "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "Регионы возвращены, но максимальный пинг CS2 не вернулся на {0}. Причина в журнале.",
  "Name only (no Steam profile)": "Только ник (без профиля Steam)",
  "Add Steam profile": "Добавить профиль Steam",
- "All, only the followed ones, only the ones with no Steam profile, or one label": "Все, только отслеживаемые, только без профиля Steam или одна подпись"
+ "All, only the followed ones, only the ones with no Steam profile, or one label": "Все, только отслеживаемые, только без профиля Steam или одна подпись",
+ "{0} couldn't start: the phone connected for USB debugging isn't sharing this PC's connection. Use the same phone for both.": "{0} не запущено: телефон с отладкой по USB не раздаёт подключение этому ПК. Используйте один и тот же телефон для обоих действий.",
+ "Steam was connected through your home network: it reconnects through the phone now.": "Steam был подключён через домашнюю сеть: сейчас он переподключится через телефон.",
+ "USB tethering is already starting. Wait for it to finish before trying again.": "USB-модем уже включается. Дождитесь завершения, прежде чем пробовать снова."
 }

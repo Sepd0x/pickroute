@@ -161,7 +161,7 @@ public partial class MainWindow
         {
             if (_last.Candidate != null || (_last.Adapters?.Any(a => a.IsPhone && a.Up && a.LocalIp != null) ?? false)) _phoneLeftAdb = false;
             else if (TetherAfterCable(_phoneLeftAdb, _protOn, _s.NoPhone, PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi), PhoneWifiOn,
-                         IpChanging || _command != null || _setupBusy != null || SetupPane.Visibility == Visibility.Visible)
+                         IpChanging || TetherBusy || _command != null || _setupBusy != null || SetupPane.Visibility == Visibility.Visible)
                      && !await Adb.TetheringOn(_adb, info.Serial))
             {
                 _phoneLeftAdb = false;   // asked once: a phone that doesn't take it isn't asked again until it leaves and comes back
@@ -287,6 +287,8 @@ public partial class MainWindow
         if (_phone?.Ready != true) return;
         // Mid Change IP the data is off on purpose: turning the Wi-Fi off reads that as "data off" and turned it back on, cutting the change short
         if (IpChanging) { Toast(WifiBusyText, Tone.Warn); return; }
+        // Two phones: the Wi-Fi of the one on USB debugging says nothing about the one sharing the connection
+        if (await AdbPhoneNotTheConnection(PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi))) { SayAdbPhoneElsewhere("Turn off phone Wi-Fi"); return; }
         // The phone takes a few seconds to answer and to move to mobile data: the button says so until the IPs are read again
         await Working(sender, "Turning off…", async () =>
         {
@@ -489,25 +491,44 @@ public partial class MainWindow
     static string TetherBusyText =>Loc.F("Still busy with {0}. {1} didn't start.", Loc.T("Change IP"), Loc.T("USB tethering"));
     static string ChangeIpTetherBusyText => Loc.F("Still busy with {0}. {1} didn't start.", Loc.T("USB tethering"), Loc.T("Change IP"));
 
-    /// <summary>Turn on USB tethering is running (the button, or by itself after the cable came back): Change IP waits for it.</summary>
-    bool _tetherBusy;
+    public static string TetherAgainText => Loc.T("USB tethering is already starting. Wait for it to finish before trying again.");
 
-    async void Tether_Click(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// USB tethering requests running now: the button, after the cable came back, the reset after no answer, Phone setup's step and
+    /// Turn on protection. Change IP and the others wait while any runs. A count, not a yes/no: with two at once, the first to end
+    /// cleared it while the other still ran.
+    /// </summary>
+    int _tetherRuns;
+    bool TetherBusy => _tetherRuns > 0;
+
+    /// <summary>A USB tethering request, counted as running until it ends (<see cref="TetherBusy"/>).</summary>
+    async Task<T> Tethering<T>(Func<Task<T>> ask)
+    {
+        _tetherRuns++;
+        try { return await ask(); }
+        finally { _tetherRuns--; }
+    }
+
+    async void Tether_Click(object sender, RoutedEventArgs e) => await TetherClicked();
+
+    async Task TetherClicked()
     {
         if (_phone?.Ready != true) { Toast(Loc.T("The phone has to be ready on ADB first."), false); return; }
         if (_demo) { Toast(Loc.F("USB tethering is on: Windows sees the phone as {0}.", "Ethernet 2"), true); return; }
         // Change IP asks for tethering itself: a second request resets the phone's USB link again and hid its progress
         if (IpChanging) { Toast(TetherBusyText, Tone.Warn); return; }
+        // Being turned on already (by itself after the cable or no answer, Phone setup, Turn on protection): the same, a second request
+        // resets the phone's USB link under the first
+        if (TetherBusy) { Toast(TetherAgainText, Tone.Warn); return; }
         TetherBtn.IsEnabled = false;
-        _tetherBusy = true;
         ShowProgress(Loc.T("Turning on USB tethering…"));
         try
         {
-            var (adapter, why) = await TurnOnTethering(t => ProgressText.Text = t);
+            var (adapter, why) = await Tethering(() => TurnOnTethering(t => ProgressText.Text = t));
             if (adapter != null) Toast(Loc.F("USB tethering is on: Windows sees the phone as {0}.", adapter.Name), true);
             else Toast(why, false);
         }
-        finally { _tetherBusy = false; HideProgress(); TetherBtn.IsEnabled = true; }
+        finally { HideProgress(); TetherBtn.IsEnabled = true; }
     }
 
     /// <summary>The phone was ready on ADB at least once in this session.</summary>
@@ -526,18 +547,22 @@ public partial class MainWindow
     /// <summary>What Turn on USB tethering does, started by the app once the phone is back on the cable (TetherAfterCable).</summary>
     async Task TetherOnAfterCable()
     {
+        // Looked at again: the caller asked the phone whether tethering was on in between, and the button, a Change IP from the tray
+        // or an automation could start meanwhile. Those ask for tethering themselves; a second request resets the phone's USB link.
+        // Another command (a Join, a Log in, a test) doesn't ask for it: the phone counts as still to be turned on, for the next read
+        if (IpChanging || TetherBusy) return;
+        if (_command != null || _setupBusy != null) { _phoneLeftAdb = true; return; }
         TetherBtn.IsEnabled = false;
-        _tetherBusy = true;
         try
         {
             Log.Info("The phone is back on the cable without USB tethering: turning it on, as Turn on USB tethering does.");
             ShowProgress(Loc.T("Turning on USB tethering…"));
-            var (adapter, why) = await TurnOnTethering(t => ProgressText.Text = t);
+            var (adapter, why) = await Tethering(() => TurnOnTethering(t => ProgressText.Text = t));
             if (adapter != null) Toast(Loc.F("USB tethering is on: Windows sees the phone as {0}.", adapter.Name), true);
             else Toast(why, false);
         }
         catch (Exception ex) { Log.Warn("Turning on USB tethering after the cable came back: " + ex.Message); }
-        finally { _tetherBusy = false; if (!IpChanging) HideProgress(); TetherBtn.IsEnabled = true; }   // a Change IP started meanwhile keeps its progress
+        finally { if (!IpChanging) HideProgress(); TetherBtn.IsEnabled = true; }   // a Change IP started meanwhile keeps its progress
     }
 
     /// <summary>
@@ -970,9 +995,13 @@ public partial class MainWindow
                 case PhoneStep.TetherOff when IpChanging:
                     why = TetherBusyText;
                     break;
+                case PhoneStep.TetherOff when TetherBusy:
+                    why = TetherAgainText;   // being turned on already (by itself, or Turn on protection): a second request resets it
+                    break;
                 case PhoneStep.TetherOff:
                     Busy(Loc.T("Turning on USB tethering…"));
-                    var (adapter, w) = await TurnOnTethering(t => Busy(t));
+                    // Change IP (the tray, an automation) waits for it, as for Turn on USB tethering
+                    var (adapter, w) = await Tethering(() => TurnOnTethering(t => Busy(t)));
                     // The phone said no: the row says to do it in the phone's settings, with Try again (1.2.1)
                     _tetherFailed = adapter == null && !CommandCancelled;
                     if (adapter == null) why = w;
@@ -981,6 +1010,7 @@ public partial class MainWindow
                     why = WifiBusyText;
                     break;
                 case PhoneStep.WifiOn:
+                    if (await AdbPhoneNotTheConnection(PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi))) { why = AdbPhoneElsewhereText(Loc.T("Turn off phone Wi-Fi")); break; }
                     Busy(Loc.T("Turning off the phone's Wi-Fi…"));
                     await TurnPhoneWifiOff();
                     await Task.Delay(3000);
@@ -1310,12 +1340,44 @@ public partial class MainWindow
     /// </summary>
     public static string IpBeforeChange(string shown, string newestInHistory) => shown ?? newestInHistory;
 
+    /// <summary>
+    /// The phone on ADB isn't the one the PC's connection comes from (PhoneLink.AdbPhoneElsewhere). When the last read says so, its
+    /// addresses are read again first (they are read every 10 s or so), so a phone that just turned on tethering isn't refused.
+    /// </summary>
+    async Task<bool> AdbPhoneNotTheConnection(bool hotspot)
+    {
+        if (hotspot || _phone?.Ready != true || !AdbPhoneElsewhere()) return false;
+        _phoneAddrsAt = DateTime.MinValue;
+        await ReadPhoneAddresses(_phone.Serial);
+        if (!AdbPhoneElsewhere()) return false;
+        // The connection's gateway is the last report's, up to 5 s old: Android 11 and later give tethering a new subnet each time it
+        // comes back (the PC waking, the cable, the reset after no answer). Windows' adapters are read again too before saying no
+        var exit = Net.PickEgress(await Task.Run(_scanNow ?? Net.Scan), _s.EgressAdapterId, _s.EgressSsid);
+        return PhoneLink.AdbPhoneElsewhere(exit, Net.PhoneUsbIps, _phoneTetherOn);
+    }
+
+    /// <summary>Tests only: Windows' adapters, instead of this PC's (<see cref="AdbPhoneNotTheConnection"/>).</summary>
+    Func<List<Adapter>> _scanNow = null;
+
+    bool AdbPhoneElsewhere() => PhoneLink.AdbPhoneElsewhere(PhoneLink.Exit(_last), Net.PhoneUsbIps, _phoneTetherOn);
+
+    /// <summary>Change IP or Turn off phone Wi-Fi refused for <see cref="AdbPhoneNotTheConnection"/>: the Log and a toast (<paramref name="action"/> in English).</summary>
+    void SayAdbPhoneElsewhere(string action)
+    {
+        Log.Warn($"{action} didn't start: the phone on ADB isn't the one sharing the PC's connection (another phone or a USB adapter is), so nothing was sent to it.");
+        Toast(AdbPhoneElsewhereText(Loc.T(action)), Tone.Warn);
+    }
+
+    /// <summary>What to do when the phone on USB debugging isn't the one sharing the connection (<paramref name="action"/>: the button, translated).</summary>
+    public static string AdbPhoneElsewhereText(string action) =>
+        Loc.F("{0} couldn't start: the phone connected for USB debugging isn't sharing this PC's connection. Use the same phone for both.", action);
+
     async Task<bool> ChangeIp(bool confirm)
     {
         if (IpChanging) return false;
         // USB tethering being turned on (the button, or by itself once the cable is back): Change IP asks for it again, which resets
         // the phone's USB link under the first request
-        if (_tetherBusy) { Toast(ChangeIpTetherBusyText, Tone.Warn); return false; }
+        if (TetherBusy) { Toast(ChangeIpTetherBusyText, Tone.Warn); return false; }
         if (_demo) { Toast("Demo: IP changed.", true); return false; }   // demo only: stays in English
         PartWanted(AppPart.Phone, "Change IP");   // from the tray or a hotkey with the phone part off
         if (_s.NoPhone) { Toast(Loc.T("No phone mode: there is no IP to change. Pick another option under What goes through the phone."), false); return false; }
@@ -1334,14 +1396,21 @@ public partial class MainWindow
             Toast(_adb == null ? Loc.T("Install the phone tool first (button under Phone).") : Loc.T("The phone is not ready on ADB. See \"Phone setup\"."), false);
             return false;
         }
+        // Two phones: the one on USB debugging only charging, another sharing the connection. Its data would go off and on, not this one's
+        if (await AdbPhoneNotTheConnection(hotspot)) { SayAdbPhoneElsewhere("Change IP"); return false; }
         // With protection off CS2 is on the home connection and doesn't drop, unless the whole PC is on the phone
         if (confirm && Steam.Cs2Running && IpChangeDrops && !await Ask(Loc.T("CS2 is open"), Loc.T("If you are on a server, you will be disconnected when the IP changes. Continue?"), Loc.T("Change IP"))) return false;
+        // The phone's addresses and the question above are waited for: another Change IP (the hotkey again, an automation) or a
+        // USB tethering request may have started meanwhile
+        if (IpChanging) return false;
+        if (TetherBusy) { Toast(ChangeIpTetherBusyText, Tone.Warn); return false; }
 
         // Cancel in the top bar stops it at any step (CancelWhile): the phone's data is turned back on, protection stays as it is
         var ct = _commandCts?.Token ?? CancellationToken.None;
         // Started on a connection that came back from a drop with nothing through it since (checked before trust goes below)
         var staleTether = TetherStale(_droppedSinceAnswer, _noAnswerSince != null, hotspot);
         (string Ip, string Range, bool SameRange)? newIp = null;   // a new IP came: checked through the phone before it turns green
+        var steamCut = false;   // an IP came back: Steam's old connections are cut once Valve's blocks are back on the phone (finally)
         (_ipChangeStartAt, _ipChangeEndAt) = (DateTime.Now, null);   // a timeout CS2 writes just after the change is the change's (LostToOwnChange)
         _changingIp = true;
         ShowCancel();
@@ -1410,7 +1479,8 @@ public partial class MainWindow
                 return false;
             }
 
-            if (got != null) ResetSteamAfterIpChange();
+            // Not cut here: Valve's blocks are off the phone until the new IP is checked, and Steam reconnected through the home network
+            steamCut = got != null;
             if (got != null && got != first && got != (_homePublic ?? _s.LastHomeIp))
                 Telemetry.IpChange(ByAirplane(method, hotspot), took.Elapsed, tries, measured, goodRetries);
             Diag.Write("ip-changed", new { from = first, to = got });
@@ -1473,6 +1543,7 @@ public partial class MainWindow
                 // Measures the new connection: only a confirmed IP that isn't the home one lifts the block.
                 await RefreshPublicIps();
                 await SyncNow();   // waits for the sync that trust started, so no report from before it raises the alarm
+                if (CutSteamAfterChange(steamCut, _s.SteamOnEgress, _last?.SteamRoutesOk)) { ResetSteamAfterIpChange(); _steamCutAt = DateTime.Now; }
             }
             finally
             {

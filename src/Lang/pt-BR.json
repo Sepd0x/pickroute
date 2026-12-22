@@ -5256,5 +5256,8 @@
  "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "As regiões voltaram, mas o ping máximo do CS2 não voltou em {0}. O Log diz porquê.",
  "Name only (no Steam profile)": "Só o nome (sem perfil Steam)",
  "Add Steam profile": "Adicionar perfil Steam",
- "All, only the followed ones, only the ones with no Steam profile, or one label": "Todas, só as seguidas, só as sem perfil da Steam ou uma etiqueta"
+ "All, only the followed ones, only the ones with no Steam profile, or one label": "Todas, só as seguidas, só as sem perfil da Steam ou uma etiqueta",
+ "{0} couldn't start: the phone connected for USB debugging isn't sharing this PC's connection. Use the same phone for both.": "{0} não pôde começar: o celular com a depuração USB não compartilha a conexão deste PC. Use o mesmo celular para as duas coisas.",
+ "Steam was connected through your home network: it reconnects through the phone now.": "O Steam estava conectado pela sua rede de casa: agora ele reconecta pelo celular.",
+ "USB tethering is already starting. Wait for it to finish before trying again.": "O compartilhamento de internet via USB já está sendo ligado. Espere terminar antes de tentar de novo."
 }

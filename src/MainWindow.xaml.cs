@@ -333,6 +333,7 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(() =>
         {
             if (_restored || _sessionEnding) return;
+            _resumedAt = DateTime.Now;   // Steam logs in again: it isn't sent back to the phone meanwhile (TrackSteam)
             _verifiedKey = null;
             _ = SyncNow(force: true);
             _ = RefreshPublicIps();

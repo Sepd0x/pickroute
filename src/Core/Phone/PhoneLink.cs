@@ -43,6 +43,15 @@ public static class PhoneLink
         && (phoneUsbIps?.Count > 0 ? phoneUsbIps.Contains(exit.Gateway) : tetherOn == true && phoneAdapters <= 1);
 
     /// <summary>
+    /// The phone ADB reads is plainly not the one the PC goes out through over USB: it lists its USB tethering addresses and none is
+    /// the connection's gateway, or it lists none and says USB tethering is off (a second phone on the cable only to charge, with
+    /// USB debugging allowed). What wasn't read yet (null) never counts. Change IP and Turn off phone Wi-Fi would act on that phone:
+    /// its data off and on, its Wi-Fi off, while the connection's phone keeps its IP.
+    /// </summary>
+    public static bool AdbPhoneElsewhere(Adapter exit, IReadOnlyCollection<string> phoneUsbIps, bool? tetherOn) =>
+        exit is { IsWifi: false, Gateway: not null } && (phoneUsbIps?.Count > 0 ? !phoneUsbIps.Contains(exit.Gateway) : tetherOn == false);
+
+    /// <summary>
     /// The PC has a home connection: another active adapter with a gateway that isn't <paramref name="phone"/> (the phone's
     /// connection, null = none) and isn't a phone. Its IP can be compared with the phone's, and Save mobile data can fall back on it.
     /// </summary>

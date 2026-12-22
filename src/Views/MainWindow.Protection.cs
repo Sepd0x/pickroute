@@ -303,20 +303,27 @@ public partial class MainWindow
     {
         try
         {
-            if (_last?.Candidate != null) return;
+            // USB tethering being turned on already (the button, after the cable or no answer, Phone setup), or Change IP: that one
+            // connects the phone and says how it went; a second request would reset the phone's USB link under it
+            if (_last?.Candidate != null || TetherBusy || IpChanging) return;
             await RefreshPhone();
             var next = NextAfterTurnOn(_last?.Candidate != null, PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi), _phone?.Ready == true, PhoneWifiOn);
             if (next == TurnOnStep.None) return;
             if (next is TurnOnStep.Tether or TurnOnStep.WifiThenTether)
             {
+                if (TetherBusy || IpChanging) return;   // started while the phone was read
                 Toast(Loc.T("Protection is on. Connecting the phone: turning on USB tethering…"), Tone.Info);
                 ShowProgress(Loc.T("Connecting the phone: turning on USB tethering…"));
                 Step(Loc.T("turning on USB tethering on the phone…"));
                 using var wait = _command != null ? CommandWait() : null;
                 try
                 {
-                    if (next == TurnOnStep.WifiThenTether) { await TurnPhoneWifiOff(); await Task.Delay(2000); }
-                    var (adapter, why) = await TurnOnTethering(t => ProgressText.Text = t);
+                    // Counted from the phone's Wi-Fi going off: Change IP from the tray waits for the whole of it
+                    var (adapter, why) = await Tethering(async () =>
+                    {
+                        if (next == TurnOnStep.WifiThenTether) { await TurnPhoneWifiOff(); await Task.Delay(2000); }
+                        return await TurnOnTethering(t => ProgressText.Text = t);
+                    });
                     if (CommandCancelled || !_protOn) return;   // Cancel at the top (protection stays on), or protection turned off meanwhile
                     if (adapter != null) { Toast(Loc.F("Phone connected ({0}). The app checks its IP, then servers see it.", adapter.Name), true); return; }
                     Log.Warn("Turn on protection: the phone didn't connect by itself. " + why);
@@ -498,17 +505,115 @@ public partial class MainWindow
     {
         var link = rep.Steam;
         var path = !link.Connected ? "off" : rep.SteamOnEgress == true ? "egress" : rep.SteamOnEgress == false ? "home" : "?";
-        if (path != _steamPath)
+        // Only Steam through the phone (or Steam restarted, below) starts the count again: right after a cut Steam has no connection
+        // for a moment ("off"), and counting from zero then cut it every minute without end, and without the warning
+        if (path == "egress") (_steamCuts, _steamHomeSaid) = (0, false);
+        // Steam on the home network with Valve's blocks already through the phone: its connections are cut, and it reconnects through
+        // the phone. Turning protection on with Steam already connected, or Steam reconnecting during a Change IP, left it at home
+        // Any game Steam runs (another Steam game, Remote Play's, the app's Idle and Achievements) counts as open, as CS2 and the locked
+        // games do; Steam logging in (just started, or the PC just woke) waits without a warning, and is sent back once it is done
+        var use = path == "home" && _s.SteamOnEgress && rep.SteamRoutesOk == true ? (_steamUseNow ?? ReadSteamUse)() : default;
+        // Steam restarted (its steam.exe started at another time) starts the count again too: after a series that failed and its
+        // warning, restarting Steam as asked left it on the other network with no cut and no warning until it was through the phone
+        if (use.StartedAt is DateTime started)
         {
-            if (path == "egress") Log.Ok($"Steam is connected to Valve through the phone ({rep.Egress?.LocalIp}).");
-            else if (path == "home")
-            {
-                Log.Warn($"Steam is connected to Valve through another network ({string.Join(", ", link.LocalIps)}), not the phone connection. Restart Steam before playing.");
-                if (_s.SteamOnEgress) Toast(Loc.T("Steam is on another network: restart it (or switch account) before playing, or you'll get kicked with \"No Steam logon\"."), false);
-            }
+            if (_steamStartSeen is DateTime seen && seen != started) (_steamCuts, _steamHomeSaid) = (0, false);
+            _steamStartSeen = started;
+        }
+        var gameOpen = use.GameOpen;
+        var cut = SteamBackToPhone(_s.SteamOnEgress, path, rep.SteamRoutesOk, IpChanging || _command != null || use.LoggingIn, gameOpen, _steamCuts, _steamCutAt, DateTime.Now);
+        // Not said while the app is about to send it back: Change IP does once its routes are back, and this does after a command
+        // or a minute after the last try. Said once each time Steam is left on the other network
+        var later = !cut && (IpChanging || SteamBackToPhone(_s.SteamOnEgress, path, rep.SteamRoutesOk, false, gameOpen, _steamCuts, null, DateTime.Now));
+        if (path == "egress" && path != _steamPath) Log.Ok($"Steam is connected to Valve through the phone ({rep.Egress?.LocalIp}).");
+        else if (path == "home" && !cut && !later && !_steamHomeSaid)
+        {
+            _steamHomeSaid = true;
+            Log.Warn($"Steam is connected to Valve through another network ({string.Join(", ", link.LocalIps)}), not the phone connection. Restart Steam before playing.");
+            if (_s.SteamOnEgress) Toast(Loc.T("Steam is on another network: restart it (or switch account) before playing, or you'll get kicked with \"No Steam logon\"."), false);
+        }
+        if (cut)
+        {
+            (_steamCuts, _steamCutAt) = (_steamCuts + 1, DateTime.Now);
+            var n = Net.ResetLink(link);
+            Diag.Write("steam-back-to-phone", new { connections = n, total = link.Keys.Count, cuts = _steamCuts });
+            Log.Info($"Steam is connected to Valve through another network ({string.Join(", ", link.LocalIps)}), not the phone connection: closed {Fmt.CountEn(n, "Steam connection")} so it reconnects through the phone.");
         }
         _steamPath = path;
+        // Said on screen too, once a series: Steam drops for a few seconds (friends, a download), and the Log alone hid why
+        if (cut && _steamCuts == 1) Toast(Loc.T("Steam was connected through your home network: it reconnects through the phone now."), Tone.Info);
     }
+
+    /// <summary>What Steam is doing now that keeps its connections: a game open, or logging in (<see cref="ReadSteamUse"/>), and when its steam.exe started (null when not read).</summary>
+    public readonly record struct SteamUse(bool GameOpen, bool LoggingIn, DateTime? StartedAt = null);
+
+    /// <summary>Tests only: what Steam is doing, instead of this PC's (<see cref="ReadSteamUse"/>).</summary>
+    Func<SteamUse> _steamUseNow = null;
+    /// <summary>When the PC last woke from sleep: Steam logs in again then.</summary>
+    DateTime? _resumedAt;
+
+    SteamUse ReadSteamUse()
+    {
+        var appGames = _games?.Sessions.Any(g => g.State is GameRunState.Running or GameRunState.Starting) == true;
+        var started = SteamStartedAt();
+        return new(SteamGameOpen(Steam.Cs2Running, Guard.OtherGamesOpen().Count, SteamRunningAppId(), appGames),
+            SteamLoggingIn(started, _resumedAt, DateTime.Now), started);
+    }
+
+    /// <summary>
+    /// A game keeps Steam's connections: CS2, Dota 2 or Deadlock (<paramref name="lockedGames"/>), any game Steam says runs
+    /// (<paramref name="steamRunningAppId"/>: another Steam game, one streamed by Remote Play), or the app's own Idle and Achievements.
+    /// </summary>
+    public static bool SteamGameOpen(bool cs2, int lockedGames, uint steamRunningAppId, bool appGames) =>
+        cs2 || lockedGames > 0 || steamRunningAppId != 0 || appGames;
+
+    /// <summary>Steam is still logging in: started, or the PC woke, less than <see cref="SteamLogonTime"/> ago.</summary>
+    public static bool SteamLoggingIn(DateTime? steamStarted, DateTime? resumedAt, DateTime now) =>
+        steamStarted is DateTime s && now >= s && now - s < SteamLogonTime || resumedAt is DateTime r && now >= r && now - r < SteamLogonTime;
+
+    public static readonly TimeSpan SteamLogonTime = TimeSpan.FromMinutes(2);
+
+    /// <summary>The game Steam says runs now (RunningAppID in the user's Steam key; 0 = none, or not read).</summary>
+    static uint SteamRunningAppId()
+    {
+        try
+        {
+            using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
+            return k?.GetValue("RunningAppID") is int id ? unchecked((uint)id) : 0;
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>When this session's steam.exe started (the oldest; null with none, or when Windows doesn't say).</summary>
+    static DateTime? SteamStartedAt()
+    {
+        DateTime? first = null;
+        foreach (var p in SessionProcesses.Named(Steam.ProcessName))
+            using (p)
+                try { var t = p.StartTime; if (first is not DateTime f || t < f) first = t; } catch { }
+        return first;
+    }
+
+    /// <summary>Times in a row Steam was sent back to the phone while it stayed on another network (0 once it is through the phone), and the last time.</summary>
+    int _steamCuts;
+    DateTime? _steamCutAt;
+    /// <summary>Steam on another network was said (Log and toast) since it was last through the phone, or restarted.</summary>
+    bool _steamHomeSaid;
+    /// <summary>When the steam.exe last read started: another time means Steam restarted, and the count starts again.</summary>
+    DateTime? _steamStartSeen;
+
+    /// <summary>
+    /// Steam is on another network than the phone with Steam through the phone on, and Valve's blocks already go through the phone
+    /// (<paramref name="steamRoutesOk"/>): cutting its connections makes it reconnect through the phone. Not while Change IP or another
+    /// command runs (<paramref name="busy"/>: Change IP cuts them itself once the routes are back), not with a game open (Steam
+    /// reconnecting in a match is the "No Steam logon" kick: Join asks then), and at most once a minute, 3 times in a row.
+    /// </summary>
+    public static bool SteamBackToPhone(bool steamOnEgress, string path, bool? steamRoutesOk, bool busy, bool gameOpen, int cutsInRow, DateTime? lastCut, DateTime now) =>
+        steamOnEgress && path == "home" && steamRoutesOk == true && !busy && !gameOpen && cutsInRow < SteamCutsInRow
+        && (lastCut is not DateTime at || now - at >= SteamCutEvery || now < at);
+
+    public const int SteamCutsInRow = 3;
+    public static readonly TimeSpan SteamCutEvery = TimeSpan.FromMinutes(1);
 
     void UpdateStatusUi()
     {
@@ -1242,9 +1347,16 @@ public partial class MainWindow
                 await RefreshPublicIps();
                 return;
             }
-            if (!TetherAgainWhenNoAnswer(_droppedSinceAnswer, PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi), _changingIp || _command != null)) return;
+            // Not after a Change IP either (its new IP is still being checked), nor while USB tethering is being turned on already
+            if (!TetherAgainWhenNoAnswer(_droppedSinceAnswer, PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi), IpChanging || _command != null || TetherBusy)) return;
+            // Two phones: the one on USB debugging isn't the one sharing, its USB mode is left alone. Read again first: after a drop the
+            // last report's gateway can be the old subnet's, and the reset was skipped in the very case it is for
+            if (await AdbPhoneNotTheConnection(hotspot: false)) return;
+            if (IpChanging || _command != null || TetherBusy) return;   // started while the phone was read
             _droppedSinceAnswer = false;   // once per drop: a phone that has no signal isn't reset again and again
-            var (adapter, _) = await TurnOnTethering(null, nothingThrough: true);
+            // Change IP (the tray, an automation) waits for it, as for Turn on USB tethering: started in the middle, it asked for
+            // tethering again, reset the phone's USB link under the first request and said the cable dropped
+            var (adapter, _) = await Tethering(() => TurnOnTethering(null, nothingThrough: true));
             if (adapter == null) return;
             await Task.Delay(3000);
             await RefreshPublicIps();
