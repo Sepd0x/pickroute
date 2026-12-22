@@ -5268,5 +5268,9 @@
  "All, only the followed ones, only the ones with no Steam profile, or one label": "Wszystkie, tylko obserwowani, tylko ci bez profilu Steam albo jedna etykieta",
  "{0} couldn't start: the phone connected for USB debugging isn't sharing this PC's connection. Use the same phone for both.": "{0} nie wystartowało: telefon z debugowaniem USB nie udostępnia połączenia temu komputerowi. Użyj tego samego telefonu do obu rzeczy.",
  "Steam was connected through your home network: it reconnects through the phone now.": "Steam był połączony przez sieć domową: teraz łączy się ponownie przez telefon.",
- "USB tethering is already starting. Wait for it to finish before trying again.": "Tethering przez USB już się włącza. Poczekaj, aż się skończy, zanim spróbujesz ponownie."
+ "USB tethering is already starting. Wait for it to finish before trying again.": "Tethering przez USB już się włącza. Poczekaj, aż się skończy, zanim spróbujesz ponownie.",
+ "Sync is waiting: {0} changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.": "Synchronizacja czeka: konto {0} zmieniło się w CS2 po tym, jak kopiowanie na nie zostało przerwane. Użyj Kopiuj, aby wybrać config, który ma zostać.",
+ "Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.": "Synchronizacja czeka: jedno z kont zmieniło się w CS2 po tym, jak kopiowanie na nie zostało przerwane. Użyj Kopiuj, aby wybrać config, który ma zostać.",
+ "Sync is waiting: a copy to {0}, your main account, was cut short. Use Copy to pick the config to keep.": "Synchronizacja czeka: kopiowanie na {0}, twoje konto główne, zostało przerwane. Użyj Kopiuj, aby wybrać config, który ma zostać.",
+ "Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.": "Synchronizacja czeka: kopiowanie na twoje konto główne zostało przerwane. Użyj Kopiuj, aby wybrać config, który ma zostać."
 }

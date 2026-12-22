@@ -37,6 +37,7 @@ static class CortesConfigsTests
             Restauro(check);
             Formato(check);
             FicheiroCortado(check);
+            LinhaNaPagina(check);
         }
         catch (Exception ex) { check("Cortes: os cenários correram até ao fim", false, ex.GetBaseException().ToString()); }
         finally
@@ -185,6 +186,29 @@ static class CortesConfigsTests
             var c = Vcfg.Parse(Le(id, CfgPart.Convars));
             c.Child("config").Child("convars").Set("cl_crosshairsize", mira.ToString());
             Poe(id, CfgPart.Convars, Cs2Config.Crlf(Vcfg.Write(c)), DateTime.Now);
+        }
+
+        /// <summary>A linha por baixo da linha da Sync, como a página a mostra agora ("" escondida).</summary>
+        public string Linha()
+        {
+            string linha = null;
+            Exception erro = null;
+            var t = new Thread(() =>
+            {
+                try
+                {
+                    var w = Janela(null, Contas);
+                    var texto = new System.Windows.Controls.TextBlock();
+                    typeof(MainWindow).GetField("CfgWaitText", Inst)!.SetValue(w, texto);
+                    typeof(MainWindow).GetMethod("ShowCfgWait", Inst)!.Invoke(w, null);
+                    linha = texto.Visibility == System.Windows.Visibility.Visible ? texto.Text : "";
+                }
+                catch (Exception ex) { erro = ex.GetBaseException(); }
+            });
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+            t.Join();
+            return erro?.ToString() ?? linha;
         }
 
         MainWindow Janela(string ativa, IEnumerable<string> conhecidas)
@@ -968,6 +992,62 @@ static class CortesConfigsTests
             m.Fecha();
             check($"Cortes: um campo Cut que não é uma lista de marcas ({json}) ignora-se", m.Loja.State.Known?.Count == 4 && m.Todas() == $"{De1} | {De1} | {De1} | {De1}", m.Todas());
         }
+    }
+
+    // ---------------- a linha na página Configs
+
+    static void LinhaNaPagina(Action<string, bool, string> check)
+    {
+        var m = new Mundo();
+        var antes = m.Linha();
+        m.Corta(m.Job(S, X), CfgPart.Machine);
+        var meio = m.Linha();
+        m.Joga(X);
+        var espera = m.Linha();
+        check("Cortes: a página Configs diz qual conta mudou no jogo depois do corte, só enquanto a sincronização espera", antes == "" && meio == ""
+            && espera == "Sync is waiting: contaX changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.", $"{antes} | {meio} | {espera}");
+        m.Def.StreamerMode = true;
+        var escondida = m.Linha();
+        check("Cortes: com o Hide usernames, a linha não mostra o nome", escondida == "Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.", escondida);
+        m.Def.StreamerMode = false;
+        m.Def.ConfigCategories = new() { "binds" };
+        m.Copy(S, X);   // só as teclas: o resto continua a meio, mas sem visto
+        var semVisto = m.Linha();
+        m.Def.ConfigCategories = Cs2Config.Categories.ToList();
+        var comVisto = m.Linha();
+        m.Copy(S, X);
+        check("Cortes: a linha segue os vistos e sai com o Copy", semVisto == "" && comVisto == espera && m.Linha() == "", $"{semVisto} | {comVisto} | {m.Linha()}");
+
+        m = new Mundo(CfgMode.Main);
+        m.Def.ConfigMainId = X;
+        m.Corta(m.Job(S, X, CfgTrigger.Copy), CfgPart.Machine);
+        espera = m.Linha();
+        m.Def.StreamerMode = true;
+        escondida = m.Linha();
+        check("Cortes: com a principal a meio, a página diz que é ela", espera == "Sync is waiting: a copy to contaX, your main account, was cut short. Use Copy to pick the config to keep."
+            && escondida == "Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.", $"{espera} | {escondida}");
+        m.Def.StreamerMode = false;
+        m.Def.ConfigMainId = S;
+        var outra = m.Linha();
+        m.Def.ConfigMode = CfgMode.Off;
+        check("Cortes: com outra principal ou com a Sync desligada, não há linha", outra == "" && m.Linha() == "", $"{outra} | {m.Linha()}");
+
+        var maus = new List<string>();
+        string[] frases =
+        {
+            "Sync is waiting: {0} changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.",
+            "Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.",
+            "Sync is waiting: a copy to {0}, your main account, was cut short. Use Copy to pick the config to keep.",
+            "Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.",
+        };
+        var linguas = Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src", "Lang"), "*.json").Where(f => !f.EndsWith("countries.json")).ToList();
+        foreach (var f in linguas)
+        {
+            var d = JsonNode.Parse(File.ReadAllText(f))!.AsObject();
+            foreach (var k in frases)
+                if (d[k]?.ToString() is not string t || t.Contains("{0}") != k.Contains("{0}") || !t.Contains(d["Copy"]!.ToString())) maus.Add($"{Path.GetFileName(f)}: {k[..40]}");
+        }
+        check("Cortes: as quatro frases estão nas 6 línguas, com o nome do botão Copy de cada uma", linguas.Count == 6 && maus.Count == 0, string.Join(" | ", maus));
     }
 
     // ---------------- um ficheiro nunca fica cortado a meio

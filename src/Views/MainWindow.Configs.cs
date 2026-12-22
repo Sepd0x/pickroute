@@ -728,6 +728,7 @@ public partial class MainWindow
             var mainName = _accounts.FirstOrDefault(a => a.SteamId == _s.ConfigMainId)?.Name;
             CfgSummary.Text = CfgSummaryText(_cfgRows.Count, _s.ConfigMode, mainName);
             CfgSyncMode.Text = CfgSyncModeText(_s.ConfigMode, mainName);
+            ShowCfgWait();
         }
         catch (Exception ex) { Log.Warn("Configs page: " + Cs2ConfigStore.Why(ex)); }
         // Compare is read again on every fill (after a copy or a sync too), not only the first: else it shows the configs from before
@@ -798,6 +799,30 @@ public partial class MainWindow
         _ => Loc.T("sync off"),
     };
 
+    /// <summary>
+    /// The line under the Sync line while the sync copies nothing by itself because a copy was cut short: with Latest change wins, an account that
+    /// changed in game since; with a main account, that one having only part of a copy. Empty otherwise. No name with Hide usernames on.
+    /// </summary>
+    public static string CfgWaitLineText(string mode, CfgWait wait, string name, bool hideNames)
+    {
+        if (wait == null || (wait.Source && mode != CfgMode.Main)) return "";
+        var who = CfgAccountRow.ShownName(name);
+        return wait.Source
+            ? hideNames ? Loc.T("Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.")
+                : Loc.F("Sync is waiting: a copy to {0}, your main account, was cut short. Use Copy to pick the config to keep.", who)
+            : hideNames ? Loc.T("Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.")
+                : Loc.F("Sync is waiting: {0} changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.", who);
+    }
+
+    void ShowCfgWait()
+    {
+        // Only the files of an account with a mark are looked at (almost always none), and the page has just read them
+        var main = _s.ConfigMode == CfgMode.Main && _accounts.Any(a => a.SteamId == _s.ConfigMainId) ? _s.ConfigMainId : null;
+        var wait = _s.ConfigMode == CfgMode.Latest ? CfgLatestWait() : Cfg.CutOf(main, _s.ConfigCategories) != null ? new CfgWait(new[] { main }, true) : null;
+        CfgWaitText.Text = CfgWaitLineText(_s.ConfigMode, wait, wait == null ? null : CfgName(wait.Ids[0]), HideLogins);
+        CfgWaitText.Visibility = CfgWaitText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     /// <summary>The line under Sync now: the last result, unless the sync is on with nothing ticked to copy.</summary>
     public static string CfgSyncLine(string mode, bool anyTicked, string last) =>
         mode != CfgMode.Off && !anyTicked ? Loc.T("Sync is on, but nothing is ticked in Copy > What to copy.")
@@ -854,6 +879,7 @@ public partial class MainWindow
         _s.ConfigCategories = CfgCats.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToList();
         SaveSettings();
         ShowCfgResult(CfgSyncLine(_s.ConfigMode, _s.ConfigCategories.Count > 0, CfgLastResult(Cfg.State)));
+        ShowCfgWait();   // what is ticked decides whether the half copy counts
     }
 
     void CfgWhen_Click(object sender, RoutedEventArgs e)
