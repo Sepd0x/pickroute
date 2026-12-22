@@ -90,6 +90,14 @@ static class PartilhaUsbResetTests
             Set(changing, "_phone", new PhoneInfo("R58TESTE02", "device", "SM-TESTE", null, null, 80));
             Set(changing, "_changingIp", true);
             DepoisDoCabo(check, changing, sent, "com um Change IP a correr");
+            check("Partilha depois do cabo com um Change IP a correr: não fica por pedir (o Change IP pede-a)", !(bool)Get(changing, "_phoneLeftAdb")!, "");
+            // Um Join ou um Log in não pede a partilha: não se pede a meio, mas fica por pedir para a leitura seguinte
+            var joining = Window(new Settings());
+            Set(joining, "_adb", "adb-falso.exe");
+            Set(joining, "_phone", new PhoneInfo("R58TESTE02", "device", "SM-TESTE", null, null, 80));
+            Set(joining, "_command", "Join");
+            DepoisDoCabo(check, joining, sent, "com um Join a correr");
+            check("Partilha depois do cabo com um Join a correr: fica por pedir, para a leitura seguinte", (bool)Get(joining, "_phoneLeftAdb")!, "");
 
             // Um Change IP (a bandeja, uma automação) a meio: não arranca, nada de dados desligados no telemóvel
             var change = (Task)Call(w, "ChangeIp", false)!;

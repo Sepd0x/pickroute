@@ -548,8 +548,10 @@ public partial class MainWindow
     async Task TetherOnAfterCable()
     {
         // Looked at again: the caller asked the phone whether tethering was on in between, and the button, a Change IP from the tray
-        // or an automation could start meanwhile. Those ask for tethering themselves; a second request resets the phone's USB link
-        if (IpChanging || TetherBusy || _command != null || _setupBusy != null) return;
+        // or an automation could start meanwhile. Those ask for tethering themselves; a second request resets the phone's USB link.
+        // Another command (a Join, a Log in, a test) doesn't ask for it: the phone counts as still to be turned on, for the next read
+        if (IpChanging || TetherBusy) return;
+        if (_command != null || _setupBusy != null) { _phoneLeftAdb = true; return; }
         TetherBtn.IsEnabled = false;
         try
         {
