@@ -129,6 +129,15 @@ static class TentarMaisTardeTests
             check("Tentar mais tarde: um ficheiro sem datas é esquecido", UpdateRetry.Decide(UpdateRetry.Read(f), Agora(1)) == Step.Forget, "");
             UpdateRetry.Forget(f);
             check("Tentar mais tarde: esquecer tira o ficheiro, e outra vez não rebenta", !File.Exists(f) && Erro(() => UpdateRetry.Forget(f)) == null, "");
+            // Um clique novo no Update: sem rede, a versão guardada fica para a tentativa sozinha; com o ficheiro cá, sai
+            File.WriteAllText(f, "{}");
+            var semRede = Erro(() => UpdateRetry.TakeOver(() => Task.FromException<string>(new IOException("sem rede")), f).GetAwaiter().GetResult());
+            var ficou = File.Exists(f);
+            var sha = UpdateRetry.TakeOver(() => Task.FromResult(Sha), f).GetAwaiter().GetResult();
+            check("Tentar mais tarde: um clique que falha por falta de rede não perde a versão guardada, um que descarrega tira-a",
+                semRede is IOException && ficou && sha == Sha && !File.Exists(f), $"{semRede?.GetType().Name} {ficou} {File.Exists(f)}");
+            check("Tentar mais tarde: uma janela minimizada não conta como em uso, mesmo que o Windows a dê como ativa",
+                UpdateRetry.InFront(true, true, false) && !UpdateRetry.InFront(true, true, true) && !UpdateRetry.InFront(true, false, false) && !UpdateRetry.InFront(false, true, false), "");
 
             // O ficheiro guardado compara-se com o SHA-256 que vem outra vez do GitHub, nunca com o que estava escrito
             var exe = Path.Combine(dir, "novo.exe");
@@ -231,6 +240,9 @@ static class TentarMaisTardeTests
             !FullScreen.Covers(new(-8, -8, 1928, 1040), ecra, "Chrome_WidgetWin_1") && !FullScreen.Covers(new(100, 100, 900, 700), ecra, "x")
             && !FullScreen.Covers(ecra, ecra, "Progman") && !FullScreen.Covers(ecra, ecra, "WorkerW") && !FullScreen.Covers(ecra, default, "x"), "");
         check("Ecrã inteiro: o momento da decisão pergunta por ele", ReadMoment().Contains("|| FullScreen.InFront()"), "");
+        // Pelo código, como a de cima: os dois avisos dizem-se uma só vez, por isso ficam no ecrã até se fecharem (um Info sai em segundos)
+        check("Tentar mais tarde: os avisos ditos uma só vez ficam no ecrã até se fecharem",
+            File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.UpdateRetry.cs")) is var retry && !retry.Contains("Tone.Info") && retry.Split("Tone.Warn").Length == 3, "");
 
         // Depois do clique: só guarda o que o Windows pode aceitar mais tarde, e com a procura de atualizações ligada
         bool Guarda(int codigo, string? sha, bool procura = true)

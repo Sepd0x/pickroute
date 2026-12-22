@@ -420,8 +420,8 @@ public partial class MainWindow
             if (!await AskUpdate(r, size)) { Telemetry.Count("upd_declined"); return; }
             Telemetry.Count("upd_accepted");
             ShowProgress(Loc.T("Downloading the update…"));
-            UpdateRetry.Forget();   // this click takes over from an earlier version Windows blocked; blocked again, it is kept again
-            sha = await Updater.Download(r, new Progress<string>(t => ProgressText.Text = t));
+            // This click takes over from an earlier version Windows blocked; blocked again, it is kept again
+            sha = await UpdateRetry.TakeOver(() => Updater.Download(r, new Progress<string>(t => ProgressText.Text = t)));
             if (_removing) { Log.Info($"Update {r.Version} not installed: Remove everything started while it downloaded."); return; }
             Log.Ok($"Update {r.Version} downloaded, SHA-256 matches ({sha[..12]}…). Restarting.");
             ProgressText.Text = Loc.T("Restarting…");

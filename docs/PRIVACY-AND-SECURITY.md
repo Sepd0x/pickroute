@@ -84,7 +84,7 @@ Everything is in `SRT_Dados` next to the exe, a folder only admins can change. F
 - from 1.2.0, the last good [project config](#project-config) (`project-config.json`) and the project notices you put away (`project-notices.json`);
 - from 1.2.0, the copy of the Report a problem .zip that View diagnostic files saves (`Pickroute-report-*.zip`, only the latest one is kept);
 - from 1.2.0, `game-state.json`: the token and port for [CS2 match info](#cs2-match-info-game-state-integration) and the cfg folders the app wrote to (nothing CS2 sends);
-- from 1.3.0, only after Windows blocked an update you clicked: `update-retry.json`, with that version, its SHA-256, when it was tried and how many times.
+- from 1.2.6, only after Windows blocked an update you clicked: `update-retry.json`, with that version, its SHA-256, when it was tried and how many times.
 
 `C:\ProgramData\Pickroute` holds the copy of ADB the app runs, the Windows files the exe unpacks, and nothing personal.
 

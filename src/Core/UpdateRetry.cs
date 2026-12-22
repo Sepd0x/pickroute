@@ -54,6 +54,9 @@ public static class UpdateRetry
     /// <summary>Nothing at all is going on: the app may restart itself. One thing more in <see cref="Doing"/> counts without changing this.</summary>
     public static bool Quiet(Doing d) => d == new Doing();
 
+    /// <summary>Somebody is using the window. A minimized one can still count as active when nothing else took its place.</summary>
+    public static bool InFront(bool visible, bool active, bool minimized) => visible && active && !minimized;
+
     public static readonly TimeSpan AfterStart = TimeSpan.FromMinutes(5), Every = TimeSpan.FromHours(12), KeepFor = TimeSpan.FromDays(7);
 
     /// <summary>Kept longer than this, the clock jumped or nobody remembers the click: forgotten without a word.</summary>
@@ -130,6 +133,17 @@ public static class UpdateRetry
     public static void Forget(string file = null)
     {
         try { File.Delete(file ?? Paths.NoLink(StateFile)); } catch { }
+    }
+
+    /// <summary>
+    /// A new click on Update: the kept version is forgotten only once the download is there. A click with no network used to end the
+    /// later tries too.
+    /// </summary>
+    public static async Task<string> TakeOver(Func<Task<string>> download, string file = null)
+    {
+        var sha = await download();
+        Forget(file);
+        return sha;
     }
 }
 

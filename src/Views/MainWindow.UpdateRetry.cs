@@ -47,7 +47,7 @@ public partial class MainWindow
     /// <summary>What a restart would cut now, with nobody asked. In use: the window is in front.</summary>
     UpdateRetry.Doing DoingNow() => new(
         Protection: _protOn, Closing: _closingDone || _closeBusy || _removing, Command: CommandBusy, Check: _checkingUpdate, FirstStart: _doorsDue, WaitingForSlot: _fullServer != null,
-        Question: LayerOpen(), Panel: PagePanel.Visibility == Visibility.Visible, OtherWindow: OwnedWindows.Count > 0, InUse: IsVisible && IsActive,
+        Question: LayerOpen(), Panel: PagePanel.Visibility == Visibility.Visible, OtherWindow: OwnedWindows.Count > 0, InUse: UpdateRetry.InFront(IsVisible, IsActive, WindowState == WindowState.Minimized),
         Backup: _backingUp || _autoBackupRunning, Automation: _autoServerBusy || _autoProfilesBusy || AutoSetups.Any(s => _auto?.RunningStep(s?.Id) != null),
         Idle: _idleStarting || _games?.Idling is { Count: > 0 }, Profiles: _profBusy, SteamStep: _steamSwitch is { IsCompleted: false }, Cleanup: _cleanBusy,
         Achievements: _achBusy, NetworkTest: _ntRunning, PlayIn: _playInBusy, SendingReport: _fbBusy, PhoneStep: TetherBusy || _iphoneReconnecting, Undoing: _undoing);
@@ -61,7 +61,8 @@ public partial class MainWindow
             case UpdateRetry.Step.Forget: ForgetBlocked(kept, "it is no longer due"); return;
             case UpdateRetry.Step.GiveUp:
                 ForgetBlocked(kept, "7 days went by");
-                if (UpdateRetry.Read() == null) Toast(UpdateRetry.GaveUpSays(kept.Version), Tone.Info);   // still there (a file that can't be deleted): it would be said again and again
+                // Warn, as the one below: said once only, so it stays until closed (an Info left in seconds, unseen with the window minimized)
+                if (UpdateRetry.Read() == null) Toast(UpdateRetry.GaveUpSays(kept.Version), Tone.Warn);   // still there (a file that can't be deleted): it would be said again and again
                 return;
             case not UpdateRetry.Step.Ask: return;
         }
@@ -113,7 +114,7 @@ public partial class MainWindow
             else
             {
                 Log.Info($"Update {kept.Version}: Windows accepts it now, but something is going on. The Update button installs it.");
-                UpdateRetry.TellAccepted(kept, RetryMoment(opened).GameOpen, t => Toast(t, Tone.Info));
+                UpdateRetry.TellAccepted(kept, RetryMoment(opened).GameOpen, t => Toast(t, Tone.Warn));
             }
         }
         catch (Exception ex)
