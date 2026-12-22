@@ -5268,5 +5268,6 @@
  "All, only the followed ones, only the ones with no Steam profile, or one label": "Wszystkie, tylko obserwowani, tylko ci bez profilu Steam albo jedna etykieta",
  "{0} couldn't start: the phone connected for USB debugging isn't sharing this PC's connection. Use the same phone for both.": "{0} nie wystartowało: telefon z debugowaniem USB nie udostępnia połączenia temu komputerowi. Użyj tego samego telefonu do obu rzeczy.",
  "Steam was connected through your home network: it reconnects through the phone now.": "Steam był połączony przez sieć domową: teraz łączy się ponownie przez telefon.",
- "USB tethering is already starting. Wait for it to finish before trying again.": "Tethering przez USB już się włącza. Poczekaj, aż się skończy, zanim spróbujesz ponownie."
+ "USB tethering is already starting. Wait for it to finish before trying again.": "Tethering przez USB już się włącza. Poczekaj, aż się skończy, zanim spróbujesz ponownie.",
+ "Another range ({0}.x.x), but one of your accounts was banned on an IP in it. If a server refuses it, change again.": "Inny zakres ({0}.x.x), ale jedno z twoich kont dostało bana na IP z tego zakresu. Jeśli serwer je odrzuci, zmień ponownie."
 }

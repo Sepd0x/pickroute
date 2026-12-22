@@ -5268,5 +5268,6 @@
  "All, only the followed ones, only the ones with no Steam profile, or one label": "Hepsi, yalnızca takip edilenler, yalnızca Steam profili olmayanlar veya tek bir etiket",
  "{0} couldn't start: the phone connected for USB debugging isn't sharing this PC's connection. Use the same phone for both.": "{0} başlamadı: USB hata ayıklaması açık telefon bu bilgisayarın bağlantısını paylaşmıyor. İkisi için de aynı telefonu kullan.",
  "Steam was connected through your home network: it reconnects through the phone now.": "Steam ev ağın üzerinden bağlıydı: şimdi telefon üzerinden yeniden bağlanıyor.",
- "USB tethering is already starting. Wait for it to finish before trying again.": "USB bağlantı paylaşımı zaten açılıyor. Yeniden denemeden önce bitmesini bekle."
+ "USB tethering is already starting. Wait for it to finish before trying again.": "USB bağlantı paylaşımı zaten açılıyor. Yeniden denemeden önce bitmesini bekle.",
+ "Another range ({0}.x.x), but one of your accounts was banned on an IP in it. If a server refuses it, change again.": "Başka bir aralık ({0}.x.x), ama hesaplarından biri bu aralıktaki bir IP'de banlandı. Bir sunucu kabul etmezse yeniden değiştir."
 }

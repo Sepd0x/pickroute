@@ -10,11 +10,12 @@ namespace SRT.Core;
 public static class IpChangeRun
 {
     /// <param name="First">The phone's IP before the change (null: not known).</param>
-    /// <param name="Earlier">The IPs before it, for the range check.</param>
+    /// <param name="Earlier">The IPs before it: which ranges the carrier gives (IpRangeRule).</param>
     /// <param name="StaleTether">The phone's adapter came back from a drop and nothing answered through it since: USB tethering is
     /// turned off and on before the first attempt.</param>
+    /// <param name="Banned">The IPs your accounts were banned on (IpRangeRule.BannedIps).</param>
     public sealed record Options(Adb.Method Method, int MaxAttempts, int OffSeconds, bool Hotspot, string First, IReadOnlyList<string> Earlier,
-        bool RequireNew16, bool RequireGoodLink, bool StaleTether = false);
+        bool RequireNew16, bool RequireGoodLink, bool StaleTether = false, IReadOnlyList<string> Banned = null);
 
     public sealed class Ops
     {
@@ -109,12 +110,19 @@ public static class IpChangeRun
             }
             if (got == null) { ops.Progress(Loc.T("The network hasn't come back yet…")); continue; }
             if (got == o.First) { ops.Info($"The carrier gave back the same IP ({got})."); continue; }
-            // Many admins ban the whole range: optionally keep going until the /16 is new, against every earlier IP
-            // (the same list the range note after the change uses).
-            if (o.RequireNew16 && attempt < of && IpRange.FirstSame16(got, (o.Earlier ?? []).Append(o.First).Where(x => x != null)) is string seen)
+            // Many admins ban the whole range: optionally keep going until the /16 isn't the one before the change nor one with a ban
+            // of yours (IpRangeRule, the rule the range note after the change uses).
+            if (o.RequireNew16)
             {
-                ops.Info($"New IP {got} is in the same range as {seen}: trying again.");
-                continue;
+                var range = IpRangeRule.Of(got, o.First, o.Banned, o.Earlier);
+                if (attempt < of && IpRangeRule.ChangeAgain(range))
+                {
+                    ops.Info(range == IpRangeRule.Verdict.SameAsBefore ? $"New IP {got} is in the same range as {o.First}: trying again."
+                        : $"New IP {got} is in a range where one of your accounts was banned: trying again.");
+                    continue;
+                }
+                if (range == IpRangeRule.Verdict.BannedLikeTheRest)
+                    ops.Info($"New IP {got}: every other range your carrier gave lately has a ban too, so changing again wouldn't find a better one.");
             }
             // On mobile data the lag is upload jitter, and another IP can land on another cell: measured like the Quality check
             if (o.RequireGoodLink && await ops.Measure(got, attempt, of, ct) is LinkQuality q)

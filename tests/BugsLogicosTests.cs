@@ -13,10 +13,7 @@ static class BugsLogicosTests
         var phone = Src("Views", "MainWindow.Phone.cs");
 
         // O IP novo, já gravado como "detected" pela verificação que corre quando o telemóvel volta, não conta como faixa repetida dele próprio
-        check("A faixa não se compara com o próprio IP novo", MainWindow.RangeSeen("203.0.113.7", ["203.0.113.7"]) == null, MainWindow.RangeSeen("203.0.113.7", ["203.0.113.7"]) ?? "");
-        check("A faixa ainda apanha outro IP do mesmo /16", MainWindow.RangeSeen("203.0.113.7", ["203.0.113.7", "203.0.113.200"]) == "203.0.113.200", "");
-        check("Faixa nova continua nova", MainWindow.RangeSeen("203.0.113.7", ["198.51.100.4"]) == null && MainWindow.RangeSeen("203.0.113.7", null) == null, "");
-        check("O RangeNote usa a regra sem o próprio IP", phone.Contains("var seen = RangeSeen(ip, _history.Select(h => h.Ip));"), "");
+        check("A faixa não se compara com o próprio IP novo", IpRangeRule.Of("203.0.113.7", "198.51.100.4", [], ["203.0.113.7", "198.51.100.4"]) == IpRangeRule.Verdict.New, "");
 
         // Esperar vaga: entrar noutro servidor acaba a espera, e um comando a correr não a faz desistir
         check("Entrar noutro servidor acaba a espera pela vaga", MainWindow.SlotWaitEnds("198.51.100.1:27001", "198.51.100.1:27002") == "198.51.100.1:27001", "");

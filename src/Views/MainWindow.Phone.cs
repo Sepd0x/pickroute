@@ -1445,7 +1445,8 @@ public partial class MainWindow
             }
             var off = Math.Clamp(_s.OffSeconds, 1, 60);
             _ipCheckSeen = null;   // no IP check of this change yet (TetherForChangeIp)
-            var run = await IpChangeRun.Run(new(method, _s.MaxAttempts, _s.OffSeconds, hotspot, first, _history.Select(h => h.Ip).ToList(), _s.RequireNew16, _s.RequireGoodLink, staleTether),
+            var (earlier, banned) = (_history.Select(h => h.Ip).ToList(), BannedIps());   // for the new IP's range (IpRangeRule)
+            var run = await IpChangeRun.Run(new(method, _s.MaxAttempts, _s.OffSeconds, hotspot, first, earlier, _s.RequireNew16, _s.RequireGoodLink, staleTether, banned),
                 new IpChangeRun.Ops
                 {
                     // On the hotspot airplane mode is never used, not even as the fallback where "svc data" is missing: it drops the hotspot
@@ -1493,7 +1494,7 @@ public partial class MainWindow
             }
             else if (got != null && first == null)
             {
-                var range = RangeNote(got, out var sameRange);
+                var range = RangeNote(got, first, IpRangeRule.Of(got, first, banned, earlier), _s.RequireNew16, out var sameRange);
                 _egressPublic = got;
                 _egressInfo = await PhoneIpInfo(got);
                 AddHistory(got, _egressInfo, "trocado", _ipChangedAt);
@@ -1504,7 +1505,7 @@ public partial class MainWindow
             }
             else if (got != null && got != first)
             {
-                var range = RangeNote(got, out var sameRange);
+                var range = RangeNote(got, first, IpRangeRule.Of(got, first, banned, earlier), _s.RequireNew16, out var sameRange);
                 _egressPublic = got;
                 _egressInfo = await PhoneIpInfo(got);
                 AddHistory(got, _egressInfo, "trocado", _ipChangedAt);
@@ -1655,24 +1656,26 @@ public partial class MainWindow
         return await Quality.Measure(Net.EchoIp, _phone?.Ready == true ? _phone.NetType : null, count: 10, ct: ct);
     }
 
-    /// <summary>
-    /// The earlier IP in the same /16 as <paramref name="ip"/>, never <paramref name="ip"/> itself: the IP check that runs while the
-    /// phone comes back (the cable, the data on again) writes the new IP as "detected" before Change IP compares it, and the note
-    /// said "Same range as" the new IP.
-    /// </summary>
-    public static string RangeSeen(string ip, IEnumerable<string> previous) => IpRange.FirstSame16(ip, previous?.Where(p => p != ip));
+    /// <summary>The IPs your accounts were banned on, for the range of a new one (IpRangeRule).</summary>
+    List<string> BannedIps() =>
+        IpRangeRule.BannedIps(AllAccounts.Where(a => a.Meta.ServerBans != null).SelectMany(a => a.Meta.ServerBans.Values), _history);
 
-    /// <summary>Whether the new IP's /16 shows up in the previous IPs (call before adding it to the history).</summary>
-    string RangeNote(string ip, out bool same)
+    /// <summary>
+    /// What to know of the new IP's range (IpRangeRule, the rule the attempts used): the same as before the change, one with a ban of
+    /// yours, or neither. <paramref name="warn"/>: a server may refuse it.
+    /// </summary>
+    public static string RangeNote(string ip, string before, IpRangeRule.Verdict verdict, bool keepsChanging, out bool warn)
     {
-        same = false;
+        warn = verdict != IpRangeRule.Verdict.New;
         var r = IpRange.Slash16(ip);
         if (r == null) return "";
-        var seen = RangeSeen(ip, _history.Select(h => h.Ip));
-        same = seen != null;
-        return !same ? Loc.F("New range ({0}.x.x).", r)
-            : Loc.F("Same range ({0}.x.x) as {1}.", r, seen) + " " + (_s.RequireNew16 ? Loc.T("If the server banned that range, change again.")
-                : Loc.T("If the server banned that range, change again or tick \"Keep changing until the IP is in a new range\" under Change IP."));
+        return verdict switch
+        {
+            IpRangeRule.Verdict.New => Loc.F("New range ({0}.x.x).", r),
+            IpRangeRule.Verdict.SameAsBefore => Loc.F("Same range ({0}.x.x) as {1}.", r, before) + " " + (keepsChanging ? Loc.T("If the server banned that range, change again.")
+                : Loc.T("If the server banned that range, change again or tick \"Keep changing until the IP is in a new range\" under Change IP.")),
+            _ => Loc.F("Another range ({0}.x.x), but one of your accounts was banned on an IP in it. If a server refuses it, change again.", r),
+        };
     }
 
     /// <summary>The new IP's ISP and country, asked through the phone and never through home (see Net.Lookup).</summary>

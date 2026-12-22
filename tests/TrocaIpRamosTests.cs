@@ -43,13 +43,13 @@ static class TrocaIpRamosTests
         r = await Corre(f);
         check("Change IP: pára na primeira tentativa que traz um IP novo", r.Tries == 2 && r.Got == "198.51.100.7" && f.Ciclos == 2, $"{r.Tries} {r.Got}");
 
-        // Gama nova pedida: um IP na gama de um anterior tenta outra vez, e na última tentativa fica com o que veio
+        // Gama nova pedida: um IP na gama de antes tenta outra vez, e na última tentativa fica com o que veio (a regra: GamaDoIpTests.cs)
         f = new Falso { Ips = new(new[] { "203.0.113.77", "192.0.2.5" }) };
         r = await Corre(f, new16: true);
         check("Change IP: com gama nova pedida, um IP na mesma gama tenta outra vez", r.Tries == 2 && r.Got == "192.0.2.5", $"{r.Tries} {r.Got}");
-        f = new Falso { Ips = new(new[] { "198.51.100.1", "198.51.100.2", "198.51.100.3" }) };
-        r = await Corre(f, earlier: new[] { "198.51.100.200" }, new16: true);
-        check("Change IP: a gama compara-se com os IPs anteriores, e a última tentativa fica com o IP que veio", r.Tries == 3 && r.Got == "198.51.100.3" && r.Error == null, $"{r.Tries} {r.Got}");
+        f = new Falso { Ips = new(new[] { "203.0.113.1", "203.0.113.2", "203.0.113.3" }) };
+        r = await Corre(f, new16: true);
+        check("Change IP: a última tentativa fica com o IP que veio, também na mesma gama", r.Tries == 3 && r.Got == "203.0.113.3" && r.Error == null, $"{r.Tries} {r.Got}");
         f = new Falso { Ips = new(new[] { "203.0.113.77" }) };
         r = await Corre(f);
         check("Change IP: sem gama nova pedida, um IP na mesma gama serve", r.Tries == 1 && r.Got == "203.0.113.77", $"{r.Tries} {r.Got}");

@@ -97,6 +97,8 @@ if (args is ["--por-corrigir"]) { await ErrosPorCorrigirTests.Run(Check); return
 // "--rede-telemovel": só os da Steam pelo telemóvel depois do Change IP e da proteção ligada (SteamPeloTelemovelTests.cs) e do reset
 // automático da partilha USB com um Change IP a meio (PartilhaUsbResetTests.cs) e dos dois telemóveis (DoisTelemoveisTests.cs)
 if (args is ["--rede-telemovel"]) { SteamPeloTelemovelTests.Run(Check); PartilhaUsbResetTests.Run(Check); DoisTelemoveisTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--telemovel-volta": só os da gama do IP novo (GamaDoIpTests.cs)
+if (args is ["--telemovel-volta"]) { await GamaDoIpTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--cartao": só os testes do cartão para partilhar e do CS2 max ping (CartaoPartilharTests.cs); "--cartao <pasta>": as versões em PNG
 if (args is ["--cartao"]) { CartaoPartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 if (args is ["--cartao", var cartaoDir]) return CartaoPartilharTests.Shots(cartaoDir);
@@ -1289,6 +1291,8 @@ PartilhaUsbResetTests.Run(Check);
 DoisTelemoveisTests.Run(Check);
 // A suite em partes: nenhuma classe de fora, a série junta, e uma parte que morre ou prende é FALHA (PartesTests.cs)
 PartesTests.Run(Check);
+// A gama do IP novo compara-se com a de antes e com as que têm um ban, não com os últimos 30 IPs (GamaDoIpTests.cs)
+await GamaDoIpTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
