@@ -1011,6 +1011,15 @@ public sealed class Guard
         var r = await _net.KeepPcOffAdapter(_metricAppliedTo, false);
         if (!r.Ok)
         {
+            // The phone left while this ran: Windows removed the adapter and its setting with it, so nothing is left to give back.
+            // Read again only after it failed, and an empty list (it couldn't be read) says nothing
+            if (_scan() is { Count: > 0 } now && MetricGone(_metricAppliedTo, now))
+            {
+                Log.Info("The phone's connection went away while it was being put back as it was: Windows removed its settings with it.");
+                _metricAppliedTo = -1;
+                SaveOwned();
+                return;
+            }
             // Once per adapter: the next start, Turn off and --restore still try, but the Log doesn't say it again each time
             if (_warned.Add("metric-back " + _metricAppliedTo))
                 Log.Warn($"Couldn't give the phone's adapter its default route back: {PsError(r.Output)} Without the home network the PC may have no internet through the phone until --restore or a restart.");

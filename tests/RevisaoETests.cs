@@ -58,7 +58,8 @@ static class RevisaoETests
         check("A sync esquece-a sem PowerShell (o fecho, o Turn off e o --restore continuam a tentar)",
             Body(guard, "async Task KeepPcOffPhone(").Contains("if (step == PcOffPhoneStep.Undo && MetricGone(_metricAppliedTo, adapters))")
             && !Body(guard, "async Task RestoreMetric()").Contains("Net.Scan()"), "");
-        var failing = new Guard(OwnedFile(7), (a, ms) => Task.FromResult(new ProcResult(1, "No MSFT_NetIPInterface objects found")));
+        // (a placa ainda lá está; a que o Windows já tirou não é erro nenhum: TelemovelSaiuTests.cs)
+        var failing = new Guard(OwnedFile(7), (a, ms) => Task.FromResult(new ProcResult(1, "Access is denied.")), scan: () => new() { new Adapter { Index = 7, IsPhone = true } });
         var warned = 0;
         void Seen(LogEntry e) { if (e.Text.StartsWith("Couldn't give the phone's adapter its default route back")) warned++; }
         Log.Added += Seen;

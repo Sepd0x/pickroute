@@ -18,6 +18,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Change IP from the tray or an automation no longer starts while the app is turning USB tethering off and on by itself (after the phone's IP didn't answer for 30 seconds), or while Phone setup turns it on: it says it is still busy, as it already did for Turn on USB tethering, instead of resetting the phone's USB connection a second time and saying the cable dropped.
 - With two phones plugged in (one with USB debugging allowed that only charges, another sharing the connection), Change IP and Turn off phone Wi-Fi no longer act on the phone that is charging. The app says the phone on USB debugging isn't the one sharing the PC's connection, and sends it nothing.
 - Change IP with "Keep changing until the IP is in a new range" on no longer refuses a new IP just because the phone had one in that range before. It changes again for the range you were just in and for ranges where one of your accounts was banned. With a carrier that has only a few ranges, it used every attempt each time.
+- Turn off protection no longer ends with an error ("couldn't remove: the metric of adapter…") when the phone was unplugged at that same moment.
 
 ## [1.2.5] - 2026-12-18
 

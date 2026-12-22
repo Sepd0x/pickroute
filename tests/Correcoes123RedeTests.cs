@@ -52,7 +52,8 @@ static class Correcoes123RedeTests
         public (int Removed, int Left) RemoveLegacyRules() => (0, 0);
         public Task<ProcResult> AddRoute(string prefix, Adapter via, int metric = 1) { lock (Calls) Calls.Add("route " + prefix); return Task.FromResult(new ProcResult(0, "")); }
         public Task<ProcResult> DeleteRoute(Net.Route route) => Task.FromResult(new ProcResult(0, ""));
-        public Task<ProcResult> KeepPcOffAdapter(int index, bool on) { lock (Calls) Calls.Add($"metric {index} {on}"); return Task.FromResult(new ProcResult(0, "")); }
+        public Func<ProcResult> Metric = () => new ProcResult(0, "");   // o que o Windows responde ao pedido da métrica
+        public Task<ProcResult> KeepPcOffAdapter(int index, bool on) { lock (Calls) Calls.Add($"metric {index} {on}"); return Task.FromResult(Metric()); }
         public Task<ProcResult> ResetPhoneAdapters(IReadOnlyCollection<int> indexes) { lock (Calls) Calls.Add("reset " + string.Join(",", indexes)); return Task.FromResult(new ProcResult(0, "")); }
         public List<string> Seen() { lock (Calls) return Calls.ToList(); }
     }
