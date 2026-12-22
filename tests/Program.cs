@@ -220,7 +220,7 @@ if (args is ["--miras"]) { CrosshairsTests.Run(Check); return fails == 0 ? 0 : 1
 // "--modulos": só os das páginas dos módulos e das peças comuns (PaginasModulosTests.cs)
 if (args is ["--modulos"]) { PaginasModulosTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--atualizar": só os da atualização: a pergunta ao Windows, novas tentativas, o que se diz de cada falha
-if (args is ["--atualizar"]) { NovaTentativaTests.Run(Check); SondaArranqueTests.Run(Check); ErroSemMensagemTests.Run(Check); BloqueioWindowsTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--atualizar"]) { NovaTentativaTests.Run(Check); SondaArranqueTests.Run(Check); ErroSemMensagemTests.Run(Check); FalhaAtualizacaoTests.Run(Check); BloqueioWindowsTests.Run(Check); return fails == 0 ? 0 : 1; }
 CrosshairsTests.Run(Check);
 // "--pros": só os da mira e do viewmodel de pros nas contas (MiraProsTests.cs)
 if (args is ["--pros"]) { MiraProsTests.Run(Check); return fails == 0 ? 0 : 1; }
@@ -1021,6 +1021,8 @@ NovaTentativaTests.Run(Check);
 SondaArranqueTests.Run(Check);
 // Um erro sem mensagem nunca sai em branco (ErroSemMensagemTests.cs)
 ErroSemMensagemTests.Run(Check);
+// O que o Update diz de cada falha, e a procura que falha com uma versão já sabida (FalhaAtualizacaoTests.cs)
+FalhaAtualizacaoTests.Run(Check);
 // Pequenos defeitos do GUI nas cinco línguas e em ecrãs pequenos, a barra lateral e os metadados do exe (Correcoes27NoiteTests.cs)
 Correcoes27NoiteTests.Run(Check);
 // O rename: a release sai como Pickroute.exe (Rename1Tests.cs)

@@ -4,6 +4,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Changed
+- Update: when an update fails, the app says why in plain words (GitHub not answering, the download cut off, a full drive, a file in use, a file that didn't pass the check), keeps the message on screen until you close it, and has a button that opens the release page. The Log keeps the technical details. If only the search for the newest version fails, Update goes on with the one the app already knew about.
+
 ### Fixed
 - Update: when Windows (Smart App Control) blocks a new version, the app you have open keeps working as before. Update used to rename the open app before Windows answered, and until you restarted it, clicks could fail with "That didn't work: ?". Now it asks Windows first and changes nothing when the answer is no.
 - Automations: a server move (like "Staff joins: next in my chain") no longer stops on the "Steam is on another network" question while you play. When Steam is on your home network and CS2 on the phone, an automation's join now goes ahead as Join anyway, because restarting Steam would close CS2 in the middle of the move. The Log says it, and you can restart Steam before your next match.

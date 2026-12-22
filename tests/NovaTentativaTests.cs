@@ -111,12 +111,9 @@ static class NovaTentativaTests
         });
         Case("Rollback: o Update trata-o antes da recusa do Windows e o aviso diz como resolver, sem dizer que nada mudou", () =>
         {
-            var click = Between(Src("Views", "MainWindow.Update.cs"), "async void Update_Click(", "public static string RollbackFailedSays(");
-            var t = MainWindow.RollbackFailedSays(@"C:\Program Files\Pickroute\Pickroute.exe.old", @"C:\Program Files\Pickroute\Pickroute.exe");
-            var lost = click.IndexOf("if (ex is Updater.RollbackFailedException lost)", StringComparison.Ordinal);
-            return lost > 0 && lost < click.IndexOf("if (Updater.BlockedByWindows(ex))", StringComparison.Ordinal)
-                && t.Contains("Pickroute.exe.old") && t.Contains("install it again") && !t.Contains("Nothing changed", StringComparison.OrdinalIgnoreCase)
-                && !Updater.BlockedSays("1.2.1").Equals(t);
+            // a recusa do Windows vai dentro: o rollback falhado tem de ganhar
+            var t = MainWindow.UpdateFailureSays(new Updater.RollbackFailedException(@"C:\Program Files\Pickroute\Pickroute.exe", @"C:\Program Files\Pickroute\Pickroute.exe.old", Recusa()), "1.2.1");
+            return t.Contains("Pickroute.exe.old") && t.Contains("install it again") && !t.Contains("Nothing changed", StringComparison.OrdinalIgnoreCase);
         });
     }
 }

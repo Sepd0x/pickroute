@@ -234,6 +234,26 @@ public static partial class Updater
         && Repos.Any(r => location.AbsolutePath.TrimEnd('/').Equals("/" + r + "/releases/latest", StringComparison.OrdinalIgnoreCase)) ? location : null;
 
     /// <summary>
+    /// The newest release for a click on Update. When GitHub's search fails or takes over <paramref name="limit"/>, the release the last
+    /// check found (<paramref name="known"/>) goes on, if it is newer than this version and has all its files: the search only names a
+    /// version, and <see cref="Download"/> checks the signature and SHA-256 either way. <paramref name="failed"/> gets the search's error
+    /// then; with no such release the error is thrown.
+    /// </summary>
+    public static async Task<Release> LatestOrKnown(Func<CancellationToken, Task<Release>> search, Release known, string current, TimeSpan limit, Action<Exception> failed)
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(limit);
+            return await UpdateFailure.At(UpdateStep.Search, () => search(cts.Token)) ?? known;
+        }
+        catch (Exception ex) when (known is { ExeUrl: not null, ShaUrl: not null, SigUrl: not null } && IsNewer(known.Version, current))
+        {
+            failed?.Invoke(ex);
+            return known;
+        }
+    }
+
+    /// <summary>
     /// The release that "releases/latest" redirects to (".../releases/tag/v0.1.0-beta.11"). The tag must be a version, so nothing
     /// else gets into the download links; the files are the ones each release has, next to the tag.
     /// </summary>
@@ -549,15 +569,11 @@ public static partial class Updater
     public static async Task<string> Download(Release r, IProgress<string> progress, CancellationToken ct = default)
     {
         using var http = Http(600);
-        if (r.SigUrl == null) throw new InvalidDataException(Loc.T("the release isn't signed, so nothing was installed"));
-        var shaFile = await GetSmall(http, r.ShaUrl, ct);
-        if (!SignedByProject(r.Version, shaFile, Encoding.UTF8.GetString(await GetSmall(http, r.SigUrl, ct))))
-            throw new InvalidDataException(Loc.T("the release isn't signed with the project's key, so nothing was installed"));
-        var want = ParseSha256(Encoding.UTF8.GetString(shaFile), r.Asset ?? ExeName)
-            ?? throw new InvalidDataException(Loc.F("the release's .sha256 file has no hash for {0}", r.Asset ?? ExeName));
+        var want = await SignedHash(http, r, ct);
         var part = NewExe + ".part";
-        using (var resp = await http.GetAsync(r.ExeUrl, HttpCompletionOption.ResponseHeadersRead, ct))
+        await UpdateFailure.At(UpdateStep.Download, async () =>
         {
+            using var resp = await http.GetAsync(r.ExeUrl, HttpCompletionOption.ResponseHeadersRead, ct);
             resp.EnsureSuccessStatusCode();
             if (resp.RequestMessage?.RequestUri?.Scheme != Uri.UriSchemeHttps) throw new InvalidDataException(Loc.T("the download left HTTPS"));
             var total = resp.Content.Headers.ContentLength;
@@ -565,23 +581,39 @@ public static partial class Updater
             using var src = await resp.Content.ReadAsStreamAsync(ct);
             using var fs = File.Create(part);
             long shown = 0;
-            await CopyWithIdle(src, fs, DownloadIdle, 400_000_000, got =>
+            return await CopyWithIdle(src, fs, DownloadIdle, 400_000_000, got =>
             {
                 if (got - shown < 1_000_000) return;
                 shown = got;
                 progress?.Report(total > 0 ? Loc.F("Downloading the update… {0} %", got * 100 / total) : Loc.F("Downloading the update… {0} MB", got / 1_000_000));
             }, ct);
-        }
+        });
         progress?.Report(Loc.T("Checking the SHA-256…"));
-        // Off the caller's thread (the window's, for Update): hashing the whole exe held it
-        var have = await Task.Run(() => Sha256Of(part), ct);
-        if (have != want)
+        return await UpdateFailure.At(UpdateStep.Check, async () =>
         {
-            try { File.Delete(part); } catch { }
-            throw new InvalidDataException(Loc.T("the SHA-256 doesn't match the release, so nothing was installed"));
-        }
-        File.Move(part, NewExe, true);
-        return have;
+            // Off the caller's thread (the window's, for Update): hashing the whole exe held it
+            var have = await Task.Run(() => Sha256Of(part), ct);
+            if (have != want)
+            {
+                try { File.Delete(part); } catch { }
+                throw new InvalidDataException(Loc.T("the SHA-256 doesn't match the release, so nothing was installed"));
+            }
+            File.Move(part, NewExe, true);
+            return have;
+        });
+    }
+
+    /// <summary>The exe's SHA-256 as the release gives it, once its .sha256 file is proven to be signed with the project's key for this
+    /// version. Throws for anything else.</summary>
+    static async Task<string> SignedHash(HttpClient http, Release r, CancellationToken ct)
+    {
+        if (r.SigUrl == null) throw UpdateFailure.Mark(new InvalidDataException(Loc.T("the release isn't signed, so nothing was installed")), UpdateStep.Check);
+        var shaFile = await UpdateFailure.At(UpdateStep.Download, () => GetSmall(http, r.ShaUrl, ct));
+        var sig = await UpdateFailure.At(UpdateStep.Download, () => GetSmall(http, r.SigUrl, ct));
+        if (!SignedByProject(r.Version, shaFile, Encoding.UTF8.GetString(sig)))
+            throw UpdateFailure.Mark(new InvalidDataException(Loc.T("the release isn't signed with the project's key, so nothing was installed")), UpdateStep.Check);
+        return ParseSha256(Encoding.UTF8.GetString(shaFile), r.Asset ?? ExeName)
+            ?? throw UpdateFailure.Mark(new InvalidDataException(Loc.F("the release's .sha256 file has no hash for {0}", r.Asset ?? ExeName)), UpdateStep.Check);
     }
 
     /// <summary>
@@ -625,18 +657,18 @@ public static partial class Updater
         // Held with no write or delete sharing from the hash to the last answer: what Windows is asked about is the file that was checked
         using (var asked = new FileStream(newExe, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
-            if (!Same(asked, sha)) throw new InvalidDataException(Loc.T("the downloaded file changed after the check"));
-            StartAgainIfBlocked(() => AskStart(newExe, steps.Ask), steps.Waits, steps.Sleep, steps.Retrying);
+            if (!Same(asked, sha)) throw UpdateFailure.Mark(new InvalidDataException(Loc.T("the downloaded file changed after the check")), UpdateStep.Check);
+            UpdateFailure.At(UpdateStep.Start, () => StartAgainIfBlocked(() => AskStart(newExe, steps.Ask), steps.Waits, steps.Sleep, steps.Retrying));
         }
-        Swap(exe, newExe, oldExe, steps.RestoreAtReboot);
+        UpdateFailure.At(UpdateStep.Swap, () => Swap(exe, newExe, oldExe, steps.RestoreAtReboot));
         FileStream hold = null;
         try
         {
             // Checked again in place and held with no write or delete sharing until it has started:
             // nothing can swap it between the check and the start (that copy runs as admin without a UAC prompt).
             hold = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read);
-            if (!Same(hold, sha)) throw new InvalidDataException(Loc.T("the downloaded file changed after the check"));
-            steps.Start();
+            if (!Same(hold, sha)) throw UpdateFailure.Mark(new InvalidDataException(Loc.T("the downloaded file changed after the check")), UpdateStep.Check);
+            UpdateFailure.At(UpdateStep.Start, steps.Start);
         }
         catch (Exception failed)
         {

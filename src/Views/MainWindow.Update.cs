@@ -394,7 +394,8 @@ public partial class MainWindow
         try
         {
             ShowProgress(Loc.T("Checking GitHub for the latest version…"));
-            using (var cts = new CancellationTokenSource(20000)) _update = await Updater.Latest(_s.TestVersions, cts.Token) ?? _update;
+            _update = await Updater.LatestOrKnown(ct => Updater.Latest(_s.TestVersions, ct), _update, AppInfo.Version, TimeSpan.FromSeconds(20),
+                ex => Log.Warn(UpdateFailure.LogLine(ex, _update.Version, AppInfo.Version) + " Going on with the version the last check found."));
             var r = _update;
             if (r == null || !Updater.IsNewer(r.Version, AppInfo.Version))
             {
@@ -408,9 +409,9 @@ public partial class MainWindow
             // Never installs without the release's own hash; the dev build (DLLs next to the exe) can't replace itself either.
             if (NoInstallReason(r, Updater.CanSelfUpdate) is string why)
             {
-                OpenUrl(r.PageUrl);
                 Log.Warn($"Update {r.Version}: {Loc.En(why)}");
-                Toast(why, false);
+                ToastWithReleasePage(why, Tone.Warn);
+                _ = OpenReleasePage();
                 return;
             }
             HideProgress();
@@ -433,32 +434,48 @@ public partial class MainWindow
         catch (Exception ex)
         {
             Telemetry.AfterFailedRestart();   // beta.13: the install failed after BeforeRestart, so this copy counts again
-            if (ex is Updater.RollbackFailedException lost)
-            {
-                // The new version didn't start and the one before couldn't go back to its name: "nothing changed" would be false
-                Log.Error("Update: " + ex.Message + " (" + ex.InnerException?.Message + ")");
-                Telemetry.Count("upd_failed");
-                Toast(RollbackFailedSays(lost.OldExe, lost.Exe), Tone.Error);
-                if (_closingDone) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); Crash.Resume(); }
-                return;
-            }
-            if (Updater.BlockedByWindows(ex))
-            {
-                // Windows refused to start the new exe by policy: Install put this version back. Said plainly, without the path
-                Log.Warn($"Update: Windows didn't let version {Updater.Clean(_update?.Version)} start (Windows error {Updater.WindowsBlockCode(ex)}), so it wasn't installed. The app stays on {Updater.Clean(AppInfo.Version)}.");
-                Telemetry.Count("upd_failed");
-                Telemetry.Count("upd_blocked");
-                Toast(Updater.BlockedSays(AppInfo.Version), Tone.Warn);
-                if (_closingDone) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); Crash.Resume(); }
-                return;
-            }
-            Log.Error("Update: " + ex.Message);
+            Log.Error(UpdateFailure.LogLine(ex, _update?.Version, AppInfo.Version));
             Telemetry.Count("upd_failed");
-            Toast(UpdateFailedText(ex.Message), Tone.Error);
-            if (_closingDone) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); Crash.Resume(); }
+            if (UpdateFailure.Of(ex) == UpdateFailKind.WindowsRefused) Telemetry.Count("upd_blocked");
+            // An error stays on screen until it is closed, with the way to the release page
+            ToastWithReleasePage(UpdateFailureSays(ex, AppInfo.Version), Tone.Error);
+            StayAfterFailedUpdate();
         }
         finally { HideProgress(); _updating = false; UpdateBtn.IsEnabled = true; }
     }
+
+    /// <summary>The new version didn't start, so this copy goes on: it takes back what <see cref="PrepareExitForUpdate"/> let go of.</summary>
+    void StayAfterFailedUpdate()
+    {
+        if (_closingDone) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); Crash.Resume(); }
+    }
+
+    void ToastWithReleasePage(string text, Tone tone) => Toast(text, tone, "Open GitHub", OpenReleasePage);
+
+    /// <summary>The page of the release Update was installing (or the latest one), in the signed-in user's browser; a browser that didn't open is said.</summary>
+    Task OpenReleasePage()
+    {
+        if (OpenUrl(_update?.PageUrl ?? Updater.LatestPage) is string why) Toast(why, Tone.Warn);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// What Update says when it failed, one text per <see cref="UpdateFailKind"/>. Each is a whole sentence in the language files, so the
+    /// Log keeps it in English. A download that didn't pass the check isn't sent to the release page: the same file would be there.
+    /// </summary>
+    public static string UpdateFailureSays(Exception ex, string current) => UpdateFailure.Of(ex) switch
+    {
+        // The new version didn't start and the one before couldn't go back to its name: "nothing changed" would be false
+        UpdateFailKind.RollbackFailed when ex is Updater.RollbackFailedException lost => RollbackFailedSays(lost.OldExe, lost.Exe),
+        UpdateFailKind.WindowsRefused => Updater.BlockedSays(current),
+        UpdateFailKind.Unreachable => Loc.T("Update failed: the app couldn't reach GitHub, or GitHub didn't answer in time. This version keeps working. Check the internet and try again, or download it from the release page."),
+        UpdateFailKind.GithubAnswer => Loc.T("Update failed: GitHub answered with an error, or with something the app couldn't use. This version keeps working. Try again later, or download it from the release page."),
+        UpdateFailKind.DownloadStopped => Loc.T("Update failed: the download stopped before the end. This version keeps working. Check the internet and try again, or download it from the release page."),
+        UpdateFailKind.DiskFull => Loc.T("Update failed: there isn't enough free space on the drive Pickroute is on. This version keeps working. Free some space and try again."),
+        UpdateFailKind.FileBlocked => Loc.T("Update failed: a file the update needs is in use, or Windows denied access to it. This version keeps working. Try again later, or download it from the release page."),
+        UpdateFailKind.NotVerified => Loc.T("Update failed: the new version didn't pass the signature and SHA-256 check, so nothing was installed. This version keeps working. Try again later."),
+        _ => UpdateFailedText(string.IsNullOrWhiteSpace(ex.Message) ? ErrorWords.Of(ex) : ex.Message),
+    };
 
     /// <summary>
     /// The update didn't start and the version before it couldn't go back to its name (<see cref="Updater.RollbackFailedException"/>):
