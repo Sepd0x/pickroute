@@ -5266,8 +5266,8 @@
  "Name only (no Steam profile)": "Só o nome (sem perfil Steam)",
  "Add Steam profile": "Adicionar perfil Steam",
  "All, only the followed ones, only the ones with no Steam profile, or one label": "Todas, só as seguidas, só as sem perfil da Steam ou uma etiqueta",
- "{0} couldn't start: the phone connected for USB debugging isn't sharing this PC's connection. Use the same phone for both.": "{0} não pôde começar: o celular com a depuração USB não compartilha a conexão deste PC. Use o mesmo celular para as duas coisas.",
+ "{0} didn't start: the phone with USB debugging isn't the one giving this PC internet. Use one phone for both.": "{0} não começou: o celular com a depuração USB não é o que dá internet a este PC. Use um só celular para as duas coisas.",
  "Steam was connected through your home network: it reconnects through the phone now.": "O Steam estava conectado pela sua rede de casa: agora ele reconecta pelo celular.",
- "USB tethering is already starting. Wait for it to finish before trying again.": "O compartilhamento de internet via USB já está sendo ligado. Espere terminar antes de tentar de novo.",
+ "USB tethering is already starting. Give it a moment.": "O compartilhamento de internet via USB já está sendo ligado. Aguarde um momento.",
  "Another range ({0}.x.x), but one of your accounts was banned on an IP in it. If a server refuses it, change again.": "Outra faixa ({0}.x.x), mas uma das suas contas foi banida em um IP dela. Se um servidor recusar, troque de novo."
 }

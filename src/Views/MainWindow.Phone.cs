@@ -491,7 +491,7 @@ public partial class MainWindow
     static string TetherBusyText =>Loc.F("Still busy with {0}. {1} didn't start.", Loc.T("Change IP"), Loc.T("USB tethering"));
     static string ChangeIpTetherBusyText => Loc.F("Still busy with {0}. {1} didn't start.", Loc.T("USB tethering"), Loc.T("Change IP"));
 
-    public static string TetherAgainText => Loc.T("USB tethering is already starting. Wait for it to finish before trying again.");
+    public static string TetherAgainText => Loc.T("USB tethering is already starting. Give it a moment.");
 
     /// <summary>
     /// USB tethering requests running now: the button, after the cable came back, the reset after no answer, Phone setup's step and
@@ -518,8 +518,8 @@ public partial class MainWindow
         // Change IP asks for tethering itself: a second request resets the phone's USB link again and hid its progress
         if (IpChanging) { Toast(TetherBusyText, Tone.Warn); return; }
         // Being turned on already (by itself after the cable or no answer, Phone setup, Turn on protection): the same, a second request
-        // resets the phone's USB link under the first
-        if (TetherBusy) { Toast(TetherAgainText, Tone.Warn); return; }
+        // resets the phone's USB link under the first. A note, not a warning: what was asked for is on its way
+        if (TetherBusy) { Toast(TetherAgainText, Tone.Info); return; }
         TetherBtn.IsEnabled = false;
         ShowProgress(Loc.T("Turning on USB tethering…"));
         try
@@ -1370,7 +1370,7 @@ public partial class MainWindow
 
     /// <summary>What to do when the phone on USB debugging isn't the one sharing the connection (<paramref name="action"/>: the button, translated).</summary>
     public static string AdbPhoneElsewhereText(string action) =>
-        Loc.F("{0} couldn't start: the phone connected for USB debugging isn't sharing this PC's connection. Use the same phone for both.", action);
+        Loc.F("{0} didn't start: the phone with USB debugging isn't the one giving this PC internet. Use one phone for both.", action);
 
     async Task<bool> ChangeIp(bool confirm)
     {

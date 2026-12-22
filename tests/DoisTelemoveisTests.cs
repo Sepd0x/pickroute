@@ -32,7 +32,7 @@ static class DoisTelemoveisTests
     public static void Run(Action<string, bool, string> check)
     {
         Exception? error = null;
-        var t = new Thread(() => { try { Janela(check); Corrida(check); } catch (Exception ex) { error = ex.GetBaseException(); } });
+        var t = new Thread(() => { try { Janela(check); Corrida(check); JaALigar(check); } catch (Exception ex) { error = ex.GetBaseException(); } });
         t.SetApartmentState(ApartmentState.STA);
         t.Start();
         t.Join();
@@ -209,6 +209,24 @@ static class DoisTelemoveisTests
         check("Corrida: sem nada a meio, o Change IP começa depois da leitura nova", alone, "");
     }
 
+    /// <summary>Turn on USB tethering com um pedido já a correr: uma nota (Info), que nada falhou, e nada sai para o telemóvel.</summary>
+    static void JaALigar(Action<string, bool, string> check)
+    {
+        var was = Adb.TestRun;
+        var sent = new List<string>();
+        try
+        {
+            Adb.TestRun = a => { lock (sent) sent.Add(a); return Task.FromResult(new ProcResult(0, "")); };
+            var w = TentarMaisTardeTests.JanelaComAvisos();
+            Set(w, "_phone", new PhoneInfo("R58LIGAR01", "device", "SM-LIGAR", null, null, 80));
+            Set(w, "_tetherRuns", 1);
+            var toast = TentarMaisTardeTests.Avisa(w, () => ((Task)Call(w, "TetherClicked")!).Wait(TimeSpan.FromSeconds(10)));
+            check("Partilha USB já a ligar: diz para esperar um momento, como nota e não como aviso, e não pede outra vez",
+                toast is { Tone: "Info", Sticky: false } && toast.Text == MainWindow.TetherAgainText && sent.Count == 0, $"{toast?.Tone}: {toast?.Text} {string.Join(" | ", sent)}");
+        }
+        finally { Adb.TestRun = was; }
+    }
+
     static void Regra(Action<string, bool, string> check)
     {
         var none = Array.Empty<string>();
@@ -221,9 +239,11 @@ static class DoisTelemoveisTests
         check("Regra: no hotspot (Wi-Fi) não se decide por isto", !PhoneLink.AdbPhoneElsewhere(wifi, new[] { "192.0.2.129" }, false), "");
         check("Regra: sem ligação nenhuma não se decide", !PhoneLink.AdbPhoneElsewhere(null!, new[] { "192.0.2.129" }, false), "");
         var text = MainWindow.AdbPhoneElsewhereText("Change IP");
-        check("Texto: diz o que não começou, porquê e o que fazer", text.StartsWith("Change IP couldn't start:", StringComparison.Ordinal) && text.Contains("Use the same phone for both", StringComparison.Ordinal), text);
+        check("Texto: diz o que não começou, porquê e o que fazer", text.StartsWith("Change IP didn't start:", StringComparison.Ordinal) && text.Contains("Use one phone for both", StringComparison.Ordinal), text);
+        // A ligação pode vir de um modem 4G USB ou de um adaptador escolhido à mão: nunca diz que vem de outro telemóvel
+        check("Texto: não diz de onde vem a ligação, só que não é do telemóvel do adb", text.Contains("isn't the one giving this PC internet", StringComparison.Ordinal) && !text.Contains("another", StringComparison.Ordinal), text);
         // Os dois textos nas línguas da app: traduzidos (não o inglês) e com o nome do botão no sítio
-        const string elsewhere = "{0} couldn't start: the phone connected for USB debugging isn't sharing this PC's connection. Use the same phone for both.";
+        const string elsewhere = "{0} didn't start: the phone with USB debugging isn't the one giving this PC internet. Use one phone for both.";
         var again = MainWindow.TetherAgainText;
         var bad = LocTests.Translated.Where(c => Loc.Load(c) is var l
             && !(l.TryGetValue(elsewhere, out var e) && e != elsewhere && e.Contains("{0}", StringComparison.Ordinal)

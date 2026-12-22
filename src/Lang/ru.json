@@ -5266,8 +5266,8 @@
  "Name only (no Steam profile)": "Только ник (без профиля Steam)",
  "Add Steam profile": "Добавить профиль Steam",
  "All, only the followed ones, only the ones with no Steam profile, or one label": "Все, только отслеживаемые, только без профиля Steam или одна подпись",
- "{0} couldn't start: the phone connected for USB debugging isn't sharing this PC's connection. Use the same phone for both.": "{0} не запущено: телефон с отладкой по USB не раздаёт подключение этому ПК. Используйте один и тот же телефон для обоих действий.",
+ "{0} didn't start: the phone with USB debugging isn't the one giving this PC internet. Use one phone for both.": "{0} не запущено: телефон с отладкой по USB не тот, который раздаёт интернет этому ПК. Используйте один телефон для обоих действий.",
  "Steam was connected through your home network: it reconnects through the phone now.": "Steam был подключён через домашнюю сеть: сейчас он переподключится через телефон.",
- "USB tethering is already starting. Wait for it to finish before trying again.": "USB-модем уже включается. Дождитесь завершения, прежде чем пробовать снова.",
+ "USB tethering is already starting. Give it a moment.": "USB-модем уже включается. Подождите немного.",
  "Another range ({0}.x.x), but one of your accounts was banned on an IP in it. If a server refuses it, change again.": "Другой диапазон ({0}.x.x), но один из ваших аккаунтов был забанен на IP из него. Если сервер его не пустит, смените ещё раз."
 }
