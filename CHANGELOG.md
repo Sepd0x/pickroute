@@ -4,7 +4,12 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Changed
+- Update: when an update fails, the app says why in plain words (GitHub not answering, the download cut off, a full drive, a file in use, a file that didn't pass the check), keeps the message on screen until you close it, and has a button that opens the release page. The Log keeps the technical details. If only the search for the newest version fails, Update goes on with the one the app already knew about.
+- Update: when Windows (Smart App Control) blocks a version you clicked Update for, the app says so and tries again by itself later: a few minutes after the next start, then every 12 hours at most, for up to 7 days. It checks the release, its signature and the file again each time, and installs only when protection is off, no game is open, nothing is in full screen and nothing is going on. Otherwise the Update button stays, and the app tells you once that Windows accepts it now, or that it stopped trying. It never does this for a version you didn't click Update for.
+
 ### Fixed
+- Update: when Windows (Smart App Control) blocks a new version, the app you have open keeps working as before. Update used to rename the open app before Windows answered, and until you restarted it, clicks could fail with "That didn't work: ?". Now it asks Windows first and changes nothing when the answer is no.
 - Automations: a server move (like "Staff joins: next in my chain") no longer stops on the "Steam is on another network" question while you play. When Steam is on your home network and CS2 on the phone, an automation's join now goes ahead as Join anyway, because restarting Steam would close CS2 in the middle of the move. The Log says it, and you can restart Steam before your next match.
 - Configs: a new account that gets a pro player's look now always gets everything else too, also what isn't ticked in What to copy and with the sync for new accounts off: from the account your sync uses, or your main account or the one you used last. Before, it could keep only the pro's crosshair and viewmodel and CS2's defaults (like the sensitivity) for the rest. The option now says so.
 - New account: the "Restart Steam?" question now says what Not now costs. Until Steam next closes, CS2 on that account writes no console log, so your automations can't see which server you are on and kicks and bans aren't seen.

@@ -28,6 +28,7 @@ static class Estatisticas1_0Tests
             Aviso5(check, tmp, repo);
             Sending(check, tmp, sent);
             Revisao(check, tmp);
+            SemPrender(check, tmp);
             Texts(check, repo);
         }
         finally
@@ -46,6 +47,44 @@ static class Estatisticas1_0Tests
         Telemetry.SetOff(true);
         Telemetry.TestSend = null;
         Telemetry.Start(false, () => (null, null, new()), false, Path.Combine(tmp, "reset.json"));
+    }
+
+    /// <summary>Antes de um update, o relatório do fecho sai (com um servidor lento e outro envio a meio) sem a janela parar.</summary>
+    static void SemPrender(Action<string, bool, string> check, string tmp)
+    {
+        Reset(tmp);
+        var saiu = 0;
+        Telemetry.TestSend = (_, _) => { Thread.Sleep(1200); Interlocked.Increment(ref saiu); return Task.FromResult(true); };
+        Telemetry.Start(false, () => ("cs2open", "usb", new()), true, Path.Combine(tmp, "restart-telemetry.json"), off: false);
+        Telemetry.Count("probe_restart");
+        Set("_closed", false);
+        Set("_busy", 1);   // o envio do relógio ia a meio
+        long parada = 0, ultima = 0;
+        Exception erro = null;
+        var t = new Thread(() =>
+        {
+            var d = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+            void Mede() { var agora = Environment.TickCount64; if (ultima != 0) parada = Math.Max(parada, agora - ultima); ultima = agora; }
+            var relogio = new System.Windows.Threading.DispatcherTimer(TimeSpan.FromMilliseconds(20), System.Windows.Threading.DispatcherPriority.Send, (_, _) => Mede(), d);
+            _ = Task.Delay(900).ContinueWith(_ => Set("_busy", 0));
+            d.InvokeAsync(async () =>
+            {
+                Mede();
+                try { await Telemetry.BeforeRestartAsync(); } catch (Exception ex) { erro = ex; }
+                Mede();
+                relogio.Stop();
+                d.InvokeShutdown();
+            });
+            System.Windows.Threading.Dispatcher.Run();
+        }) { IsBackground = true };
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+        var acabou = t.Join(15000);
+        check("Antes de um update o relatório sai e a cópia velha entrega as estatísticas", acabou && erro == null && saiu >= 1 && !Telemetry.Running, $"acabou={acabou} saiu={saiu} {erro}");
+        check("Antes de um update a janela não para à espera do relatório (servidor lento, outro envio a meio)", acabou && parada < 700, parada + " ms");
+        Telemetry.AfterFailedRestart();
+        check("Antes de um update: se ele falhar, volta a contar", Telemetry.Running, "");
+        Reset(tmp);
     }
 
     static void Set(string field, object value) => (typeof(Telemetry).GetField(field, Priv) ?? throw new Exception("sem " + field)).SetValue(null, value);

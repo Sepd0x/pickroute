@@ -256,8 +256,8 @@ static class Protecao112Tests
         var line = System.Text.Encoding.UTF8.GetBytes(new string('a', 64) + "  Pickroute.exe\n");
         using (var http = new System.Net.Http.HttpClient(new Serve(() => new ByteArrayContent(line))))
             check("U4: um .sha256 normal lê-se como antes", Updater.GetSmall(http, url).GetAwaiter().GetResult().AsSpan().SequenceEqual(line));
-        var dl = Body(Src("Core/Updater.cs"), "public static async Task<string> Download(");
-        check("U4: o Update lê os dois pelo GetSmall", dl.Contains("var shaFile = await GetSmall(http, r.ShaUrl, ct);") && dl.Contains("await GetSmall(http, r.SigUrl, ct)")
+        var dl = Body(Src("Core/Updater.cs"), "public static async Task<string> Download(") + Body(Src("Core/Updater.cs"), "static async Task<string> SignedHash(");
+        check("U4: o Update lê os dois pelo GetSmall", dl.Contains("() => GetSmall(http, r.ShaUrl, ct)") && dl.Contains("() => GetSmall(http, r.SigUrl, ct)")
             && !dl.Contains("GetByteArrayAsync") && !dl.Contains("GetStringAsync"));
     }
 

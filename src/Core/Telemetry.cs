@@ -1872,6 +1872,12 @@ public static class Telemetry
     /// </summary>
     static void SendAtExit()
     {
+        CountClose();
+        SendNow(TimeSpan.FromSeconds(3));
+    }
+
+    static void CountClose()
+    {
         if (_on && !_closed)
         {
             _closed = true;
@@ -1882,7 +1888,6 @@ public static class Telemetry
             ScrollDone(_visible ? _screen : null);
         }
         Save();
-        SendNow(TimeSpan.FromSeconds(3));
     }
 
     /// <summary>
@@ -1896,6 +1901,32 @@ public static class Telemetry
     {
         for (var i = 0; i < 30 && Volatile.Read(ref _busy) == 1; i++) Thread.Sleep(100);
         SendAtExit();
+        (_on, _handedOver) = HandOver(_on, _handedOver);
+    }
+
+    /// <summary>
+    /// <see cref="BeforeRestart"/> for an update: the same, but the window's thread is never held (up to 6 s, on a slow network) while
+    /// the reports get there. What reads the window still runs on the caller's thread; only the waits are given back to it.
+    /// </summary>
+    public static async Task BeforeRestartAsync()
+    {
+        for (var i = 0; i < 30 && Volatile.Read(ref _busy) == 1; i++) await Task.Delay(100);
+        CountClose();
+        if (_on && Begin())
+        {
+            try
+            {
+                (bool go, bool exit) when;
+                lock (Gate) when = _st == null ? (false, false) : AtClose(_st.LastSent, DateTime.UtcNow, PendingMinutes(), _st.Clicks.Count, _st.Counts.Count);
+                if (when.go)
+                {
+                    var s = Build(when.exit);
+                    if (await Task.Run(() => Post(s.Body, TimeSpan.FromSeconds(2.5))).WaitAsync(TimeSpan.FromSeconds(3))) Sent(s);   // as SendNow
+                }
+            }
+            catch { }
+            finally { End(); }
+        }
         (_on, _handedOver) = HandOver(_on, _handedOver);
     }
 

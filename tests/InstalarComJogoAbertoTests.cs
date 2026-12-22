@@ -118,7 +118,7 @@ static class InstalarComJogoAbertoTests
         var updater = Read("src", "Core", "Updater.cs");
         var install = Body(updater, "public static void Install(string sha, Action beforeStart");
         check("Atualizar sem segundo UAC: a versão nova arranca sem ShellExecute nem runas",
-            Regex.IsMatch(install, @"Process\.Start\(new ProcessStartInfo\(exe, AppIds\.Args\.ForUpdate\(state\)\) \{ UseShellExecute = false")
+            Regex.IsMatch(install, @"Process\.Start\(new ProcessStartInfo\(exe, AppIds\.Args\.ForUpdate\(state, visible, minimized\)\) \{ UseShellExecute = false")
             && !install.Contains("UseShellExecute = true") && !updater.Contains("runas") && !install.Contains("Verb"), "");
         var installer = Read("src", "Core", "Installer.cs");
         check("Instalar sem segundo UAC: a cópia instalada arranca sem ShellExecute nem runas",

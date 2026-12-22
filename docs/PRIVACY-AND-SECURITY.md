@@ -83,7 +83,8 @@ Everything is in `SRT_Dados` next to the exe, a folder only admins can change. F
 - after a crash: `crash.txt` (the app's errors as they happened, and each report), the report waiting for your Send or Don't send (`crash-report.json`) and a report you sent that hasn't got there yet (`crash-send.json`); the last two are cleaned as in [Crash reports](#crash-reports);
 - from 1.2.0, the last good [project config](#project-config) (`project-config.json`) and the project notices you put away (`project-notices.json`);
 - from 1.2.0, the copy of the Report a problem .zip that View diagnostic files saves (`Pickroute-report-*.zip`, only the latest one is kept);
-- from 1.2.0, `game-state.json`: the token and port for [CS2 match info](#cs2-match-info-game-state-integration) and the cfg folders the app wrote to (nothing CS2 sends).
+- from 1.2.0, `game-state.json`: the token and port for [CS2 match info](#cs2-match-info-game-state-integration) and the cfg folders the app wrote to (nothing CS2 sends);
+- from 1.3.0, only after Windows blocked an update you clicked: `update-retry.json`, with that version, its SHA-256, when it was tried and how many times.
 
 `C:\ProgramData\Pickroute` holds the copy of ADB the app runs, the Windows files the exe unpacks, and nothing personal.
 
@@ -141,7 +142,7 @@ Heuristics look at what a program can do, not why. Every sensitive thing the app
 | WMI `root\SecurityCenter2` (read) | Only when Windows Firewall is off: which antivirus firewall took over, to tell you |
 | `WinVerifyTrust` | Checks that `adb.exe` is signed by Google |
 | `SetDefaultDllDirectories`, a DLL import resolver | Loads Windows DLLs from System32 only |
-| Process start of itself | Restarts itself with safe settings, installs itself to Program Files, or starts a signed update |
+| Process start of itself | Restarts itself with safe settings, installs itself to Program Files, or starts a signed update (first created paused with `CreateProcess` and ended at once, to know whether Windows lets it start) |
 | Clipboard | Only when you click Copy |
 
 Not used anywhere: `WriteProcessMemory`, `ReadProcessMemory`, `CreateRemoteThread`, `VirtualAllocEx`, keyboard hooks, screen capture, services or drivers.
@@ -149,6 +150,8 @@ Not used anywhere: `WriteProcessMemory`, `ReadProcessMemory`, `CreateRemoteThrea
 ## Updates
 
 The app installs an update only if the exe matches the release's SHA-256 and that `.sha256` file is signed with the project's own key, which never goes to GitHub. The signed message includes the version, so an older release can't come back under a newer tag. Every release exe is built by GitHub Actions from this source and has a [build attestation](https://github.com/Sepd0x/pickroute/attestations).
+
+Before it replaces anything, the app asks Windows whether it lets the new exe start: it creates the process paused and ends it at once, so none of its code runs. If Windows (Smart App Control) says no, nothing changes, and the app keeps the checked exe and asks again later: a few minutes after the next start, then every 12 hours at most, for up to 7 days, and only for a version you clicked Update for. Each time it asks GitHub again for the latest release, its `.sha256` and its signature, and checks the file again; what it kept only says when to ask. With Check for updates off it doesn't ask.
 
 ## Project config
 

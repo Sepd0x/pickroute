@@ -170,6 +170,12 @@ public static partial class Updater
         return name == null || name.Equals(fileName, StringComparison.OrdinalIgnoreCase) ? m.Groups[1].Value.ToLowerInvariant() : null;
     }
 
+    /// <summary>
+    /// The rest of the method that awaits this runs on a worker, never on the window's thread: making a request looks up Windows' proxy
+    /// first, and that alone held the window for seconds.
+    /// </summary>
+    static System.Runtime.CompilerServices.ConfiguredTaskAwaitable OffWindow() => Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+
     static HttpClient Http(int timeoutSec)
     {
         // The release list is read whole: at most 8 MB of it (the exe itself comes as a stream, with its own limits)
@@ -190,6 +196,7 @@ public static partial class Updater
     public static async Task<Release> Latest(bool test, CancellationToken ct = default)
     {
         if (Rec.On) return null;   // the recording build never replaces itself with the normal one
+        await OffWindow();
         try
         {
             using var http = Http(15);
@@ -232,6 +239,26 @@ public static partial class Updater
     public static Uri RenamedLatest(Uri location) =>
         location is { IsAbsoluteUri: true } && location.Scheme == Uri.UriSchemeHttps && location.Host == "github.com" && string.IsNullOrEmpty(location.Query)
         && Repos.Any(r => location.AbsolutePath.TrimEnd('/').Equals("/" + r + "/releases/latest", StringComparison.OrdinalIgnoreCase)) ? location : null;
+
+    /// <summary>
+    /// The newest release for a click on Update. When GitHub's search fails or takes over <paramref name="limit"/>, the release the last
+    /// check found (<paramref name="known"/>) goes on, if it is newer than this version and has all its files: the search only names a
+    /// version, and <see cref="Download"/> checks the signature and SHA-256 either way. <paramref name="failed"/> gets the search's error
+    /// then; with no such release the error is thrown.
+    /// </summary>
+    public static async Task<Release> LatestOrKnown(Func<CancellationToken, Task<Release>> search, Release known, string current, TimeSpan limit, Action<Exception> failed)
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(limit);
+            return await UpdateFailure.At(UpdateStep.Search, () => search(cts.Token)) ?? known;
+        }
+        catch (Exception ex) when (known is { ExeUrl: not null, ShaUrl: not null, SigUrl: not null } && IsNewer(known.Version, current))
+        {
+            failed?.Invoke(ex);
+            return known;
+        }
+    }
 
     /// <summary>
     /// The release that "releases/latest" redirects to (".../releases/tag/v0.1.0-beta.11"). The tag must be a version, so nothing
@@ -548,16 +575,13 @@ public static partial class Updater
     /// <summary>Downloads the exe as Pickroute.new.exe next to the app. Returns its SHA-256, already checked.</summary>
     public static async Task<string> Download(Release r, IProgress<string> progress, CancellationToken ct = default)
     {
+        await OffWindow();
         using var http = Http(600);
-        if (r.SigUrl == null) throw new InvalidDataException(Loc.T("the release isn't signed, so nothing was installed"));
-        var shaFile = await GetSmall(http, r.ShaUrl, ct);
-        if (!SignedByProject(r.Version, shaFile, Encoding.UTF8.GetString(await GetSmall(http, r.SigUrl, ct))))
-            throw new InvalidDataException(Loc.T("the release isn't signed with the project's key, so nothing was installed"));
-        var want = ParseSha256(Encoding.UTF8.GetString(shaFile), r.Asset ?? ExeName)
-            ?? throw new InvalidDataException(Loc.F("the release's .sha256 file has no hash for {0}", r.Asset ?? ExeName));
+        var want = await SignedHash(http, r, ct);
         var part = NewExe + ".part";
-        using (var resp = await http.GetAsync(r.ExeUrl, HttpCompletionOption.ResponseHeadersRead, ct))
+        await UpdateFailure.At(UpdateStep.Download, async () =>
         {
+            using var resp = await http.GetAsync(r.ExeUrl, HttpCompletionOption.ResponseHeadersRead, ct);
             resp.EnsureSuccessStatusCode();
             if (resp.RequestMessage?.RequestUri?.Scheme != Uri.UriSchemeHttps) throw new InvalidDataException(Loc.T("the download left HTTPS"));
             var total = resp.Content.Headers.ContentLength;
@@ -565,59 +589,122 @@ public static partial class Updater
             using var src = await resp.Content.ReadAsStreamAsync(ct);
             using var fs = File.Create(part);
             long shown = 0;
-            await CopyWithIdle(src, fs, DownloadIdle, 400_000_000, got =>
+            return await CopyWithIdle(src, fs, DownloadIdle, 400_000_000, got =>
             {
                 if (got - shown < 1_000_000) return;
                 shown = got;
                 progress?.Report(total > 0 ? Loc.F("Downloading the update… {0} %", got * 100 / total) : Loc.F("Downloading the update… {0} MB", got / 1_000_000));
             }, ct);
-        }
+        });
         progress?.Report(Loc.T("Checking the SHA-256…"));
-        // Off the caller's thread (the window's, for Update): hashing the whole exe held it
-        var have = await Task.Run(() => Sha256Of(part), ct);
-        if (have != want)
+        return await UpdateFailure.At(UpdateStep.Check, async () =>
         {
-            try { File.Delete(part); } catch { }
-            throw new InvalidDataException(Loc.T("the SHA-256 doesn't match the release, so nothing was installed"));
-        }
-        File.Move(part, NewExe, true);
-        return have;
+            // Off the caller's thread (the window's, for Update): hashing the whole exe held it
+            var have = await Task.Run(() => Sha256Of(part), ct);
+            if (have != want)
+            {
+                try { File.Delete(part); } catch { }
+                throw new InvalidDataException(Loc.T("the SHA-256 doesn't match the release, so nothing was installed"));
+            }
+            File.Move(part, NewExe, true);
+            return have;
+        });
+    }
+
+    /// <summary>The exe's SHA-256 as the release gives it, once its .sha256 file is proven to be signed with the project's key for this
+    /// version. Throws for anything else.</summary>
+    static async Task<string> SignedHash(HttpClient http, Release r, CancellationToken ct)
+    {
+        if (r.SigUrl == null) throw UpdateFailure.Mark(new InvalidDataException(Loc.T("the release isn't signed, so nothing was installed")), UpdateStep.Check);
+        var shaFile = await UpdateFailure.At(UpdateStep.Download, () => GetSmall(http, r.ShaUrl, ct));
+        var sig = await UpdateFailure.At(UpdateStep.Download, () => GetSmall(http, r.SigUrl, ct));
+        if (!SignedByProject(r.Version, shaFile, Encoding.UTF8.GetString(sig)))
+            throw UpdateFailure.Mark(new InvalidDataException(Loc.T("the release isn't signed with the project's key, so nothing was installed")), UpdateStep.Check);
+        return ParseSha256(Encoding.UTF8.GetString(shaFile), r.Asset ?? ExeName)
+            ?? throw UpdateFailure.Mark(new InvalidDataException(Loc.F("the release's .sha256 file has no hash for {0}", r.Asset ?? ExeName)), UpdateStep.Check);
     }
 
     /// <summary>
     /// Puts the new exe in place (the running one becomes .old) and starts it. beforeStart frees what the
     /// new instance needs (the mutex, the hotkeys). Puts everything back if something fails. <paramref name="state"/>: protection
-    /// on or off (<see cref="AppIds.Args.UpdateState"/>), passed on after --updated. When Windows refuses to start it, it tries again
-    /// (<see cref="BlockedWaits"/>) with the file still held, and <paramref name="status"/> says so.
+    /// on or off (<see cref="AppIds.Args.UpdateState"/>), passed on after --updated. Before anything is renamed Windows is asked whether
+    /// it lets the new exe start (<see cref="StartProbe"/>); refused, it asks again (<see cref="BlockedWaits"/>) and <paramref name="status"/> says so.
+    /// <paramref name="goOn"/> is only for the later try nobody is waiting for (<see cref="UpdateRetry"/>): Windows is asked once (each
+    /// refusal can show a notification of its own), and once it accepts, goOn says whether to install now. <paramref name="visible"/> and
+    /// <paramref name="minimized"/>: how the window is, and so starts the new copy.
     /// </summary>
-    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null)
+    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null, Func<bool> goOn = null, bool visible = true, bool minimized = false)
     {
         var exe = Environment.ProcessPath!;
-        if (Sha256Of(NewExe) != sha) throw new InvalidDataException(Loc.T("the downloaded file changed after the check"));
-        Swap(exe, NewExe, OldExe, RestoreAtReboot);
+        InstallAt(exe, NewExe, OldExe, sha, new(
+            Ask: f => StartProbe.Ask(f),
+            GoOn: goOn,
+            Waits: goOn == null ? BlockedWaits : [],
+            Sleep: Thread.Sleep,
+            Retrying: (n, wait) =>
+            {
+                Log.Warn($"Update: Windows didn't let the new version start yet. Trying again in {wait.TotalSeconds:0} s ({n} of {BlockedWaits.Length}).");
+                status?.Invoke(Loc.T("Windows is still checking the new version…"));
+            },
+            Start: () =>
+            {
+                beforeStart?.Invoke();
+                Process.Start(new ProcessStartInfo(exe, AppIds.Args.ForUpdate(state, visible, minimized)) { UseShellExecute = false, WorkingDirectory = Dir })?.Dispose();
+            },
+            RestoreAtReboot: RestoreAtReboot));
+    }
+
+    /// <summary>What <see cref="InstallAt"/> does outside its three files; the tests put their own.</summary>
+    /// <param name="Ask">0 when Windows lets this exe start, otherwise its error code (<see cref="StartProbe.Ask"/>).</param>
+    /// <param name="Waits">How long to wait before asking again after each refusal.</param>
+    /// <param name="GoOn">Asked once Windows accepted: false leaves everything as it is. Null: go on.</param>
+    public sealed record InstallSteps(Func<string, int> Ask, IReadOnlyList<TimeSpan> Waits, Action<TimeSpan> Sleep, Action<int, TimeSpan> Retrying, Action Start, Func<string, string, bool> RestoreAtReboot, Func<bool> GoOn = null);
+
+    /// <summary>
+    /// <see cref="Install"/>'s order. A new exe that Windows refuses never gets to the renames: <paramref name="exe"/> stays as it is and
+    /// the open app keeps loading its own parts from it. Smart App Control can still refuse the real start after it accepted the question:
+    /// then the version before goes back to its name, without waiting to try again with the open app renamed.
+    /// </summary>
+    public static void InstallAt(string exe, string newExe, string oldExe, string sha, InstallSteps steps)
+    {
+        // Held with no write or delete sharing from the hash to the last answer: what Windows is asked about is the file that was checked
+        using (var asked = new FileStream(newExe, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            if (!Same(asked, sha)) throw UpdateFailure.Mark(new InvalidDataException(Loc.T("the downloaded file changed after the check")), UpdateStep.Check);
+            UpdateFailure.At(UpdateStep.Start, () => StartAgainIfBlocked(() => AskStart(newExe, steps.Ask), steps.Waits, steps.Sleep, steps.Retrying));
+        }
+        if (steps.GoOn?.Invoke() == false) return;
+        UpdateFailure.At(UpdateStep.Swap, () => Swap(exe, newExe, oldExe, steps.RestoreAtReboot));
         FileStream hold = null;
         try
         {
             // Checked again in place and held with no write or delete sharing until it has started:
             // nothing can swap it between the check and the start (that copy runs as admin without a UAC prompt).
             hold = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read);
-            if (Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(hold)).ToLowerInvariant() != sha.ToLowerInvariant())
-                throw new InvalidDataException(Loc.T("the downloaded file changed after the check"));
-            beforeStart?.Invoke();
-            StartAgainIfBlocked(() => Process.Start(new ProcessStartInfo(exe, AppIds.Args.ForUpdate(state)) { UseShellExecute = false, WorkingDirectory = Dir }),
-                BlockedWaits, Thread.Sleep, (n, wait) =>
-                {
-                    Log.Warn($"Update: Windows didn't let the new version start yet. Trying again in {wait.TotalSeconds:0} s ({n} of {BlockedWaits.Length}).");
-                    status?.Invoke(Loc.T("Windows is still checking the new version…"));
-                })?.Dispose();
+            if (!Same(hold, sha)) throw UpdateFailure.Mark(new InvalidDataException(Loc.T("the downloaded file changed after the check")), UpdateStep.Check);
+            UpdateFailure.At(UpdateStep.Start, steps.Start);
         }
         catch (Exception failed)
         {
             hold?.Dispose(); hold = null;
-            if (!Rollback(exe, NewExe, OldExe)) throw new RollbackFailedException(exe, OldExe, failed);
+            if (!Rollback(exe, newExe, oldExe)) throw new RollbackFailedException(exe, oldExe, failed);
             throw;
         }
         finally { hold?.Dispose(); }
+    }
+
+    static bool Same(FileStream file, string sha) => Convert.ToHexString(SHA256.HashData(file)).Equals(sha, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Throws the Windows error when it doesn't let the exe start. A question that breaks by itself (it isn't Windows' answer) is only a
+    /// Log line: the update goes on to the real start, which has its own way back, instead of never updating again.
+    /// </summary>
+    static bool AskStart(string newExe, Func<string, int> ask)
+    {
+        int code;
+        try { code = ask(newExe); }
+        catch (Exception ex) { Log.Warn("Update: couldn't ask Windows about the new version before starting it: " + ErrorWords.Of(ex)); return true; }
+        return code == 0 ? true : throw new System.ComponentModel.Win32Exception(code);
     }
 
     /// <summary>
@@ -695,10 +782,14 @@ public static partial class Updater
         return 0;
     }
 
-    /// <summary>What Update says when Windows wouldn't let the new version start: no path, no exe name; the version that stays, and
-    /// that Update can be pressed again.</summary>
-    public static string BlockedSays(string current) =>
-        Loc.F("Windows didn't let the new version start, so it wasn't installed. Nothing changed: you're still on {0} and it keeps working. You can press Update again.", Clean(current));
+    /// <summary>
+    /// What Update says when Windows wouldn't let the new version start: no path, no exe name; the version that stays, and that a copy
+    /// from the website may be blocked too, because it is the same file. <paramref name="later"/>: the refusal is one Windows can take
+    /// back (Smart App Control) and the app tries again by itself (<see cref="UpdateRetry"/>). Otherwise no cause is named.
+    /// </summary>
+    public static string BlockedSays(string current, bool later = false) => later
+        ? Loc.F("Windows (Smart App Control) blocked the new version, most likely because it doesn't know this new file yet. Nothing changed: you're still on {0} and it keeps working. The app will try again by itself later. A copy downloaded from the website may be blocked too.", Clean(current))
+        : Loc.F("Windows didn't let the new version start, so it wasn't installed. Nothing changed: you're still on {0} and it keeps working. You can press Update again. A copy downloaded from the website may be blocked too.", Clean(current));
 
     /// <summary>
     /// The two renames of an update: the running exe to .old (Windows lets a running exe be renamed, not overwritten), then the new
@@ -733,7 +824,11 @@ public static partial class Updater
     public static async Task CleanupOld()
     {
         if (Environment.ProcessPath == null) return;
-        foreach (var f in new[] { NewExe + ".part", NewExe }) try { if (File.Exists(f)) File.Delete(f); } catch { }
+        try { if (File.Exists(NewExe + ".part")) File.Delete(NewExe + ".part"); } catch { }
+        // The download stays only when Windows blocked it and the app is going to ask again (UpdateRetry)
+        var (kept, now) = (UpdateRetry.Read(), DateTime.UtcNow);
+        if (!UpdateRetry.KeepsExe(kept, AppInfo.Version, now)) DropKept();
+        if (UpdateRetry.AtStart(kept, AppInfo.Version, now) == UpdateRetry.Step.Forget) UpdateRetry.Forget();
         for (var i = 0; i < 15 && File.Exists(OldExe); i++)
         {
             try { File.Delete(OldExe); return; }

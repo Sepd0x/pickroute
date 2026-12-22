@@ -96,7 +96,7 @@ static class Beta13TelemetriaTests
         var sent = src[src.IndexOf("static void Sent(Snapshot s)", StringComparison.Ordinal)..];
         check("Atualização: uma resposta que chega depois não grava por cima da cópia nova", sent[..sent.IndexOf("lock (Gate)", StringComparison.Ordinal)].Contains("if (!_on && (_handedOver || !_canRun)) return;"), "");   // 25 nov.: só desligado no interruptor ainda desconta (Estatisticas1_0Tests.Revisao)
         var upd = File.ReadAllText(Path.Combine(repo, "src", "Views", "MainWindow.Update.cs"));
-        var c = upd[upd.IndexOf("catch (Exception ex)", upd.IndexOf("Telemetry.BeforeRestart()", StringComparison.Ordinal), StringComparison.Ordinal)..];
+        var c = upd[upd.IndexOf("catch (Exception ex)", upd.IndexOf("await Telemetry.BeforeRestartAsync()", StringComparison.Ordinal), StringComparison.Ordinal)..];
         check("Atualização: se o Install falhar, a telemetria volta antes de contar upd_failed e o erro",
             c.IndexOf("Telemetry.AfterFailedRestart()", StringComparison.Ordinal) is var a && a > 0 && a < c.IndexOf("Log.Error(", StringComparison.Ordinal) && a < c.IndexOf("upd_failed", StringComparison.Ordinal), "");
         // 1.ª entrada num servidor: a app conta as entradas (só quantas, nunca qual)
@@ -148,7 +148,7 @@ static class Beta13TelemetriaTests
     static void Atualizacao(Action<string, bool, string> check, string repo)
     {
         var upd = File.ReadAllText(Path.Combine(repo, "src", "Views", "MainWindow.Update.cs"));
-        int flush = upd.IndexOf("Telemetry.BeforeRestart()", StringComparison.Ordinal), install = upd.IndexOf("Updater.Install(", StringComparison.Ordinal);
+        int flush = upd.IndexOf("await Telemetry.BeforeRestartAsync()", StringComparison.Ordinal), install = upd.IndexOf("Updater.Install(", StringComparison.Ordinal);
         check("Atualização: a telemetria manda e grava antes de a versão nova arrancar (não conta duas vezes)", flush > 0 && install > flush, $"{flush} {install}");
     }
 }
