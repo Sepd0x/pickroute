@@ -221,7 +221,14 @@ static class DoisTelemoveisTests
         check("Regra: no hotspot (Wi-Fi) não se decide por isto", !PhoneLink.AdbPhoneElsewhere(wifi, new[] { "192.0.2.129" }, false), "");
         check("Regra: sem ligação nenhuma não se decide", !PhoneLink.AdbPhoneElsewhere(null!, new[] { "192.0.2.129" }, false), "");
         var text = MainWindow.AdbPhoneElsewhereText("Change IP");
-        check("Texto: diz o que não começou, porquê e o que fazer", text.StartsWith("Change IP didn't start:", StringComparison.Ordinal) && text.Contains("Unplug the other phone", StringComparison.Ordinal), text);
+        check("Texto: diz o que não começou, porquê e o que fazer", text.StartsWith("Change IP couldn't start:", StringComparison.Ordinal) && text.Contains("Use the same phone for both", StringComparison.Ordinal), text);
+        // Os dois textos nas línguas da app: traduzidos (não o inglês) e com o nome do botão no sítio
+        const string elsewhere = "{0} couldn't start: the phone connected for USB debugging isn't sharing this PC's connection. Use the same phone for both.";
+        var again = MainWindow.TetherAgainText;
+        var bad = LocTests.Translated.Where(c => Loc.Load(c) is var l
+            && !(l.TryGetValue(elsewhere, out var e) && e != elsewhere && e.Contains("{0}", StringComparison.Ordinal)
+                 && l.TryGetValue(again, out var a) && a != again)).ToList();
+        check("Texto: o dos dois telemóveis e o da partilha já a ligar existem em todas as línguas", bad.Count == 0, string.Join(", ", bad));
     }
 
     static void Irmaos(Action<string, bool, string> check)

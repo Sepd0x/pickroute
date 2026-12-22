@@ -5254,6 +5254,7 @@
  "other restricted": "другой ограничен|других ограничено|других ограничено",
  "Regions are back. CS2's max ping goes back when CS2 closes.": "Регионы возвращены. Максимальный пинг CS2 вернётся, когда CS2 закроется.",
  "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "Регионы возвращены, но максимальный пинг CS2 не вернулся на {0}. Причина в журнале.",
- "{0} didn't start: the phone on USB debugging isn't the one sharing this PC's connection. Unplug the other phone, or share the connection from the phone on USB debugging.": "{0} не запущено: телефон с отладкой по USB не тот, который раздаёт подключение этому ПК. Отключите другой телефон или раздайте подключение с телефона с отладкой по USB.",
- "Steam was connected through your home network: it reconnects through the phone now.": "Steam был подключён через домашнюю сеть: сейчас он переподключится через телефон."
+ "{0} couldn't start: the phone connected for USB debugging isn't sharing this PC's connection. Use the same phone for both.": "{0} не запущено: телефон с отладкой по USB не раздаёт подключение этому ПК. Используйте один и тот же телефон для обоих действий.",
+ "Steam was connected through your home network: it reconnects through the phone now.": "Steam был подключён через домашнюю сеть: сейчас он переподключится через телефон.",
+ "USB tethering is already starting. Wait for it to finish before trying again.": "USB-модем уже включается. Дождитесь завершения, прежде чем пробовать снова."
 }

@@ -491,7 +491,7 @@ public partial class MainWindow
     static string TetherBusyText =>Loc.F("Still busy with {0}. {1} didn't start.", Loc.T("Change IP"), Loc.T("USB tethering"));
     static string ChangeIpTetherBusyText => Loc.F("Still busy with {0}. {1} didn't start.", Loc.T("USB tethering"), Loc.T("Change IP"));
 
-    static string TetherAgainText => Loc.F("Still busy with {0}. {1} didn't start.", Loc.T("USB tethering"), Loc.T("Turn on USB tethering"));
+    public static string TetherAgainText => Loc.T("USB tethering is already starting. Wait for it to finish before trying again.");
 
     /// <summary>
     /// USB tethering requests running now: the button, after the cable came back, the reset after no answer, Phone setup's step and
@@ -1368,7 +1368,7 @@ public partial class MainWindow
 
     /// <summary>What to do when the phone on USB debugging isn't the one sharing the connection (<paramref name="action"/>: the button, translated).</summary>
     public static string AdbPhoneElsewhereText(string action) =>
-        Loc.F("{0} didn't start: the phone on USB debugging isn't the one sharing this PC's connection. Unplug the other phone, or share the connection from the phone on USB debugging.", action);
+        Loc.F("{0} couldn't start: the phone connected for USB debugging isn't sharing this PC's connection. Use the same phone for both.", action);
 
     async Task<bool> ChangeIp(bool confirm)
     {

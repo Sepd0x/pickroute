@@ -5254,6 +5254,7 @@
  "other restricted": "otra restringida|otras restringidas",
  "Regions are back. CS2's max ping goes back when CS2 closes.": "Las regiones han vuelto. El ping máximo de CS2 vuelve cuando CS2 se cierre.",
  "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "Las regiones han vuelto, pero el ping máximo de CS2 no pudo volver en {0}. El Log dice por qué.",
- "{0} didn't start: the phone on USB debugging isn't the one sharing this PC's connection. Unplug the other phone, or share the connection from the phone on USB debugging.": "{0} no empezó: el teléfono con la depuración por USB no es el que comparte la conexión de este PC. Desconecta el otro teléfono o comparte la conexión desde el teléfono con la depuración por USB.",
- "Steam was connected through your home network: it reconnects through the phone now.": "Steam estaba conectado por tu red de casa: ahora se vuelve a conectar por el teléfono."
+ "{0} couldn't start: the phone connected for USB debugging isn't sharing this PC's connection. Use the same phone for both.": "{0} no pudo empezar: el teléfono con la depuración por USB no comparte la conexión de este PC. Usa el mismo teléfono para las dos cosas.",
+ "Steam was connected through your home network: it reconnects through the phone now.": "Steam estaba conectado por tu red de casa: ahora se vuelve a conectar por el teléfono.",
+ "USB tethering is already starting. Wait for it to finish before trying again.": "La conexión compartida por USB ya se está activando. Espera a que termine antes de volver a intentarlo."
 }
