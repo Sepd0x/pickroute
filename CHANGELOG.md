@@ -19,6 +19,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - With two phones plugged in (one with USB debugging allowed that only charges, another sharing the connection), Change IP and Turn off phone Wi-Fi no longer act on the phone that is charging. The app says the phone on USB debugging isn't the one sharing the PC's connection, and sends it nothing.
 - Change IP with "Keep changing until the IP is in a new range" on no longer refuses a new IP just because the phone had one in that range before. It changes again for the range you were just in and for ranges where one of your accounts was banned. With a carrier that has only a few ranges, it used every attempt each time.
 - Turn off protection no longer ends with an error ("couldn't remove: the metric of adapter…") when the phone was unplugged at that same moment.
+- Checks: Connection quality no longer stays on "Good" from an old measure while the phone is away or its IP isn't checked yet. It says what it is waiting for.
 
 ## [1.2.5] - 2026-12-18
 

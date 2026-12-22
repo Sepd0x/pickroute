@@ -437,6 +437,7 @@ public partial class MainWindow
         if (rep.Candidate == null && _last?.Candidate != null) _droppedSinceAnswer = true;
         _last = rep;
         UpdateVpnCheck(rep);
+        QualityOnReport(rep);
         // A connection that went away (or changed) loses its trust: back with the same adapter and DHCP lease, it is measured again
         // before CS2 traffic is let through it.
         _verifiedKey = TrustAfter(_verifiedKey, rep.CandidateKey);

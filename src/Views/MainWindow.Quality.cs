@@ -44,6 +44,23 @@ public partial class MainWindow
         ShowQuality(null);
     }
 
+    /// <summary>
+    /// With the phone's connection gone or its IP not checked yet (a Change IP, the cable out), the last measure says nothing: it is
+    /// forgotten, and the row says what it waits for. It stayed "Good" for minutes with nothing going through.
+    /// </summary>
+    void QualityOnReport(GuardReport rep)
+    {
+        if (rep.Unprotected) return;   // the row says Off (HomeStatusUi)
+        if (rep.Egress == null)
+        {
+            if (_quality.Count > 0 || _qualityLevel != QualityLevel.Unknown) ResetQuality();
+            _cQuality.Ok = null;
+            _cQuality.Waiting = false;
+            _cQuality.Detail = Loc.T(rep.Candidate == null ? "Waiting for the phone" : "Waiting for the phone's IP");
+        }
+        else if (_quality.Count == 0) ShowQuality(null);
+    }
+
     void ShowQuality(LinkQuality q)
     {
         _cQuality.Waiting = _qualityLevel == QualityLevel.Fair;
