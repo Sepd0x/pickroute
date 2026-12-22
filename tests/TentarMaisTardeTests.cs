@@ -257,6 +257,14 @@ static class TentarMaisTardeTests
             UpdateRetry.Forget();
             check("Tentar mais tarde: uma falha que não serve não fica guardada", !Guarda(5, Sha) && !Guarda(1260, Sha) && !Guarda(4551, null) && !Guarda(4551, Sha, procura: false) && UpdateRetry.Read() == null, "");
             check("Tentar mais tarde: a recusa do Smart App Control fica guardada, com a versão e o SHA-256", Guarda(4551, Sha) && UpdateRetry.Read() is { Version: "1.3.0", Tries: 1 } k && k.Sha256 == Sha, UpdateRetry.Read()?.ToString() ?? "null");
+            // 4559: o serviço de reputação não respondeu, a recusa que mais depressa passa sozinha
+            foreach (var codigo in new[] { 4556, 4557, 4558, 4559 })
+            {
+                UpdateRetry.Forget();
+                check($"Tentar mais tarde: a recusa {codigo} também fica guardada, e pergunta-se outra vez no arranque seguinte",
+                    Guarda(codigo, Sha) && UpdateRetry.Read() is { Version: "1.3.0", Tries: 1 } g && g.Sha256 == Sha
+                    && UpdateRetry.Decide(g, new(DateTime.UtcNow.AddMinutes(10), "1.2.5", TimeSpan.FromMinutes(6), null, true, false, true)) == Step.Ask, UpdateRetry.Read()?.ToString() ?? "null");
+            }
         }
         finally { UpdateRetry.Forget(); }
     }
