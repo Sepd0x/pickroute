@@ -742,7 +742,9 @@ static class Untangle12Tests
     static async Task MetricBack(Action<string, bool, string> check)
     {
         var file = OwnedWithMetric(7);
-        var failing = new Guard(file, (args, ms) => Task.FromResult(new ProcResult(1, "NetTCPIP\\Set-NetIPInterface : Access is denied.")));
+        // a placa 7 ainda lá está: com uma que o Windows já tirou não há nada para devolver (TelemovelSaiuTests.cs)
+        var failing = new Guard(file, (args, ms) => Task.FromResult(new ProcResult(1, "NetTCPIP\\Set-NetIPInterface : Access is denied.")),
+            scan: () => new() { new Adapter { Index = 7, IsPhone = true } });
         check("Métrica: o Guard lê a métrica aplicada do owned.json", failing.PcOffPhoneApplied, "");
         await failing.ReleasePcOffPhone();
         check("Métrica: com o PowerShell a falhar a métrica continua marcada", failing.PcOffPhoneApplied && failing.Owned().MetricIf == 7, "");
