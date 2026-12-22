@@ -505,14 +505,21 @@ public partial class MainWindow
     {
         var link = rep.Steam;
         var path = !link.Connected ? "off" : rep.SteamOnEgress == true ? "egress" : rep.SteamOnEgress == false ? "home" : "?";
-        // Only Steam through the phone starts the count again: right after a cut Steam has no connection for a moment ("off"), and
-        // counting from zero then cut it every minute without end, and without the warning
+        // Only Steam through the phone (or Steam restarted, below) starts the count again: right after a cut Steam has no connection
+        // for a moment ("off"), and counting from zero then cut it every minute without end, and without the warning
         if (path == "egress") (_steamCuts, _steamHomeSaid) = (0, false);
         // Steam on the home network with Valve's blocks already through the phone: its connections are cut, and it reconnects through
         // the phone. Turning protection on with Steam already connected, or Steam reconnecting during a Change IP, left it at home
         // Any game Steam runs (another Steam game, Remote Play's, the app's Idle and Achievements) counts as open, as CS2 and the locked
         // games do; Steam logging in (just started, or the PC just woke) waits without a warning, and is sent back once it is done
         var use = path == "home" && _s.SteamOnEgress && rep.SteamRoutesOk == true ? (_steamUseNow ?? ReadSteamUse)() : default;
+        // Steam restarted (its steam.exe started at another time) starts the count again too: after a series that failed and its
+        // warning, restarting Steam as asked left it on the other network with no cut and no warning until it was through the phone
+        if (use.StartedAt is DateTime started)
+        {
+            if (_steamStartSeen is DateTime seen && seen != started) (_steamCuts, _steamHomeSaid) = (0, false);
+            _steamStartSeen = started;
+        }
         var gameOpen = use.GameOpen;
         var cut = SteamBackToPhone(_s.SteamOnEgress, path, rep.SteamRoutesOk, IpChanging || _command != null || use.LoggingIn, gameOpen, _steamCuts, _steamCutAt, DateTime.Now);
         // Not said while the app is about to send it back: Change IP does once its routes are back, and this does after a command
@@ -537,8 +544,8 @@ public partial class MainWindow
         if (cut && _steamCuts == 1) Toast(Loc.T("Steam was connected through your home network: it reconnects through the phone now."), Tone.Info);
     }
 
-    /// <summary>What Steam is doing now that keeps its connections: a game open, or logging in (<see cref="ReadSteamUse"/>).</summary>
-    public readonly record struct SteamUse(bool GameOpen, bool LoggingIn);
+    /// <summary>What Steam is doing now that keeps its connections: a game open, or logging in (<see cref="ReadSteamUse"/>), and when its steam.exe started (null when not read).</summary>
+    public readonly record struct SteamUse(bool GameOpen, bool LoggingIn, DateTime? StartedAt = null);
 
     /// <summary>Tests only: what Steam is doing, instead of this PC's (<see cref="ReadSteamUse"/>).</summary>
     Func<SteamUse> _steamUseNow = null;
@@ -548,8 +555,9 @@ public partial class MainWindow
     SteamUse ReadSteamUse()
     {
         var appGames = _games?.Sessions.Any(g => g.State is GameRunState.Running or GameRunState.Starting) == true;
+        var started = SteamStartedAt();
         return new(SteamGameOpen(Steam.Cs2Running, Guard.OtherGamesOpen().Count, SteamRunningAppId(), appGames),
-            SteamLoggingIn(SteamStartedAt(), _resumedAt, DateTime.Now));
+            SteamLoggingIn(started, _resumedAt, DateTime.Now), started);
     }
 
     /// <summary>
@@ -589,8 +597,10 @@ public partial class MainWindow
     /// <summary>Times in a row Steam was sent back to the phone while it stayed on another network (0 once it is through the phone), and the last time.</summary>
     int _steamCuts;
     DateTime? _steamCutAt;
-    /// <summary>Steam on another network was said (Log and toast) since it was last through the phone.</summary>
+    /// <summary>Steam on another network was said (Log and toast) since it was last through the phone, or restarted.</summary>
     bool _steamHomeSaid;
+    /// <summary>When the steam.exe last read started: another time means Steam restarted, and the count starts again.</summary>
+    DateTime? _steamStartSeen;
 
     /// <summary>
     /// Steam is on another network than the phone with Steam through the phone on, and Valve's blocks already go through the phone

@@ -64,9 +64,9 @@ static class SteamPeloTelemovelTests
     }
 
     /// <summary>O que a Steam está a fazer neste teste, em vez do que corre neste PC (o CS2 do dono, a Steam a abrir).</summary>
-    static MainWindow Use(MainWindow w, bool game = false, bool login = false)
+    static MainWindow Use(MainWindow w, bool game = false, bool login = false, DateTime? started = null)
     {
-        Set(w, "_steamUseNow", (Func<MainWindow.SteamUse>)(() => new MainWindow.SteamUse(game, login)));
+        Set(w, "_steamUseNow", (Func<MainWindow.SteamUse>)(() => new MainWindow.SteamUse(game, login, started)));
         return w;
     }
 
@@ -91,7 +91,53 @@ static class SteamPeloTelemovelTests
         check("Steam que volta sempre por casa, com relatórios sem ligação pelo meio: corta no máximo 3 vezes", cuts == MainWindow.SteamCutsInRow, $"{cuts} cortes");
         check("Steam que volta sempre por casa: depois dos 3 cortes avisa para reiniciar a Steam, uma vez", warned == 1, $"{warned} avisos");
         Track(w, PhoneReport());
-        check("Steam pelo telemóvel: a contagem volta a zero (só assim)", (int)Get(w, "_steamCuts")! == 0 && !(bool)Get(w, "_steamHomeSaid")!, "");
+        check("Steam pelo telemóvel: a contagem volta a zero", (int)Get(w, "_steamCuts")! == 0 && !(bool)Get(w, "_steamHomeSaid")!, "");
+    }
+
+    /// <summary>Uma série falhada até ao aviso, com a Steam aberta a <paramref name="started"/>.</summary>
+    static MainWindow SerieFalhada(DateTime started)
+    {
+        var w = Use(Window(new Settings { SteamOnEgress = true }), started: started);
+        var off = new GuardReport { Egress = Phone, Candidate = Phone, EffectiveMode = "game", Steam = new SteamLink(), SteamRoutesOk = true };
+        for (var i = 0; i <= MainWindow.SteamCutsInRow; i++)
+        {
+            Set(w, "_steamCutAt", DateTime.Now.AddMinutes(-5));
+            Track(w, HomeReport(true));
+            Track(w, off);
+        }
+        return w;
+    }
+
+    // ---------------- A Steam reiniciada depois de uma série falhada (o aviso pede isso): a contagem e o aviso voltam a zero
+    static void Reiniciada(Action<string, bool, string> check)
+    {
+        var first = DateTime.Now.AddHours(-1);
+        var w = SerieFalhada(first);
+        Set(w, "_steamCutAt", DateTime.Now.AddMinutes(-5));
+        var (same, sameToast) = Track(w, HomeReport(true));
+        check("Steam por casa depois da série falhada, sem reiniciar: nem corta nem repete o aviso", same.Count == 0 && !sameToast, string.Join(" | ", same));
+
+        // Reiniciada como o aviso pede, e de volta por casa: espera o login, depois corta outra vez (uma série nova, com o toast)
+        var again = DateTime.Now.AddSeconds(-10);
+        Use(w, login: true, started: again);
+        var (login, loginToast) = Track(w, HomeReport(true));
+        check("Steam reiniciada e por casa, a meio do login: nem corta nem avisa", login.Count == 0 && !loginToast, string.Join(" | ", login));
+        Use(w, started: again);
+        var (cut, cutToast) = Track(w, HomeReport(true));
+        check("Steam reiniciada e por casa, login acabado: corta outra vez para religar pelo telemóvel, com o toast",
+            CutIn(cut) && cutToast && (int)Get(w, "_steamCuts")! == 1, string.Join(" | ", cut) + $" cortes {Get(w, "_steamCuts")}");
+
+        // Reiniciada com um jogo aberto: não corta, e o aviso volta a aparecer
+        var game = SerieFalhada(first);
+        Use(game, game: true, started: DateTime.Now.AddMinutes(-3));
+        var (warn, warnToast) = Track(game, HomeReport(true));
+        check("Steam reiniciada e por casa com um jogo aberto: o aviso para reiniciar a Steam volta a aparecer", WarnIn(warn) && warnToast && !CutIn(warn), string.Join(" | ", warn));
+
+        // Sem a hora de arranque lida (Windows não a diz): fica como estava
+        var unread = SerieFalhada(first);
+        Use(unread, game: true);
+        var (u, uToast) = Track(unread, HomeReport(true));
+        check("Steam por casa sem a hora de arranque lida: não conta como reiniciada", u.Count == 0 && !uToast, string.Join(" | ", u));
     }
 
     // ---------------- A Steam a ser usada: outro jogo Steam, o Idle da app, Remote Play, o login (o PC a acordar)
@@ -129,7 +175,7 @@ static class SteamPeloTelemovelTests
     public static void Run(Action<string, bool, string> check)
     {
         Exception? error = null;
-        var t = new Thread(() => { try { Janela(check); EmUso(check); Serie(check); } catch (Exception ex) { error = ex.GetBaseException(); } });
+        var t = new Thread(() => { try { Janela(check); EmUso(check); Serie(check); Reiniciada(check); } catch (Exception ex) { error = ex.GetBaseException(); } });
         t.SetApartmentState(ApartmentState.STA);
         t.Start();
         t.Join();
