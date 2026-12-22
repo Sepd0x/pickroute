@@ -7,14 +7,33 @@ static class PartesTests
     public static void Run(Action<string, bool, string> check)
     {
         const string prog = "ATests.Run(Check);\nif (Partes.Pedida(args)) goto partes;\n// um comentário\nBTests.Run(Check);\nif (args is [\"--c\"]) { CTests.Run(Check); return 1; }\n"
-            + "await CTests.Run(Check, Env);\npartes:\nvar ci = true;\nsoltos:\nCheck(\"x\", true);\nif (Partes.Pedida(args)) return await Partes.Depois(args);\n"
+            + "await CTests.Run(Check, Env);\npartes:\nPaths.Ensure();\nsoltos:\nCheck(\"x\", true);\nif (Partes.Pedida(args)) return await Partes.Depois(args);\n"
             + "DTests.Run((n, ok, d) => Check(n, ok, d));\nBTests.RunMais(Check);\nNovaTests.Run(Check);\nreturn fails;\n";
         var lidas = Partes.Ler(prog);
         check("Partes: as chamadas do Program.cs, pela ordem, com as soltas no sítio delas",
             string.Join(" ", lidas.Select(c => c.Classe + "." + c.Metodo)) == "BTests.Run CTests.Run Program. DTests.Run BTests.RunMais NovaTests.Run", string.Join(" ", lidas.Select(c => c.Classe + "." + c.Metodo)));
-        var recusou = "";
-        try { Partes.Ler(prog.Replace("NovaTests.Run(Check);", "Check(\"solta\", 1 == 1);")); } catch (InvalidOperationException ex) { recusou = ex.Message; }
-        check("Partes: uma verificação solta fora do sítio não se cala, diz a linha", recusou.Contains("linha 14"), recusou);
+        string Recusa(string emVezDaNova)
+        {
+            try { Partes.Ler(prog.Replace("NovaTests.Run(Check);", emVezDaNova)); return "aceitou"; } catch (InvalidOperationException ex) { return ex.Message; }
+        }
+        void Cala(string que, string texto, int linha = 14) => check("Partes: não se cala, diz a linha: " + que, Recusa(texto).Contains($"linha {linha}:"), Recusa(texto));
+        Cala("uma verificação solta fora do sítio", "Check(\"solta\", 1 == 1);");
+        Cala("um bloco { } com uma verificação", "{\n    Check(\"novo\", 1 == 2);\n}");
+        Cala("um bloco { } numa só linha", "{ Check(\"novo\", 1 == 2); }");
+        Cala("uma classe com espaços à esquerda", "    NovaTests.Run(Check);");
+        Cala("um if (args pela negativa", "if (args is not [\"--x\"]) NovaTests.Run(Check);");
+        Cala("um if (args que apanha a corrida sem opções", "if (args is []) { NovaTests.Run(Check); }");
+        Cala("um else de um filtro", "if (args is [\"--x\"]) { return 1; } else { NovaTests.Run(Check); }");
+        Cala("uma chamada a seguir a um filtro, na mesma linha", "if (args is [\"--x\"]) return 1; NovaTests.Run(Check);");
+        Cala("um else depois do bloco de um filtro", "if (args is [\"--x\"])\n{\n    return 1;\n}\nelse NovaTests.Run(Check);", 18);
+        Cala("uma chamada a seguir a uma peça do arranque", "Paths.Ensure(); NovaTests.Run(Check);");
+        check("Partes: os filtros que a suite usa leem-se, em linha e em bloco", Recusa("if (args is [\"--x\", var y]) { NovaTests.Run(Check); return $\"{y}\" == \"\" ? 0 : 1; }\n"
+            + "if (args is [\"--x\"] or [\"--z\"]) return 1;   // nota\nif (args is [\"--x\"])\n{\n    NovaTests.Run(Check);\n\n    return 1;\n}\nvoid Env(string name, bool ok, string detail = \"\")\n{\n    Check(name, ok);\n}") == "aceitou", "");
+
+        // A segunda rede: o que o Tests.dll tem contra o que correu, sem o leitor do Program.cs
+        var codigo = new Dictionary<string, string> { ["ATests"] = "static void Run(x)\n{\n  FilhaTests.Run(check);\n  // SoltaTests.Run(check);\n  RunMais(check);\n}\nstatic void RunMais(x)", ["OutraTests"] = "SoltaTests.Run(check);\nstatic void RunMais(x)" };
+        var rede = Partes.PorCorrer(new[] { "ATests.Run", "ATests.RunMais", "ErrosPorCorrigirTests.Run", "FilhaTests.Run", "OutraTests.Run", "OutraTests.RunMais", "SoltaTests.Run" }, new[] { "ATests.Run" }, c => codigo.GetValueOrDefault(c));
+        check("Partes: a segunda rede dá pela classe e pelo método que ninguém correu, e aceita os que outra classe chama", string.Join(" ", rede) == "OutraTests.Run OutraTests.RunMais SoltaTests.Run", string.Join(" ", rede));
 
         // Uma classe nova, sem tempo medido, entra sozinha; a que toca no PC fica em série na parte 1
         var fontes = new Dictionary<string, string> { ["DTests"] = "x\n  using var p = new NamedPipeServerStream(nome);\n" };
@@ -34,6 +53,11 @@ static class PartesTests
             real.SelectMany(p => p).SelectMany(u => u.Chamadas).Select(c => c.Linha).Order().SequenceEqual(chamadas.Select(c => c.Linha)), $"{real.Sum(p => p.Count)} classes, {chamadas.Count} chamadas");
         var semMetodo = chamadas.Where(c => c.Metodo != "").Select(c => { try { Partes.Achar(c); return null; } catch (InvalidOperationException ex) { return ex.Message; } }).Where(x => x != null).ToList();
         check("Partes: sabem chamar todas as classes do Program.cs", semMetodo.Count == 0, string.Join(" | ", semMetodo));
+        var todos = Partes.ComVerificacoes();
+        var pedidos = chamadas.Where(c => c.Metodo != "").Select(c => c.Classe + "." + c.Metodo).ToList();
+        var faltam = Partes.PorCorrer(todos, pedidos, Partes.FonteDaClasse);
+        check("Partes: nenhuma classe com verificações fica por correr nesta suite", todos.Count > 200 && faltam.Count == 0, $"{todos.Count} no Tests.dll; por correr: {string.Join(" ", faltam)}");
+        check("Partes: sem uma delas, a segunda rede dá por ela", Partes.PorCorrer(todos, pedidos.Where(p => p != "CenariosReaisTests.Run"), Partes.FonteDaClasse).SequenceEqual(new[] { "CenariosReaisTests.Run" }), "");
         check("Partes: dentro de cada parte fica a ordem do Program.cs", real.All(p => p.Select(u => u.Chamadas[0].Linha).SequenceEqual(p.Select(u => u.Chamadas[0].Linha).Order())), "");
         check("Partes: a série está toda na parte 1", real.Skip(1).SelectMany(p => p).All(u => !u.Serie) && real[0].Any(u => u.Nome == "IdleConquistasTests"), "");
 

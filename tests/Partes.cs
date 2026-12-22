@@ -27,11 +27,23 @@ static class Partes
 
     // Uma chamada por linha, encostada à esquerda: "await XTests.Run(Check, Env);"
     static readonly Regex ReChamada = new(@"^(?:await )?(\w+)\.(\w+)\((.*)\);\s*(?://.*)?$", RegexOptions.CultureInvariant);
-    // O que pode estar encostado à esquerda fora das verificações soltas sem ser um teste: os filtros "--x", o que eles abrem, e as peças do arranque
-    static readonly Regex ReArranque = new(@"^(\s|//|\{|\}|if \(args |if \(Partes\.|if \(Saltos\.|partes:|var ci = |void Env\(|Paths\.Ensure\(\);|return fails;|Console\.WriteLine\(fails == 0|$)", RegexOptions.CultureInvariant);
+    // As únicas linhas que não são testes, tal e qual: as peças do arranque e do fim. Mudar uma obriga a mudá-la aqui.
+    static readonly HashSet<string> Pecas = new(StringComparer.Ordinal)
+    {
+        "partes:",
+        "var ci = Environment.GetEnvironmentVariable(\"CI\") == \"true\";",
+        "Paths.Ensure();",
+        "if (Partes.Pedida(args)) { if (await Partes.Antes(args, Check, Env)) goto soltos; return await Partes.Depois(args, Check, Env, () => fails); }",
+        "if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine(\"\\n\" + saltadas);",
+        "Console.WriteLine(fails == 0 ? \"\\nTUDO OK\" : $\"\\n{fails} FALHA(S)\");",
+        "return fails;",
+    };
+    // Um filtro pela positiva, "--x" escrito por extenso: sem opções não corre nada do que lá está, por isso não é da suite
+    static readonly Regex ReFiltro = new(@"^if \(args is \[""--[^""]+""(?:, (?:""[^""]*""|var \w+))*\](?: or \[""--[^""]+""(?:, (?:""[^""]*""|var \w+))*\])*\)\s*(.*)$", RegexOptions.CultureInvariant);
+    static readonly Regex ReComentario = new(@"^\s*(//.*)?$", RegexOptions.CultureInvariant);
 
     // Na dúvida, em série. Só conta código: uma linha que é comentário ou que procura texto no código da app (Contains, IndexOf) não toca em nada.
-    static readonly Regex ReSerie = new(@"\bProcessStartInfo\b|\bProcess\.(Start|GetProcess)|NamedPipe|\bMutex\(|InstanceLock\.|EventWaitHandle|TcpListener|TcpClient|UdpClient|\bSocket\(|HttpListener"
+    static readonly Regex ReSerie = new(@"\bProcessStartInfo\b|\bProcess\.(Start|GetProcess|GetCurrentProcess)|\bSessionProcesses\.|NamedPipe|\bMutex\(|InstanceLock\.|EventWaitHandle|TcpListener|TcpClient|UdpClient|\bSocket\(|HttpListener"
         + @"|\bRegistry\.(CurrentUser|LocalMachine|ClassesRoot)|\bRegistryKey\b|\bClipboard\.|\.Show\(\)|ShowDialog\(\)|SetForeground|\bAdb\.(Find|Status|Start|Run)|\bFirewall\.(CheckEnabled|List|Add|Remove|Apply)"
         + @"|\bNet\.(Scan|BestInterface|ListRoutes|AnyPublicIp|HomePublicIp)|\bStopwatch\b|EnvironmentVariableTarget\.", RegexOptions.CultureInvariant);
     // Um node ou um git a ler o repositório também não.
@@ -66,11 +78,78 @@ static class Partes
             if (soltos) { if (l.StartsWith("if (Partes.Pedida(args)) return await Partes.Depois(", StringComparison.Ordinal)) { soltos = false; fim = true; } continue; }
             var m = ReChamada.Match(l);
             if (m.Success && m.Groups[1].Value.EndsWith("Tests", StringComparison.Ordinal)) { res.Add(new Chamada(i + 1, m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value)); continue; }
-            if (!ReArranque.IsMatch(l))
-                throw new InvalidOperationException($"Program.cs linha {i + 1}: as partes não sabem correr isto. Põe a verificação numa classe XTests com Run(Check), ou entre \"soltos:\" e o Partes.Depois: {l}");
+            if (ReComentario.IsMatch(l) || Pecas.Contains(l.TrimEnd())) continue;
+            var filtro = ReFiltro.Match(l);
+            if (filtro.Success && UmaInstrucao(filtro.Groups[1].Value)) continue;
+            // Um bloco só se salta quando o abre um filtro ou o Env: "{" na linha a seguir, tudo com espaços à esquerda, e "}" sozinho
+            if ((filtro.Success && ReComentario.IsMatch(filtro.Groups[1].Value)) || l.TrimEnd() == "void Env(string name, bool ok, string detail = \"\")")
+            {
+                var j = i + 1;
+                if (j < linhas.Length && linhas[j].TrimEnd() == "{")
+                {
+                    do j++; while (j < linhas.Length && (linhas[j].Trim() == "" || linhas[j].StartsWith(' ')));
+                    if (j < linhas.Length && linhas[j].TrimEnd() == "}") { i = j; continue; }
+                }
+            }
+            throw new InvalidOperationException($"Program.cs linha {i + 1}: as partes não sabem correr isto. Põe a verificação numa classe XTests com Run(Check), ou entre \"soltos:\" e o Partes.Depois: {l}");
         }
         if (!dentro || !viuSoltos || !fim) throw new InvalidOperationException("Program.cs: faltam as marcas das partes (goto partes, soltos:, Partes.Depois)");
         return res;
+    }
+
+    /// <summary>O que vem depois de "if (...)" na mesma linha é uma só instrução: "return x;" ou "{ ... }", e mais nada a seguir que corresse sempre.</summary>
+    static bool UmaInstrucao(string resto)
+    {
+        resto = Regex.Replace(resto.TrimEnd(), @"\s+//[^""]*$", "");
+        if (resto.StartsWith("return ", StringComparison.Ordinal)) return resto.IndexOf(';') == resto.Length - 1;
+        if (!resto.StartsWith('{')) return false;
+        var fundo = 0;
+        for (var k = 0; k < resto.Length; k++)
+        {
+            if (resto[k] == '{') fundo++;
+            else if (resto[k] == '}' && --fundo == 0) return k == resto.Length - 1;
+        }
+        return false;
+    }
+
+    // ---------- a segunda rede: não usa o leitor de cima ----------
+
+    /// <summary>As que têm verificações e a suite inteira não corre, com o porquê.</summary>
+    internal static readonly Dictionary<string, string> SoComFiltro = new()
+    {
+        ["ErrosPorCorrigirTests.Run"] = "só com --por-corrigir: erros conhecidos, que falham até à correção",
+    };
+
+    /// <summary>Todos os métodos "Run..." de classes desta build que recebem um Check, vistos no Tests.dll e não no Program.cs.</summary>
+    internal static List<string> ComVerificacoes() => typeof(Partes).Assembly.GetTypes().Where(t => !t.IsNested)
+        .SelectMany(t => t.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+        .Where(m => !m.IsPrivate && m.Name.StartsWith("Run", StringComparison.Ordinal) && m.GetParameters() is [var p, ..] && typeof(Delegate).IsAssignableFrom(p.ParameterType)
+            && p.ParameterType.GetMethod("Invoke")!.GetParameters().Select(x => x.ParameterType).SequenceEqual(new[] { typeof(string), typeof(bool), typeof(string) }))
+        .Select(m => m.DeclaringType!.Name + "." + m.Name).Distinct().Order(StringComparer.Ordinal).ToList();
+
+    /// <summary>
+    /// Dos métodos com verificações, os que não correram nem são chamados no código de uma classe que correu, e não estão em <see cref="SoComFiltro"/>.
+    /// </summary>
+    internal static List<string> PorCorrer(IEnumerable<string> todos, IEnumerable<string> correram, Func<string, string> fonteDaClasse)
+    {
+        var feitos = correram.ToHashSet();
+        var faltam = todos.Where(m => !feitos.Contains(m) && !SoComFiltro.ContainsKey(m)).ToList();
+        var porVer = new Queue<string>(feitos.Select(m => m.Split('.')[0]).Distinct());
+        var vistas = new HashSet<string>();
+        while (porVer.TryDequeue(out var classe))
+        {
+            if (!vistas.Add(classe)) continue;
+            var codigo = string.Join("\n", (fonteDaClasse(classe) ?? "").Split('\n').Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+            foreach (var m in faltam.ToList())
+            {
+                var (dona, metodo) = (m.Split('.')[0], m.Split('.')[1]);
+                var chamada = dona == classe ? @"(?<!static [\w<>. ]*)(?<![\w.])" + metodo + @"\(" : @"\b" + dona + @"\." + metodo + @"\(";
+                if (!Regex.IsMatch(codigo, chamada, RegexOptions.CultureInvariant)) continue;
+                faltam.Remove(m);
+                porVer.Enqueue(dona);
+            }
+        }
+        return faltam;
     }
 
     internal static bool Serie(string fonteDaClasse) =>
@@ -104,7 +183,7 @@ static class Partes
         return Enumerable.Range(0, n).Select(p => todas.Where(u => onde[u.Nome] == p).ToList()).ToArray();
     }
 
-    static string FonteDaClasse(string classe)
+    internal static string FonteDaClasse(string classe)
     {
         if (Fonte(classe + ".cs") is { } propria) return propria;
         var re = new Regex(@"\bclass " + Regex.Escape(classe) + @"\b", RegexOptions.CultureInvariant);
@@ -177,6 +256,7 @@ static class Partes
         var valores = metodo.GetParameters().Select((p, i) => i < dados.Length
             ? Delegate.CreateDelegate(p.ParameterType, dados[i] == "Check" ? check : env, "Invoke") : p.DefaultValue).ToArray();
         if (metodo.Invoke(null, BindingFlags.DoNotWrapExceptions, null, valores, null) is Task espera) await espera;
+        Console.WriteLine($"CORREU {metodo.DeclaringType!.Name}.{metodo.Name}");
     }
 
     // ---------- as partes todas ----------
@@ -216,7 +296,9 @@ static class Partes
         catch (IOException) { Console.WriteLine("FALHA Partes: já há uma corrida em partes nesta pasta\n\n1 FALHA(S)"); return 1; }
         using var _ = vez;
 
-        var plano = Plano(n);
+        List<Unidade>[] plano;
+        try { plano = Plano(n); }
+        catch (InvalidOperationException ex) { Console.WriteLine($"FALHA Partes: {ex.Message}\n\n1 FALHA(S)"); return 1; }
         // Uma pasta temporária por pasta de trabalho e por parte: duas corridas de worktrees diferentes não se cruzam
         var marca = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(raiz.ToUpperInvariant())))[..8].ToLowerInvariant();
         var total = Stopwatch.StartNew();
@@ -248,7 +330,8 @@ static class Partes
         var falhas = 0;
         var saltos = 0;
         var tempos = new Dictionary<string, double>();
-        var espera = partes.ToDictionary(p => Acabar(p, limite));
+        var correram = new List<string>();
+        var espera =partes.ToDictionary(p => Acabar(p, limite));
         while (espera.Count > 0)
         {
             var t = await Task.WhenAny(espera.Keys);
@@ -264,6 +347,13 @@ static class Partes
             if (p.Morte != null) erros = erros.Prepend(p.Morte).ToList();
             foreach (var e in erros) Diz($"\nFALHA Parte {p.Parte}/{n}: {e}");
             falhas += erros.Count;
+            correram.AddRange(Regex.Matches(Console.OutputEncoding.GetString(bytes), @"^CORREU ([\w.]+)\r?$", RegexOptions.Multiline).Select(m => m.Groups[1].Value));
+        }
+        var porCorrer = PorCorrer(ComVerificacoes(), correram, FonteDaClasse);
+        if (porCorrer.Count > 0)
+        {
+            Diz($"\nFALHA Partes: {porCorrer.Count} com verificações por correr: {string.Join(", ", porCorrer.Take(20))}. Se só correm com um filtro, põe-nas em Partes.SoComFiltro com o porquê");
+            falhas++;
         }
 
         Diz($"\nPartes em {total.Elapsed.TotalSeconds:0} s: " + string.Join(", ", partes.Select(p => $"{p.Parte} em {p.Durou.TotalSeconds:0} s")));
@@ -329,6 +419,8 @@ static class Partes
         }
         p.Durou = p.Relogio.Elapsed;
         await p.Leitura;
+        // Se rebentou, o que ela abriu fecha com ela; só quem chegou à linha de fim deixa o adb a correr
+        if (p.Morte == null && !File.ReadAllText(p.Log).Contains($"PARTE {p.Parte}/")) p.Job.Mata();
         p.Job.Larga();
     }
 
