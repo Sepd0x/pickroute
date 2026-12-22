@@ -167,7 +167,7 @@ public static class Vcfg
     public static bool RoundTrips(string text) => KeyValues.Cs2.RoundTrips(text);
 }
 
-public static class Cs2Config
+public static partial class Cs2Config
 {
     /// <summary>Which file each category lives in, in the order shown. Crosshair and game share the user convars and are merged key by key.</summary>
     static readonly (string Category, CfgPart Part)[] Map =

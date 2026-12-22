@@ -97,6 +97,8 @@ if (args is ["--por-corrigir"]) { await ErrosPorCorrigirTests.Run(Check); return
 // "--rede-telemovel": só os da Steam pelo telemóvel depois do Change IP e da proteção ligada (SteamPeloTelemovelTests.cs) e do reset
 // automático da partilha USB com um Change IP a meio (PartilhaUsbResetTests.cs) e dos dois telemóveis (DoisTelemoveisTests.cs)
 if (args is ["--rede-telemovel"]) { SteamPeloTelemovelTests.Run(Check); PartilhaUsbResetTests.Run(Check); DoisTelemoveisTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--settings-sha": só os do SHA das definições de uma config, que fica no state.json (SettingsShaTests.cs)
+if (args is ["--settings-sha"]) { SettingsShaTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--cartao": só os testes do cartão para partilhar e do CS2 max ping (CartaoPartilharTests.cs); "--cartao <pasta>": as versões em PNG
 if (args is ["--cartao"]) { CartaoPartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 if (args is ["--cartao", var cartaoDir]) return CartaoPartilharTests.Shots(cartaoDir);
@@ -918,6 +920,8 @@ RegionTests.Run(Check, Env);
 RelaysPublicosTests.Run((n, ok, d) => Check(n, ok, d));
 // Configs do CS2 entre contas (pastas temporárias, nunca o Steam deste PC)
 ConfigTests.Run((n, ok, d) => Check(n, ok, d), (n, ok, d) => Env(n, ok, d));
+// O SHA das definições de uma config, que fica no state.json (SettingsShaTests.cs; "--settings-sha")
+SettingsShaTests.Run(Check);
 // Saídas do CS2: 0x103 (ainda a correr) não é saída, uma linha por saída (SaidasCs2Tests.cs)
 SaidasCs2Tests.Run(Check);
 // Página Profiles (ProfileTests.cs): sem rede, Steam falso
