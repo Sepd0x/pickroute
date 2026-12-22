@@ -58,12 +58,117 @@ static class MiraProsTests
         Sorteio(check);
         Ficheiro(check);
         Contas(check);
+        RestoDaPrincipal(check);
         DepoisDoCs2(check);
         ConfigsDesligada(check);
         Ciclos(check);
         Pagina(check);
         Textos(check);
         Definicoes(check);
+    }
+
+    /// <summary>
+    /// Relatório #9: uma conta nova com pro recebe sempre o resto da principal (a sincronização das contas novas desligada, ou um modo
+    /// sem de onde copiar), e a mira e o viewmodel do pro ficam.
+    /// </summary>
+    static void RestoDaPrincipal(Action<string, bool, string> check)
+    {
+        CfgJob Sync(string de, string para) => new() { SourceId = de, Target = para, Reason = CfgTrigger.New, Categories = new() { "crosshair", "video", "hud" } };
+        bool Tudo(CfgJob x, string de, string para) => x.SourceId == de && x.Target == para && x.Reason == CfgTrigger.New && x.Categories.SequenceEqual(Cs2Config.Categories);
+        // O caso do relatório: só crosshair, video e hud marcados; a conta com pro recebe tudo, numa cópia só, da fonte da sincronização.
+        // A outra conta nova, sem pro, fica com o que estava marcado
+        var j = MainWindow.WithProRest(new[] { Sync(Outra, Novo), Sync(Outra, Alt) }, new[] { Novo }, Main, null, null);
+        check("Pros #9: com game desmarcado em Copy, a conta com pro recebe tudo da fonte da sincronização, numa cópia só; a sem pro só o marcado",
+            j.Count == 2 && Tudo(j[0], Outra, Novo) && j[1].Target == Alt && j[1].Categories.Count == 3, string.Join(",", j.Select(x => x.Target + ":" + x.Categories.Count)));
+        var semSync = MainWindow.WithProRest(null, new[] { Novo }, Main, new[] { Outra }, null);
+        var semPrincipal = MainWindow.WithProRest(null, new[] { Novo }, null, new[] { Novo, Alt, Outra }, new[] { Alt });
+        check("Pros #9: sem sincronização vem da principal; sem principal, da usada antes que não tenha a Sync desligada",
+            semSync.Count == 1 && Tudo(semSync[0], Main, Novo) && semPrincipal.Count == 1 && Tudo(semPrincipal[0], Outra, Novo), "");
+        check("Pros #9: nem de si própria, nem para ou de uma conta com Sync off, nem sem fonte",
+            MainWindow.WithProRest(null, new[] { Main }, Main, null, null).Count == 0
+            && MainWindow.WithProRest(null, new[] { Novo }, null, new[] { Outra }, new[] { Outra }).Count == 0
+            && MainWindow.WithProRest(null, new[] { Novo }, Main, null, new[] { Novo }).Count == 0
+            && MainWindow.WithProRest(null, new[] { Novo }, null, null, null).Count == 0, "");
+        // Duas contas novas ao mesmo tempo, cada uma "a anterior" da outra: as duas só têm o pro, nenhuma serve de fonte
+        var duas = MainWindow.WithProRest(new[] { Sync(Alt, Novo), Sync(Novo, Alt) }, new[] { Novo, Alt }, null, new[] { Outra }, null);
+        check("Pros: duas contas novas com pro não copiam uma da outra: as duas recebem tudo da usada antes",
+            duas.Count == 2 && Tudo(duas[0], Outra, Novo) && Tudo(duas[1], Outra, Alt), string.Join(",", duas.Select(x => x.SourceId + ">" + x.Target)));
+
+        // Pelo ficheiro: pro primeiro (a marca), depois a cópia da principal: o resto é da principal, a mira e o viewmodel do pro
+        var root = Path.Combine(Path.GetTempPath(), "srt-pro-resto-" + Guid.NewGuid().ToString("N")[..8]);
+        var ud = Path.Combine(root, "userdata");
+        try
+        {
+            var p = ProLook.All[4];
+            Put(ud, Main, Convars(("sensitivity", "2.5"), ("cl_righthand", "0"), ("volume", "0.3"), ("cl_crosshair_length", "9"), ("cl_crosshairstyle", "4"), ("viewmodel_fov", "54")));
+            var own = new Dictionary<string, string>();
+            var store = new Cs2ConfigStore(ud, Path.Combine(root, "store")) { Cs2Running = () => false, ProOf = id => own.GetValueOrDefault(id), MainId = () => null, Cs2StartedAt = () => null };
+            store.ApplyPro(p, new[] { Novo }, "n1");
+            own[Novo] = p.Nick;
+            var copia = MainWindow.WithProRest(null, new[] { Novo }, Main, null, null).Single();
+            var r = store.Push(copia, "n1");
+            var n = Get(ud, Novo);
+
+            // Com o CS2 aberto: o pro e a cópia esperam os dois, e um Sync now de menos coisas não tira a cópia da conta nova da fila
+            var aberto = true;
+            var fila = new Cs2ConfigStore(ud, Path.Combine(root, "fila")) { Cs2Running = () => aberto, ProOf = id => own.GetValueOrDefault(id), MainId = () => null, Cs2StartedAt = () => null };
+            own[Alt] = p.Nick;
+            fila.ApplyPro(p, new[] { Alt }, "f1");
+            fila.Push(MainWindow.WithProRest(new[] { Sync(Main, Alt) }, new[] { Alt }, null, null, null).Single(), "f1");
+            fila.Push(new CfgJob { SourceId = Main, Target = Alt, Reason = CfgTrigger.Manual, Categories = new() { "hud" }, At = DateTime.Now }, "f2");
+            var naFila = fila.State.Pending.Count;
+            aberto = false;
+            fila.FlushPending("f3");
+            var a = Get(ud, Alt);
+            check("Pros #9: com o CS2 aberto a fila guarda o pro e a cópia inteira, também depois de um Sync now de menos coisas",
+                naFila == 3 && a["sensitivity"] == "2.5" && a["volume"] == "0.3" && HasLook(a, p), naFila + " " + string.Join(",", a.Select(k => k.Key + "=" + k.Value)));
+            check("Pros #9: a conta nova com pro fica com a sensibilidade, a mão e o volume da principal, e a mira e o viewmodel do pro",
+                r.Outcome == CfgOutcome.Copied && n["sensitivity"] == "2.5" && n["cl_righthand"] == "0" && n["volume"] == "0.3" && HasLook(n, p),
+                r.Outcome + " " + string.Join(",", n.Select(k => k.Key + "=" + k.Value)));
+
+            // Sync posta em Off com o CS2 aberto: a cópia da conta com pro fica (vem também com a Sync em Off), a da conta sem pro sai
+            Cs2ConfigStore Loja(string pasta, Func<bool> cs2) => new(ud, Path.Combine(root, pasta)) { Cs2Running = cs2, ProOf = id => own.GetValueOrDefault(id), MainId = () => null, Cs2StartedAt = () => null };
+            const string TerceiraConta = "76561197960265999", QuartaConta = "76561197960266001";
+            var jogo = true;
+            var off = Loja("off", () => jogo);
+            own[TerceiraConta] = p.Nick;
+            off.ApplyPro(p, new[] { TerceiraConta }, "o1");
+            off.Push(MainWindow.WithProRest(null, new[] { TerceiraConta }, Main, null, null).Single(), "o1");
+            off.Push(Sync(Main, QuartaConta), "o1");
+            var saiu = off.DropSyncQueue();
+            jogo = false;
+            off.FlushPending("o2");
+            var t = Get(ud, TerceiraConta);
+            check("Pros: pôr a Sync em Off com o CS2 aberto não tira o resto da conta com pro, só a cópia da que não tem",
+                saiu == 1 && t["sensitivity"] == "2.5" && HasLook(t, p) && !Directory.Exists(Path.Combine(ud, Cs2Config.Id32(QuartaConta))), saiu + " " + string.Join(",", t.Select(k => k.Key + "=" + k.Value)));
+
+            // App fechada com a cópia à espera e a conta jogada entretanto: as definições dela ficam. Na mesma execução a cópia entra
+            foreach (var (outraVez, conta) in new[] { (true, "76561197960266003"), (false, "76561197960266005") })
+            {
+                var a1 = true;
+                var antes = Loja("vez" + conta, () => a1);
+                antes.Push(Sync(Main, conta), "v1");
+                Thread.Sleep(30);
+                Put(ud, conta, Convars(("sensitivity", "7")));
+                a1 = false;
+                var depois = outraVez ? Loja("vez" + conta, () => false) : antes;
+                var v = depois.FlushPending("v2").Single();
+                check(outraVez ? "Conta nova: uma cópia que ficou de outra execução não apaga o que se mudou no jogo desde então"
+                        : "Conta nova: na mesma execução, a primeira config que o CS2 escreveu não trava a cópia",
+                    v.Outcome == (outraVez ? CfgOutcome.Skipped : CfgOutcome.Copied) && depois.State.Pending.Count == 0, v.Outcome + " " + v.Detail);
+            }
+            // O mesmo para o visual do pro que ficou com ela: a mira escolhida no jogo entretanto fica
+            const string ProAntigo = "76561197960266007";
+            var cs2Aberto = true;
+            Loja("pro-antigo", () => cs2Aberto).ApplyPro(p, new[] { ProAntigo }, "p1");
+            Thread.Sleep(30);
+            Put(ud, ProAntigo, Convars(("cl_crosshair_length", "9"), ("cl_crosshairstyle", "4")));
+            cs2Aberto = false;
+            var pa = Loja("pro-antigo", () => false).FlushPending("p2").Single();
+            check("Conta nova: o visual do pro que ficou de outra execução não apaga a mira escolhida no jogo desde então",
+                pa.Outcome == CfgOutcome.Skipped && Get(ud, ProAntigo)["cl_crosshair_length"] == "9", pa.Outcome + " " + pa.Detail);
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
     }
 
     /// <summary>
@@ -570,7 +675,7 @@ static class MiraProsTests
         var cfg = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Configs.cs"));
         var xh = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Crosshairs.cs"));
         string Corpo(string src, string assinatura) { var i = src.IndexOf(assinatura); return i < 0 ? "" : src.Substring(i, Math.Min(900, src.Length - i)); }
-        check("Pros: as três escritas param com o Crosshairs desligado pelo projeto", Corpo(cfg, "void GiveProLooks(").Contains("if (XhOff(quiet: true)) return;")
+        check("Pros: as três escritas param com o Crosshairs desligado pelo projeto", Corpo(cfg, "List<string> GiveProLooks(").Contains("if (XhOff(quiet: true)) return given;")
             && Corpo(cfg, "void CfgRowAnotherPro_Click(").Contains("XhOff()) return;") && Corpo(xh, "void XhApply_Click(").Contains("XhOff()) return;")
             && xh.Contains("if (ProjectSwitches.Off(sw) is not { } off) return false;"), "");
     }

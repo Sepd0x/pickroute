@@ -3183,7 +3183,7 @@
                                                                     <ComboBox x:Name="CfgProPickBox" Style="{StaticResource FieldCombo}" Width="196" Height="24" MinHeight="24" Margin="8,0,0,0"
                                                                               VerticalAlignment="Center" SelectionChanged="CfgProPick_Changed" AutomationProperties.Name="Which pro player"/>
                                                                 </StackPanel>
-                                                                <TextBlock Text="Only accounts with no crosshair of their own. Later syncs keep it." FontSize="12" Foreground="{StaticResource Faint}"
+                                                                <TextBlock Text="Only accounts with no crosshair of their own. Everything else, also what isn't ticked above, is copied from the account your sync uses (or your main or last used one). Later syncs keep the look." FontSize="12" Foreground="{StaticResource Faint}"
                                                                            Margin="26,5,0,0" TextWrapping="Wrap"/>
                                                             </StackPanel>
                                                         </DockPanel>

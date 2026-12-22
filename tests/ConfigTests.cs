@@ -364,7 +364,9 @@ static class ConfigTests
         // Conta nova em fila com o CS2 aberto: a primeira config que o CS2 lhe grava não trava a cópia (antes ficava sem config)
         const string G = "76561198000000007", H = "76561198000000008";
         cs2 = true;
-        var gq = store.Push(new CfgJob { SourceId = D, Target = G, Categories = new() { "binds" }, Reason = "new", At = DateTime.Now.AddMinutes(-5) }, "n1");
+        // (posta na fila agora, nesta execução: uma de antes de a app abrir já não passa por cima do jogo, MiraProsTests)
+        var gq = store.Push(new CfgJob { SourceId = D, Target = G, Categories = new() { "binds" }, Reason = "new" }, "n1");
+        Thread.Sleep(30);
         Put(ud, G, kL, Keys("cs2-first-run"));
         cs2 = false;
         var gf = store.FlushPending("n2");
@@ -375,7 +377,8 @@ static class ConfigTests
         store.Cs2StartedAt = () => DateTime.Now.AddMinutes(-10);
         Put(ud, H, kL, Keys("cs2-first-run"));
         cs2 = true;
-        var hq = store.Push(new CfgJob { SourceId = D, Target = H, Categories = new() { "binds" }, Reason = "new", At = DateTime.Now.AddMinutes(-5) }, "n3");
+        var hq = store.Push(new CfgJob { SourceId = D, Target = H, Categories = new() { "binds" }, Reason = "new" }, "n3");
+        Thread.Sleep(30);
         Put(ud, H, kL, Keys("cs2-first-run-2"));
         cs2 = false;
         var hf = store.FlushPending("n4");

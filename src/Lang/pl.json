@@ -200,7 +200,7 @@
  "New accounts": "Nowe konta",
  "Give each one the look of": "Każde dostaje wygląd:",
  "A pro player's crosshair and viewmodel. Pick another for an account on the Crosshairs page": "Celownik i viewmodel zawodowca. Innego dla konta wybierzesz na stronie Celowniki",
- "Only accounts with no crosshair of their own. Later syncs keep it.": "Tylko konta bez własnego celownika. Kolejne synchronizacje go zachowują.",
+ "Only accounts with no crosshair of their own. Everything else, also what isn't ticked above, is copied from the account your sync uses (or your main or last used one). Later syncs keep the look.": "Tylko konta bez własnego celownika. Cała reszta, także to, co nie jest zaznaczone wyżej, jest kopiowana z konta używanego w synchronizacji (albo z głównego lub ostatnio używanego). Kolejne synchronizacje zachowują wygląd.",
  "Pro player's crosshair and viewmodel. Later syncs keep them.": "Celownik i viewmodel zawodowca. Kolejne synchronizacje je zachowują.",
  "Another pro player's look": "Wygląd innego zawodowca",
  "Another pro's crosshair and viewmodel on this account. Undo last sync takes it back.": "Celownik i viewmodel innego zawodowca na tym koncie. Cofnij ostatnią synchronizację to cofa.",

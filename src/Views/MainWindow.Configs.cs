@@ -64,9 +64,16 @@ public partial class MainWindow
             // First the pro look (also with Sync off): the account is marked, so the copy below brings the rest and keeps the look.
             // Both under one sync id: Undo last sync takes the new accounts back as they were, pro looks included
             var syncId = NewSyncId();
-            if (_s.ConfigProOnNew) GiveProLooks(fresh.Select(a => a.SteamId).ToList(), syncId);
-            if (!_s.ConfigOnNewAccount || _s.ConfigMode == CfgMode.Off) return;
-            var jobs = fresh.SelectMany(a => CfgPlan(CfgTrigger.New, a.SteamId, PreviousAccount(a.SteamId))).ToList();
+            var withPro = _s.ConfigProOnNew ? GiveProLooks(fresh.Select(a => a.SteamId).ToList(), syncId) : new List<string>();
+            var jobs = _s.ConfigOnNewAccount && _s.ConfigMode != CfgMode.Off
+                ? fresh.SelectMany(a => CfgPlan(CfgTrigger.New, a.SteamId, PreviousAccount(a.SteamId))).ToList() : new List<CfgJob>();
+            // An account given a pro gets everything else always (from the sync's source, else the main or the account used last): without
+            // it, it kept only the pro's crosshair and viewmodel and CS2's defaults for the rest. The other new accounts are never the
+            // source (they have nothing yet), and a main picked once counts only in its own mode or with Sync off
+            var newIds = fresh.Select(a => a.SteamId).ToHashSet();
+            var main = _s.ConfigMode is CfgMode.Main or CfgMode.Off && _s.ConfigMainId is string m && _accounts.Any(a => a.SteamId == m) ? m : null;
+            jobs = WithProRest(jobs, withPro, main, PreviousAccounts().Where(id => !newIds.Contains(id)), _s.ConfigOptOut);
+            if (jobs.Count == 0) return;
             RunCfgJobs(jobs, CfgTrigger.New, false, syncId);
         }
         catch (Exception ex) { Log.Warn("Config sync for a new account: " + Cs2ConfigStore.Why(ex)); }
@@ -152,11 +159,13 @@ public partial class MainWindow
     }
 
     /// <summary>The account used before this one: the one in use, else the last one logged in.</summary>
-    string PreviousAccount(string except) =>
-        _accounts.Where(a => a.SteamId != except)
-            .OrderByDescending(a => a.Active)
+    string PreviousAccount(string except) => PreviousAccounts().FirstOrDefault(id => id != except);
+
+    /// <summary>The accounts from the one in use to the one used longest ago.</summary>
+    IEnumerable<string> PreviousAccounts() =>
+        _accounts.OrderByDescending(a => a.Active)
             .ThenByDescending(a => a.Meta.LastUsed ?? DateTimeOffset.FromUnixTimeSeconds(a.Local.Timestamp).LocalDateTime)
-            .FirstOrDefault()?.SteamId;
+            .Select(a => a.SteamId);
 
     static string NewSyncId() => DateTime.Now.ToString("yyyyMMddHHmmssfff");
 
@@ -177,14 +186,45 @@ public partial class MainWindow
     // ------------------------------------------------------------ Pro players' looks (Core/Steam/ProLook.cs)
 
     /// <summary>
+    /// The copies for new accounts (<paramref name="planned"/>, the sync's) with everything else for the ones given a pro
+    /// (<paramref name="withPro"/>): the sync's own copy takes every category, and an account the sync doesn't copy to gets one from
+    /// <paramref name="mainId"/>, else from the first of <paramref name="previous"/> with Sync on. Always one copy per account: two of
+    /// them in the queue (CS2 open) and the second took the first out. An account with Sync off (<paramref name="optOut"/>) gets none.
+    /// The pro's crosshair and viewmodel stay: the account is marked, and a sync copy keeps an account's pro look.
+    /// Everything, not only what is ticked in What to copy: with game settings unticked, the new account kept CS2's sensitivity.
+    /// </summary>
+    public static List<CfgJob> WithProRest(IEnumerable<CfgJob> planned, IEnumerable<string> withPro, string mainId, IEnumerable<string> previous, IEnumerable<string> optOut)
+    {
+        var list = (planned ?? []).ToList();
+        var opt = (optOut ?? []).ToHashSet();
+        var before = (previous ?? []).Where(id => id != null && !opt.Contains(id)).ToList();
+        var pros = (withPro ?? []).Where(i => i != null).ToHashSet();
+        foreach (var id in pros.Where(i => !opt.Contains(i)))
+        {
+            var from = mainId != null && mainId != id ? mainId : before.FirstOrDefault(p => p != id);
+            if (list.FirstOrDefault(j => j.Target == id) is { } had)
+            {
+                had.Categories = Cs2Config.Categories.ToList();
+                // Two new accounts at once: the sync can plan to copy one from the other, which only has its pro look so far
+                if (from != null && pros.Contains(had.SourceId)) had.SourceId = from;
+                continue;
+            }
+            if (from != null) list.Add(new CfgJob { SourceId = from, Target = id, Categories = Cs2Config.Categories.ToList(), Reason = CfgTrigger.New, At = AppClock.Now });
+        }
+        return list;
+    }
+
+    /// <summary>
     /// New accounts, with Configs' switch on: each one with no crosshair of its own gets a pro player picked at random (the same one for
     /// the same account), its crosshair and viewmodel, as a Copy would (backup, the queue while CS2 is open, Undo). An account that
-    /// brought its own crosshair keeps it, and the Log says why.
+    /// brought its own crosshair keeps it, and the Log says why. Returns the ones that got a pro (copied, already the same, or waiting
+    /// for CS2 to close).
     /// </summary>
-    void GiveProLooks(List<string> ids, string syncId)
+    List<string> GiveProLooks(List<string> ids, string syncId)
     {
+        var given = new List<string>();
         // Crosshairs turned off by the project: nothing written on its own (only the Log says it, no toast for an automatic step)
-        if (XhOff(quiet: true)) return;
+        if (XhOff(quiet: true)) return given;
         var results = new List<CfgResult>();
         var jobs = new List<CfgJob>();
         foreach (var id in ids)
@@ -197,12 +237,14 @@ public partial class MainWindow
                 KeepProLooks(r, p, save: false);
                 results.AddRange(r);
                 jobs.Add(new CfgJob { Target = id, Pro = p.Nick });
+                if (r.Any(x => x.Outcome is CfgOutcome.Copied or CfgOutcome.Same or CfgOutcome.Queued)) given.Add(id);
             }
             catch (Exception ex) { Log.Warn("Pro player's look for a new account: " + Cs2ConfigStore.Why(ex)); }
         }
-        if (results.Count == 0) return;
+        if (results.Count == 0) return given;
         SaveSettings();
         ReportCfg(results, CfgTrigger.New, false, jobs);
+        return given;
     }
 
     /// <summary>An account's ⋯ > Another pro player's look: one it doesn't have, put on as a Copy (backup, the queue, Undo last sync).</summary>
@@ -760,7 +802,7 @@ public partial class MainWindow
     {
         if (_cfgLoading || sender is not RadioButton rb) return;
         _s.ConfigMode = (string)rb.Tag;
-        if (_s.ConfigMode == CfgMode.Off) Cfg.DropQueued(_ => true);   // Sync off: the copies waiting for CS2 to close go too
+        if (_s.ConfigMode == CfgMode.Off) Cfg.DropSyncQueue();   // Sync off: the copies waiting for CS2 to close go too
         if (_s.ConfigMode == CfgMode.Main && _s.ConfigMainId == null) _s.ConfigMainId = (CfgMainBox.SelectedItem as CfgSourceItem)?.SteamId ?? _accounts.FirstOrDefault(a => a.Active)?.SteamId;
         SaveSettings();
         Log.Info("Config sync: " + _s.ConfigMode switch

@@ -200,7 +200,7 @@
  "New accounts": "Новые аккаунты",
  "Give each one the look of": "Каждому стиль:",
  "A pro player's crosshair and viewmodel. Pick another for an account on the Crosshairs page": "Прицел и viewmodel профи. Другого для аккаунта можно выбрать на странице Прицелы",
- "Only accounts with no crosshair of their own. Later syncs keep it.": "Только аккаунты без своего прицела. Следующие синхронизации его сохраняют.",
+ "Only accounts with no crosshair of their own. Everything else, also what isn't ticked above, is copied from the account your sync uses (or your main or last used one). Later syncs keep the look.": "Только аккаунты без своего прицела. Всё остальное, в том числе не отмеченное выше, копируется с аккаунта вашей синхронизации (или с основного либо последнего использованного). Следующие синхронизации сохраняют вид.",
  "Pro player's crosshair and viewmodel. Later syncs keep them.": "Прицел и viewmodel профи. Следующие синхронизации их сохраняют.",
  "Another pro player's look": "Стиль другого профи",
  "Another pro's crosshair and viewmodel on this account. Undo last sync takes it back.": "Прицел и viewmodel другого профи на этом аккаунте. Отменить последнюю синхронизацию всё вернёт.",

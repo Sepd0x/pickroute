@@ -1158,13 +1158,15 @@ public sealed class Cs2ConfigStore
     /// <summary>
     /// A copy that goes to the queue takes out an older one for the same account only of its kind: a sync replaces a sync, a crosshair
     /// a crosshair, a Copy a Copy of the same things or fewer. A Copy or a crosshair the player asked for is never taken out by a sync or
-    /// by the other kind (as <see cref="DropQueued"/> keeps them); the queue runs them in the order they came.
+    /// by the other kind (as <see cref="DropQueued"/> keeps them); the queue runs them in the order they came. A new account's first copy
+    /// goes out only for one that covers it: with a pro it brings everything, and a Sync now of fewer things would lose the rest.
     /// </summary>
     static bool QueueReplaces(CfgJob newer, CfgJob older)
     {
         static bool Kept(string reason) => reason is CfgTrigger.Copy or CfgTrigger.Crosshair or CfgTrigger.MaxPing or CfgTrigger.Pro;
-        if (!Kept(newer.Reason) && !Kept(older.Reason)) return true;
-        return newer.Reason == older.Reason && (older.Categories ?? new()).All((newer.Categories ?? new()).Contains);
+        var covers = (older.Categories ?? new()).All((newer.Categories ?? new()).Contains);
+        if (!Kept(newer.Reason) && !Kept(older.Reason)) return older.Reason != CfgTrigger.New || covers;
+        return newer.Reason == older.Reason && covers;
     }
 
     /// <summary>
@@ -1209,10 +1211,12 @@ public sealed class Cs2ConfigStore
             // A Copy or Sync now the player asked for in this run still goes in; one left from an earlier run is treated the same way
             // (the account may have been played since without the app).
             // A target with no config of its own when queued (a new account) has no choice in game to keep: the first config CS2
-            // wrote for it doesn't stop the copy.
+            // wrote for it doesn't stop the copy. Only in this run: left from an earlier one, the account may have been played for days
+            // since, with keys, video and sensitivity of its own.
             // The max ping changes one line of a file CS2 rewrites every time it closes, so a change since is no choice to keep
             var asked = CfgTrigger.Asked(j.Reason) && (j.At >= _opened || j.MaxPing != null);
-            if (!asked && j.TargetHadConfig != false && Changed(j.Target) is DateTime c && c > j.At)
+            var firstConfig = j.TargetHadConfig == false && j.At >= _opened;
+            if (!asked && !firstConfig && Changed(j.Target) is DateTime c && c > j.At)
             {
                 results.Add(new CfgResult(CfgOutcome.Skipped, j.Target, j.Categories, "it changed in game after the copy was queued"));
                 continue;
@@ -1229,6 +1233,16 @@ public sealed class Cs2ConfigStore
         var n = State.Pending.RemoveAll(j => j.Reason is not (CfgTrigger.Copy or CfgTrigger.Crosshair or CfgTrigger.MaxPing or CfgTrigger.Pro) && which(j));
         if (n > 0) SaveState();
         return n;
+    }
+
+    /// <summary>
+    /// Sync turned off: its waiting copies go, except the rest of a new account whose pro look waits too. That copy comes also with
+    /// Sync off, so without it the account kept the pro's crosshair and CS2's defaults for everything else.
+    /// </summary>
+    public int DropSyncQueue()
+    {
+        var withPro = State.Pending.Where(j => j.Reason == CfgTrigger.Pro).Select(j => j.Target).ToHashSet();
+        return DropQueued(j => j.Reason != CfgTrigger.New || !withPro.Contains(j.Target));
     }
 
     // ------------------------------------------------------------ Backups

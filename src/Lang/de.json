@@ -200,7 +200,7 @@
  "New accounts": "Neue Konten",
  "Give each one the look of": "Jedes bekommt den Look von",
  "A pro player's crosshair and viewmodel. Pick another for an account on the Crosshairs page": "Fadenkreuz und Viewmodel eines Profis. Ein anderes für ein Konto wählst du auf der Seite Fadenkreuze",
- "Only accounts with no crosshair of their own. Later syncs keep it.": "Nur Konten ohne eigenes Fadenkreuz. Spätere Syncs behalten es.",
+ "Only accounts with no crosshair of their own. Everything else, also what isn't ticked above, is copied from the account your sync uses (or your main or last used one). Later syncs keep the look.": "Nur Konten ohne eigenes Fadenkreuz. Alles andere, auch was oben nicht angehakt ist, wird vom Konto deines Syncs kopiert (sonst vom Hauptkonto oder dem zuletzt benutzten). Spätere Syncs behalten den Look.",
  "Pro player's crosshair and viewmodel. Later syncs keep them.": "Fadenkreuz und Viewmodel eines Profis. Spätere Syncs behalten sie.",
  "Another pro player's look": "Look eines anderen Profis",
  "Another pro's crosshair and viewmodel on this account. Undo last sync takes it back.": "Fadenkreuz und Viewmodel eines anderen Profis auf diesem Konto. Letzten Sync rückgängig nimmt es zurück.",

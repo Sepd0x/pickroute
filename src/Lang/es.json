@@ -200,7 +200,7 @@
  "New accounts": "Cuentas nuevas",
  "Give each one the look of": "Dar a cada una el estilo de",
  "A pro player's crosshair and viewmodel. Pick another for an account on the Crosshairs page": "La mira y el viewmodel de un pro. Elige otro para una cuenta en la página Miras",
- "Only accounts with no crosshair of their own. Later syncs keep it.": "Solo cuentas sin mira propia. Las sincronizaciones siguientes la mantienen.",
+ "Only accounts with no crosshair of their own. Everything else, also what isn't ticked above, is copied from the account your sync uses (or your main or last used one). Later syncs keep the look.": "Solo cuentas sin mira propia. Todo lo demás, también lo que no está marcado arriba, se copia de la cuenta que usa tu sincronización (o de la principal o la última usada). Las sincronizaciones siguientes mantienen el estilo.",
  "Pro player's crosshair and viewmodel. Later syncs keep them.": "Mira y viewmodel de un pro. Las sincronizaciones siguientes los mantienen.",
  "Another pro player's look": "El estilo de otro pro",
  "Another pro's crosshair and viewmodel on this account. Undo last sync takes it back.": "La mira y el viewmodel de otro pro en esta cuenta. Deshacer última sincronización lo deshace.",
