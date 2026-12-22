@@ -932,7 +932,7 @@ Every named option in Settings (a switch, a box, a list to pick from) is in this
 programs) and the buttons are not named here. From 2 flags, Player flags has a bar over the list (`FlagSearchRow`), always
 the same two lines: from 12 flags the search alone on the first (`FlagSearch`, a `FieldBox` the whole width); then the order
 and the filter (two `FieldCombo` up to 128 wide, narrower before anything wraps; the filter is All labels, Followed only,
-then each label), and on the right the count in `OptSub` (numbers in the app's language: "20,003 flags") and More (a 28 px
+Name only (no Steam profile), then each label), and on the right the count in `OptSub` (numbers in the app's language: "20,003 flags") and More (a 28 px
 `Pill` with the icon, its menu: Select several, Select all shown, Change label…, Export…, Import…). Select
 several puts a `Check` on the left of each row and a `SetRow` bar over the list: how many are ticked, and Remove (`Danger`,
 the only button, so the group keeps to 7 controls). A row's second line is short, "Steam profile · Added 6 Dec" or "Name

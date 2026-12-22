@@ -7157,7 +7157,7 @@
                                                     <ComboBoxItem Content="Label" Tag="Label"/>
                                                     <ComboBoxItem Content="Last seen" Tag="LastSeen" ToolTip="Seen on a server in your list most recently first"/>
                                                 </ComboBox>
-                                                <ComboBox x:Name="FlagLabelFilter" Grid.Column="1" Style="{StaticResource FieldCombo}" Margin="0" SelectionChanged="FlagView_Changed" ToolTip="All, only the followed ones, or one label"/>
+                                                <ComboBox x:Name="FlagLabelFilter" Grid.Column="1" Style="{StaticResource FieldCombo}" Margin="0" SelectionChanged="FlagView_Changed" ToolTip="All, only the followed ones, only the ones with no Steam profile, or one label"/>
                                             <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
                                                 <TextBlock x:Name="FlagCount" Style="{StaticResource OptSub}" VerticalAlignment="Center" Margin="0"/>
                                                 <!-- ⋯: Select (a box on each flag), the ticked ones' label, Export and Import -->

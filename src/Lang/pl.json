@@ -2313,7 +2313,7 @@
  "Stay": "Zostań",
  "Stays on for the hotspot": "Zostaje włączone dla hotspotu",
  "Stays on this PC only. Search looks here too.": "Zostaje tylko na tym PC. Wyszukiwanie też tu zagląda.",
- "Stays on this PC only. Without a Steam profile, anyone with this name matches.": "Zostaje tylko na tym PC. Bez profilu Steam pasuje każdy o tej nazwie.",
+ "Stays on this PC only. Without a Steam profile, anyone with this name matches, and a new name loses them.": "Zostaje tylko na tym PC. Bez profilu Steam pasuje każdy o tej nazwie, a po zmianie nazwy gracz znika.",
  "Stays: your accounts, servers, settings and logs. The app stays open and puts nothing back by itself, also at the next start. Turn on protection brings it back.": "Zostają: konta, serwery, ustawienia i dzienniki. Aplikacja pozostaje otwarta i sama niczego nie przywraca, także przy następnym uruchomieniu. Włącz ochronę przywraca wszystko.",
  "Steam": "Steam",
  "Steam Guard code": "Kod Steam Guard",
@@ -3438,7 +3438,7 @@
  "{0} elapsed": "upłynęło {0}",
  "{0} entries": "Wpisy: {0}",
  "{0} errors": "błędy: {0}",
- "{0} flagged as Staff. Anyone with this name matches: add the Steam profile in Edit flag to be sure.": "Oznaczono {0} jako Staff. Pasuje każdy o tej nazwie: dla pewności dodaj profil Steam w Edytuj oznaczenie.",
+ "{0} flagged as Staff, by name only: anyone with this name matches, and a new name loses them. Add their Steam profile to follow them by SteamID.": "{0} oznaczony jako Staff, tylko po nazwie: pasuje każdy o tej nazwie, a po zmianie nazwy gracz znika. Dodaj jego profil Steam, by śledzić go po SteamID.",
  "{0} flags": "Oznaczenia: {0}",
  "{0} game bans": "Bany w grze: {0}",
  "{0} goes through a link, or where it really is couldn't be confirmed (a folder synced by OneDrive does this), so it wasn't copied. Copy it to {1} yourself.": "{0} prowadzi przez dowiązanie albo nie udało się potwierdzić, gdzie naprawdę jest (tak bywa z folderem synchronizowanym przez OneDrive), więc nie został skopiowany. Skopiuj go do {1} samodzielnie.",
@@ -4914,7 +4914,7 @@
  "Name only": "Tylko nazwa",
  "Player flags ({0})": "Oznaczenia graczy ({0})",
  "Flag as Cheater": "Oznacz jako Cheater",
- "{0} flagged as Cheater. Anyone with this name matches: add the Steam profile in Edit flag to be sure.": "Oznaczono {0} jako Cheater. Pasuje każdy o tej nazwie: dla pewności dodaj profil Steam w Edytuj oznaczenie.",
+ "{0} flagged as Cheater, by name only: anyone with this name matches, and a new name loses them. Add their Steam profile to follow them by SteamID.": "{0} oznaczony jako Cheater, tylko po nazwie: pasuje każdy o tej nazwie, a po zmianie nazwy gracz znika. Dodaj jego profil Steam, by śledzić go po SteamID.",
  "Right-click a player to flag them.": "Kliknij gracza prawym przyciskiem, aby go oznaczyć.",
  "A flag without a Steam profile matches anyone with that name.": "Oznaczenie bez profilu Steam pasuje do każdego o tej nazwie.",
  "Servers only show player names. With the player's Steam profile the flag stays on them after a name change, and it can show which server they are on if their game details are public. A Steam Web API key makes this check faster.": "Serwery pokazują tylko nazwy graczy. Z profilem Steam gracza oznaczenie zostaje przy nim po zmianie nazwy i może pokazać, na jakim jest serwerze, jeśli szczegóły jego gry są publiczne. Klucz Steam Web API przyspiesza to sprawdzanie.",
@@ -5253,5 +5253,8 @@
  "{0} on": "{0} włączone",
  "other restricted": "inny ograniczony|inne ograniczone|innych ograniczonych",
  "Regions are back. CS2's max ping goes back when CS2 closes.": "Regiony wróciły. Maksymalny ping CS2 wróci, gdy CS2 się zamknie.",
- "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "Regiony wróciły, ale maksymalny ping CS2 nie wrócił na {0}. Log mówi dlaczego."
+ "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "Regiony wróciły, ale maksymalny ping CS2 nie wrócił na {0}. Log mówi dlaczego.",
+ "Name only (no Steam profile)": "Tylko nazwa (bez profilu Steam)",
+ "Add Steam profile": "Dodaj profil Steam",
+ "All, only the followed ones, only the ones with no Steam profile, or one label": "Wszystkie, tylko obserwowani, tylko ci bez profilu Steam albo jedna etykieta"
 }

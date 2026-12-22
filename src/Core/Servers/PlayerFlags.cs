@@ -79,11 +79,15 @@ public static class PlayerFlags
         return string.Join("\n", lines);
     }
 
-    /// <summary>The flags the list shows: the search (name, Steam name, label, SteamID, note), one label or all, and only the followed ones.</summary>
-    public static bool Shown(SRT.PlayerFlag f, string query, string label, bool followedOnly)
+    /// <summary>
+    /// The flags the list shows: the search (name, Steam name, label, SteamID, note), one label or all, only the followed ones, and only
+    /// the ones with no Steam profile (<paramref name="nameOnly"/>: matched by name, so a new name loses them).
+    /// </summary>
+    public static bool Shown(SRT.PlayerFlag f, string query, string label, bool followedOnly, bool nameOnly = false)
     {
         if (f == null) return false;
         if (followedOnly && !f.Follow) return false;
+        if (nameOnly && f.SteamId != null) return false;
         if (!string.IsNullOrEmpty(label) && !string.Equals(f.Label, label, StringComparison.OrdinalIgnoreCase)) return false;
         if (string.IsNullOrWhiteSpace(query)) return true;
         var q = query.Trim();

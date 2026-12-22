@@ -2309,7 +2309,7 @@
  "Stay": "Ficar",
  "Stays on for the hotspot": "Fica ligado para o hotspot",
  "Stays on this PC only. Search looks here too.": "Fica só neste PC. A busca também olha aqui.",
- "Stays on this PC only. Without a Steam profile, anyone with this name matches.": "Fica só neste PC. Sem perfil da Steam, qualquer pessoa com esse nome coincide.",
+ "Stays on this PC only. Without a Steam profile, anyone with this name matches, and a new name loses them.": "Fica só neste PC. Sem perfil Steam, qualquer um com esse nome bate, e um nome novo faz perder o jogador.",
  "Stays: your accounts, servers, settings and logs. The app stays open and puts nothing back by itself, also at the next start. Turn on protection brings it back.": "Fica: suas contas, servidores, configurações e logs. O app continua aberto e não coloca nada de volta sozinho, nem no próximo início. Ligar a proteção traz tudo de volta.",
  "Steam": "Steam",
  "Steam Guard code": "Código do Steam Guard",
@@ -3434,7 +3434,7 @@
  "{0} elapsed": "{0} decorridos",
  "{0} entries": "{0} entradas",
  "{0} errors": "{0} erros",
- "{0} flagged as Staff. Anyone with this name matches: add the Steam profile in Edit flag to be sure.": "{0} marcado como Staff. Qualquer pessoa com esse nome coincide: adicione o perfil da Steam em Editar marca para ter certeza.",
+ "{0} flagged as Staff, by name only: anyone with this name matches, and a new name loses them. Add their Steam profile to follow them by SteamID.": "{0} marcado como Staff, só pelo nome: qualquer um com esse nome bate, e um nome novo faz perder o jogador. Adicione o perfil Steam dele para seguir pelo SteamID.",
  "{0} flags": "{0} marcas",
  "{0} game bans": "{0} banimentos de jogo",
  "{0} goes through a link, or where it really is couldn't be confirmed (a folder synced by OneDrive does this), so it wasn't copied. Copy it to {1} yourself.": "{0} passa por um link, ou não deu para confirmar onde ele realmente está (uma pasta sincronizada pelo OneDrive faz isso), então não foi copiado. Copie você mesmo para {1}.",
@@ -4914,7 +4914,7 @@
  "Name only": "Só o nome",
  "Player flags ({0})": "Marcadores de jogadores ({0})",
  "Flag as Cheater": "Marcar como Cheater",
- "{0} flagged as Cheater. Anyone with this name matches: add the Steam profile in Edit flag to be sure.": "{0} marcado como Cheater. Qualquer pessoa com esse nome coincide: adicione o perfil da Steam em Editar marca para ter certeza.",
+ "{0} flagged as Cheater, by name only: anyone with this name matches, and a new name loses them. Add their Steam profile to follow them by SteamID.": "{0} marcado como Cheater, só pelo nome: qualquer um com esse nome bate, e um nome novo faz perder o jogador. Adicione o perfil Steam dele para seguir pelo SteamID.",
  "Right-click a player to flag them.": "Clique com o botão direito num jogador para marcá-lo.",
  "A flag without a Steam profile matches anyone with that name.": "Uma marca sem perfil da Steam vale para qualquer um com esse nome.",
  "Servers only show player names. With the player's Steam profile the flag stays on them after a name change, and it can show which server they are on if their game details are public. A Steam Web API key makes this check faster.": "Os servidores só mostram nomes de jogadores. Com o perfil da Steam do jogador, a marca continua nele depois de uma troca de nome, e pode mostrar em que servidor ele está se os detalhes do jogo forem públicos. Uma chave da Steam Web API deixa essa verificação mais rápida.",
@@ -5253,5 +5253,8 @@
  "{0} on": "{0} ligado",
  "other restricted": "outra restrita|outras restritas",
  "Regions are back. CS2's max ping goes back when CS2 closes.": "As regiões voltaram. O ping máximo do CS2 volta quando o CS2 fechar.",
- "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "As regiões voltaram, mas o ping máximo do CS2 não voltou em {0}. O Log diz porquê."
+ "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "As regiões voltaram, mas o ping máximo do CS2 não voltou em {0}. O Log diz porquê.",
+ "Name only (no Steam profile)": "Só o nome (sem perfil Steam)",
+ "Add Steam profile": "Adicionar perfil Steam",
+ "All, only the followed ones, only the ones with no Steam profile, or one label": "Todas, só as seguidas, só as sem perfil da Steam ou uma etiqueta"
 }

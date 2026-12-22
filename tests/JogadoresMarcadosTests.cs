@@ -137,7 +137,18 @@ static class JogadoresMarcadosTests
             b.Detail.Contains("Added " + PlayerFlags.ShortDay(b.Added, AppClock.Now)) && b.Detail.Contains("Seen ") && !new PlayerFlag { Name = "x" }.Detail.Contains("Added"), b.Detail);
         var players = Src("Views", "MainWindow.Players.cs");
         check("Marcados: a vista ordena e filtra sem tocar na lista inteira (que encontra os jogadores)",
-            players.Contains("_flagView.CustomSort = PlayerFlags.Comparer(sort);") && players.Contains("o => PlayerFlags.Shown(o as PlayerFlag, q, label, followed)"), "");
+            players.Contains("_flagView.CustomSort = PlayerFlags.Comparer(sort);") && players.Contains("o => PlayerFlags.Shown(o as PlayerFlag, q, label, followed, nameOnly)"), "");
+
+        // Relatório #7: as marcas só pelo nome perdem-se quando o jogador muda de nome; o filtro mostra-as para lhes juntar o perfil
+        var comPerfil = new PlayerFlag { Name = "delta", Label = "Staff", SteamId = "76561198000000077" };
+        var todas = new List<PlayerFlag> { a, b, c, comPerfil };
+        check("Marcados #7: Name only mostra só as marcas sem perfil Steam, e junta-se à etiqueta",
+            todas.Count(f => PlayerFlags.Shown(f, "", null!, false, nameOnly: true)) == 3 && !PlayerFlags.Shown(comPerfil, "", null!, false, nameOnly: true)
+            && todas.Count(f => PlayerFlags.Shown(f, "", "Staff", false, nameOnly: true)) == 2 && todas.Count(f => PlayerFlags.Shown(f, "", "Staff", false)) == 3, "");
+        check("Marcados #7: Flag as Staff ou Cheater só pelo nome diz que um nome novo o perde e como seguir pelo SteamID",
+            new[] { MainWindow.QuickFlagText("x", "Staff"), MainWindow.QuickFlagText("x", "Cheater") }
+                .All(t => t.Contains("by name only") && t.Contains("a new name loses them") && t.Contains("SteamID"))
+            && MainWindow.QuickFlagText("x", "Staff").Contains("Staff") && MainWindow.QuickFlagText("x", "Cheater").Contains("Cheater"), "");
     }
 
     // ---------------- 4: nota, e ficheiros antigos que continuam a ler-se

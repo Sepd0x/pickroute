@@ -114,20 +114,28 @@ public partial class MainWindow
 
     void FlagView_Changed(object sender, RoutedEventArgs e) => ApplyFlagView();
 
-    /// <summary>The label the filter has picked, or null for All labels and Followed only (the first two lines).</summary>
-    string FlagLabelPicked => FlagLabelFilter.SelectedIndex > 1 ? FlagLabelFilter.SelectedItem as string : null;
+    /// <summary>The filter's lines before the labels: All labels, Followed only, Name only.</summary>
+    public const int FlagFilterFixed = 3;
+
+    /// <summary>The label the filter has picked, or null for the first lines (All labels, Followed only, Name only).</summary>
+    string FlagLabelPicked => FlagLabelFilter.SelectedIndex >= FlagFilterFixed ? FlagLabelFilter.SelectedItem as string : null;
 
     /// <summary>The filter's second line, Followed only.</summary>
     bool FlagFollowedPicked => FlagLabelFilter.SelectedIndex == 1;
 
-    /// <summary>The search, the label, Followed only and the order on the list Settings shows (the list itself stays whole).</summary>
+    /// <summary>The filter's third line, Name only: the flags with no Steam profile, which a new name loses.</summary>
+    bool FlagNameOnlyPicked => FlagLabelFilter.SelectedIndex == 2;
+
+    /// <summary>The search, the label, Followed only, Name only and the order on the list Settings shows (the list itself stays whole).</summary>
     void ApplyFlagView()
     {
         if (_flagView == null) return;
         var q = FlagSearch.Text;
         var label = FlagLabelPicked;
         var followed = FlagFollowedPicked;
-        _flagView.Filter = string.IsNullOrWhiteSpace(q) && label == null && !followed ? null : o => PlayerFlags.Shown(o as PlayerFlag, q, label, followed);
+        var nameOnly = FlagNameOnlyPicked;
+        _flagView.Filter = string.IsNullOrWhiteSpace(q) && label == null && !followed && !nameOnly ? null
+            : o => PlayerFlags.Shown(o as PlayerFlag, q, label, followed, nameOnly);
         var sort = Enum.TryParse<FlagSort>((FlagSortBox.SelectedItem as ComboBoxItem)?.Tag as string, out var s) ? s : FlagSort.Newest;
         if (_flagSort != sort) { _flagSort = sort; _flagView.CustomSort = PlayerFlags.Comparer(sort); }
         UpdateFlagsEmpty();
@@ -139,16 +147,16 @@ public partial class MainWindow
     void FillLabelFilter()
     {
         var labels = PlayerFlags.Labels(_flags);
-        var now = new List<string> { Loc.T("All labels"), Loc.T("Followed only") }.Concat(labels).ToList();
+        var now = new List<string> { Loc.T("All labels"), Loc.T("Followed only"), Loc.T("Name only (no Steam profile)") }.Concat(labels).ToList();
         if (FlagLabelFilter.ItemsSource is List<string> had && had.SequenceEqual(now)) return;
         var picked = FlagLabelPicked;
-        var followed = FlagFollowedPicked;
+        var fixedAt = picked == null ? FlagLabelFilter.SelectedIndex : 0;
         FlagLabelFilter.SelectionChanged -= FlagView_Changed;
         FlagLabelFilter.ItemsSource = now;
-        var at = picked == null ? (followed ? 1 : 0) : now.FindIndex(2, l => string.Equals(l, picked, StringComparison.OrdinalIgnoreCase));
+        var at = picked == null ? Math.Clamp(fixedAt, 0, FlagFilterFixed - 1) : now.FindIndex(FlagFilterFixed, l => string.Equals(l, picked, StringComparison.OrdinalIgnoreCase));
         FlagLabelFilter.SelectedIndex = Math.Max(0, at);
         FlagLabelFilter.SelectionChanged += FlagView_Changed;
-        if (picked != null && at < 2) ApplyFlagView();   // the label it showed is gone: All labels
+        if (picked != null && at < FlagFilterFixed) ApplyFlagView();   // the label it showed is gone: All labels
     }
 
     void SaveFlags()
@@ -265,20 +273,30 @@ public partial class MainWindow
 
     static PlayerRow Pl(object sender) => (sender as FrameworkElement)?.DataContext as PlayerRow;
 
-    void PlayerStaff_Click(object sender, RoutedEventArgs e)
-    {
-        if (QuickFlag(Pl(sender), "Staff", PlayerFlag.StaffColor) is PlayerRow p)
-            Toast(Loc.F("{0} flagged as Staff. Anyone with this name matches: add the Steam profile in Edit flag to be sure.", p.Name), true);
-    }
+    void PlayerStaff_Click(object sender, RoutedEventArgs e) => QuickFlagSaid(QuickFlag(Pl(sender), "Staff", PlayerFlag.StaffColor), "Staff");
 
     /// <summary>A label nobody has yet: Cheater starts yellow, so it isn't read as Staff's red.</summary>
     public const string CheaterColor = "#E3BF4B";
 
-    void PlayerCheater_Click(object sender, RoutedEventArgs e)
+    void PlayerCheater_Click(object sender, RoutedEventArgs e) => QuickFlagSaid(QuickFlag(Pl(sender), "Cheater", CheaterColor), "Cheater");
+
+    /// <summary>
+    /// What Flag as Staff / Cheater says. A flag with no Steam profile asks for it there, with Add Steam profile (Edit flag): matched by
+    /// name, a player who changes name is no longer seen, and a staff automation stops seeing them.
+    /// </summary>
+    void QuickFlagSaid(PlayerRow p, string label)
     {
-        if (QuickFlag(Pl(sender), "Cheater", CheaterColor) is PlayerRow p)
-            Toast(Loc.F("{0} flagged as Cheater. Anyone with this name matches: add the Steam profile in Edit flag to be sure.", p.Name), true);
+        if (p == null) return;
+        var f = FlagFor(p.Name);
+        if (f?.SteamId != null) { Toast(Loc.F("{0}: {1}.", f.Shown, f.Label), true); return; }
+        Toast(QuickFlagText(p.Name, label), Tone.Ok, Loc.T("Add Steam profile"),
+            () => FlagFor(p.Name) is { } now ? EditFlag(now, p.Name) : Task.CompletedTask);   // the flag may be gone by the click
     }
+
+    /// <summary>The toast of a flag made by name only: what is lost without the profile, and how to add it.</summary>
+    public static string QuickFlagText(string name, string label) => label == "Cheater"
+        ? Loc.F("{0} flagged as Cheater, by name only: anyone with this name matches, and a new name loses them. Add their Steam profile to follow them by SteamID.", name)
+        : Loc.F("{0} flagged as Staff, by name only: anyone with this name matches, and a new name loses them. Add their Steam profile to follow them by SteamID.", name);
 
     /// <summary>
     /// Flag as Staff / Flag as Cheater: one click. The colour is that label's (<see cref="PlayerFlags.LabelColor"/>); a flag that
@@ -477,7 +495,7 @@ public partial class MainWindow
         DialogInput2.Text = existing?.SteamId ?? "";
         DialogInput2.Tag = Loc.T("steamcommunity.com/id/… or SteamID64");
         var who = existing?.Shown ?? name;
-        var ask = Ask(Loc.F("Flag {0}", who), Loc.T("Stays on this PC only. Without a Steam profile, anyone with this name matches."), Loc.T("Save"), Loc.T("Cancel"),
+        var ask = Ask(Loc.F("Flag {0}", who), Loc.T("Stays on this PC only. Without a Steam profile, anyone with this name matches, and a new name loses them."), Loc.T("Save"), Loc.T("Cancel"),
                 inputs: 2, label1: Loc.T("Label"), label2: Loc.T("Steam profile (optional)"), color: existing?.Color ?? NewFlagColor(DialogInput.Text));
         // a new flag's colour follows the label typed; a flag you have keeps its own
         var unhook = existing == null ? ColorFollowsLabel(DialogInput) : null;

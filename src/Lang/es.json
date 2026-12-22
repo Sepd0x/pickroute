@@ -2309,7 +2309,7 @@
  "Stay": "Quedarme",
  "Stays on for the hotspot": "Queda activado para el punto de acceso",
  "Stays on this PC only. Search looks here too.": "Se queda solo en este PC. La búsqueda también mira aquí.",
- "Stays on this PC only. Without a Steam profile, anyone with this name matches.": "Se queda solo en este PC. Sin perfil de Steam, cualquiera con este nombre coincide.",
+ "Stays on this PC only. Without a Steam profile, anyone with this name matches, and a new name loses them.": "Se queda solo en este PC. Sin perfil de Steam, coincide cualquiera con este nombre, y con un nombre nuevo se le pierde.",
  "Stays: your accounts, servers, settings and logs. The app stays open and puts nothing back by itself, also at the next start. Turn on protection brings it back.": "Se conservan tus cuentas, servidores, configuración y registros. La app sigue abierta y no vuelve a aplicar nada sola, ni siquiera en el próximo inicio. Activar protección lo devuelve.",
  "Steam": "Steam",
  "Steam Guard code": "Código de Steam Guard",
@@ -3434,7 +3434,7 @@
  "{0} elapsed": "transcurrido: {0}",
  "{0} entries": "{0} entradas",
  "{0} errors": "{0} errores",
- "{0} flagged as Staff. Anyone with this name matches: add the Steam profile in Edit flag to be sure.": "{0} marcado como Staff. Cualquiera con este nombre coincide: agrega el perfil de Steam en Editar marca para estar seguro.",
+ "{0} flagged as Staff, by name only: anyone with this name matches, and a new name loses them. Add their Steam profile to follow them by SteamID.": "{0} marcado como Staff, solo por nombre: coincide cualquiera con este nombre, y con un nombre nuevo se le pierde. Añade su perfil de Steam para seguirlo por SteamID.",
  "{0} flags": "{0} marcas",
  "{0} game bans": "{0} baneos de juego",
  "{0} goes through a link, or where it really is couldn't be confirmed (a folder synced by OneDrive does this), so it wasn't copied. Copy it to {1} yourself.": "{0} pasa por un enlace, o no se pudo confirmar dónde está realmente (una carpeta sincronizada con OneDrive lo hace), así que no se copió. Cópialo tú mismo a {1}.",
@@ -4914,7 +4914,7 @@
  "Name only": "Solo el nombre",
  "Player flags ({0})": "Marcas de jugadores ({0})",
  "Flag as Cheater": "Marcar como Cheater",
- "{0} flagged as Cheater. Anyone with this name matches: add the Steam profile in Edit flag to be sure.": "{0} marcado como Cheater. Cualquiera con este nombre coincide: agrega el perfil de Steam en Editar marca para estar seguro.",
+ "{0} flagged as Cheater, by name only: anyone with this name matches, and a new name loses them. Add their Steam profile to follow them by SteamID.": "{0} marcado como Cheater, solo por nombre: coincide cualquiera con este nombre, y con un nombre nuevo se le pierde. Añade su perfil de Steam para seguirlo por SteamID.",
  "Right-click a player to flag them.": "Haz clic derecho en un jugador para marcarlo.",
  "A flag without a Steam profile matches anyone with that name.": "Una marca sin perfil de Steam coincide con cualquiera que tenga ese nombre.",
  "Servers only show player names. With the player's Steam profile the flag stays on them after a name change, and it can show which server they are on if their game details are public. A Steam Web API key makes this check faster.": "Los servidores solo muestran nombres de jugadores. Con el perfil de Steam del jugador, la marca se mantiene tras un cambio de nombre y puede mostrar en qué servidor está si los detalles de su juego son públicos. Una clave de la API web de Steam hace esta comprobación más rápida.",
@@ -5253,5 +5253,8 @@
  "{0} on": "{0} activo",
  "other restricted": "otra restringida|otras restringidas",
  "Regions are back. CS2's max ping goes back when CS2 closes.": "Las regiones han vuelto. El ping máximo de CS2 vuelve cuando CS2 se cierre.",
- "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "Las regiones han vuelto, pero el ping máximo de CS2 no pudo volver en {0}. El Log dice por qué."
+ "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "Las regiones han vuelto, pero el ping máximo de CS2 no pudo volver en {0}. El Log dice por qué.",
+ "Name only (no Steam profile)": "Solo nombre (sin perfil de Steam)",
+ "Add Steam profile": "Añadir perfil de Steam",
+ "All, only the followed ones, only the ones with no Steam profile, or one label": "Todas, solo las seguidas, solo las que no tienen perfil de Steam o una etiqueta"
 }

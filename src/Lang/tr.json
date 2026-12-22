@@ -2313,7 +2313,7 @@
  "Stay": "Kal",
  "Stays on for the hotspot": "Hotspot için açık kalır",
  "Stays on this PC only. Search looks here too.": "Yalnızca bu PC'de kalır. Arama buraya da bakar.",
- "Stays on this PC only. Without a Steam profile, anyone with this name matches.": "Sadece bu PC'de kalır. Steam profili yoksa bu isimdeki herkes eşleşir.",
+ "Stays on this PC only. Without a Steam profile, anyone with this name matches, and a new name loses them.": "Sadece bu PC'de kalır. Steam profili olmadan bu ada sahip herkes eşleşir ve yeni bir ad oyuncuyu kaybettirir.",
  "Stays: your accounts, servers, settings and logs. The app stays open and puts nothing back by itself, also at the next start. Turn on protection brings it back.": "Kalacaklar: hesapların, sunucuların, ayarların ve günlüklerin. Uygulama açık kalır ve bir sonraki açılışta da kendiliğinden hiçbir şeyi geri koymaz. Korumayı aç her şeyi geri getirir.",
  "Steam": "Steam",
  "Steam Guard code": "Steam Guard kodu",
@@ -3438,7 +3438,7 @@
  "{0} elapsed": "{0} geçti",
  "{0} entries": "{0} kayıt",
  "{0} errors": "{0} hata",
- "{0} flagged as Staff. Anyone with this name matches: add the Steam profile in Edit flag to be sure.": "{0} Staff olarak işaretlendi. Bu isimdeki herkes eşleşir: emin olmak için İşareti düzenle'den Steam profilini ekle.",
+ "{0} flagged as Staff, by name only: anyone with this name matches, and a new name loses them. Add their Steam profile to follow them by SteamID.": "{0} yalnızca adla Staff olarak işaretlendi: bu ada sahip herkes eşleşir ve yeni bir ad onu kaybettirir. SteamID ile takip etmek için Steam profilini ekle.",
  "{0} flags": "{0} işaret",
  "{0} game bans": "{0} oyun banı",
  "{0} goes through a link, or where it really is couldn't be confirmed (a folder synced by OneDrive does this), so it wasn't copied. Copy it to {1} yourself.": "{0} bir bağlantı üzerinden erişilen bir konumda veya gerçek konumu doğrulanamadı (OneDrive ile eşitlenen klasörlerde bu olabilir). Bu yüzden kopyalanmadı. Kendin {1} konumuna kopyala.",
@@ -4914,7 +4914,7 @@
  "Name only": "Yalnızca isim",
  "Player flags ({0})": "Oyuncu işaretleri ({0})",
  "Flag as Cheater": "Cheater olarak işaretle",
- "{0} flagged as Cheater. Anyone with this name matches: add the Steam profile in Edit flag to be sure.": "{0} Cheater olarak işaretlendi. Bu isimdeki herkes eşleşir: emin olmak için İşareti düzenle'den Steam profilini ekle.",
+ "{0} flagged as Cheater, by name only: anyone with this name matches, and a new name loses them. Add their Steam profile to follow them by SteamID.": "{0} yalnızca adla Cheater olarak işaretlendi: bu ada sahip herkes eşleşir ve yeni bir ad onu kaybettirir. SteamID ile takip etmek için Steam profilini ekle.",
  "Right-click a player to flag them.": "İşaretlemek için bir oyuncuya sağ tıkla.",
  "A flag without a Steam profile matches anyone with that name.": "Steam profili olmayan bir işaret, bu isimdeki herkesle eşleşir.",
  "Servers only show player names. With the player's Steam profile the flag stays on them after a name change, and it can show which server they are on if their game details are public. A Steam Web API key makes this check faster.": "Sunucular sadece oyuncu adlarını gösterir. Oyuncunun Steam profiliyle işaret ad değişse bile onda kalır ve oyun ayrıntıları herkese açıksa hangi sunucuda olduğunu gösterebilir. Steam Web API anahtarı bu kontrolü hızlandırır.",
@@ -5253,5 +5253,8 @@
  "{0} on": "{0} açık",
  "other restricted": "diğeri kısıtlandı|diğeri kısıtlandı",
  "Regions are back. CS2's max ping goes back when CS2 closes.": "Bölgeler geri geldi. CS2'nin maksimum pingi CS2 kapanınca geri gelir.",
- "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "Bölgeler geri geldi, ancak CS2'nin maksimum pingi {0} üzerinde geri gelmedi. Nedeni Log'da."
+ "Regions are back, but CS2's max ping couldn't go back on {0}. The Log says why.": "Bölgeler geri geldi, ancak CS2'nin maksimum pingi {0} üzerinde geri gelmedi. Nedeni Log'da.",
+ "Name only (no Steam profile)": "Yalnızca ad (Steam profili yok)",
+ "Add Steam profile": "Steam profili ekle",
+ "All, only the followed ones, only the ones with no Steam profile, or one label": "Hepsi, yalnızca takip edilenler, yalnızca Steam profili olmayanlar veya tek bir etiket"
 }
