@@ -60,7 +60,7 @@ static class SegundaPassagem27Tests
             var updater = Src("Core", "Updater.cs");
             var install = Between(updater, "public static void Install(", "FileStream hold");
             return updater.Contains("const uint MoveFileDelayUntilReboot = 0x4;") && updater.Contains("MoveFileEx(from, to, MoveFileDelayUntilReboot)")
-                && install.Contains("Swap(exe, NewExe, OldExe, RestoreAtReboot);") && !install.Contains("File.Move(exe, OldExe)");
+                && install.Contains("RestoreAtReboot: RestoreAtReboot") && install.Contains("Swap(exe, newExe, oldExe, steps.RestoreAtReboot)") && !install.Contains("File.Move(exe, ");
         });
 
         Case("Relatório: uma linha antiga com o IP de casa inteiro sai escondida no relatório, mesmo depois de o IP mudar", () =>

@@ -90,7 +90,7 @@ public partial class MainWindow
     public static string ErrorText(string message)
     {
         var m = PlainText.Cut((message ?? "").ReplaceLineEndings(" ").Trim(), 160);
-        if (m.Length == 0) m = "?";
+        if (m.Length == 0) m = Loc.T("unknown error");
         if (!m.EndsWith('.') && !m.EndsWith('…') && !m.EndsWith('!') && !m.EndsWith('?')) m += ".";
         return Loc.F("That didn't work: {0} The Log has the details.", m);
     }

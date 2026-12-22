@@ -427,10 +427,11 @@ public partial class App : Application
     {
         try
         {
-            Log.Error(ex.GetBaseException().Message);
+            var says = ErrorWords.Of(ex);   // never empty: some errors come with no message at all
+            Log.Error(says);
             Crash.Write(ex, "ui");
             Telemetry.Error(ex);
-            (Current?.MainWindow as MainWindow)?.SayError(ex.GetBaseException().Message);   // a click that failed says so
+            (Current?.MainWindow as MainWindow)?.SayError(says);   // a click that failed says so
         }
         catch { }
     }

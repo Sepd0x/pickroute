@@ -59,14 +59,12 @@ static class NovaTentativaTests
         Case("Nova tentativa: as esperas somam menos de um minuto (o Update não fica preso) e a primeira dá tempo à nuvem", () =>
             Updater.BlockedWaits.Length >= 2 && Updater.BlockedWaits[0] >= TimeSpan.FromSeconds(1)
             && Updater.BlockedWaits.Aggregate(TimeSpan.Zero, (a, b) => a + b) < TimeSpan.FromMinutes(1));
-        Case("Nova tentativa: o Install arranca o exe novo com novas tentativas, ainda preso (nada o troca entre elas) e a dizer que o Windows o verifica", () =>
+        // As tentativas fazem-se antes de mudar o nome a seja o que for (SondaArranqueTests.cs prova a ordem com ficheiros)
+        Case("Nova tentativa: o Install pergunta ao Windows com as esperas certas e diz que ele ainda verifica", () =>
         {
-            var install = Between(Src("Core", "Updater.cs"), "public static void Install(", "public static void Swap(");
-            var held = install.IndexOf("hold = new FileStream(exe", StringComparison.Ordinal);
-            var start = install.IndexOf("StartAgainIfBlocked(() => Process.Start(new ProcessStartInfo(exe, AppIds.Args.ForUpdate(state))", StringComparison.Ordinal);
-            return held > 0 && start > held && start < install.IndexOf("catch", StringComparison.Ordinal)
-                && install.Contains("BlockedWaits, Thread.Sleep") && install.Contains("Windows is still checking the new version…") && install.Contains("status?.Invoke(")
-                && !install.Contains("            Process.Start(new ProcessStartInfo(exe");
+            var install = Between(Src("Core", "Updater.cs"), "public static void Install(", "public static void InstallAt(");
+            return install.Contains("StartProbe.Ask(f)") && install.Contains("Waits: BlockedWaits") && install.Contains("Sleep: Thread.Sleep")
+                && install.Contains("Windows is still checking the new version…") && install.Contains("status?.Invoke(");
         });
         Case("Nova tentativa: a linha de progresso do Update mostra o que o Install diz enquanto tenta outra vez", () =>
             Src("Views", "MainWindow.Update.cs").Contains("Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, t => Dispatcher.Invoke(() => ProgressText.Text = t))"));
@@ -98,10 +96,18 @@ static class NovaTentativaTests
         });
         Case("Rollback: o Install lança o erro próprio só quando o rollback falha, com o erro do Windows dentro", () =>
         {
-            var install = Between(Src("Core", "Updater.cs"), "public static void Install(", "public static bool Rollback(");
-            var e = new Updater.RollbackFailedException(@"C:\Program Files\Pickroute\Pickroute.exe", @"C:\Program Files\Pickroute\Pickroute.exe.old", Recusa());
-            return install.Contains("if (!Rollback(exe, NewExe, OldExe)) throw new RollbackFailedException(exe, OldExe, failed);")
-                && e.InnerException is Win32Exception { NativeErrorCode: 4551 };
+            var dir = Directory.CreateTempSubdirectory("rollback-").FullName;
+            FileStream? preso = null;
+            try
+            {
+                string exe = Path.Combine(dir, "app.exe"), neu = Path.Combine(dir, "app.new.exe"), old = exe + ".old";
+                File.WriteAllText(exe, "velha"); File.WriteAllText(neu, "nova");
+                var passos = new Updater.InstallSteps(_ => 0, Updater.BlockedWaits, _ => { }, (_, _) => { },
+                    () => { preso = new FileStream(old, FileMode.Open, FileAccess.Read, FileShare.None); throw Recusa(); }, (_, _) => true);
+                try { Updater.InstallAt(exe, neu, old, Updater.Sha256Of(neu), passos); return false; }
+                catch (Updater.RollbackFailedException e) { return e.Exe == exe && e.OldExe == old && e.InnerException is Win32Exception { NativeErrorCode: 4551 }; }
+            }
+            finally { preso?.Dispose(); try { Directory.Delete(dir, true); } catch { } }
         });
         Case("Rollback: o Update trata-o antes da recusa do Windows e o aviso diz como resolver, sem dizer que nada mudou", () =>
         {

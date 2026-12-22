@@ -587,37 +587,78 @@ public static partial class Updater
     /// <summary>
     /// Puts the new exe in place (the running one becomes .old) and starts it. beforeStart frees what the
     /// new instance needs (the mutex, the hotkeys). Puts everything back if something fails. <paramref name="state"/>: protection
-    /// on or off (<see cref="AppIds.Args.UpdateState"/>), passed on after --updated. When Windows refuses to start it, it tries again
-    /// (<see cref="BlockedWaits"/>) with the file still held, and <paramref name="status"/> says so.
+    /// on or off (<see cref="AppIds.Args.UpdateState"/>), passed on after --updated. Before anything is renamed Windows is asked whether
+    /// it lets the new exe start (<see cref="StartProbe"/>); refused, it asks again (<see cref="BlockedWaits"/>) and <paramref name="status"/> says so.
     /// </summary>
     public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null)
     {
         var exe = Environment.ProcessPath!;
-        if (Sha256Of(NewExe) != sha) throw new InvalidDataException(Loc.T("the downloaded file changed after the check"));
-        Swap(exe, NewExe, OldExe, RestoreAtReboot);
+        InstallAt(exe, NewExe, OldExe, sha, new(
+            Ask: f => StartProbe.Ask(f),
+            Waits: BlockedWaits,
+            Sleep: Thread.Sleep,
+            Retrying: (n, wait) =>
+            {
+                Log.Warn($"Update: Windows didn't let the new version start yet. Trying again in {wait.TotalSeconds:0} s ({n} of {BlockedWaits.Length}).");
+                status?.Invoke(Loc.T("Windows is still checking the new version…"));
+            },
+            Start: () =>
+            {
+                beforeStart?.Invoke();
+                Process.Start(new ProcessStartInfo(exe, AppIds.Args.ForUpdate(state)) { UseShellExecute = false, WorkingDirectory = Dir })?.Dispose();
+            },
+            RestoreAtReboot: RestoreAtReboot));
+    }
+
+    /// <summary>What <see cref="InstallAt"/> does outside its three files; the tests put their own.</summary>
+    /// <param name="Ask">0 when Windows lets this exe start, otherwise its error code (<see cref="StartProbe.Ask"/>).</param>
+    /// <param name="Waits">How long to wait before asking again after each refusal.</param>
+    public sealed record InstallSteps(Func<string, int> Ask, IReadOnlyList<TimeSpan> Waits, Action<TimeSpan> Sleep, Action<int, TimeSpan> Retrying, Action Start, Func<string, string, bool> RestoreAtReboot);
+
+    /// <summary>
+    /// <see cref="Install"/>'s order. A new exe that Windows refuses never gets to the renames: <paramref name="exe"/> stays as it is and
+    /// the open app keeps loading its own parts from it. Smart App Control can still refuse the real start after it accepted the question:
+    /// then the version before goes back to its name, without waiting to try again with the open app renamed.
+    /// </summary>
+    public static void InstallAt(string exe, string newExe, string oldExe, string sha, InstallSteps steps)
+    {
+        // Held with no write or delete sharing from the hash to the last answer: what Windows is asked about is the file that was checked
+        using (var asked = new FileStream(newExe, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            if (!Same(asked, sha)) throw new InvalidDataException(Loc.T("the downloaded file changed after the check"));
+            StartAgainIfBlocked(() => AskStart(newExe, steps.Ask), steps.Waits, steps.Sleep, steps.Retrying);
+        }
+        Swap(exe, newExe, oldExe, steps.RestoreAtReboot);
         FileStream hold = null;
         try
         {
             // Checked again in place and held with no write or delete sharing until it has started:
             // nothing can swap it between the check and the start (that copy runs as admin without a UAC prompt).
             hold = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read);
-            if (Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(hold)).ToLowerInvariant() != sha.ToLowerInvariant())
-                throw new InvalidDataException(Loc.T("the downloaded file changed after the check"));
-            beforeStart?.Invoke();
-            StartAgainIfBlocked(() => Process.Start(new ProcessStartInfo(exe, AppIds.Args.ForUpdate(state)) { UseShellExecute = false, WorkingDirectory = Dir }),
-                BlockedWaits, Thread.Sleep, (n, wait) =>
-                {
-                    Log.Warn($"Update: Windows didn't let the new version start yet. Trying again in {wait.TotalSeconds:0} s ({n} of {BlockedWaits.Length}).");
-                    status?.Invoke(Loc.T("Windows is still checking the new version…"));
-                })?.Dispose();
+            if (!Same(hold, sha)) throw new InvalidDataException(Loc.T("the downloaded file changed after the check"));
+            steps.Start();
         }
         catch (Exception failed)
         {
             hold?.Dispose(); hold = null;
-            if (!Rollback(exe, NewExe, OldExe)) throw new RollbackFailedException(exe, OldExe, failed);
+            if (!Rollback(exe, newExe, oldExe)) throw new RollbackFailedException(exe, oldExe, failed);
             throw;
         }
         finally { hold?.Dispose(); }
+    }
+
+    static bool Same(FileStream file, string sha) => Convert.ToHexString(SHA256.HashData(file)).Equals(sha, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Throws the Windows error when it doesn't let the exe start. A question that breaks by itself (it isn't Windows' answer) is only a
+    /// Log line: the update goes on to the real start, which has its own way back, instead of never updating again.
+    /// </summary>
+    static bool AskStart(string newExe, Func<string, int> ask)
+    {
+        int code;
+        try { code = ask(newExe); }
+        catch (Exception ex) { Log.Warn("Update: couldn't ask Windows about the new version before starting it: " + ErrorWords.Of(ex)); return true; }
+        return code == 0 ? true : throw new System.ComponentModel.Win32Exception(code);
     }
 
     /// <summary>
