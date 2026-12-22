@@ -311,6 +311,12 @@ public static class AutoCatalog
     /// <summary>The triggers read from the server you are on (asked every 30 s, or 5 s for a flagged player or its lag).</summary>
     public static bool FromServer(AutoTrigger t) => t is AutoTrigger.PlayerJoined or AutoTrigger.FewPlayers or AutoTrigger.ServerLag;
 
+    /// <summary>
+    /// The server you were on when it happened. Null when it doesn't say: nothing about a server, or about one you aren't on (a slot that
+    /// opened, a player you follow somewhere else).
+    /// </summary>
+    public static string YourServer(AutoEvent e) => e.Trigger is AutoTrigger.SlotOpened or AutoTrigger.FollowedSeen ? null : e.Server;
+
     public static bool ChangesIp(string action) => action is ChangeIpRejoin or ChangeIp or NextAccount;
 
     /// <summary>Changes the IP, the account or the firewall (a region preset writes the firewall rule): never on an unverified event alone.</summary>

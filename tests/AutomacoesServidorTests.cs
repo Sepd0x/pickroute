@@ -285,7 +285,7 @@ static class AutomacoesServidorTests
         check("Staff 7 dez.: o Log diz uma vez porque é que o servidor não é lido (Valve, consola, fora da lista, Servers desligado)",
             MainWindow.WatchBlock(true, Aqui, true, true).Contains("Valve") && MainWindow.WatchBlock(false, null, true, true).Contains("console")
             && MainWindow.WatchBlock(false, Aqui, false, true).Contains("isn't in your Servers list") && MainWindow.WatchBlock(false, Aqui, true, false).Contains("Servers is off")
-            && MainWindow.WatchBlock(false, Aqui, true, true) == null && srv.Contains("if (WatchBlock(_kicks.OnValve, key, srv != null, ServersAsked(_s.Parts)) is string why) WatchSay(key ?? \"-\", why);"), "");
+            && MainWindow.WatchBlock(false, Aqui, true, true) == null && srv.Contains("if (WatchBlock(_kicks.OnValve, key, srv != null, ServersAsked(_s.Parts), ConsoleStateNow) is string why) WatchSay(key ?? \"-\", why);"), "");
         SeenPlayer[] marcados = [Bob, Ana];
         check("Staff 7 dez.: a consola do CS2 dispara na hora quando o servidor escreve a entrada de um marcado",
             MainWindow.ConsoleJoin("12/07 19:10:00 Bob connected from Portugal", marcados) == Bob
@@ -368,6 +368,15 @@ static class AutomacoesServidorTests
         check("Prova real: Steam no telemóvel, por saber ou sem a opção ligada: nem pergunta nem aviso",
             new[] { (true, (bool?)true, true), (true, null, true), (false, false, true), (false, false, false), (true, true, false) }
                 .All(x => MainWindow.SteamNetworkStep(x.Item1, x.Item2, x.Item3) == MainWindow.SteamNetwork.Fine), "");
+        check("Prova real: sem nada aberto na Steam, a entrada de uma automação reinicia-a pelo telemóvel; à mão pergunta na mesma, e com a Steam no telemóvel nada muda",
+            MainWindow.SteamNetworkStep(true, false, true, nothingToCut: true) == MainWindow.SteamNetwork.Restart
+            && MainWindow.SteamNetworkStep(true, false, false, nothingToCut: true) == MainWindow.SteamNetwork.Ask
+            && MainWindow.SteamNetworkStep(true, true, true, nothingToCut: true) == MainWindow.SteamNetwork.Fine, "");
+        // (jogo aberto, Remember me, é a conta em que a Steam entra a seguir)
+        check("Prova real: um jogo, o Idle ou os Achievements abertos, ou uma conta que a Steam não abre sozinha: a automação não a reinicia",
+            MainWindow.SteamRestartCutsNothing(false, true, true)
+            && new[] { (true, true, true), (false, false, true), (false, true, false) }.All(x => !MainWindow.SteamRestartCutsNothing(x.Item1, x.Item2, x.Item3))
+            && MainWindow.SteamGameOpen(false, 0, 0, appGames: true) && MainWindow.SteamGameOpen(false, 0, 440, false), "");
         var ask = Src("Views", "MainWindow.Feedback.cs");
         check("Prova real: o Ask diz não antes de abrir a janela da bandeja, e guarda qual pergunta era",
             ask.IndexOf("AutoJoinSkipsAsk(_autoJoining", StringComparison.Ordinal) is var a && a > 0 && a < ask.IndexOf("ShowQuestion(ShowFor(", StringComparison.Ordinal)
@@ -841,7 +850,7 @@ static class AutomacoesServidorTests
             srv.Contains("ChainEvery = TimeSpan.FromSeconds(60)") && srv.Contains("new SemaphoreSlim(4)") && srv.Contains(".Take(AutoStepSetup.MaxChain)"), "");
         check("Janela: esperar que saia pergunta uma vez por minuto", srv.Contains("GoneEvery = TimeSpan.FromSeconds(60)") && srv.Contains("await Task.Delay(GoneEvery)"), "");
         check("Janela: mudar de servidor usa o Connect normal; fechar o CS2 marca-o como fechado pela app (não é um crash)",
-            srv.Contains("() => Connect(to, fromSlotWait)") && srv.Contains("await _cs2.Close(\"an automation\")"), "");
+            srv.Contains("if (!await Connect(to, fromSlotWait)) return false;") && srv.Contains("await _cs2.Close(\"an automation\")"), "");
         check("Janela: nada de regras de firewall nem sites para os passos do servidor",
             !srv.Contains("Firewall") && !srv.Contains("Broker") && !srv.Contains("http"), "");
         check("Janela: num servidor da Valve o motor sabe-o pela consola", Src("Views", "MainWindow.Automation.cs").Contains("public bool OnValve => Steam.Cs2Running && w._kicks.OnValve;"), "");

@@ -103,7 +103,7 @@ static class Beta9Tests
         check("Cheio: oferece Join anyway e diz que entra como espectador", full.Contains("Join anyway") && full.Contains("spectator") && full.Contains("10/10"), "");
         var srvSrc = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Servers.cs"));
         check("Cheio: Escape não entra; o 2.º botão entra na mesma",
-            srvSrc.Contains("Loc.T(\"Wait for a slot\"), Loc.T(\"Join anyway\"))) { StartSlotWait(s); return true; }") && srvSrc.Contains("if (!_dialogCancelClicked) return false;"), "");
+            srvSrc.Contains("Loc.T(\"Wait for a slot\"), Loc.T(\"Join anyway\"))) { StartSlotWait(s, freshSteam); return true; }") && srvSrc.Contains("if (!_dialogCancelClicked) return false;"), "");
         // ---------------- as caixas do Windows antes do WPF ficam só onde a janela da app não pode carregar
         var prog = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Program.cs"));
         var boxes = System.Text.RegularExpressions.Regex.Matches(prog, @"MessageBoxW\(IntPtr\.Zero").Count;

@@ -102,6 +102,10 @@ if (args is ["--telemovel-volta"]) { await GamaDoIpTests.Run(Check); await Telem
 // "--cartao": só os testes do cartão para partilhar e do CS2 max ping (CartaoPartilharTests.cs); "--cartao <pasta>": as versões em PNG
 if (args is ["--cartao"]) { CartaoPartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 if (args is ["--cartao", var cartaoDir]) return CartaoPartilharTests.Shots(cartaoDir);
+// "--chegada": só os das automations que dizem o que o CS2 fez mesmo: a consola e o menu, o limite de mudanças, a chegada ao servidor (ChegadaAutomacoesTests.cs)
+if (args is ["--chegada"]) { await ChegadaAutomacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--voltar-steam": só os do aviso de um crash e do "No Steam logon", com o botão que reinicia a Steam e volta ao servidor (VoltarComSteamTests.cs)
+if (args is ["--voltar-steam"]) { VoltarComSteamTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--funcionamento": só os das funções das páginas que tinham de fazer o que dizem (FuncionamentoPaginasTests.cs)
 if (args is ["--funcionamento"]) { FuncionamentoPaginasTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--partilhar": só os dos códigos para partilhar presets de regiões e miras (PartilharTests.cs)
@@ -246,6 +250,8 @@ MiraProsTests.Run(Check);
 // "--arranque": só os do arranque da janela aos passos (ArranqueAosPassosTests.cs)
 if (args is ["--arranque"]) { await ArranqueAosPassosTests.Run(Check); return fails == 0 ? 0 : 1; }
 await ArranqueAosPassosTests.Run(Check);
+await ChegadaAutomacoesTests.Run(Check);
+VoltarComSteamTests.Run(Check);
 // "--marcados": só os dos jogadores marcados: perfil, nota, visto, exportar e importar, Undo, várias, e o aspeto por link (JogadoresMarcadosTests.cs)
 if (args is ["--marcados"]) { JogadoresMarcadosTests.Run(Check); return fails == 0 ? 0 : 1; }
 JogadoresMarcadosTests.Run(Check);

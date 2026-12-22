@@ -243,6 +243,23 @@ public static class Cs2Console
         return m.Success ? m.Groups[1].Value : null;
     }
 
+    // A connection CS2 opens: "[NetSteamConn] Opened Steam Net Connection on socket 'client' to 203.0.113.20:27015, connection #…", or to
+    // "=[A:1:801634312:53137]" for Valve's. It is the one line every try in real logs has, from its start: "Sending connect to" only comes
+    // once the server answers, and one that never answers never gets it.
+    static readonly Regex Opened = new(Time + @"\[NetSteamConn\]\s+Opened Steam Net Connection on socket 'client' to (?<to>[^,\s]{1,80}),", O);
+
+    /// <summary>
+    /// Where CS2 starts to connect, before it is there: a server ("IP:port") or a Valve match (<see cref="JoinLook.Valve"/>). Null on
+    /// other lines, and for an address the list couldn't keep (as <see cref="ConnectedServer"/>).
+    /// </summary>
+    public static string ConnectingTo(string line)
+    {
+        var m = Opened.Match(line ?? "");
+        if (!m.Success) return null;
+        var to = m.Groups["to"].Value;
+        return ValveConnect.IsMatch(to) ? JoinLook.Valve : Address.IsMatch(to) ? ServerAddress.Key(to) : null;
+    }
+
     /// <summary>Any "[Client] CL:  Connected to '…'": a server, the main menu (loopback) or a Valve relay. CS2 is somewhere else now.</summary>
     public static bool IsConnectLine(string line) => ConnectedTo(line) != null;
 
@@ -276,9 +293,12 @@ public static class Cs2Console
     {
         string last = null;
         foreach (var line in lines ?? Enumerable.Empty<string>())
-            if (IsConnectLine(line) && TimeOf(line, now) is DateTime at && at >= since.AddSeconds(-2)) last = line;
+            if (IsConnectLine(line) && WrittenSince(line, since, now)) last = line;
         return last;
     }
+
+    /// <summary>The line has a time, and it is <paramref name="since"/> or later (the console's time has no fractions: 2 s of room).</summary>
+    public static bool WrittenSince(string line, DateTime since, DateTime now) => TimeOf(line, now) is DateTime at && at >= since.AddSeconds(-2);
 
     /// <summary>CS2's main menu has loaded: it connects to its own "loopback" map. A join sent before this gets lost.</summary>
     public static bool IsMenu(string line) => ConnectedTo(line)?.StartsWith("loopback", StringComparison.OrdinalIgnoreCase) == true;

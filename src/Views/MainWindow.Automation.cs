@@ -90,8 +90,10 @@ public partial class MainWindow
             if (r.End == RunEnd.Failed) Log.Warn(line + " " + string.Join(" ", r.Lines.Where(l => l.Ok == false).Select(l => Loc.En(l.Text))));
             else Log.Info(line);
             if (r.End == RunEnd.Done) Toast(Loc.F("Automation {0}: completed.", Loc.T(r.Name)), true);
+            else if (r.End == RunEnd.Sent) Toast(Loc.F("Automation {0}: {1}", Loc.T(r.Name), r.Result), Tone.Info);
             else if (r.End == RunEnd.Failed)
-                Toast(Loc.F("Automation {0}: {1}", Loc.T(r.Name), r.Result), Tone.Warn, Loc.T("Open"), () => { ShowPage("Automations"); return Task.CompletedTask; });
+                // what went wrong, not only that a step failed ("CS2 didn't move to …")
+                Toast(Loc.F("Automation {0}: {1}", Loc.T(r.Name), r.Lines.LastOrDefault(l => l.Ok == false)?.Text ?? r.Result), Tone.Warn, Loc.T("Open"), () => { ShowPage("Automations"); return Task.CompletedTask; });
         }
         if (PageAutomations?.IsVisible == true) ShowAutomationsPage();
     }
@@ -412,6 +414,7 @@ public partial class MainWindow
     {
         RunEnd.Done => Loc.T("done"),
         RunEnd.Failed => Loc.T("failed"),
+        RunEnd.Sent => Loc.T("sent, not confirmed"),
         RunEnd.Waiting => Loc.T("waiting for the match to end"),
         _ => Loc.T("didn't run"),
     };
@@ -434,7 +437,7 @@ public partial class MainWindow
     {
         RunEnd.Done => Ui.Good,
         RunEnd.Failed => Ui.Bad,
-        RunEnd.Waiting => Ui.Warn,
+        RunEnd.Waiting or RunEnd.Sent => Ui.Warn,
         _ => Ui.Muted,
     };
 
@@ -679,8 +682,8 @@ public sealed class AutoRunRow
     }
     public string Head { get; }
     public string Why { get; }
-    /// <summary>The dot: green done, red failed, amber waiting, grey didn't run (read when drawn, so the row is made without a window).</summary>
-    public Brush Brush => _end switch { RunEnd.Done => Ui.Good, RunEnd.Failed => Ui.Bad, RunEnd.Waiting => Ui.Warn, _ => Ui.Faint };
+    /// <summary>The dot: green done, red failed, amber waiting or not confirmed, grey didn't run (read when drawn, so the row is made without a window).</summary>
+    public Brush Brush => _end switch { RunEnd.Done => Ui.Good, RunEnd.Failed => Ui.Bad, RunEnd.Waiting or RunEnd.Sent => Ui.Warn, _ => Ui.Faint };
     public string Tag { get; }
     public bool HasTag => Tag != null;
 }

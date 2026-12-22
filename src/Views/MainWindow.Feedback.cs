@@ -38,7 +38,10 @@ public partial class MainWindow
     /// </summary>
     void ToastNoButton(string text, Tone tone) => PushToast(text, tone, null, null, noButton: true);
 
-    void PushToast(string text, Tone tone, string action, Func<Task> run, bool noButton = false)
+    /// <param name="group">The toasts it goes with (<see cref="ToastItem.Group"/>).</param>
+    /// <param name="until">When it goes, instead of its tone's usual time.</param>
+    /// <param name="noButton">Never a button (<see cref="ToastNoButton"/>).</param>
+    ToastItem PushToast(string text, Tone tone, string action, Func<Task> run, string group = null, DateTime? until = null, bool noButton = false)
     {
         text = Loc.T(text);   // a text the caller already translated stays as it is
         if (_autoJoining && tone != Tone.Ok) _autoToast = text;   // why an automation's join stopped, for its record
@@ -56,8 +59,8 @@ public partial class MainWindow
         var now = DateTime.Now;
         var item = _toasts.Push(new ToastItem
         {
-            Text = text, Tone = tone.ToString(), Kind = _noticeKind, Sticky = tone == Tone.Error,
-            Until = now + ToastStack.Life(tone.ToString(), text.Length, action != null), ActionText = action == null ? null : Loc.T(action), Action = run, NoButton = noButton,
+            Text = text, Tone = tone.ToString(), Kind = _noticeKind, Group = group, Sticky = tone == Tone.Error && until == null,
+            Until = until ?? now + ToastStack.Life(tone.ToString(), text.Length, action != null), ActionText = action == null ? null : Loc.T(action), Action = run, NoButton = noButton,
         }, now);
         ShowToasts();
         if (action == null && item != null && item == _toasts.Newest)
@@ -65,6 +68,7 @@ public partial class MainWindow
             LinkToSettings(text);   // "… Settings > Privacy …" gets Open Settings
             OfferReport(item, english);
         }
+        return item;
     }
 
     /// <summary>

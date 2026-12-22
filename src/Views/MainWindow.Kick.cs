@@ -69,8 +69,9 @@ public partial class MainWindow
             }
             // A try that a block may stop before "Connected to": the same check, told once per try (SameBlock)
             if (Cs2Console.TriedServer(line) is string tried) NoteBlocked(tried);
+            NoteJoinLine(line);
             if (MatchRegion.Primary(line) is SdrPrimary route) CheckMatchRegion(route);
-            if (Cs2Console.IsNoSteamLogon(line)) { OnNoSteamLogon(line); continue; }
+            if (Cs2Console.IsNoSteamLogon(line)) { NoteJoinRefused(KickKind.Steam, line, _consoleServer); OnNoSteamLogon(line); continue; }
             AutoConsoleSeen(line);   // a flagged player joining, as the server says it in the console: the automations fire at once
             var valveBefore = _kicks.OnValve;
             _kicks.Feed(line, DateTime.Now);
@@ -84,6 +85,7 @@ public partial class MainWindow
                 if (CountsAsJoin(line, serverBefore)) Telemetry.Count("join");
                 // a kick or a crash before this join is no longer where you are (automations read it)
                 if (Cs2Console.IsJoin(line)) _joinedAt = DateTime.Now;
+                if (Cs2Console.IsJoin(line)) SteamRejoinOver();   // back in a game: a crash's or a kick's Restart Steam and rejoin isn't about now
                 WarnBannedIpJoin(_consoleServer);
                 if (_consoleServer != null) RejoinBack(_consoleServer);
                 // You went to another server yourself: the retry on the full one stops, or it would pull you out of this one
@@ -105,7 +107,8 @@ public partial class MainWindow
             if (!_kicks.OnValve && Cs2Console.Classify(line) == KickKind.None && Cs2Console.IsDisconnect(line) && _disconnectSamples++ < 40)
                 Log.Info("CS2 console: " + Report.ConsoleSample(Cut(line), int.MaxValue));   // samples to learn the real format (never other players' names)
         }
-        if (_kicks.Take(DateTime.Now) is Disconnect d) OnKicked(d);
+        _consoleReadAt = DateTime.Now;
+        if (_kicks.Take(DateTime.Now) is Disconnect d) { NoteJoinRefused(d.Kind, d.Line, d.Server); OnKicked(d); }
     }
 
     /// <summary>
@@ -204,12 +207,14 @@ public partial class MainWindow
         Log.Warn((said ? "Kicked with \"No Steam logon\": Steam" : "The server dropped you because Steam")
             + " lost its session with Valve (it reconnected on another network, or after a crash). A new IP won't help. Console: " + Cut(line));
         Diag.Write("kick", new { kind = "no-steam-logon", line, server = _consoleServer });
-        if (notices) Toast(NoSteamLogonToast(OnHome, said), Tone.Error);
+        if (notices) SayNoSteamLogon(said);
     }
     /// <summary><paramref name="said"/> false: another code of the family (Steam dropped, the VAC check timed out), not "No Steam logon" itself.</summary>
-    public static string NoSteamLogonToast(bool home, bool said = true) =>
+    /// <param name="rejoin">It has the Restart Steam and rejoin button: what the click does, instead of telling you to wait.</param>
+    public static string NoSteamLogonToast(bool home, bool said = true, bool rejoin = false) =>
         (said ? Loc.T("Kicked with \"No Steam logon\": Steam lost its session.") : Loc.T("Steam lost its session, so the server dropped you."))
-        + (home ? Loc.T(" Wait for Steam to reconnect (Checks), then join again.") : Loc.T(" Wait for Steam to reconnect through the phone (Checks), then join again."));
+        + (rejoin ? Loc.T(" Restarting Steam also closes CS2 and opens it again.")
+            : home ? Loc.T(" Wait for Steam to reconnect (Checks), then join again.") : Loc.T(" Wait for Steam to reconnect through the phone (Checks), then join again."));
 
     /// <summary>Steam or VAC said no to the account; another PC logging in to it has its own words.</summary>
     public static string SteamRefusedToast(bool elsewhere) => elsewhere
@@ -299,6 +304,7 @@ public partial class MainWindow
         _condebugHinted = true;   // the console.log watch below has nothing to add
         var autos = ServerAutosOn(AutoSetups);
         Log.Warn(NoConsoleLogLine(_s.Cs2LaunchOptions, autos));
+        if (autos) WatchNews("-", NoServerWhy(ConsoleState.Off));   // that line says the automations are paused: the watch doesn't say it again
         if (NoConsoleToastFor(_s.Parts, _demo, _s.PartAccounts, _cs2Regions?.Settings.BlockedRegions.Count > 0, autos) is string say)
             Toast(say, Tone.Warn, "Close and reopen CS2", ReopenCs2WithConsole);
     }

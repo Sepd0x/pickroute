@@ -93,6 +93,11 @@ static class CenCorrecoesTests
         check("Correções: crash sem console e sem join nesta sessão não nomeia o servidor de ontem", MainWindow.CrashServer(null, false, Velho, ontem, cs2) == null, "");
         check("Correções: crash sem console depois de um join da app nesta sessão é esse servidor", MainWindow.CrashServer(null, false, Velho, cs2.AddMinutes(5), cs2) == Velho, "");
 
+        // Depois de um crash, outro servidor expulsou com "No Steam logon" 3 min depois: a app não promete que outro serve já
+        var ate = new DateTime(2026, 12, 20, 20, 54, 0);
+        check("Correções: depois de um crash a app diz a hora e que outros servidores também podem expulsar, e nunca que outro serve já",
+            new[] { MainWindow.AfterCrashToast(ate), MainWindow.AfterCrashLog(Srv, ate) }.All(t => t.Contains("20:54") && t.Contains("No Steam logon") && t.Contains("also ones you weren't on")
+                && !t.Contains("right away")) && MainWindow.AfterCrashLog(Srv, ate).Contains(Srv), MainWindow.AfterCrashToast(ate));
         check("Correções: o Rejoin depois de o CS2 fechar só volta ao servidor onde estava",
             MainWindow.RejoinTarget(AutoTrigger.Cs2Closed, null, Velho) == null && MainWindow.RejoinTarget(AutoTrigger.Cs2Closed, Srv, Velho) == Srv, "");
         check("Correções: os outros gatilhos continuam a usar o último servidor", MainWindow.RejoinTarget(AutoTrigger.Kicked, null, Velho) == Velho, "");
