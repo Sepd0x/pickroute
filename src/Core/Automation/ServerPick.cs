@@ -63,15 +63,16 @@ public sealed class PresenceGate
         return arrived;
     }
 
-    /// <summary>Arrivals a limit held back (the gap between runs, a run still on): they were said once already, until they run or leave.</summary>
-    readonly HashSet<string> _held = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Arrivals a limit held back (the gap between runs, a run still on), each with the limits already said, until they run or leave.</summary>
+    readonly Dictionary<string, HashSet<string>> _held = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// The run for these arrivals was held by a limit: they aren't spent, so the next answer that still has them counts them again
     /// (before, a staff held by the minute between runs never counted again while they stayed). True when one of them wasn't held
-    /// before, so the record says it once and not at every answer.
+    /// by this limit (<paramref name="why"/>) before, so the record says each reason once and not at every answer: with the first
+    /// one only, a second limit held an automation for minutes with nothing said.
     /// </summary>
-    public bool Hold(IEnumerable<SeenPlayer> arrived)
+    public bool Hold(IEnumerable<SeenPlayer> arrived, string why = "")
     {
         var first = false;
         foreach (var p in arrived ?? [])
@@ -79,7 +80,8 @@ public sealed class PresenceGate
             if (string.IsNullOrWhiteSpace(p?.Name)) continue;
             var name = p.Name.Trim();
             _fired.Remove(name);
-            first |= _held.Add(name);
+            if (!_held.TryGetValue(name, out var said)) _held[name] = said = new();
+            first |= said.Add(why);
         }
         return first;
     }

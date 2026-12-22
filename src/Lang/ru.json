@@ -5269,5 +5269,11 @@
  "{0} couldn't start: the phone connected for USB debugging isn't sharing this PC's connection. Use the same phone for both.": "{0} не запущено: телефон с отладкой по USB не раздаёт подключение этому ПК. Используйте один и тот же телефон для обоих действий.",
  "Steam was connected through your home network: it reconnects through the phone now.": "Steam был подключён через домашнюю сеть: сейчас он переподключится через телефон.",
  "USB tethering is already starting. Wait for it to finish before trying again.": "USB-модем уже включается. Дождитесь завершения, прежде чем пробовать снова.",
- "Another range ({0}.x.x), but one of your accounts was banned on an IP in it. If a server refuses it, change again.": "Другой диапазон ({0}.x.x), но один из ваших аккаунтов был забанен на IP из него. Если сервер его не пустит, смените ещё раз."
+ "Another range ({0}.x.x), but one of your accounts was banned on an IP in it. If a server refuses it, change again.": "Другой диапазон ({0}.x.x), но один из ваших аккаунтов был забанен на IP из него. Если сервер его не пустит, смените ещё раз.",
+ "Sent the join for {0} to CS2. Without CS2's console log the app can't tell whether you got in": "Вход на {0} отправлен в CS2. Без лога консоли CS2 приложение не может узнать, зашли ли вы",
+ "CS2 didn't move to {0}: the app sent the join twice and CS2 did nothing with it. Join it yourself": "CS2 не перешла на {0}: приложение отправило вход дважды, но CS2 ничего не сделала. Зайдите сами",
+ "CS2 took the join for {0}, but isn't on it": "CS2 приняла вход на {0}, но её там нет",
+ "the server turned you away": "сервер вас не пустил",
+ "CS2 is on another server now": "CS2 сейчас на другом сервере",
+ "sent, not confirmed": "отправлено, не подтверждено"
 }

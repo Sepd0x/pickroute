@@ -76,11 +76,12 @@ public partial class MainWindow
 
     /// <summary>
     /// Why the server you are on isn't read for the automations, with CS2 open and one of them on (said once in the Log for each
-    /// server): a Valve server, a console that doesn't say the server, a server not in your list, Servers off. Null: it is read.
+    /// server): a Valve server, a console that can't say the server (<see cref="NoServerWhy"/>), a server not in your list, Servers off.
+    /// Null: it is read, or there is no server to read (CS2 in the menu or loading).
     /// </summary>
-    public static string WatchBlock(bool onValve, string consoleServer, bool inList, bool serversOn) =>
+    public static string WatchBlock(bool onValve, string consoleServer, bool inList, bool serversOn, ConsoleState console = ConsoleState.Off) =>
         onValve ? "CS2 is on a Valve server, where they never run"
-        : consoleServer == null ? "CS2's console doesn't say which server you are on (CS2 needs -condebug, which the app adds; restart CS2 once)"
+        : consoleServer == null ? NoServerWhy(console)
         : !inList ? $"the server you are on ({consoleServer}) isn't in your Servers list, so it isn't asked"
         : !serversOn ? "Servers is off in Settings > Modules, so no server is asked"
         : null;
@@ -103,8 +104,14 @@ public partial class MainWindow
 
     void WatchSay(string server, string text)
     {
+        if (WatchNews(server, text)) Log.Info("Automations: " + text + ".");
+    }
+
+    /// <summary>False when it was said already there (also in another line's words: the warning of a CS2 without its console log).</summary>
+    bool WatchNews(string server, string text)
+    {
         if (_watchSaidFor != server) { _watchSaid.Clear(); _watchSaidFor = server; }
-        if (_watchSaid.Add(text)) Log.Info("Automations: " + text + ".");
+        return _watchSaid.Add(text);
     }
 
     /// <summary>The 15 s or 30 s watch: asks the server you are on and raises PlayerJoined and FewPlayers with what it answered.</summary>
@@ -125,7 +132,7 @@ public partial class MainWindow
         if (!AsksServer(on.Count > 0, Steam.Cs2Running, _kicks.OnValve, key, srv != null, ServersAsked(_s.Parts)))
         {
             // said once, so "the automation did nothing" has its reason in the Log
-            if (WatchBlock(_kicks.OnValve, key, srv != null, ServersAsked(_s.Parts)) is string why) WatchSay(key ?? "-", why);
+            if (WatchBlock(_kicks.OnValve, key, srv != null, ServersAsked(_s.Parts), ConsoleStateNow) is string why) WatchSay(key ?? "-", why);
             return;
         }
         var joinedOn = on.Contains(AutoTrigger.PlayerJoined);
@@ -325,7 +332,7 @@ public partial class MainWindow
                 if (e.Trigger == AutoTrigger.PlayerJoined && current != null) _autoLeft[current] = DateTime.Now;
                 var to = ListServer(pick.Key);
                 if (to == null) return new(false, Loc.F("Didn't join {0} (the Log says why)", pick.Title));
-                var joined = await AutoJoin(to, false, () => Loc.F("Joined {0} ({1}/{2})", pick.Title, pick.Players, pick.Max));
+                var joined = await AutoJoin(to, false, () => Loc.F("Joined {0} ({1}/{2})", pick.Title, pick.Players, pick.Max), s);
                 return joined.Ok ? joined with { Finish = true } : joined;
             }
             case AutoCatalog.CloseCs2:
@@ -341,7 +348,7 @@ public partial class MainWindow
                 if (BackTo(e) == null) return new(false, Loc.T("no server to rejoin"));
                 if (ListServer(BackTo(e)) is not { } back) return new(false, Loc.T("The server isn't in your Servers list"));
                 _autoLeft.Remove(back.Key);
-                return await AutoJoin(back, false, () => Loc.F("Joined {0}", back.Title));
+                return await AutoJoin(back, false, () => Loc.F("Joined {0}", back.Title), s);
             }
             case AutoCatalog.WaitSlot:
                 return await WaitSlot(step, s, e);
@@ -420,17 +427,35 @@ public partial class MainWindow
 
     /// <summary>
     /// The normal Join (its checks, the protection, the full server), from an automation: a question it would ask with the app hidden
-    /// is a "no", so the run never hangs on it, and the record says which question it was.
+    /// is a "no", so the run never hangs on it, and the record says which question it was. "Joined" only once CS2's console names the
+    /// server (<see cref="FollowJoin"/>): opening the address in Steam said it with CS2 still where it was.
     /// </summary>
-    async Task<AutoDone> AutoJoin(ServerItem to, bool fromSlotWait, Func<string> joined)
+    async Task<AutoDone> AutoJoin(ServerItem to, bool fromSlotWait, Func<string> joined, AutoSetup s)
     {
+        JoinEnd? end = null;
+        SentJoin sent = null;
         _autoAsked = _autoToast = _autoTimedOut = null;
         _autoJoinFlow.Value = true;   // this join's own code only (this method's flow)
         _autoJoinsRunning++;
         _joinStoppedForClose = false;
         bool ok;
-        try { ok = await RunCommand(Loc.T("Join"), Loc.F("joining {0}…", to.Title), () => Connect(to, fromSlotWait)); }
+        try
+        {
+            ok = await RunCommand(Loc.T("Join"), Loc.F("joining {0}…", to.Title), async () =>
+            {
+                _sentJoin = null;
+                if (!await Connect(to, fromSlotWait)) return false;
+                sent = _sentJoin;
+                if (sent?.Key != to.Key) return true;   // nothing was sent: you chose to wait for a slot (or the demo)
+                end = await FollowJoin(to, sent, s);
+                // neither "done" nor "didn't finish" when it isn't known, or the server or you ended it: the pill just goes
+                if (end is not (JoinEnd.Arrived or JoinEnd.Stayed or JoinEnd.NotThere or JoinEnd.NotSent)) _commandDeclined = true;
+                return end == JoinEnd.Arrived;
+            });
+        }
         finally { _autoJoinsRunning--; }
+        if (end is { } e) return JoinStep(e, to.Title, joined(), PlaceNow != sent.From, sent.Refused, _autoToast);
+        if (ok && _slotServer?.Key == to.Key) return new(true, Loc.F("Waiting for a slot on {0} ({1}).", to.Title, to.PlayersText)) { Moved = false };
         if (ok) return new(true, joined());
         return new(false, JoinFailedText(to.Title, _autoAsked, _autoTimedOut, _autoToast));
     }
@@ -462,7 +487,7 @@ public partial class MainWindow
     }
 
     /// <summary>A run that got you somewhere: done, by an automation that moves you or changes the IP or the account (one that only warns doesn't count).</summary>
-    public static bool TookYouBack(IEnumerable<AutoRun> runs, IEnumerable<AutoSetup> setups) => runs.Any(r => r.End == RunEnd.Done
+    public static bool TookYouBack(IEnumerable<AutoRun> runs, IEnumerable<AutoSetup> setups) => runs.Any(r => r.End is RunEnd.Done or RunEnd.Sent
         && setups.FirstOrDefault(s => s?.Key == r.Id) is { } s && AutoCatalog.Of(s) is { } t && t.Steps.Any(x => AutoCatalog.MovesServer(x.Action) || AutoCatalog.ChangesIp(x.Action)));
 
     /// <summary>A server in "+ Add a server": "Retakes #2 · 203.0.113.1:27002"; with no name yet, its address once.</summary>
@@ -538,19 +563,19 @@ public partial class MainWindow
         // where CS2 was as the wait started: a Valve match or another server it goes to meanwhile ends the wait (SlotWaitStops)
         var startedOn = Steam.Cs2Running ? _consoleServer : null;
         AutoDone Elsewhere() => !Steam.Cs2Running || !SlotWaitStops(to.Key, startedOn, _consoleServer, _kicks.OnValve) ? null
-            : _consoleServer == to.Key ? new AutoDone(true, Loc.F("Already on {0}", to.Title)) { Finish = true }
+            : _consoleServer == to.Key ? new AutoDone(true, Loc.F("Already on {0}", to.Title)) { Finish = true, Moved = false }
             : new AutoDone(false, Loc.F("Stopped waiting for a slot on {0}: CS2 is in another game now.", to.Title)) { Stop = true };
         while (true)
         {
             if (_restored) return new(false, Loc.T("The app is closing")) { Stop = true };
             if (!s.On) return new(false, Loc.T("You turned it off meanwhile")) { Stop = true };
-            if (Steam.Cs2Running && _consoleServer == to.Key) return new(true, Loc.F("Already on {0}", to.Title)) { Finish = true };
+            if (Steam.Cs2Running && _consoleServer == to.Key) return new(true, Loc.F("Already on {0}", to.Title)) { Finish = true, Moved = false };
             if (Elsewhere() is { } gone) return gone;
             if (AskEgress() is Adapter eg && await QueryOne(to, eg) && SlotFree(to.PlayerCount, to.Bots, to.MaxPlayers))
             {
                 // read again after the server's answer, right before the join
                 if (Elsewhere() is { } left) return left;
-                var joined = await AutoJoin(to, true, () => Loc.F("Joined {0} ({1})", to.Title, to.PlayersText));
+                var joined = await AutoJoin(to, true, () => Loc.F("Joined {0} ({1})", to.Title, to.PlayersText), s);
                 return joined.Ok ? joined with { Finish = true } : joined;
             }
             if (DateTime.Now - start >= TimeSpan.FromMinutes(minutes)) break;

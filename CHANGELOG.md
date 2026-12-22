@@ -20,6 +20,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Change IP with "Keep changing until the IP is in a new range" on no longer refuses a new IP just because the phone had one in that range before. It changes again for the range you were just in and for ranges where one of your accounts was banned. With a carrier that has only a few ranges, it used every attempt each time.
 - Turn off protection no longer ends with an error ("couldn't remove: the metric of adapter…") when the phone was unplugged at that same moment.
 - Checks: Connection quality no longer stays on "Good" from an old measure while the phone is away or its IP isn't checked yet. It says what it is waiting for.
+- Automations: the Log no longer tells you to restart CS2 because its console "doesn't say which server you are on" while CS2 is only in the menu or still loading. It says so only when CS2 really runs without its console log, once.
+- Automations: only the moves that happened count towards the limit of 4 server moves in 10 minutes. A step that found no server that fits used one up, so an automation could stop early with a staff member on your server. When another limit then holds it, What happened and the Log now say that one too, once.
+- Automations: "Joined" and "Completed" now mean CS2 is really on the new server. The app waits up to 15 seconds for CS2's console to name it, sends the join once more if CS2 did nothing, and says plainly when CS2 didn't move. It isn't sent again if you went somewhere else, cancelled, the server turned you away or protection changed. Without CS2's console log it says the join was sent, not that you got in.
 
 ## [1.2.5] - 2026-12-18
 

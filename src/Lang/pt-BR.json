@@ -5269,5 +5269,11 @@
  "{0} couldn't start: the phone connected for USB debugging isn't sharing this PC's connection. Use the same phone for both.": "{0} não pôde começar: o celular com a depuração USB não compartilha a conexão deste PC. Use o mesmo celular para as duas coisas.",
  "Steam was connected through your home network: it reconnects through the phone now.": "O Steam estava conectado pela sua rede de casa: agora ele reconecta pelo celular.",
  "USB tethering is already starting. Wait for it to finish before trying again.": "O compartilhamento de internet via USB já está sendo ligado. Espere terminar antes de tentar de novo.",
- "Another range ({0}.x.x), but one of your accounts was banned on an IP in it. If a server refuses it, change again.": "Outra faixa ({0}.x.x), mas uma das suas contas foi banida em um IP dela. Se um servidor recusar, troque de novo."
+ "Another range ({0}.x.x), but one of your accounts was banned on an IP in it. If a server refuses it, change again.": "Outra faixa ({0}.x.x), mas uma das suas contas foi banida em um IP dela. Se um servidor recusar, troque de novo.",
+ "Sent the join for {0} to CS2. Without CS2's console log the app can't tell whether you got in": "A entrada em {0} foi enviada ao CS2. Sem o log do console do CS2, o app não tem como saber se você entrou",
+ "CS2 didn't move to {0}: the app sent the join twice and CS2 did nothing with it. Join it yourself": "O CS2 não foi para {0}: o app enviou a entrada duas vezes e o CS2 não fez nada. Entre você mesmo",
+ "CS2 took the join for {0}, but isn't on it": "O CS2 aceitou a entrada em {0}, mas não está nele",
+ "the server turned you away": "o servidor recusou você",
+ "CS2 is on another server now": "o CS2 está em outro servidor agora",
+ "sent, not confirmed": "enviado, sem confirmação"
 }

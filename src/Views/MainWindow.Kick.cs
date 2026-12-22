@@ -69,6 +69,7 @@ public partial class MainWindow
             }
             // A try that a block may stop before "Connected to": the same check, told once per try (SameBlock)
             if (Cs2Console.TriedServer(line) is string tried) NoteBlocked(tried);
+            NoteJoinLine(line);
             if (MatchRegion.Primary(line) is SdrPrimary route) CheckMatchRegion(route);
             if (Cs2Console.IsNoSteamLogon(line)) { OnNoSteamLogon(line); continue; }
             AutoConsoleSeen(line);   // a flagged player joining, as the server says it in the console: the automations fire at once
@@ -105,7 +106,8 @@ public partial class MainWindow
             if (!_kicks.OnValve && Cs2Console.Classify(line) == KickKind.None && Cs2Console.IsDisconnect(line) && _disconnectSamples++ < 40)
                 Log.Info("CS2 console: " + Report.ConsoleSample(Cut(line), int.MaxValue));   // samples to learn the real format (never other players' names)
         }
-        if (_kicks.Take(DateTime.Now) is Disconnect d) OnKicked(d);
+        _consoleReadAt = DateTime.Now;
+        if (_kicks.Take(DateTime.Now) is Disconnect d) { NoteJoinRefused(d); OnKicked(d); }
     }
 
     /// <summary>
@@ -299,6 +301,7 @@ public partial class MainWindow
         _condebugHinted = true;   // the console.log watch below has nothing to add
         var autos = ServerAutosOn(AutoSetups);
         Log.Warn(NoConsoleLogLine(_s.Cs2LaunchOptions, autos));
+        if (autos) WatchNews("-", NoServerWhy(ConsoleState.Off));   // that line says the automations are paused: the watch doesn't say it again
         if (NoConsoleToastFor(_s.Parts, _demo, _s.PartAccounts, _cs2Regions?.Settings.BlockedRegions.Count > 0, autos) is string say)
             Toast(say, Tone.Warn, "Close and reopen CS2", ReopenCs2WithConsole);
     }

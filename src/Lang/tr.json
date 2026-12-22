@@ -5269,5 +5269,11 @@
  "{0} couldn't start: the phone connected for USB debugging isn't sharing this PC's connection. Use the same phone for both.": "{0} başlamadı: USB hata ayıklaması açık telefon bu bilgisayarın bağlantısını paylaşmıyor. İkisi için de aynı telefonu kullan.",
  "Steam was connected through your home network: it reconnects through the phone now.": "Steam ev ağın üzerinden bağlıydı: şimdi telefon üzerinden yeniden bağlanıyor.",
  "USB tethering is already starting. Wait for it to finish before trying again.": "USB bağlantı paylaşımı zaten açılıyor. Yeniden denemeden önce bitmesini bekle.",
- "Another range ({0}.x.x), but one of your accounts was banned on an IP in it. If a server refuses it, change again.": "Başka bir aralık ({0}.x.x), ama hesaplarından biri bu aralıktaki bir IP'de banlandı. Bir sunucu kabul etmezse yeniden değiştir."
+ "Another range ({0}.x.x), but one of your accounts was banned on an IP in it. If a server refuses it, change again.": "Başka bir aralık ({0}.x.x), ama hesaplarından biri bu aralıktaki bir IP'de banlandı. Bir sunucu kabul etmezse yeniden değiştir.",
+ "Sent the join for {0} to CS2. Without CS2's console log the app can't tell whether you got in": "{0} için giriş CS2'ye gönderildi. CS2'nin konsol günlüğü olmadan uygulama girip girmediğini bilemez",
+ "CS2 didn't move to {0}: the app sent the join twice and CS2 did nothing with it. Join it yourself": "CS2 {0} sunucusuna geçmedi: uygulama girişi iki kez gönderdi ve CS2 hiçbir şey yapmadı. Sunucuya kendin gir",
+ "CS2 took the join for {0}, but isn't on it": "CS2 {0} girişini aldı ama o sunucuda değil",
+ "the server turned you away": "sunucu seni almadı",
+ "CS2 is on another server now": "CS2 şu anda başka bir sunucuda",
+ "sent, not confirmed": "gönderildi, doğrulanmadı"
 }
