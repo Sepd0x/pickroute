@@ -63,7 +63,7 @@ static class SteamPeloTelemovelTests
         finally { Log.Added -= Line; }
     }
 
-    /// <summary>O que a Steam está a fazer neste teste, em vez do que corre neste PC (o CS2 do dono, a Steam a abrir).</summary>
+    /// <summary>O que a Steam está a fazer neste teste, em vez do que corre neste PC (um CS2 aberto, a Steam a abrir).</summary>
     static MainWindow Use(MainWindow w, bool game = false, bool login = false, DateTime? started = null)
     {
         Set(w, "_steamUseNow", (Func<MainWindow.SteamUse>)(() => new MainWindow.SteamUse(game, login, started)));

@@ -61,7 +61,7 @@ public partial class MainWindow
             case UpdateRetry.Step.Forget: ForgetBlocked(kept, "it is no longer due"); return;
             case UpdateRetry.Step.GiveUp:
                 ForgetBlocked(kept, "7 days went by");
-                // Warn, as the one below: said once only, so it stays until closed (an Info left in seconds, unseen with the window minimized)
+                // Warn, as the one below: said once only, so it stays unread in the notice center (an Info counts as read there with the window minimized)
                 if (UpdateRetry.Read() == null) Toast(UpdateRetry.GaveUpSays(kept.Version), Tone.Warn);   // still there (a file that can't be deleted): it would be said again and again
                 return;
             case not UpdateRetry.Step.Ask: return;

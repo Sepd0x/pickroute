@@ -240,8 +240,8 @@ static class TentarMaisTardeTests
             !FullScreen.Covers(new(-8, -8, 1928, 1040), ecra, "Chrome_WidgetWin_1") && !FullScreen.Covers(new(100, 100, 900, 700), ecra, "x")
             && !FullScreen.Covers(ecra, ecra, "Progman") && !FullScreen.Covers(ecra, ecra, "WorkerW") && !FullScreen.Covers(ecra, default, "x"), "");
         check("Ecrã inteiro: o momento da decisão pergunta por ele", ReadMoment().Contains("|| FullScreen.InFront()"), "");
-        // Pelo código, como a de cima: os dois avisos dizem-se uma só vez, por isso ficam no ecrã até se fecharem (um Info sai em segundos)
-        check("Tentar mais tarde: os avisos ditos uma só vez ficam no ecrã até se fecharem",
+        // Pelo código, como a de cima: os dois avisos dizem-se uma só vez, por isso ficam por ler no sino (com a janela minimizada, um Info entra lá já lido)
+        check("Tentar mais tarde: os avisos ditos uma só vez ficam por ler no sino",
             File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.UpdateRetry.cs")) is var retry && !retry.Contains("Tone.Info") && retry.Split("Tone.Warn").Length == 3, "");
 
         // Depois do clique: só guarda o que o Windows pode aceitar mais tarde, e com a procura de atualizações ligada
