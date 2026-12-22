@@ -436,16 +436,27 @@ public partial class MainWindow
     public static bool AutoJoinSkipsAsk(bool autoJoining, bool windowShown) => autoJoining && !windowShown;
 
     /// <summary>What a join does when Steam isn't on the connection CS2 uses.</summary>
-    public enum SteamNetwork { Fine, Ask, JoinAnyway }
+    public enum SteamNetwork { Fine, Ask, JoinAnyway, Restart }
 
     /// <summary>
     /// Steam on the home network while CS2 goes through the phone (<paramref name="steamOnEgress"/> false, with Steam on the phone
     /// asked for): a join by hand asks Restart and join or Join anyway. An automation's join goes on, as Join anyway: the player is
     /// already in game that way, and Restart Steam would close CS2 in the middle of the move (it stopped on the question before,
-    /// waiting 2 min with the game in front, or at once with the app hidden).
+    /// waiting 2 min with the game in front, or at once with the app hidden). With nothing for the restart to cut
+    /// (<paramref name="nothingToCut"/>, <see cref="SteamRestartCutsNothing"/>), it does what Restart and join does.
     /// </summary>
-    public static SteamNetwork SteamNetworkStep(bool steamOnPhoneWanted, bool? steamOnEgress, bool autoJoining) =>
-        !steamOnPhoneWanted || steamOnEgress != false ? SteamNetwork.Fine : autoJoining ? SteamNetwork.JoinAnyway : SteamNetwork.Ask;
+    public static SteamNetwork SteamNetworkStep(bool steamOnPhoneWanted, bool? steamOnEgress, bool autoJoining, bool nothingToCut = false) =>
+        !steamOnPhoneWanted || steamOnEgress != false ? SteamNetwork.Fine : !autoJoining ? SteamNetwork.Ask : nothingToCut ? SteamNetwork.Restart : SteamNetwork.JoinAnyway;
+
+    /// <summary>
+    /// An automation may restart Steam with nobody in front of the PC: nothing runs in it (<paramref name="gameOpen"/>: CS2, another
+    /// game, or the app's own Idle and Achievements, which closing Steam stops half-way), and it logs in again by itself. An account
+    /// not saved with Remember me, or not the one Steam logs in to next, would leave it on its login screen.
+    /// </summary>
+    public static bool SteamRestartCutsNothing(bool gameOpen, bool remembered, bool nextLogin) => !gameOpen && remembered && nextLogin;
+
+    bool SteamRestartCutsNothingNow() => !(_steamUseNow ?? ReadSteamUse)().GameOpen
+        && Steam.InUseSteamId() is string id && SteamRestartCutsNothing(false, Steam.Remembered(id), NextLogin(id));
 
     /// <summary>
     /// The normal Join (its checks, the protection, the full server), from an automation: a question it would ask with the app hidden

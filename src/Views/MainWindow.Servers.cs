@@ -593,9 +593,17 @@ public partial class MainWindow
                     Loc.T("Steam has not reconnected to Valve yet (for example, after you changed the IP). If you join now, the server kicks you with \"No Steam logon\" after a few minutes."),
                     Loc.T("Join anyway")))
                 return false;
-            var steamStep = SteamNetworkStep(_s.SteamOnEgress, _last?.SteamOnEgress, _autoJoining);
+            var steamStep = SteamNetworkStep(_s.SteamOnEgress, _last?.SteamOnEgress, _autoJoining,
+                nothingToCut: _autoJoining && _last?.SteamOnEgress == false && SteamRestartCutsNothingNow());
+            if (steamStep == SteamNetwork.Restart)
+            {
+                if (CommandCancelled) return false;
+                Log.Info($"Automation join: Steam is connected through the home network and nothing runs in it, so it restarts through the phone before joining {s.Key}.");
+                return await RestartSteamAndConnect(s, openWith, full);
+            }
             if (steamStep == SteamNetwork.JoinAnyway)
-                Log.Info($"Automation join: Steam is connected through the home network, not the phone. Joining {s.Key} anyway (Restart Steam would close CS2); restart Steam before your next match.");
+                Log.Info($"Automation join: Steam is connected through the home network, not the phone. Joining {s.Key} anyway ("
+                    + (Steam.Cs2Running ? "Restart Steam would close CS2" : "a Steam restart would cut a game, Idle or Achievements, or stop at Steam's login screen") + "); restart Steam before your next match.");
             if (steamStep == SteamNetwork.Ask)
             {
                 if (await Ask(Loc.T("Steam is on another network"),

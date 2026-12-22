@@ -368,6 +368,15 @@ static class AutomacoesServidorTests
         check("Prova real: Steam no telemóvel, por saber ou sem a opção ligada: nem pergunta nem aviso",
             new[] { (true, (bool?)true, true), (true, null, true), (false, false, true), (false, false, false), (true, true, false) }
                 .All(x => MainWindow.SteamNetworkStep(x.Item1, x.Item2, x.Item3) == MainWindow.SteamNetwork.Fine), "");
+        check("Prova real: sem nada aberto na Steam, a entrada de uma automação reinicia-a pelo telemóvel; à mão pergunta na mesma, e com a Steam no telemóvel nada muda",
+            MainWindow.SteamNetworkStep(true, false, true, nothingToCut: true) == MainWindow.SteamNetwork.Restart
+            && MainWindow.SteamNetworkStep(true, false, false, nothingToCut: true) == MainWindow.SteamNetwork.Ask
+            && MainWindow.SteamNetworkStep(true, true, true, nothingToCut: true) == MainWindow.SteamNetwork.Fine, "");
+        // (jogo aberto, Remember me, é a conta em que a Steam entra a seguir)
+        check("Prova real: um jogo, o Idle ou os Achievements abertos, ou uma conta que a Steam não abre sozinha: a automação não a reinicia",
+            MainWindow.SteamRestartCutsNothing(false, true, true)
+            && new[] { (true, true, true), (false, false, true), (false, true, false) }.All(x => !MainWindow.SteamRestartCutsNothing(x.Item1, x.Item2, x.Item3))
+            && MainWindow.SteamGameOpen(false, 0, 0, appGames: true) && MainWindow.SteamGameOpen(false, 0, 440, false), "");
         var ask = Src("Views", "MainWindow.Feedback.cs");
         check("Prova real: o Ask diz não antes de abrir a janela da bandeja, e guarda qual pergunta era",
             ask.IndexOf("AutoJoinSkipsAsk(_autoJoining", StringComparison.Ordinal) is var a && a > 0 && a < ask.IndexOf("ShowQuestion(ShowFor(", StringComparison.Ordinal)
