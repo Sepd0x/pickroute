@@ -1,6 +1,10 @@
 #nullable enable
 using System.ComponentModel;
 using System.IO;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Windows;
+using System.Windows.Controls;
 using SRT;
 using SRT.Core;
 using Step = SRT.Core.UpdateRetry.Step;
@@ -74,6 +78,13 @@ static class TentarMaisTardeTests
         check("Tentar mais tarde: o Profiles, um passo com a Steam fechada, a limpeza, os achievements e o teste de rede contam",
             new[] { "Profiles", "SteamStep", "Cleanup", "Achievements", "NetworkTest" }.All(n => coisas.Any(c => c.Name == n)), "");
 
+        Exception? naJanela = null;
+        var sta = new Thread(() => { try { LigacaoAJanela(check); } catch (Exception ex) { naJanela = ex.GetBaseException(); } });
+        sta.SetApartmentState(ApartmentState.STA);
+        sta.Start();
+        sta.Join();
+        check("Tentar mais tarde: os cenários da janela correram até ao fim", naJanela == null, naJanela?.ToString() ?? "");
+
         // ---- Que recusas
         check("Tentar mais tarde: as do Smart App Control sim", Updater.WindowsBlockCodes.Where(c => c != 1260).All(c => UpdateRetry.MayChangeItsMind(new Win32Exception(c))), "");
         check("Tentar mais tarde: a política de grupo (1260) e outros erros não", !UpdateRetry.MayChangeItsMind(new Win32Exception(1260)) && !UpdateRetry.MayChangeItsMind(new Win32Exception(5)) && !UpdateRetry.MayChangeItsMind(new IOException("x")), "");
@@ -138,6 +149,64 @@ static class TentarMaisTardeTests
         check("Tentar mais tarde: não promete que buscar à mão funciona, nem manda desligar nada", tarde.Contains("may be blocked too") && !tarde.Contains("turn off", StringComparison.OrdinalIgnoreCase), tarde);
         var nao = MainWindow.UpdateFailureSays(new Win32Exception(1260), "1.2.5");
         check("Tentar mais tarde: quando não vai tentar, não o diz nem dá uma causa", !nao.Contains("by itself") && !nao.Contains("Smart App") && nao.Contains("may be blocked too"), nao);
+    }
+
+    const BindingFlags Inst = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
+    static void Poe(object o, string nome, object? v) => o.GetType().GetField(nome, Inst)!.SetValue(o, v);
+    static object? Chama(object o, string nome, params object?[] a) => o.GetType().GetMethod(nome, Inst)!.Invoke(o, a);
+
+    // A janela sem o construtor (que arrancaria o adb, a rede e a Firewall deste PC), como nos outros testes da janela
+    static MainWindow Janela()
+    {
+        var w = (MainWindow)RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
+        Poe(w, "_s", new Settings());
+        foreach (var p in new[] { "SetupPane", "IdeasPane", "FeedbackPane", "SafePane", "StartPane", "Dialog", "TourPane" }) Poe(w, p, new Grid { Visibility = Visibility.Collapsed });
+        Poe(w, "PagePanel", new Border { Visibility = Visibility.Collapsed });
+        return w;
+    }
+
+    /// <summary>O que a janela sabe chega à decisão: com qualquer destes estados não instala, e sem nenhum instala.</summary>
+    static void LigacaoAJanela(Action<string, bool, string> check)
+    {
+        Step Decide(MainWindow w)
+        {
+            var m = (UpdateRetry.Moment)Chama(w, "RetryMoment", Environment.TickCount64 - (long)TimeSpan.FromMinutes(6).TotalMilliseconds, true)!;
+            return UpdateRetry.Decide(Um, m with { NowUtc = Clique.AddHours(1), Current = "1.2.5", GameOpen = false });
+        }
+        void Ocupada(string nome, Action<MainWindow> mexe)
+        {
+            var w = Janela();
+            mexe(w);
+            check("Tentar mais tarde: a janela com " + nome + " não deixa instalar", Decide(w) == Step.KeepButton, Decide(w).ToString());
+        }
+        check("Tentar mais tarde: a janela sem nada a decorrer deixa instalar", Decide(Janela()) == Step.Install, Chama(Janela(), "DoingNow")!.ToString()!);
+        foreach (var campo in new[] { "_protOn", "_closingDone", "_closeBusy", "_removing", "_changingIp", "_switching", "_rejoining", "_checkingUpdate", "_doorsDue", "_backingUp", "_autoBackupRunning",
+            "_autoServerBusy", "_autoProfilesBusy", "_idleStarting", "_profBusy", "_cleanBusy", "_achBusy", "_ntRunning", "_playInBusy", "_fbBusy", "_tetherBusy", "_iphoneReconnecting", "_undoing" })
+            Ocupada(campo, w => Poe(w, campo, true));
+        Ocupada("um comando", w => Poe(w, "_command", "Change IP"));
+        Ocupada("a espera por um lugar", w => Poe(w, "_fullServer", "198.51.100.7:27015"));
+        Ocupada("um passo com a Steam fechada", w => Poe(w, "_steamSwitch", new TaskCompletionSource().Task));
+        Ocupada("uma pergunta aberta", w => ((Grid)w.GetType().GetField("Dialog", Inst)!.GetValue(w)!).Visibility = Visibility.Visible);
+        Ocupada("um painel aberto", w => ((Border)w.GetType().GetField("PagePanel", Inst)!.GetValue(w)!).Visibility = Visibility.Visible);
+        var acabou = Janela();
+        Poe(acabou, "_steamSwitch", Task.CompletedTask);
+        check("Tentar mais tarde: um passo da Steam que já acabou não prende", Decide(acabou) == Step.Install, "");
+
+        // Depois do clique: só guarda o que o Windows pode aceitar mais tarde, e com a procura de atualizações ligada
+        bool Guarda(int codigo, string? sha, bool procura = true)
+        {
+            var w = Janela();
+            Poe(w, "_s", new Settings { CheckUpdates = procura });
+            Poe(w, "_update", Nova);
+            return (bool)Chama(w, "KeepForLater", new Win32Exception(codigo), sha)!;
+        }
+        try
+        {
+            UpdateRetry.Forget();
+            check("Tentar mais tarde: uma falha que não serve não fica guardada", !Guarda(5, Sha) && !Guarda(1260, Sha) && !Guarda(4551, null) && !Guarda(4551, Sha, procura: false) && UpdateRetry.Read() == null, "");
+            check("Tentar mais tarde: a recusa do Smart App Control fica guardada, com a versão e o SHA-256", Guarda(4551, Sha) && UpdateRetry.Read() is { Version: "1.3.0", Tries: 1 } k && k.Sha256 == Sha, UpdateRetry.Read()?.ToString() ?? "null");
+        }
+        finally { UpdateRetry.Forget(); }
     }
 
     static Exception? Erro(Action a) { try { a(); return null; } catch (Exception ex) { return ex; } }
