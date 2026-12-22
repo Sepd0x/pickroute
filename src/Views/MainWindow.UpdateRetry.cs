@@ -40,7 +40,7 @@ public partial class MainWindow
     }
 
     UpdateRetry.Moment RetryMoment(long opened, bool accepted = false) => new(DateTime.UtcNow, AppInfo.Version, SinceTick(opened),
-        _retryTriedAt is { } t ? SinceTick(t) : null, _s.CheckUpdates, RegionGames.All.Any(g => g.IsRunning), NothingGoingOn(), accepted);
+        _retryTriedAt is { } t ? SinceTick(t) : null, _s.CheckUpdates, RegionGames.All.Any(g => g.IsRunning) || FullScreen.InFront(), NothingGoingOn(), accepted);
 
     bool NothingGoingOn() => UpdateRetry.Quiet(DoingNow());
 
@@ -90,7 +90,7 @@ public partial class MainWindow
             _retryTriedAt = Environment.TickCount64;
             if (!UpdateRetry.Write(kept with { Last = DateTime.UtcNow, Tries = kept.Tries + 1 })) return;
             var state = AppIds.Args.UpdateState(_protOn);
-            var hidden = !IsVisible;
+            var (visible, minimized) = (IsVisible, WindowState == WindowState.Minimized);
             bool MayInstall() => UpdateRetry.Decide(kept, RetryMoment(opened, accepted: true), _s.UpdateLatest) == UpdateRetry.Step.Install;
             async Task<bool> GoOn()
             {
@@ -103,7 +103,7 @@ public partial class MainWindow
                 return true;
             }
             // GoOn runs on the window's thread, and only this worker waits for it
-            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, null, () => Dispatcher.Invoke(GoOn).GetAwaiter().GetResult(), hidden));
+            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, null, () => Dispatcher.Invoke(GoOn).GetAwaiter().GetResult(), visible, minimized));
             if (installing) Application.Current.Shutdown();
             else Log.Info($"Update {kept.Version}: Windows accepts it now, but something is going on. Click Update to install it.");
         }

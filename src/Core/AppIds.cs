@@ -105,6 +105,8 @@ public static class AppIds
         public const string Standby = "--standby";
         /// <summary>The sign-in task: start in the notification area.</summary>
         public const string Tray = "--tray";
+        /// <summary>After an update the app installed by itself: the window was minimized, so the new one starts minimized too.</summary>
+        public const string Minimized = "--minimized";
         /// <summary>Windows' Uninstall button (the registry's UninstallString).</summary>
         public const string Uninstall = "--uninstall";
         /// <summary>The Install copy: the folder the app was started from comes next.</summary>
@@ -133,6 +135,10 @@ public static class AppIds
 
         /// <summary>What the new copy is started with after an update.</summary>
         public static string ForUpdate(string state) => IsUpdateState(state) ? Updated + " " + state : Updated;
+
+        /// <summary>The same for an update nobody is watching: the new window stays out of sight as this one is (<paramref name="visible"/>:
+        /// not in the notification area).</summary>
+        public static string ForUpdate(string state, bool visible, bool minimized) => ForUpdate(state) + (!visible ? " " + Tray : minimized ? " " + Minimized : "");
 
         /// <summary>
         /// After <see cref="Updated"/>: the copy before restored a backup (Settings > Maintenance > Backup) and started this one to

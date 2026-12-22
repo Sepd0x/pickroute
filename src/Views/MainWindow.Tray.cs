@@ -297,16 +297,18 @@ public partial class MainWindow
     /// <summary>Started with --tray (Start with Windows): no window until you click the icon.</summary>
     void StartHiddenIfAsked(string[] args)
     {
-        _startHidden = !_demo && args.Contains(AppIds.Args.Tray);
+        (_startHidden, var minimized) = OutOfSight(args);
+        _startHidden &= !_demo;
         if (!_startHidden) return;
         ShowActivated = false;
-        ShowInTaskbar = false;
+        ShowInTaskbar = minimized;
         WindowState = WindowState.Minimized;
         Loaded += async (_, _) =>
         {
-            if (_tray?.Shown == true) Hide();   // only with the icon really there (Explorer busy at sign-in can refuse it)
+            if (!minimized)
+                if (_tray?.Shown == true) Hide();   // only with the icon really there (Explorer busy at sign-in can refuse it)
             var hidden = !IsVisible;
-            WindowState = TrayStartState(hidden);
+            WindowState = TrayStartState(hidden || minimized);
             ShowInTaskbar = true;
             // A place saved from last time stays (MainWindow.Place.cs); else the middle of the main screen
             if (_placeAtStart == null)
@@ -317,6 +319,13 @@ public partial class MainWindow
             await Startup();
         };
     }
+
+    /// <summary>
+    /// Whether the app starts without its window on screen: --tray in the notification area, --minimized (an update the app installed by
+    /// itself with the window minimized) on the taskbar. --tray wins.
+    /// </summary>
+    public static (bool Hidden, bool OnTaskbar) OutOfSight(IReadOnlyCollection<string> args) =>
+        args.Contains(AppIds.Args.Tray) ? (true, false) : args.Contains(AppIds.Args.Minimized) ? (true, true) : (false, false);
 
     /// <summary>
     /// The state after Loaded with --tray. Hidden, it stays Minimized: WPF only changes WindowState on a window you can't see, Windows

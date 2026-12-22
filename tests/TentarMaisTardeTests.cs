@@ -165,6 +165,14 @@ static class TentarMaisTardeTests
         return w;
     }
 
+    /// <summary>O corpo de RetryMoment: a janela que está à frente neste PC não se controla daqui, por isso a ligação prova-se pelo código.</summary>
+    static string ReadMoment()
+    {
+        var src = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.UpdateRetry.cs"));
+        var a = src.IndexOf("UpdateRetry.Moment RetryMoment(", StringComparison.Ordinal);
+        return src[a..src.IndexOf(';', a)];
+    }
+
     /// <summary>O que a janela sabe chega à decisão: com qualquer destes estados não instala, e sem nenhum instala.</summary>
     static void LigacaoAJanela(Action<string, bool, string> check)
     {
@@ -191,6 +199,22 @@ static class TentarMaisTardeTests
         var acabou = Janela();
         Poe(acabou, "_steamSwitch", Task.CompletedTask);
         check("Tentar mais tarde: um passo da Steam que já acabou não prende", Decide(acabou) == Step.Install, "");
+
+        // A cópia nova abre como esta estava: na bandeja, minimizada ou à vista
+        check("Tentar mais tarde: escondida volta escondida, minimizada volta minimizada, à vista volta à vista",
+            AppIds.Args.ForUpdate("--off", visible: false, minimized: true) == "--updated --off --tray" && AppIds.Args.ForUpdate("--off", visible: true, minimized: true) == "--updated --off --minimized"
+            && AppIds.Args.ForUpdate("--off", visible: true, minimized: false) == "--updated --off", "");
+        check("Tentar mais tarde: com --minimized a janela abre minimizada na barra de tarefas; com --tray só na bandeja; sem nenhum, à vista",
+            MainWindow.OutOfSight(["--updated", "--off", "--minimized"]) == (true, true) && MainWindow.OutOfSight(["--tray", "--minimized"]) == (true, false) && MainWindow.OutOfSight(["--updated", "--off"]) == (false, false), "");
+
+        // Uma janela em ecrã inteiro à frente, seja qual for o jogo
+        var ecra = new FullScreen.Box(0, 0, 1920, 1080);
+        check("Ecrã inteiro: um jogo que tapa o ecrã conta, também num segundo ecrã e com a janela maior do que ele",
+            FullScreen.Covers(ecra, ecra, "SDL_app") && FullScreen.Covers(new(1920, 0, 4480, 1440), new(1920, 0, 4480, 1440), "UnityWndClass") && FullScreen.Covers(new(-8, -8, 1928, 1088), ecra, "x"), "");
+        check("Ecrã inteiro: uma janela maximizada (deixa a barra de tarefas), uma normal e o ambiente de trabalho não contam",
+            !FullScreen.Covers(new(-8, -8, 1928, 1040), ecra, "Chrome_WidgetWin_1") && !FullScreen.Covers(new(100, 100, 900, 700), ecra, "x")
+            && !FullScreen.Covers(ecra, ecra, "Progman") && !FullScreen.Covers(ecra, ecra, "WorkerW") && !FullScreen.Covers(ecra, default, "x"), "");
+        check("Ecrã inteiro: o momento da decisão pergunta por ele", ReadMoment().Contains("|| FullScreen.InFront()"), "");
 
         // Depois do clique: só guarda o que o Windows pode aceitar mais tarde, e com a procura de atualizações ligada
         bool Guarda(int codigo, string? sha, bool procura = true)

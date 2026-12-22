@@ -630,10 +630,10 @@ public static partial class Updater
     /// on or off (<see cref="AppIds.Args.UpdateState"/>), passed on after --updated. Before anything is renamed Windows is asked whether
     /// it lets the new exe start (<see cref="StartProbe"/>); refused, it asks again (<see cref="BlockedWaits"/>) and <paramref name="status"/> says so.
     /// <paramref name="goOn"/> is only for the later try nobody is waiting for (<see cref="UpdateRetry"/>): Windows is asked once (each
-    /// refusal can show a notification of its own), and once it accepts, goOn says whether to install now. <paramref name="hidden"/>: the
-    /// window is in the notification area, and so starts the new copy.
+    /// refusal can show a notification of its own), and once it accepts, goOn says whether to install now. <paramref name="visible"/> and
+    /// <paramref name="minimized"/>: how the window is, and so starts the new copy.
     /// </summary>
-    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null, Func<bool> goOn = null, bool hidden = false)
+    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null, Func<bool> goOn = null, bool visible = true, bool minimized = false)
     {
         var exe = Environment.ProcessPath!;
         InstallAt(exe, NewExe, OldExe, sha, new(
@@ -649,7 +649,7 @@ public static partial class Updater
             Start: () =>
             {
                 beforeStart?.Invoke();
-                Process.Start(new ProcessStartInfo(exe, AppIds.Args.ForUpdate(state) + (hidden ? " " + AppIds.Args.Tray : "")) { UseShellExecute = false, WorkingDirectory = Dir })?.Dispose();
+                Process.Start(new ProcessStartInfo(exe, AppIds.Args.ForUpdate(state, visible, minimized)) { UseShellExecute = false, WorkingDirectory = Dir })?.Dispose();
             },
             RestoreAtReboot: RestoreAtReboot));
     }

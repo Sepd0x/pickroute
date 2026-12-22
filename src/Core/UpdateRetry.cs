@@ -34,7 +34,7 @@ public static class UpdateRetry
     /// <param name="NowUtc">The PC's clock, which can be wrong.</param>
     /// <param name="Open">How long the app has been open, by a counter the clock doesn't change.</param>
     /// <param name="SinceTry">How long since the last try of this run, by the same counter. Null: none in this run.</param>
-    /// <param name="GameOpen">A game is open: Windows shows its own notification with each refusal, and never over a game.</param>
+    /// <param name="GameOpen">CS2, Dota 2 or Deadlock is open, or any window in full screen is in front (<see cref="FullScreen"/>): Windows shows its own notification with each refusal, and never over a game.</param>
     /// <param name="Quiet">Nothing is going on, so the app may restart itself.</param>
     /// <param name="Accepted">Windows has just said it lets the exe start.</param>
     public sealed record Moment(DateTime NowUtc, string Current, TimeSpan Open, TimeSpan? SinceTry, bool CheckUpdates, bool GameOpen, bool Quiet, bool Accepted = false);
