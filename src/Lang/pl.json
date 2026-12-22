@@ -2998,6 +2998,8 @@
  "Windows Firewall": "Zapora Windows",
  "Windows didn't let the new version start, so it wasn't installed. Nothing changed: you're still on {0} and it keeps working. You can press Update again. A copy downloaded from the website may be blocked too.": "Windows nie pozwolił uruchomić nowej wersji, więc nie została zainstalowana. Nic się nie zmieniło: nadal masz {0} i działa jak dotąd. Możesz nacisnąć Aktualizuj jeszcze raz. Kopia pobrana ze strony też może zostać zablokowana.",
  "Windows (Smart App Control) blocked the new version, most likely because it doesn't know this new file yet. Nothing changed: you're still on {0} and it keeps working. The app will try again by itself later. A copy downloaded from the website may be blocked too.": "Windows (Smart App Control) zablokował nową wersję, najpewniej dlatego, że nie zna jeszcze tego nowego pliku. Nic się nie zmieniło: nadal masz {0} i działa jak dotąd. Aplikacja spróbuje później jeszcze raz sama. Kopia pobrana ze strony też może zostać zablokowana.",
+ "Windows accepts Pickroute {0} now. Click Update to install it.": "Windows akceptuje już Pickroute {0}. Kliknij Aktualizuj, aby zainstalować.",
+ "Pickroute {0} still isn't installed, and the app has stopped trying by itself. Click Update to try again.": "Pickroute {0} nadal nie jest zainstalowany, a aplikacja przestała próbować sama. Kliknij Aktualizuj, aby spróbować ponownie.",
  "Windows Firewall is off": "Zapora Windows jest wyłączona",
  "Windows Firewall is off for the profile: {0}": "Zapora Windows jest wyłączona dla profilu: {0}",
  "Windows Firewall on": "Zapora Windows włączona",

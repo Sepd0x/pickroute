@@ -826,7 +826,9 @@ public static partial class Updater
         if (Environment.ProcessPath == null) return;
         try { if (File.Exists(NewExe + ".part")) File.Delete(NewExe + ".part"); } catch { }
         // The download stays only when Windows blocked it and the app is going to ask again (UpdateRetry)
-        if (!UpdateRetry.KeepsExe(UpdateRetry.Read(), AppInfo.Version, DateTime.UtcNow)) { DropKept(); UpdateRetry.Forget(); }
+        var (kept, now) = (UpdateRetry.Read(), DateTime.UtcNow);
+        if (!UpdateRetry.KeepsExe(kept, AppInfo.Version, now)) DropKept();
+        if (UpdateRetry.AtStart(kept, AppInfo.Version, now) == UpdateRetry.Step.Forget) UpdateRetry.Forget();
         for (var i = 0; i < 15 && File.Exists(OldExe); i++)
         {
             try { File.Delete(OldExe); return; }

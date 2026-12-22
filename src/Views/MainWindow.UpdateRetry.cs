@@ -59,6 +59,10 @@ public partial class MainWindow
         switch (UpdateRetry.Decide(kept, RetryMoment(opened), _s.UpdateLatest))
         {
             case UpdateRetry.Step.Forget: ForgetBlocked(kept, "it is no longer due"); return;
+            case UpdateRetry.Step.GiveUp:
+                ForgetBlocked(kept, "7 days went by");
+                if (UpdateRetry.Read() == null) Toast(UpdateRetry.GaveUpSays(kept.Version), Tone.Info);   // still there (a file that can't be deleted): it would be said again and again
+                return;
             case not UpdateRetry.Step.Ask: return;
         }
         _updating = true;   // Update and this never at the same time
@@ -88,7 +92,8 @@ public partial class MainWindow
             if (_removing || _closingDone) return;
             // Written before asking: if the app closes in the middle, the next start still knows it did
             _retryTriedAt = Environment.TickCount64;
-            if (!UpdateRetry.Write(kept with { Last = DateTime.UtcNow, Tries = kept.Tries + 1 })) return;
+            kept = kept with { Last = DateTime.UtcNow, Tries = kept.Tries + 1 };
+            if (!UpdateRetry.Write(kept)) return;
             var state = AppIds.Args.UpdateState(_protOn);
             var (visible, minimized) = (IsVisible, WindowState == WindowState.Minimized);
             bool MayInstall() => UpdateRetry.Decide(kept, RetryMoment(opened, accepted: true), _s.UpdateLatest) == UpdateRetry.Step.Install;
@@ -105,7 +110,11 @@ public partial class MainWindow
             // GoOn runs on the window's thread, and only this worker waits for it
             await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, null, () => Dispatcher.Invoke(GoOn).GetAwaiter().GetResult(), visible, minimized));
             if (installing) Application.Current.Shutdown();
-            else Log.Info($"Update {kept.Version}: Windows accepts it now, but something is going on. Click Update to install it.");
+            else
+            {
+                Log.Info($"Update {kept.Version}: Windows accepts it now, but something is going on. The Update button installs it.");
+                UpdateRetry.TellAccepted(kept, RetryMoment(opened).GameOpen, t => Toast(t, Tone.Info));
+            }
         }
         catch (Exception ex)
         {

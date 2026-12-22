@@ -37,7 +37,11 @@ static class TentarMaisTardeTests
         D("depois da segunda, abrir a app outra vez não pergunta antes das 12 h", dois, Agora(6), Step.Wait);
         D("e pergunta passadas 12 h", dois, Agora(13), Step.Ask);
         D("ao fim de 7 dias ainda pergunta", dois, Agora(7 * 24), Step.Ask);
-        D("depois dos 7 dias esquece", dois, Agora(7 * 24 + 0.1), Step.Forget);
+        D("depois dos 7 dias desiste e di-lo", dois, Agora(7 * 24 + 0.1), Step.GiveUp);
+        D("mas não por cima de um jogo", dois, Agora(7 * 24 + 0.1) with { GameOpen = true }, Step.Wait);
+        D("nem durante o arranque", dois, Agora(7 * 24 + 0.1) with { Open = TimeSpan.FromMinutes(1) }, Step.Wait);
+        D("se já há uma mais nova não há nada para dizer", dois, Agora(7 * 24 + 0.1), Step.Forget, sabida: "1.3.1");
+        D("dois meses depois já não vale a pena dizer", dois, Agora(61 * 24), Step.Forget);
         D("com um jogo aberto não pergunta (o Windows mostraria um aviso por cima)", Um, Agora(1) with { GameOpen = true }, Step.Wait);
         D("com a procura de atualizações desligada não fala com o GitHub", Um, Agora(1) with { CheckUpdates = false }, Step.Wait);
         D("com a app ocupada pergunta na mesma (só não instala)", Um, Agora(1, sossegada: false), Step.Ask);
@@ -99,6 +103,17 @@ static class TentarMaisTardeTests
             var f = Path.Combine(dir, "update-retry.json");
             check("Tentar mais tarde: sem ficheiro não há nada", UpdateRetry.Read(f) == null, "");
             check("Tentar mais tarde: escreve e lê igual", UpdateRetry.Write(dois, f) && UpdateRetry.Read(f) == dois, UpdateRetry.Read(f)?.ToString() ?? "null");
+            // O Windows já aceita mas a app está ocupada: diz uma vez por versão, e guarda que já disse
+            var ditos = new List<string>();
+            UpdateRetry.TellAccepted(UpdateRetry.Read(f), gameOpen: true, ditos.Add, f);
+            check("Tentar mais tarde: por cima de um jogo não diz, e fica para a próxima", ditos.Count == 0 && UpdateRetry.Read(f) is { Told: false }, "");
+            for (var i = 0; i < 3; i++) UpdateRetry.TellAccepted(UpdateRetry.Read(f)! with { Last = Clique.AddHours(12 * i + 2), Tries = i + 3 }, gameOpen: false, ditos.Add, f);
+            check("Tentar mais tarde: que o Windows já aceita diz-se uma só vez por versão", ditos.Count == 1 && ditos[0] == "Windows accepts Pickroute 1.3.0 now. Click Update to install it." && UpdateRetry.Read(f) is { Told: true }, string.Join(" | ", ditos));
+            UpdateRetry.TellAccepted(dois, gameOpen: false, ditos.Add, Path.Combine(dir, "update-retry.json", "impossivel.json"));
+            check("Tentar mais tarde: sem conseguir guardar que disse, não diz (voltaria de 12 em 12 h)", ditos.Count == 1, string.Join(" | ", ditos));
+            check("Tentar mais tarde: ao desistir, o texto diz que parou e o que fazer", UpdateRetry.GaveUpSays("1.3.0") is var parou && parou.Contains("1.3.0") && parou.Contains("stopped trying by itself") && parou.Contains("Click Update"), "");
+            check("Tentar mais tarde: ao desistir o exe sai no arranque e a nota fica até se dizer", !UpdateRetry.KeepsExe(dois, "1.2.5", Clique.AddDays(8)) && UpdateRetry.AtStart(dois, "1.2.5", Clique.AddDays(8)) == Step.GiveUp, "");
+
             foreach (var (nome, texto) in new[]
             {
                 ("estragado", "{ não é json"), ("vazio", ""), ("de outra coisa", "[1,2]"), ("null", "null"), ("enorme", new string(' ', 5000) + "{}"),

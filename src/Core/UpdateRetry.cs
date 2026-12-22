@@ -12,14 +12,17 @@ namespace SRT.Core;
 /// </summary>
 public static class UpdateRetry
 {
-    /// <summary>The version Windows refused. Times in UTC; <see cref="Tries"/> counts the click too, so 1 is only the click.</summary>
-    public sealed record Kept(string Version, string Sha256, DateTime First, DateTime Last, int Tries);
+    /// <summary>The version Windows refused. Times in UTC; <see cref="Tries"/> counts the click too, so 1 is only the click.
+    /// <see cref="Told"/>: the person was told that Windows accepts it now.</summary>
+    public sealed record Kept(string Version, string Sha256, DateTime First, DateTime Last, int Tries, bool Told = false);
 
     /// <summary>What to do with the kept version now.</summary>
     public enum Step
     {
         /// <summary>Not kept any more: no longer newer, too old, a clock that makes no sense, or not what GitHub has now.</summary>
         Forget,
+        /// <summary>The 7 days went by and it is still the newest: forgotten too, but said, because the app promised to try again.</summary>
+        GiveUp,
         /// <summary>Not yet.</summary>
         Wait,
         /// <summary>Check with GitHub and ask Windows.</summary>
@@ -53,6 +56,9 @@ public static class UpdateRetry
 
     public static readonly TimeSpan AfterStart = TimeSpan.FromMinutes(5), Every = TimeSpan.FromHours(12), KeepFor = TimeSpan.FromDays(7);
 
+    /// <summary>Kept longer than this, the clock jumped or nobody remembers the click: forgotten without a word.</summary>
+    static readonly TimeSpan StaleAfter = TimeSpan.FromDays(60);
+
     /// <summary>How far ahead of the clock a kept time may be (the clock being set right by a few minutes) before it makes no sense.</summary>
     static readonly TimeSpan ClockSlack = TimeSpan.FromMinutes(10);
 
@@ -64,10 +70,11 @@ public static class UpdateRetry
     public static Step Decide(Kept k, Moment m, string known = null, Updater.Release latest = null)
     {
         if (k == null || !Updater.IsNewer(k.Version, m.Current) || Updater.IsNewer(known, k.Version)) return Step.Forget;
-        if (k.First > m.NowUtc + ClockSlack || k.Last > m.NowUtc + ClockSlack || k.First > k.Last || m.NowUtc - k.First > KeepFor) return Step.Forget;
+        if (k.First > m.NowUtc + ClockSlack || k.Last > m.NowUtc + ClockSlack || k.First > k.Last || m.NowUtc - k.First > StaleAfter) return Step.Forget;
         if (latest != null && (latest.Version != k.Version || latest is not { ExeUrl: not null, ShaUrl: not null, SigUrl: not null })) return Step.Forget;
         if (m.Accepted) return m.Quiet && !m.GameOpen ? Step.Install : Step.KeepButton;
-        if (!m.CheckUpdates || m.GameOpen || m.Open < AfterStart) return Step.Wait;
+        if (!m.CheckUpdates || m.GameOpen || m.Open < AfterStart) return Step.Wait;   // giving up is said, so it waits for a good moment too
+        if (m.NowUtc - k.First > KeepFor) return Step.GiveUp;
         if (m.SinceTry is { } since) return since >= Every ? Step.Ask : Step.Wait;
         // The first try after the click doesn't wait for the 12 hours when the app was opened again since
         return k.Tries <= 1 || m.NowUtc - k.Last >= Every ? Step.Ask : Step.Wait;
@@ -80,8 +87,21 @@ public static class UpdateRetry
     public static bool MayChangeItsMind(Exception ex) => Updater.WindowsBlockCode(ex) is not (0 or 1260);
 
     /// <summary>The start's cleanup leaves the downloaded exe only for a version still kept here.</summary>
-    public static bool KeepsExe(Kept k, string current, DateTime nowUtc) =>
-        Decide(k, new(nowUtc, current, TimeSpan.Zero, null, true, false, false)) != Step.Forget;
+    public static bool KeepsExe(Kept k, string current, DateTime nowUtc) => AtStart(k, current, nowUtc) is not (Step.Forget or Step.GiveUp);
+
+    /// <summary>What the start's cleanup makes of it: one the app gives up on keeps its note a few minutes more, to be said.</summary>
+    public static Step AtStart(Kept k, string current, DateTime nowUtc) => Decide(k, new(nowUtc, current, AfterStart, null, true, false, false));
+
+    /// <summary>
+    /// Windows accepts it, but the app is busy: said once per version, never over a game, and only when it could be written down that it
+    /// was (otherwise it would come back every 12 hours).
+    /// </summary>
+    public static void TellAccepted(Kept k, bool gameOpen, Action<string> say, string file = null)
+    {
+        if (!k.Told && !gameOpen && Write(k with { Told = true }, file)) say(Loc.F("Windows accepts Pickroute {0} now. Click Update to install it.", k.Version));
+    }
+
+    public static string GaveUpSays(string version) => Loc.F("Pickroute {0} still isn't installed, and the app has stopped trying by itself. Click Update to try again.", version);
 
     static string StateFile => Paths.File(AppIds.Files.UpdateRetry);
     static readonly Regex Sha = new("^[0-9a-f]{64}$", RegexOptions.Compiled);

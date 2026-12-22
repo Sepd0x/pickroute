@@ -2994,6 +2994,8 @@
  "Windows Firewall": "Firewall do Windows",
  "Windows didn't let the new version start, so it wasn't installed. Nothing changed: you're still on {0} and it keeps working. You can press Update again. A copy downloaded from the website may be blocked too.": "O Windows não deixou a versão nova abrir, por isso ela não foi instalada. Nada mudou: você continua na {0} e ela segue funcionando. Você pode clicar em Atualizar de novo. Uma cópia baixada do site também pode ser bloqueada.",
  "Windows (Smart App Control) blocked the new version, most likely because it doesn't know this new file yet. Nothing changed: you're still on {0} and it keeps working. The app will try again by itself later. A copy downloaded from the website may be blocked too.": "O Windows (Smart App Control) bloqueou a versão nova, muito provavelmente porque ainda não conhece este arquivo novo. Nada mudou: você continua na {0} e ela segue funcionando. O app vai tentar de novo sozinho mais tarde. Uma cópia baixada do site também pode ser bloqueada.",
+ "Windows accepts Pickroute {0} now. Click Update to install it.": "O Windows já aceita o Pickroute {0}. Clique em Atualizar para instalar.",
+ "Pickroute {0} still isn't installed, and the app has stopped trying by itself. Click Update to try again.": "O Pickroute {0} ainda não foi instalado, e o app parou de tentar sozinho. Clique em Atualizar para tentar de novo.",
  "Windows Firewall is off": "O Firewall do Windows está desligado",
  "Windows Firewall is off for the profile: {0}": "O Firewall do Windows está desligado no perfil: {0}",
  "Windows Firewall on": "Firewall do Windows ligado",
