@@ -5275,5 +5275,6 @@
  "CS2 took the join for {0}, but isn't on it": "CS2 hat den Beitritt zu {0} angenommen, ist aber nicht dort",
  "the server turned you away": "der Server hat dich abgewiesen",
  "CS2 is on another server now": "CS2 ist jetzt auf einem anderen Server",
- "sent, not confirmed": "geschickt, nicht bestätigt"
+ "sent, not confirmed": "geschickt, nicht bestätigt",
+ "CS2 is in the menu now": "CS2 ist jetzt im Menü"
 }

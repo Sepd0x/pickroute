@@ -53,7 +53,7 @@ static class ChegadaAutomacoesTests
         await Caso("com a consola ainda por ler não se sabe", JoinEnd.Unknown, (_, _) => Parado(null, null));
         await Caso("foste para outro servidor entretanto", JoinEnd.Elsewhere, (s, _) => s < 5 ? Parado() : Entrou("198.51.100.7:27015"));
         await Caso("foste para uma partida da Valve entretanto", JoinEnd.Elsewhere, (s, _) => s < 5 ? Parado() : Entrou(JoinLook.Valve));
-        await Caso("saíste para o menu entretanto", JoinEnd.NotThere, (s, _) => s < 5 ? Parado() : Parado(null));
+        await Caso("saíste para o menu entretanto, e o CS2 nunca tentou o servidor", JoinEnd.Menu, (s, _) => s < 5 ? Parado() : Parado(null));
         await Caso("o servidor recusou (cheio, banido, kick)", JoinEnd.Refused, (s, _) => Parado() with { Refused = s >= 4 });
         await Caso("cancelado", JoinEnd.Cancelled, (s, _) => Parado() with { Cancelled = s >= 4 });
         await Caso("a automation desligada entretanto", JoinEnd.TurnedOff, (s, _) => Parado() with { TurnedOff = s >= 4 });
@@ -89,6 +89,9 @@ static class ChegadaAutomacoesTests
             && seila.Lines.All(l => l.Ok != false) && !MainWindow.AutoLastText(seila, seila.At).Contains("done"), seila.Plain + " / " + MainWindow.AutoLastText(seila, seila.At));
         var (cheio, livre) = await Corre(JoinEnd.Refused, recusa: KickKind.Full, vezes: 4);
         check("Chegada: recusada por cheio, pára com o motivo e não conta como falha", cheio.End == RunEnd.NotRun && cheio.Result.Contains("the server is full") && !livre.Paused, cheio.Result);
+        var (menu, tambem) = await Corre(JoinEnd.Menu, saiu: true, vezes: 4);
+        check("Chegada: saíste para o menu na espera: pára com o motivo, sem dizer que o CS2 aceitou a entrada e sem contar como falha",
+            menu.End == RunEnd.NotRun && menu.Result.Contains("CS2 is in the menu now") && !menu.Plain.Contains("took the join") && !tambem.Paused, menu.Plain);
         check("Chegada: só conta como mudança quando o CS2 saiu de onde estava, ou pode ter saído",
             new[] { JoinEnd.Arrived, JoinEnd.Unknown, JoinEnd.NotThere, JoinEnd.Refused, JoinEnd.Elsewhere }.All(e => JoinArrival.Moved(e, false))
             && !JoinArrival.Moved(JoinEnd.Stayed, false)
@@ -123,12 +126,15 @@ static class ChegadaAutomacoesTests
             ComCs2(() => s = (string)typeof(MainWindow).GetMethod("Cs2PlaceNow", Inst)!.Invoke(w, null));
             return s;
         }
-        Disconnect Le(string linha, DateTime quando)
+        // o fim de uma ligação como a app o lê, com o CS2 em `onde` (null: no menu)
+        Disconnect Le(string linha, DateTime quando, string onde = null)
         {
             var k = new DisconnectTracker();
+            if (onde != null) k.Feed(quando.AddMinutes(-5).ToString("MM/dd HH:mm:ss ", System.Globalization.CultureInfo.InvariantCulture) + Ligado(onde), DateTime.Now);
             k.Feed(quando.ToString("MM/dd HH:mm:ss ", System.Globalization.CultureInfo.InvariantCulture) + linha, DateTime.Now);
             return k.Take(DateTime.Now);
         }
+        void Acaba(MainWindow w, Disconnect d) => M(w, "NoteJoinRefused", d.Kind, d.Line, d.Server);
         const string cheio = "[Client] Disconnected from server: NETWORK_DISCONNECT_REJECT_SERVERFULL";
 
         var j = Janela();
@@ -185,10 +191,26 @@ static class ChegadaAutomacoesTests
 
         j = Janela();
         Manda(j);
-        M(j, "NoteJoinRefused", Le(cheio, DateTime.Now.AddMinutes(-1)));
+        // o CS2 tentou o servidor pedido: a consola ainda não o ligou a ele, por isso o fim da ligação vem com o de onde saiu
+        M(j, "NoteJoinLine", Abre(Outro));
+        Acaba(j, Le(cheio, DateTime.Now.AddMinutes(-1), Aqui));
         var velha = Ve(j).Refused;
-        M(j, "NoteJoinRefused", Le(cheio, DateTime.Now));
+        Acaba(j, Le(cheio, DateTime.Now, Aqui));
         check("Consola da entrada: o servidor cheio é uma recusa; um kick de antes do pedido, lido depois, não", !velha && Ve(j).Refused, "");
+
+        // O CS2 ignorou a entrada, e o staff do servidor onde ainda está expulsa-te durante a espera: não foi o outro que recusou
+        const string expulso = "[Client] Disconnected from server: NETWORK_DISCONNECT_KICKED";
+        j = Janela();
+        Manda(j);
+        Acaba(j, Le(expulso, DateTime.Now, Aqui));
+        check("Consola da entrada: um kick do servidor de onde sai não é uma recusa do servidor pedido", !Ve(j).Refused, "");
+        j = Janela();
+        F("_consoleServer").SetValue(j, null);
+        F("_joinedAt").SetValue(j, default(DateTime));
+        Escreve(j, DateTime.Now.AddSeconds(-1), Ligado("loopback:1"));
+        Manda(j);
+        Acaba(j, Le(cheio, DateTime.Now));
+        check("Consola da entrada: do menu, a recusa só pode ser do servidor pedido", Ve(j).Refused, "");
 
         j = Janela();
         F("_lastKickAt").SetValue(j, DateTime.Now);

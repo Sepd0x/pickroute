@@ -71,7 +71,7 @@ public partial class MainWindow
             if (Cs2Console.TriedServer(line) is string tried) NoteBlocked(tried);
             NoteJoinLine(line);
             if (MatchRegion.Primary(line) is SdrPrimary route) CheckMatchRegion(route);
-            if (Cs2Console.IsNoSteamLogon(line)) { OnNoSteamLogon(line); continue; }
+            if (Cs2Console.IsNoSteamLogon(line)) { NoteJoinRefused(KickKind.Steam, line, _consoleServer); OnNoSteamLogon(line); continue; }
             AutoConsoleSeen(line);   // a flagged player joining, as the server says it in the console: the automations fire at once
             var valveBefore = _kicks.OnValve;
             _kicks.Feed(line, DateTime.Now);
@@ -107,7 +107,7 @@ public partial class MainWindow
                 Log.Info("CS2 console: " + Report.ConsoleSample(Cut(line), int.MaxValue));   // samples to learn the real format (never other players' names)
         }
         _consoleReadAt = DateTime.Now;
-        if (_kicks.Take(DateTime.Now) is Disconnect d) { NoteJoinRefused(d); OnKicked(d); }
+        if (_kicks.Take(DateTime.Now) is Disconnect d) { NoteJoinRefused(d.Kind, d.Line, d.Server); OnKicked(d); }
     }
 
     /// <summary>

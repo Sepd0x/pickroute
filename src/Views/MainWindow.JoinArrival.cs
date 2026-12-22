@@ -48,12 +48,14 @@ public partial class MainWindow
     }
 
     /// <summary>A disconnect read after a join was sent: that join ended there (full, banned, kicked, no answer).</summary>
-    void NoteJoinRefused(Disconnect d)
+    void NoteJoinRefused(KickKind kind, string line, string server)
     {
-        if (_sentJoin is not { } j || !Cs2Console.Acts(d.Kind)) return;
+        if (_sentJoin is not { } j || !Cs2Console.Acts(kind)) return;
         // the kick the automation answers, read in two parts: its line is older than the join (the console's time has no fractions)
-        if (Cs2Console.TimeOf(d.Line, DateTime.Now) is DateTime at && at < j.At.AddSeconds(-1)) return;
-        j.Refused ??= d.Kind;
+        if (Cs2Console.TimeOf(line, DateTime.Now) is DateTime at && at < j.At.AddSeconds(-1)) return;
+        // CS2 never tried the server of the join, and the one it is still on threw it out: that one's answer, not this one's
+        if (server != null && server == j.From && j.Trying != j.Key) return;
+        j.Refused ??= kind;
     }
 
     /// <param name="late">Also reads what CS2's console.log says at this moment.</param>
@@ -66,7 +68,7 @@ public partial class MainWindow
                 trying = JoinArrival.Try(l, trying, j.Key, j.From);
                 if (Cs2Console.IsConnectLine(l)) line = l;
             }
-        return new(line != null ? PlaceOf(line) : PlaceNow, Joined: _joinedAt > j.At || Cs2Console.IsJoin(line), trying, Refused: j.Refused != null || _noSteamLogonAt > j.At,
+        return new(line != null ? PlaceOf(line) : PlaceNow, Joined: _joinedAt > j.At || Cs2Console.IsJoin(line), trying, Refused: j.Refused != null,
             // a console.log that grows is alive even before it says where CS2 is
             Console: _cs2LogOk || line != null ? true : ConsoleStateNow switch { ConsoleState.Placed => true, ConsoleState.Off or ConsoleState.Unread => false, _ => null },
             Running: Steam.Cs2Running, Cancelled: CommandCancelled || _restored, TurnedOff: !s.On);
@@ -91,6 +93,7 @@ public partial class MainWindow
         JoinEnd.NotThere => "CS2 took the join but isn't on the server",
         JoinEnd.Refused => "the server turned it away",
         JoinEnd.Elsewhere => "CS2 joined another server meanwhile",
+        JoinEnd.Menu => "CS2 is in the menu, and never tried the server",
         JoinEnd.Closed => "CS2 closed meanwhile",
         JoinEnd.TurnedOff => "the automation was turned off meanwhile",
         _ => "stopped waiting for it",
@@ -117,6 +120,7 @@ public partial class MainWindow
                 _ => Loc.T("the server turned you away"),
             })),
             JoinEnd.Elsewhere => Stop(Loc.F("Didn't join {0}: {1}", title, Loc.T("CS2 is on another server now"))),
+            JoinEnd.Menu => Stop(Loc.F("Didn't join {0}: {1}", title, Loc.T("CS2 is in the menu now"))),
             JoinEnd.Closed => Stop(Loc.F("Didn't join {0}: {1}", title, Loc.T("CS2 closed"))),
             JoinEnd.TurnedOff => Stop(Loc.T("You turned it off meanwhile")),
             _ => Stop(JoinFailedText(title, null, null, null)),

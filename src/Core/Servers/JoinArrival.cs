@@ -2,11 +2,12 @@ namespace SRT.Core;
 
 /// <summary>
 /// How a join ended, as CS2 shows it. <see cref="Arrived"/>: its console names the server. <see cref="Unknown"/>: this CS2 has no console
-/// that can say. <see cref="Stayed"/>: CS2 is where it was. <see cref="NotThere"/>: CS2 took the join (it left, or it is connecting)
-/// but isn't on the server. <see cref="Refused"/>: the server turned it away. <see cref="Elsewhere"/>: CS2 joined another server.
+/// that can say. <see cref="Stayed"/>: CS2 is where it was. <see cref="NotThere"/>: CS2 took the join (it tried the server) but isn't
+/// on it. <see cref="Refused"/>: the server turned it away. <see cref="Elsewhere"/>: CS2 joined another server. <see cref="Menu"/>: CS2
+/// never tried the server and is in the menu (you left the one you were on, or it kicked you).
 /// The rest stopped the wait: CS2 closed, Cancel, the automation turned off.
 /// </summary>
-public enum JoinEnd { Arrived, Unknown, Stayed, NotThere, Refused, Elsewhere, Closed, Cancelled, TurnedOff }
+public enum JoinEnd { Arrived, Unknown, Stayed, NotThere, Refused, Elsewhere, Menu, Closed, Cancelled, TurnedOff }
 
 /// <summary>What the wait for a join reads at each look.</summary>
 /// <param name="Place">Where CS2 is by its console: a server ("1.2.3.4:27015"), <see cref="Valve"/>, or null (the menu).</param>
@@ -49,8 +50,9 @@ public static class JoinArrival
             if (now.Place == key) return JoinEnd.Arrived;
             // still connecting: the server's answer, or none, shows in the next seconds
             if (now.Trying != null && waited < Wait * 2) continue;
-            return now.Trying is { } other && other != key ? JoinEnd.Elsewhere
-                : now.Trying != null || now.Place != from ? JoinEnd.NotThere : JoinEnd.Stayed;
+            return now.Trying == key ? JoinEnd.NotThere
+                : now.Trying != null ? JoinEnd.Elsewhere
+                : now.Place != from ? JoinEnd.Menu : JoinEnd.Stayed;
         }
     }
 

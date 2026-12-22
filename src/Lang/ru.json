@@ -5275,5 +5275,6 @@
  "CS2 took the join for {0}, but isn't on it": "CS2 приняла вход на {0}, но её там нет",
  "the server turned you away": "сервер вас не пустил",
  "CS2 is on another server now": "CS2 сейчас на другом сервере",
- "sent, not confirmed": "отправлено, не подтверждено"
+ "sent, not confirmed": "отправлено, не подтверждено",
+ "CS2 is in the menu now": "CS2 сейчас в меню"
 }
