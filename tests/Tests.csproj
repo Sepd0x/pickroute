@@ -14,4 +14,9 @@
   <ItemGroup>
     <ProjectReference Include="..\src\ServerRouteTool.csproj" />
   </ItemGroup>
+  <!-- A suite em partes (Partes.cs) lê daqui as chamadas do Program.cs, o que cada classe usa e o tempo medido de cada uma -->
+  <ItemGroup>
+    <EmbeddedResource Include="*.cs" LogicalName="fonte/%(Filename)%(Extension)" WithCulture="false" />
+    <EmbeddedResource Include="partes-tempos.txt" LogicalName="partes-tempos.txt" WithCulture="false" Condition="Exists('partes-tempos.txt')" />
+  </ItemGroup>
 </Project>
