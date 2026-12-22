@@ -36,8 +36,8 @@ static class ChegadaAutomacoesTests
         return (fim, seg);
     }
 
-    static JoinLook Parado(string onde = Aqui, bool? consola = true) => new(onde, false, false, false, consola);
-    static JoinLook Entrou(string onde = Outro) => new(onde, true, false, false, true);
+    static JoinLook Parado(string onde = Aqui, bool? consola = true) => new(onde, false, null, false, consola);
+    static JoinLook Entrou(string onde = Outro) => new(onde, true, null, false, true);
 
     static async Task Chegada(Action<string, bool, string> check)
     {
@@ -58,8 +58,10 @@ static class ChegadaAutomacoesTests
         await Caso("cancelado", JoinEnd.Cancelled, (s, _) => Parado() with { Cancelled = s >= 4 });
         await Caso("a automation desligada entretanto", JoinEnd.TurnedOff, (s, _) => Parado() with { TurnedOff = s >= 4 });
         await Caso("o CS2 fechou", JoinEnd.Closed, (s, _) => Parado() with { Running = s < 4 });
-        await Caso("o CS2 ainda está a ligar-se: espera mais", JoinEnd.Arrived, (s, _) => s < 20 ? Parado() with { Trying = true } : Entrou());
-        await Caso("o CS2 tentou e não entrou, sem dizer porquê: não fica à espera para sempre", JoinEnd.NotThere, (_, _) => Parado() with { Trying = true }, maxSeg: 30);
+        await Caso("o CS2 ainda está a ligar-se: espera mais", JoinEnd.Arrived, (s, _) => s < 20 ? Parado() with { Trying = Outro } : Entrou());
+        await Caso("começou a ligar-se tarde e o servidor não respondeu: diz isso, e não que o CS2 não fez nada", JoinEnd.Refused, (s, _) => Parado() with { Trying = s >= 13 ? Outro : null, Refused = s >= 23 });
+        await Caso("foste tu para outro servidor, e o CS2 ainda está a ligar-se a ele", JoinEnd.Elsewhere, (s, _) => s < 18 ? Parado() with { Trying = "198.51.100.7:27015" } : Entrou("198.51.100.7:27015"));
+        await Caso("o CS2 tentou e não entrou, sem dizer porquê: não fica à espera para sempre", JoinEnd.NotThere, (_, _) => Parado() with { Trying = Outro }, maxSeg: 30);
         await Caso("o CS2 já entrou e a app ainda não leu a consola: lê-a antes de dizer que não mudou", JoinEnd.Arrived, (_, lida) => lida ? Entrou() : Parado(), maxSeg: 15);
         await Caso("o servidor de onde sai mudou de mapa (o CS2 liga-se outra vez a ele): não é outro servidor", JoinEnd.Stayed, (_, _) => Entrou(Aqui));
     }
@@ -151,12 +153,35 @@ static class ChegadaAutomacoesTests
         check("Consola da entrada: e a volta ao menu", Ve(j, lida: true) is { Place: null, Joined: false } && Sitio(j) == null, Sitio(j));
         check("Consola da entrada: sem nada de novo na consola fica o que a app já sabia", Sitio(Janela()) == Aqui, "");
 
-        j = Janela();
-        Manda(j);
-        M(j, "NoteJoinLine", $"12/18 22:33:38 [Client] CL:  Connecting to {Aqui}");
-        var outra = Ve(j).Trying;
-        M(j, "NoteJoinLine", $"12/18 22:33:38 [Client] CL:  Connecting to {Outro}");
-        check("Consola da entrada: a tentativa de ligação ao servidor pedido conta, a outro não", !outra && Ve(j).Trying, "");
+        // As linhas de consolas a sério (só os endereços são de documentação). Um servidor que responde escreve as quatro no mesmo
+        // segundo; um que não responde só escreve a primeira, e o CS2 desiste 10 s depois
+        const string Terceiro = "198.51.100.7:27015", Valvula = "=[A:1:801634312:53137]";
+        static string Abre(string a) => $"[NetSteamConn] Opened Steam Net Connection on socket 'client' to {a}, connection #2413199644 UDP invalid@{a}";
+        const string AbreValve = "[NetSteamConn] Opened Steam Net Connection on socket 'client' to " + Valvula + ", connection #626369463 SDR server steamid:90300215026251784 vport 0";
+        string Tenta(params string[] linhas)
+        {
+            var w = Janela();
+            Manda(w);
+            foreach (var l in linhas) M(w, "NoteJoinLine", "12/18 22:33:38 " + l);
+            var pelaApp = Ve(w).Trying;
+            w = Janela();
+            Manda(w);
+            Escreve(w, DateTime.Now, linhas);
+            var pelaConsola = Ve(w, lida: true).Trying;
+            return pelaApp == pelaConsola ? pelaApp : $"a app diz {pelaApp}, a consola diz {pelaConsola}";
+        }
+        void Tentativa(string nome, string espera, params string[] linhas) { var t = Tenta(linhas); check("Consola da entrada: " + nome, t == espera, t ?? "nenhuma"); }
+        Tentativa("o CS2 a ligar-se ao servidor pedido vê-se antes de o servidor responder", Outro, "[Client] Disconnecting from server: NETWORK_DISCONNECT_LOOPDEACTIVATE",
+            $"[NetSteamConn] Closing Steam Net Connection on socket 'client' to {Aqui}, handle #1609655402 (2055 NETWORK_DISCONNECT_LOOPDEACTIVATE)", Abre(Outro), "[Networking] Created poll group for socket 'client'");
+        Tentativa("uma tentativa que falhou e voltou ao menu continua a ser uma tentativa", Outro, Abre(Outro),
+            $"[NetSteamConn] Closing Steam Net Connection on socket 'client' to {Outro}, handle #2413199644 (1000 CloseSocket)", Ligado("loopback:1"));
+        Tentativa("a ligar-se a outro servidor", Terceiro, Abre(Terceiro));
+        Tentativa("a ligar-se a uma partida da Valve", JoinLook.Valve, AbreValve);
+        Tentativa("um servidor que tentaste por ti e falhou já não conta", null, Abre(Terceiro), Ligado("loopback:1"));
+        Tentativa("o servidor de onde sai a mudar de mapa não é uma tentativa", null, Abre(Aqui));
+        Tentativa("sair do servidor sem ir para lado nenhum não é uma tentativa", null, "[Client] Disconnecting from server: NETWORK_DISCONNECT_DISCONNECT_BY_USER",
+            $"[NetSteamConn] Closing Steam Net Connection on socket 'client' to {Aqui}, handle #3907443100 (1002 NETWORK_DISCONNECT_DISCONNECT_BY_USER)");
+        Tentativa("as mesmas palavras no chat não contam", null, "[ALL] Bob: " + Abre(Outro));
 
         j = Janela();
         Manda(j);

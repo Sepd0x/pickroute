@@ -11,9 +11,9 @@ public enum JoinEnd { Arrived, Unknown, Stayed, NotThere, Refused, Elsewhere, Cl
 /// <summary>What the wait for a join reads at each look.</summary>
 /// <param name="Place">Where CS2 is by its console: a server ("1.2.3.4:27015"), <see cref="Valve"/>, or null (the menu).</param>
 /// <param name="Joined">CS2 connected to a server (<paramref name="Place"/>) after the join was sent.</param>
-/// <param name="Trying">Its console shows it connecting to the server the join is for.</param>
+/// <param name="Trying">The server (or <see cref="Valve"/>) its console shows it connecting to, or null (<see cref="JoinArrival.Try"/>).</param>
 /// <param name="Console">CS2's console says where CS2 is (true), CS2 runs without it (false), or it isn't known yet (null).</param>
-public readonly record struct JoinLook(string Place, bool Joined, bool Trying, bool Refused, bool? Console, bool Running = true, bool Cancelled = false, bool TurnedOff = false)
+public readonly record struct JoinLook(string Place, bool Joined, string Trying, bool Refused, bool? Console, bool Running = true, bool Cancelled = false, bool TurnedOff = false)
 {
     public const string Valve = "valve";
 }
@@ -48,10 +48,21 @@ public static class JoinArrival
             // it was already there, so the join changed nothing
             if (now.Place == key) return JoinEnd.Arrived;
             // still connecting: the server's answer, or none, shows in the next seconds
-            if (now.Trying && waited < Wait * 2) continue;
-            return now.Trying || now.Place != from ? JoinEnd.NotThere : JoinEnd.Stayed;
+            if (now.Trying != null && waited < Wait * 2) continue;
+            return now.Trying is { } other && other != key ? JoinEnd.Elsewhere
+                : now.Trying != null || now.Place != from ? JoinEnd.NotThere : JoinEnd.Stayed;
         }
     }
+
+    /// <summary>
+    /// The try CS2 is on after a console line: the join's own (kept once seen, also when it fails: its end is the server's answer), or one
+    /// you made to somewhere else, until CS2 is somewhere again. The server it is leaving, reconnected at its map change, isn't one.
+    /// </summary>
+    /// <param name="trying">The try before this line.</param>
+    public static string Try(string line, string trying, string key, string from) =>
+        Cs2Console.IsConnectLine(line) ? (trying == key ? trying : null)
+        : Cs2Console.ConnectingTo(line) is { } to && (to == key || to != from) ? to
+        : trying;
 
     // Joined again where it was: that server changed its map (CS2 connects to it again), so CS2 hasn't gone anywhere
     static JoinEnd? Ended(string key, string from, JoinLook now) =>

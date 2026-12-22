@@ -11,8 +11,8 @@ public partial class MainWindow
     {
         public readonly string Key = key, From = from;
         public readonly DateTime At = DateTime.Now;
-        /// <summary>CS2's console showed it connecting to the server.</summary>
-        public bool Trying;
+        /// <summary>Where CS2's console shows it connecting to (<see cref="JoinArrival.Try"/>).</summary>
+        public string Trying;
         /// <summary>The server (or Steam) turned it away, or never answered.</summary>
         public KickKind? Refused;
     }
@@ -41,10 +41,10 @@ public partial class MainWindow
     /// <summary>Right before the connect goes to CS2 (Connect and ConnectWhenMenuReady).</summary>
     void NoteJoinSent(ServerItem s) => _sentJoin = new(s.Key, Cs2PlaceNow());
 
-    /// <summary>A console line about the join on its way: CS2 trying the server it is for.</summary>
+    /// <summary>A console line about the join on its way: CS2 trying a server.</summary>
     void NoteJoinLine(string line)
     {
-        if (_sentJoin is { Trying: false } j && Cs2Console.TriedServer(line) == j.Key) j.Trying = true;
+        if (_sentJoin is { } j) j.Trying = JoinArrival.Try(line, j.Trying, j.Key, j.From);
     }
 
     /// <summary>A disconnect read after a join was sent: that join ended there (full, banned, kicked, no answer).</summary>
@@ -59,8 +59,14 @@ public partial class MainWindow
     /// <param name="late">Also reads what CS2's console.log says at this moment.</param>
     JoinLook LookAtJoin(SentJoin j, AutoSetup s, bool late)
     {
-        var line = late ? Cs2Console.LastConnectSince(ConsoleTail.LastLines(Cs2ConsoleLog()), j.At, DateTime.Now) : null;
-        return new(line != null ? PlaceOf(line) : PlaceNow, Joined: _joinedAt > j.At || Cs2Console.IsJoin(line), j.Trying, Refused: j.Refused != null || _noSteamLogonAt > j.At,
+        string line = null, trying = j.Trying;
+        if (late)
+            foreach (var l in ConsoleTail.LastLines(Cs2ConsoleLog()).Where(l => Cs2Console.WrittenSince(l, j.At, DateTime.Now)))
+            {
+                trying = JoinArrival.Try(l, trying, j.Key, j.From);
+                if (Cs2Console.IsConnectLine(l)) line = l;
+            }
+        return new(line != null ? PlaceOf(line) : PlaceNow, Joined: _joinedAt > j.At || Cs2Console.IsJoin(line), trying, Refused: j.Refused != null || _noSteamLogonAt > j.At,
             // a console.log that grows is alive even before it says where CS2 is
             Console: _cs2LogOk || line != null ? true : ConsoleStateNow switch { ConsoleState.Placed => true, ConsoleState.Off or ConsoleState.Unread => false, _ => null },
             Running: Steam.Cs2Running, Cancelled: CommandCancelled || _restored, TurnedOff: !s.On);
