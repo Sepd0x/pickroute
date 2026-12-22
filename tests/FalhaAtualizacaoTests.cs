@@ -57,6 +57,8 @@ static class FalhaAtualizacaoTests
         check("Falha do Update: uma release sem assinatura cai no passo da verificação, sem tocar na rede",
             Falha(() => Updater.Download(Nova with { SigUrl = null }, null).GetAwaiter().GetResult()) is { } semSig && UpdateFailure.Of(semSig) == UpdateFailKind.NotVerified, "");
 
+        ForaDaJanela(check);
+
         // ---- O que se diz
         string Diz(Exception ex, UpdateStep passo) => MainWindow.UpdateFailureSays(UpdateFailure.Mark(ex, passo), "1.2.5");
         var textos = new Dictionary<UpdateFailKind, string>
@@ -102,6 +104,33 @@ static class FalhaAtualizacaoTests
         check("Procura do Update: o prazo esgotado também", Procura(async ct => { await Task.Delay(Timeout.Infinite, ct); return null!; }, Nova, 50) == Nova && avisos.Count == 2, "");
         foreach (var (nome, sabida) in new (string, Updater.Release?)[] { ("nada sabido", null), ("a sabida não é mais nova", Nova with { Version = "1.2.5" }), ("a sabida não tem assinatura", Nova with { SigUrl = null }) })
             check($"Procura do Update: falhou e {nome}, dá o erro com o passo", Falha(() => Procura(_ => Cai(), sabida)) is HttpRequestException f && UpdateFailure.Of(f) == UpdateFailKind.Unreachable, "");
+    }
+
+    /// <summary>
+    /// A procura, o download e a verificação trabalham fora da thread que os chama (a da janela): cada um falha logo à partida, sem rede,
+    /// e o que conta é em que thread o erro nasceu.
+    /// </summary>
+    static void ForaDaJanela(Action<string, bool, string> check)
+    {
+        void F(string nome, Func<Task> corre)
+        {
+            var minha = 0;
+            var nasceu = new List<int>();
+            void Ouve(object? _, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs e) { if (e.Exception is InvalidDataException or OperationCanceledException) lock (nasceu) nasceu.Add(Environment.CurrentManagedThreadId); }
+            Exception? erro = null;
+            var t = new Thread(() =>
+            {
+                minha = Environment.CurrentManagedThreadId;
+                try { corre().GetAwaiter().GetResult(); } catch (Exception ex) { erro = ex; }
+            });
+            AppDomain.CurrentDomain.FirstChanceException += Ouve;
+            try { t.Start(); t.Join(20000); } finally { AppDomain.CurrentDomain.FirstChanceException -= Ouve; }
+            // o GetResult volta a lançar o mesmo erro na thread que chamou: vale a primeira vez
+            check($"Update fora da janela: {nome}", erro != null && nasceu.Count > 0 && nasceu[0] != minha, $"{erro?.GetType().Name} {minha} {string.Join(",", nasceu)}");
+        }
+        F("o download", () => Updater.Download(Nova with { SigUrl = null }, null));
+        F("a verificação do exe guardado", () => Updater.CheckKept(Nova with { SigUrl = null }));
+        F("a procura", () => Updater.Latest(false, new CancellationToken(true)));
     }
 
     static Exception? Falha(Action a) { try { a(); return null; } catch (Exception ex) { return ex; } }

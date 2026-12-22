@@ -122,6 +122,7 @@ public static partial class Updater
     /// </summary>
     public static async Task<string> CheckKept(Release r, CancellationToken ct = default)
     {
+        await OffWindow();
         using var http = Http(60);
         var want = await SignedHash(http, r, ct);
         return await KeptMatches(NewExe, want) ? want : null;

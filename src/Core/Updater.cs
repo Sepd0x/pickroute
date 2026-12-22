@@ -170,6 +170,12 @@ public static partial class Updater
         return name == null || name.Equals(fileName, StringComparison.OrdinalIgnoreCase) ? m.Groups[1].Value.ToLowerInvariant() : null;
     }
 
+    /// <summary>
+    /// The rest of the method that awaits this runs on a worker, never on the window's thread: making a request looks up Windows' proxy
+    /// first, and that alone held the window for seconds.
+    /// </summary>
+    static System.Runtime.CompilerServices.ConfiguredTaskAwaitable OffWindow() => Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+
     static HttpClient Http(int timeoutSec)
     {
         // The release list is read whole: at most 8 MB of it (the exe itself comes as a stream, with its own limits)
@@ -190,6 +196,7 @@ public static partial class Updater
     public static async Task<Release> Latest(bool test, CancellationToken ct = default)
     {
         if (Rec.On) return null;   // the recording build never replaces itself with the normal one
+        await OffWindow();
         try
         {
             using var http = Http(15);
@@ -568,6 +575,7 @@ public static partial class Updater
     /// <summary>Downloads the exe as Pickroute.new.exe next to the app. Returns its SHA-256, already checked.</summary>
     public static async Task<string> Download(Release r, IProgress<string> progress, CancellationToken ct = default)
     {
+        await OffWindow();
         using var http = Http(600);
         var want = await SignedHash(http, r, ct);
         var part = NewExe + ".part";
