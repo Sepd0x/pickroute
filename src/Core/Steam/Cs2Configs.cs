@@ -1194,7 +1194,9 @@ public sealed partial class Cs2ConfigStore
             var before = State.Cut?.GetValueOrDefault(job.Target);
             had = Shas(job.Target, current);
             var writes = Enum.GetValues<CfgPart>().Where(p => plan.ContainsKey(Cs2Config.PathsOf(p).Local)).ToDictionary(p => p, p => Cs2Config.SettingsSha(p, plan[Cs2Config.PathsOf(p).Local]));
-            try { SaveCut(job.Target, before?.Damaged == true ? before : CfgCut.Starting(before, had, writes, whole)); }
+            // Not for a crosshair, a pro's look or the max ping on an account without a mark: they change one file, which ends old or new and never
+            // half, and the account can hold the player's newest change (it has to stay the one Latest change wins copies from)
+            try { if (!ownEdit || before != null) SaveCut(job.Target, before?.Damaged == true ? before : CfgCut.Starting(before, had, writes, whole)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 return new CfgResult(CfgOutcome.Failed, job.Target, cats, "the app couldn't save its note of this copy (state.json), so nothing was written");

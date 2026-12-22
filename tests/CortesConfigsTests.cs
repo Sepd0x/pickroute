@@ -133,6 +133,39 @@ static class CortesConfigsTests
             Abre();
         }
 
+        /// <summary>
+        /// A app morta antes ou depois de escrever um ficheiro: a ação corre inteira, e o disco volta ao que tinha nesse instante (o state.json
+        /// de antes, com a marca se ela lá esteve durante a escrita, e o ficheiro velho se a morte foi antes dele).
+        /// </summary>
+        public void Morre(Action<Mundo> faz, string id, CfgPart parte, bool depois)
+        {
+            var velho = JsonNode.Parse(File.ReadAllText(Estado))!.AsObject();
+            var texto = Le(id, parte);
+            var quando = File.GetLastWriteTime(Caminho(id, parte));
+            JsonNode marca = null;
+            var fim = false;
+            var t = new Thread(() =>
+            {
+                while (!Volatile.Read(ref fim))
+                    try
+                    {
+                        using var s = new FileStream(Estado, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                        var j = new StreamReader(s).ReadToEnd();
+                        if (j.Contains("\"Cut\"") && JsonNode.Parse(j)!["Cut"] is { } c) marca = c.DeepClone();
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
+            });
+            t.Start();
+            faz(this);
+            Volatile.Write(ref fim, true);
+            t.Join();
+            if (marca != null) velho["Cut"] = marca;
+            File.WriteAllText(Estado, velho.ToJsonString());
+            File.Delete(Estado + ".prev");
+            if (!depois) Poe(id, parte, texto, quando);
+            Abre();
+        }
+
         public JsonObject Marca(string id) => JsonNode.Parse(File.ReadAllText(Estado))!.AsObject()["Cut"]?.AsObject()[id] as JsonObject;
 
         public void PoeMarca(string id, JsonNode marca)
@@ -712,10 +745,22 @@ static class CortesConfigsTests
             m.Fecha();
             check($"Cortes: {nome} numa parte mudada no jogo não apaga a mudança: continua a contar", m.De(X) == dela && m.Todas(S, O, P) == $"{De1} | {De3} | {De4}" && m.Marca(X) != null, m.Todas());
 
-            // sem marca, não deixa nenhuma; cortada, a conta fica marcada e a config velha dela não passa às outras
-            m = new Mundo();
-            faz(m);
-            check($"Cortes: {nome} numa conta inteira não deixa marca", m.Marca(X) == null, "");
+            // Numa conta sem marca não há marca nenhuma, nem durante a escrita: é um só ficheiro, que fica velho ou novo. A app morta antes ou
+            // depois dele: em Latest, a conta que a pessoa mudou por último continua a passar às outras; em main, a principal também
+            foreach (var depois in new[] { false, true })
+            {
+                m = new Mundo();
+                m.Poe(X, CfgPart.Keys, Texto(CfgPart.Keys, 9), DateTime.Now);
+                m.Morre(x => faz(x), X, parte, depois);
+                m.Fecha();
+                check($"Cortes: {nome} cortado {(depois ? "depois" : "antes")} do ficheiro não perde a mudança da pessoa nessa conta (Latest change wins)", m.Todas(S, O, P).Split(" | ").All(c => c.StartsWith("K9 ")) && m.Marca(X) == null, m.Todas());
+
+                m = new Mundo(CfgMode.Main);
+                m.Def.ConfigMainId = X;
+                m.Morre(x => faz(x), X, parte, depois);
+                m.Entra(O, S);
+                check($"Cortes: {nome} cortado {(depois ? "depois" : "antes")} do ficheiro na conta principal não pára a sincronização", m.De(O).StartsWith("K2 ") && m.Marca(X) == null, m.De(O));
+            }
         }
 
         // cobre todos os vistos do ficheiro e mesmo assim não solta: não traz o que faltou
