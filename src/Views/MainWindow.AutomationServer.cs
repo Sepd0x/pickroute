@@ -447,14 +447,14 @@ public partial class MainWindow
                 if (!await Connect(to, fromSlotWait)) return false;
                 sent = _sentJoin;
                 if (sent?.Key != to.Key) return true;   // nothing was sent: you chose to wait for a slot (or the demo)
-                end = await FollowJoin(to, sent, s);
+                end = await FollowJoin(sent, s);
                 // neither "done" nor "didn't finish" when it isn't known, or the server or you ended it: the pill just goes
-                if (end is not (JoinEnd.Arrived or JoinEnd.Stayed or JoinEnd.NotThere or JoinEnd.NotSent)) _commandDeclined = true;
+                if (end is not (JoinEnd.Arrived or JoinEnd.Stayed or JoinEnd.NotThere)) _commandDeclined = true;
                 return end == JoinEnd.Arrived;
             });
         }
         finally { _autoJoinsRunning--; }
-        if (end is { } e) return JoinStep(e, to.Title, joined(), PlaceNow != sent.From, sent.Refused, _autoToast);
+        if (end is { } e) return JoinStep(e, to.Title, joined(), Cs2PlaceNow() != sent.From, sent.Refused);
         if (ok && _slotServer?.Key == to.Key) return new(true, Loc.F("Waiting for a slot on {0} ({1}).", to.Title, to.PlayersText)) { Moved = false };
         if (ok) return new(true, joined());
         return new(false, JoinFailedText(to.Title, _autoAsked, _autoTimedOut, _autoToast));

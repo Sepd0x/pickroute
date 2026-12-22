@@ -1,3 +1,4 @@
+using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using SRT;
@@ -25,15 +26,14 @@ static class ChegadaAutomacoesTests
     // ------------------------------------------------------------ Mudar de servidor só está feito quando a consola do CS2 o diz
 
     /// <summary>
-    /// Um CS2 falso, segundo a segundo: <paramref name="muda"/> diz como ele está ao segundo n, com quantos pedidos já recebidos (o 1.º
-    /// conta). Devolve o fim, os pedidos e os segundos que demorou.
+    /// Um CS2 falso, segundo a segundo: <paramref name="muda"/> diz como a app o vê ao segundo n, e se leu a consola nesse momento.
+    /// Devolve o fim e os segundos que demorou.
     /// </summary>
-    static async Task<(JoinEnd Fim, int Pedidos, int Segundos)> Segue(Func<int, int, JoinLook> muda, string de = Aqui, bool protegido = true)
+    static async Task<(JoinEnd Fim, int Segundos)> Segue(Func<int, bool, JoinLook> muda, string de = Aqui)
     {
-        int pedidos = 1, seg = 0;
-        var fim = await JoinArrival.Follow(Outro, de, () => muda(seg, pedidos), () => { if (protegido) pedidos++; return protegido; },
-            t => { seg += (int)t.TotalSeconds; return Task.CompletedTask; });
-        return (fim, pedidos, seg);
+        var seg = 0;
+        var fim = await JoinArrival.Follow(Outro, de, lida => muda(seg, lida), t => { seg += (int)t.TotalSeconds; return Task.CompletedTask; });
+        return (fim, seg);
     }
 
     static JoinLook Parado(string onde = Aqui, bool? consola = true) => new(onde, false, false, false, consola);
@@ -41,28 +41,27 @@ static class ChegadaAutomacoesTests
 
     static async Task Chegada(Action<string, bool, string> check)
     {
-        async Task Caso(string nome, JoinEnd fim, int pedidos, Func<int, int, JoinLook> muda, int maxSeg = 60, string de = Aqui, bool protegido = true)
+        async Task Caso(string nome, JoinEnd fim, Func<int, bool, JoinLook> muda, int maxSeg = 60, string de = Aqui)
         {
-            var r = await Segue(muda, de, protegido);
-            check("Chegada: " + nome, r.Fim == fim && r.Pedidos == pedidos && r.Segundos <= maxSeg, r.ToString());
+            var r = await Segue(muda, de);
+            check("Chegada: " + nome, r.Fim == fim && r.Segundos <= maxSeg, r.ToString());
         }
-        await Caso("o CS2 muda aos 3 s: feito logo, com um pedido só", JoinEnd.Arrived, 1, (s, _) => s < 3 ? Parado() : Entrou(), maxSeg: 3);
-        await Caso("o CS2 ignora o primeiro pedido e aceita o segundo", JoinEnd.Arrived, 2, (_, p) => p < 2 ? Parado() : Entrou());
-        await Caso("o CS2 ignora os dois: não mudou, e não há terceiro", JoinEnd.Stayed, 2, (_, _) => Parado(), maxSeg: 30);
-        await Caso("sem consola não se sabe: nem feito nem falhado, sem esperar nem repetir", JoinEnd.Unknown, 1, (_, _) => Parado(null, false), maxSeg: 1);
-        await Caso("com a consola ainda por ler não repete às cegas", JoinEnd.Unknown, 1, (_, _) => Parado(null, null));
-        await Caso("foste para outro servidor entretanto: não te tira de lá", JoinEnd.Elsewhere, 1, (s, _) => s < 5 ? Parado() : Entrou("198.51.100.7:27015"));
-        await Caso("foste para uma partida da Valve entretanto: não te tira de lá", JoinEnd.Elsewhere, 1, (s, _) => s < 5 ? Parado() : Entrou(JoinLook.Valve));
-        await Caso("saíste para o menu entretanto: não te puxa de lá", JoinEnd.NotThere, 1, (s, _) => s < 5 ? Parado() : Parado(null));
-        await Caso("o servidor recusou (cheio, banido, kick): não insiste", JoinEnd.Refused, 1, (s, _) => Parado() with { Refused = s >= 4 });
-        await Caso("cancelado: não insiste", JoinEnd.Cancelled, 1, (s, _) => Parado() with { Cancelled = s >= 4 });
-        await Caso("a automation desligada entretanto: não insiste", JoinEnd.TurnedOff, 1, (s, _) => Parado() with { TurnedOff = s >= 4 });
-        await Caso("o CS2 fechou: não insiste", JoinEnd.Closed, 1, (s, _) => Parado() with { Running = s < 4 });
-        await Caso("a proteção mudou antes do segundo pedido: não sai", JoinEnd.NotSent, 1, (_, _) => Parado(), protegido: false);
-        await Caso("o CS2 ainda está a ligar-se: espera mais, sem recomeçar a ligação", JoinEnd.Arrived, 1, (s, _) => s < 20 ? Parado() with { Trying = true } : Entrou());
-        await Caso("a consola lida com atraso: espera por ela antes de repetir", JoinEnd.Arrived, 1, (s, _) => s < 19 ? Parado() with { Behind = true } : Entrou());
-        await Caso("o servidor de onde sai mudou de mapa (o CS2 liga-se outra vez a ele): não é outro servidor, repete", JoinEnd.Stayed, 2, (_, _) => Entrou(Aqui));
-        await Caso("do menu, o segundo pedido também entra", JoinEnd.Arrived, 2, (_, p) => p < 2 ? Parado(null) : Entrou(), de: null);
+        await Caso("o CS2 muda aos 3 s: feito logo", JoinEnd.Arrived, (s, _) => s < 3 ? Parado() : Entrou(), maxSeg: 3);
+        await Caso("o CS2 ignora o pedido: ao fim da espera não mudou", JoinEnd.Stayed, (_, _) => Parado(), maxSeg: 15);
+        await Caso("o CS2 ignora o pedido, do menu: também não mudou", JoinEnd.Stayed, (_, _) => Parado(null), maxSeg: 15, de: null);
+        await Caso("sem consola não se sabe: nem feito nem falhado, sem esperar", JoinEnd.Unknown, (_, _) => Parado(null, false), maxSeg: 1);
+        await Caso("com a consola ainda por ler não se sabe", JoinEnd.Unknown, (_, _) => Parado(null, null));
+        await Caso("foste para outro servidor entretanto", JoinEnd.Elsewhere, (s, _) => s < 5 ? Parado() : Entrou("198.51.100.7:27015"));
+        await Caso("foste para uma partida da Valve entretanto", JoinEnd.Elsewhere, (s, _) => s < 5 ? Parado() : Entrou(JoinLook.Valve));
+        await Caso("saíste para o menu entretanto", JoinEnd.NotThere, (s, _) => s < 5 ? Parado() : Parado(null));
+        await Caso("o servidor recusou (cheio, banido, kick)", JoinEnd.Refused, (s, _) => Parado() with { Refused = s >= 4 });
+        await Caso("cancelado", JoinEnd.Cancelled, (s, _) => Parado() with { Cancelled = s >= 4 });
+        await Caso("a automation desligada entretanto", JoinEnd.TurnedOff, (s, _) => Parado() with { TurnedOff = s >= 4 });
+        await Caso("o CS2 fechou", JoinEnd.Closed, (s, _) => Parado() with { Running = s < 4 });
+        await Caso("o CS2 ainda está a ligar-se: espera mais", JoinEnd.Arrived, (s, _) => s < 20 ? Parado() with { Trying = true } : Entrou());
+        await Caso("o CS2 tentou e não entrou, sem dizer porquê: não fica à espera para sempre", JoinEnd.NotThere, (_, _) => Parado() with { Trying = true }, maxSeg: 30);
+        await Caso("o CS2 já entrou e a app ainda não leu a consola: lê-a antes de dizer que não mudou", JoinEnd.Arrived, (_, lida) => lida ? Entrou() : Parado(), maxSeg: 15);
+        await Caso("o servidor de onde sai mudou de mapa (o CS2 liga-se outra vez a ele): não é outro servidor", JoinEnd.Stayed, (_, _) => Entrou(Aqui));
     }
 
     static async Task ChegadaNoMotor(Action<string, bool, string> check)
@@ -90,7 +89,7 @@ static class ChegadaAutomacoesTests
         check("Chegada: recusada por cheio, pára com o motivo e não conta como falha", cheio.End == RunEnd.NotRun && cheio.Result.Contains("the server is full") && !livre.Paused, cheio.Result);
         check("Chegada: só conta como mudança quando o CS2 saiu de onde estava, ou pode ter saído",
             new[] { JoinEnd.Arrived, JoinEnd.Unknown, JoinEnd.NotThere, JoinEnd.Refused, JoinEnd.Elsewhere }.All(e => JoinArrival.Moved(e, false))
-            && !JoinArrival.Moved(JoinEnd.Stayed, false) && !JoinArrival.Moved(JoinEnd.NotSent, false)
+            && !JoinArrival.Moved(JoinEnd.Stayed, false)
             && !JoinArrival.Moved(JoinEnd.Cancelled, false) && JoinArrival.Moved(JoinEnd.Cancelled, true), "");
     }
 
@@ -105,10 +104,23 @@ static class ChegadaAutomacoesTests
             F("_cs2MenuSeen").SetValue(w, true);
             F("_consoleServer").SetValue(w, Aqui);
             F("_joinedAt").SetValue(w, DateTime.Now.AddMinutes(-5));
+            F("_consoleReadAt").SetValue(w, DateTime.Now.AddSeconds(-6));
+            Escreve(w, DateTime.Now.AddMinutes(-5), Ligado(Aqui));
             return w;
         }
-        void Manda(MainWindow w) => M(w, "NoteJoinSent", new ServerItem { Ip = "192.0.2.11", Port = 27015 }, false);
-        JoinLook Ve(MainWindow w) => (JoinLook)M(w, "LookAtJoin", F("_sentJoin").GetValue(w)!, new AutoSetup { On = true })!;
+        void Manda(MainWindow w) => ComCs2(() => M(w, "NoteJoinSent", new ServerItem { Ip = "192.0.2.11", Port = 27015 }));
+        JoinLook Ve(MainWindow w, bool lida = false)
+        {
+            JoinLook l = default;
+            ComCs2(() => l = (JoinLook)M(w, "LookAtJoin", F("_sentJoin").GetValue(w)!, new AutoSetup { On = true }, lida)!);
+            return l;
+        }
+        string Sitio(MainWindow w)
+        {
+            string s = null;
+            ComCs2(() => s = (string)typeof(MainWindow).GetMethod("Cs2PlaceNow", Inst)!.Invoke(w, null));
+            return s;
+        }
         Disconnect Le(string linha, DateTime quando)
         {
             var k = new DisconnectTracker();
@@ -125,6 +137,19 @@ static class ChegadaAutomacoesTests
         var depois = Ve(j);
         check("Consola da entrada: antes de a consola dizer o servidor novo não entrou; depois sim",
             antes is { Place: Aqui, Joined: false, Console: true } && depois is { Place: Outro, Joined: true }, $"{antes} {depois}");
+
+        // O caso que tirava o jogador de onde ele estava: entrou noutro servidor, o CS2 já o escreveu e a app ainda não leu
+        j = Janela();
+        Manda(j);
+        Escreve(j, DateTime.Now, Ligado("198.51.100.7:27015"));
+        var (semLer, lido) = (Ve(j), Ve(j, lida: true));
+        check("Consola da entrada: no fim da espera a app lê a consola nesse momento, também o que ainda não tinha lido",
+            semLer is { Place: Aqui, Joined: false } && lido is { Place: "198.51.100.7:27015", Joined: true }, $"{semLer} {lido}");
+        Escreve(j, DateTime.Now, "[Client] CL:  Connected to '=[A:1:4005189648:51168]'");
+        check("Consola da entrada: também uma partida da Valve acabada de começar", Ve(j, lida: true) is { Place: JoinLook.Valve, Joined: true } && Sitio(j) == JoinLook.Valve, Sitio(j));
+        Escreve(j, DateTime.Now, Ligado("loopback:1"));
+        check("Consola da entrada: e a volta ao menu", Ve(j, lida: true) is { Place: null, Joined: false } && Sitio(j) == null, Sitio(j));
+        check("Consola da entrada: sem nada de novo na consola fica o que a app já sabia", Sitio(Janela()) == Aqui, "");
 
         j = Janela();
         Manda(j);
@@ -150,12 +175,34 @@ static class ChegadaAutomacoesTests
         string Src(string f) => System.IO.File.ReadAllText(System.IO.Path.Combine(SecurityTests.Repo(), "src", "Views", f)).Replace("\r\n", "\n");
         var auto = Src("MainWindow.AutomationServer.cs");
         var srv = Src("MainWindow.Servers.cs");
-        int liga = auto.IndexOf("if (!await Connect(to, fromSlotWait)) return false;", StringComparison.Ordinal), segue = auto.IndexOf("end = await FollowJoin(to, sent, s);", StringComparison.Ordinal);
+        int liga = auto.IndexOf("if (!await Connect(to, fromSlotWait)) return false;", StringComparison.Ordinal), segue = auto.IndexOf("end = await FollowJoin(sent, s);", StringComparison.Ordinal);
         check("Consola da entrada: a automation segue a entrada depois de a mandar; o Join à mão não espera",
-            liga > 0 && segue > liga && !srv.Contains("FollowJoin") && System.Text.RegularExpressions.Regex.Matches(srv, @"NoteJoinSent\(s, full\);\n\s+Steam\.OpenUrl\(ConnectUrl\(s\.Key, full\)\);").Count == 2, "");
-        var repete = Src("MainWindow.JoinArrival.cs");
-        check("Consola da entrada: o segundo pedido passa pela mesma última verificação de proteção do primeiro",
-            repete.IndexOf("if (ProtectionChanged(OnHome, _protOn, _distrust))", StringComparison.Ordinal) is var p && p > 0 && p < repete.IndexOf("Steam.OpenUrl(", StringComparison.Ordinal), "");
+            liga > 0 && segue > liga && !srv.Contains("FollowJoin") && System.Text.RegularExpressions.Regex.Matches(srv, @"NoteJoinSent\(s\);\n\s+Steam\.OpenUrl\(ConnectUrl\(s\.Key, full\)\);").Count == 2, "");
+        check("Consola da entrada: seguir uma entrada nunca manda outra", !Src("MainWindow.JoinArrival.cs").Contains("OpenUrl"), "");
+    }
+
+    static string Ligado(string a) => $"[Client] CL:  Connected to '{a}'";
+
+    /// <summary>Uma linha na console.log do CS2 desta janela (uma pasta temporária, nunca a do CS2 deste PC).</summary>
+    static void Escreve(MainWindow w, DateTime quando, params string[] linhas)
+    {
+        var s = (Settings)F("_s").GetValue(w)!;
+        s.Cs2Path ??= Path.Combine(Path.GetTempPath(), "chegada-" + Guid.NewGuid().ToString("N"), "game", "bin", "win64", "cs2.exe");
+        var log = Cs2Console.LogPath(s.Cs2Path);
+        Directory.CreateDirectory(Path.GetDirectoryName(log)!);
+        File.AppendAllLines(log, linhas.Select(l => quando.ToString("MM/dd HH:mm:ss ", System.Globalization.CultureInfo.InvariantCulture) + l));
+    }
+
+    /// <summary>Corre com o CS2 aberto: uma lista de processos partilhada que só tem os de <paramref name="nomes"/>.</summary>
+    static void ComCs2(Action run, params string[] nomes)
+    {
+        var t = typeof(SessionProcesses);
+        using (SessionProcesses.Reuse())
+        {
+            t.GetField("_seen", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, new[] { "cs2" }.Concat(nomes).Select(n => (n, SessionProcesses.Current)).ToList());
+            t.GetField("_seenAt", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, Environment.TickCount64);
+            run();
+        }
     }
 
     // ------------------------------------------------------------ O limite de mudanças e o porquê de uma automation parada
@@ -259,13 +306,7 @@ static class ChegadaAutomacoesTests
     static void Vigia(MainWindow w)
     {
         F("_autoWatchLookedAt").SetValue(w, default(DateTime));
-        var t = typeof(SessionProcesses);
-        using (SessionProcesses.Reuse())
-        {
-            t.GetField("_seen", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, new List<(string, int)> { ("cs2", SessionProcesses.Current) });
-            t.GetField("_seenAt", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, Environment.TickCount64);
-            ((Task)typeof(MainWindow).GetMethod("AutoWatchServer", Inst)!.Invoke(w, null)!).GetAwaiter().GetResult();
-        }
+        ComCs2(() => ((Task)typeof(MainWindow).GetMethod("AutoWatchServer", Inst)!.Invoke(w, null)!).GetAwaiter().GetResult());
     }
 
     static List<string> Ditas(Action run)
