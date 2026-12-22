@@ -137,6 +137,8 @@ static class VoltarComSteamTests
         check("Voltar com a Steam: escolher esperar por uma vaga não perde o reinício, nem quando a vaga abre nem com o botão Join",
             srv.Contains("await Join(s, fromSlotWait: true, freshSteam: _slotFreshSteam);") && srv.Contains("if (s != null) await Join(s, freshSteam: _slotFreshSteam);")
             && srv.Contains("Connect(s, fromSlotWait, full: full, freshSteam: freshSteam)"), "");
+        check("Reiniciar a Steam e entrar: o Join anyway escolhido num servidor cheio segue pelos dois caminhos do Join",
+            System.Text.RegularExpressions.Regex.Matches(join, @"RestartSteamAndConnect\(s, openWith").Count == System.Text.RegularExpressions.Regex.Matches(join, @"RestartSteamAndConnect\(s, openWith, full\)").Count, "");
         check("Voltar com a Steam: o CS2 num servidor tira os avisos", Src("MainWindow.Kick.cs").Contains("if (Cs2Console.IsJoin(line)) SteamRejoinOver();"), "");
     }
 }

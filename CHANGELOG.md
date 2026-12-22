@@ -25,6 +25,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Automations: after the steps Next server of a chain, Join that server and Wait for a free slot and join, "Joined" and "Completed" now mean CS2 is really on the new server. The app waits up to 15 seconds for CS2's console to name it (longer while CS2 is still connecting) and says plainly when CS2 didn't move. Without CS2's console log it says the join was sent, not that you got in. Change IP & rejoin and Next account still say "Completed" as soon as their join is sent.
 - Automations: a step that joins a server or closes CS2 no longer takes you out of a server, or a Valve match, that you went to yourself in the meantime (while it was asking servers, waiting for Steam or waiting for someone to leave). It stops and says CS2 is on another server now.
 - After CS2 crashes, the app no longer says another server is fine right away: for a few minutes other servers can kick you with "No Steam logon" too. That notice, now on screen for those minutes, and the "No Steam logon" one have a Restart Steam and rejoin button, which goes back to the same server without asking about Steam again. If you are on a server or in a match by then, it asks before closing CS2.
+- Join: on a full server, choosing Join anyway and then Restart and join no longer forgets the first choice. The join after Steam restarts goes in the way that gets past Steam's "Game Info" window.
 
 ## [1.2.5] - 2026-12-18
 

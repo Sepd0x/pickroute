@@ -602,7 +602,7 @@ public partial class MainWindow
                         Loc.T("CS2 goes through the phone, but Steam is connected through your home network. When Steam reconnects, the server kicks you with \"No Steam logon\".") + "\n\n" +
                         Loc.F("Restart Steam through the phone and join {0}?", s.Title) + (Steam.Cs2Running ? Loc.T(" CS2 closes and opens again.") : ""),
                         Loc.T("Restart and join"), Loc.T("Join anyway")))
-                    return await RestartSteamAndConnect(s, openWith);
+                    return await RestartSteamAndConnect(s, openWith, full);
                 if (!_dialogCancelClicked) return false;   // X or Escape: neither, so no join
             }
             if (CommandCancelled) return false;
