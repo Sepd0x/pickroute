@@ -32,7 +32,13 @@ public partial class MainWindow
     /// <summary>How far ToastPrev sits above ToastBox's place (ToastBox's height and 8 px).</summary>
     double _prevLift;
 
-    void PushToast(string text, Tone tone, string action, Func<Task> run)
+    /// <summary>
+    /// A toast that never gets a button, not even an error's Report a problem: what it says is no fault of the app, and its own words say
+    /// what to do.
+    /// </summary>
+    void ToastNoButton(string text, Tone tone) => PushToast(text, tone, null, null, noButton: true);
+
+    void PushToast(string text, Tone tone, string action, Func<Task> run, bool noButton = false)
     {
         text = Loc.T(text);   // a text the caller already translated stays as it is
         if (_autoJoining && tone != Tone.Ok) _autoToast = text;   // why an automation's join stopped, for its record
@@ -51,7 +57,7 @@ public partial class MainWindow
         var item = _toasts.Push(new ToastItem
         {
             Text = text, Tone = tone.ToString(), Kind = _noticeKind, Sticky = tone == Tone.Error,
-            Until = now + ToastStack.Life(tone.ToString(), text.Length, action != null), ActionText = action == null ? null : Loc.T(action), Action = run,
+            Until = now + ToastStack.Life(tone.ToString(), text.Length, action != null), ActionText = action == null ? null : Loc.T(action), Action = run, NoButton = noButton,
         }, now);
         ShowToasts();
         if (action == null && item != null && item == _toasts.Newest)
@@ -67,14 +73,14 @@ public partial class MainWindow
     /// </summary>
     void OfferReport(ToastItem item, string english)
     {
-        if (!ReportsErrors(item.Tone, item.Action != null)) return;
+        if (!ReportsErrors(item.Tone, item.Action != null, item.NoButton)) return;
         item.Action = () => { ReportError(english); return Task.CompletedTask; };
         item.ActionText = Loc.T("Report a problem");
         ShowToasts();
     }
 
-    /// <summary>Which toasts get Report a problem: errors that have no other button.</summary>
-    public static bool ReportsErrors(string tone, bool hasAction) => tone == nameof(Tone.Error) && !hasAction;
+    /// <summary>Which toasts get Report a problem: errors that have no other button (but never a <see cref="ToastNoButton"/>).</summary>
+    public static bool ReportsErrors(string tone, bool hasAction, bool noButton = false) => tone == nameof(Tone.Error) && !hasAction && !noButton;
 
     /// <summary>A toast with one button (beta.11). It stays a little longer, so there is time to press it.</summary>
     void Toast(string text, Tone tone, string action, Func<Task> run) => PushToast(text, tone, action, run);

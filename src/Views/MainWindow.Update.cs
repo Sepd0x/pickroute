@@ -440,8 +440,7 @@ public partial class MainWindow
             Telemetry.Count("upd_failed");
             if (UpdateFailure.Of(ex) == UpdateFailKind.WindowsRefused) Telemetry.Count("upd_blocked");
             var later = KeepForLater(ex, sha);
-            // An error stays on screen until it is closed, with the way to the release page
-            ToastWithReleasePage(UpdateFailureSays(ex, AppInfo.Version, later), Tone.Error);
+            SayUpdateFailed(ex, later);
             StayAfterFailedUpdate();
         }
         finally { HideProgress(); _updating = false; UpdateBtn.IsEnabled = true; }
@@ -451,6 +450,18 @@ public partial class MainWindow
     void StayAfterFailedUpdate()
     {
         if (_closingDone) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); Crash.Resume(); }
+    }
+
+    /// <summary>
+    /// An Update that failed, on screen. An error stays until it is closed, with the way to the release page. A version Windows blocked has
+    /// no button: the release page has the same file, blocked too. When the app is going to try it again by itself
+    /// (<paramref name="later"/>) nothing is left to do, so it is a warning that goes away and stays unread in the notice center.
+    /// </summary>
+    void SayUpdateFailed(Exception ex, bool later)
+    {
+        var says = UpdateFailureSays(ex, AppInfo.Version, later);
+        if (UpdateFailure.Of(ex) != UpdateFailKind.WindowsRefused) ToastWithReleasePage(says, Tone.Error);
+        else ToastNoButton(says, later ? Tone.Warn : Tone.Error);
     }
 
     void ToastWithReleasePage(string text, Tone tone) => Toast(text, tone, "Open GitHub", OpenReleasePage);

@@ -83,7 +83,7 @@ static class TentarMaisTardeTests
             new[] { "Profiles", "SteamStep", "Cleanup", "Achievements", "NetworkTest" }.All(n => coisas.Any(c => c.Name == n)), "");
 
         Exception? naJanela = null;
-        var sta = new Thread(() => { try { LigacaoAJanela(check); } catch (Exception ex) { naJanela = ex.GetBaseException(); } });
+        var sta = new Thread(() => { try { LigacaoAJanela(check); AvisosDaFalha(check); } catch (Exception ex) { naJanela = ex.GetBaseException(); } });
         sta.SetApartmentState(ApartmentState.STA);
         sta.Start();
         sta.Join();
@@ -168,11 +168,11 @@ static class TentarMaisTardeTests
 
         // ---- O que se diz
         var tarde = MainWindow.UpdateFailureSays(new Win32Exception(4551), "1.2.5", later: true);
-        check("Tentar mais tarde: o texto diz o Smart App Control, que esta versão funciona e que a app tenta outra vez sozinha",
-            tarde.Contains("Smart App Control") && tarde.Contains("1.2.5") && tarde.Contains("keeps working") && tarde.Contains("try again by itself"), tarde);
-        check("Tentar mais tarde: não promete que buscar à mão funciona, nem manda desligar nada", tarde.Contains("may be blocked too") && !tarde.Contains("turn off", StringComparison.OrdinalIgnoreCase), tarde);
+        check("Tentar mais tarde: o texto diz que o Windows bloqueou, a versão que fica e que a app tenta outra vez sozinha",
+            tarde.Contains("Windows blocked") && tarde.Contains("1.2.5") && tarde.Contains("try again by itself"), tarde);
+        check("Tentar mais tarde: não manda buscar o mesmo ficheiro à mão, nem desligar nada", !tarde.Contains("website") && !tarde.Contains("release page") && !tarde.Contains("turn off", StringComparison.OrdinalIgnoreCase), tarde);
         var nao = MainWindow.UpdateFailureSays(new Win32Exception(1260), "1.2.5");
-        check("Tentar mais tarde: quando não vai tentar, não o diz nem dá uma causa", !nao.Contains("by itself") && !nao.Contains("Smart App") && nao.Contains("may be blocked too"), nao);
+        check("Tentar mais tarde: quando não vai tentar, não o diz nem dá uma causa, e diz para clicar em Update", !nao.Contains("by itself") && !nao.Contains("Smart App") && !nao.Contains("because") && nao.Contains("Click Update"), nao);
     }
 
     const BindingFlags Inst = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
@@ -187,6 +187,57 @@ static class TentarMaisTardeTests
         foreach (var p in new[] { "SetupPane", "IdeasPane", "FeedbackPane", "SafePane", "StartPane", "Dialog", "TourPane" }) Poe(w, p, new Grid { Visibility = Visibility.Collapsed });
         Poe(w, "PagePanel", new Border { Visibility = Visibility.Collapsed });
         return w;
+    }
+
+    /// <summary>
+    /// A janela à vista, com os toasts e o sino em memória: os avisos correm como na app até ao desenho, que não há (lança, ver
+    /// <see cref="Avisa"/>). Uma janela minimizada também conta como à vista (IsVisible), como no WPF.
+    /// </summary>
+    internal static MainWindow JanelaComAvisos()
+    {
+        var w = Janela();
+        Poe(w, "_toasts", new ToastStack());
+        Poe(w, "_notices", new NoticeCenter(null));
+        Poe(w, "_autoJoinFlow", new AsyncLocal<bool>());
+        var bits = typeof(UIElement).Assembly.GetType("System.Windows.CoreFlags")!;
+        typeof(UIElement).GetMethod("WriteFlag", Inst)!.Invoke(w, [Enum.Parse(bits, "IsVisibleCache"), true]);
+        return w;
+    }
+
+    /// <summary>Corre o que avisa e devolve o toast mais novo. Sem ecrã, só o desenho do toast lança, depois de ele e a linha do sino existirem.</summary>
+    internal static ToastItem? Avisa(MainWindow w, Action corre)
+    {
+        try { corre(); }
+        catch (Exception ex) when (ex is TargetInvocationException or AggregateException && ex.GetBaseException() is NullReferenceException e && e.StackTrace!.Contains("ShowToasts")) { }
+        return ((ToastStack)w.GetType().GetField("_toasts", Inst)!.GetValue(w)!).Newest;
+    }
+
+    /// <summary>O botão que o toast mostra: o seu, o Report a problem de um erro sem botão, ou nenhum.</summary>
+    static string Botao(ToastItem? t) => t?.ActionText ?? (MainWindow.ReportsErrors(t!.Tone, t.Action != null, t.NoButton) ? "Report a problem" : "nenhum");
+
+    /// <summary>O Update que falhou, como a janela o mostra.</summary>
+    static void AvisosDaFalha(Action<string, bool, string> check)
+    {
+        ToastItem? Falhou(Exception ex, bool tentaSozinha)
+        {
+            var w = JanelaComAvisos();
+            return Avisa(w, () => Chama(w, "SayUpdateFailed", ex, tentaSozinha));
+        }
+        string Ver(ToastItem? t) => $"{t?.Tone} fica={t?.Sticky} botão={(t == null ? "" : Botao(t))}: {t?.Text}";
+        var sozinha = Falhou(new Win32Exception(4551), true);
+        check("Aviso do Update: bloqueado e a app tenta sozinha: um aviso que sai sozinho, sem botão",
+            sozinha is { Tone: "Warn", Sticky: false } && Botao(sozinha) == "nenhum" && sozinha.Text.Contains("try again by itself"), Ver(sozinha));
+        foreach (var codigo in new[] { 1260, 4551 })
+        {
+            var naoTenta = Falhou(new Win32Exception(codigo), false);
+            check($"Aviso do Update: bloqueado ({codigo}) e a app não vai tentar: um erro que fica até se fechar, sem botão (nem Report a problem)",
+                naoTenta is { Tone: "Error", Sticky: true } && Botao(naoTenta) == "nenhum" && naoTenta.Text.Contains("Click Update to try again"), Ver(naoTenta));
+        }
+        foreach (var ex in new Exception[] { new TimeoutException(), new IOException("x"), new Updater.RollbackFailedException(@"C:\a\app.exe", @"C:\a\app.exe.old", new Win32Exception(4551)) })
+        {
+            var outra = Falhou(ex, false);
+            check($"Aviso do Update: {ex.GetType().Name} continua um erro com o Open GitHub", outra is { Tone: "Error", Sticky: true, Action: not null } && Botao(outra) == Loc.T("Open GitHub"), Ver(outra));
+        }
     }
 
     /// <summary>O corpo de RetryMoment: a janela que está à frente neste PC não se controla daqui, por isso a ligação prova-se pelo código.</summary>

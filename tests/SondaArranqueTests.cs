@@ -149,7 +149,7 @@ static class SondaArranqueTests
             return p.Perguntas == 5 && foraDaJanela == 7 && avisos == 3 && batidasNaRecusa >= 5 && renomeados == 0
                 && Updater.WindowsBlockCode(falha) == 4551 && igual && soltou == 0 && p.Instalada
                 && erros.Count(e => e.Contains("1.3.0")) == 1 && erros.All(e => !string.IsNullOrWhiteSpace(e)) && erros.Distinct().Count() == erros.Count
-                && diz.Contains("Smart App Control") && !diz.Contains("That didn't work") && !diz.Contains('?');
+                && erros.Any(e => e.Contains("Smart App Control") && e.Contains("Windows error 4551")) && diz.Contains("Windows blocked the new version for now") && !diz.Contains("That didn't work") && !diz.Contains('?');
         });
         Case("as teclas e o trinco só se largam no arranque a sério, depois de o Windows aceitar", () =>
         {

@@ -783,13 +783,14 @@ public static partial class Updater
     }
 
     /// <summary>
-    /// What Update says when Windows wouldn't let the new version start: no path, no exe name; the version that stays, and that a copy
-    /// from the website may be blocked too, because it is the same file. <paramref name="later"/>: the refusal is one Windows can take
-    /// back (Smart App Control) and the app tries again by itself (<see cref="UpdateRetry"/>). Otherwise no cause is named.
+    /// What Update says when Windows wouldn't let the new version start: no path, no exe name; the version that stays, and who tries
+    /// next. <paramref name="later"/>: the refusal is one Windows can take back (Smart App Control) and the app tries again by itself
+    /// (<see cref="UpdateRetry"/>). Otherwise no cause is guessed. Smart App Control and the error code are in the Log
+    /// (<see cref="UpdateFailure.LogLine"/>).
     /// </summary>
     public static string BlockedSays(string current, bool later = false) => later
-        ? Loc.F("Windows (Smart App Control) blocked the new version, most likely because it doesn't know this new file yet. Nothing changed: you're still on {0} and it keeps working. The app will try again by itself later. A copy downloaded from the website may be blocked too.", Clean(current))
-        : Loc.F("Windows didn't let the new version start, so it wasn't installed. Nothing changed: you're still on {0} and it keeps working. You can press Update again. A copy downloaded from the website may be blocked too.", Clean(current));
+        ? Loc.F("Windows blocked the new version for now, probably because it's so new. Pickroute will try again by itself. You're still on {0}.", Clean(current))
+        : Loc.F("Windows blocked the new version. You're still on {0} and it works. Click Update to try again.", Clean(current));
 
     /// <summary>
     /// The two renames of an update: the running exe to .old (Windows lets a running exe be renamed, not overwritten), then the new

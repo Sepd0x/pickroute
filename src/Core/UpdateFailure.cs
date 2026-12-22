@@ -87,7 +87,8 @@ public static class UpdateFailure
 
     /// <summary>
     /// What the Log says: the step, the exceptions' types, the HTTP status, the Windows error code and the message. The message of the
-    /// error inside comes only for a rollback (as before) and for the network, where it says what failed and has no path in it.
+    /// error inside comes only for a rollback (as before) and for the network, where it says what failed and has no path in it. A version
+    /// Windows blocked says Smart App Control when it was that.
     /// </summary>
     public static string LogLine(Exception ex, string version, string current = null)
     {
@@ -108,6 +109,8 @@ public static class UpdateFailure
             UpdateStep.Start => "starting the new version",
             _ => "the update",
         };
+        // Smart App Control is named only here: the toast says Windows blocked it (a group policy, 1260, isn't Smart App Control)
+        if (kind == UpdateFailKind.WindowsRefused && UpdateRetry.MayChangeItsMind(ex)) says = says.TrimEnd().TrimEnd('.') + ". Windows (Smart App Control) blocked it.";
         return $"Update{(version == null ? "" : " to " + Updater.Clean(version))}: {what} failed [{string.Join(", ", facts)}]: {says}" + (current == null ? "" : $" The app stays on {Updater.Clean(current)}.");
     }
 

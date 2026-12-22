@@ -77,7 +77,7 @@ static class FalhaAtualizacaoTests
         foreach (var (k, t) in textos)
         {
             check($"Falha do Update: {k} não mostra o erro do .NET", !t.Contains("canceled", StringComparison.OrdinalIgnoreCase) && !t.Contains("Exception"), t);
-            if (k != UpdateFailKind.RollbackFailed) check($"Falha do Update: {k} diz que esta versão continua a funcionar", t.Contains("keeps working"), t);
+            if (k != UpdateFailKind.RollbackFailed) check($"Falha do Update: {k} diz que esta versão continua a funcionar", t.Contains(k == UpdateFailKind.WindowsRefused ? "and it works" : "keeps working"), t);
             check($"Falha do Update: {k} não manda desligar nem contornar a proteção do Windows", !t.Contains("turn off", StringComparison.OrdinalIgnoreCase) && !t.Contains("bypass", StringComparison.OrdinalIgnoreCase) && !t.Contains("disable", StringComparison.OrdinalIgnoreCase), t);
         }
         check("Falha do Update: o resto fica com a mensagem original", textos[UpdateFailKind.Other].Contains("Something odd happened."), textos[UpdateFailKind.Other]);
@@ -89,7 +89,10 @@ static class FalhaAtualizacaoTests
         var log = UpdateFailure.LogLine(UpdateFailure.Mark(new HttpRequestException("API said no", new HttpRequestException("inner", null, HttpStatusCode.Forbidden)), UpdateStep.Search), "v1.3.0", "1.2.5");
         check("Falha do Update: o Log diz o passo, o tipo, o HTTP e as versões", log.Contains("asking GitHub") && log.Contains("HttpRequestException") && log.Contains("HTTP 403") && log.Contains("1.3.0") && log.Contains("1.2.5") && log.Contains("API said no"), log);
         log = UpdateFailure.LogLine(UpdateFailure.Mark(new Win32Exception(4551, "blocked"), UpdateStep.Start), "1.3.0", "1.2.5");
-        check("Falha do Update: o Log diz o código do Windows", log.Contains("starting the new version") && log.Contains("Win32Exception") && log.Contains("Windows error 4551"), log);
+        check("Falha do Update: o Log diz o código do Windows e o Smart App Control (o aviso no ecrã já não diz)", log.Contains("starting the new version") && log.Contains("Win32Exception") && log.Contains("Windows error 4551")
+            && log.Contains("blocked. Windows (Smart App Control) blocked it. The app stays on 1.2.5."), log);
+        log = UpdateFailure.LogLine(UpdateFailure.Mark(new Win32Exception(1260, "group policy"), UpdateStep.Start), "1.3.0", "1.2.5");
+        check("Falha do Update: uma política de grupo (1260) não é dada no Log como Smart App Control", log.Contains("Windows error 1260") && !log.Contains("Smart App Control"), log);
         log = UpdateFailure.LogLine(UpdateFailure.Mark(new InvalidOperationException("fora", new IOException(@"C:\Users\Exemplo\x.dll")), UpdateStep.Swap), null!, "1.2.5");
         check("Falha do Update: o Log não ganha caminhos que vinham só no erro de dentro", !log.Contains("Exemplo") && log.Contains("IOException"), log);
 

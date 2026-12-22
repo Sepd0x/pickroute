@@ -15,6 +15,8 @@ public sealed class ToastItem
     public int Count { get; set; } = 1;
     public string ActionText { get; set; }
     public Func<Task> Action { get; set; }
+    /// <summary>It never gets a button, not even an error's Report a problem (MainWindow.ToastNoButton).</summary>
+    public bool NoButton { get; init; }
 
     /// <summary>A problem with protection that isn't solved yet: nothing that only says something went fine pushes it away.</summary>
     public bool Holds => Kind != null && Tone is "Warn" or "Error";

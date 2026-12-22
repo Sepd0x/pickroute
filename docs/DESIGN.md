@@ -321,7 +321,9 @@ there.
   page, and its right-click has Mark as read or unread, Dismiss and Copy message. The arrows move from row to row, Enter opens
   one, Esc closes the list. Its buttons (Star on GitHub, Dismiss) and a toast's button (Mobile data settings) are the
   pages' pills, the one `Primary` filled (`Look.Round` on the list and the toasts). A toast is read out by a screen reader as it
-  comes (a live region: a warning or an error at once, the rest in turn). At most 480 tall, then it scrolls. Empty: "No notifications." No coloured backgrounds, no
+  comes (a live region: a warning or an error at once, the rest in turn). An error with no button of its own gets Report a
+  problem; a version Windows blocked has none (`ToastNoButton`): a warning when the app tries again by itself, an error when only
+  you can. At most 480 tall, then it scrolls. Empty: "No notifications." No coloured backgrounds, no
   animation on the bell. A toast that says OK or tells something while the window is open comes in read; a warning, an
   error, what came while the window was in the notification area and the weekly drops' reminder count on the bell. Opening a
   page reads its notices. A notice the app sees the end of (the phone dropped, protection on without a phone) gets a line of
