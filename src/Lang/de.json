@@ -383,7 +383,8 @@
  "CS2 configs per account: backups and copies.": "CS2-Configs pro Konto: Backups und Kopien.",
  "CS2 crashed at {0} on {1}. The server still remembers your old session. If you rejoin now, it kicks you a few minutes later (\"No Steam logon\").": "CS2 ist um {0} auf {1} abgestürzt. Der Server kennt noch deine alte Sitzung. Trittst du jetzt neu bei, kickt er dich ein paar Minuten später (\"No Steam logon\").",
  "CS2 crashed on this server recently": "CS2 ist auf diesem Server kürzlich abgestürzt",
- "CS2 crashed. Rejoin the same server only after {0} (another one is fine right away).": "CS2 ist abgestürzt. Tritt demselben Server erst nach {0} neu bei (ein anderer geht sofort).",
+ "CS2 crashed. Until about {0}, servers can kick you with \"No Steam logon\", also ones you weren't on.": "CS2 ist abgestürzt. Bis etwa {0} können Server dich mit \"No Steam logon\" kicken, auch solche, auf denen du nicht warst.",
+ "Restart Steam and rejoin": "Steam neu starten und wieder beitreten",
  "CS2 didn't close. Close it yourself, then open it again.": "CS2 hat sich nicht geschlossen. Schließe es selbst und öffne es dann neu.",
  "CS2 didn't open, so {0} wasn't joined.": "CS2 hat sich nicht geöffnet, also wurde {0} nicht beigetreten.",
  "CS2 didn't open, so {0} wasn't joined. If Steam asked you something, answer it there and join again.": "CS2 hat sich nicht geöffnet, also wurde {0} nicht beigetreten. Hat Steam dich etwas gefragt, antworte dort und tritt erneut bei.",
@@ -1962,6 +1963,7 @@
  "Restart the PC to clear routes. Rules can be removed in Windows Firewall > Outbound Rules (names start with {0}).": "Starte den PC neu, um die Routen zu löschen. Regeln lassen sich in Windows-Firewall > Ausgehende Regeln entfernen (die Namen beginnen mit {0}).",
  "Restart the router or the phone's mobile data.": "Starte den Router oder die mobilen Daten des Handys neu.",
  "Restart the router or the phone's mobile data. If it keeps failing, set another DNS (like 1.1.1.1) in Windows.": "Starte den Router oder die mobilen Daten des Handys neu. Schlägt es weiter fehl, stelle in Windows einen anderen DNS ein (wie 1.1.1.1).",
+ "Restarting Steam…": "Steam wird neu gestartet…",
  "Restarting Steam through the phone…": "Steam wird über das Handy neu gestartet…",
  "Restarting…": "Wird neu gestartet…",
  "Restore": "Wiederherstellen",
@@ -2914,7 +2916,7 @@
  "Wait and join": "Warten und beitreten",
  "Wait for Steam to log on again before joining a server.": "Warte, bis Steam sich wieder anmeldet, bevor du einem Server beitrittst.",
  "Wait for a slot": "Auf Platz warten",
- "Wait until {0} and join automatically? Another server is fine right away.": "Bis {0} warten und automatisch beitreten? Ein anderer Server geht sofort.",
+ "Wait until {0} and join automatically?": "Bis {0} warten und automatisch beitreten?",
  "Waiting for CS2 to close": "Warte, bis CS2 schließt",
  "Waiting for Pickroute's Discord application": "Warte auf die Discord-Anwendung von Pickroute",
  "Waiting for Steam to get a Valve session again…": "Warte, bis Steam wieder eine Valve-Sitzung hat…",
@@ -5276,5 +5278,6 @@
  "the server turned you away": "der Server hat dich abgewiesen",
  "CS2 is on another server now": "CS2 ist jetzt auf einem anderen Server",
  "sent, not confirmed": "geschickt, nicht bestätigt",
- "CS2 is in the menu now": "CS2 ist jetzt im Menü"
+ "CS2 is in the menu now": "CS2 ist jetzt im Menü",
+ " Restarting Steam also closes CS2 and opens it again.": " Ein Neustart von Steam schließt auch CS2 und öffnet es wieder."
 }

@@ -15,6 +15,8 @@ public sealed class ToastItem
     public int Count { get; set; } = 1;
     public string ActionText { get; set; }
     public Func<Task> Action { get; set; }
+    /// <summary>Toasts that go together once what they offer is done or no longer about now (<see cref="ToastStack.Drop"/>), or null.</summary>
+    public string Group { get; init; }
 
     /// <summary>A problem with protection that isn't solved yet: nothing that only says something went fine pushes it away.</summary>
     public bool Holds => Kind != null && Tone is "Warn" or "Error";
@@ -77,6 +79,9 @@ public sealed class ToastStack
 
     /// <summary>What a toast is about was solved (protection back): its warnings and errors go.</summary>
     public bool Resolve(string kind) => _items.RemoveAll(i => i.Kind == kind && i.Holds) > 0;
+
+    /// <summary>The toasts of a group go (<see cref="ToastItem.Group"/>). True when something went.</summary>
+    public bool Drop(string group) => _items.RemoveAll(i => i.Group != null && i.Group == group) > 0;
 
     public bool Close(ToastItem t) => t != null && _items.Remove(t);
 

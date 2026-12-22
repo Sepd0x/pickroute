@@ -497,7 +497,8 @@ public partial class MainWindow
     }
 
     /// <summary>Join from a button, the list, a notice or a free slot: with the command feedback.</summary>
-    Task Join(ServerItem s, bool fromSlotWait = false, bool full = false) => RunCommand(Loc.T("Join"), Loc.F("joining {0}…", s.Title), () => Connect(s, fromSlotWait, full: full));
+    Task Join(ServerItem s, bool fromSlotWait = false, bool full = false, bool freshSteam = false) =>
+        RunCommand(Loc.T("Join"), Loc.F("joining {0}…", s.Title), () => Connect(s, fromSlotWait, full: full, freshSteam: freshSteam));
 
     /// <summary>Join when Explorer couldn't open the steam:// link: what to do (the link itself, with the server's IP, stays in the Log).</summary>
     public const string JoinSteamErrorText = "Couldn't open Steam to join. Open Steam, then press Join again.";
@@ -535,8 +536,11 @@ public partial class MainWindow
     public static string ProtectionOffNoJoin(string server, bool cs2Running) =>
         $"Not joining {server}: protection is off and wasn't turned on" + (cs2Running ? "." : ", so CS2 wasn't opened.");
 
-    /// <summary>Joins through the phone after all the checks. True when CS2 was sent to the server (or a slot wait started).</summary>
-    async Task<bool> Connect(ServerItem s, bool fromSlotWait = false, bool openWith = true, bool full = false)
+    /// <summary>
+    /// Joins through the phone after all the checks. True when CS2 was sent to the server (or a slot wait started).
+    /// <paramref name="freshSteam"/>: Steam is restarted for this join (Restart Steam and rejoin), so what the restart settles isn't asked.
+    /// </summary>
+    async Task<bool> Connect(ServerItem s, bool fromSlotWait = false, bool openWith = true, bool full = false, bool freshSteam = false)
     {
         Step(Loc.F("joining {0}…", s.Title));
         if (!_demo)
@@ -574,14 +578,17 @@ public partial class MainWindow
                 return false;
             // beta.13: the IP the server would see was banned there (any account): never joined with it, protection on or off
             if (IpBanOn(s) is { } ib && !await LeaveBannedIp(s, ib)) return false;
-            if (!await WaitAfterCrash(s)) return false;
+            if (!freshSteam && !await WaitAfterCrash(s)) return false;
             if (!fromSlotWait && (OnHome ? HomeAdapter : _last?.Egress) is Adapter eg && await QueryOne(s, eg) && IsFull(s.PlayerCount, s.Bots, s.MaxPlayers))
             {
-                if (await Ask(Loc.T("Server is full"), FullText(s.Title, s.PlayersText), Loc.T("Wait for a slot"), Loc.T("Join anyway"))) { StartSlotWait(s); return true; }
+                if (await Ask(Loc.T("Server is full"), FullText(s.Title, s.PlayersText), Loc.T("Wait for a slot"), Loc.T("Join anyway"))) { StartSlotWait(s, freshSteam); return true; }
                 if (!_dialogCancelClicked) return false;   // Escape: neither
                 Log.Info($"{s.Key} shows full ({Loc.En(s.PlayersText)}): joining anyway, as asked.");
                 full = true;
             }
+            // The restart was the click itself: after the checks that keep the home IP hidden, no question about Steam's session or network.
+            // Only one, when CS2 is on a server by now: the restart closes it
+            if (freshSteam) return !CommandCancelled && await SteamRestartAllowed() && await RestartSteamAndConnect(s, openWith, full);
             if (!SteamReady && !await WaitSteamReady(60) && !await Ask(Loc.T("Steam has no session yet"),
                     Loc.T("Steam has not reconnected to Valve yet (for example, after you changed the IP). If you join now, the server kicks you with \"No Steam logon\" after a few minutes."),
                     Loc.T("Join anyway")))
@@ -802,10 +809,13 @@ public partial class MainWindow
     ServerItem _slotServer;
     readonly System.Windows.Threading.DispatcherTimer _slotTimer = new() { Interval = TimeSpan.FromSeconds(5) };
     bool _slotChecking;
+    /// <summary>The wait started from Restart Steam and rejoin: the join it ends in restarts Steam first too.</summary>
+    bool _slotFreshSteam;
 
-    void StartSlotWait(ServerItem s)
+    void StartSlotWait(ServerItem s, bool freshSteam = false)
     {
         _slotServer = s;
+        _slotFreshSteam = freshSteam;
         _slotStartedOn = Steam.Cs2Running ? _consoleServer : null;
         _slotStartedOnValve = Steam.Cs2Running && _kicks.OnValve;
         SlotAutoBox.IsChecked = true;
@@ -926,7 +936,7 @@ public partial class MainWindow
             {
                 StopSlotWait();
                 Log.Ok($"A slot opened on {s.Key} ({Loc.En(s.PlayersText)}): joining.");
-                await Join(s, fromSlotWait: true);
+                await Join(s, fromSlotWait: true, freshSteam: _slotFreshSteam);
                 return;
             }
             _slotTimer.Stop();
@@ -942,7 +952,7 @@ public partial class MainWindow
     {
         var s = _slotServer;
         StopSlotWait();
-        if (s != null) await Join(s);
+        if (s != null) await Join(s, freshSteam: _slotFreshSteam);
     }
 
     void SlotCancel_Click(object sender, RoutedEventArgs e)
@@ -954,13 +964,13 @@ public partial class MainWindow
     /// <summary>What Restart Steam opens Steam with: CS2 too, but not once the app is closing (nothing would protect CS2 then).</summary>
     public static string RestartArgs(bool closing, bool silent) => closing ? (silent ? "-silent" : "") : Cs2Launch.SteamRestartArgs(silent);
 
-    async Task<bool> RestartSteamAndConnect(ServerItem s, bool openWith = true)
+    async Task<bool> RestartSteamAndConnect(ServerItem s, bool openWith = true, bool full = false)
     {
         // Dota 2 or Deadlock close with Steam: asked first (the restart after Next account asks nothing else), never by an automation
         if (!await OtherGamesMayClose("Restart Steam")) return false;
         // Steam is closed from here until it opens again: closing the app waits for that (FinishSwitchThenClose)
         if (SteamStepBegins("Restart Steam") is not { } held) return false;
-        ShowProgress(Loc.T("Restarting Steam through the phone…"));
+        ShowProgress(OnHome ? Loc.T("Restarting Steam…") : Loc.T("Restarting Steam through the phone…"));
         try
         {
             await _cs2.Close("the Steam restart");
@@ -975,11 +985,11 @@ public partial class MainWindow
             if (AppClosing) { Log.Info("Restart Steam: Steam opened again; CS2 wasn't opened, the app is closing."); return false; }
             if (openWith) OpenWithCs2();
             Diag.Write("steam-restarted", new { server = s.Key });
-            Log.Ok($"Steam restarted through the phone; CS2 opens and joins {s.Key}.");
+            Log.Ok($"Steam restarted{(OnHome ? "" : " through the phone")}; CS2 opens and joins {s.Key}.");
             Toast(Loc.F("Steam is restarting. CS2 opens and joins {0}.", s.Title), true);
             MarkLast(s);
             HideProgress();
-            return await ConnectWhenMenuReady(s, log, menu);
+            return await ConnectWhenMenuReady(s, log, menu, full);
         }
         catch (Exception ex) { Log.Error("Restart Steam: " + ex.Message); Toast(ex.Message, Tone.Error); return false; }
         finally { SteamStepEnds(held); HideProgress(); }

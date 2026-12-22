@@ -22,7 +22,7 @@ public partial class MainWindow
     DateTime _consoleReadAt;
 
     /// <summary>Where CS2 is, as the app last read it: after a kick it is out, though its console only says so once the menu loads.</summary>
-    string PlaceNow => _kicks.OnValve ? JoinLook.Valve : _lastKickAt > _joinedAt ? null : _consoleServer;
+    string PlaceNow => _kicks.OnValve ? JoinLook.Valve : _lastKickAt > _joinedAt || _noSteamLogonAt > _joinedAt ? null : _consoleServer;
 
     /// <summary>
     /// Where CS2 is at this moment: what its console.log says now, also what the app hasn't read yet (its own reading is 5 s old, or

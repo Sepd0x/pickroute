@@ -383,7 +383,8 @@
  "CS2 configs per account: backups and copies.": "Конфиги CS2 по аккаунтам: резервные копии и копирование.",
  "CS2 crashed at {0} on {1}. The server still remembers your old session. If you rejoin now, it kicks you a few minutes later (\"No Steam logon\").": "CS2 вылетел в {0} на {1}. Сервер всё ещё помнит вашу старую сессию. Если зайти сейчас, через несколько минут он выкинет вас («No Steam logon»).",
  "CS2 crashed on this server recently": "CS2 недавно вылетел на этом сервере",
- "CS2 crashed. Rejoin the same server only after {0} (another one is fine right away).": "CS2 вылетел. На тот же сервер заходите только после {0} (на другой можно сразу).",
+ "CS2 crashed. Until about {0}, servers can kick you with \"No Steam logon\", also ones you weren't on.": "CS2 вылетел. Примерно до {0} серверы могут кикать с \"No Steam logon\", в том числе те, на которых вас не было.",
+ "Restart Steam and rejoin": "Перезапустить Steam и вернуться",
  "CS2 didn't close. Close it yourself, then open it again.": "CS2 не закрылся. Закройте его сами и откройте снова.",
  "CS2 didn't open, so {0} wasn't joined.": "CS2 не открылся, поэтому вход на {0} не выполнен.",
  "CS2 didn't open, so {0} wasn't joined. If Steam asked you something, answer it there and join again.": "CS2 не открылся, поэтому вход на {0} не выполнен. Если Steam что-то спросил, ответьте там и зайдите снова.",
@@ -1962,6 +1963,7 @@
  "Restart the PC to clear routes. Rules can be removed in Windows Firewall > Outbound Rules (names start with {0}).": "Перезагрузите ПК, чтобы очистить маршруты. Правила можно удалить в брандмауэре Windows > Правила для исходящего подключения (имена начинаются с {0}).",
  "Restart the router or the phone's mobile data.": "Перезапустите роутер или мобильный интернет телефона.",
  "Restart the router or the phone's mobile data. If it keeps failing, set another DNS (like 1.1.1.1) in Windows.": "Перезапустите роутер или мобильный интернет телефона. Если не поможет, укажите в Windows другой DNS (например, 1.1.1.1).",
+ "Restarting Steam…": "Перезапуск Steam…",
  "Restarting Steam through the phone…": "Перезапускаем Steam через телефон…",
  "Restarting…": "Перезапуск…",
  "Restore": "Восстановить",
@@ -2914,7 +2916,7 @@
  "Wait and join": "Подождать и зайти",
  "Wait for Steam to log on again before joining a server.": "Дождитесь повторного входа Steam, прежде чем заходить на сервер.",
  "Wait for a slot": "Ждать место",
- "Wait until {0} and join automatically? Another server is fine right away.": "Подождать до {0} и зайти автоматически? На другой сервер можно сразу.",
+ "Wait until {0} and join automatically?": "Подождать до {0} и зайти автоматически?",
  "Waiting for CS2 to close": "Ждёт закрытия CS2",
  "Waiting for Pickroute's Discord application": "Ждём приложение Pickroute в Discord",
  "Waiting for Steam to get a Valve session again…": "Ждём, пока Steam снова получит сессию Valve…",
@@ -5276,5 +5278,6 @@
  "the server turned you away": "сервер вас не пустил",
  "CS2 is on another server now": "CS2 сейчас на другом сервере",
  "sent, not confirmed": "отправлено, не подтверждено",
- "CS2 is in the menu now": "CS2 сейчас в меню"
+ "CS2 is in the menu now": "CS2 сейчас в меню",
+ " Restarting Steam also closes CS2 and opens it again.": " Перезапуск Steam также закрывает CS2 и открывает снова."
 }

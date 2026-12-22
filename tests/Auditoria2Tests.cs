@@ -195,7 +195,7 @@ static class Auditoria2Tests
             Body(kickSrc, "void OnKicked(Disconnect d)").Contains("if (!PhoneNotices(_s.Parts, _demo)) { KickedQuietly(d, server, inList, what); return; }\n        if (kind != KickKind.Full) NeedsYou(Tones.Kind.Alert);")
             && Body(kickSrc, "void KickedQuietly(").Contains("if (inList != null) MarkServerBan(acc, inList, d.Minutes, BanMarkIp(d, ServersSeeIp()));")
             && Body(kickSrc, "void KickedQuietly(").Contains("else MarkServerBan(acc, server, null, null, d.Minutes, BanMarkIp(d, ServersSeeIp()));"), "");
-        check("O No Steam logon e o IP banido não avisam com o telemóvel desligado", Body(kickSrc, "void OnNoSteamLogon(").Contains("if (notices) Toast(NoSteamLogonToast(OnHome, said), Tone.Error);")
+        check("O No Steam logon e o IP banido não avisam com o telemóvel desligado", Body(kickSrc, "void OnNoSteamLogon(").Contains("if (notices) SayNoSteamLogon(said);")
             && Body(kickSrc, "void WarnBannedIpJoin(").Contains("if (PhoneNotices(_s.Parts, _demo)) Toast(text, Tone.Warn);"), "");
 
         // ---------------- A Profiles desligada só lembra as contas novas

@@ -21,6 +21,7 @@ static class ChegadaAutomacoesTests
         await Chegada(check);
         await ChegadaNoMotor(check);
         ConsolaDaEntrada(check);
+        Limpa();
     }
 
     // ------------------------------------------------------------ Mudar de servidor só está feito quando a consola do CS2 o diz
@@ -253,25 +254,30 @@ static class ChegadaAutomacoesTests
         check("Consola da entrada: seguir uma entrada nunca manda outra", !Src("MainWindow.JoinArrival.cs").Contains("OpenUrl"), "");
     }
 
-    static string Ligado(string a) => $"[Client] CL:  Connected to '{a}'";
+    internal static string Ligado(string a) => $"[Client] CL:  Connected to '{a}'";
+
+    static readonly string Pastas = Path.Combine(Path.GetTempPath(), "chegada-" + Guid.NewGuid().ToString("N"));
+
+    /// <summary>No fim de cada classe: as console.log de mentira saem.</summary>
+    internal static void Limpa() { try { Directory.Delete(Pastas, true); } catch { } }
 
     /// <summary>Uma linha na console.log do CS2 desta janela (uma pasta temporária, nunca a do CS2 deste PC).</summary>
-    static void Escreve(MainWindow w, DateTime quando, params string[] linhas)
+    internal static void Escreve(MainWindow w, DateTime quando, params string[] linhas)
     {
         var s = (Settings)F("_s").GetValue(w)!;
-        s.Cs2Path ??= Path.Combine(Path.GetTempPath(), "chegada-" + Guid.NewGuid().ToString("N"), "game", "bin", "win64", "cs2.exe");
+        s.Cs2Path ??= Path.Combine(Pastas, Guid.NewGuid().ToString("N"), "game", "bin", "win64", "cs2.exe");
         var log = Cs2Console.LogPath(s.Cs2Path);
         Directory.CreateDirectory(Path.GetDirectoryName(log)!);
         File.AppendAllLines(log, linhas.Select(l => quando.ToString("MM/dd HH:mm:ss ", System.Globalization.CultureInfo.InvariantCulture) + l));
     }
 
-    /// <summary>Corre com o CS2 aberto: uma lista de processos partilhada que só tem os de <paramref name="nomes"/>.</summary>
-    static void ComCs2(Action run, params string[] nomes)
+    /// <summary>Corre com o CS2 aberto (ou fechado), sem olhar para os processos deste PC: uma lista partilhada que só tem o cs2.</summary>
+    internal static void ComCs2(Action run, bool aberto = true)
     {
         var t = typeof(SessionProcesses);
         using (SessionProcesses.Reuse())
         {
-            t.GetField("_seen", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, new[] { "cs2" }.Concat(nomes).Select(n => (n, SessionProcesses.Current)).ToList());
+            t.GetField("_seen", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, new List<(string, int)> { (aberto ? "cs2" : "nada", SessionProcesses.Current) });
             t.GetField("_seenAt", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, Environment.TickCount64);
             run();
         }
@@ -362,14 +368,14 @@ static class ChegadaAutomacoesTests
     // ------------------------------------------------------------ O CS2 no menu não é um CS2 sem consola
 
     /// <summary>A janela sem o construtor, com o que a vigia do servidor lê; uma automation de servidor ligada.</summary>
-    static MainWindow JanelaDaVigia()
+    internal static MainWindow JanelaDaVigia()
     {
         var w = (MainWindow)RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
         F("_s").SetValue(w, new Settings
         {
             Automations = [new AutoSetup { Id = "s1", On = true, Trigger = AutoTrigger.PlayerJoined, Steps = [new() { Action = AutoCatalog.Notify }] }],
         });
-        foreach (var name in new[] { "_watchSaid", "_kicks", "_askBackoff", "_servers" })
+        foreach (var name in new[] { "_watchSaid", "_kicks", "_askBackoff", "_servers", "_autoJoinFlow", "_toasts" })
             F(name).SetValue(w, Activator.CreateInstance(F(name).FieldType));
         return w;
     }

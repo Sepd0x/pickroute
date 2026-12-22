@@ -225,8 +225,7 @@ public partial class MainWindow
                 _cs2CrashAt = DateTime.Now;
                 _cs2CrashServer = on;
                 var until = _cs2CrashAt.Value + AfterCrashWait;
-                Log.Warn($"CS2 crashed. Do not rejoin {_cs2CrashServer} before {until:HH:mm}: the server still has the old session and kicks with \"No Steam logon\". Another server is fine right away.");
-                Toast(Loc.F("CS2 crashed. Rejoin the same server only after {0} (another one is fine right away).", until.ToString("HH:mm")), false);
+                OnCs2Crash(on, until);
             }
             else Toast(Loc.F("CS2 closed with error {0}. Details are in the Log.", hex), false);
         }
@@ -248,7 +247,7 @@ public partial class MainWindow
         if (DateTime.Now >= until) return true;
         var wait = await Ask(Loc.T("CS2 crashed on this server recently"),
             Loc.F("CS2 crashed at {0} on {1}. The server still remembers your old session. If you rejoin now, it kicks you a few minutes later (\"No Steam logon\").", _cs2CrashAt.Value.ToString("HH:mm"), s.Title) + "\n\n" +
-            Loc.F("Wait until {0} and join automatically? Another server is fine right away.", until.ToString("HH:mm:ss")), Loc.T("Wait and join"), Loc.T("Join now"));
+            Loc.F("Wait until {0} and join automatically?", until.ToString("HH:mm:ss")), Loc.T("Wait and join"), Loc.T("Join now"));
         Diag.Write("wait-after-crash", new { server = s.Key, seconds = (int)(until - DateTime.Now).TotalSeconds, waited = wait });
         if (CommandCancelled) return false;
         if (!wait && !_dialogCancelClicked) return false;   // X or Escape: neither, so no join (joining now is what this question avoids)

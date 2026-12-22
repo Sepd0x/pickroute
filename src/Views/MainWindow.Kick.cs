@@ -85,6 +85,7 @@ public partial class MainWindow
                 if (CountsAsJoin(line, serverBefore)) Telemetry.Count("join");
                 // a kick or a crash before this join is no longer where you are (automations read it)
                 if (Cs2Console.IsJoin(line)) _joinedAt = DateTime.Now;
+                if (Cs2Console.IsJoin(line)) SteamRejoinOver();   // back in a game: a crash's or a kick's Restart Steam and rejoin isn't about now
                 WarnBannedIpJoin(_consoleServer);
                 if (_consoleServer != null) RejoinBack(_consoleServer);
                 // You went to another server yourself: the retry on the full one stops, or it would pull you out of this one
@@ -206,12 +207,14 @@ public partial class MainWindow
         Log.Warn((said ? "Kicked with \"No Steam logon\": Steam" : "The server dropped you because Steam")
             + " lost its session with Valve (it reconnected on another network, or after a crash). A new IP won't help. Console: " + Cut(line));
         Diag.Write("kick", new { kind = "no-steam-logon", line, server = _consoleServer });
-        if (notices) Toast(NoSteamLogonToast(OnHome, said), Tone.Error);
+        if (notices) SayNoSteamLogon(said);
     }
     /// <summary><paramref name="said"/> false: another code of the family (Steam dropped, the VAC check timed out), not "No Steam logon" itself.</summary>
-    public static string NoSteamLogonToast(bool home, bool said = true) =>
+    /// <param name="rejoin">It has the Restart Steam and rejoin button: what the click does, instead of telling you to wait.</param>
+    public static string NoSteamLogonToast(bool home, bool said = true, bool rejoin = false) =>
         (said ? Loc.T("Kicked with \"No Steam logon\": Steam lost its session.") : Loc.T("Steam lost its session, so the server dropped you."))
-        + (home ? Loc.T(" Wait for Steam to reconnect (Checks), then join again.") : Loc.T(" Wait for Steam to reconnect through the phone (Checks), then join again."));
+        + (rejoin ? Loc.T(" Restarting Steam also closes CS2 and opens it again.")
+            : home ? Loc.T(" Wait for Steam to reconnect (Checks), then join again.") : Loc.T(" Wait for Steam to reconnect through the phone (Checks), then join again."));
 
     /// <summary>Steam or VAC said no to the account; another PC logging in to it has its own words.</summary>
     public static string SteamRefusedToast(bool elsewhere) => elsewhere
