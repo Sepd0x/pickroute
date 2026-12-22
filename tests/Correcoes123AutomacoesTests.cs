@@ -86,7 +86,7 @@ static class Correcoes123AutomacoesTests
         int At(string t, string what) => t.IndexOf(what, StringComparison.Ordinal);
         check("Vaga: a consola acaba a espera quando o CS2 entra noutro sítio, e o relógio lê-o outra vez antes de entrar",
             watch.Contains("SlotWaitStopsNow(waiting)) EndSlotWaitElsewhere(waiting.Key)")
-            && At(slot, "SlotWaitStopsNow(s)") > 0 && At(slot, "SlotWaitStopsNow(s)") < At(slot, "await Join(s, fromSlotWait: true)")
+            && At(slot, "SlotWaitStopsNow(s)") > 0 && At(slot, "SlotWaitStopsNow(s)") < At(slot, "await Join(s, fromSlotWait: true")
             && slot.IndexOf("SlotWaitStopsNow(s)", At(slot, "QueryOne(s, eg)"), StringComparison.Ordinal) > 0, "");
         check("Vaga: o passo Wait for a slot vê a cada volta e antes do Join se o CS2 foi para outro jogo",
             step.Contains("SlotWaitStops(to.Key, startedOn, _consoleServer, _kicks.OnValve)") && At(step, "if (Elsewhere() is { } gone) return gone;") > 0
