@@ -120,7 +120,8 @@ public partial class MainWindow
     }
 
     public const string RestartSteamTitle = "Restart Steam?";
-    public const string RestartSteamText = "{0} is new on this PC. Steam closes and opens again once, on the same account, so CS2 writes its console log for it. Not now: until Steam next closes, CS2 on this account writes no console log, so your automations can't see which server you are on and kicks and bans aren't seen.";
+    /// <summary>Without the launch options only a CS2 opened from Steam writes no console log: the app opens CS2 with them on its command line (<see cref="Cs2Launch.SteamArgs"/>).</summary>
+    public const string RestartSteamText = "{0} is new on this PC. Steam closes and opens once, on the same account. Until then, if you open CS2 from Steam, the app can't see your server, kicks or bans.";
 
     /// <summary>Asked first, then Steam closed, the options added to every account, Steam opened again (it logs in to the same account by itself).</summary>
     async Task RestartSteamForLaunchOptions(string name)
