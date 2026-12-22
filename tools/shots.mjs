@@ -19,7 +19,7 @@
 //   node tools/shots.mjs --social         after docs/assets/src/render.cmd: records which Status the social card shows (without
 //                                         Chrome the full run leaves the old card, says so and ends with an error)
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, copyFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, copyFileSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -136,6 +136,36 @@ export function mapDrift(mapDir) {
   return out;
 }
 
+/**
+ * Waits until Chrome has finished writing `path`: written since `sinceMs` and the same size on two looks in a row. chrome.exe can
+ * return before its screenshot is on disk, and the manifest then kept the hash of the old card (the 1.2.5 suite said
+ * "social-preview.png changed outside the script"). False after `timeoutMs`. `look` and `sleep` are for the test.
+ */
+export function settled(path, sinceMs, { timeoutMs = 20000, stepMs = 250, look = (p) => { try { const s = statSync(p); return { size: s.size, mtimeMs: s.mtimeMs }; } catch { return null; } },
+  sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms) } = {}) {
+  let last = null;
+  for (let waited = 0; waited <= timeoutMs; waited += stepMs) {
+    const now = look(path);
+    if (now && now.size > 0 && now.mtimeMs >= sinceMs && last && last.size === now.size && last.mtimeMs === now.mtimeMs) return true;
+    last = now;
+    sleep(stepMs);
+  }
+  return false;
+}
+
+/**
+ * Copies over a file another program may be reading: git maps a changed picture into memory while it compares it, and Windows then
+ * refuses to write over it (Node says UNKNOWN, or EBUSY/EPERM/EACCES), for a moment. Tried again until `timeoutMs`; any other error, and
+ * the last one, is thrown. `copy` and `sleep` are for the test.
+ */
+export function copyHeld(from, to, { timeoutMs = 15000, stepMs = 250, copy = copyFileSync, sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms) } = {}) {
+  for (let waited = 0; ; waited += stepMs) {
+    try { return copy(from, to); }
+    catch (e) { if (!['UNKNOWN', 'EBUSY', 'EPERM', 'EACCES'].includes(e.code) || waited >= timeoutMs) throw e; }
+    sleep(stepMs);
+  }
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const args = process.argv.slice(2);
   const o = args.indexOf('--out');
@@ -174,7 +204,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
     run(EXE, ['--demo', '--shot', join(map, `${name}.png`), page, '--size', size, '--scale', '1', '--mapa', ...(MAP_EXTRA[name] || [])]);
     const cut = cutShot(map, name);
     if (cut) { console.error(`The dashboard's capture is not the whole page: ${cut}. Not copied to ${ui}.`); process.exit(1); }
-    copyFileSync(join(map, `${name}.png`), join(ui, `${name}.png`));
+    copyHeld(join(map, `${name}.png`), join(ui, `${name}.png`));
     // 2x for the site and the README
     if (SITE.includes(name)) run(EXE, ['--demo', '--shot', join(shots, `${name}.png`), page, '--size', size, '--scale', String(SCALE)]);
     console.log(`  ${name}`);
@@ -190,8 +220,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
     const chrome = join(process.env.ProgramFiles || 'C:/Program Files', 'Google/Chrome/Application/chrome.exe');
     const socialRendered = existsSync(chrome);
     if (socialRendered) {
+      const since = Date.now() - 2000;   // the clock of the file system and this one can differ by a moment
       run(chrome, ['--headless=new', '--hide-scrollbars', '--disable-lcd-text', '--allow-file-access-from-files', '--force-device-scale-factor=1', '--window-size=1280,640',
         `--screenshot=${join(ROOT, SOCIAL)}`, 'file:///' + join(ROOT, 'docs/assets/src/social-preview.html').replaceAll('\\', '/')]);
+      // hashed only once Chrome has finished writing it
+      if (!settled(join(ROOT, SOCIAL), since)) { console.error(`${SOCIAL}: Chrome didn't finish writing it in 20 s. Run docs/assets/src/render.cmd, then node tools/shots.mjs --social.`); process.exit(1); }
       console.log(`  ${SOCIAL} (the site's og:image; upload it by hand on GitHub: Settings > General > Social preview)`);
     }
     run(process.execPath, ['tools/dashboard-assets.mjs']);
