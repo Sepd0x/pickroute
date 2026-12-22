@@ -285,7 +285,7 @@ static class AutomacoesServidorTests
         check("Staff 7 dez.: o Log diz uma vez porque é que o servidor não é lido (Valve, consola, fora da lista, Servers desligado)",
             MainWindow.WatchBlock(true, Aqui, true, true).Contains("Valve") && MainWindow.WatchBlock(false, null, true, true).Contains("console")
             && MainWindow.WatchBlock(false, Aqui, false, true).Contains("isn't in your Servers list") && MainWindow.WatchBlock(false, Aqui, true, false).Contains("Servers is off")
-            && MainWindow.WatchBlock(false, Aqui, true, true) == null && srv.Contains("if (WatchBlock(_kicks.OnValve, key, srv != null, ServersAsked(_s.Parts)) is string why) WatchSay(key ?? \"-\", why);"), "");
+            && MainWindow.WatchBlock(false, Aqui, true, true) == null && srv.Contains("if (WatchBlock(_kicks.OnValve, key, srv != null, ServersAsked(_s.Parts), ConsoleStateNow) is string why) WatchSay(key ?? \"-\", why);"), "");
         SeenPlayer[] marcados = [Bob, Ana];
         check("Staff 7 dez.: a consola do CS2 dispara na hora quando o servidor escreve a entrada de um marcado",
             MainWindow.ConsoleJoin("12/07 19:10:00 Bob connected from Portugal", marcados) == Bob

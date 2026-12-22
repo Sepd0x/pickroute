@@ -299,6 +299,7 @@ public partial class MainWindow
         _condebugHinted = true;   // the console.log watch below has nothing to add
         var autos = ServerAutosOn(AutoSetups);
         Log.Warn(NoConsoleLogLine(_s.Cs2LaunchOptions, autos));
+        if (autos) WatchNews("-", NoServerWhy(ConsoleState.Off));   // that line says the automations are paused: the watch doesn't say it again
         if (NoConsoleToastFor(_s.Parts, _demo, _s.PartAccounts, _cs2Regions?.Settings.BlockedRegions.Count > 0, autos) is string say)
             Toast(say, Tone.Warn, "Close and reopen CS2", ReopenCs2WithConsole);
     }

@@ -76,11 +76,12 @@ public partial class MainWindow
 
     /// <summary>
     /// Why the server you are on isn't read for the automations, with CS2 open and one of them on (said once in the Log for each
-    /// server): a Valve server, a console that doesn't say the server, a server not in your list, Servers off. Null: it is read.
+    /// server): a Valve server, a console that can't say the server (<see cref="NoServerWhy"/>), a server not in your list, Servers off.
+    /// Null: it is read, or there is no server to read (CS2 in the menu or loading).
     /// </summary>
-    public static string WatchBlock(bool onValve, string consoleServer, bool inList, bool serversOn) =>
+    public static string WatchBlock(bool onValve, string consoleServer, bool inList, bool serversOn, ConsoleState console = ConsoleState.Off) =>
         onValve ? "CS2 is on a Valve server, where they never run"
-        : consoleServer == null ? "CS2's console doesn't say which server you are on (CS2 needs -condebug, which the app adds; restart CS2 once)"
+        : consoleServer == null ? NoServerWhy(console)
         : !inList ? $"the server you are on ({consoleServer}) isn't in your Servers list, so it isn't asked"
         : !serversOn ? "Servers is off in Settings > Modules, so no server is asked"
         : null;
@@ -103,8 +104,14 @@ public partial class MainWindow
 
     void WatchSay(string server, string text)
     {
+        if (WatchNews(server, text)) Log.Info("Automations: " + text + ".");
+    }
+
+    /// <summary>False when it was said already there (also in another line's words: the warning of a CS2 without its console log).</summary>
+    bool WatchNews(string server, string text)
+    {
         if (_watchSaidFor != server) { _watchSaid.Clear(); _watchSaidFor = server; }
-        if (_watchSaid.Add(text)) Log.Info("Automations: " + text + ".");
+        return _watchSaid.Add(text);
     }
 
     /// <summary>The 15 s or 30 s watch: asks the server you are on and raises PlayerJoined and FewPlayers with what it answered.</summary>
@@ -125,7 +132,7 @@ public partial class MainWindow
         if (!AsksServer(on.Count > 0, Steam.Cs2Running, _kicks.OnValve, key, srv != null, ServersAsked(_s.Parts)))
         {
             // said once, so "the automation did nothing" has its reason in the Log
-            if (WatchBlock(_kicks.OnValve, key, srv != null, ServersAsked(_s.Parts)) is string why) WatchSay(key ?? "-", why);
+            if (WatchBlock(_kicks.OnValve, key, srv != null, ServersAsked(_s.Parts), ConsoleStateNow) is string why) WatchSay(key ?? "-", why);
             return;
         }
         var joinedOn = on.Contains(AutoTrigger.PlayerJoined);

@@ -94,6 +94,8 @@ if (args is ["--por-corrigir"]) { await ErrosPorCorrigirTests.Run(Check); return
 // "--cartao": só os testes do cartão para partilhar e do CS2 max ping (CartaoPartilharTests.cs); "--cartao <pasta>": as versões em PNG
 if (args is ["--cartao"]) { CartaoPartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 if (args is ["--cartao", var cartaoDir]) return CartaoPartilharTests.Shots(cartaoDir);
+// "--chegada": só os das automations que dizem o que o CS2 fez mesmo: a consola e o menu, o limite de mudanças, a chegada ao servidor (ChegadaAutomacoesTests.cs)
+if (args is ["--chegada"]) { await ChegadaAutomacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--funcionamento": só os das funções das páginas que tinham de fazer o que dizem (FuncionamentoPaginasTests.cs)
 if (args is ["--funcionamento"]) { FuncionamentoPaginasTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--partilhar": só os dos códigos para partilhar presets de regiões e miras (PartilharTests.cs)
@@ -223,6 +225,7 @@ CrosshairsTests.Run(Check);
 // "--pros": só os da mira e do viewmodel de pros nas contas (MiraProsTests.cs)
 if (args is ["--pros"]) { MiraProsTests.Run(Check); return fails == 0 ? 0 : 1; }
 MiraProsTests.Run(Check);
+await ChegadaAutomacoesTests.Run(Check);
 // "--marcados": só os dos jogadores marcados: perfil, nota, visto, exportar e importar, Undo, várias, e o aspeto por link (JogadoresMarcadosTests.cs)
 if (args is ["--marcados"]) { JogadoresMarcadosTests.Run(Check); return fails == 0 ? 0 : 1; }
 JogadoresMarcadosTests.Run(Check);
