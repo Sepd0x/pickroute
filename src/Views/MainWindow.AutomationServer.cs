@@ -545,13 +545,13 @@ public partial class MainWindow
         // where CS2 was as the wait started: a Valve match or another server it goes to meanwhile ends the wait (SlotWaitStops)
         var startedOn = Steam.Cs2Running ? _consoleServer : null;
         AutoDone Elsewhere() => !Steam.Cs2Running || !SlotWaitStops(to.Key, startedOn, _consoleServer, _kicks.OnValve) ? null
-            : _consoleServer == to.Key ? new AutoDone(true, Loc.F("Already on {0}", to.Title)) { Finish = true }
+            : _consoleServer == to.Key ? new AutoDone(true, Loc.F("Already on {0}", to.Title)) { Finish = true, Moved = false }
             : new AutoDone(false, Loc.F("Stopped waiting for a slot on {0}: CS2 is in another game now.", to.Title)) { Stop = true };
         while (true)
         {
             if (_restored) return new(false, Loc.T("The app is closing")) { Stop = true };
             if (!s.On) return new(false, Loc.T("You turned it off meanwhile")) { Stop = true };
-            if (Steam.Cs2Running && _consoleServer == to.Key) return new(true, Loc.F("Already on {0}", to.Title)) { Finish = true };
+            if (Steam.Cs2Running && _consoleServer == to.Key) return new(true, Loc.F("Already on {0}", to.Title)) { Finish = true, Moved = false };
             if (Elsewhere() is { } gone) return gone;
             if (AskEgress() is Adapter eg && await QueryOne(to, eg) && SlotFree(to.PlayerCount, to.Bots, to.MaxPlayers))
             {

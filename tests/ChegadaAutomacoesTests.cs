@@ -15,7 +15,90 @@ static class ChegadaAutomacoesTests
     public static async Task Run(Action<string, bool, string> check)
     {
         ConsolaEMenu(check);
-        await Task.CompletedTask;
+        await LimiteDeMudancas(check);
+        await RazoesDaEspera(check);
+    }
+
+    // ------------------------------------------------------------ O limite de mudanças e o porquê de uma automation parada
+
+    /// <summary>A app como o motor a vê: a resposta de cada passo escolhe-se, e cada passo corrido fica em Feitos.</summary>
+    sealed class Mundo(Func<AutoStep, AutoDone> faz) : IAutoWorld
+    {
+        public readonly List<string> Feitos = new();
+        public bool InMatch => false;
+        public bool WindowShown => true;
+        public string Busy => null;
+        public Task Pause(TimeSpan t) => Task.CompletedTask;
+        public Task<bool> AskOnScreen(string title, string text) => Task.FromResult(true);
+        public bool? Confirms(AutoEvent e) => true;
+        public bool JoinedSince(DateTime at) => false;
+        public (bool Ok, string Text) Check(string c, AutoSetup s, AutoEvent e) => (true, c);
+        public AutoPlan Plan(AutoStep step, AutoSetup s, AutoEvent e) => new(true, step.Action);
+        public Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e)
+        {
+            var d = faz(step);
+            Feitos.Add(d.Text);
+            return Task.FromResult(d);
+        }
+    }
+
+    /// <summary>"Staff entra": o próximo servidor com 6 jogadores no mínimo; se nenhum serve, o próximo com quantos tiver.</summary>
+    static AutoSetup Staff() => new()
+    {
+        Id = "staff1", On = true, Agreed = true, Trigger = AutoTrigger.PlayerJoined, Labels = ["Staff"], PerHour = 20,
+        Steps = [new() { Action = AutoCatalog.NextServer, Chain = [Outro], MinPlayers = 6 }, new() { Action = AutoCatalog.NextServer, Chain = [Outro] }],
+    };
+
+    static AutoEvent Leitura(DateTime at, int servidor) =>
+        new(AutoTrigger.PlayerJoined, at) { Server = $"192.0.2.10:{27000 + servidor}", Present = [new SeenPlayer("Bob", "Staff")], Players = 8 };
+
+    static async Task LimiteDeMudancas(Action<string, bool, string> check)
+    {
+        var t = new DateTime(2026, 12, 14, 20, 4, 0);
+        var w = new Mundo(x => x.MinPlayers == 6 ? new AutoDone(true, "nenhum") { Else = true } : new AutoDone(true, "mudou") { Finish = true });
+        var m = new AutoEngine(w, () => t);
+        var s = Staff();
+        var runs = new List<AutoRun>();
+        for (var i = 1; i <= 5; i++) { runs.AddRange(await m.Raise(Leitura(t, i), [s])); t = t.AddSeconds(70); }
+        var mudou = w.Feitos.Count(x => x == "mudou");
+        check("Limite: um passo que não encontra servidor não gasta uma das 4 mudanças em 10 min (as 4 fazem-se, a 5.ª não)",
+            mudou == AutoEngine.ServerBudget && runs.Take(4).All(r => r.End == RunEnd.Done) && runs[^1].Result.Contains("moved you 4 times"),
+            $"{mudou} mudanças; " + string.Join(" | ", runs.Select(r => r.Result)));
+
+        // uma entrada que falhou, ou o servidor onde já se está, também não é uma mudança; uma que não se sabe conta
+        foreach (var (nome, feito, conta) in new[]
+        {
+            ("que falhou", new AutoDone(false, "x"), false), ("para onde já estavas", new AutoDone(true, "x") { Finish = true, Moved = false }, false),
+            ("que parou depois de o CS2 sair", new AutoDone(false, "x") { Stop = true, Moved = true }, true),
+        })
+        {
+            t = new DateTime(2026, 12, 14, 21, 0, 0);
+            var w2 = new Mundo(_ => feito);
+            var m2 = new AutoEngine(w2, () => t);
+            // duas automations, para as falhas seguidas de uma não a pararem antes do limite
+            var a = Staff(); a.Steps.RemoveAt(1);
+            var b = Staff(); b.Steps.RemoveAt(1); b.Id = "staff2";
+            for (var i = 1; i <= 5; i++) { await m2.Raise(Leitura(t, i), [i % 2 == 0 ? a : b]); t = t.AddSeconds(70); }
+            check($"Limite: uma mudança {nome} {(conta ? "conta" : "não conta")}", w2.Feitos.Count == (conta ? AutoEngine.ServerBudget : 5), w2.Feitos.Count.ToString());
+        }
+    }
+
+    static async Task RazoesDaEspera(Action<string, bool, string> check)
+    {
+        // quatro mudanças seguidas; no servidor a que chega está outro staff, lido de 5 em 5 s durante 6 min
+        var t = new DateTime(2026, 12, 14, 20, 4, 0);
+        var w = new Mundo(_ => new AutoDone(true, "mudou") { Finish = true });
+        var m = new AutoEngine(w, () => t);
+        var s = Staff();
+        for (var i = 1; i <= 4; i++) { await m.Raise(Leitura(t, i), [s]); t = t.AddSeconds(61); }
+        t = t.AddSeconds(-21);   // 40 s depois da última
+        var ditas = new List<string>();
+        for (var i = 0; i < 72; i++) { ditas.AddRange((await m.Raise(Leitura(t, 5), [s])).Select(r => r.Result)); t = t.AddSeconds(5); }
+        check("Espera: a 2.ª razão (já te mudou 4 vezes) também se diz, e cada uma só uma vez",
+            ditas.Count == 2 && ditas[0].Contains("between runs") && ditas[1].Contains("moved you 4 times"), string.Join(" | ", ditas));
+        // passados os 10 min da primeira mudança, corre
+        for (var i = 0; i < 60 && w.Feitos.Count == 4; i++) { await m.Raise(Leitura(t, 5), [s]); t = t.AddSeconds(5); }
+        check("Espera: com o staff ainda lá, corre assim que o limite deixa", w.Feitos.Count == 5, w.Feitos.Count.ToString());
     }
 
     // ------------------------------------------------------------ O CS2 no menu não é um CS2 sem consola

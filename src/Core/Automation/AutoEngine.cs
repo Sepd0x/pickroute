@@ -76,10 +76,12 @@ public sealed record AutoPlan(bool Can, string Text, AutoLevel? Level = null);
 /// What a step did. <see cref="Finish"/>: done, and the steps after it aren't needed (the chain found a server, so the "or else" steps
 /// don't run). <see cref="Stop"/>: it stopped without failing (they didn't leave in time): the run ends as not done, and it doesn't count
 /// towards the failures in a row. <see cref="Else"/>: it found nothing to do (no server of the chain fits), so the next steps (the "or
-/// else") run; as the last step, the run ends as not done.
+/// else") run; as the last step, the run ends as not done. <see cref="Moved"/>: whether a server step really moved you, for the limit
+/// of moves all automations share; null: a step that went well and found something to do did.
 /// </summary>
 public sealed record AutoDone(bool Ok, string Text)
 {
+    public bool? Moved { get; init; }
     public bool Finish { get; init; }
     public bool Stop { get; init; }
     public bool Else { get; init; }
@@ -211,7 +213,7 @@ public sealed class SlotGate
 /// </summary>
 public sealed class AutoEngine
 {
-    /// <summary><see cref="ServerBudget"/>: server moves (another server, closing CS2, joining again) by all automations in <see cref="BudgetWindow"/>.</summary>
+    /// <summary><see cref="ServerBudget"/>: server moves that happened (another server, closing CS2, joining again) by all automations in <see cref="BudgetWindow"/>.</summary>
     public const int MaxDepth = 3, IpBudget = 3, BreakAfter = 3, ServerBudget = 4;
     public static readonly TimeSpan BudgetWindow = TimeSpan.FromMinutes(10), AfterMatchFor = TimeSpan.FromHours(2),
         CauseFor = TimeSpan.FromSeconds(30), BusyWait = TimeSpan.FromSeconds(30);
@@ -337,7 +339,7 @@ public sealed class AutoEngine
         // the event itself wouldn't be seen now (the server you are on isn't asked): the real one never comes, whatever the rest says
         if (e.Unread != null) run.Lines.Add(new(false, e.Unread));
         var held = Held(s, t, e, test: true);
-        if (held != null) run.Lines.Add(new(false, Loc.F("Right now it would be held: {0}", held)));
+        if (held != null) run.Lines.Add(new(false, Loc.F("Right now it would be held: {0}", held.Text)));
         var ok = held == null && e.Unread == null;
         foreach (var c in t.Conditions)
         {
@@ -436,10 +438,10 @@ public sealed class AutoEngine
             if (held != null)
             {
                 if (!commit) continue;
-                // an arrival held by a limit isn't spent: the next answer that still has them counts again, and the record says it once
-                if (presence != null && !presence.Hold(e.Who)) continue;
+                // an arrival held by a limit isn't spent: the next answer that still has them counts again, and the record says each limit once
+                if (presence != null && !presence.Hold(e.Who, held.Limit)) continue;
                 run.End = RunEnd.NotRun;
-                run.Result = Loc.F("Skipped: {0}", held);
+                run.Result = Loc.F("Skipped: {0}", held.Text);
                 Done(run, notRun);
                 continue;
             }
@@ -470,35 +472,38 @@ public sealed class AutoEngine
         return go;
     }
 
+    /// <summary>A limit that holds a run: which one (the same limit reads differently each time: "it ran 41 s ago"), and its words.</summary>
+    sealed record Hold(string Limit, string Text);
+
     /// <summary>Why it doesn't run now (a limit), or null.</summary>
-    string Held(AutoSetup s, AutoTemplate t, AutoEvent e, bool test)
+    Hold Held(AutoSetup s, AutoTemplate t, AutoEvent e, bool test)
     {
         var now = e.At;
-        if (s.Paused) return Loc.F("it stopped after {0} failures in a row. Turn it on again.", BreakAfter);
+        if (s.Paused) return new("paused", Loc.F("it stopped after {0} failures in a row. Turn it on again.", BreakAfter));
         // A yes that came in a file someone else could write (a settings.json any program can change) isn't yours
         // Test reads the same yes as a real run, so "Would run now" is never said of one that would be held for it
-        if (t.Level >= AutoLevel.CutsConnection && !YesCounts(s)) return Loc.T("it changes your IP and needs your yes on screen first. Turn it on again.");
-        if (t.Level >= AutoLevel.MovesServer && !YesCounts(s)) return Loc.T("it takes you off your server and needs your yes on screen first. Turn it on again.");
-        if (t.Level >= AutoLevel.LowersProtection) return Loc.T("a template never lowers protection by itself.");
-        if (!test && e.CausedBy == t.Id) return Loc.T("its own run made this happen.");
-        if (!test && e.Depth >= MaxDepth) return Loc.F("{0} automations in a row already led here.", MaxDepth);
-        if (_running.Contains(t.Id)) return Loc.T("it is still running.");
+        if (t.Level >= AutoLevel.CutsConnection && !YesCounts(s)) return new("yes", Loc.T("it changes your IP and needs your yes on screen first. Turn it on again."));
+        if (t.Level >= AutoLevel.MovesServer && !YesCounts(s)) return new("yes", Loc.T("it takes you off your server and needs your yes on screen first. Turn it on again."));
+        if (t.Level >= AutoLevel.LowersProtection) return new("lowers", Loc.T("a template never lowers protection by itself."));
+        if (!test && e.CausedBy == t.Id) return new("own", Loc.T("its own run made this happen."));
+        if (!test && e.Depth >= MaxDepth) return new("depth", Loc.F("{0} automations in a row already led here.", MaxDepth));
+        if (_running.Contains(t.Id)) return new("running", Loc.T("it is still running."));
         if (_ran.TryGetValue(t.Id, out var times))
         {
             NotAfter(times, now);
             times.RemoveAll(x => now - x > TimeSpan.FromHours(1));
             if (times.Count > 0 && now - times[^1] < t.MinGap)
                 // at least 1 s: the same event twice, or one that came late, reads "0 min 01 s", never "ended"
-                return Loc.F("it ran {0} ago and waits at least {1} between runs.", Fmt.Left(Max(now - times[^1], TimeSpan.FromSeconds(1))), Fmt.Left(t.MinGap));
-            if (times.Count >= t.MaxPerHour) return Loc.F("it already ran {0} times in the last hour.", times.Count);
+                return new("gap", Loc.F("it ran {0} ago and waits at least {1} between runs.", Fmt.Left(Max(now - times[^1], TimeSpan.FromSeconds(1))), Fmt.Left(t.MinGap)));
+            if (times.Count >= t.MaxPerHour) return new("hour", Loc.F("it already ran {0} times in the last hour.", times.Count));
         }
         NotAfter(_ipRuns, now);
         _ipRuns.RemoveAll(x => now - x > BudgetWindow);
-        if (t.ChangesIp && _ipRuns.Count >= IpBudget) return Loc.F("automations already changed the IP {0} times in 10 min.", IpBudget);
+        if (t.ChangesIp && _ipRuns.Count >= IpBudget) return new("ip", Loc.F("automations already changed the IP {0} times in 10 min.", IpBudget));
         NotAfter(_serverMoves, now);
         _serverMoves.RemoveAll(x => now - x > BudgetWindow);
         if (t.Steps.Any(x => AutoCatalog.MovesServer(x.Action)) && _serverMoves.Count >= ServerBudget)
-            return Loc.F("automations already moved you {0} times in 10 min.", ServerBudget);
+            return new("moves", Loc.F("automations already moved you {0} times in 10 min.", ServerBudget));
         return null;
     }
 
@@ -663,9 +668,10 @@ public sealed class AutoEngine
                         break;
                     }
                 }
+                DateTime? moving = null;
                 if (AutoCatalog.MovesServer(step.Action))
                 {
-                    // the server budget counts each step that moves you, read when it starts
+                    // the server budget counts each step that moves you: its place is taken as it starts, and given back below when it didn't
                     var at = _now();
                     NotAfter(_serverMoves, at);
                     _serverMoves.RemoveAll(x => at - x > BudgetWindow);
@@ -677,6 +683,7 @@ public sealed class AutoEngine
                         break;
                     }
                     _serverMoves.Add(at);
+                    moving = at;
                 }
                 if (AutoCatalog.ChangesIp(step.Action))
                 {
@@ -701,6 +708,12 @@ public sealed class AutoEngine
                 AutoDone done;
                 try { done = await _w.Run(step, s, e); }
                 catch (Exception ex) { done = new(false, ex.Message); }
+                if (moving is { } took)
+                {
+                    // only a move that happened stays counted, from when it did (a wait for a slot takes minutes)
+                    _serverMoves.Remove(took);
+                    if (done.Moved ?? (done.Ok && !done.Else)) _serverMoves.Add(_now());
+                }
                 run.Lines.Add(new(done.Ok, done.Text));
                 // stopped without failing (they didn't leave in time): not a failure in a row
                 if (done.Stop) { stopped = done.Text; break; }
