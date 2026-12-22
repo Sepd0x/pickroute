@@ -1156,29 +1156,46 @@ public sealed partial class Cs2ConfigStore
             }
         }
         // A mark of a copy cut short (on the target, or on the account a Copy was asked from) loses the parts that are done now
+        var none = new Dictionary<CfgPart, string>();
+        var asked = job.Reason == CfgTrigger.Copy && !ownEdit;
+        var all = asked && (Ticked() ?? Cs2Config.Categories).All(cats.Contains);
         Dictionary<CfgPart, string> had = null;
         void Finish(IReadOnlyDictionary<CfgPart, string> wrote)
         {
             had ??= Shas(job.Target, current);
-            var asked = job.Reason == CfgTrigger.Copy && !ownEdit;
-            var all = asked && (Ticked() ?? Cs2Config.Categories).All(cats.Contains);
             // The crosshair alone leaves the file's other settings as they were: a change there is the player's, also when the crosshair was the same
             var full = whole.Where(p => Cs2Config.Categories.Where(c => Cs2Config.PartsOf(c).Contains(p)).All(cats.Contains)).ToList();
             FinishCut(job.Target, current, had, wrote, whole, full, all);
-            if (asked && job.SourceId != null)
-                FinishCut(job.SourceId, src, Shas(job.SourceId, src), new Dictionary<CfgPart, string>(),
-                    Enum.GetValues<CfgPart>().Where(p => Whole(p, cats) && !Cs2Config.Blank(src.Get(p))).ToList(), Array.Empty<CfgPart>(), all);
         }
+        void SaveFinished(Action finish)
+        {
+            var kept = new Dictionary<string, CfgCut>(State.Cut);
+            finish();
+            try { SaveState(); }
+            catch { State.Cut = kept; throw; }
+        }
+        // The account a Copy was asked from: the player picked its config, so its mark goes too, once this copy is in
+        void FinishSource()
+        {
+            if (!asked || job.SourceId == null || State.Cut?.ContainsKey(job.SourceId) != true) return;
+            var parts = Enum.GetValues<CfgPart>().Where(p => Whole(p, cats) && !Cs2Config.Blank(src.Get(p))).ToList();
+            try
+            {
+                MatchTwins(job.SourceId, src, Leaving(job.SourceId, parts, all), job.Reason);
+                SaveFinished(() => FinishCut(job.SourceId, src, Shas(job.SourceId, src), none, parts, Array.Empty<CfgPart>(), all));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Log.Warn($"Config: the account it was copied from still counts as half copied ({Why(ex)}). Copy from it again.");
+            }
+        }
+        // The parts already the same: their cloud copies can still be from before the copy that was cut short
+        MatchTwins(job.Target, current, Leaving(job.Target, whole, all).Where(p => !plan.ContainsKey(Cs2Config.PathsOf(p).Local)).ToList(), job.Reason);
         if (plan.Count == 0)
         {
             if (skipped != null) return skipped;
-            if (State.Cut != null && (State.Cut.ContainsKey(job.Target) || (job.SourceId != null && State.Cut.ContainsKey(job.SourceId))))
-            {
-                var kept = new Dictionary<string, CfgCut>(State.Cut);
-                Finish(new Dictionary<CfgPart, string>());
-                try { SaveState(); }
-                catch { State.Cut = kept; throw; }
-            }
+            if (State.Cut?.ContainsKey(job.Target) == true) SaveFinished(() => Finish(none));
+            FinishSource();
             return new CfgResult(CfgOutcome.Same, job.Target, cats);
         }
         if (Redirected(dir)) return new CfgResult(CfgOutcome.Failed, job.Target, cats, Linked);
@@ -1220,6 +1237,7 @@ public sealed partial class Cs2ConfigStore
             }
         }
         finally { foreach (var h in held) h.Dispose(); }
+        FinishSource();
         return new CfgResult(CfgOutcome.Copied, job.Target, Cs2Config.Categories.Where(done.Contains).ToList());
     }
 

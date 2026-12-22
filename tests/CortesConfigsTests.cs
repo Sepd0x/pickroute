@@ -31,6 +31,7 @@ static class CortesConfigsTests
             ContaNova(check);
             NaFila(check);
             PorETirar(check);
+            Nuvem(check);
             Vistos(check);
             EscritasDaApp(check);
             Restauro(check);
@@ -120,10 +121,12 @@ static class CortesConfigsTests
         /// A app morta a meio de uma cópia: o ficheiro <paramref name="parte"/> do destino não se deixa trocar, por isso só entram os de
         /// antes dele. Depois o state.json volta ao que era antes da cópia, menos a marca: o que o disco tinha no instante da morte.
         /// </summary>
-        public void Corta(CfgJob j, CfgPart parte)
+        public void Corta(CfgJob j, CfgPart parte) => Corta(j, Caminho(j.Target, parte));
+
+        public void Corta(CfgJob j, string preso)
         {
             var velho = JsonNode.Parse(File.ReadAllText(Estado))!.AsObject();
-            using (new FileStream(Caminho(j.Target, parte), FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            using (new FileStream(preso, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                 try { Loja.Push(j, "corte"); } catch (IOException) { }
             var marca = JsonNode.Parse(File.ReadAllText(Estado))!.AsObject()["Cut"];
             velho.Remove("Cut");
@@ -634,6 +637,70 @@ static class CortesConfigsTests
     }
 
     static JsonObject Shas(int n) => new(Partes.Select(p => new KeyValuePair<string, JsonNode>(p.ToString(), Sha(p, n))));
+
+    // ---------------- as cópias da nuvem (o "_lastclouded" e o "remote") de uma parte cujo ficheiro já está igual
+
+    static void Nuvem(Action<string, bool, string> check)
+    {
+        var (local, ultima, remoto) = Cs2Config.PathsOf(CfgPart.Keys);
+        string F(Mundo m, string id, string rel) => Path.Combine(m.Ud, Cs2Config.Id32(id), "730", rel);
+        Mundo NaNuvem()
+        {
+            var m = new Mundo();
+            var n = 0;
+            foreach (var id in m.Contas)
+            {
+                n++;
+                Directory.CreateDirectory(Path.GetDirectoryName(F(m, id, remoto))!);
+                File.WriteAllText(F(m, id, "remotecache.vdf"), "\"730\"\n{\n}\n");
+                File.WriteAllText(F(m, id, ultima), Texto(CfgPart.Keys, n));
+                File.WriteAllText(F(m, id, remoto), Cs2Config.Lf(Texto(CfgPart.Keys, n)));
+            }
+            return m;
+        }
+        string Tres(Mundo m, string id) => string.Join(" ", new[] { local, ultima, remoto }.Select(r => File.ReadAllText(F(m, id, r)) is var t && t.Contains("say 1") ? "1" : t.Contains("say 2") ? "2" : "?"));
+        foreach (var (onde, preso, ficou) in new[] { ("entre o ficheiro e o _lastclouded", ultima, "1 2 2"), ("entre o _lastclouded e o remote", remoto, "1 1 2") })
+        {
+            var m = NaNuvem();
+            m.Corta(m.Job(S, X), F(m, X, preso));
+            var corte = Tres(m, X);
+            m.Fecha();
+            check($"Cortes: morte {onde}, a cópia seguinte acerta as cópias da nuvem das teclas já iguais", corte == ficou && Tres(m, X) == "1 1 1" && m.De(X) == De1 && m.Marca(X) == null, $"{corte} -> {Tres(m, X)}");
+            check($"Cortes: e com as linhas de cada uma ({onde})", File.ReadAllText(F(m, X, ultima)) == Texto(CfgPart.Keys, 1) && File.ReadAllText(F(m, X, remoto)) == Cs2Config.Lf(Texto(CfgPart.Keys, 1)), "");
+
+            // tudo o resto já igual: a cópia não escreve config nenhuma, só as acerta
+            m = NaNuvem();
+            m.Corta(m.Job(S, X), F(m, X, preso));
+            foreach (var p in Partes.Where(p => p != CfgPart.Keys)) m.Poe(X, p, Texto(p, 1));
+            foreach (var r in new[] { Cs2Config.PathsOf(CfgPart.Convars).LastClouded, Cs2Config.PathsOf(CfgPart.Convars).Remote }) File.WriteAllText(F(m, X, r), Cs2Config.Lf(Texto(CfgPart.Convars, 1)));
+            var igual = m.Loja.Push(m.Job(S, X), "c");
+            check($"Cortes: morte {onde}, uma cópia que encontra tudo igual também as acerta", igual.Outcome == CfgOutcome.Same && Tres(m, X) == "1 1 1" && m.Marca(X) == null && m.Loja.Backups().Any(b => b.SteamId == X && b.Files.Contains(remoto)), $"{igual.Outcome} {Tres(m, X)}");
+
+            // um Copy a partir dela: a conta dela só muda nestes dois, com cópia de segurança, e o Undo do Copy não lhe mexe
+            m = NaNuvem();
+            m.Corta(m.Job(S, X), F(m, X, preso));
+            var dela = m.De(X);
+            m.Copy(X, O);
+            check($"Cortes: morte {onde}, um Copy a partir da conta acerta as dela, com cópia de segurança", Tres(m, X) == "1 1 1" && m.De(X) == dela && m.De(O) == dela && m.Marca(X) == null
+                && m.Loja.Backups().Count(b => b.SteamId == X && b.Files.All(f => f == ultima || f == remoto)) == 1, $"{Tres(m, X)} {m.De(X)}");
+            m.Loja.UndoLast("u");
+            check($"Cortes: e o Undo desse Copy não as volta atrás ({onde})", Tres(m, X) == "1 1 1" && m.De(O) == De3, $"{Tres(m, X)} {m.De(O)}");
+        }
+
+        // Só de leitura: fica como está e não prende a marca
+        var l = NaNuvem();
+        l.Corta(l.Job(S, X), F(l, X, ultima));
+        File.SetAttributes(F(l, X, remoto), FileAttributes.ReadOnly);
+        l.Fecha();
+        check("Cortes: uma cópia da nuvem só de leitura fica como está e não prende a marca", Tres(l, X) == "1 1 2" && l.Marca(X) == null && l.De(X) == De1, Tres(l, X));
+        File.SetAttributes(F(l, X, remoto), FileAttributes.Normal);
+
+        // Sem marca nada muda: com o ficheiro igual, os da nuvem ficam como estão
+        l = NaNuvem();
+        l.Poe(X, CfgPart.Keys, Texto(CfgPart.Keys, 1));
+        l.Loja.Push(l.Job(S, X), "c");
+        check("Cortes: sem marca, as cópias da nuvem de um ficheiro já igual não se mexem", Tres(l, X) == "1 2 2" && l.De(X) == De1, Tres(l, X));
+    }
 
     // ---------------- os vistos de What to copy
 

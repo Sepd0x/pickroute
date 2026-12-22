@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.Win32.SafeHandles;
 
 namespace SRT.Core;
 
@@ -217,6 +218,49 @@ public sealed partial class Cs2ConfigStore
     }
 
     /// <summary>
+    /// The parts of a marked account that <paramref name="whole"/> takes out of its mark (all of them for a mark that can't be understood, once
+    /// a Copy settles it).
+    /// </summary>
+    List<CfgPart> Leaving(string steamId, IEnumerable<CfgPart> whole, bool chosen) =>
+        State.Cut?.GetValueOrDefault(steamId) is not CfgCut cut ? new()
+        : whole.Where(p => cut.Damaged ? chosen : cut.Writes.ContainsKey(p.ToString())).ToList();
+
+    /// <summary>
+    /// The "last sent to the cloud" and Steam Cloud copies of <paramref name="parts"/> get the text of the file CS2 reads, where they have another
+    /// one: a copy cut short between the three left them old, and with that file already the same nothing wrote them again. The rules of a
+    /// copy for which of them exist, with a backup of its own (not part of the last sync: an Undo would bring the old ones back). One
+    /// that is read-only stays as it is.
+    /// </summary>
+    void MatchTwins(string steamId, CfgSet read, IReadOnlyCollection<CfgPart> parts, string reason)
+    {
+        if (parts.Count == 0) return;
+        if (Dir(steamId) is not string dir || Redirected(dir)) return;
+        var clouded = File.Exists(Path.Combine(dir, "remotecache.vdf"));
+        var plan = new Dictionary<string, string>();
+        void Match(string rel, string text)
+        {
+            var path = Path.Combine(dir, rel);
+            if (!ReadOnly(path) && !Cs2Config.SameText(ReadText(path), text)) plan[rel] = text;
+        }
+        foreach (var p in parts)
+        {
+            if (read.Get(p) is not string text || Cs2Config.Blank(text)) continue;
+            var (_, last, remote) = Cs2Config.PathsOf(p);
+            if (last != null && (clouded || File.Exists(Path.Combine(dir, last)))) Match(last, Cs2Config.Crlf(text));
+            if (remote != null && clouded) Match(remote, Cs2Config.Lf(text));
+        }
+        if (plan.Count == 0) return;
+        var held = new List<SafeFileHandle>();
+        try
+        {
+            var real = Pin(steamId, plan.Keys, held);
+            Backup(steamId, dir, plan.Keys, reason, null, null, real);
+            foreach (var (rel, text) in plan) WriteHeld(real, rel, text);
+        }
+        finally { foreach (var h in held) h.Dispose(); }
+    }
+
+    /// <summary>
     /// The parts of a marked account that are done now: the mark loses them, and the ones that have what the cut copy wrote, or what this
     /// one was going to write, count as written by the app. Otherwise the half, with its new dates, would pass for the last change made in
     /// game. Anything else there is the player's and stays a change. In memory; the caller saves.
@@ -227,8 +271,8 @@ public sealed partial class Cs2ConfigStore
         ICollection<CfgPart> same, bool chosen)
     {
         if (State.Cut?.GetValueOrDefault(steamId) is not CfgCut cut || (cut.Damaged && !chosen)) return;
-        foreach (var p in whole)
-            if (!wrote.ContainsKey(p) && (cut.Damaged || cut.Writes.ContainsKey(p.ToString())) && (same.Contains(p) || cut.Wrote(p, now.GetValueOrDefault(p))))
+        foreach (var p in Leaving(steamId, whole, chosen))
+            if (!wrote.ContainsKey(p) && (same.Contains(p) || cut.Wrote(p, now.GetValueOrDefault(p))))
             {
                 if (!State.Written.TryGetValue(steamId, out var mine)) State.Written[steamId] = mine = new();
                 mine[p.ToString()] = Cs2Config.Sha(read.Get(p));
