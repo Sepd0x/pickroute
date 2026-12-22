@@ -1,0 +1,132 @@
+#nullable enable
+using System.ComponentModel;
+using System.IO;
+using SRT;
+using SRT.Core;
+using Step = SRT.Core.UpdateRetry.Step;
+
+// Uma versão que a pessoa aceitou no Update e o Windows recusou: a app volta a perguntar mais tarde (UpdateRetry). A decisão é uma função
+// pura: o estado guardado, o momento e o que o GitHub diz agora.
+static class TentarMaisTardeTests
+{
+    static readonly DateTime Clique = new(2026, 12, 20, 10, 0, 0, DateTimeKind.Utc);
+    static readonly string Sha = new('a', 64);
+    static readonly UpdateRetry.Kept Um = new("1.3.0", Sha, Clique, Clique, 1);
+    static readonly Updater.Release Nova = new("1.3.0", "v1.3.0", "https://x/r", "https://x/e", "https://x/s", 1, "https://x/sig");
+
+    /// <summary>A app aberta há 6 min, depois do clique, sem nada a decorrer.</summary>
+    static UpdateRetry.Moment Agora(double horasDepois, bool sossegada = true) =>
+        new(Clique.AddHours(horasDepois), "1.2.5", TimeSpan.FromMinutes(6), null, true, false, sossegada);
+
+    public static void Run(Action<string, bool, string> check)
+    {
+        void D(string nome, UpdateRetry.Kept? k, UpdateRetry.Moment m, Step quer, string? sabida = null, Updater.Release? github = null) =>
+            check("Tentar mais tarde: " + nome, UpdateRetry.Decide(k!, m, sabida!, github!) == quer, UpdateRetry.Decide(k!, m, sabida!, github!).ToString());
+
+        // ---- Quando
+        D("sem nada guardado, nada", null, Agora(1), Step.Forget);
+        D("a app aberta outra vez, uns minutos depois do arranque, pergunta", Um, Agora(0.5), Step.Ask);
+        D("nunca durante o arranque", Um, Agora(0.5) with { Open = TimeSpan.FromMinutes(4) }, Step.Wait);
+        D("na mesma sessão do clique espera 12 h", Um, Agora(11.9) with { SinceTry = TimeSpan.FromHours(11.9) }, Step.Wait);
+        D("e pergunta às 12 h", Um, Agora(12) with { SinceTry = TimeSpan.FromHours(12) }, Step.Ask);
+        var dois = Um with { Last = Clique.AddHours(1), Tries = 2 };
+        D("depois da segunda, abrir a app outra vez não pergunta antes das 12 h", dois, Agora(6), Step.Wait);
+        D("e pergunta passadas 12 h", dois, Agora(13), Step.Ask);
+        D("ao fim de 7 dias ainda pergunta", dois, Agora(7 * 24), Step.Ask);
+        D("depois dos 7 dias esquece", dois, Agora(7 * 24 + 0.1), Step.Forget);
+        D("com um jogo aberto não pergunta (o Windows mostraria um aviso por cima)", Um, Agora(1) with { GameOpen = true }, Step.Wait);
+        D("com a procura de atualizações desligada não fala com o GitHub", Um, Agora(1) with { CheckUpdates = false }, Step.Wait);
+        D("com a app ocupada pergunta na mesma (só não instala)", Um, Agora(1, sossegada: false), Step.Ask);
+
+        // ---- O relógio errado: só pode acabar com as tentativas, nunca fazer mais
+        D("relógio atrasado: o clique fica no futuro, esquece", Um, Agora(-24), Step.Forget);
+        D("uns minutos de acerto do relógio não contam", Um, Agora(-0.1), Step.Ask);
+        D("relógio adiantado anos, esquece", Um, Agora(24 * 3650), Step.Forget);
+        D("relógio que salta 13 h na mesma sessão não faz perguntar mais cedo", dois, Agora(14) with { SinceTry = TimeSpan.FromMinutes(20) }, Step.Wait);
+        D("a última tentativa no futuro, esquece", Um with { Last = Clique.AddDays(3), Tries = 2 }, Agora(1), Step.Forget);
+        D("a última antes da primeira, esquece", Um with { Last = Clique.AddDays(-1), Tries = 2 }, Agora(1), Step.Forget);
+
+        // ---- Que versão
+        D("já instalada, esquece", Um, Agora(1) with { Current = "1.3.0" }, Step.Forget);
+        D("uma mais velha do que esta nunca", Um with { Version = "1.2.4" }, Agora(1), Step.Forget);
+        D("já se sabe de uma mais nova, esquece", Um, Agora(1), Step.Forget, sabida: "1.3.1");
+        D("a sabida é a mesma, segue", Um, Agora(1), Step.Ask, sabida: "1.3.0");
+        D("o GitHub ainda a tem como a última, segue", Um, Agora(1), Step.Ask, github: Nova);
+        D("o GitHub já tem outra, esquece", Um, Agora(1), Step.Forget, github: Nova with { Version = "1.3.1" });
+        D("foi retirada (a última é mais velha), esquece", Um, Agora(1), Step.Forget, github: Nova with { Version = "1.2.5" });
+        D("ficou sem assinatura, esquece", Um, Agora(1), Step.Forget, github: Nova with { SigUrl = null });
+
+        // ---- O Windows aceitou
+        D("aceite e sem nada a decorrer, instala", Um, Agora(1) with { Accepted = true }, Step.Install);
+        D("aceite com alguma coisa a decorrer, fica o botão", Um, Agora(1, sossegada: false) with { Accepted = true }, Step.KeepButton);
+        D("aceite mas um jogo abriu entretanto, fica o botão", Um, Agora(1) with { Accepted = true, GameOpen = true }, Step.KeepButton);
+        D("aceite mas já há uma mais nova, não instala", Um, Agora(1) with { Accepted = true }, Step.Forget, sabida: "1.4.0");
+
+        // ---- Que recusas
+        check("Tentar mais tarde: as do Smart App Control sim", Updater.WindowsBlockCodes.Where(c => c != 1260).All(c => UpdateRetry.MayChangeItsMind(new Win32Exception(c))), "");
+        check("Tentar mais tarde: a política de grupo (1260) e outros erros não", !UpdateRetry.MayChangeItsMind(new Win32Exception(1260)) && !UpdateRetry.MayChangeItsMind(new Win32Exception(5)) && !UpdateRetry.MayChangeItsMind(new IOException("x")), "");
+
+        // ---- O exe guardado
+        check("Tentar mais tarde: o arranque só deixa o exe da versão ainda guardada", UpdateRetry.KeepsExe(Um, "1.2.5", Clique.AddHours(1)) && !UpdateRetry.KeepsExe(null!, "1.2.5", Clique)
+            && !UpdateRetry.KeepsExe(Um, "1.3.0", Clique.AddHours(1)) && !UpdateRetry.KeepsExe(Um, "1.2.5", Clique.AddDays(8)), "");
+
+        var dir = Directory.CreateTempSubdirectory("mais-tarde-").FullName;
+        try
+        {
+            var f = Path.Combine(dir, "update-retry.json");
+            check("Tentar mais tarde: sem ficheiro não há nada", UpdateRetry.Read(f) == null, "");
+            check("Tentar mais tarde: escreve e lê igual", UpdateRetry.Write(dois, f) && UpdateRetry.Read(f) == dois, UpdateRetry.Read(f)?.ToString() ?? "null");
+            foreach (var (nome, texto) in new[]
+            {
+                ("estragado", "{ não é json"), ("vazio", ""), ("de outra coisa", "[1,2]"), ("null", "null"), ("enorme", new string(' ', 5000) + "{}"),
+                ("com um SHA que não é", "{\"Version\":\"1.3.0\",\"Sha256\":\"..\\\\x\",\"First\":\"2026-12-20T10:00:00Z\",\"Last\":\"2026-12-20T10:00:00Z\",\"Tries\":1}"),
+                ("com uma versão que não é", "{\"Version\":\"../1\",\"Sha256\":\"" + Sha + "\",\"First\":\"2026-12-20T10:00:00Z\",\"Last\":\"2026-12-20T10:00:00Z\",\"Tries\":1}"),
+                ("com tentativas negativas", "{\"Version\":\"1.3.0\",\"Sha256\":\"" + Sha + "\",\"First\":\"2026-12-20T10:00:00Z\",\"Last\":\"2026-12-20T10:00:00Z\",\"Tries\":-4}"),
+            })
+            {
+                File.WriteAllText(f, texto);
+                check($"Tentar mais tarde: um ficheiro {nome} conta como nenhum", UpdateRetry.Read(f) == null, "");
+            }
+            File.WriteAllText(f, "{\"Version\":\"1.3.0\",\"Sha256\":\"" + Sha + "\",\"Tries\":1}");
+            check("Tentar mais tarde: um ficheiro sem datas é esquecido", UpdateRetry.Decide(UpdateRetry.Read(f), Agora(1)) == Step.Forget, "");
+            UpdateRetry.Forget(f);
+            check("Tentar mais tarde: esquecer tira o ficheiro, e outra vez não rebenta", !File.Exists(f) && Erro(() => UpdateRetry.Forget(f)) == null, "");
+
+            // O ficheiro guardado compara-se com o SHA-256 que vem outra vez do GitHub, nunca com o que estava escrito
+            var exe = Path.Combine(dir, "novo.exe");
+            File.WriteAllText(exe, "versão nova");
+            var certo = Updater.Sha256Of(exe);
+            var bate = Updater.KeptMatches(exe, certo).Result;
+            File.AppendAllText(exe, "!");
+            check("Tentar mais tarde: um exe mudado ou em falta não passa", bate && !Updater.KeptMatches(exe, certo).Result && !Updater.KeptMatches(exe + "x", certo).Result, "");
+
+            // ---- O Install desta tentativa: aceite, mas a app está ocupada
+            string app = Path.Combine(dir, "app.exe"), neu = Path.Combine(dir, "app.new.exe");
+            File.WriteAllText(app, "velha"); File.WriteAllText(neu, "nova");
+            var ordem = new List<string>();
+            Updater.InstallSteps Passos(int resposta, bool segue) => new(_ => { ordem.Add("pergunta"); return resposta; }, [], _ => ordem.Add("espera"), (_, _) => { },
+                () => ordem.Add("arranca"), (_, _) => { ordem.Add("troca"); return true; }, () => { ordem.Add("sossegada?"); return segue; });
+            Updater.InstallAt(app, neu, app + ".old", Updater.Sha256Of(neu), Passos(0, false));
+            check("Tentar mais tarde: aceite com a app ocupada, os ficheiros ficam iguais", ordem.SequenceEqual(new[] { "pergunta", "sossegada?" })
+                && File.ReadAllText(app) == "velha" && File.ReadAllText(neu) == "nova" && !File.Exists(app + ".old"), string.Join(",", ordem));
+            ordem.Clear();
+            var recusa = Erro(() => Updater.InstallAt(app, neu, app + ".old", Updater.Sha256Of(neu), Passos(4551, true)));
+            check("Tentar mais tarde: recusado, pergunta uma só vez e não mexe em nada", Updater.BlockedByWindows(recusa) && ordem.SequenceEqual(new[] { "pergunta" })
+                && File.ReadAllText(app) == "velha" && File.ReadAllText(neu) == "nova", string.Join(",", ordem));
+            ordem.Clear();
+            Updater.InstallAt(app, neu, app + ".old", Updater.Sha256Of(neu), Passos(0, true));
+            check("Tentar mais tarde: aceite e sossegada, troca e arranca", ordem.SequenceEqual(new[] { "pergunta", "sossegada?", "troca", "arranca" }) && File.ReadAllText(app) == "nova", string.Join(",", ordem));
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+
+        // ---- O que se diz
+        var tarde = MainWindow.UpdateFailureSays(new Win32Exception(4551), "1.2.5", later: true);
+        check("Tentar mais tarde: o texto diz o Smart App Control, que esta versão funciona e que a app tenta outra vez sozinha",
+            tarde.Contains("Smart App Control") && tarde.Contains("1.2.5") && tarde.Contains("keeps working") && tarde.Contains("try again by itself"), tarde);
+        check("Tentar mais tarde: não promete que buscar à mão funciona, nem manda desligar nada", tarde.Contains("may be blocked too") && !tarde.Contains("turn off", StringComparison.OrdinalIgnoreCase), tarde);
+        var nao = MainWindow.UpdateFailureSays(new Win32Exception(1260), "1.2.5");
+        check("Tentar mais tarde: quando não vai tentar, não o diz nem dá uma causa", !nao.Contains("by itself") && !nao.Contains("Smart App") && nao.Contains("may be blocked too"), nao);
+    }
+
+    static Exception? Erro(Action a) { try { a(); return null; } catch (Exception ex) { return ex; } }
+}

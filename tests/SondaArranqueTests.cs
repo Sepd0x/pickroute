@@ -1,6 +1,7 @@
 #nullable enable
 using System.ComponentModel;
 using System.IO;
+using SRT;
 using SRT.Core;
 
 // O Update pergunta ao Windows se deixa arrancar o exe novo antes de mudar o nome a seja o que for. Dantes o exe aberto passava a .old
@@ -94,6 +95,63 @@ static class SondaArranqueTests
             var e = Erro(() => Updater.InstallAt(p.Exe, p.Novo, p.Old, p.Sha, p.Passos(_ => 0, () => throw new Win32Exception(4551))));
             return Updater.BlockedByWindows(e) && File.ReadAllText(p.Exe) == Velha && File.ReadAllText(p.Novo) == Nova && !File.Exists(p.Old)
                 && p.Arranques == 1 && p.Esperas.Count == 0;
+        });
+
+        // ---- A recusa toda (4551 nas 4 tentativas), como o Update a corre: numa janela com Dispatcher, o Install fora dela
+        Case("recusado nas 4 tentativas: a janela não prende, o Log não fica em branco nem repetido, e tudo continua como estava", () =>
+        {
+            using var p = new Pasta();
+            var erros = new List<string>();
+            void Ouve(LogEntry e) { if (e.Level == LogLevel.Error) lock (erros) erros.Add(e.Text); }
+            int janela = 0, foraDaJanela = 0, batidas = 0, batidasNaRecusa = 0, avisos = 0, renomeados = 0;
+            Exception? falha = null;
+            var t = new Thread(() =>
+            {
+                janela = Environment.CurrentManagedThreadId;
+                var d = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+                var relogio = new System.Windows.Threading.DispatcherTimer(TimeSpan.FromMilliseconds(10), System.Windows.Threading.DispatcherPriority.Normal, (_, _) => batidas++, d);
+                d.InvokeAsync(async () =>
+                {
+                    var passos = p.Passos(_ => 0) with
+                    {
+                        // cada pergunta e cada espera demora: se corresse na janela, o relógio dela parava
+                        Ask = _ => { p.Perguntas++; if (Environment.CurrentManagedThreadId != janela) foraDaJanela++; if (!p.Intacta) renomeados++; Thread.Sleep(60); return 4551; },
+                        Sleep = e => { p.Esperas.Add(e); if (Environment.CurrentManagedThreadId != janela) foraDaJanela++; Thread.Sleep(60); },
+                        Retrying = (_, _) => d.Invoke(() => avisos++),   // a linha de progresso escreve-se na janela
+                    };
+                    try { await Task.Run(() => Updater.InstallAt(p.Exe, p.Novo, p.Old, p.Sha, passos)); }
+                    catch (Exception e) { falha = e; }
+                    batidasNaRecusa = batidas;
+                    relogio.Stop();
+                    d.InvokeShutdown();
+                });
+                System.Windows.Threading.Dispatcher.Run();
+            }) { IsBackground = true };
+            t.SetApartmentState(ApartmentState.STA);
+            Log.Added += Ouve;
+            try
+            {
+                t.Start();
+                if (!t.Join(20000)) return false;
+                if (falha != null) Log.Error(UpdateFailure.LogLine(falha, "1.3.0", "1.2.5"));   // a linha que o Update escreve
+            }
+            finally { Log.Added -= Ouve; }
+            var diz = MainWindow.UpdateFailureSays(falha!, "1.2.5", later: true);
+            var soltou = p.Arranques;   // as teclas e o trinco só se largam dentro do arranque (o beforeStart do Install)
+            var igual = p.Intacta;
+            // Carregar outra vez em Update: a mesma pasta instala quando o Windows já aceita
+            Updater.InstallAt(p.Exe, p.Novo, p.Old, p.Sha, p.Passos(_ => 0));
+            return p.Perguntas == 5 && foraDaJanela == 7 && avisos == 3 && batidasNaRecusa >= 5 && renomeados == 0
+                && Updater.WindowsBlockCode(falha) == 4551 && igual && soltou == 0 && p.Instalada
+                && erros.Count(e => e.Contains("1.3.0")) == 1 && erros.All(e => !string.IsNullOrWhiteSpace(e)) && erros.Distinct().Count() == erros.Count
+                && diz.Contains("Smart App Control") && !diz.Contains("That didn't work") && !diz.Contains('?');
+        });
+        Case("as teclas e o trinco só se largam no arranque a sério, depois de o Windows aceitar", () =>
+        {
+            var src = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Updater.cs"));
+            var install = src[src.IndexOf("public static void Install(", StringComparison.Ordinal)..src.IndexOf("public sealed record InstallSteps(", StringComparison.Ordinal)];
+            var start = install.IndexOf("Start: () =>", StringComparison.Ordinal);
+            return start > 0 && install.IndexOf("beforeStart?.Invoke();", StringComparison.Ordinal) > start && install.Split("beforeStart?.Invoke()").Length == 2;
         });
 
         // ---- O processo suspenso: acaba sempre, e as pegas fecham-se sempre

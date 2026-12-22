@@ -6,6 +6,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ### Changed
 - Update: when an update fails, the app says why in plain words (GitHub not answering, the download cut off, a full drive, a file in use, a file that didn't pass the check), keeps the message on screen until you close it, and has a button that opens the release page. The Log keeps the technical details. If only the search for the newest version fails, Update goes on with the one the app already knew about.
+- Update: when Windows (Smart App Control) blocks a version you clicked Update for, the app says so and tries again by itself later: a few minutes after the next start, then every 12 hours at most, for up to 7 days. It checks the release, its signature and the file again each time, and installs only when protection is off, no game is open and nothing is going on. Otherwise the Update button stays. It never does this for a version you didn't click Update for.
 
 ### Fixed
 - Update: when Windows (Smart App Control) blocks a new version, the app you have open keeps working as before. Update used to rename the open app before Windows answered, and until you restarted it, clicks could fail with "That didn't work: ?". Now it asks Windows first and changes nothing when the answer is no.

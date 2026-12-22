@@ -63,7 +63,7 @@ static class NovaTentativaTests
         Case("Nova tentativa: o Install pergunta ao Windows com as esperas certas e diz que ele ainda verifica", () =>
         {
             var install = Between(Src("Core", "Updater.cs"), "public static void Install(", "public static void InstallAt(");
-            return install.Contains("StartProbe.Ask(f)") && install.Contains("Waits: BlockedWaits") && install.Contains("Sleep: Thread.Sleep")
+            return install.Contains("StartProbe.Ask(f)") && install.Contains("goOn == null ? BlockedWaits : []") && install.Contains("Sleep: Thread.Sleep")
                 && install.Contains("Windows is still checking the new version…") && install.Contains("status?.Invoke(");
         });
         Case("Nova tentativa: a linha de progresso do Update mostra o que o Install diz enquanto tenta outra vez", () =>

@@ -89,7 +89,7 @@ public static class UpdateFailure
     /// What the Log says: the step, the exceptions' types, the HTTP status, the Windows error code and the message. The message of the
     /// error inside comes only for a rollback (as before) and for the network, where it says what failed and has no path in it.
     /// </summary>
-    public static string LogLine(Exception ex, string version, string current)
+    public static string LogLine(Exception ex, string version, string current = null)
     {
         var step = StepOf(ex);
         var kind = Of(ex, step);
@@ -108,7 +108,7 @@ public static class UpdateFailure
             UpdateStep.Start => "starting the new version",
             _ => "the update",
         };
-        return $"Update{(version == null ? "" : " to " + Updater.Clean(version))}: {what} failed [{string.Join(", ", facts)}]: {says} The app stays on {Updater.Clean(current)}.";
+        return $"Update{(version == null ? "" : " to " + Updater.Clean(version))}: {what} failed [{string.Join(", ", facts)}]: {says}" + (current == null ? "" : $" The app stays on {Updater.Clean(current)}.");
     }
 
     static IEnumerable<Exception> Chain(Exception ex)

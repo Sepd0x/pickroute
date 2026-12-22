@@ -77,6 +77,8 @@ public static class AppIds
         public const string CrashOutbox = "crash-send.json";
         /// <summary>1.1.2: the window is stuck right now; gone when it answers again (<see cref="HangWatch"/>).</summary>
         public const string HangPending = "hang.json";
+        /// <summary>A version you accepted and Windows blocked, to ask it again later (<see cref="Core.UpdateRetry"/>).</summary>
+        public const string UpdateRetry = "update-retry.json";
         /// <summary>What a new install's steps picked (language, pages, usage stats), read once by the installed copy's first start
         /// and then deleted (Core/Setup.cs).</summary>
         public const string Setup = "setup.txt";

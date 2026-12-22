@@ -621,13 +621,17 @@ public static partial class Updater
     /// new instance needs (the mutex, the hotkeys). Puts everything back if something fails. <paramref name="state"/>: protection
     /// on or off (<see cref="AppIds.Args.UpdateState"/>), passed on after --updated. Before anything is renamed Windows is asked whether
     /// it lets the new exe start (<see cref="StartProbe"/>); refused, it asks again (<see cref="BlockedWaits"/>) and <paramref name="status"/> says so.
+    /// <paramref name="goOn"/> is only for the later try nobody is waiting for (<see cref="UpdateRetry"/>): Windows is asked once (each
+    /// refusal can show a notification of its own), and once it accepts, goOn says whether to install now. <paramref name="hidden"/>: the
+    /// window is in the notification area, and so starts the new copy.
     /// </summary>
-    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null)
+    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null, Func<bool> goOn = null, bool hidden = false)
     {
         var exe = Environment.ProcessPath!;
         InstallAt(exe, NewExe, OldExe, sha, new(
             Ask: f => StartProbe.Ask(f),
-            Waits: BlockedWaits,
+            GoOn: goOn,
+            Waits: goOn == null ? BlockedWaits : [],
             Sleep: Thread.Sleep,
             Retrying: (n, wait) =>
             {
@@ -637,7 +641,7 @@ public static partial class Updater
             Start: () =>
             {
                 beforeStart?.Invoke();
-                Process.Start(new ProcessStartInfo(exe, AppIds.Args.ForUpdate(state)) { UseShellExecute = false, WorkingDirectory = Dir })?.Dispose();
+                Process.Start(new ProcessStartInfo(exe, AppIds.Args.ForUpdate(state) + (hidden ? " " + AppIds.Args.Tray : "")) { UseShellExecute = false, WorkingDirectory = Dir })?.Dispose();
             },
             RestoreAtReboot: RestoreAtReboot));
     }
@@ -645,7 +649,8 @@ public static partial class Updater
     /// <summary>What <see cref="InstallAt"/> does outside its three files; the tests put their own.</summary>
     /// <param name="Ask">0 when Windows lets this exe start, otherwise its error code (<see cref="StartProbe.Ask"/>).</param>
     /// <param name="Waits">How long to wait before asking again after each refusal.</param>
-    public sealed record InstallSteps(Func<string, int> Ask, IReadOnlyList<TimeSpan> Waits, Action<TimeSpan> Sleep, Action<int, TimeSpan> Retrying, Action Start, Func<string, string, bool> RestoreAtReboot);
+    /// <param name="GoOn">Asked once Windows accepted: false leaves everything as it is. Null: go on.</param>
+    public sealed record InstallSteps(Func<string, int> Ask, IReadOnlyList<TimeSpan> Waits, Action<TimeSpan> Sleep, Action<int, TimeSpan> Retrying, Action Start, Func<string, string, bool> RestoreAtReboot, Func<bool> GoOn = null);
 
     /// <summary>
     /// <see cref="Install"/>'s order. A new exe that Windows refuses never gets to the renames: <paramref name="exe"/> stays as it is and
@@ -660,6 +665,7 @@ public static partial class Updater
             if (!Same(asked, sha)) throw UpdateFailure.Mark(new InvalidDataException(Loc.T("the downloaded file changed after the check")), UpdateStep.Check);
             UpdateFailure.At(UpdateStep.Start, () => StartAgainIfBlocked(() => AskStart(newExe, steps.Ask), steps.Waits, steps.Sleep, steps.Retrying));
         }
+        if (steps.GoOn?.Invoke() == false) return;
         UpdateFailure.At(UpdateStep.Swap, () => Swap(exe, newExe, oldExe, steps.RestoreAtReboot));
         FileStream hold = null;
         try
@@ -768,10 +774,14 @@ public static partial class Updater
         return 0;
     }
 
-    /// <summary>What Update says when Windows wouldn't let the new version start: no path, no exe name; the version that stays, and
-    /// that Update can be pressed again.</summary>
-    public static string BlockedSays(string current) =>
-        Loc.F("Windows didn't let the new version start, so it wasn't installed. Nothing changed: you're still on {0} and it keeps working. You can press Update again.", Clean(current));
+    /// <summary>
+    /// What Update says when Windows wouldn't let the new version start: no path, no exe name; the version that stays, and that a copy
+    /// from the website may be blocked too, because it is the same file. <paramref name="later"/>: the refusal is one Windows can take
+    /// back (Smart App Control) and the app tries again by itself (<see cref="UpdateRetry"/>). Otherwise no cause is named.
+    /// </summary>
+    public static string BlockedSays(string current, bool later = false) => later
+        ? Loc.F("Windows (Smart App Control) blocked the new version, most likely because it doesn't know this new file yet. Nothing changed: you're still on {0} and it keeps working. The app will try again by itself later. A copy downloaded from the website may be blocked too.", Clean(current))
+        : Loc.F("Windows didn't let the new version start, so it wasn't installed. Nothing changed: you're still on {0} and it keeps working. You can press Update again. A copy downloaded from the website may be blocked too.", Clean(current));
 
     /// <summary>
     /// The two renames of an update: the running exe to .old (Windows lets a running exe be renamed, not overwritten), then the new
@@ -806,7 +816,9 @@ public static partial class Updater
     public static async Task CleanupOld()
     {
         if (Environment.ProcessPath == null) return;
-        foreach (var f in new[] { NewExe + ".part", NewExe }) try { if (File.Exists(f)) File.Delete(f); } catch { }
+        try { if (File.Exists(NewExe + ".part")) File.Delete(NewExe + ".part"); } catch { }
+        // The download stays only when Windows blocked it and the app is going to ask again (UpdateRetry)
+        if (!UpdateRetry.KeepsExe(UpdateRetry.Read(), AppInfo.Version, DateTime.UtcNow)) { DropKept(); UpdateRetry.Forget(); }
         for (var i = 0; i < 15 && File.Exists(OldExe); i++)
         {
             try { File.Delete(OldExe); return; }

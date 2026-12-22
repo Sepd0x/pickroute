@@ -391,11 +391,12 @@ public partial class MainWindow
         // the sidebar's button or the band's: the one pressed says so (the steps are on Connection's progress line)
         using var busy = Busy(sender, "Updating…");
         UpdateBtn.IsEnabled = false;
+        string sha = null;
         try
         {
             ShowProgress(Loc.T("Checking GitHub for the latest version…"));
             _update = await Updater.LatestOrKnown(ct => Updater.Latest(_s.TestVersions, ct), _update, AppInfo.Version, TimeSpan.FromSeconds(20),
-                ex => Log.Warn(UpdateFailure.LogLine(ex, _update.Version, AppInfo.Version) + " Going on with the version the last check found."));
+                ex => Log.Warn(UpdateFailure.LogLine(ex, _update.Version) + " Going on with the version the last check found."));
             var r = _update;
             if (r == null || !Updater.IsNewer(r.Version, AppInfo.Version))
             {
@@ -419,7 +420,8 @@ public partial class MainWindow
             if (!await AskUpdate(r, size)) { Telemetry.Count("upd_declined"); return; }
             Telemetry.Count("upd_accepted");
             ShowProgress(Loc.T("Downloading the update…"));
-            var sha = await Updater.Download(r, new Progress<string>(t => ProgressText.Text = t));
+            UpdateRetry.Forget();   // this click takes over from an earlier version Windows blocked; blocked again, it is kept again
+            sha = await Updater.Download(r, new Progress<string>(t => ProgressText.Text = t));
             if (_removing) { Log.Info($"Update {r.Version} not installed: Remove everything started while it downloaded."); return; }
             Log.Ok($"Update {r.Version} downloaded, SHA-256 matches ({sha[..12]}…). Restarting.");
             ProgressText.Text = Loc.T("Restarting…");
@@ -437,8 +439,9 @@ public partial class MainWindow
             Log.Error(UpdateFailure.LogLine(ex, _update?.Version, AppInfo.Version));
             Telemetry.Count("upd_failed");
             if (UpdateFailure.Of(ex) == UpdateFailKind.WindowsRefused) Telemetry.Count("upd_blocked");
+            var later = KeepForLater(ex, sha);
             // An error stays on screen until it is closed, with the way to the release page
-            ToastWithReleasePage(UpdateFailureSays(ex, AppInfo.Version), Tone.Error);
+            ToastWithReleasePage(UpdateFailureSays(ex, AppInfo.Version, later), Tone.Error);
             StayAfterFailedUpdate();
         }
         finally { HideProgress(); _updating = false; UpdateBtn.IsEnabled = true; }
@@ -462,12 +465,13 @@ public partial class MainWindow
     /// <summary>
     /// What Update says when it failed, one text per <see cref="UpdateFailKind"/>. Each is a whole sentence in the language files, so the
     /// Log keeps it in English. A download that didn't pass the check isn't sent to the release page: the same file would be there.
+    /// <paramref name="later"/>: Windows blocked it and the app is going to try again by itself (<see cref="UpdateRetry"/>).
     /// </summary>
-    public static string UpdateFailureSays(Exception ex, string current) => UpdateFailure.Of(ex) switch
+    public static string UpdateFailureSays(Exception ex, string current, bool later = false) => UpdateFailure.Of(ex) switch
     {
         // The new version didn't start and the one before couldn't go back to its name: "nothing changed" would be false
         UpdateFailKind.RollbackFailed when ex is Updater.RollbackFailedException lost => RollbackFailedSays(lost.OldExe, lost.Exe),
-        UpdateFailKind.WindowsRefused => Updater.BlockedSays(current),
+        UpdateFailKind.WindowsRefused => Updater.BlockedSays(current, later),
         UpdateFailKind.Unreachable => Loc.T("Update failed: the app couldn't reach GitHub, or GitHub didn't answer in time. This version keeps working. Check the internet and try again, or download it from the release page."),
         UpdateFailKind.GithubAnswer => Loc.T("Update failed: GitHub answered with an error, or with something the app couldn't use. This version keeps working. Try again later, or download it from the release page."),
         UpdateFailKind.DownloadStopped => Loc.T("Update failed: the download stopped before the end. This version keeps working. Check the internet and try again, or download it from the release page."),
@@ -526,6 +530,7 @@ public partial class MainWindow
     void AfterUpdateStart()
     {
         _ = Updater.CleanupOld();
+        _ = RetryBlockedUpdates();   // MainWindow.UpdateRetry.cs: a version you accepted and Windows blocked
         if (!_justUpdated) return;
         if (_startArgs.Contains(AppIds.Args.Restored)) { AfterRestoreStart(); return; }   // a restart for a backup, not an update
         Telemetry.Count("upd_done");
