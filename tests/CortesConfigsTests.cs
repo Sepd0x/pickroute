@@ -858,6 +858,17 @@ static class CortesConfigsTests
             check($"Cortes: um temporário esquecido {que} não conta como mudança, e a cópia seguinte leva-o", m.Todas() == $"{De1} | {De1} | {De1} | {De1}" && !File.Exists(tmp), m.Todas());
         }
 
+        // A cópia de segurança está inteira antes da primeira escrita na conta (a escrita do primeiro ficheiro falha: só ficou a cópia)
+        var c = new Mundo();
+        using (new FileStream(Path.Combine(c.Ud, Cs2Config.Id32(X), "730", Cs2Config.PathsOf(CfgPart.Keys).Local), FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            try { c.Loja.Push(c.Job(S, X), "c"); } catch (IOException) { }
+        var copia = c.Loja.Backups().FirstOrDefault(x => x.SteamId == X);
+        check("Cortes: a cópia de segurança está inteira antes da primeira escrita na conta", c.De(X) == De2 && copia?.Files.Count == 4
+            && Partes.All(p => File.ReadAllText(Path.Combine(copia.Dir, Cs2Config.PathsOf(p).Local)) == Texto(p, 2)), copia?.Files.Count.ToString() ?? "sem cópia");
+        var loja = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Steam", "Cs2Configs.cs"));
+        var guarda = loja[loja.IndexOf("    void Backup(string steamId", StringComparison.Ordinal)..];
+        check("Cortes: e vai para o disco antes de a escrita começar", guarda.IndexOf("Flush(flushToDisk: true)", StringComparison.Ordinal) is > 0 and var i1 && i1 < guarda.IndexOf("backup.json", StringComparison.Ordinal), "");
+
         // Enquanto o ficheiro novo não está inteiro no disco, o que se lê pelo nome é o velho inteiro: a troca é um só passo.
         // Um leitor lê-o sem parar durante as escritas e nunca vê outra coisa que não um dos dois textos
         var w = new Mundo();

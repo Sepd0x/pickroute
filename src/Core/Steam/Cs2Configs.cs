@@ -1333,6 +1333,9 @@ public sealed partial class Cs2ConfigStore
                     if (!SamePath(FinalPath(s.SafeFileHandle), Path.Combine(real, rel))) throw new IOException(Linked);
                     using var t = new FileStream(to, FileMode.Create, FileAccess.Write);
                     s.CopyTo(t);
+                    // On the disk before the first file of the account is replaced: the new config is (SafeFile), and a power cut right
+                    // after it would leave a backup of zeros
+                    t.Flush(flushToDisk: true);
                 }
                 b.Files.Add(rel);
             }
