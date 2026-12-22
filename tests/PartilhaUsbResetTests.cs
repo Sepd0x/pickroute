@@ -82,6 +82,15 @@ static class PartilhaUsbResetTests
                 clickSent.Count == 0 && (int)Get(w, "_tetherRuns")! == 1 && click.IsFaulted && (click.Exception?.ToString().Contains("PushToast", StringComparison.Ordinal) ?? false),
                 string.Join(" | ", clickSent) + " " + click.Status);
 
+            // A partilha depois do cabo, lançada depois da leitura do adb, com o reset a correr entretanto: não pede outra vez
+            DepoisDoCabo(check, w, sent, "com o reset da partilha a correr");
+            // O mesmo com um Change IP (a bandeja, uma automação) que começou durante essa leitura
+            var changing = Window(new Settings());
+            Set(changing, "_adb", "adb-falso.exe");
+            Set(changing, "_phone", new PhoneInfo("R58TESTE02", "device", "SM-TESTE", null, null, 80));
+            Set(changing, "_changingIp", true);
+            DepoisDoCabo(check, changing, sent, "com um Change IP a correr");
+
             // Um Change IP (a bandeja, uma automação) a meio: não arranca, nada de dados desligados no telemóvel
             var change = (Task)Call(w, "ChangeIp", false)!;
             try { change.Wait(TimeSpan.FromSeconds(5)); } catch (AggregateException) { }   // o toast sem ecrã lança
@@ -137,6 +146,34 @@ static class PartilhaUsbResetTests
             finally { Log.Added -= Line; }
         }
         finally { Adb.TestRun = was; PhoneWork.Set(phoneWas); Net.SetPhoneUsbIps(usbWas); }
+    }
+
+    /// <summary>
+    /// A partilha depois do cabo (TetherOnAfterCable) arranca depois de o adb dizer que a partilha está desligada: se outro pedido
+    /// começou durante essa leitura, não pede a partilha, não escreve que a está a ligar e não mexe na contagem.
+    /// </summary>
+    static void DepoisDoCabo(Action<string, bool, string> check, MainWindow w, List<string> sent, string when)
+    {
+        Set(w, "TetherBtn", new System.Windows.Controls.Button());
+        var runs = (int)Get(w, "_tetherRuns")!;
+        var lines = new List<string>();
+        void Line(LogEntry e) { lock (lines) lines.Add(e.Text); }
+        Log.Added += Line;
+        int before;
+        lock (sent) before = sent.Count;
+        try
+        {
+            var task = (Task)Call(w, "TetherOnAfterCable")!;
+            try { task.Wait(TimeSpan.FromSeconds(5)); } catch (AggregateException) { }
+            List<string> got, said;
+            lock (sent) got = sent.Skip(before).ToList();
+            lock (lines) said = lines.ToList();
+            check($"Partilha depois do cabo {when}: não pede a partilha outra vez",
+                task.IsCompletedSuccessfully && got.Count == 0 && (int)Get(w, "_tetherRuns")! == runs
+                && !said.Any(l => l.Contains("back on the cable", StringComparison.Ordinal)),
+                $"{task.Status}, contagem {Get(w, "_tetherRuns")}, " + string.Join(" | ", got.Concat(said)));
+        }
+        finally { Log.Added -= Line; }
     }
 
     /// <summary>Dois pedidos da partilha ao mesmo tempo: o primeiro a acabar não deixa o outro por marcar (o Change IP espera pelos dois).</summary>

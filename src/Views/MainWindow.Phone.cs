@@ -547,6 +547,9 @@ public partial class MainWindow
     /// <summary>What Turn on USB tethering does, started by the app once the phone is back on the cable (TetherAfterCable).</summary>
     async Task TetherOnAfterCable()
     {
+        // Looked at again: the caller asked the phone whether tethering was on in between, and the button, a Change IP from the tray
+        // or an automation could start meanwhile. Those ask for tethering themselves; a second request resets the phone's USB link
+        if (IpChanging || TetherBusy || _command != null || _setupBusy != null) return;
         TetherBtn.IsEnabled = false;
         try
         {
