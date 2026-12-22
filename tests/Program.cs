@@ -79,6 +79,9 @@ if (args.Length > 0 && args[0] == "--bufferbloat-real")
     return 0;
 }
 
+// "--partes [n]": a suite inteira em n processos ao mesmo tempo (4 por omissão), com um só veredicto; "--parte i/n": só a parte i (Partes.cs)
+if (args.Length > 0 && args[0] == "--partes") return await Partes.Lancar(args);
+
 // Testes só de leitura: não mexem em rotas, Firewall nem no Steam deste PC.
 var fails = 0;
 // O que é saltado conta-se e diz-se no fim, antes do veredicto (a última linha fica "TUDO OK", que os scripts leem)
@@ -116,6 +119,8 @@ if (args is ["--atualizacao-111"]) { Atualizacao111Tests.Run(Check); await Desin
 if (args is ["--copia-restauro"]) { CopiaRestauroTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--snapshots-restauro": só os de substituir um snapshot, reiniciar depois de um restauro, desfazer listas vazias, snapshots a mais e servidores que a lista não guarda (SnapshotsRestauroTests.cs)
 if (args is ["--snapshots-restauro"]) { SnapshotsRestauroTests.Run(Check); return fails == 0 ? 0 : 1; }
+// Daqui para baixo é a suite. As partes leem estas linhas e correm as que lhes calham: uma classe por linha, "XTests.Run(Check);" (Partes.cs)
+if (Partes.Pedida(args)) goto partes;
 RegionPresetsTests.Run(Check);
 if (args is ["--region-presets"]) return fails == 0 ? 0 : 1;
 RegionGamesTests.Run(Check);
@@ -130,6 +135,7 @@ if (args is ["--region-games"])
 DesempenhoTests.Run(Check);
 OrcamentoDesempenhoTests.Run(Check);
 // No GitHub Actions (CI=true) não há Steam, telemóvel nem IP de casa: o que depende deste PC é saltado em vez de falhar.
+partes:
 var ci = Environment.GetEnvironmentVariable("CI") == "true";
 void Env(string name, bool ok, string detail = "")
 {
@@ -138,6 +144,7 @@ void Env(string name, bool ok, string detail = "")
 }
 
 Paths.Ensure();
+if (Partes.Pedida(args)) { if (await Partes.Antes(args, Check, Env)) goto soltos; return await Partes.Depois(args, Check, Env, () => fails); }
 // "--rotas-regioes": só os testes das rotas do Guard e da regra das regiões (RotasRegioesTests.cs), para os correr antes e depois de uma correção
 if (args is ["--rotas-regioes"]) { RotasRegioesTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--mapa-calor": só os testes do mapa de cliques por botão (MapaCalorTests.cs, 1.1.1)
@@ -326,6 +333,8 @@ if (args is ["--protecao-112"]) { Protecao112Tests.Run(Check); return fails == 0
 Protecao112Tests.Run(Check);
 FuncionamentoPaginasTests.Run(Check);
 
+// As verificações soltas, escritas aqui e não numa classe: ficam entre "soltos:" e o Partes.Depois, e nas partes correm todas juntas
+soltos:
 // Durações dos cooldowns
 Check("21h", Fmt.ParseDuration("21h") == TimeSpan.FromHours(21));
 Check("3d 4h", Fmt.ParseDuration("3d 4h") == TimeSpan.FromHours(76));
@@ -888,6 +897,7 @@ Check("No Steam logon no chat não conta", !Cs2Console.IsNoSteamLogon("[ALL] Bob
     Check("Chave pública das atualizações no código", Updater.PublicKey.Length > 0);
 }
 
+if (Partes.Pedida(args)) return await Partes.Depois(args, Check, Env, () => fails);
 // Regions: ver RegionTests.cs
 RegionTests.Run(Check, Env);
 // Relays da Valve só com endereços da internet (RelaysPublicosTests.cs)
@@ -1249,6 +1259,8 @@ await Correcoes123TextosPrivacidadeTests.RunSignal(Check);
 await Correcoes123OutrosJogosTests.Run(Check);
 // Cenários reais: o hotspot depois do cabo, a conta escondida, o ficheiro de config vazio, o Install por cima de uma cópia antiga (CenariosReaisTests.cs)
 await CenariosReaisTests.Run(Check);
+// A suite em partes: nenhuma classe de fora, a série junta, e uma parte que morre ou prende é FALHA (PartesTests.cs)
+PartesTests.Run(Check);
 
 if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
