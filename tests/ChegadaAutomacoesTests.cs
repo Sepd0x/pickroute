@@ -217,6 +217,28 @@ static class ChegadaAutomacoesTests
         Manda(j);
         check("Consola da entrada: depois de um kick o CS2 já não está no servidor, mesmo antes de a consola mostrar o menu", Ve(j).Place == null, Ve(j).ToString());
 
+        // Antes de mandar a entrada (depois de perguntar aos servidores e de esperar pela Steam), a app vê onde o CS2 está nesse momento
+        AutoDone Tira(string esperado, params string[] consola)
+        {
+            var w = Janela();
+            F("_autoJoinFlow").SetValue(w, new AsyncLocal<bool> { Value = true });
+            F("_autoJoinFrom").SetValue(w, esperado);
+            Escreve(w, DateTime.Now, consola);
+            var pulls = false;
+            ComCs2(() => pulls = (bool)M(w, "AutoJoinPullsOut", new ServerItem { Ip = "192.0.2.11", Port = 27015 })!);
+            return pulls ? MainWindow.JoinStep(JoinEnd.Elsewhere, "Retakes #2", "Joined Retakes #2", false) : null;
+        }
+        check("Antes da entrada: foste para outro servidor desde que o staff entrou: a automation não te tira de lá e diz porquê",
+            Tira(Aqui, Ligado(Terceiro)) is { Ok: false, Stop: true } foi && foi.Text.Contains("CS2 is on another server now"), "");
+        check("Antes da entrada: nem de uma partida da Valve", Tira(Aqui, "[Client] CL:  Connected to '" + Valvula + "'") != null, "");
+        check("Antes da entrada: no servidor do staff, no menu, ou já no servidor para onde ia, segue",
+            Tira(Aqui) == null && Tira(Aqui, Ligado("loopback:1")) == null && Tira(Aqui, Ligado(Outro)) == null, "");
+        check("Antes da entrada: um Join à mão não passa por aqui", !((bool)M(Janela(), "AutoJoinPullsOut", new ServerItem { Ip = "192.0.2.11", Port = 27015 })!), "");
+        AutoEvent Ev(AutoTrigger t) => new(t, DateTime.Now) { Server = Terceiro };
+        check("Antes da entrada: o servidor do evento só é o teu quando o evento é do servidor onde estás",
+            new[] { AutoTrigger.PlayerJoined, AutoTrigger.FewPlayers, AutoTrigger.ServerLag, AutoTrigger.Kicked, AutoTrigger.Cs2Closed, AutoTrigger.MapLoaded, AutoTrigger.ConnectionLost }.All(t => AutoCatalog.YourServer(Ev(t)) == Terceiro)
+            && new[] { AutoTrigger.SlotOpened, AutoTrigger.FollowedSeen }.All(t => AutoCatalog.YourServer(Ev(t)) == null), "");
+
         // A ligação à janela lê-se na fonte (o Join precisa da janela desenhada, da Steam e do CS2): a automation segue o pedido depois
         // de o mandar, e o Join à mão usa o mesmo Connect sem esperar
         string Src(string f) => System.IO.File.ReadAllText(System.IO.Path.Combine(SecurityTests.Repo(), "src", "Views", f)).Replace("\r\n", "\n");
@@ -225,6 +247,9 @@ static class ChegadaAutomacoesTests
         int liga = auto.IndexOf("if (!await Connect(to, fromSlotWait)) return false;", StringComparison.Ordinal), segue = auto.IndexOf("end = await FollowJoin(sent, s);", StringComparison.Ordinal);
         check("Consola da entrada: a automation segue a entrada depois de a mandar; o Join à mão não espera",
             liga > 0 && segue > liga && !srv.Contains("FollowJoin") && System.Text.RegularExpressions.Regex.Matches(srv, @"NoteJoinSent\(s\);\n\s+Steam\.OpenUrl\(ConnectUrl\(s\.Key, full\)\);").Count == 2, "");
+        check("Antes da entrada: os dois sítios que mandam uma entrada, e o passo que fecha o CS2, veem primeiro onde ele está",
+            System.Text.RegularExpressions.Regex.Matches(srv, @"if \(AutoJoinPullsOut\(s\)\) return false;\n\s+NoteJoinSent\(s\);").Count == 2
+            && auto.IndexOf("if (JoinArrival.PullsOut(null, YourPlace(e), Cs2PlaceNow()))", StringComparison.Ordinal) is var fecha && fecha > 0 && fecha < auto.IndexOf("await _cs2.Close(\"an automation\")", StringComparison.Ordinal), "");
         check("Consola da entrada: seguir uma entrada nunca manda outra", !Src("MainWindow.JoinArrival.cs").Contains("OpenUrl"), "");
     }
 

@@ -23,6 +23,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Automations: the Log no longer tells you to restart CS2 because its console "doesn't say which server you are on" while CS2 is only in the menu or still loading. It says so only when CS2 really runs without its console log, once.
 - Automations: only the moves that happened count towards the limit of 4 server moves in 10 minutes. A step that found no server that fits used one up, so an automation could stop early with a staff member on your server. When another limit then holds it, What happened and the Log now say that one too, once.
 - Automations: after the steps Next server of a chain, Join that server and Wait for a free slot and join, "Joined" and "Completed" now mean CS2 is really on the new server. The app waits up to 15 seconds for CS2's console to name it (longer while CS2 is still connecting) and says plainly when CS2 didn't move. Without CS2's console log it says the join was sent, not that you got in. Change IP & rejoin and Next account still say "Completed" as soon as their join is sent.
+- Automations: a step that joins a server or closes CS2 no longer takes you out of a server, or a Valve match, that you went to yourself in the meantime (while it was asking servers, waiting for Steam or waiting for someone to leave). It stops and says CS2 is on another server now.
 
 ## [1.2.5] - 2026-12-18
 

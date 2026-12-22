@@ -637,6 +637,7 @@ public partial class MainWindow
                 JoinStarted(s);
                 return await ConnectWhenMenuReady(s, loading, menu, full, alreadyOpen: true);
             }
+            if (AutoJoinPullsOut(s)) return false;
             NoteJoinSent(s);
             Steam.OpenUrl(ConnectUrl(s.Key, full));
             JoinStarted(s);
@@ -785,6 +786,7 @@ public partial class MainWindow
             if (CommandCancelled) return false;
             if (!Steam.Cs2Running) { Log.Warn($"CS2 closed before its menu, so {s.Key} wasn't joined."); Toast(Loc.F("CS2 didn't open, so {0} wasn't joined.", s.Title), false); return false; }
             if (!OnHome && (!_protOn || _distrust)) { Log.Warn($"Not joining {s.Key}: protection changed while CS2 was opening."); Toast(Loc.F("Not joining {0}: protection changed while CS2 was opening.", s.Title), false); return false; }
+            if (AutoJoinPullsOut(s)) return false;
             NoteJoinSent(s);
             Steam.OpenUrl(ConnectUrl(s.Key, full));
             Log.Info($"CS2 menu {(ready ? "ready" : $"not seen {DataNow.Value(DataParam.Cs2MenuWaitSeconds)} s after CS2 opened")}: joining {s.Key}.");

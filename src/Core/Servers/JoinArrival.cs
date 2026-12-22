@@ -57,6 +57,14 @@ public static class JoinArrival
     }
 
     /// <summary>
+    /// Going to <paramref name="to"/> now would take you out of a game the automation knows nothing about: CS2 is on a server (or in a
+    /// Valve match) that is neither the one it runs for (<paramref name="expected"/>) nor the one it goes to. Read right before it acts:
+    /// between the event and here the app asks servers, waits for Steam or for a player to leave, and you may be playing elsewhere.
+    /// </summary>
+    /// <param name="to">The server of the join; null for closing CS2.</param>
+    public static bool PullsOut(string to, string expected, string now) => now != null && now != expected && now != to;
+
+    /// <summary>
     /// The try CS2 is on after a console line: the join's own (kept once seen, also when it fails: its end is the server's answer), or one
     /// you made to somewhere else, until CS2 is somewhere again. The server it is leaving, reconnected at its map change, isn't one.
     /// </summary>

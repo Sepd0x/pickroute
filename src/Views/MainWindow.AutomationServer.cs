@@ -314,6 +314,7 @@ public partial class MainWindow
             case AutoCatalog.NextServer:
             {
                 var chain = ChainServers(step);
+                var at = YourPlace(e);
                 // each server once, at most 12, 4 at a time, and the whole chain at most once a minute (answers under a minute old are used)
                 if (!AppClock.Within(_chainAskedAt, DateTime.Now, ChainEvery) && AskEgress() is Adapter eg)
                 {
@@ -332,11 +333,16 @@ public partial class MainWindow
                 if (e.Trigger == AutoTrigger.PlayerJoined && current != null) _autoLeft[current] = DateTime.Now;
                 var to = ListServer(pick.Key);
                 if (to == null) return new(false, Loc.F("Didn't join {0} (the Log says why)", pick.Title));
-                var joined = await AutoJoin(to, false, () => Loc.F("Joined {0} ({1}/{2})", pick.Title, pick.Players, pick.Max), s);
+                var joined = await AutoJoin(to, false, () => Loc.F("Joined {0} ({1}/{2})", pick.Title, pick.Players, pick.Max), s, at);
                 return joined.Ok ? joined with { Finish = true } : joined;
             }
             case AutoCatalog.CloseCs2:
             {
+                if (JoinArrival.PullsOut(null, YourPlace(e), Cs2PlaceNow()))
+                {
+                    Log.Info("Automation: CS2 is on another server now, so it isn't closed.");
+                    return new(false, Loc.T("CS2 is on another server now")) { Stop = true };
+                }
                 if (e.Trigger == AutoTrigger.PlayerJoined && e.Server != null) _autoLeft[e.Server] = DateTime.Now;
                 await _cs2.Close("an automation");
                 return Steam.Cs2Running ? new(false, Loc.T("CS2 didn't close")) : new(true, Loc.T("Closed CS2"));
@@ -348,13 +354,16 @@ public partial class MainWindow
                 if (BackTo(e) == null) return new(false, Loc.T("no server to rejoin"));
                 if (ListServer(BackTo(e)) is not { } back) return new(false, Loc.T("The server isn't in your Servers list"));
                 _autoLeft.Remove(back.Key);
-                return await AutoJoin(back, false, () => Loc.F("Joined {0}", back.Title), s);
+                return await AutoJoin(back, false, () => Loc.F("Joined {0}", back.Title), s, YourPlace(e));
             }
             case AutoCatalog.WaitSlot:
                 return await WaitSlot(step, s, e);
         }
         return null;
     }
+
+    /// <summary>The server an automation runs for: the one you were on when it happened, else where CS2 is as the step starts.</summary>
+    string YourPlace(AutoEvent e) => AutoCatalog.YourServer(e) ?? Cs2PlaceNow();
 
     /// <summary>The server a Rejoin goes back to (<see cref="RejoinTarget"/>).</summary>
     string BackTo(AutoEvent e) => RejoinTarget(e.Trigger, e.Server, _s.LastServer);
@@ -379,6 +388,19 @@ public partial class MainWindow
 
     /// <summary>The question it skipped, if one.</summary>
     string _autoAsked, _autoToast, _autoTimedOut;
+
+    /// <summary>The server the automation's join runs for (<see cref="YourPlace"/>), and whether CS2 was somewhere else by the time it would be sent.</summary>
+    string _autoJoinFrom;
+    bool _autoJoinElsewhere;
+
+    /// <summary>Right before a join is sent: an automation's never takes you out of a server or a Valve match you went to meanwhile.</summary>
+    bool AutoJoinPullsOut(ServerItem s)
+    {
+        if (!_autoJoining || !JoinArrival.PullsOut(s.Key, _autoJoinFrom, Cs2PlaceNow())) return false;
+        Log.Info($"Automation join: CS2 is on another server now, so it doesn't join {s.Key}.");
+        _commandDeclined = true;   // the pill just goes: nothing failed
+        return _autoJoinElsewhere = true;
+    }
 
     /// <summary>The engine's own yes on screen (Ask me each time, a kick read from a file) is being asked.</summary>
     bool _askingForAuto;
@@ -430,11 +452,14 @@ public partial class MainWindow
     /// is a "no", so the run never hangs on it, and the record says which question it was. "Joined" only once CS2's console names the
     /// server (<see cref="FollowJoin"/>): opening the address in Steam said it with CS2 still where it was.
     /// </summary>
-    async Task<AutoDone> AutoJoin(ServerItem to, bool fromSlotWait, Func<string> joined, AutoSetup s)
+    /// <param name="at">The server it runs for: with CS2 on another one by then, nothing is sent (<see cref="AutoJoinPullsOut"/>).</param>
+    async Task<AutoDone> AutoJoin(ServerItem to, bool fromSlotWait, Func<string> joined, AutoSetup s, string at)
     {
         JoinEnd? end = null;
         SentJoin sent = null;
         _autoAsked = _autoToast = _autoTimedOut = null;
+        _autoJoinFrom = at;
+        _autoJoinElsewhere = false;
         _autoJoinFlow.Value = true;   // this join's own code only (this method's flow)
         _autoJoinsRunning++;
         _joinStoppedForClose = false;
@@ -454,6 +479,7 @@ public partial class MainWindow
             });
         }
         finally { _autoJoinsRunning--; }
+        if (_autoJoinElsewhere) return JoinStep(JoinEnd.Elsewhere, to.Title, null, false) with { Moved = false };
         if (end is { } e) return JoinStep(e, to.Title, joined(), Cs2PlaceNow() != sent.From, sent.Refused);
         if (ok && _slotServer?.Key == to.Key) return new(true, Loc.F("Waiting for a slot on {0} ({1}).", to.Title, to.PlayersText)) { Moved = false };
         if (ok) return new(true, joined());
@@ -575,7 +601,7 @@ public partial class MainWindow
             {
                 // read again after the server's answer, right before the join
                 if (Elsewhere() is { } left) return left;
-                var joined = await AutoJoin(to, true, () => Loc.F("Joined {0} ({1})", to.Title, to.PlayersText), s);
+                var joined = await AutoJoin(to, true, () => Loc.F("Joined {0} ({1})", to.Title, to.PlayersText), s, startedOn);
                 return joined.Ok ? joined with { Finish = true } : joined;
             }
             if (DateTime.Now - start >= TimeSpan.FromMinutes(minutes)) break;
