@@ -14,6 +14,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Configs: a new account that gets a pro player's look now always gets everything else too, also what isn't ticked in What to copy and with the sync for new accounts off: from the account your sync uses, or your main account or the one you used last. Before, it could keep only the pro's crosshair and viewmodel and CS2's defaults (like the sensitivity) for the rest. The option now says so.
 - New account: the "Restart Steam?" question now says what Not now costs. Until Steam next closes, CS2 on that account writes no console log, so your automations can't see which server you are on and kicks and bans aren't seen.
 - Player flags: Flag as Staff and Flag as Cheater now say when the flag is by name only (a player who changes name is no longer seen) and have an Add Steam profile button, so the app follows them by SteamID. Servers > Page settings > Player flags has a Name only filter that lists the flags with no Steam profile.
+- Steam through the phone: after Change IP, Steam no longer reconnects through your home network and stays there. The app now makes Steam reconnect only once its routes are back on the phone. And when Steam is connected through another network while its routes already go through the phone (for example, you turned protection on with Steam already signed in), the app makes it reconnect through the phone by itself, and a short notification says so. With any game running in Steam (Idle and Achievements included) it still only tells you to restart Steam, as before, so a game isn't cut, and while Steam is still signing in (it just opened, or the PC just woke up) it waits.
+- Change IP from the tray or an automation no longer starts while the app is turning USB tethering off and on by itself (after the phone's IP didn't answer for 30 seconds), or while Phone setup turns it on: it says it is still busy, as it already did for Turn on USB tethering, instead of resetting the phone's USB connection a second time and saying the cable dropped.
+- With two phones plugged in (one with USB debugging allowed that only charges, another sharing the connection), Change IP and Turn off phone Wi-Fi no longer act on the phone that is charging. The app says the phone on USB debugging isn't the one sharing the PC's connection, and sends it nothing.
 
 ## [1.2.5] - 2026-12-18
 
@@ -22,11 +25,6 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ### Changed
 - Website: the Download buttons, and download links we put elsewhere (a guide, a video), now count which place they were clicked from, as one number per day and place, and send you straight to the exe on GitHub. No cookies, no ID, no IP, and nothing counted with Do Not Track or Global Privacy Control on. If our server is down, the website's buttons go straight to GitHub.
-
-### Fixed
-- Steam through the phone: after Change IP, Steam no longer reconnects through your home network and stays there. The app now makes Steam reconnect only once its routes are back on the phone. And when Steam is connected through another network while its routes already go through the phone (for example, you turned protection on with Steam already signed in), the app makes it reconnect through the phone by itself, and a short notification says so. With any game running in Steam (Idle and Achievements included) it still only tells you to restart Steam, as before, so a game isn't cut, and while Steam is still signing in (it just opened, or the PC just woke up) it waits.
-- Change IP from the tray or an automation no longer starts while the app is turning USB tethering off and on by itself (after the phone's IP didn't answer for 30 seconds), or while Phone setup turns it on: it says it is still busy, as it already did for Turn on USB tethering, instead of resetting the phone's USB connection a second time and saying the cable dropped.
-- With two phones plugged in (one with USB debugging allowed that only charges, another sharing the connection), Change IP and Turn off phone Wi-Fi no longer act on the phone that is charging. The app says the phone on USB debugging isn't the one sharing the PC's connection, and sends it nothing.
 
 ## [1.2.4] - 2026-12-17
 
