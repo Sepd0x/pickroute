@@ -29,6 +29,11 @@ static class SondaArranqueTests
         public void Dispose() { try { Directory.Delete(Dir, true); } catch { } }
     }
 
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    static extern uint SuspendThread(IntPtr thread);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    static extern uint WaitForSingleObject(IntPtr h, uint ms);
+
     static Exception? Erro(Action a) { try { a(); return null; } catch (Exception e) { return e; } }
 
     public static void Run(Action<string, bool, string> check)
@@ -189,6 +194,19 @@ static class SondaArranqueTests
             var acabou = false;
             var n = StartProbe.Real with { Create = f => { var r = StartProbe.Real.Create(f); visto = r.Process; return r; }, End = h => acabou = StartProbe.Real.End(h) };
             return StartProbe.Ask(cmd, n) == 0 && visto != 0 && acabou;
+        });
+        Case("o processo nasce parado e continua parado até acabar: nenhum código do exe novo corre", () =>
+        {
+            // O SuspendThread diz quantas vezes a thread já estava parada: 1 é a do CREATE_SUSPENDED, 0 era um processo a correr
+            uint aoNascer = 99, antesDeAcabar = 99;
+            var viva = false;
+            IntPtr thread = 0;
+            var n = StartProbe.Real with
+            {
+                Create = f => { var r = StartProbe.Real.Create(f); thread = r.Thread; aoNascer = SuspendThread(thread); return r; },
+                End = h => { viva = WaitForSingleObject(h, 0) != 0; antesDeAcabar = SuspendThread(thread); return StartProbe.Real.End(h); },
+            };
+            return StartProbe.Ask(cmd, n) == 0 && aoNascer == 1 && antesDeAcabar == 2 && viva;
         });
         Case("um ficheiro que não é um programa dá o erro do Windows, e o ficheiro pode mudar de nome a seguir", () =>
         {
