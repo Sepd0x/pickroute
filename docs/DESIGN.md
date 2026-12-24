@@ -676,7 +676,9 @@ there.
 - **Configs:** the Sync line ("Sync: from main account nightfall · last run …") opens its menu (the four modes, When,
   What it copies, New accounts, Sync now, Undo last sync; New accounts is a tick and a 196 px `FieldCombo` on one line, "Give each
   one the look of" a random pro player, a pro no other account has, one of my starred pros or a player by name, a 12 px `Faint`
-  line under it, and is never greyed out with Sync off); the bar with the search (from 8 accounts), the count, Compare and Copy
+  line under it, and is never greyed out with Sync off); while the sync waits for a Copy (an account whose copy was cut short), a
+  12 px `Warn` line 6 px under it says which account and what to do, up to 900 px wide so a long name wraps, without the name with
+  Hide usernames on, and gone once it is settled; the bar with the search (from 8 accounts), the count, Compare and Copy
   config…; the table Account (up to 600, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Auto-sync (54 px rows, the crosshair in a 36 px box, … for more;
   a custom crosshair colour said as a word, the box draws it; with Sync off every Auto-sync switch draws off at 40 % and keeps
   its value; many accounts with the same crosshair as one line, "4 accounts with the same crosshair as nightfall", with Show (`LinkBtn`, 20 px)

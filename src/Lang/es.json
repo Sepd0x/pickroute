@@ -5279,5 +5279,9 @@
  "CS2 is on another server now": "CS2 está en otro servidor ahora",
  "sent, not confirmed": "enviado, sin confirmar",
  "CS2 is in the menu now": "CS2 está en el menú ahora",
- " Restarting Steam also closes CS2 and opens it again.": " Al reiniciar Steam, CS2 también se cierra y se vuelve a abrir."
+ " Restarting Steam also closes CS2 and opens it again.": " Al reiniciar Steam, CS2 también se cierra y se vuelve a abrir.",
+ "Sync is waiting: {0} changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.": "La sincronización está en espera: {0} cambió en CS2 después de interrumpirse una copia a esa cuenta. Usa Copiar para elegir la config que se queda.",
+ "Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.": "La sincronización está en espera: una cuenta cambió en CS2 después de interrumpirse una copia a ella. Usa Copiar para elegir la config que se queda.",
+ "Sync is waiting: a copy to {0}, your main account, was cut short. Use Copy to pick the config to keep.": "La sincronización está en espera: se interrumpió una copia a {0}, tu cuenta principal. Usa Copiar para elegir la config que se queda.",
+ "Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.": "La sincronización está en espera: se interrumpió una copia a tu cuenta principal. Usa Copiar para elegir la config que se queda."
 }

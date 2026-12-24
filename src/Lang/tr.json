@@ -5279,5 +5279,9 @@
  "CS2 is on another server now": "CS2 şu anda başka bir sunucuda",
  "sent, not confirmed": "gönderildi, doğrulanmadı",
  "CS2 is in the menu now": "CS2 şimdi menüde",
- " Restarting Steam also closes CS2 and opens it again.": " Steam'i yeniden başlatmak CS2'yi de kapatır ve yeniden açar."
+ " Restarting Steam also closes CS2 and opens it again.": " Steam'i yeniden başlatmak CS2'yi de kapatır ve yeniden açar.",
+ "Sync is waiting: {0} changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.": "Senkron bekliyor: {0} hesabına yapılan kopyalama yarıda kaldıktan sonra bu hesap CS2'de değişti. Kalacak config'i seçmek için Kopyala'yı kullan.",
+ "Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.": "Senkron bekliyor: bir hesaba yapılan kopyalama yarıda kaldıktan sonra o hesap CS2'de değişti. Kalacak config'i seçmek için Kopyala'yı kullan.",
+ "Sync is waiting: a copy to {0}, your main account, was cut short. Use Copy to pick the config to keep.": "Senkron bekliyor: ana hesabın {0} için yapılan kopyalama yarıda kaldı. Kalacak config'i seçmek için Kopyala'yı kullan.",
+ "Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.": "Senkron bekliyor: ana hesabın için yapılan kopyalama yarıda kaldı. Kalacak config'i seçmek için Kopyala'yı kullan."
 }

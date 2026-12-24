@@ -3202,6 +3202,11 @@
                                     </Popup>
                                 </Grid>
 
+                                <!-- Why the sync copies nothing by itself (an account whose copy was cut short); gone once a Copy settles it.
+                                     It wraps, so a long account name fits -->
+                                <TextBlock x:Name="CfgWaitText" Style="{StaticResource CfgNote}" Foreground="{StaticResource Warn}" MaxWidth="900" HorizontalAlignment="Left"
+                                           Margin="0,6,0,0" Visibility="Collapsed"/>
+
                                 <!-- Search (from 8 accounts) and the count; Compare and Copy config… on the right -->
                                 <DockPanel Margin="0,16,0,0" MinHeight="28">
                                     <Button x:Name="CfgCopyOpenBtn" DockPanel.Dock="Right" Style="{StaticResource PrimaryFill}" Content="Copy config…" Margin="10,0,0,0" Click="CfgCopyOpen_Click"
