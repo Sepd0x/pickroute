@@ -246,8 +246,8 @@ public partial class MainWindow
         var until = _cs2CrashAt.Value + AfterCrashWait;
         if (DateTime.Now >= until) return true;
         var wait = await Ask(Loc.T("CS2 crashed on this server recently"),
-            Loc.F("CS2 crashed at {0} on {1}. If you rejoin now, the server may kick you with \"No Steam logon\".", _cs2CrashAt.Value.ToString("HH:mm"), s.Title) + "\n\n" +
-            Loc.F("Wait until {0} and join automatically?", until.ToString("HH:mm:ss")), Loc.T("Wait and join"), Loc.T("Join now"));
+            Loc.F("CS2 crashed at {0} on {1}. Any server may kick you with \"No Steam logon\" until about {2}.", _cs2CrashAt.Value.ToString("HH:mm"), s.Title, until.ToString("HH:mm")) + "\n\n" +
+            Loc.T("Wait and join automatically then?"), Loc.T("Wait and join"), Loc.T("Join now"));
         Diag.Write("wait-after-crash", new { server = s.Key, seconds = (int)(until - DateTime.Now).TotalSeconds, waited = wait });
         if (CommandCancelled) return false;
         if (!wait && !_dialogCancelClicked) return false;   // X or Escape: neither, so no join (joining now is what this question avoids)

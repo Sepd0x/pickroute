@@ -167,9 +167,9 @@ static class TentarMaisTardeTests
         finally { try { Directory.Delete(dir, true); } catch { } }
 
         // ---- O que se diz
-        var tarde = MainWindow.UpdateFailureSays(new Win32Exception(4551), "1.2.5", later: true);
-        check("Tentar mais tarde: o texto diz que o Windows bloqueou, a versão que fica e que a app tenta outra vez sozinha",
-            tarde.Contains("Windows blocked") && tarde.Contains("1.2.5") && tarde.Contains("try again by itself"), tarde);
+        var tarde = MainWindow.UpdateFailureSays(new Win32Exception(4551), "1.2.5", later: true, next: "1.3.0");
+        check("Tentar mais tarde: o texto diz a versão que o Windows bloqueia, a que fica e que a app tenta outra vez sozinha",
+            tarde == "Windows is blocking Pickroute 1.3.0 for now. Pickroute will try again by itself. You're still on 1.2.5.", tarde);
         check("Tentar mais tarde: não manda buscar o mesmo ficheiro à mão, nem desligar nada", !tarde.Contains("website") && !tarde.Contains("release page") && !tarde.Contains("turn off", StringComparison.OrdinalIgnoreCase), tarde);
         var nao = MainWindow.UpdateFailureSays(new Win32Exception(1260), "1.2.5");
         check("Tentar mais tarde: quando não vai tentar, não o diz nem dá uma causa, e diz para clicar em Update", !nao.Contains("by itself") && !nao.Contains("Smart App") && !nao.Contains("because") && nao.Contains("Click Update"), nao);

@@ -111,7 +111,7 @@ public partial class MainWindow
         {
             JoinEnd.Arrived => new AutoDone(true, joined),
             JoinEnd.Unknown => new AutoDone(true, Loc.F("Sent the join for {0} to CS2. Without CS2's console log the app can't tell whether you got in", title)) { Unconfirmed = true },
-            JoinEnd.Stayed => new AutoDone(false, Loc.F("CS2 didn't move to {0}: the app sent the join and CS2 did nothing with it. Join it yourself", title)),
+            JoinEnd.Stayed => new AutoDone(false, Loc.F("CS2 didn't move to {0}: the app sent the join, but CS2 ignored it. Join it yourself", title)),
             JoinEnd.NotThere => new AutoDone(false, Loc.F("CS2 tried to join {0}, but didn't get in", title)),
             JoinEnd.Refused => Stop(Loc.F("Didn't join {0}: {1}", title, refused switch
             {

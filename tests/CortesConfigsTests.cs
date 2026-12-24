@@ -1077,13 +1077,21 @@ static class CortesConfigsTests
         m.Joga(X);
         var espera = m.Linha();
         check("Cortes: a página Configs diz qual conta mudou no jogo depois do corte, só enquanto a sincronização espera", antes == "" && meio == ""
-            && espera == "Sync is waiting: a copy to contaX was cut short. Use Copy to pick the config to keep.", $"{antes} | {meio} | {espera}");
+            && espera == "Sync is paused: a copy to contaX was cut short, then contaX's settings changed in CS2. Use Copy to pick the config to keep.", $"{antes} | {meio} | {espera}");
+        // Um ficheiro que não se consegue ler também pára a sincronização, mas ninguém viu que mudou: a página não o diz
+        var ilegivel = new Mundo();
+        ilegivel.Corta(ilegivel.Job(S, X), CfgPart.Machine);
+        ilegivel.Poe(X, CfgPart.Convars, new string(' ', 1024 * 1024 + 1));
+        var porLer = ilegivel.Linha();
+        ilegivel.Def.StreamerMode = true;
+        check("Cortes: com um ficheiro por ler, a página não diz que as definições mudaram", porLer == "Sync is paused: a copy to contaX was cut short. Use Copy to pick the config to keep."
+            && ilegivel.Linha() == "Sync is paused: a copy to an account was cut short. Use Copy to pick the config to keep.", porLer);
         // A pessoa jogou com a página aberta atrás do jogo: a linha entra quando o CS2 fecha, sem sair da página e voltar
         string fechada = m.LinhaAoFechar(false), aberta = m.LinhaAoFechar(true);
         check("Cortes: com a página Configs aberta, a linha aparece quando o CS2 fecha e a sincronização pára", fechada == "" && aberta == espera, $"{fechada} | {aberta}");
         m.Def.StreamerMode = true;
         var escondida = m.Linha();
-        check("Cortes: com o Hide usernames, a linha não mostra o nome", escondida == "Sync is waiting: a copy to an account was cut short. Use Copy to pick the config to keep.", escondida);
+        check("Cortes: com o Hide usernames, a linha não mostra o nome", escondida == "Sync is paused: a copy to an account was cut short, then its settings changed in CS2. Use Copy to pick the config to keep.", escondida);
         m.Def.StreamerMode = false;
         m.Def.ConfigCategories = new() { "binds" };
         m.Copy(S, X);   // só as teclas: o resto continua a meio, mas sem visto
@@ -1099,8 +1107,8 @@ static class CortesConfigsTests
         espera = m.Linha();
         m.Def.StreamerMode = true;
         escondida = m.Linha();
-        check("Cortes: com a principal a meio, a página diz que é ela", espera == "Sync is waiting: a copy to contaX, your main account, was cut short. Use Copy to pick the config to keep."
-            && escondida == "Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.", $"{espera} | {escondida}");
+        check("Cortes: com a principal a meio, a página diz que é ela", espera == "Sync is paused: a copy to contaX, your main account, was cut short. Use Copy to pick the config to keep."
+            && escondida == "Sync is paused: a copy to your main account was cut short. Use Copy to pick the config to keep.", $"{espera} | {escondida}");
         m.Def.StreamerMode = false;
         // Só a principal na lista: as linhas das outras contas pedem as cores da app, que aqui não há
         m.Contas.RemoveAll(i => i != X);
@@ -1125,7 +1133,7 @@ static class CortesConfigsTests
         m.Def.ConfigMainId = S;
         m.Linha();
         check("Cortes: enquanto a sincronização espera, a lista diz que ela espera em vez de prometer o próximo login",
-            parada == "Differs · sync is waiting" && igual == "Synced" && m.Linhas[0].StatusText == NoLogin && avisou == 2, $"{parada} | {igual} | {m.Linhas[0].StatusText} | {avisou}");
+            parada == "Differs · sync paused" && igual == "Synced" && m.Linhas[0].StatusText == NoLogin && avisou == 2, $"{parada} | {igual} | {m.Linhas[0].StatusText} | {avisou}");
         m.Def.ConfigMainId = S;
         var outra = m.Linha();
         m.Def.ConfigMode = CfgMode.Off;
@@ -1134,10 +1142,12 @@ static class CortesConfigsTests
         var maus = new List<string>();
         string[] frases =
         {
-            "Sync is waiting: a copy to {0} was cut short. Use Copy to pick the config to keep.",
-            "Sync is waiting: a copy to an account was cut short. Use Copy to pick the config to keep.",
-            "Sync is waiting: a copy to {0}, your main account, was cut short. Use Copy to pick the config to keep.",
-            "Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.",
+            "Sync is paused: a copy to {0} was cut short, then {0}'s settings changed in CS2. Use Copy to pick the config to keep.",
+            "Sync is paused: a copy to an account was cut short, then its settings changed in CS2. Use Copy to pick the config to keep.",
+            "Sync is paused: a copy to {0} was cut short. Use Copy to pick the config to keep.",
+            "Sync is paused: a copy to an account was cut short. Use Copy to pick the config to keep.",
+            "Sync is paused: a copy to {0}, your main account, was cut short. Use Copy to pick the config to keep.",
+            "Sync is paused: a copy to your main account was cut short. Use Copy to pick the config to keep.",
         };
         var linguas = Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src", "Lang"), "*.json").Where(f => !f.EndsWith("countries.json")).ToList();
         foreach (var f in linguas)

@@ -170,10 +170,10 @@ static class ErrosComSaidaTests
         var close = src.IndexOf("await Steam.Close()) { Log.Warn(\"CS2 launch options: Steam didn't close", StringComparison.Ordinal);
         check("Steam: pergunta antes de reiniciar por uma conta nova", ask > 0 && close > ask, "");
         // Relatório #6: com Not now as automações deixaram de ver o servidor e nada no ecrã o ligava a essa escolha
-        check("Steam: a pergunta diz o que se perde até a Steam reiniciar: o servidor, os kicks e os bans, com o CS2 aberto pela Steam",
+        check("Steam: a pergunta diz para que serve reiniciar (o servidor, os kicks e os bans) e o que fazer até lá",
             MainWindow.RestartSteamText is var pergunta && pergunta.IndexOf("Until then", StringComparison.Ordinal) is var ate and > 0
-            && pergunta[ate..].Contains("open CS2 from Steam") && pergunta[ate..].Contains("can't see your server, kicks or bans"), MainWindow.RestartSteamText);
-        // Só com o CS2 aberto pela Steam: aberto pela app leva o -condebug na linha de comandos, por isso a frase não pode dizer mais do que isso
+            && pergunta[..ate].Contains("track your server, kicks and bans") && pergunta[ate..].Contains("start CS2 from Pickroute"), MainWindow.RestartSteamText);
+        // O conselho serve porque o CS2 aberto pela app leva o -condebug na linha de comandos
         check("Steam: o CS2 aberto pela app escreve o log da consola sem as launch options", SRT.Core.Cs2Launch.WritesConsole(SRT.Core.Cs2Launch.SteamArgs), SRT.Core.Cs2Launch.SteamArgs);
         var docs = Read("docs", "PRIVACY-AND-SECURITY.md") + Read("docs", "SETUP.md");
         check("Steam: os docs já não dizem que fecha o Steam sem perguntar", !docs.Contains("except once when a new Steam account") && !docs.Contains("and says so)"), "");
