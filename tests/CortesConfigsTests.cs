@@ -239,6 +239,46 @@ static class CortesConfigsTests
             return erro?.ToString() ?? linha;
         }
 
+        /// <summary>
+        /// A página Configs cheia como numa visita (as leituras do disco e o enchimento a sério, nos controlos dela sem o XAML), e depois um
+        /// clique em What to copy que deixa tudo sem visto: a linha ("" escondida) em cada momento, e o que falhou.
+        /// </summary>
+        public (string Visita, string Clique, string Falhou) LinhaNaVisita()
+        {
+            string visita = null, clique = null, falhou = null;
+            void Ouve(LogEntry e) { if (e.Text.Contains("Configs page")) falhou = e.Text; }
+            SRT.Core.Log.Added += Ouve;
+            var t = new Thread(() =>
+            {
+                try
+                {
+                    var w = Janela(null, Contas);
+                    foreach (var f in typeof(MainWindow).GetFields(Inst).Where(f => f.Name.StartsWith("Cfg") || f.Name.StartsWith("_cfg")))
+                        if (f.GetValue(w) == null && !f.FieldType.IsAbstract && f.FieldType.GetConstructor(Type.EmptyTypes) != null) f.SetValue(w, Activator.CreateInstance(f.FieldType));
+                    object Campo(string n) => typeof(MainWindow).GetField(n, Inst)!.GetValue(w);
+                    var linha = (System.Windows.Controls.TextBlock)Campo("CfgWaitText");
+                    linha.Visibility = System.Windows.Visibility.Collapsed;
+                    string Ve() => linha.Visibility == System.Windows.Visibility.Visible ? linha.Text : "";
+                    var cats = (System.Windows.Controls.Panel)Campo("CfgCats");
+                    cats.Children.Clear();
+                    foreach (var c in Cs2Config.Categories) cats.Children.Add(new System.Windows.Controls.CheckBox { Tag = c });
+                    var disco = MainWindow.ReadCfgDisk(Loja, Contas, new Dictionary<string, IReadOnlyDictionary<string, string>>());
+                    typeof(MainWindow).GetMethod("ShowConfigs", Inst, new[] { typeof(MainWindow.CfgDiskView) })!.Invoke(w, new object[] { disco });
+                    visita = Ve();
+                    foreach (System.Windows.Controls.CheckBox c in cats.Children) c.IsChecked = false;
+                    typeof(MainWindow).GetMethod("CfgCategory_Click", Inst)!.Invoke(w, new object[] { null, null });
+                    clique = Ve();
+                }
+                catch (Exception ex) { falhou = ex.GetBaseException().ToString(); }
+            });
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+            t.Join();
+            SRT.Core.Log.Added -= Ouve;
+            Def.ConfigCategories = Cs2Config.Categories.ToList();
+            return (visita, clique, falhou);
+        }
+
         MainWindow Janela(string ativa, IEnumerable<string> conhecidas)
         {
             var w = (MainWindow)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
@@ -1058,6 +1098,12 @@ static class CortesConfigsTests
         check("Cortes: com a principal a meio, a página diz que é ela", espera == "Sync is waiting: a copy to contaX, your main account, was cut short. Use Copy to pick the config to keep."
             && escondida == "Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.", $"{espera} | {escondida}");
         m.Def.StreamerMode = false;
+        // Só a principal na lista: as linhas das outras contas pedem as cores da app, que aqui não há
+        m.Contas.RemoveAll(i => i != X);
+        var pagina = m.LinhaNaVisita();
+        check("Cortes: a página Configs mostra a linha ao encher-se, e um clique nos vistos volta a decidi-la", pagina == (espera, "", null), pagina.ToString());
+        m.Contas.Clear();
+        m.Contas.AddRange(new[] { S, X, O, P });
         m.Def.ConfigMainId = S;
         var outra = m.Linha();
         m.Def.ConfigMode = CfgMode.Off;
