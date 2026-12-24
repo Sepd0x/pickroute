@@ -3000,7 +3000,7 @@
  "Windows Firewall": "Windows Güvenlik Duvarı",
  "Windows blocked the new version. You're still on {0} and it works. Click Update to try again.": "Windows yeni sürümü engelledi. Hâlâ {0} sürümündesin ve çalışıyor. Yeniden denemek için Güncelle'ye tıkla.",
  "Windows blocked the new version for now, probably because it's so new. Pickroute will try again by itself. You're still on {0}.": "Windows yeni sürümü şimdilik engelledi, büyük olasılıkla çok yeni olduğu için. Pickroute kendiliğinden yeniden deneyecek. Hâlâ {0} sürümündesin.",
- "Windows accepts Pickroute {0} now. Click Update to install it.": "Windows artık Pickroute {0} sürümünü kabul ediyor. Kurmak için Güncelle'ye tıkla.",
+ "Windows now allows Pickroute {0}. Click Update to install it.": "Windows artık Pickroute {0} sürümüne izin veriyor. Kurmak için Güncelle'ye tıkla.",
  "Pickroute {0} still isn't installed, and the app has stopped trying by itself. Click Update to try again.": "Pickroute {0} hâlâ kurulmadı ve uygulama kendiliğinden denemeyi bıraktı. Yeniden denemek için Güncelle'ye tıkla.",
  "Windows Firewall is off": "Windows Güvenlik Duvarı kapalı",
  "Windows Firewall is off for the profile: {0}": "Windows Güvenlik Duvarı şu profil için kapalı: {0}",

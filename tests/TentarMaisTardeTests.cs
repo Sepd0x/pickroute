@@ -108,7 +108,7 @@ static class TentarMaisTardeTests
             UpdateRetry.TellAccepted(UpdateRetry.Read(f), gameOpen: true, ditos.Add, f);
             check("Tentar mais tarde: por cima de um jogo não diz, e fica para a próxima", ditos.Count == 0 && UpdateRetry.Read(f) is { Told: false }, "");
             for (var i = 0; i < 3; i++) UpdateRetry.TellAccepted(UpdateRetry.Read(f)! with { Last = Clique.AddHours(12 * i + 2), Tries = i + 3 }, gameOpen: false, ditos.Add, f);
-            check("Tentar mais tarde: que o Windows já aceita diz-se uma só vez por versão", ditos.Count == 1 && ditos[0] == "Windows accepts Pickroute 1.3.0 now. Click Update to install it." && UpdateRetry.Read(f) is { Told: true }, string.Join(" | ", ditos));
+            check("Tentar mais tarde: que o Windows já aceita diz-se uma só vez por versão", ditos.Count == 1 && ditos[0] == "Windows now allows Pickroute 1.3.0. Click Update to install it." && UpdateRetry.Read(f) is { Told: true }, string.Join(" | ", ditos));
             UpdateRetry.TellAccepted(dois, gameOpen: false, ditos.Add, Path.Combine(dir, "update-retry.json", "impossivel.json"));
             check("Tentar mais tarde: sem conseguir guardar que disse, não diz (voltaria de 12 em 12 h)", ditos.Count == 1, string.Join(" | ", ditos));
             check("Tentar mais tarde: ao desistir, o texto diz que parou e o que fazer", UpdateRetry.GaveUpSays("1.3.0") is var parou && parou.Contains("1.3.0") && parou.Contains("stopped trying by itself") && parou.Contains("Click Update"), "");
@@ -246,7 +246,7 @@ static class TentarMaisTardeTests
         var w = JanelaComAvisos();
         var sino = (NoticeCenter)w.GetType().GetField("_notices", Inst)!.GetValue(w)!;
         string Ver() => string.Join(" | ", sino.Items.Select(n => $"{n.Level} lido={n.Read}: {n.Text}"));
-        var toast = Avisa(w, () => Chama(w, "SayAccepted", "Windows accepts Pickroute 1.3.0 now. Click Update to install it."));
+        var toast = Avisa(w, () => Chama(w, "SayAccepted", "Windows now allows Pickroute 1.3.0. Click Update to install it."));
         check("Aviso do Update: o Windows já aceita, com a janela à vista ou minimizada: uma nota (Info), não um aviso, por ler no sino",
             w.IsVisible && toast is { Tone: "Info", Sticky: false } && sino.Unread == 1 && sino.Items is [{ Level: NoticeLevel.Info, Read: false }], Ver());
         var info = Enum.Parse(typeof(MainWindow).GetNestedType("Tone", BindingFlags.NonPublic)!, "Info");

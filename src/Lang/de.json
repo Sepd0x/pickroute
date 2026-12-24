@@ -3000,7 +3000,7 @@
  "Windows Firewall": "Windows-Firewall",
  "Windows blocked the new version. You're still on {0} and it works. Click Update to try again.": "Windows hat die neue Version blockiert. Du bist weiter auf {0}, und sie funktioniert. Klicke auf Update, um es noch einmal zu versuchen.",
  "Windows blocked the new version for now, probably because it's so new. Pickroute will try again by itself. You're still on {0}.": "Windows hat die neue Version vorerst blockiert, wohl weil sie noch so neu ist. Pickroute versucht es von selbst noch einmal. Du bist weiter auf {0}.",
- "Windows accepts Pickroute {0} now. Click Update to install it.": "Windows akzeptiert Pickroute {0} jetzt. Klicke auf Update, um es zu installieren.",
+ "Windows now allows Pickroute {0}. Click Update to install it.": "Windows lässt Pickroute {0} jetzt zu. Klicke auf Update, um es zu installieren.",
  "Pickroute {0} still isn't installed, and the app has stopped trying by itself. Click Update to try again.": "Pickroute {0} ist immer noch nicht installiert, und die App versucht es nicht mehr von selbst. Klicke auf Update, um es noch einmal zu versuchen.",
  "Windows Firewall is off": "Windows-Firewall ist aus",
  "Windows Firewall is off for the profile: {0}": "Windows-Firewall ist aus für das Profil: {0}",

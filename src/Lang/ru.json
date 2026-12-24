@@ -3000,7 +3000,7 @@
  "Windows Firewall": "Брандмауэр Windows",
  "Windows blocked the new version. You're still on {0} and it works. Click Update to try again.": "Windows заблокировала новую версию. У вас остаётся {0}, и она работает. Нажмите «Обновить», чтобы попробовать ещё раз.",
  "Windows blocked the new version for now, probably because it's so new. Pickroute will try again by itself. You're still on {0}.": "Windows пока заблокировала новую версию, скорее всего потому, что она совсем новая. Pickroute сам попробует ещё раз. У вас остаётся {0}.",
- "Windows accepts Pickroute {0} now. Click Update to install it.": "Windows теперь принимает Pickroute {0}. Нажмите «Обновить», чтобы установить.",
+ "Windows now allows Pickroute {0}. Click Update to install it.": "Windows теперь разрешает Pickroute {0}. Нажмите «Обновить», чтобы установить.",
  "Pickroute {0} still isn't installed, and the app has stopped trying by itself. Click Update to try again.": "Pickroute {0} всё ещё не установлен, и приложение больше не пробует само. Нажмите «Обновить», чтобы попробовать ещё раз.",
  "Windows Firewall is off": "Брандмауэр Windows выключен",
  "Windows Firewall is off for the profile: {0}": "Брандмауэр Windows выключен для профиля: {0}",
