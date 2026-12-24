@@ -200,7 +200,7 @@
  "New accounts": "Yeni hesaplar",
  "Give each one the look of": "Her birine şunun görünümünü ver:",
  "A pro player's crosshair and viewmodel. Pick another for an account on the Crosshairs page": "Bir profesyonelin nişangahı ve viewmodel'i. Bir hesap için başkasını Nişangahlar sayfasında seç",
- "Only accounts with no crosshair of their own. All other settings come from your sync, main or last used account. Later syncs keep the look.": "Yalnızca kendi nişangahı olmayan hesaplar. Diğer tüm ayarlar eşitlemenin hesabından, ana hesaptan ya da son kullanılan hesaptan gelir. Sonraki eşitlemeler görünümü korur.",
+ "Only accounts without their own crosshair get it. All other settings come from the sync source, or your main or last used account. Later syncs keep the look.": "Yalnızca kendi nişangahı olmayan hesaplar alır. Diğer tüm ayarlar eşitleme kaynağından ya da ana veya son kullanılan hesabından gelir. Sonraki eşitlemeler görünümü korur.",
  "Pro player's crosshair and viewmodel. Later syncs keep them.": "Bir profesyonelin nişangahı ve viewmodel'i. Sonraki eşitlemeler bunları korur.",
  "Another pro player's look": "Başka bir profesyonelin görünümü",
  "Another pro's crosshair and viewmodel on this account. Undo last sync takes it back.": "Bu hesaba başka bir profesyonelin nişangahı ve viewmodel'i. Son senkronizasyonu geri al geri alır.",
@@ -784,6 +784,7 @@
  "Diagnostics copied. No IPs, accounts, preset names or user folders in them.": "Tanılama kopyalandı. İçinde IP, hesap, ön ayar adı ya da kullanıcı klasörü yok.",
  "Didn't start": "Başlamadı",
  "Differs": "Farklı",
+ "Differs · sync is waiting": "Farklı · senkron bekliyor",
  "Differs · syncs at next login": "Farklı · sonraki girişte senkronize olur",
  "Discard": "Vazgeç",
  "Discord": "Discord",
@@ -5283,8 +5284,8 @@
  "sent, not confirmed": "gönderildi, doğrulanmadı",
  "CS2 is in the menu now": "CS2 şimdi menüde",
  " Restarting Steam may help. This also closes and reopens CS2.": " Steam'i yeniden başlatmak yardımcı olabilir. Bu, CS2'yi de kapatıp yeniden açar.",
- "Sync is waiting: {0} changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.": "Senkron bekliyor: {0} hesabına yapılan kopyalama yarıda kaldıktan sonra bu hesap CS2'de değişti. Kalacak config'i seçmek için Kopyala'yı kullan.",
- "Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.": "Senkron bekliyor: bir hesaba yapılan kopyalama yarıda kaldıktan sonra o hesap CS2'de değişti. Kalacak config'i seçmek için Kopyala'yı kullan.",
+ "Sync is waiting: a copy to {0} was cut short. Use Copy to pick the config to keep.": "Senkron bekliyor: {0} için yapılan kopyalama yarıda kaldı. Kalacak config'i seçmek için Kopyala'yı kullan.",
+ "Sync is waiting: a copy to an account was cut short. Use Copy to pick the config to keep.": "Senkron bekliyor: bir hesap için yapılan kopyalama yarıda kaldı. Kalacak config'i seçmek için Kopyala'yı kullan.",
  "Sync is waiting: a copy to {0}, your main account, was cut short. Use Copy to pick the config to keep.": "Senkron bekliyor: ana hesabın {0} için yapılan kopyalama yarıda kaldı. Kalacak config'i seçmek için Kopyala'yı kullan.",
  "Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.": "Senkron bekliyor: ana hesabın için yapılan kopyalama yarıda kaldı. Kalacak config'i seçmek için Kopyala'yı kullan."
 }

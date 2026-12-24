@@ -200,7 +200,7 @@
  "New accounts": "Nowe konta",
  "Give each one the look of": "Każde dostaje wygląd:",
  "A pro player's crosshair and viewmodel. Pick another for an account on the Crosshairs page": "Celownik i viewmodel zawodowca. Innego dla konta wybierzesz na stronie Celowniki",
- "Only accounts with no crosshair of their own. All other settings come from your sync, main or last used account. Later syncs keep the look.": "Tylko konta bez własnego celownika. Wszystkie inne ustawienia pochodzą z konta synchronizacji, głównego lub ostatnio używanego. Kolejne synchronizacje zachowują wygląd.",
+ "Only accounts without their own crosshair get it. All other settings come from the sync source, or your main or last used account. Later syncs keep the look.": "Dostają go tylko konta bez własnego celownika. Wszystkie inne ustawienia pochodzą ze źródła synchronizacji albo z konta głównego lub ostatnio używanego. Kolejne synchronizacje zachowują wygląd.",
  "Pro player's crosshair and viewmodel. Later syncs keep them.": "Celownik i viewmodel zawodowca. Kolejne synchronizacje je zachowują.",
  "Another pro player's look": "Wygląd innego zawodowca",
  "Another pro's crosshair and viewmodel on this account. Undo last sync takes it back.": "Celownik i viewmodel innego zawodowca na tym koncie. Cofnij ostatnią synchronizację to cofa.",
@@ -784,6 +784,7 @@
  "Diagnostics copied. No IPs, accounts, preset names or user folders in them.": "Skopiowano diagnostykę. Bez IP, kont, nazw presetów ani folderów użytkownika.",
  "Didn't start": "Nie uruchomiono",
  "Differs": "Różni się",
+ "Differs · sync is waiting": "Różni się · synchronizacja czeka",
  "Differs · syncs at next login": "Różni się · synchronizacja przy następnym logowaniu",
  "Discard": "Odrzuć",
  "Discord": "Discord",
@@ -5283,8 +5284,8 @@
  "sent, not confirmed": "wysłano, bez potwierdzenia",
  "CS2 is in the menu now": "CS2 jest teraz w menu",
  " Restarting Steam may help. This also closes and reopens CS2.": " Ponowne uruchomienie Steam może pomóc. Zamyka też CS2 i otwiera je ponownie.",
- "Sync is waiting: {0} changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.": "Synchronizacja czeka: konto {0} zmieniło się w CS2 po tym, jak kopiowanie na nie zostało przerwane. Użyj Kopiuj, aby wybrać config, który ma zostać.",
- "Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.": "Synchronizacja czeka: jedno z kont zmieniło się w CS2 po tym, jak kopiowanie na nie zostało przerwane. Użyj Kopiuj, aby wybrać config, który ma zostać.",
+ "Sync is waiting: a copy to {0} was cut short. Use Copy to pick the config to keep.": "Synchronizacja czeka: kopiowanie na {0} zostało przerwane. Użyj Kopiuj, aby wybrać config, który ma zostać.",
+ "Sync is waiting: a copy to an account was cut short. Use Copy to pick the config to keep.": "Synchronizacja czeka: kopiowanie na jedno z kont zostało przerwane. Użyj Kopiuj, aby wybrać config, który ma zostać.",
  "Sync is waiting: a copy to {0}, your main account, was cut short. Use Copy to pick the config to keep.": "Synchronizacja czeka: kopiowanie na {0}, twoje konto główne, zostało przerwane. Użyj Kopiuj, aby wybrać config, który ma zostać.",
  "Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.": "Synchronizacja czeka: kopiowanie na twoje konto główne zostało przerwane. Użyj Kopiuj, aby wybrać config, który ma zostać."
 }

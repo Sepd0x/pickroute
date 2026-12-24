@@ -211,6 +211,9 @@ static class CortesConfigsTests
             return erro?.ToString() ?? linha;
         }
 
+        /// <summary>As linhas da lista de contas da página Configs.</summary>
+        public readonly System.Collections.ObjectModel.ObservableCollection<CfgAccountRow> Linhas = new();
+
         MainWindow Janela(string ativa, IEnumerable<string> conhecidas)
         {
             var w = (MainWindow)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
@@ -219,6 +222,7 @@ static class CortesConfigsTests
             Set("_cfg", Loja);
             Set("_cs2", new Cs2Launch());
             Set("_steamIds", conhecidas.ToList());
+            Set("_cfgRows", Linhas);
             // a página está fechada (IsVisible falso), sem a construir
             Set("PageConfigs", System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(System.Windows.Controls.Grid)));
             var i = 0;
@@ -1005,10 +1009,10 @@ static class CortesConfigsTests
         m.Joga(X);
         var espera = m.Linha();
         check("Cortes: a página Configs diz qual conta mudou no jogo depois do corte, só enquanto a sincronização espera", antes == "" && meio == ""
-            && espera == "Sync is waiting: contaX changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.", $"{antes} | {meio} | {espera}");
+            && espera == "Sync is waiting: a copy to contaX was cut short. Use Copy to pick the config to keep.", $"{antes} | {meio} | {espera}");
         m.Def.StreamerMode = true;
         var escondida = m.Linha();
-        check("Cortes: com o Hide usernames, a linha não mostra o nome", escondida == "Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.", escondida);
+        check("Cortes: com o Hide usernames, a linha não mostra o nome", escondida == "Sync is waiting: a copy to an account was cut short. Use Copy to pick the config to keep.", escondida);
         m.Def.StreamerMode = false;
         m.Def.ConfigCategories = new() { "binds" };
         m.Copy(S, X);   // só as teclas: o resto continua a meio, mas sem visto
@@ -1027,6 +1031,19 @@ static class CortesConfigsTests
         check("Cortes: com a principal a meio, a página diz que é ela", espera == "Sync is waiting: a copy to contaX, your main account, was cut short. Use Copy to pick the config to keep."
             && escondida == "Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.", $"{espera} | {escondida}");
         m.Def.StreamerMode = false;
+        // A lista não promete a sincronização no próximo login enquanto ela espera, e volta a prometê-la logo que deixa de esperar
+        string Estado(string s) { m.Linhas.Clear(); m.Linhas.Add(new CfgAccountRow { StatusText = s }); m.Linha(); return m.Linhas[0].StatusText; }
+        const string NoLogin = "Differs · syncs at next login";
+        var parada = Estado(NoLogin);
+        var igual = Estado("Synced");
+        m.Linhas[0] = new CfgAccountRow { StatusText = NoLogin };
+        var avisou = 0;
+        m.Linhas[0].PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CfgAccountRow.StatusText)) avisou++; };
+        m.Linha();
+        m.Def.ConfigMainId = S;
+        m.Linha();
+        check("Cortes: enquanto a sincronização espera, a lista diz que ela espera em vez de prometer o próximo login",
+            parada == "Differs · sync is waiting" && igual == "Synced" && m.Linhas[0].StatusText == NoLogin && avisou == 2, $"{parada} | {igual} | {m.Linhas[0].StatusText} | {avisou}");
         m.Def.ConfigMainId = S;
         var outra = m.Linha();
         m.Def.ConfigMode = CfgMode.Off;
@@ -1035,8 +1052,8 @@ static class CortesConfigsTests
         var maus = new List<string>();
         string[] frases =
         {
-            "Sync is waiting: {0} changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.",
-            "Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.",
+            "Sync is waiting: a copy to {0} was cut short. Use Copy to pick the config to keep.",
+            "Sync is waiting: a copy to an account was cut short. Use Copy to pick the config to keep.",
             "Sync is waiting: a copy to {0}, your main account, was cut short. Use Copy to pick the config to keep.",
             "Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.",
         };

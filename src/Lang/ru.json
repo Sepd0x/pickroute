@@ -200,7 +200,7 @@
  "New accounts": "Новые аккаунты",
  "Give each one the look of": "Каждому стиль:",
  "A pro player's crosshair and viewmodel. Pick another for an account on the Crosshairs page": "Прицел и viewmodel профи. Другого для аккаунта можно выбрать на странице Прицелы",
- "Only accounts with no crosshair of their own. All other settings come from your sync, main or last used account. Later syncs keep the look.": "Только аккаунты без своего прицела. Все остальные настройки берутся с аккаунта вашей синхронизации, основного или последнего использованного. Следующие синхронизации сохраняют вид.",
+ "Only accounts without their own crosshair get it. All other settings come from the sync source, or your main or last used account. Later syncs keep the look.": "Его получают только аккаунты без своего прицела. Все остальные настройки берутся из источника синхронизации либо с основного или последнего использованного аккаунта. Следующие синхронизации сохраняют вид.",
  "Pro player's crosshair and viewmodel. Later syncs keep them.": "Прицел и viewmodel профи. Следующие синхронизации их сохраняют.",
  "Another pro player's look": "Стиль другого профи",
  "Another pro's crosshair and viewmodel on this account. Undo last sync takes it back.": "Прицел и viewmodel другого профи на этом аккаунте. Отменить последнюю синхронизацию всё вернёт.",
@@ -784,6 +784,7 @@
  "Diagnostics copied. No IPs, accounts, preset names or user folders in them.": "Диагностика скопирована. Без IP, аккаунтов, названий пресетов и папок пользователя.",
  "Didn't start": "Не запустилась",
  "Differs": "Отличается",
+ "Differs · sync is waiting": "Отличается · синхронизация ждёт",
  "Differs · syncs at next login": "Отличается · синхронизируется при следующем входе",
  "Discard": "Отменить изменения",
  "Discord": "Discord",
@@ -5283,8 +5284,8 @@
  "sent, not confirmed": "отправлено, не подтверждено",
  "CS2 is in the menu now": "CS2 сейчас в меню",
  " Restarting Steam may help. This also closes and reopens CS2.": " Перезапуск Steam может помочь. Он также закрывает CS2 и открывает снова.",
- "Sync is waiting: {0} changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.": "Синхронизация ждёт: аккаунт {0} изменился в CS2 после того, как копирование на него прервалось. Нажмите «Копировать», чтобы выбрать, какой конфиг оставить.",
- "Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.": "Синхронизация ждёт: один из аккаунтов изменился в CS2 после того, как копирование на него прервалось. Нажмите «Копировать», чтобы выбрать, какой конфиг оставить.",
+ "Sync is waiting: a copy to {0} was cut short. Use Copy to pick the config to keep.": "Синхронизация ждёт: копирование на {0} прервалось. Нажмите «Копировать», чтобы выбрать, какой конфиг оставить.",
+ "Sync is waiting: a copy to an account was cut short. Use Copy to pick the config to keep.": "Синхронизация ждёт: копирование на один из аккаунтов прервалось. Нажмите «Копировать», чтобы выбрать, какой конфиг оставить.",
  "Sync is waiting: a copy to {0}, your main account, was cut short. Use Copy to pick the config to keep.": "Синхронизация ждёт: копирование на {0}, ваш основной аккаунт, прервалось. Нажмите «Копировать», чтобы выбрать, какой конфиг оставить.",
  "Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.": "Синхронизация ждёт: копирование на ваш основной аккаунт прервалось. Нажмите «Копировать», чтобы выбрать, какой конфиг оставить."
 }
