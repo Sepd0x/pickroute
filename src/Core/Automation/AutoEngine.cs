@@ -25,6 +25,8 @@ public sealed class AutoRun
     public string When { get; init; }
     public List<TraceLine> Lines { get; } = new();
     public RunEnd End { get; set; }
+    /// <summary>With <see cref="RunEnd.NotRun"/>: a step had already started when it stopped, so "didn't run" isn't true of it.</summary>
+    public bool Stopped { get; set; }
     public string Result { get; set; }
 
     /// <summary>The record as plain text, for Copy and the Log.</summary>
@@ -749,7 +751,7 @@ public sealed class AutoEngine
                 Changed?.Invoke();
             }
         }
-        else if (stopped != null) { run.End = RunEnd.NotRun; run.Result = Loc.F("Stopped: {0}", stopped); }
+        else if (stopped != null) { run.End = RunEnd.NotRun; run.Stopped = did || from > 0; run.Result = Loc.F("Stopped: {0}", stopped); }
         else if (sent != null) { run.End = RunEnd.Sent; run.Result = sent; _fails.Remove(t.Id); }
         else { run.End = RunEnd.Done; run.Result = Loc.T("Completed."); _fails.Remove(t.Id); }
         Trace.Add(run);
