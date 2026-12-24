@@ -161,11 +161,15 @@ public partial class MainWindow
     List<CfgJob> CfgPlan(string trigger, string target, string previous, out CfgWait wait) =>
         Cfg.Plan(_s.ConfigMode, _s.ConfigMainId, previous, trigger, target, _accounts.Select(a => a.SteamId).ToList(), _s.ConfigOptOut.ToHashSet(), _s.ConfigCategories, out wait);
 
-    /// <summary>The same, and the Log says why when nothing is copied.</summary>
+    /// <summary>The same, and the Log says why when nothing is copied, and the page too when it is open (no copy, so nothing fills it again).</summary>
     List<CfgJob> CfgPlan(string trigger, string target, string previous)
     {
         var jobs = CfgPlan(trigger, target, previous, out var wait);
-        if (wait != null && jobs.Count == 0) Log.Warn(CfgWaitLine(trigger, wait));
+        if (wait != null && jobs.Count == 0)
+        {
+            Log.Warn(CfgWaitLine(trigger, wait));
+            if (PageConfigs.IsVisible) ShowCfgWait();
+        }
         return jobs;
     }
 
@@ -817,9 +821,11 @@ public partial class MainWindow
     void ShowCfgWait()
     {
         // Only the files of an account with a mark are looked at (almost always none), and the page has just read them
-        var main = _s.ConfigMode == CfgMode.Main && _accounts.Any(a => a.SteamId == _s.ConfigMainId) ? _s.ConfigMainId : null;
+        var main = _s.ConfigMode == CfgMode.Main ? _s.ConfigMainId : null;
+        // A main account hidden on Accounts still stops the sync: the line shows, without its name
+        var noName = HideLogins || (main != null && _accounts.All(a => a.SteamId != main));
         var wait = _s.ConfigMode == CfgMode.Latest ? CfgLatestWait() : Cfg.CutOf(main, _s.ConfigCategories) != null ? new CfgWait(new[] { main }, true) : null;
-        CfgWaitText.Text = CfgWaitLineText(_s.ConfigMode, wait, wait == null ? null : CfgName(wait.Ids[0]), HideLogins);
+        CfgWaitText.Text = CfgWaitLineText(_s.ConfigMode, wait, wait == null ? null : CfgName(wait.Ids[0]), noName);
         CfgWaitText.Visibility = CfgWaitText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 

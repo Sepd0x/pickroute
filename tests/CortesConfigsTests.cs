@@ -211,6 +211,74 @@ static class CortesConfigsTests
             return erro?.ToString() ?? linha;
         }
 
+        /// <summary>O CS2 fecha com a página Configs aberta (visível numa janela fora do ecrã) ou fechada: a linha que lá fica ("" escondida).</summary>
+        public string LinhaAoFechar(bool aberta)
+        {
+            string linha = null;
+            Exception erro = null;
+            var t = new Thread(() =>
+            {
+                try
+                {
+                    var w = Janela(null, Contas);
+                    var texto = new System.Windows.Controls.TextBlock { Visibility = System.Windows.Visibility.Collapsed };
+                    typeof(MainWindow).GetField("CfgWaitText", Inst)!.SetValue(w, texto);
+                    var pagina = new System.Windows.Controls.Grid();
+                    typeof(MainWindow).GetField("PageConfigs", Inst)!.SetValue(w, pagina);
+                    using var fora = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("teste") { WindowStyle = 0, Width = 10, Height = 10, PositionX = -5000, PositionY = -5000 });
+                    if (aberta) fora.RootVisual = pagina;
+                    if (pagina.IsVisible != aberta) throw new InvalidOperationException("a página de teste não ficou como devia");
+                    typeof(MainWindow).GetMethod("ConfigsCs2Closed", Inst)!.Invoke(w, null);
+                    linha = texto.Visibility == System.Windows.Visibility.Visible ? texto.Text : "";
+                }
+                catch (Exception ex) { erro = ex.GetBaseException(); }
+            });
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+            t.Join();
+            return erro?.ToString() ?? linha;
+        }
+
+        /// <summary>
+        /// A página Configs cheia como numa visita (as leituras do disco e o enchimento a sério, nos controlos dela sem o XAML), e depois um
+        /// clique em What to copy que deixa tudo sem visto: a linha ("" escondida) em cada momento, e o que falhou.
+        /// </summary>
+        public (string Visita, string Clique, string Falhou) LinhaNaVisita()
+        {
+            string visita = null, clique = null, falhou = null;
+            void Ouve(LogEntry e) { if (e.Text.Contains("Configs page")) falhou = e.Text; }
+            SRT.Core.Log.Added += Ouve;
+            var t = new Thread(() =>
+            {
+                try
+                {
+                    var w = Janela(null, Contas);
+                    foreach (var f in typeof(MainWindow).GetFields(Inst).Where(f => f.Name.StartsWith("Cfg") || f.Name.StartsWith("_cfg")))
+                        if (f.GetValue(w) == null && !f.FieldType.IsAbstract && f.FieldType.GetConstructor(Type.EmptyTypes) != null) f.SetValue(w, Activator.CreateInstance(f.FieldType));
+                    object Campo(string n) => typeof(MainWindow).GetField(n, Inst)!.GetValue(w);
+                    var linha = (System.Windows.Controls.TextBlock)Campo("CfgWaitText");
+                    linha.Visibility = System.Windows.Visibility.Collapsed;
+                    string Ve() => linha.Visibility == System.Windows.Visibility.Visible ? linha.Text : "";
+                    var cats = (System.Windows.Controls.Panel)Campo("CfgCats");
+                    cats.Children.Clear();
+                    foreach (var c in Cs2Config.Categories) cats.Children.Add(new System.Windows.Controls.CheckBox { Tag = c });
+                    var disco = MainWindow.ReadCfgDisk(Loja, Contas, new Dictionary<string, IReadOnlyDictionary<string, string>>());
+                    typeof(MainWindow).GetMethod("ShowConfigs", Inst, new[] { typeof(MainWindow.CfgDiskView) })!.Invoke(w, new object[] { disco });
+                    visita = Ve();
+                    foreach (System.Windows.Controls.CheckBox c in cats.Children) c.IsChecked = false;
+                    typeof(MainWindow).GetMethod("CfgCategory_Click", Inst)!.Invoke(w, new object[] { null, null });
+                    clique = Ve();
+                }
+                catch (Exception ex) { falhou = ex.GetBaseException().ToString(); }
+            });
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+            t.Join();
+            SRT.Core.Log.Added -= Ouve;
+            Def.ConfigCategories = Cs2Config.Categories.ToList();
+            return (visita, clique, falhou);
+        }
+
         MainWindow Janela(string ativa, IEnumerable<string> conhecidas)
         {
             var w = (MainWindow)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
@@ -1006,6 +1074,9 @@ static class CortesConfigsTests
         var espera = m.Linha();
         check("Cortes: a página Configs diz qual conta mudou no jogo depois do corte, só enquanto a sincronização espera", antes == "" && meio == ""
             && espera == "Sync is waiting: contaX changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.", $"{antes} | {meio} | {espera}");
+        // A pessoa jogou com a página aberta atrás do jogo: a linha entra quando o CS2 fecha, sem sair da página e voltar
+        string fechada = m.LinhaAoFechar(false), aberta = m.LinhaAoFechar(true);
+        check("Cortes: com a página Configs aberta, a linha aparece quando o CS2 fecha e a sincronização pára", fechada == "" && aberta == espera, $"{fechada} | {aberta}");
         m.Def.StreamerMode = true;
         var escondida = m.Linha();
         check("Cortes: com o Hide usernames, a linha não mostra o nome", escondida == "Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.", escondida);
@@ -1027,6 +1098,17 @@ static class CortesConfigsTests
         check("Cortes: com a principal a meio, a página diz que é ela", espera == "Sync is waiting: a copy to contaX, your main account, was cut short. Use Copy to pick the config to keep."
             && escondida == "Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.", $"{espera} | {escondida}");
         m.Def.StreamerMode = false;
+        // Só a principal na lista: as linhas das outras contas pedem as cores da app, que aqui não há
+        m.Contas.RemoveAll(i => i != X);
+        var pagina = m.LinhaNaVisita();
+        check("Cortes: a página Configs mostra a linha ao encher-se, e um clique nos vistos volta a decidi-la", pagina == (espera, "", null), pagina.ToString());
+        m.Contas.Clear();
+        m.Contas.AddRange(new[] { S, X, O, P });
+        m.Contas.Remove(X);   // escondida em Accounts: sai da lista da janela e continua a ser a principal
+        var log = m.Entra(O, S);
+        var foraDaLista = m.Linha();
+        check("Cortes: com a principal a meio e escondida, a sincronização pára e a página diz porquê, sem o nome dela", log.Contains("nothing was copied") && m.De(O) == De3 && foraDaLista == escondida, $"{log} | {foraDaLista}");
+        m.Contas.Insert(1, X);
         m.Def.ConfigMainId = S;
         var outra = m.Linha();
         m.Def.ConfigMode = CfgMode.Off;
