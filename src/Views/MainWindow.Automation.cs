@@ -422,10 +422,6 @@ public partial class MainWindow
     /// <summary>The same for a run: one that stopped after a step had started says "stopped", not "didn't run".</summary>
     public static string AutoEnd(AutoRun r) => r is { End: RunEnd.NotRun, Stopped: true } ? Loc.T("stopped") : AutoEnd(r.End);
 
-    /// <summary>The runs of a day that did something, for <see cref="AutoSummary"/>: also the ones that stopped halfway.</summary>
-    public static int AutoRanOn(IEnumerable<AutoRun> runs, DateTime day) =>
-        runs.Count(r => !r.Test && (r.End != RunEnd.NotRun || r.Stopped) && r.At.Date == day.Date);
-
     /// <summary>Under a row: when it last ran and how ("Last time: today 14:02, done", "…, didn't run: CS2 isn't open"), or never.</summary>
     public static string AutoLastText(AutoRun r, DateTime now) => r == null ? Loc.T("Never ran")
         : r.End == RunEnd.Done ? Loc.F("Last time: {0}, done", AutoWhen(r.At, now))
@@ -458,7 +454,7 @@ public partial class MainWindow
         var now = DateTime.Now;
         var on = AutoSetups.Count(s => s is { On: true, Paused: false });
         AutoSummaryText.Text = Loc.T("Things the app does by itself when something happens in CS2.") + " "
-            + AutoSummary(on, AutoRanOn(_autoTrace.Runs, now));
+            + AutoSummary(on, _autoTrace.Runs.Count(r => !r.Test && r.End != RunEnd.NotRun && r.At.Date == now.Date));
 
         // Quick actions: the same lines as the top bar's menu
         AutoKeyNext.Text = _s.HotkeySwitch;

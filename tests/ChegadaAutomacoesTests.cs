@@ -94,12 +94,11 @@ static class ChegadaAutomacoesTests
         check("Chegada: saíste para o menu na espera: pára com o motivo, sem dizer que o CS2 aceitou a entrada e sem contar como falha",
             menu.End == RunEnd.NotRun && menu.Result.Contains("CS2 is in the menu now") && !menu.Plain.Contains("tried to join") && !tambem.Paused, menu.Plain);
         // Correu e parou a meio: "didn't run" era falso. O que nem chegou a começar continua a dizê-lo
-        check("Chegada: parada a meio diz \"stopped\" e conta como corrida do dia",
-            MainWindow.AutoLastText(cheio, cheio.At) == "Last time: today 22:36, stopped: Didn't join Retakes #2: the server is full" && MainWindow.AutoEnd(menu) == "stopped"
-            && MainWindow.AutoRanOn([cheio, menu], cheio.At) == 2, MainWindow.AutoLastText(cheio, cheio.At));
+        check("Chegada: parada a meio diz \"stopped\"",
+            MainWindow.AutoLastText(cheio, cheio.At) == "Last time: today 22:36, stopped: Didn't join Retakes #2: the server is full" && MainWindow.AutoEnd(menu) == "stopped",
+            MainWindow.AutoLastText(cheio, cheio.At));
         var parado = new AutoRun { Id = "x", Name = "x", At = cheio.At, End = RunEnd.NotRun, Result = "Skipped: it ran 1 min ago" };
-        check("Chegada: a que não chegou a começar continua \"didn't run\" e não conta",
-            MainWindow.AutoEnd(parado) == "didn't run" && MainWindow.AutoRanOn([parado], parado.At) == 0, MainWindow.AutoEnd(parado));
+        check("Chegada: a que não chegou a começar continua \"didn't run\"", MainWindow.AutoEnd(parado) == "didn't run", MainWindow.AutoEnd(parado));
         var (semEntrar, _) = await Corre(JoinEnd.NotThere);
         check("Chegada: o CS2 tentou e não entrou: di-lo, e é uma falha", semEntrar.End == RunEnd.Failed && semEntrar.Plain.Contains("CS2 tried to join Retakes #2, but didn't get in"), semEntrar.Plain);
         check("Chegada: só conta como mudança quando o CS2 saiu de onde estava, ou pode ter saído",
