@@ -147,7 +147,8 @@ public sealed class SetupWindow : Window
 
     /// <summary>Ready to install: what was picked, one line each, under Install location.</summary>
     /// <remarks>With Check for updates off nothing is checked, so nothing is counted either: the count line says No then.</remarks>
-    public static List<string> Summary(Parts parts, bool desktop, bool startWithWindows, bool? stats, bool countUpdates, bool checkUpdates = true)
+    /// <param name="autoUpdates">How updates install; no line when it isn't given, or with nothing checked.</param>
+    public static List<string> Summary(Parts parts, bool desktop, bool startWithWindows, bool? stats, bool countUpdates, bool checkUpdates = true, bool? autoUpdates = null)
     {
         var mix = Setup.ProfileOf(parts) is SetupProfile p ? ProfileRows().First(r => r.Profile == p).Title : "Custom";
         string YesNo(bool b) => Loc.T(b ? "Yes" : "No");
@@ -158,12 +159,14 @@ public sealed class SetupWindow : Window
             Loc.F("Start with Windows: {0}", YesNo(startWithWindows)),
             Loc.F("Usage stats: {0}", Loc.T(stats == true ? "On" : "Off")),
             Loc.F("Check for updates: {0}", YesNo(checkUpdates)),
+            .. checkUpdates && autoUpdates is bool auto ? new[] { Loc.F("Updates: {0}", Loc.T(auto ? UpdateChoice.AutoTitle : UpdateChoice.AskTitle)) } : [],
             Loc.F("Count my daily update check: {0}", YesNo(checkUpdates && countUpdates)),
         ];
     }
 
-    /// <summary>The line under Check for updates in the install, as in Settings > Updates: how often, and that no version is installed without your click (one Windows blocked is tried again later, <see cref="UpdateRetry"/>).</summary>
-    public const string CheckUpdatesSub = "About once a day. Nothing installs until you click Update.";
+    /// <summary>The line under Check for updates in the install, as in Settings > Updates: how often, and what is true of every install, with a
+    /// click or without one. When they install is said by the choice under it (<see cref="UpdateChoice"/>).</summary>
+    public const string CheckUpdatesSub = "About once a day. Nothing installs without a valid signature.";
 
     /// <summary>Why Program Files, in one line.</summary>
     public const string WhyProgramFiles = "Pickroute uses protected Program Files folders because it runs as administrator.";
@@ -505,7 +508,19 @@ public sealed class SetupWindow : Window
         // The daily update check is counted apart, whatever the answer above: its own switch, here as in Settings > Updates,
         // and like there it waits while there is no check to count
         CheckBox count = null;
-        _body.Children.Add(Check(Loc.T("Check for updates"), Loc.T(CheckUpdatesSub), CheckUpdates, on => { CheckUpdates = on; if (count != null) count.IsEnabled = on; }, "Switch"));
+        // By themselves or with a click, the same two choices and words as Settings > Updates; the click is the one picked at the start
+        var auto = Choice("updateinstall", Loc.T(UpdateChoice.AutoTitle), Loc.T(UpdateChoice.AutoSub), AutoUpdates, () => AutoUpdates = true);
+        var ask = Choice("updateinstall", Loc.T(UpdateChoice.AskTitle), Loc.T(UpdateChoice.AskSub), !AutoUpdates, () => AutoUpdates = false);
+        _body.Children.Add(Check(Loc.T("Check for updates"), Loc.T(CheckUpdatesSub), CheckUpdates, on =>
+        {
+            CheckUpdates = on;
+            auto.IsEnabled = ask.IsEnabled = on;
+            if (count != null) count.IsEnabled = on;
+        }, "Switch"));
+        auto.IsEnabled = ask.IsEnabled = CheckUpdates;
+        auto.Margin = ask.Margin = new Thickness(22, 0, 0, 9);   // under the name of Check for updates (its box and 8 px): they go with it
+        _body.Children.Add(auto);
+        _body.Children.Add(ask);
         count = Check(Loc.T("Count my daily update check"), Loc.T("Separate from usage stats: no ID and no IP kept."), CountUpdates, on => CountUpdates = on, "Switch");
         count.IsEnabled = CheckUpdates;
         _body.Children.Add(count);
@@ -513,6 +528,9 @@ public sealed class SetupWindow : Window
 
     /// <summary>Settings > Updates > Check for updates, set here too: on for a new install, as the app sets it.</summary>
     public bool CheckUpdates { get; set; } = true;
+
+    /// <summary>Settings > Updates, set here too: updates install by themselves, or wait for a click on Update (at the start).</summary>
+    public bool AutoUpdates { get; set; }
 
     void BuildWhere()
     {
@@ -526,7 +544,7 @@ public sealed class SetupWindow : Window
         if (Places.Count == 1)
             _body.Children.Add(Para(Loc.T("Other drives are offered only when their own Program Files folder can be changed by admins alone. None here."), "Faint", 14));
         _body.Children.Add(Sub(Loc.T("Ready to install")));
-        foreach (var line in Summary(Parts, Desktop, StartWithWindows, Stats, CountUpdates, CheckUpdates)) _body.Children.Add(Para(line, null, 2));
+        foreach (var line in Summary(Parts, Desktop, StartWithWindows, Stats, CountUpdates, CheckUpdates, AutoUpdates)) _body.Children.Add(Para(line, null, 2));
     }
 
     void BuildInstall() => _body.Children.Add(Para(Loc.F("Copying to {0}…", Target), "Muted", 0));
@@ -562,5 +580,5 @@ public sealed class SetupWindow : Window
     public bool NextEnabled => _next.IsEnabled;
 
     /// <summary>The choices the installed copy reads at its first start.</summary>
-    public Setup.Choices Choices => new(AppLanguage ?? "auto", Parts, Stats, CountUpdates, CheckUpdates);
+    public Setup.Choices Choices => new(AppLanguage ?? "auto", Parts, Stats, CountUpdates, CheckUpdates, AutoUpdates);
 }

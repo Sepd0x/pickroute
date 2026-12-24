@@ -174,7 +174,21 @@ public partial class MainWindow
     /// </summary>
     bool BuildProjectBand()
     {
-        if (ToastBox.Parent is not Grid grid) return false;
+        var gotIt = new Button { Content = Loc.T("Got it"), Style = (Style)FindResource("RowBtn"), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        gotIt.Click += ProjectGotIt_Click;
+        _projectBandUpdate = new Button { Content = Loc.T("Update"), Style = (Style)FindResource("RowPrimary"), Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        _projectBandUpdate.Click += Update_Click;
+        (_projectBand, _projectBandStrip, _projectBandText) = AddBand(_projectBandUpdate, gotIt);
+        return _projectBand != null;
+    }
+
+    /// <summary>
+    /// A band over the pages, in a new row of its own right under the top bar (over another band, if one shows), not shown yet: a 3 px
+    /// strip, the text, and <paramref name="buttons"/> on the right. All null with no window to put it in.
+    /// </summary>
+    (Border Band, Border Strip, TextBlock Text) AddBand(params Button[] buttons)
+    {
+        if (ToastBox.Parent is not Grid grid) return default;
         grid.RowDefinitions.Insert(1, new RowDefinition { Height = GridLength.Auto });
         foreach (UIElement c in grid.Children)
         {
@@ -182,29 +196,24 @@ public partial class MainWindow
             if (row >= 1) Grid.SetRow(c, row + 1);
             else if (row + Grid.GetRowSpan(c) > 1) Grid.SetRowSpan(c, Grid.GetRowSpan(c) + 1);
         }
-        _projectBandStrip = new Border { Width = 3, Margin = new Thickness(0, 0, 12, 0) };
-        DockPanel.SetDock(_projectBandStrip, Dock.Left);
-        var gotIt = new Button { Content = Loc.T("Got it"), Style = (Style)FindResource("RowBtn"), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        gotIt.Click += ProjectGotIt_Click;
-        _projectBandUpdate = new Button { Content = Loc.T("Update"), Style = (Style)FindResource("RowPrimary"), Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        _projectBandUpdate.Click += Update_Click;
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        buttons.Children.Add(_projectBandUpdate);
-        buttons.Children.Add(gotIt);
-        DockPanel.SetDock(buttons, Dock.Right);
-        _projectBandText = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Foreground = (Brush)FindResource("Text") };
+        var strip = new Border { Width = 3, Margin = new Thickness(0, 0, 12, 0) };
+        DockPanel.SetDock(strip, Dock.Left);
+        var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        foreach (var b in buttons) right.Children.Add(b);
+        DockPanel.SetDock(right, Dock.Right);
+        var text = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Foreground = (Brush)FindResource("Text") };
         var dock = new DockPanel();
-        dock.Children.Add(_projectBandStrip);
-        dock.Children.Add(buttons);
-        dock.Children.Add(_projectBandText);
-        _projectBand = new Border
+        dock.Children.Add(strip);
+        dock.Children.Add(right);
+        dock.Children.Add(text);
+        var band = new Border
         {
             Background = (Brush)FindResource("Surface"), BorderBrush = (Brush)FindResource("Line"), BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(16, 10, 16, 10), Child = dock, Visibility = Visibility.Collapsed,
         };
-        Grid.SetRow(_projectBand, 1);
-        Grid.SetColumnSpan(_projectBand, Math.Max(1, grid.ColumnDefinitions.Count));
-        grid.Children.Add(_projectBand);
-        return true;
+        Grid.SetRow(band, 1);
+        Grid.SetColumnSpan(band, Math.Max(1, grid.ColumnDefinitions.Count));
+        grid.Children.Add(band);
+        return (band, strip, text);
     }
 }

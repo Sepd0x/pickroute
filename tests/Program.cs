@@ -127,6 +127,15 @@ if (args is ["--partilhar"]) { PartilharTests.Run(Check); return fails == 0 ? 0 
 if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--instalador": só os da instalação nova (InstaladorTests.cs), com a cópia de instalação a correr os passos como no PC de quem instala
 if (args is ["--instalador"]) { InstaladorTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--auto-update": a atualização sozinha ou com clique (AtualizacaoAutomaticaTests.cs) e os que leem o mesmo código (Settings, instalador, línguas,
+// quem vem da 1.1.1, a faixa do projeto)
+if (args is ["--auto-update"])
+{
+    AtualizacaoAutomaticaTests.Run(Check); InstaladorTests.Run(Check); UiInstaladorTests.Run(Check); SettingsNiveisTests.Run(Check); SettingsAtualizacoesTests.Run(Check); CanaisTests.Run(Check);
+    ContagemUTests.Run(Check); Atualizacao111Tests.Run(Check); AtualizacaoPaginasTests.Run(Check); await Seguranca121Tests.Run(Check); Uso27NovTests.Run(Check); ProcuraTests.Run(Check);
+    await ConfigRemotaTests.Run(Check); LocTests.Run(Check); RepoPublicoTests.Run(Check); PartesTests.Run(Check);
+    return fails == 0 ? 0 : 1;
+}
 // "--fecho-limpo": só os dos avisos de crash falsos e das gravações que um crash não estraga (FechoLimpoTests.cs)
 if (args is ["--fecho-limpo"]) { FechoLimpoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--camadas": só os do que pode abrir por cima de quê (CamadasTests.cs) e do sino
@@ -1072,6 +1081,8 @@ ErroSemMensagemTests.Run(Check);
 FalhaAtualizacaoTests.Run(Check);
 // Uma versão aceite que o Windows recusou, tentada outra vez mais tarde (TentarMaisTardeTests.cs)
 TentarMaisTardeTests.Run(Check);
+// Atualizar sozinha ou com clique: a escolha, a do instalador, a pergunta única e o aviso depois (AtualizacaoAutomaticaTests.cs)
+AtualizacaoAutomaticaTests.Run(Check);
 // Pequenos defeitos do GUI nas cinco línguas e em ecrãs pequenos, a barra lateral e os metadados do exe (Correcoes27NoiteTests.cs)
 Correcoes27NoiteTests.Run(Check);
 // O rename: a release sai como Pickroute.exe (Rename1Tests.cs)

@@ -145,6 +145,7 @@ public partial class MainWindow : Window
         if (stats.FirstStart && !_demo && _s.PartsChosen) Telemetry.Count(SetupCount(_s.Parts));
         if (stats.FirstStart && !_demo && !Rec.On) Loaded += (_, _) => FirstStartCheck();   // Steam and CS2 found?
         WhatsNewAtStart(stats.FirstStart);   // once after each update, never with CS2 open (MainWindow.WhatsNew.cs)
+        UpdateChoiceAtStart(stats.FirstStart);   // once: updates by themselves or with a click (MainWindow.UpdateChoice.cs)
         Loaded += (_, _) => ShowNoticeBell();   // the bell's number from the notices kept since last time
         LoadFlags();
         LoadOpenWith();

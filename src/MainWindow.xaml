@@ -7581,14 +7581,33 @@
                                 <!-- Updates: the daily check, its count, the channel and a check by hand (it was split between App and Maintenance) -->
                                 <HeaderedContentControl Style="{StaticResource Group}" Header="Updates">
                                     <StackPanel>
-                                        <!-- Two kinds: the app itself (a new signed exe, only with your OK) and data updates (below) -->
+                                        <!-- Two kinds: the app itself (a new signed exe, with your click or by itself, as picked here) and data updates (below) -->
                                         <TextBlock Style="{StaticResource CardTitle}" Text="Application updates"/>
                                         <CheckBox x:Name="CheckUpdatesBox" Style="{StaticResource Switch}" Click="CheckUpdates_Click">
                                             <StackPanel>
                                                 <TextBlock Text="Check for updates"/>
-                                                <TextBlock Text="About once a day. Nothing installs without your OK and a matching SHA-256." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="About once a day. Nothing installs without a valid signature." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
+                                        <!-- By themselves or with a click: the same two choices and words as the install's options and the one
+                                             question after an update (Core/UpdateChoice.cs, MainWindow.UpdateChoice.cs) -->
+                                        <Border Style="{StaticResource SetRow}">
+                                            <StackPanel>
+                                                <RadioButton x:Name="AutoUpdateRadio" Style="{StaticResource Choice}" GroupName="updateinstall" FontSize="13" Click="UpdateChoice_Click"
+                                                             ToolTip="Only stable versions, 24 hours after they come out, with the same signature and SHA-256 check as a click on Update. Never downloaded through the phone's mobile data.">
+                                                    <StackPanel Margin="0,-2,0,0">
+                                                        <TextBlock Text="Install updates automatically"/>
+                                                        <TextBlock x:Name="AutoUpdateSub" Text="Only while you aren't playing and protection is off. Pickroute restarts and says what changed." Style="{StaticResource OptSub}"/>
+                                                    </StackPanel>
+                                                </RadioButton>
+                                                <RadioButton x:Name="AskUpdateRadio" Style="{StaticResource Choice}" GroupName="updateinstall" FontSize="13" Margin="0" Click="UpdateChoice_Click">
+                                                    <StackPanel Margin="0,-2,0,0">
+                                                        <TextBlock Text="Ask me first"/>
+                                                        <TextBlock x:Name="AskUpdateSub" Text="Nothing installs until you click Update." Style="{StaticResource OptSub}"/>
+                                                    </StackPanel>
+                                                </RadioButton>
+                                            </StackPanel>
+                                        </Border>
                                         <!-- The daily check asks our server, an anonymous signal with no ID. Off: GitHub -->
                                         <CheckBox x:Name="CountUpdatesBox" Style="{StaticResource Switch}" Click="CountUpdates_Click" ToolTipService.ShowOnDisabled="True"
                                                   ToolTip="The update check asks our server for the latest version once a day, at most, with no ID and no IP kept. While the app is open it also sends that signal now and then. Off: the check asks GitHub (it also does once a week, when you check by hand and for a second check on the same UTC day when the app opens).">
@@ -7609,7 +7628,7 @@
                                         <Border Style="{StaticResource SetRow}">
                                             <DockPanel>
                                                 <Button x:Name="CheckNowBtn" DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Content="Check now" Click="CheckNow_Click"
-                                                        ToolTipService.ShowOnDisabled="True" ToolTip="Asks GitHub now for the newest version on the channel above. Nothing installs without your OK."/>
+                                                        ToolTipService.ShowOnDisabled="True" ToolTip="Asks GitHub now for the newest version on the channel above."/>
                                                 <StackPanel>
                                                     <TextBlock Text="Check for an update now"/>
                                                     <TextBlock x:Name="CheckNowText" Text="Not checked yet." Style="{StaticResource OptSub}"/>

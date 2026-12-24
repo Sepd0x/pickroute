@@ -5283,5 +5283,19 @@
  "Sync is waiting: {0} changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.": "Sync wartet: {0} wurde in CS2 geändert, nachdem eine Kopie auf dieses Konto abgebrochen war. Wähle mit Kopieren die Config, die bleiben soll.",
  "Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.": "Sync wartet: Ein Konto wurde in CS2 geändert, nachdem eine Kopie darauf abgebrochen war. Wähle mit Kopieren die Config, die bleiben soll.",
  "Sync is waiting: a copy to {0}, your main account, was cut short. Use Copy to pick the config to keep.": "Sync wartet: Eine Kopie auf {0}, dein Hauptkonto, wurde abgebrochen. Wähle mit Kopieren die Config, die bleiben soll.",
- "Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.": "Sync wartet: Eine Kopie auf dein Hauptkonto wurde abgebrochen. Wähle mit Kopieren die Config, die bleiben soll."
+ "Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.": "Sync wartet: Eine Kopie auf dein Hauptkonto wurde abgebrochen. Wähle mit Kopieren die Config, die bleiben soll.",
+ "About once a day. Nothing installs without a valid signature.": "Etwa einmal am Tag. Ohne gültige Signatur wird nichts installiert.",
+ "Install updates automatically": "Updates automatisch installieren",
+ "Only while you aren't playing and protection is off. Pickroute restarts and says what changed.": "Nur während du nicht spielst und der Schutz aus ist. Pickroute startet neu und sagt, was sich geändert hat.",
+ "Ask me first": "Erst nachfragen",
+ "Nothing installs until you click Update.": "Installiert wird erst, wenn du auf Update klickst.",
+ "Only stable versions, 24 hours after they come out, with the same signature and SHA-256 check as a click on Update. Never downloaded through the phone's mobile data.": "Nur stabile Versionen, 24 Stunden nach Erscheinen, mit derselben Prüfung von Signatur und SHA-256 wie bei einem Klick auf Update. Nie über die mobilen Daten des Handys heruntergeladen.",
+ "This copy of the app can't replace itself, so it never installs updates.": "Diese Kopie der App kann sich nicht selbst ersetzen und installiert deshalb nie Updates.",
+ "Update opens the release page.": "Update öffnet die Release-Seite.",
+ "Pickroute can now update by itself, only while you aren't playing and protection is off.": "Pickroute kann sich jetzt selbst aktualisieren, nur während du nicht spielst und der Schutz aus ist.",
+ "Saved. Change this anytime in Settings > Updates.": "Gespeichert. Jederzeit änderbar unter Einstellungen > Updates.",
+ "Clearer messages when an update fails, and fixes in Automations and Configs.": "Klarere Meldungen, wenn ein Update fehlschlägt, und Korrekturen bei Automationen und Configs.",
+ "What changed": "Was sich geändert hat",
+ "Updates: {0}": "Updates: {0}",
+ "Asks GitHub now for the newest version on the channel above.": "Fragt GitHub jetzt nach der neuesten Version im Kanal oben."
 }

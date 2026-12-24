@@ -46,7 +46,7 @@ public partial class MainWindow
             ShowContacts();   // Settings > Privacy > What the app contacts, when it is open
             TestVersionsBox.IsChecked = _s.TestVersions;
             ProjectNewsBox.IsChecked = _s.ProjectNews;
-            ShowDataUpdates();
+            ShowDataUpdates(); ShowUpdateChoice();
             WindowsNoticesBox.IsChecked = _s.WindowsNotices;
             NoticeKeepBox.SelectedIndex = Array.IndexOf(NoticeCenter.KeepDaysChoices, NoticeCenter.KeepDaysOf(_s.NoticeKeepDays));
             AutoBackupBox.IsChecked = _s.AutoBackup;

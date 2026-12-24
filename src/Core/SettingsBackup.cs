@@ -110,8 +110,9 @@ public static class SettingsBackup
         "PhoneSeen", "CloseAsked", "CleanupOnExit",
         "LastBackupAt", "LastBackupFile", "LastAutoBackupAt",
         // Keys that work in every program and how this PC gets fixes: a backup someone shared could make Ctrl+V do Change IP & rejoin
-        // anywhere, stop the checks for new versions and signed data, or move you to the test versions, and the question said none of it
-        "HotkeySwitch", "HotkeyRejoin", "CheckUpdates", "DataUpdates", "TestVersions",
+        // anywhere, stop the checks for new versions and signed data, let versions install by themselves, or move you to the test
+        // versions, and the question said none of it
+        "HotkeySwitch", "HotkeyRejoin", "CheckUpdates", "UpdateInstall", "DataUpdates", "TestVersions",
         // Regions > Play in on this PC (its Back writes each account's max ping and the regions from before) and the pops CS2 rated
         // here: one from a backup offered a Back to someone else's values, and another PC's pops changed the plans
         "PlayIn", "Cs2RatedPops",

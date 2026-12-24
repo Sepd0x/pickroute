@@ -404,14 +404,14 @@ static class InstaladorTests
                 results.Add(("Janela: Install location mostra os sítios, a razão do Program Files, o resumo e o botão Install",
                     t3.Contains(Installer.Target) && t3.Contains(other) && t3.Contains(SetupWindow.WhyProgramFiles) && t3.Contains("Install") && w.Target == Installer.Target
                     && t3.Contains("Ready to install") && t3.Contains("Modules: CS2 player") && t3.Contains("Usage stats: Off"), string.Join(" | ", t3)));
-                results.Add(("Janela: as escolhas saem como a linha do ficheiro", w.Choices == new Setup.Choices("auto", Setup.PartsOf(Setup.Default), false, true, true), ""));
+                results.Add(("Janela: as escolhas saem como a linha do ficheiro", w.Choices == new Setup.Choices("auto", Setup.PartsOf(Setup.Default), false, true, true, false), ""));   // o último: atualizações com clique, a escolha à partida
                 results.Add(("Janela: o resumo diz Check for updates antes da contagem", t3.Contains("Check for updates: Yes") && t3.IndexOf("Check for updates: Yes") < t3.IndexOf("Count my daily update check: Yes"), string.Join(" | ", t3)));
                 w.Go(SetupWindow.Step.Options);
                 var opt = w.Texts();
                 var boxes = Walk(w).OfType<System.Windows.Controls.CheckBox>().ToList();
                 var checkBox = boxes.FirstOrDefault(b => Walk(b).OfType<System.Windows.Controls.TextBlock>().Any(t => t.Text == "Check for updates"));
                 var countBox = boxes.FirstOrDefault(b => Walk(b).OfType<System.Windows.Controls.TextBlock>().Any(t => t.Text == "Count my daily update check"));
-                results.Add(("Janela: Setup options tem Check for updates ligado, com a linha do uma vez por dia e só com Update, e sem Get test versions",
+                results.Add(("Janela: Setup options tem Check for updates ligado, com a linha do uma vez por dia e só com assinatura válida, e sem Get test versions",
                     w.CheckUpdates && checkBox?.IsChecked == true && opt.Contains(SetupWindow.CheckUpdatesSub) && !opt.Contains("Get test versions")
                     && opt.IndexOf("Check for updates") < opt.IndexOf("Count my daily update check"), string.Join(" | ", opt)));
                 if (checkBox != null)

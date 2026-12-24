@@ -239,7 +239,7 @@ static class ContagemUTests
         {
             var t = JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", lang + ".json"))!;
             var keys = new[] { "Count my daily update check", "An anonymous signal with no ID. Off: the check asks GitHub instead.", Telemetry.NoticeDontSend,
-                "About once a day. Nothing installs without your OK and a matching SHA-256." };
+                SRT.SetupWindow.CheckUpdatesSub };   // a linha do Check for updates, verdadeira com e sem clique
             check($"Update check: {lang} tem os textos novos, e o aviso nomeia o interruptor como a Settings o chama", keys.All(k => t.TryGetValue(k, out var v) && v.Length > 0)
                 && t[Telemetry.NoticeDontSend].Contains(t["Count my daily update check"]) && t[Telemetry.NoticeDontSend].Contains(t["Settings"])
                 && !t.ContainsKey("Once a day, on GitHub. Nothing installs without your OK and a matching SHA-256."), lang);

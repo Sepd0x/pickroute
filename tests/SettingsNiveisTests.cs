@@ -16,7 +16,7 @@ static class SettingsNiveisTests
         "HotkeySwitchBox", "HotkeyRejoinBox", "SoundsBox", "OpenWithList", "FlagList", "AutoJoinBox", "ApiKeyPwd", "ApiKeyBox", "LaunchOptsBox",
         "LaunchOptsBtn", "OptStreamer", "AutoStreamerBox", "StatsBox", "StatsSeeBtn", "PartPhoneBox", "PartAccountsBox", "PartConfigsBox",
         "PartProfilesBox", "SideModeBox", "LanguageBox", "StartWithWindowsBox", "CloseToTrayBox", "CheckUpdatesBox", "CountUpdatesBox",
-        "TestVersionsBox", "CheckNowBtn",
+        "TestVersionsBox", "CheckNowBtn", "AutoUpdateRadio", "AskUpdateRadio",
     ];
 
     public static void Run(Action<string, bool, string> check)

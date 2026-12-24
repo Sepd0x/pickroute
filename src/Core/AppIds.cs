@@ -107,6 +107,8 @@ public static class AppIds
         public const string Tray = "--tray";
         /// <summary>After an update the app installed by itself: the window was minimized, so the new one starts minimized too.</summary>
         public const string Minimized = "--minimized";
+        /// <summary>After <see cref="Updated"/>: the copy before installed this version with nobody clicking, so the notice says what changed.</summary>
+        public const string ByItself = "--by-itself";
         /// <summary>Windows' Uninstall button (the registry's UninstallString).</summary>
         public const string Uninstall = "--uninstall";
         /// <summary>The Install copy: the folder the app was started from comes next.</summary>
