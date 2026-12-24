@@ -295,8 +295,8 @@ public partial class MainWindow
 
     /// <summary>The toast of a flag made by name only: what is lost without the profile, and how to add it.</summary>
     public static string QuickFlagText(string name, string label) => label == "Cheater"
-        ? Loc.F("{0} flagged as Cheater, by name only. Anyone can use that name. Add their Steam profile to follow them if it changes.", name)
-        : Loc.F("{0} flagged as Staff, by name only. Anyone can use that name. Add their Steam profile to follow them if it changes.", name);
+        ? Loc.F("{0} flagged as Cheater by name only. Anyone can use that name, and the flag is lost if they change it. Add their Steam profile to keep it.", name)
+        : Loc.F("{0} flagged as Staff by name only. Anyone can use that name, and the flag is lost if they change it. Add their Steam profile to keep it.", name);
 
     /// <summary>
     /// Flag as Staff / Flag as Cheater: one click. The colour is that label's (<see cref="PlayerFlags.LabelColor"/>); a flag that

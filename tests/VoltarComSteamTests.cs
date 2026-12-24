@@ -55,7 +55,7 @@ static class VoltarComSteamTests
         const string botao = MainWindow.SteamRejoinAction;
         var expulso = Avisa(Janela(), "SayNoSteamLogon", true);
         check("Voltar com a Steam: o \"No Steam logon\" tem o botão, fica até o fechares, e não manda esperar ao lado dele",
-            expulso is { Sticky: true, Tone: "Error" } && expulso.ActionText == botao && expulso.Action != null && !expulso.Text.Contains("Wait for Steam") && expulso.Text.Contains("closes CS2"), expulso?.Text);
+            expulso is { Sticky: true, Tone: "Error" } && expulso.ActionText == botao && expulso.Action != null && !expulso.Text.Contains("Wait for Steam") && expulso.Text.Contains("closes and reopens CS2"), expulso?.Text);
         var fora = Avisa(Janela(Outro), "SayNoSteamLogon", true);
         check("Voltar com a Steam: expulso de um servidor fora da lista não oferece o último da app", fora != null && fora.ActionText != botao && fora.Text.Contains("Wait for Steam"), fora?.Text + " / " + fora?.ActionText);
         var valve = Janela(null);
@@ -94,6 +94,11 @@ static class VoltarComSteamTests
             check($"Voltar com a Steam: nenhum texto promete que reiniciar resolve ({(casa ? "em casa" : "pelo telemóvel")})",
                 new[] { MainWindow.NoSteamLogonToast(casa, true, true), MainWindow.NoSteamLogonToast(casa, false, true), MainWindow.AfterCrashToast(ate) }
                     .All(t => !t.Contains("fix", StringComparison.OrdinalIgnoreCase) && !t.Contains("so the server", StringComparison.OrdinalIgnoreCase) || t.StartsWith("Steam lost its session, so the server dropped you.")), "");
+        // Com o botão diz o que o clique faz; sem servidor para onde voltar não há botão, e a frase não pode falar dele
+        foreach (var casa in new[] { true, false })
+            check($"Voltar com a Steam: com o botão diz que pode ajudar e que fecha o CS2, sem ele diz para esperar ({(casa ? "em casa" : "pelo telemóvel")})",
+                MainWindow.NoSteamLogonToast(casa, true, true) == "Kicked with \"No Steam logon\". Restarting Steam may help. This also closes and reopens CS2."
+                && MainWindow.NoSteamLogonToast(casa) is var semBotao && semBotao.Contains("Wait for Steam to reconnect") && !semBotao.Contains("Restarting Steam"), MainWindow.NoSteamLogonToast(casa));
     }
 
     /// <summary>O clique pode vir muito depois do aviso: antes de fechar o CS2 a app lê onde ele está nesse momento.</summary>
@@ -121,6 +126,10 @@ static class VoltarComSteamTests
         F("_consoleReadAt").SetValue(cego, DateTime.Now.AddMinutes(1));
         var q = Q(cego);
         check("Antes de reiniciar a Steam: um CS2 sem consola pode estar numa partida: pergunta", q?.Contains("If you are in a match") == true, q);
+        // Uma vez chega; mas sem se saber onde o CS2 está, o aviso da partida não diz que ele fecha
+        int Fecha(string t) => t?.Split("CS2 closes").Length - 1 ?? 0;
+        check("Antes de reiniciar a Steam: diz uma só vez que o CS2 fecha, também quando não se sabe onde ele está",
+            new[] { noutro, valve, volta, q }.All(t => Fecha(t) == 1), string.Join(" | ", noutro, valve, volta, q));
     }
 
     /// <summary>O que só a janela desenhada, a Steam e o CS2 fazem correr lê-se na fonte: a ordem dentro do Join e o que passa à espera por vaga.</summary>

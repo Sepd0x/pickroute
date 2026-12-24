@@ -279,6 +279,9 @@ static class CortesConfigsTests
             return (visita, clique, falhou);
         }
 
+        /// <summary>As linhas da lista de contas da página Configs. Troca-se inteira: a que uma página encheu só se muda na thread dela.</summary>
+        public System.Collections.ObjectModel.ObservableCollection<CfgAccountRow> Linhas = new();
+
         MainWindow Janela(string ativa, IEnumerable<string> conhecidas)
         {
             var w = (MainWindow)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
@@ -287,6 +290,7 @@ static class CortesConfigsTests
             Set("_cfg", Loja);
             Set("_cs2", new Cs2Launch());
             Set("_steamIds", conhecidas.ToList());
+            Set("_cfgRows", Linhas);
             // a página está fechada (IsVisible falso), sem a construir
             Set("PageConfigs", System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(System.Windows.Controls.Grid)));
             var i = 0;
@@ -1073,13 +1077,13 @@ static class CortesConfigsTests
         m.Joga(X);
         var espera = m.Linha();
         check("Cortes: a página Configs diz qual conta mudou no jogo depois do corte, só enquanto a sincronização espera", antes == "" && meio == ""
-            && espera == "Sync is waiting: contaX changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.", $"{antes} | {meio} | {espera}");
+            && espera == "Sync is waiting: a copy to contaX was cut short. Use Copy to pick the config to keep.", $"{antes} | {meio} | {espera}");
         // A pessoa jogou com a página aberta atrás do jogo: a linha entra quando o CS2 fecha, sem sair da página e voltar
         string fechada = m.LinhaAoFechar(false), aberta = m.LinhaAoFechar(true);
         check("Cortes: com a página Configs aberta, a linha aparece quando o CS2 fecha e a sincronização pára", fechada == "" && aberta == espera, $"{fechada} | {aberta}");
         m.Def.StreamerMode = true;
         var escondida = m.Linha();
-        check("Cortes: com o Hide usernames, a linha não mostra o nome", escondida == "Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.", escondida);
+        check("Cortes: com o Hide usernames, a linha não mostra o nome", escondida == "Sync is waiting: a copy to an account was cut short. Use Copy to pick the config to keep.", escondida);
         m.Def.StreamerMode = false;
         m.Def.ConfigCategories = new() { "binds" };
         m.Copy(S, X);   // só as teclas: o resto continua a meio, mas sem visto
@@ -1109,6 +1113,19 @@ static class CortesConfigsTests
         var foraDaLista = m.Linha();
         check("Cortes: com a principal a meio e escondida, a sincronização pára e a página diz porquê, sem o nome dela", log.Contains("nothing was copied") && m.De(O) == De3 && foraDaLista == escondida, $"{log} | {foraDaLista}");
         m.Contas.Insert(1, X);
+        // A lista não promete a sincronização no próximo login enquanto ela espera, e volta a prometê-la logo que deixa de esperar
+        string Estado(string s) { m.Linhas = new() { new CfgAccountRow { StatusText = s } }; m.Linha(); return m.Linhas[0].StatusText; }
+        const string NoLogin = "Differs · syncs at next login";
+        var parada = Estado(NoLogin);
+        var igual = Estado("Synced");
+        m.Linhas = new() { new CfgAccountRow { StatusText = NoLogin } };
+        var avisou = 0;
+        m.Linhas[0].PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CfgAccountRow.StatusText)) avisou++; };
+        m.Linha();
+        m.Def.ConfigMainId = S;
+        m.Linha();
+        check("Cortes: enquanto a sincronização espera, a lista diz que ela espera em vez de prometer o próximo login",
+            parada == "Differs · sync is waiting" && igual == "Synced" && m.Linhas[0].StatusText == NoLogin && avisou == 2, $"{parada} | {igual} | {m.Linhas[0].StatusText} | {avisou}");
         m.Def.ConfigMainId = S;
         var outra = m.Linha();
         m.Def.ConfigMode = CfgMode.Off;
@@ -1117,8 +1134,8 @@ static class CortesConfigsTests
         var maus = new List<string>();
         string[] frases =
         {
-            "Sync is waiting: {0} changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.",
-            "Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.",
+            "Sync is waiting: a copy to {0} was cut short. Use Copy to pick the config to keep.",
+            "Sync is waiting: a copy to an account was cut short. Use Copy to pick the config to keep.",
             "Sync is waiting: a copy to {0}, your main account, was cut short. Use Copy to pick the config to keep.",
             "Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.",
         };

@@ -16,7 +16,7 @@ public partial class MainWindow
     /// "No Steam logon" while Steam stayed connected to Valve. So it only says what can happen, on any server.
     /// </summary>
     public static string AfterCrashToast(DateTime until) =>
-        Loc.F("CS2 crashed. Until about {0}, servers can kick you with \"No Steam logon\", also ones you weren't on.", until.ToString("HH:mm"));
+        Loc.F("CS2 crashed. You may get \"No Steam logon\" kicks on any server until about {0}.", until.ToString("HH:mm"));
 
     /// <summary>The same for the Log, with the server CS2 was on.</summary>
     public static string AfterCrashLog(string server, DateTime until) =>
@@ -84,9 +84,13 @@ public partial class MainWindow
     {
         var place = Cs2PlaceNow();
         return SteamRestartAsks(Steam.Cs2Running, place, ConsoleStateNow)
-            ? Loc.T(" CS2 closes and opens again.").Trim() + "\n\n" +ReopenWarning(place == JoinLook.Valve ? null : ListServer(place)?.Title ?? place, place == JoinLook.Valve)
+            ? SteamRestartText(place == JoinLook.Valve ? null : ListServer(place)?.Title ?? place, place == JoinLook.Valve)
             : null;
     }
+
+    /// <summary>The question itself. Where CS2 is known, <see cref="ReopenWarning"/> already says that CS2 closes; where it isn't, this does.</summary>
+    public static string SteamRestartText(string server, bool onValve) =>
+        (server == null && !onValve ? Loc.T(" CS2 closes and opens again.").Trim() + "\n\n" : "") + ReopenWarning(server, onValve);
 
     /// <summary>Closing CS2 now is asked first: it is on a server, or its console can't say where it is.</summary>
     public static bool SteamRestartAsks(bool cs2Running, string place, ConsoleState console) =>

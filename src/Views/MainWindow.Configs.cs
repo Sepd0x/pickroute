@@ -814,8 +814,8 @@ public partial class MainWindow
         return wait.Source
             ? hideNames ? Loc.T("Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.")
                 : Loc.F("Sync is waiting: a copy to {0}, your main account, was cut short. Use Copy to pick the config to keep.", who)
-            : hideNames ? Loc.T("Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.")
-                : Loc.F("Sync is waiting: {0} changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.", who);
+            : hideNames ? Loc.T("Sync is waiting: a copy to an account was cut short. Use Copy to pick the config to keep.")
+                : Loc.F("Sync is waiting: a copy to {0} was cut short. Use Copy to pick the config to keep.", who);
     }
 
     void ShowCfgWait()
@@ -827,6 +827,8 @@ public partial class MainWindow
         var wait = _s.ConfigMode == CfgMode.Latest ? CfgLatestWait() : Cfg.CutOf(main, _s.ConfigCategories) != null ? new CfgWait(new[] { main }, true) : null;
         CfgWaitText.Text = CfgWaitLineText(_s.ConfigMode, wait, wait == null ? null : CfgName(wait.Ids[0]), noName);
         CfgWaitText.Visibility = CfgWaitText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        // no login syncs an account while the line is there, so its row doesn't promise it
+        foreach (var r in _cfgRows) r.SyncWaits = CfgWaitText.Text.Length > 0;
     }
 
     /// <summary>The line under Sync now: the last result, unless the sync is on with nothing ticked to copy.</summary>
@@ -1363,7 +1365,15 @@ public sealed class CfgAccountRow : Observable
     public bool HasPro => Pro != null;
     public string ProText => Pro == null ? null : MainWindow.ProTag(Pro);
     /// <summary>The Sync status column (<see cref="MainWindow.CfgStatus"/>): the line and its mark's colour (null: no mark).</summary>
-    public string StatusText { get; init; }
+    public string StatusText
+    {
+        get => _syncWaits && _status == Loc.T("Differs · syncs at next login") ? Loc.T("Differs · sync is waiting") : _status;
+        init => _status = value;
+    }
+    readonly string _status;
+    /// <summary>The sync waits because of a copy cut short (the page's yellow line): no login syncs this account until it is settled.</summary>
+    public bool SyncWaits { get => _syncWaits; set { if (Set(ref _syncWaits, value)) Raise(nameof(StatusText)); } }
+    bool _syncWaits;
     public Brush StatusBrush { get; init; }
     public bool HasStatusMark => StatusBrush != null;
     /// <summary>Accounts with the same key share a crosshair (or have no config): the list folds them into one line.</summary>
