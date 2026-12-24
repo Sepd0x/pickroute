@@ -246,7 +246,7 @@ public partial class MainWindow
         var until = _cs2CrashAt.Value + AfterCrashWait;
         if (DateTime.Now >= until) return true;
         var wait = await Ask(Loc.T("CS2 crashed on this server recently"),
-            Loc.F("CS2 crashed at {0} on {1}. The server still remembers your old session. If you rejoin now, it kicks you a few minutes later (\"No Steam logon\").", _cs2CrashAt.Value.ToString("HH:mm"), s.Title) + "\n\n" +
+            Loc.F("CS2 crashed at {0} on {1}. If you rejoin now, the server may kick you with \"No Steam logon\".", _cs2CrashAt.Value.ToString("HH:mm"), s.Title) + "\n\n" +
             Loc.F("Wait until {0} and join automatically?", until.ToString("HH:mm:ss")), Loc.T("Wait and join"), Loc.T("Join now"));
         Diag.Write("wait-after-crash", new { server = s.Key, seconds = (int)(until - DateTime.Now).TotalSeconds, waited = wait });
         if (CommandCancelled) return false;
