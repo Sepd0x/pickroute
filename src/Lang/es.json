@@ -5268,6 +5268,7 @@
  "Name only (no Steam profile)": "Solo nombre (sin perfil de Steam)",
  "Add Steam profile": "Añadir perfil de Steam",
  "All, only the followed ones, only the ones with no Steam profile, or one label": "Todas, solo las seguidas, solo las que no tienen perfil de Steam o una etiqueta",
+ "{0} didn't start: the phone connected for USB debugging isn't sharing its internet with this PC. Share it and try again.": "{0} no empezó: el teléfono conectado para la depuración por USB no comparte su internet con este PC. Compártelo e inténtalo de nuevo.",
  "{0} didn't start: the phone with USB debugging isn't the one giving this PC internet. Use one phone for both.": "{0} no empezó: el teléfono con la depuración por USB no es el que da internet a este PC. Usa un solo teléfono para las dos cosas.",
  "Steam was connected through your home network: it reconnects through the phone now.": "Steam estaba conectado por tu red de casa: ahora se vuelve a conectar por el teléfono.",
  "USB tethering is already starting. Give it a moment.": "La conexión compartida por USB ya se está activando. Espera un momento.",

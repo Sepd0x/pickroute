@@ -5268,6 +5268,7 @@
  "Name only (no Steam profile)": "Только ник (без профиля Steam)",
  "Add Steam profile": "Добавить профиль Steam",
  "All, only the followed ones, only the ones with no Steam profile, or one label": "Все, только отслеживаемые, только без профиля Steam или одна подпись",
+ "{0} didn't start: the phone connected for USB debugging isn't sharing its internet with this PC. Share it and try again.": "{0} не запущено: телефон, подключённый для отладки по USB, не раздаёт интернет этому ПК. Включите раздачу и попробуйте снова.",
  "{0} didn't start: the phone with USB debugging isn't the one giving this PC internet. Use one phone for both.": "{0} не запущено: телефон с отладкой по USB не тот, который раздаёт интернет этому ПК. Используйте один телефон для обоих действий.",
  "Steam was connected through your home network: it reconnects through the phone now.": "Steam был подключён через домашнюю сеть: сейчас он переподключится через телефон.",
  "USB tethering is already starting. Give it a moment.": "USB-модем уже включается. Подождите немного.",
