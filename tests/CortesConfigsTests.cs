@@ -1104,6 +1104,11 @@ static class CortesConfigsTests
         check("Cortes: a página Configs mostra a linha ao encher-se, e um clique nos vistos volta a decidi-la", pagina == (espera, "", null), pagina.ToString());
         m.Contas.Clear();
         m.Contas.AddRange(new[] { S, X, O, P });
+        m.Contas.Remove(X);   // escondida em Accounts: sai da lista da janela e continua a ser a principal
+        var log = m.Entra(O, S);
+        var foraDaLista = m.Linha();
+        check("Cortes: com a principal a meio e escondida, a sincronização pára e a página diz porquê, sem o nome dela", log.Contains("nothing was copied") && m.De(O) == De3 && foraDaLista == escondida, $"{log} | {foraDaLista}");
+        m.Contas.Insert(1, X);
         m.Def.ConfigMainId = S;
         var outra = m.Linha();
         m.Def.ConfigMode = CfgMode.Off;

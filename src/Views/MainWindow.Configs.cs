@@ -821,9 +821,11 @@ public partial class MainWindow
     void ShowCfgWait()
     {
         // Only the files of an account with a mark are looked at (almost always none), and the page has just read them
-        var main = _s.ConfigMode == CfgMode.Main && _accounts.Any(a => a.SteamId == _s.ConfigMainId) ? _s.ConfigMainId : null;
+        var main = _s.ConfigMode == CfgMode.Main ? _s.ConfigMainId : null;
+        // A main account hidden on Accounts still stops the sync: the line shows, without its name
+        var noName = HideLogins || (main != null && _accounts.All(a => a.SteamId != main));
         var wait = _s.ConfigMode == CfgMode.Latest ? CfgLatestWait() : Cfg.CutOf(main, _s.ConfigCategories) != null ? new CfgWait(new[] { main }, true) : null;
-        CfgWaitText.Text = CfgWaitLineText(_s.ConfigMode, wait, wait == null ? null : CfgName(wait.Ids[0]), HideLogins);
+        CfgWaitText.Text = CfgWaitLineText(_s.ConfigMode, wait, wait == null ? null : CfgName(wait.Ids[0]), noName);
         CfgWaitText.Visibility = CfgWaitText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
