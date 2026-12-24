@@ -211,6 +211,34 @@ static class CortesConfigsTests
             return erro?.ToString() ?? linha;
         }
 
+        /// <summary>O CS2 fecha com a página Configs aberta (visível numa janela fora do ecrã) ou fechada: a linha que lá fica ("" escondida).</summary>
+        public string LinhaAoFechar(bool aberta)
+        {
+            string linha = null;
+            Exception erro = null;
+            var t = new Thread(() =>
+            {
+                try
+                {
+                    var w = Janela(null, Contas);
+                    var texto = new System.Windows.Controls.TextBlock { Visibility = System.Windows.Visibility.Collapsed };
+                    typeof(MainWindow).GetField("CfgWaitText", Inst)!.SetValue(w, texto);
+                    var pagina = new System.Windows.Controls.Grid();
+                    typeof(MainWindow).GetField("PageConfigs", Inst)!.SetValue(w, pagina);
+                    using var fora = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("teste") { WindowStyle = 0, Width = 10, Height = 10, PositionX = -5000, PositionY = -5000 });
+                    if (aberta) fora.RootVisual = pagina;
+                    if (pagina.IsVisible != aberta) throw new InvalidOperationException("a página de teste não ficou como devia");
+                    typeof(MainWindow).GetMethod("ConfigsCs2Closed", Inst)!.Invoke(w, null);
+                    linha = texto.Visibility == System.Windows.Visibility.Visible ? texto.Text : "";
+                }
+                catch (Exception ex) { erro = ex.GetBaseException(); }
+            });
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+            t.Join();
+            return erro?.ToString() ?? linha;
+        }
+
         MainWindow Janela(string ativa, IEnumerable<string> conhecidas)
         {
             var w = (MainWindow)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
@@ -1006,6 +1034,9 @@ static class CortesConfigsTests
         var espera = m.Linha();
         check("Cortes: a página Configs diz qual conta mudou no jogo depois do corte, só enquanto a sincronização espera", antes == "" && meio == ""
             && espera == "Sync is waiting: contaX changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.", $"{antes} | {meio} | {espera}");
+        // A pessoa jogou com a página aberta atrás do jogo: a linha entra quando o CS2 fecha, sem sair da página e voltar
+        string fechada = m.LinhaAoFechar(false), aberta = m.LinhaAoFechar(true);
+        check("Cortes: com a página Configs aberta, a linha aparece quando o CS2 fecha e a sincronização pára", fechada == "" && aberta == espera, $"{fechada} | {aberta}");
         m.Def.StreamerMode = true;
         var escondida = m.Linha();
         check("Cortes: com o Hide usernames, a linha não mostra o nome", escondida == "Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.", escondida);

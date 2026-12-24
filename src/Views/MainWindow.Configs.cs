@@ -161,11 +161,15 @@ public partial class MainWindow
     List<CfgJob> CfgPlan(string trigger, string target, string previous, out CfgWait wait) =>
         Cfg.Plan(_s.ConfigMode, _s.ConfigMainId, previous, trigger, target, _accounts.Select(a => a.SteamId).ToList(), _s.ConfigOptOut.ToHashSet(), _s.ConfigCategories, out wait);
 
-    /// <summary>The same, and the Log says why when nothing is copied.</summary>
+    /// <summary>The same, and the Log says why when nothing is copied, and the page too when it is open (no copy, so nothing fills it again).</summary>
     List<CfgJob> CfgPlan(string trigger, string target, string previous)
     {
         var jobs = CfgPlan(trigger, target, previous, out var wait);
-        if (wait != null && jobs.Count == 0) Log.Warn(CfgWaitLine(trigger, wait));
+        if (wait != null && jobs.Count == 0)
+        {
+            Log.Warn(CfgWaitLine(trigger, wait));
+            if (PageConfigs.IsVisible) ShowCfgWait();
+        }
         return jobs;
     }
 
