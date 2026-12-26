@@ -32,6 +32,7 @@ static class PromessasTests
     {
         App(check);
         Docs(check);
+        Site(check);
     }
 
     /// <summary>Frases públicas antigas que diziam mais do que a app faz, e porquê.</summary>
@@ -70,6 +71,14 @@ static class PromessasTests
         check("Promessas: a lista de serviços do README tem todos os endereços que a app contacta", fora.Count == 0, string.Join(", ", fora));
         check("Promessas: o número de tentativas do Change IP nos docs é o da app",
             Read("docs", "FEATURES.md").Contains($"({new Settings().MaxAttempts} tries by default, up to {new Settings { MaxAttempts = 999 }.ChangeIpInRange().MaxAttempts})"), "");
+    }
+
+    static void Site(Action<string, bool, string> check)
+    {
+        var velhas = Achadas(["site", "index.html"], ["tools", "site-pages.mjs"], ["tools", "site-phones.mjs"]);
+        check("Promessas: o site não volta a dizer mais do que a app faz", velhas == "", velhas);
+        var faltam = Faltam(Read("site", "is-it-safe", "index.html"), "It can only <b>turn off</b> a few parts", "for example");
+        check("Promessas: a página Is it safe? diz todas as partes que o projeto pode desligar (a lista do RemoteConfig)", faltam == "", faltam);
     }
 
     static void App(Action<string, bool, string> check)

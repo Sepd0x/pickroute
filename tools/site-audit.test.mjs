@@ -82,9 +82,9 @@ test('Stats review: no sentence is left from when the stats were required (READM
   assert.ok(llms.includes('Nothing is sent and no ID is made before you answer.'), 'llms.txt: as the README says it');
 });
 
-test('Site facts: "your home IP never reaches the server" only with protection on, in every language', () => {
+test('Site facts: which IP a ban lands on is said only with protection on, in every language, and never as "never reaches"', () => {
   for (const l of LANGS) assert.ok(!/<li>[^<]{0,6}(Your home IP never reaches|Tu IP de casa nunca|Seu IP de casa nunca|Ваш домашний IP никогда)/i.test(read(`${l}cs2-ip-ban/index.html`)), `${l}cs2-ip-ban: the sentence has no condition`);
-  assert.ok(plain(read('cs2-ip-ban/index.html')).includes('With protection on, your home IP never reaches the server'));
+  assert.ok(plain(read('cs2-ip-ban/index.html')).includes("With protection on, the server sees the phone's IP"));
 });
 
 test('Site facts: the 404 page names Valve like every other page, in the four languages', () => {
