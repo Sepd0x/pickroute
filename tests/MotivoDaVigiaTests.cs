@@ -74,7 +74,7 @@ static class MotivoDaVigiaTests
         using (SessionProcesses.Reuse())
         {
             t.GetField("_seen", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, new List<(string, int)>());
-            t.GetField("_seenAt", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, Environment.TickCount64);
+            t.GetField("_seenAt", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, Environment.TickCount64 + 600_000);   // não passa do prazo (ReuseMs) com o PC cheio: iria ver os processos a sério
             run();
         }
     }
