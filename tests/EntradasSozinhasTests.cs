@@ -448,6 +448,8 @@ static class EntradasSozinhasTests
             Volta(c);
             Ate(() => c.Enviados.Count > 0 && c.Comando == null, entra ? 4000 : 250);
             var barra = ((UIElement)c.Le("SlotBar")).Visibility == Visibility.Visible;
+            if (entra) check("Entradas: vaga, " + nome + " direto ao CS2, sem ficar guardada na janela Game Info da Steam",
+                c.Enviados.All(x => x.StartsWith("steam://rungame/730/")) && !Diz.Any(x => x.Contains("Game Info")), string.Join(" | ", c.Enviados));
             check("Entradas: vaga, " + nome, cheio && c.Enviados.Count == (entra ? 1 : 0) && (c.Espera != null) == continua && barra == continua,
                 $"cheio {cheio}, espera {c.Espera != null}, barra {barra}, {string.Join(" | ", c.Enviados)} / {string.Join(" / ", Diz.TakeLast(5))}");
         });

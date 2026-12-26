@@ -544,6 +544,9 @@ public partial class MainWindow
     {
         Step(Loc.F("joining {0}…", s.Title));
         _wanted ??= AskedNow(s);
+        // A slot someone else took in these seconds: steam://connect would leave the join in Steam's own "Game Info" window, waiting there
+        // where the app can't cancel it. Straight to CS2, the server answers at once
+        if (fromSlotWait && !full) full = _wanted.Straight = true;
         if (!_demo)
         {
             // No phone mode: you chose the home connection, so there is no protection to wait for.
@@ -665,7 +668,7 @@ public partial class MainWindow
             NoteJoinSent(s);
             Steam.OpenUrl(ConnectUrl(s.Key, full));
             JoinStarted(s);
-            if (full) JoinAnywayHelp(s);
+            if (full && !_wanted.Straight) JoinAnywayHelp(s);
             return true;
         }
         // the steam:// address and Explorer's words go to the Log only: on screen (and in a recording) just what to do
@@ -821,7 +824,7 @@ public partial class MainWindow
             NoteJoinSent(s);
             Steam.OpenUrl(ConnectUrl(s.Key, full));
             Log.Info($"CS2 menu {(ready ? "ready" : $"not seen {DataNow.Value(DataParam.Cs2MenuWaitSeconds)} s after CS2 opened")}: joining {s.Key}.");
-            if (full) JoinAnywayHelp(s);
+            if (full && !_wanted.Straight) JoinAnywayHelp(s);
             return true;
         }
         catch (Exception ex) { Log.Error("Join after opening CS2: " + ex.Message); return false; }

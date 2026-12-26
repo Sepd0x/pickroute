@@ -27,6 +27,8 @@ public sealed class JoinIntent(string key, string from, bool home)
     public AutoSetup Auto { get; init; }
     /// <summary>The app closed CS2, or opens it, for this join: CS2 closing isn't you leaving it.</summary>
     public bool OpensCs2 { get; set; }
+    /// <summary>Goes straight to CS2 (+connect), as Join anyway does, without its words: nobody pressed that.</summary>
+    public bool Straight { get; set; }
 }
 
 /// <summary>What is true at the moment a join would be sent.</summary>
