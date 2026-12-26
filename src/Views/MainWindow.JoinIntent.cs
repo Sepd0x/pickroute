@@ -30,7 +30,7 @@ public partial class MainWindow
     /// <summary>Asked right before a join is sent: false, with the reason in the Log (and on screen when it isn't your own Cancel), when it isn't wanted any more.</summary>
     bool StillWanted(ServerItem s)
     {
-        var why = Joins.WhyNot(_wanted, new(Cs2PlaceNow(), OnHome, ProtectionChanged(OnHome, _protOn, _distrust), JoinsStop, CommandCancelled));
+        var why = Joins.WhyNot(_wanted ??= AskedNow(s), new(Cs2PlaceNow(), OnHome, ProtectionChanged(OnHome, _protOn, _distrust), JoinsStop, CommandCancelled));
         if (why == JoinOver.None) return true;
         Log.Info($"Not joining {s.Key}: {JoinOverForLog(why)}.");
         _commandDeclined = true;   // the pill just goes: nothing failed
@@ -62,7 +62,7 @@ public partial class MainWindow
         _ => null,
     };
 
-    /// <summary>Cancel, on the wait for a slot: everything that would still join a server by itself ends with it, seen on screen or not.</summary>
+    /// <summary>Cancel, on the wait for a slot or on a command that joins: everything that would still join a server by itself ends with it, seen on screen or not.</summary>
     void CancelJoins()
     {
         Joins.End(JoinOver.Cancelled);

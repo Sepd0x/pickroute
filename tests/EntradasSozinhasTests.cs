@@ -66,6 +66,7 @@ static class EntradasSozinhasTests
             ((Grid)Le("Dialog")).Visibility = Visibility.Collapsed;
             ((UIElement)Le("ProgressPanel")).Visibility = Visibility.Collapsed;
             ((UIElement)Le("SlotBar")).Visibility = Visibility.Collapsed;
+            ((UIElement)Le("ActivityCancel")).Visibility = Visibility.Collapsed;
             var lista = (ObservableCollection<ServerItem>)Le("_servers");
             lista.Add(SA);
             lista.Add(SB);
@@ -196,7 +197,9 @@ static class EntradasSozinhasTests
             Ate(() => c.Enviados.Count > 0);
             check("Entradas: um Join de um clique chega ao CS2, uma vez", c.Enviados.Count == 1 && c.Enviados[0].EndsWith(A), string.Join(" | ", c.Enviados) + " " + string.Join(" / ", Diz.TakeLast(6)));
         });
+        Regra(check);
         ServidorCheio(check);
+        AMeio(check);
         Limpa();
     }
 
@@ -240,6 +243,152 @@ static class EntradasSozinhasTests
             Ate(() => c.Enviados.Count > 1 && c.Comando == null);
             c.Enviados.RemoveAt(0);
             c.Cheio(c.SA);
+        });
+    }
+
+    // ------------------------------------------------------------ A regra, sozinha
+
+    static void Regra(Action<string, bool, string> check)
+    {
+        const string x = A;
+        JoinOver Porque(Action<JoinIntents> antes, Action<JoinIntents> depois, JoinNow agora = default, bool sozinho = false, bool casa = true, string onde = null, AutoSetup auto = null, bool abre = false, long ha = 60_000)
+        {
+            var j = new JoinIntents();
+            antes?.Invoke(j);
+            var pedido = new JoinIntent(x, onde, casa) { ByItself = sozinho, Auto = auto, OpensCs2 = abre, AskedMs = Environment.TickCount64 - ha };
+            depois?.Invoke(j);
+            return j.WhyNot(pedido, agora);
+        }
+        var acabam = new[] { JoinOver.Cancelled, JoinOver.Slept, JoinOver.OtherJoin, JoinOver.LeftGame };
+        check("Intenção: Cancel, sono, outro Join e fechar o CS2 acabam com o que foi pedido antes, nunca com o que se pede depois",
+            acabam.All(r => Porque(null, j => j.End(r)) == r && Porque(j => j.End(r), null) == JoinOver.None), "");
+        check("Intenção: um CS2 que fecha nos 10 s a seguir a um clique já estava a fechar; o que a app manda sozinha não tem essa folga",
+            Porque(null, j => j.End(JoinOver.LeftGame), ha: 3000) == JoinOver.None && Porque(null, j => j.End(JoinOver.LeftGame), ha: 3000, sozinho: true) == JoinOver.LeftGame, "");
+        check("Intenção: um CS2 que a própria app fecha ou abre para entrar não conta como sair do jogo", Porque(null, j => j.End(JoinOver.LeftGame), abre: true) == JoinOver.None, "");
+        check("Intenção: pedida pelo telemóvel nunca sai pela rede de casa; pedida em casa sai",
+            Porque(null, null, new(Home: true), casa: false) == JoinOver.Protection && Porque(null, null, new(Home: true)) == JoinOver.None && Porque(null, null, new(Unprotected: true), casa: false) == JoinOver.Protection, "");
+        check("Intenção: do sítio onde se pediu, do menu ou já no servidor entra; de outro sítio não",
+            Porque(null, null, new(Place: B), onde: B) == JoinOver.None && Porque(null, null, new(Place: null), onde: B) == JoinOver.None && Porque(null, null, new(Place: x), onde: B) == JoinOver.None
+            && Porque(null, null, new(Place: Fora), onde: B) == JoinOver.Elsewhere && Porque(null, null, new(Place: JoinLook.Valve)) == JoinOver.Elsewhere && Porque(null, null, new(Place: JoinLook.Valve), onde: JoinLook.Valve) == JoinOver.None, "");
+        check("Intenção: a app a fechar ou o comando cancelado param tudo, e uma automation desligada a dela",
+            Porque(null, null, new(Closing: true)) == JoinOver.Closing && Porque(null, null, new(Cancelled: true)) == JoinOver.Cancelled
+            && Porque(null, null, auto: new AutoSetup { On = false }) == JoinOver.TurnedOff && Porque(null, null, auto: new AutoSetup { On = true }) == JoinOver.None, "");
+        check("Intenção: o que a pessoa fez na app não precisa de aviso; o resto diz o que aconteceu",
+            new[] { JoinOver.Cancelled, JoinOver.OtherJoin, JoinOver.Closing, JoinOver.TurnedOff, JoinOver.None }.All(r => MainWindow.JoinOverText("Um", r) == null)
+            && new[] { JoinOver.LeftGame, JoinOver.Elsewhere, JoinOver.Slept, JoinOver.Protection }.All(r => MainWindow.JoinOverText("Um", r)?.Contains("Um") == true), "");
+    }
+
+    // ------------------------------------------------------------ Um Join já a correr: cancelar, ou mudar de ideias, em cada instante
+
+    static void AMeio(Action<string, bool, string> check)
+    {
+        // Cada um pára o Join à espera da rede, muda uma coisa, e solta-o
+        void Caso(string nome, bool entra, Action<Cena> meio) => Cenario(check, nome, c =>
+        {
+            c.Rede(presa: true);
+            var t = c.Join(c.SA);
+            meio(c);
+            c.SoltaRede();
+            Ate(() => c.Comando == null);
+            var foi = c.Enviados.Count(x => x.Contains(A));
+            check("Entradas: a meio, " + nome, foi == (entra ? 1 : 0) && c.Comando == null, $"{string.Join(" | ", c.Enviados)} / {string.Join(" / ", Diz.TakeLast(5))}");
+        });
+        void Consola(Cena c, string onde) => Escreve(c.W, DateTime.Now.AddSeconds(1), Ligado(onde));
+
+        Caso("ninguém disse nada: entra", true, _ => { });
+        Caso("o CS2 muda de mapa no servidor pedido ou volta ao menu: entra", true, c => Consola(c, "loopback:1"));
+        Cenario(check, "Cancel na verificação da rede", c =>
+        {
+            c.Rede(presa: true);
+            c.Join(c.SA);
+            var tinha = c.TemCancel;
+            c.Cancela();
+            var acabou = Ate(() => c.Comando == null, 500);
+            c.SoltaRede();
+            Corre(200);
+            check("Entradas: a meio, o Cancel vê-se logo e acaba o Join na hora, sem esperar pela rede", tinha && acabou && c.Enviados.Count == 0, $"Cancel {tinha}, acabou {acabou}, {string.Join(" | ", c.Enviados)}");
+        });
+        Cenario(check, "outro Join por cima", c =>
+        {
+            c.Rede(presa: true);
+            c.Join(c.SA);
+            c.Join(c.SB);
+            Ate(() => (c.Le("_commandStep") as string)?.Contains("Dois") == true, 1500);
+            c.SoltaRede();
+            Ate(() => c.Enviados.Count > 0 && c.Comando == null);
+            check("Entradas: a meio, um Join noutro servidor fica com o lugar do primeiro", c.Enviados.Count == 1 && c.Enviados[0].EndsWith(B), string.Join(" | ", c.Enviados));
+        });
+        Cenario(check, "Cancel com o servidor a responder", c =>
+        {
+            using var mudo = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));   // recebe e nunca responde
+            var s = new ServerItem { Ip = "127.0.0.1", Port = ((System.Net.IPEndPoint)mudo.Client.LocalEndPoint).Port, Label = "Mudo" };
+            c.Join(s);
+            var tinha = Ate(() => mudo.Available > 0, 1000) && c.TemCancel;
+            c.Cancela();
+            Ate(() => c.Comando == null);
+            check("Entradas: a meio, Cancel enquanto o servidor é perguntado", tinha && c.Enviados.Count == 0, $"Cancel {tinha}, {string.Join(" | ", c.Enviados)}");
+        });
+        Caso("o CS2 foi para outro servidor: não o tira de lá", false, c => Consola(c, Fora));
+        Caso("o CS2 foi para um jogo da Valve: não o tira de lá", false, c => Escreve(c.W, DateTime.Now.AddSeconds(1), "[Client] CL:  Connected to '=[A:1:801634312:53137]'"));
+        Caso("o CS2 entrou nesse servidor por si: o Join segue", true, c => Consola(c, A));
+        Caso("Quit carregado: já não entra", false, c => c.Poe("_quitting", true));
+        Caso("a app a desligar a proteção para fechar: já não entra", false, c => c.Poe("_restored", true));
+        Caso("o PC adormeceu: já não entra", false, c => c.M("OnPowerModeChanged", null, new Microsoft.Win32.PowerModeChangedEventArgs(Microsoft.Win32.PowerModes.Suspend)));
+        Caso("o CS2 estava a fechar no clique: o Join segue", true, c => c.M("LeftCs2"));
+        Caso("a proteção desligada com a app a ser usada em casa: o Join pedido pelo telemóvel não sai com o IP de casa", false, c =>
+            c.Poe("_wanted", new JoinIntent(A, null, home: false)));
+        Caso("o CS2 fechado entretanto e a app a fechar: nem o CS2 se abre", false, c => { Processos("nada"); c.Poe("_quitting", true); });
+        Cenario(check, "o CS2 aberto só depois do Cancel", c =>
+        {
+            Processos("nada");
+            c.Rede(presa: true);
+            c.Join(c.SA);
+            c.Cancela();
+            c.SoltaRede();
+            Corre(200);
+            check("Entradas: a meio, com o CS2 fechado o Cancel não deixa a app abri-lo", c.Enviados.Count == 0, string.Join(" | ", c.Enviados));
+        });
+        Menu(check);
+    }
+
+    /// <summary>A espera pelo menu do CS2 que a app abriu (ou que ainda carrega): o Join só sai se o CS2 ainda é o dessa espera.</summary>
+    static void Menu(Action<string, bool, string> check)
+    {
+        void Caso(string nome, bool entra, bool jaAberto, Action<Cena> meio) => Cenario(check, nome, c =>
+        {
+            Processos(jaAberto ? "cs2" : "nada");
+            c.Poe("_cs2MenuSeen", false);
+            var log = Cs2Console.LogPath(c.S.Cs2Path);
+            var cauda = new ConsoleTail();
+            cauda.StartAt(log);
+            _ = (Task)c.M("RunCommand", "Join", "x", (Func<Task<bool>>)(() =>
+            {
+                c.Poe("_wanted", new JoinIntent(A, null, home: true) { OpensCs2 = !jaAberto });
+                return (Task<bool>)c.M("ConnectWhenMenuReady", c.SA, log, cauda, false, jaAberto);
+            }));
+            Corre();
+            meio(c);
+            Ate(() => c.Comando == null, 12000);
+            check("Entradas: à espera do menu, " + nome, c.Enviados.Count == (entra ? 1 : 0) && c.Comando == null, $"{string.Join(" | ", c.Enviados)} / {string.Join(" / ", Diz.TakeLast(3))}");
+        });
+        void NoMenu(Cena c) { Escreve(c.W, DateTime.Now, Ligado("loopback:1")); }
+
+        Caso("o CS2 abre e chega ao menu: entra", true, false, c => { Processos("cs2"); NoMenu(c); });
+        Caso("fechado por quem joga e aberto outra vez: não entra", false, false, c =>
+        {
+            Processos("cs2");
+            Corre(1300);
+            Processos("nada");
+            Ate(() => c.Comando == null, 7000);
+            Processos("cs2");
+            NoMenu(c);
+            Corre(300);
+        });
+        Caso("Cancel já com o menu à vista: não entra", false, false, c => { Processos("cs2"); NoMenu(c); Corre(1600); c.Cancela(); });
+        Caso("o CS2 a carregar foi parar a outro servidor: não o tira de lá", false, true, c =>
+        {
+            Escreve(c.W, DateTime.Now, Ligado(Fora));
+            c.Poe("_cs2MenuSeen", true);
         });
     }
 }
