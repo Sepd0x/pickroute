@@ -138,8 +138,11 @@ public sealed class SetupWindow : Window
     /// <summary>"Step 2 of 4" for the four steps before the copy; nothing on the copy itself.</summary>
     public static string StepCount(Step s) => s == Step.Install ? "" : Loc.F("Step {0} of {1}", (int)s + 1, 4);
 
-    /// <summary>Next may go on: the Options step waits for an answer to the usage stats; What goes in needs at least one page.</summary>
-    public static bool NextOk(Step s, bool? stats) => s != Step.Options || stats != null;
+    /// <summary>Next may go on: the Options step waits for an answer to the usage stats and, with the update check on, for how updates
+    /// install; What goes in needs at least one page.</summary>
+    public static bool NextOk(Step s, bool? stats, bool checkUpdates, bool? autoUpdates) => s != Step.Options || stats != null && (!checkUpdates || autoUpdates != null);
+
+    bool CanGoOn(Step s) => NextOk(s, Stats, CheckUpdates, AutoUpdates);
 
     /// <summary>The main button's text on each step: Next, then Install on Where, then Open Pickroute once installed.</summary>
     public static string NextText(Step s, bool installed) =>
@@ -166,7 +169,7 @@ public sealed class SetupWindow : Window
 
     /// <summary>The line under Check for updates in the install, as in Settings > Updates: how often, and what is true of every install, with a
     /// click or without one. When they install is said by the choice under it (<see cref="UpdateChoice"/>).</summary>
-    public const string CheckUpdatesSub = "About once a day. Nothing installs without a valid signature.";
+    public const string CheckUpdatesSub = "About once a day. Only signed updates install.";
 
     /// <summary>Why Program Files, in one line.</summary>
     public const string WhyProgramFiles = "Pickroute uses protected Program Files folders because it runs as administrator.";
@@ -194,7 +197,7 @@ public sealed class SetupWindow : Window
         _cancel.Content = Loc.T(s == Step.Install && Exe != null ? "Close" : "Cancel");
         _cancel.Margin = new Thickness(0, 0, 8, 0);
         _next.Content = NextText(s, Exe != null);
-        _next.IsEnabled = NextOk(s, Stats);
+        _next.IsEnabled = CanGoOn(s);
     }
 
     async Task Next()
@@ -458,8 +461,34 @@ public sealed class SetupWindow : Window
 
     void BuildOptions()
     {
-        _body.Children.Add(Check(Loc.T("Create a desktop shortcut"), Loc.T("Pickroute is always added to the Start menu."), Desktop, on => Desktop = on, "Switch"));
-        _body.Children.Add(Check(Loc.T("Start with Windows"), Loc.T("Starts in the notification area when you sign in, without another administrator prompt."), StartWithWindows, on => StartWithWindows = on, "Switch"));
+        // First what Next waits for, the two questions with no answer picked for you, so a small screen shows both without scrolling
+        // (1080p at 150 %); what is already set comes after them.
+        // Check for updates, on as the app sets it, and under it how they install: by themselves or with a click, the same two choices
+        // and words as Settings > Updates. Next waits for one of the two only while the check is on
+        CheckBox count = null;
+        TextBlock pickUpdates = null;
+        void Answered()
+        {
+            _next.IsEnabled = CanGoOn(Step.Options);
+            if (pickUpdates != null) pickUpdates.Visibility = CheckUpdates && AutoUpdates == null ? Visibility.Visible : Visibility.Collapsed;
+        }
+        var auto = Choice("updateinstall", Loc.T(UpdateChoice.AutoTitle), Loc.T("Recommended") + ". " + Loc.T(UpdateChoice.AutoSub), AutoUpdates == true, () => { AutoUpdates = true; Answered(); });
+        var ask = Choice("updateinstall", Loc.T(UpdateChoice.AskTitle), Loc.T(UpdateChoice.AskSub), AutoUpdates == false, () => { AutoUpdates = false; Answered(); });
+        _body.Children.Add(Check(Loc.T("Check for updates"), Loc.T(CheckUpdatesSub), CheckUpdates, on =>
+        {
+            CheckUpdates = on;
+            auto.IsEnabled = ask.IsEnabled = on;
+            if (count != null) count.IsEnabled = on;
+            Answered();
+        }, "Switch"));
+        auto.IsEnabled = ask.IsEnabled = CheckUpdates;
+        auto.Margin = ask.Margin = new Thickness(22, 0, 0, 9);   // under the name of Check for updates (its box and 8 px): they go with it
+        _body.Children.Add(auto);
+        _body.Children.Add(ask);
+        pickUpdates = Para(Loc.T("Pick one to go on. Settings > Updates changes it later."), "Faint", 4);
+        pickUpdates.Margin = new Thickness(22, 0, 0, 4);
+        _body.Children.Add(pickUpdates);
+        Answered();
         _body.Children.Add(Sub(Loc.T(Telemetry.NoticeTitle)));
         // The notice word for word, in layers: what it is and what is sent, then the two answers at once (people missed them under
         // 14 lines and pressed a grey Next); who keeps them, what Don't send does and the full list behind See the full list.
@@ -480,7 +509,7 @@ public sealed class SetupWindow : Window
         // Two answers of the same weight, none picked for you (the notice's even buttons)
         // "Pick one to go on" says why Next is grey: it goes once an answer is picked (it stayed under the answer until Back)
         TextBlock pick = null;
-        void Picked(bool on) { Stats = on; _next.IsEnabled = true; if (pick != null) pick.Visibility = Visibility.Collapsed; }
+        void Picked(bool on) { Stats = on; Answered(); if (pick != null) pick.Visibility = Visibility.Collapsed; }
         _body.Children.Add(Choice("stats", Loc.T("Send usage stats"), null, Stats == true, () => Picked(true)));
         _body.Children.Add(Choice("stats", Loc.T("Don't send usage stats"), null, Stats == false, () => Picked(false)));
         if (Stats == null) _body.Children.Add(pick = Para(Loc.T("Pick one to go on. Settings > Privacy changes it later."), "Faint", 12));
@@ -504,33 +533,21 @@ public sealed class SetupWindow : Window
         };
         _body.Children.Add(more);
         _body.Children.Add(rest);
-        // Check for updates, on as the app sets it, with what it does: once a day, and only a version you clicked Update for installs.
         // The daily update check is counted apart, whatever the answer above: its own switch, here as in Settings > Updates,
         // and like there it waits while there is no check to count
-        CheckBox count = null;
-        // By themselves or with a click, the same two choices and words as Settings > Updates; the click is the one picked at the start
-        var auto = Choice("updateinstall", Loc.T(UpdateChoice.AutoTitle), Loc.T(UpdateChoice.AutoSub), AutoUpdates, () => AutoUpdates = true);
-        var ask = Choice("updateinstall", Loc.T(UpdateChoice.AskTitle), Loc.T(UpdateChoice.AskSub), !AutoUpdates, () => AutoUpdates = false);
-        _body.Children.Add(Check(Loc.T("Check for updates"), Loc.T(CheckUpdatesSub), CheckUpdates, on =>
-        {
-            CheckUpdates = on;
-            auto.IsEnabled = ask.IsEnabled = on;
-            if (count != null) count.IsEnabled = on;
-        }, "Switch"));
-        auto.IsEnabled = ask.IsEnabled = CheckUpdates;
-        auto.Margin = ask.Margin = new Thickness(22, 0, 0, 9);   // under the name of Check for updates (its box and 8 px): they go with it
-        _body.Children.Add(auto);
-        _body.Children.Add(ask);
         count = Check(Loc.T("Count my daily update check"), Loc.T("Separate from usage stats: no ID and no IP kept."), CountUpdates, on => CountUpdates = on, "Switch");
         count.IsEnabled = CheckUpdates;
         _body.Children.Add(count);
+        _body.Children.Add(Check(Loc.T("Create a desktop shortcut"), Loc.T("Pickroute is always added to the Start menu."), Desktop, on => Desktop = on, "Switch"));
+        _body.Children.Add(Check(Loc.T("Start with Windows"), Loc.T("Starts in the notification area when you sign in, without another administrator prompt."), StartWithWindows, on => StartWithWindows = on, "Switch"));
     }
 
     /// <summary>Settings > Updates > Check for updates, set here too: on for a new install, as the app sets it.</summary>
     public bool CheckUpdates { get; set; } = true;
 
-    /// <summary>Settings > Updates, set here too: updates install by themselves, or wait for a click on Update (at the start).</summary>
-    public bool AutoUpdates { get; set; }
+    /// <summary>Settings > Updates, set here too: updates install by themselves, or wait for a click on Update. Null: not picked yet, and
+    /// neither is picked for you.</summary>
+    public bool? AutoUpdates { get; set; }
 
     void BuildWhere()
     {

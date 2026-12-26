@@ -7586,7 +7586,7 @@
                                         <CheckBox x:Name="CheckUpdatesBox" Style="{StaticResource Switch}" Click="CheckUpdates_Click">
                                             <StackPanel>
                                                 <TextBlock Text="Check for updates"/>
-                                                <TextBlock Text="About once a day. Nothing installs without a valid signature." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="About once a day. Only signed updates install." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <!-- By themselves or with a click: the same two choices and words as the install's options and the one
@@ -7594,10 +7594,10 @@
                                         <Border Style="{StaticResource SetRow}">
                                             <StackPanel>
                                                 <RadioButton x:Name="AutoUpdateRadio" Style="{StaticResource Choice}" GroupName="updateinstall" FontSize="13" Click="UpdateChoice_Click"
-                                                             ToolTip="Only stable versions, 24 hours after they come out, with the same signature and SHA-256 check as a click on Update. Never downloaded through the phone's mobile data.">
+                                                             ToolTip="Stable versions, 24 hours after they come out, with the signature and SHA-256 checked. It never downloads on mobile data or a metered connection. With protection on, it installs when Pickroute next opens.">
                                                     <StackPanel Margin="0,-2,0,0">
                                                         <TextBlock Text="Install updates automatically"/>
-                                                        <TextBlock x:Name="AutoUpdateSub" Text="Only while you aren't playing and protection is off. Pickroute restarts and says what changed." Style="{StaticResource OptSub}"/>
+                                                        <TextBlock x:Name="AutoUpdateSub" Text="When you aren't playing, or when Pickroute next opens. It restarts and says what changed." Style="{StaticResource OptSub}"/>
                                                     </StackPanel>
                                                 </RadioButton>
                                                 <RadioButton x:Name="AskUpdateRadio" Style="{StaticResource Choice}" GroupName="updateinstall" FontSize="13" Margin="0" Click="UpdateChoice_Click">

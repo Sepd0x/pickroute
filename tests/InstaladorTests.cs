@@ -397,14 +397,15 @@ static class InstaladorTests
                 results.Add(("Janela: a contagem da atualização também se escolhe aqui, ligada como numa instalação nova", w.CountUpdates && w.Texts().Contains("Count my daily update check"), ""));
                 results.Add(("Janela: o texto das estatísticas é o do aviso de hoje (em blocos)", SetupWindow.StatsBlocks().All(b => w.Texts().Contains(b.Text)), ""));
                 w.Stats = false;
+                w.AutoUpdates = false;   // as duas perguntas do passo: as estatísticas e como se instalam as atualizações
                 w.Go(SetupWindow.Step.Options);
-                results.Add(("Janela: com uma resposta, Next deixa seguir", w.NextEnabled, ""));
+                results.Add(("Janela: com as duas respostas, Next deixa seguir", w.NextEnabled, ""));
                 w.Go(SetupWindow.Step.Where);
                 var t3 = w.Texts();
                 results.Add(("Janela: Install location mostra os sítios, a razão do Program Files, o resumo e o botão Install",
                     t3.Contains(Installer.Target) && t3.Contains(other) && t3.Contains(SetupWindow.WhyProgramFiles) && t3.Contains("Install") && w.Target == Installer.Target
                     && t3.Contains("Ready to install") && t3.Contains("Modules: CS2 player") && t3.Contains("Usage stats: Off"), string.Join(" | ", t3)));
-                results.Add(("Janela: as escolhas saem como a linha do ficheiro", w.Choices == new Setup.Choices("auto", Setup.PartsOf(Setup.Default), false, true, true, false), ""));   // o último: atualizações com clique, a escolha à partida
+                results.Add(("Janela: as escolhas saem como a linha do ficheiro", w.Choices == new Setup.Choices("auto", Setup.PartsOf(Setup.Default), false, true, true, false), ""));   // o último: atualizações com clique, a resposta dada acima
                 results.Add(("Janela: o resumo diz Check for updates antes da contagem", t3.Contains("Check for updates: Yes") && t3.IndexOf("Check for updates: Yes") < t3.IndexOf("Count my daily update check: Yes"), string.Join(" | ", t3)));
                 w.Go(SetupWindow.Step.Options);
                 var opt = w.Texts();

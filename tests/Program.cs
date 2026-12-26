@@ -131,7 +131,7 @@ if (args is ["--instalador"]) { InstaladorTests.Run(Check); return fails == 0 ? 
 // quem vem da 1.1.1, a faixa do projeto)
 if (args is ["--auto-update"])
 {
-    AtualizacaoAutomaticaTests.Run(Check); InstaladorTests.Run(Check); UiInstaladorTests.Run(Check); SettingsNiveisTests.Run(Check); SettingsAtualizacoesTests.Run(Check); CanaisTests.Run(Check);
+    AtualizacaoAutomaticaTests.Run(Check); TentarMaisTardeTests.Run(Check); InstaladorTests.Run(Check); UiInstaladorTests.Run(Check); TourPrimeiroCaminhoTests.Run(Check); SettingsNiveisTests.Run(Check); SettingsAtualizacoesTests.Run(Check); CanaisTests.Run(Check);
     ContagemUTests.Run(Check); Atualizacao111Tests.Run(Check); AtualizacaoPaginasTests.Run(Check); await Seguranca121Tests.Run(Check); Uso27NovTests.Run(Check); ProcuraTests.Run(Check);
     await ConfigRemotaTests.Run(Check); LocTests.Run(Check); RepoPublicoTests.Run(Check); PartesTests.Run(Check);
     return fails == 0 ? 0 : 1;

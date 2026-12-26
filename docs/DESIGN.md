@@ -429,9 +429,11 @@ there.
   clicked; Custom is always in the list, greyed while one of the three mixes is picked, so the ticks never move down under
   the pointer. Step 3 shows the usage stats notice word for word in blocks: its first paragraph, then What is sent, Who
   keeps them and If you don't send, each title 12 px SemiBold `Text` over its part. The usage stats answer is two round radios with none picked and Next off until one is: no answer is picked for
-  you, as in the notice. Under it Check for updates and Count my daily update check, both `Switch` and on, the second
-  disabled while the first is off (as in Settings > Updates); between them the two `Choice` radios of how updates install, Ask me first
-  picked, disabled with the check off too. Get test versions stays in Settings only. Install location
+  you, as in the notice. Before the notice, first in the step, Check for updates (`Switch`, on) and under it the two `Choice` radios of how
+  updates install, the automatic one first with "Recommended." before its line, none picked, and a `Faint` line that says Next waits for one
+  (while the check is on; with it off both radios are disabled and nothing is asked). The two questions come first so both answers of
+  each show without scrolling at 1080p and 150 %. After the notice, what is already set: Count my daily update check (disabled while
+  Check for updates is off, as in Settings > Updates), the desktop shortcut and Start with Windows, all `Switch`. Get test versions stays in Settings only. Install location
   has only the places offered as radios, never a field to type a folder, then Ready to install: one `Text` line per choice.
 - **What's new** (`WhatsNewWindow`, 600 wide, once after each update and from Settings > About and Settings > Modules): the
   one screen an update shows. The same frame, the version and one `Muted` line under the title (showing a page starts nothing,

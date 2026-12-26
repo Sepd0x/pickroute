@@ -97,7 +97,23 @@ static class AtualizacaoAutomaticaTests
             var w = new SetupWindow(@"C:\x", [Installer.Target], _ => Task.FromResult<string>(null!)) { Stats = false };
             w.Go(SetupWindow.Step.Options);
             var (auto, ask) = (ComTexto<RadioButton>(w, "Install updates automatically"), ComTexto<RadioButton>(w, "Ask me first"));
-            resultados.Add(("Instalador: a escolha está nas opções, com clique à partida", ask.IsChecked == true && auto.IsChecked == false && w.Choices.Auto == false, ""));
+            TextBlock Falta() => Dentro(w).OfType<TextBlock>().First(t => t.Text.StartsWith("Pick one to go on. Settings > Updates", StringComparison.Ordinal));
+            resultados.Add(("Instalador: a escolha está nas opções sem nenhuma marcada, e o Next espera por ela mesmo com as estatísticas respondidas",
+                ask.IsChecked == false && auto.IsChecked == false && w.Choices.Auto == null && !w.NextEnabled && Falta().Visibility == Visibility.Visible, $"{auto.IsChecked} {ask.IsChecked} {w.Choices.Auto} {w.NextEnabled}"));
+            var textos = w.Texts();
+            resultados.Add(("Instalador: a automática vem primeiro e diz Recommended, a outra não",
+                textos.IndexOf(UpdateChoice.AutoTitle) is >= 0 and var a && a < textos.IndexOf(UpdateChoice.AskTitle) && textos.Contains("Recommended. " + UpdateChoice.AutoSub) && textos.Contains(UpdateChoice.AskSub), string.Join(" | ", textos)));
+            void Clica(CheckBox c, bool liga) { c.IsChecked = liga; c.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); }
+            var ver = ComTexto<CheckBox>(w, "Check for updates");
+            Clica(ver, false);
+            var semProcura = w.NextEnabled && Falta().Visibility == Visibility.Collapsed;
+            Clica(ver, true);
+            resultados.Add(("Instalador: com a procura desligada o Next não espera pela escolha; ligada outra vez, espera", semProcura && !w.NextEnabled && Falta().Visibility == Visibility.Visible, $"{semProcura} {w.NextEnabled}"));
+            ask.IsChecked = true;
+            resultados.Add(("Instalador: Ask me first deixa seguir e fica escolhida", w.NextEnabled && w.Choices.Auto == false && Falta().Visibility == Visibility.Collapsed, ""));
+            var semStats = new SetupWindow(@"C:\x", [Installer.Target], _ => Task.FromResult<string>(null!)) { AutoUpdates = true };
+            semStats.Go(SetupWindow.Step.Options);
+            resultados.Add(("Instalador: só a escolha das atualizações não chega, falta a das estatísticas", !semStats.NextEnabled, ""));
             auto.IsChecked = true;
             w.Go(SetupWindow.Step.Where);
             var resumo = w.Texts();
@@ -111,6 +127,24 @@ static class AtualizacaoAutomaticaTests
             resultados.Add(("Instalador: sem procura de atualizações não há escolha nem linha no resumo",
                 !auto.IsEnabled && !ComTexto<RadioButton>(w, "Ask me first").IsEnabled
                 && !SetupWindow.Summary(w.Parts, true, false, false, true, w.CheckUpdates, w.AutoUpdates).Any(l => l.StartsWith("Updates:")), ""));
+            // As respostas das duas perguntas vêem-se sem rolar num 1080p a 150 % (672 px de altura útil), com o tema da app
+            var antes = Loc.Lang;
+            foreach (var lingua in new[] { "en", "de" })
+                try
+                {
+                    Loc.Init(lingua);
+                    var pequena = new SetupWindow(@"C:\x", [Installer.Target], _ => Task.FromResult<string>(null!));
+                    pequena.Resources = ((FrameworkElement)PilulaToastTests.Parse("<Border/>")).Resources;
+                    pequena.Go(SetupWindow.Step.Options);
+                    var tudo = (FrameworkElement)pequena.Content;
+                    tudo.Measure(new Size(pequena.Width, double.PositiveInfinity));
+                    tudo.Arrange(new Rect(tudo.DesiredSize));
+                    var corpo = (FrameworkElement)Le<ScrollViewer>(pequena, "_scroll").Content;
+                    var fundos = Dentro(corpo).OfType<RadioButton>().Select(r => r.TranslatePoint(new Point(0, r.ActualHeight), corpo).Y).ToList();
+                    resultados.Add(($"Instalador ({lingua}): as respostas às duas perguntas vêem-se sem rolar num 1080p a 150 %",
+                        fundos.Count == 4 && fundos.Min() > 40 && fundos.Max() <= SetupWindow.BodyRoom(672), string.Join(" ", fundos.Select(y => y.ToString("0"))) + " de " + SetupWindow.BodyRoom(672)));
+                }
+                finally { Loc.Init(antes); }
         }, ex => erro = ex);
         check("Instalador: o passo das opções constrói-se com a escolha", erro == null, erro?.ToString() ?? "");
         foreach (var (n, ok, d) in resultados) check(n, ok, d);
@@ -164,6 +198,17 @@ static class AtualizacaoAutomaticaTests
             Chama(w, "AskUpdateChoice");
             resultados.Add(("Pergunta das atualizações: aparece, e nesse momento já fica com clique: ignorada, não volta e nada instala sozinho",
                 Faixa() && s.UpdateInstall == UpdateInstall.AskFirst && !UpdateChoice.AskDue(s.UpdateInstall, false, true, true), s.UpdateInstall.ToString()));
+            // Ninguém respondeu e a app abre outra vez, com o que ficou gravado: a faixa não aparece
+            var gravado = Path.Combine(Path.GetTempPath(), "srt-pergunta-" + Guid.NewGuid().ToString("N") + ".json");
+            try
+            {
+                Store.Save(gravado, s);
+                var outra = Janela(Store.FillLists(Store.Load(gravado, Settings.NewInstall)), true);
+                for (var i = 0; i < 3; i++) Chama(outra, "UpdateAskTick");
+                resultados.Add(("Pergunta das atualizações: ignorada, no arranque seguinte não aparece",
+                    Le<Border>(outra, "_updateAsk").Visibility == Visibility.Collapsed && Le<Settings>(outra, "_s").UpdateInstall == UpdateInstall.AskFirst, Le<Settings>(outra, "_s").UpdateInstall.ToString()));
+            }
+            finally { try { File.Delete(gravado); } catch { } }
             var toast = TentarMaisTardeTests.Avisa(w, () => Chama(w, "AnswerUpdateAsk", true));
             resultados.Add(("Pergunta das atualizações: Install updates automatically grava-se, a faixa sai e diz onde se muda",
                 s.UpdateInstall == UpdateInstall.Automatic && !Faixa() && toast?.Text.Contains("Settings > Updates") == true, toast?.Text ?? ""));
