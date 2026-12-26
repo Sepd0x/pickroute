@@ -145,6 +145,7 @@ static class SaidaNoUpdateTests
         await HomeRead(check);
         await HomeSilent(check);
         await Past(check);
+        await WindowReads(check);
         await Ends(check);
         await SameAsBefore(check);
     }
@@ -433,6 +434,39 @@ static class SaidaNoUpdateTests
         public int Count => 1;
         public IEnumerator<string> GetEnumerator() { yield return next(); }
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    // A própria janela: com o PC inteiro à espera pede o IP de casa por fora das rotas, e sem resposta não chega à parte que dá confiança
+    static async Task WindowReads(CheckFn check)
+    {
+        const System.Reflection.BindingFlags inst = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        foreach (var held in new[] { true, false })
+        {
+            var pc = await new Pc("all", steam: true).Updated();
+            var w = Window(pc.S, justUpdated: true);
+            var adapters = pc.Adapters.ToList();
+            // O resto do PC sai pelo telemóvel nos dois casos: o caminho normal nunca pede o IP de casa, e um pedido só pode ser o novo
+            SetField(w, "_last", new GuardReport { Adapters = adapters, Candidate = pc.Phone, PcDefaultIndex = pc.Phone!.Index, HasHome = true, WholePcHeld = held, EffectiveMode = "all" });
+            var asked = new List<string>();
+            PhoneWork.Probe = what => { lock (asked) asked.Add(what); return false; };   // conta e para: nada sai deste PC
+            try { await (Task)typeof(MainWindow).GetMethod("RefreshPublicIpsCore", inst)!.Invoke(w, null)!; }
+            catch { }   // esta janela não tem ecrã: depois de ler os IPs não há onde os mostrar
+            finally { PhoneWork.Probe = null; }
+            check(held ? "A janela, à espera em Whole PC: pede o IP de casa por fora das rotas" : "A janela, sem espera e com o PC no telemóvel: não o pede",
+                asked.Contains("phone-ip") && asked.Count(a => a == "home-ip") == (held ? 1 : 0), string.Join(", ", asked));
+
+            SetField(w, "_homeUnread", held);
+            var ask = Ask(w);
+            check($"A janela diz ao Guard se o IP de casa ficou por ler ({held})", ask.HomeUnread == held && ask.AfterUpdate);
+        }
+        // Lido na fonte: sem o IP do telemóvel (só um telemóvel a sério responde) não se chega aqui num teste
+        var src = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Protection.cs")).Replace("\r\n", "\n");
+        var core = src[src.IndexOf("async Task RefreshPublicIpsCore()", StringComparison.Ordinal)..];
+        int stop = core.IndexOf("if (HoldNeedsHome(rep, e, h))", StringComparison.Ordinal), trust = core.IndexOf("_verifiedKey = verified;", StringComparison.Ordinal);
+        var block = stop < 0 ? "" : core[stop..core.IndexOf("\n        }\n", stop, StringComparison.Ordinal)];
+        check("A janela: sem o IP de casa para comparar, para antes de confiar, tira o PC do telemóvel e mede outra vez",
+            stop > 0 && trust > stop && block.IndexOf("_homeUnread = true;", StringComparison.Ordinal) is > 0 and var a && block.IndexOf("await SyncNow(force: true);", StringComparison.Ordinal) > a
+            && block.Contains("await RefreshPublicIpsCore();") && block.TrimEnd().EndsWith("return;", StringComparison.Ordinal), block);
     }
 
     // Quando deixa de esperar: sai tudo como sempre saiu, e nunca volta a esperar
