@@ -247,6 +247,9 @@ public sealed class Guard
 
     public Guard() : this(Paths.File(AppIds.Files.Owned), later: NewerLeftovers.Undo.Windows, findGame: RegionGames.FindInstalledExe) { Live = this; }
 
+    /// <summary>The exe an update may have moved the app from (<see cref="Relocate.MovedFrom"/>): the IP test's rule still names it.</summary>
+    readonly string _movedFrom;
+
     /// <summary>Where a game other than CS2 is installed (its exe, null = not found): Steam's libraries in the app, the tests' own.</summary>
     readonly Func<RegionGame, string> _findGame;
 
@@ -300,11 +303,13 @@ public sealed class Guard
     /// broker. Without any of them, <see cref="NetworkBroker.Current"/>. <paramref name="firewall"/> and <paramref name="scan"/>: what
     /// the Guard reads, the tests' own (by default the Windows Firewall and <see cref="Net.Scan"/>). <paramref name="findGame"/>: where
     /// Dota 2 and Deadlock are (by default none here; the app's Guard looks in Steam's libraries). <paramref name="ticks"/>:
-    /// milliseconds that only go up (by default since Windows started).
+    /// milliseconds that only go up (by default since Windows started). <paramref name="movedFrom"/>: the exe in the older install folder,
+    /// for a copy that runs from the new one (by default <see cref="Relocate.MovedFrom"/>).
     /// </summary>
     public Guard(string ownedFile, Func<string, int, Task<ProcResult>> powershell = null, RouteTable routes = null, INetworkBroker net = null,
-        FirewallView firewall = null, Func<List<Adapter>> scan = null, NewerLeftovers.Undo later = null, Func<RegionGame, string> findGame = null, Func<long> ticks = null)
+        FirewallView firewall = null, Func<List<Adapter>> scan = null, NewerLeftovers.Undo later = null, Func<RegionGame, string> findGame = null, Func<long> ticks = null, string movedFrom = null)
     {
+        _movedFrom = movedFrom ?? Relocate.MovedFrom(Environment.ProcessPath, Relocate.Real);
         _ticks = ticks ?? (() => Environment.TickCount64);
         _findGame = findGame ?? (_ => null);
         _later = later ?? NewerLeftovers.Undo.None;
@@ -677,7 +682,9 @@ public sealed class Guard
     async Task<bool> LeftOn(Adapter phone)
     {
         var owned = SplitPrefixes.Concat(Net.ValvePrefixes).Where(p => _ownedRoutes.Contains(RouteKey.Of(p, phone).ToString())).ToHashSet();
-        if (owned.Count == 0 || ReadRule(EchoRule(phone.LocalIp)) == false) return false;
+        var echo = EchoRule(phone.LocalIp);
+        // The update that moved the app to the new install folder: the rule still names the exe in the older one, the only other accepted
+        if (owned.Count == 0 || ReadRule(echo) == false && (_movedFrom == null || ReadRule(echo with { Program = _movedFrom }) == false)) return false;
         var table = await _routes.List();
         var there = table == null ? owned : table.Where(r => r.Index == phone.Index && owned.Contains(r.Prefix)).Select(r => r.Prefix).ToHashSet();
         _holdWholePc = SplitPrefixes.All(there.Contains);

@@ -30,6 +30,13 @@ public static class Relocate
     public static string LegacyExe(Places p) => Path.Combine(p.OldDir, AppIds.LegacyExeName);
     public static string NewExe(Places p) => Path.Combine(p.NewDir, AppIds.ExeName);
 
+    /// <summary>
+    /// The one other exe the app's rules can still name when <paramref name="exe"/> runs: the older folder's, whose update moved the app to
+    /// the new folder (step 1) before this copy wrote a rule. Null for a copy anywhere else, and never any other path.
+    /// </summary>
+    public static string MovedFrom(string exe, Places p) =>
+        exe != null && Installer.SameDir(Path.GetDirectoryName(exe), p.NewDir) ? LegacyExe(p) : null;
+
     /// <summary>The note step 1 and 2 leave in the new SRT_Dados for step 3 to put in the Log (the Log of the copy that moved is in
     /// the folder that just moved).</summary>
     public const string NoteFile = "relocate.log";

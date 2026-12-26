@@ -49,7 +49,12 @@ static class SaidaNoUpdateTests
 
         Guard NewGuard() => new(OwnedFile, routes: new Guard.RouteTable(() => Task.FromResult(TableUnreadable ? null! : Table.ToList()), DeleteRoute), net: this,
             firewall: new Guard.FirewallView(() => null, r => !FirewallUnreadable && Verify(r), Remaining) { Read = r => FirewallUnreadable ? null : Verify(r) },
-            scan: () => Adapters.ToList(), ticks: () => Now);
+            scan: () => Adapters.ToList(), ticks: () => Now, movedFrom: MovedFrom);
+
+        public string? MovedFrom;
+
+        /// <summary>A regra do teste do IP como a cópia antiga a deixou, com o exe dela.</summary>
+        public void EchoRuleOf(string exe) => Rules[Firewall.EchoRuleName] = Rules[Firewall.EchoRuleName] with { Program = exe };
 
         /// <summary>A cópia antiga com tudo de pé e o telemóvel medido; depois a nova, com um Guard novo e nada medido.</summary>
         public async Task<Pc> Updated()
@@ -134,8 +139,46 @@ static class SaidaNoUpdateTests
     {
         await Kept(check);
         await Unread(check);
+        await Moved(check);
         await Ends(check);
         await SameAsBefore(check);
+    }
+
+    // O Update que muda a app da pasta de instalação antiga para a nova: a regra do teste do IP ainda diz o exe antigo
+    static async Task Moved(CheckFn check)
+    {
+        var p = new Relocate.Places(@"C:\test\Old Folder", @"C:\test\New Folder", @"C:\test\pd-old", @"C:\test\pd-new");
+        var old = Relocate.LegacyExe(p);
+        check("Update com mudança de pasta: só a cópia na pasta nova conhece o exe antigo, e só esse",
+            Relocate.MovedFrom(Relocate.NewExe(p), p) == old && Relocate.MovedFrom(old, p) == null && Relocate.MovedFrom(@"C:\test\Downloads\Pickroute.exe", p) == null && Relocate.MovedFrom(null, p) == null);
+
+        async Task<Pc> From(string? movedFrom, string ruleExe)
+        {
+            var pc = new Pc("all", steam: true) { MovedFrom = movedFrom };
+            await pc.Updated();
+            pc.EchoRuleOf(ruleExe);
+            await pc.Sync();
+            await pc.Sync();   // a regra já diz o exe novo
+            return pc;
+        }
+        var moved = await From(old, old);
+        check("Update com mudança de pasta: nada sai por casa enquanto o IP não é medido", moved.LeftHome.Count == 0 && moved.ServersBlocked, moved.Seen);
+        moved.VerifiedKey = Guard.KeyOf(moved.Phone);
+        await moved.Sync();
+        check("Update com mudança de pasta: medido o IP, tudo de pé", moved.LeftHome.Count == 0 && !moved.ServersBlocked, moved.Seen);
+
+        var other = await From(old, @"C:\test\Other\tool.exe");
+        check("Update: uma regra de outro exe qualquer não faz esperar", !other.RestOnPhone && !other.SteamOnPhone && other.ServersBlocked, other.Seen);
+        var none = await From(null, old);
+        check("Update sem mudança de pasta: a regra do exe antigo não faz esperar", !none.RestOnPhone && !none.SteamOnPhone && none.ServersBlocked, none.Seen);
+
+        // A placa certa com outro IP local continua a não servir, também com o exe antigo
+        var ip = new Pc("all", steam: true) { MovedFrom = old };
+        await ip.Updated();
+        ip.EchoRuleOf(old);
+        ip.Adapters[0] = Pc.PhoneAt(local: "192.0.2.77");
+        await ip.Sync();
+        check("Update com mudança de pasta: outro IP local não faz esperar", !ip.RestOnPhone && ip.ServersBlocked, ip.Seen);
     }
 
     // O netsh sem resposta ou a Firewall ocupada não dizem que as rotas saíram: a espera continua, e só até ao fim do prazo
