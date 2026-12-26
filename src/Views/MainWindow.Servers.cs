@@ -968,6 +968,7 @@ public partial class MainWindow
             NeedsYou(Tones.Kind.Notice);
             if (SlotAutoJoins(auto, CommandBusy, Dialog.Visibility == Visibility.Visible))
             {
+                Joins.End(JoinOver.OtherJoin);   // an automation waiting too doesn't join again on top
                 var wanted = new JoinIntent(s.Key, _slotWanted.From, _slotWanted.Home) { ByItself = true };
                 StopSlotWait();
                 Log.Ok($"A slot opened on {s.Key} ({Loc.En(s.PlayersText)}): joining.");

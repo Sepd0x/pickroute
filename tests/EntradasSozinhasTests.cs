@@ -201,6 +201,7 @@ static class EntradasSozinhasTests
         ServidorCheio(check);
         AMeio(check);
         Vaga(check);
+        Automacoes(check);
         Limpa();
     }
 
@@ -494,4 +495,78 @@ static class EntradasSozinhasTests
     }
 
     static void Partida(Cena c) => typeof(MatchTracker).GetProperty("InMatch")!.SetValue(c.Le("_match"), true);
+
+    // ------------------------------------------------------------ Automations: um passo que esperou não entra depois de a pessoa dizer outra coisa
+
+    static Task<AutoDone> Passo(Cena c, AutoStep passo, AutoSetup s, AutoEvent e)
+    {
+        var mundo = (IAutoWorld)Activator.CreateInstance(typeof(MainWindow).GetNestedType("AutoWorld", BindingFlags.NonPublic)!, c.W);
+        return mundo.Run(passo, s, e);
+    }
+
+    static void Automacoes(Action<string, bool, string> check)
+    {
+        // O acontecimento, uma coisa que a pessoa faz (durante o "Wait 1 min"), e só depois o passo que entra
+        void Caso(string nome, bool entra, AutoTrigger porque, Action<Cena, AutoSetup> meio) => Cenario(check, nome, c =>
+        {
+            var s = new AutoSetup { Id = "t", On = true };
+            var e = new AutoEvent(porque, DateTime.Now) { Server = A, Kick = KickKind.Kick };
+            meio(c, s);
+            c.Enviados.RemoveAll(x => x.Contains(B));
+            var t = Passo(c, new AutoStep(AutoCatalog.Rejoin, AutoLevel.MovesServer), s, e);
+            Ate(() => c.Enviados.Count > 0 || t.IsCompleted, 3000);
+            if (entra) { c.Cancela(); }
+            Ate(() => t.IsCompleted, 3000);
+            var fim = t.IsCompleted ? t.Result : null;
+            check("Entradas: automation, " + nome, c.Enviados.Count == (entra ? 1 : 0) && fim is { } f && (entra || !f.Ok && f.Stop && f.Moved != true), $"{fim} {string.Join(" | ", c.Enviados)} / {string.Join(" / ", Diz.TakeLast(4))}");
+        });
+
+        Caso("ninguém disse nada: volta ao servidor", true, AutoTrigger.Kicked, (_, _) => { });
+        Caso("a pessoa carregou noutro Join entretanto", false, AutoTrigger.Kicked, (c, _) => { c.Join(c.SB); Ate(() => c.Enviados.Count > 0 && c.Comando == null); });
+        Caso("a pessoa cancelou uma espera entretanto", false, AutoTrigger.Kicked, (c, _) => { c.M("StartSlotWait", c.SA); c.M("SlotCancel_Click", null, null); });
+        Caso("a pessoa fechou o CS2: não o abre outra vez", false, AutoTrigger.Kicked, (c, _) => { Processos("nada"); c.M("LeftCs2", true); });
+        Caso("o PC adormeceu durante o Wait", false, AutoTrigger.ConnectionLost, (c, _) => c.M("OnPowerModeChanged", null, new Microsoft.Win32.PowerModeChangedEventArgs(Microsoft.Win32.PowerModes.Suspend)));
+        Cenario(check, "um Join da automation não conta como outro Join da pessoa", c =>
+        {
+            var e = new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Server = A };
+            var s = new AutoSetup { Id = "t", On = true };
+            var um = Passo(c, new AutoStep(AutoCatalog.Rejoin, AutoLevel.MovesServer), s, e);
+            Ate(() => c.Enviados.Count > 0);
+            check("Entradas: automation, a própria entrada não acaba com os passos seguintes dela", ((JoinIntents)c.Le("_joins")).EndedSince(e.Asked) == JoinOver.None, "");
+            c.Cancela();
+            Ate(() => um.IsCompleted);
+        });
+        Cenario(check, "desligada a meio", c =>
+        {
+            var s = new AutoSetup { Id = "t", On = true };
+            c.Rede(presa: true);
+            var t = Passo(c, new AutoStep(AutoCatalog.Rejoin, AutoLevel.MovesServer), s, new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Server = A });
+            Corre();
+            s.On = false;
+            c.SoltaRede();
+            Ate(() => t.IsCompleted);
+            check("Entradas: automation, desligada enquanto o Join verificava a rede: não entra", c.Enviados.Count == 0 && t.IsCompleted && t.Result.Stop, $"{(t.IsCompleted ? t.Result : null)} {string.Join(" | ", c.Enviados)}");
+        });
+
+        // Wait for a free slot and join: cheio, a pessoa diz outra coisa, abre a vaga
+        void Vez(string nome, bool entra, Action<Cena, ServerItem> meio) => Cenario(check, nome, c =>
+        {
+            using var srv = new Servidor();
+            ((ObservableCollection<ServerItem>)c.Le("_servers")).Add(srv.Item);
+            var s = new AutoSetup { Id = "t", On = true };
+            var t = Passo(c, new AutoStep(AutoCatalog.WaitSlot, AutoLevel.MovesServer) { Minutes = 5 }, s, new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Server = srv.Item.Key, Kick = KickKind.Full });
+            Ate(() => c.Pausas.Count > 0);
+            meio(c, srv.Item);
+            srv.Jogadores = 9;
+            c.Passa();
+            Ate(() => c.Enviados.Count > 0 || t.IsCompleted, 3000);
+            if (entra) c.Cancela();
+            Ate(() => t.IsCompleted, 3000);
+            check("Entradas: automation à espera de vaga, " + nome, c.Enviados.Count == (entra ? 1 : 0) && t.IsCompleted && (entra || t.Result.Stop), $"{(t.IsCompleted ? t.Result : null)} {string.Join(" | ", c.Enviados)} / {string.Join(" / ", Diz.TakeLast(3))}");
+        });
+        Vez("a vaga abre: entra", true, (_, _) => { });
+        Vez("Cancel na espera da página, pelo mesmo servidor: acaba a dela também", false, (c, s) => { c.M("StartSlotWait", s); c.M("SlotCancel_Click", null, null); });
+        Vez("a pessoa fecha o CS2: não o abre para entrar", false, (c, _) => { Processos("nada"); c.M("LeftCs2", true); });
+        Vez("o PC adormeceu: ao acordar não entra", false, (c, _) => c.M("OnPowerModeChanged", null, new Microsoft.Win32.PowerModeChangedEventArgs(Microsoft.Win32.PowerModes.Suspend)));
+    }
 }

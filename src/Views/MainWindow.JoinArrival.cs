@@ -15,6 +15,8 @@ public partial class MainWindow
         public string Trying;
         /// <summary>The server (or Steam) turned it away, or never answered.</summary>
         public KickKind? Refused;
+        /// <summary>The automation that sent it, or null.</summary>
+        public AutoSetup Auto;
     }
 
     SentJoin _sentJoin;
@@ -39,7 +41,7 @@ public partial class MainWindow
     static string PlaceOf(string line) => Cs2Console.IsValveServer(line) ? JoinLook.Valve : Cs2Console.ConnectedServer(line);
 
     /// <summary>Right before the connect goes to CS2 (Connect and ConnectWhenMenuReady).</summary>
-    void NoteJoinSent(ServerItem s) => _sentJoin = new(s.Key, Cs2PlaceNow());
+    void NoteJoinSent(ServerItem s) => _sentJoin = new(s.Key, Cs2PlaceNow()) { Auto = _wanted?.Auto };
 
     /// <summary>A console line about the join on its way: CS2 trying a server.</summary>
     void NoteJoinLine(string line)

@@ -25,8 +25,12 @@ public sealed class JoinIntent(string key, string from, bool home)
     public bool ByItself { get; init; }
     /// <summary>The automation it is for: turned off, its join isn't wanted any more.</summary>
     public AutoSetup Auto { get; init; }
-    /// <summary>The app closed CS2, or opens it, for this join: CS2 closing isn't you leaving it.</summary>
-    public bool OpensCs2 { get; set; }
+    /// <summary>An automation's own join: where CS2 may be then is its rule (<see cref="JoinArrival.PullsOut"/>: the server its event was on), not <see cref="From"/>.</summary>
+    public bool AnyPlace { get; init; }
+    long _opens;
+    /// <summary>From here on the app closes CS2, or opens it, for this join: CS2 closing after this isn't you leaving it.</summary>
+    public bool OpensCs2 { get => _opens > 0; set => _opens = !value ? 0 : _opens > 0 ? _opens : JoinIntents.Next(); }
+    internal long OpensFrom => _opens;
     /// <summary>Goes straight to CS2 (+connect), as Join anyway does, without its words: nobody pressed that.</summary>
     public bool Straight { get; set; }
 }
@@ -61,6 +65,7 @@ public sealed class JoinIntents
     }
 
     bool Since(JoinOver why, long asked) => Interlocked.Read(ref _ended[(int)why]) > asked;
+    bool Before(JoinOver why, long moment) => Interlocked.Read(ref _ended[(int)why]) < moment;
 
     /// <summary>What ended a join asked for at <paramref name="asked"/>, by what the person did since; None: nothing did.</summary>
     public JoinOver EndedSince(long asked) =>
@@ -77,11 +82,10 @@ public sealed class JoinIntents
         if (now.Cancelled) return JoinOver.Cancelled;
         if (join.Auto is { On: false }) return JoinOver.TurnedOff;
         var ended = EndedSince(join.Asked);
-        if (ended == JoinOver.LeftGame && (join.OpensCs2 || !join.ByItself && Interlocked.Read(ref _leftMs) - join.AskedMs < ClosingAlreadyMs)) ended = JoinOver.None;
+        if (ended == JoinOver.LeftGame && (join.OpensCs2 && !Before(JoinOver.LeftGame, join.OpensFrom) || !join.ByItself && Interlocked.Read(ref _leftMs) - join.AskedMs < ClosingAlreadyMs)) ended = JoinOver.None;
         if (ended != JoinOver.None) return ended;
         if (now.Unprotected || now.Home && !join.Home) return JoinOver.Protection;
-        // an automation has its own rule for where CS2 is (JoinArrival.PullsOut): the server its event was on
-        if (join.Auto == null && now.Place != null && now.Place != join.From && now.Place != join.Key) return JoinOver.Elsewhere;
+        if (!join.AnyPlace && now.Place != null && now.Place != join.From && now.Place != join.Key) return JoinOver.Elsewhere;
         return JoinOver.None;
     }
 }

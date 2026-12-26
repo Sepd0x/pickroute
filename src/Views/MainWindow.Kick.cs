@@ -1120,6 +1120,7 @@ public partial class MainWindow
         if (!ip && next == null && s == null) { Toast(NothingText(steps.Ip || ipLeftOut != null, steps.Rejoin, ipLeftOut, serverOld), false); return false; }
         Log.Info($"{from}: " + string.Join(", ", new[] { ip ? "new IP" : null, next != null ? $"log in to {next.Name}" : null, s != null ? $"rejoin {s.Key}" : null }.Where(x => x != null)) + ".");
         if (s != null) _wanted = AskedNow(s);   // here, not after the IP change and the login: a server you go to meanwhile is your newer choice
+        if (s != null && next != null) _wanted.OpensCs2 = true;   // the login closes CS2 anyway
         _rejoining = true;
         UpdateRejoinBtn();
         ShowCancel();
@@ -1130,7 +1131,6 @@ public partial class MainWindow
             // Cancel during a step stops here, after it: an IP change or a login is never left half done.
             if (StopAfterStep(ip ? "the new IP" : null)) return false;
             // A new account restarts Steam through the new IP; Connect waits for its session before joining.
-            if (next != null && _wanted != null) _wanted.OpensCs2 = true;   // the login closes CS2
             if (next != null && !await SwitchTo(next, cs2: s == null, ask: false, openWith: steps.OpenWith)) return false;
             if (StopAfterStep(next != null ? "the login to {0}" : null, next?.Name)) return false;
             if (s == null) return true;
@@ -1193,7 +1193,7 @@ public partial class MainWindow
     /// </summary>
     async Task RetryFull(ServerItem s)
     {
-        var wanted = _fullRetry = new(s.Key, Cs2PlaceNow(), OnHome) { ByItself = true };   // one at a time: a newer refusal takes its place
+        var wanted = _fullRetry = new(s.Key, Cs2PlaceNow(), OnHome) { ByItself = true, Auto = _sentJoin?.Key == s.Key ? _sentJoin.Auto : null };   // one at a time: a newer refusal takes its place
         bool Over()
         {
             if (!ReferenceEquals(_fullRetry, wanted)) return true;

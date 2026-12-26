@@ -48,6 +48,8 @@ public sealed record AutoEvent(AutoTrigger Trigger, DateTime At)
     public int PingMs { get; init; }
     public Cs2Exit Exit { get; init; }
     public string CausedBy { get; init; }
+    /// <summary>Its place in the order of what happened: a step that joins a server later isn't run if you said otherwise after it (<see cref="JoinIntents"/>).</summary>
+    public long Asked { get; init; } = JoinIntents.Next();
     /// <summary>How many automations led to this one (0: not caused by an automation).</summary>
     public int Depth { get; init; }
     /// <summary>Made up by Test without doing: the same decisions, nothing done.</summary>

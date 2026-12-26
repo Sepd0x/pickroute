@@ -23,8 +23,27 @@ public partial class MainWindow
     /// </summary>
     JoinIntent AskedNow(ServerItem s)
     {
+        // an automation's step: asked for when its event happened, however long it waited since, and it isn't a choice of yours
+        if (_autoRun?.Value is { } run) return new(s.Key, Cs2PlaceNow(), OnHome) { ByItself = true, AnyPlace = true, Auto = run.Setup, Asked = run.Event.Asked };
         Joins.End(JoinOver.OtherJoin);
         return new(s.Key, Cs2PlaceNow(), OnHome);
+    }
+
+    /// <summary>The automation step running in this code, and the event it answers.</summary>
+    sealed record AutoRunning(AutoSetup Setup, AutoEvent Event);
+    AsyncLocal<AutoRunning> _autoRun;
+
+    /// <summary>
+    /// A step that moves you, or waits to, after you said otherwise since its event (Cancel, a join of yours, CS2 closed, the PC asleep):
+    /// it stops there, not as a failure. Null: go on.
+    /// </summary>
+    /// <param name="title">The server it was going to, when it is known.</param>
+    AutoDone AutoOver(AutoEvent e, string title)
+    {
+        var why = Joins.EndedSince(e.Asked);
+        if (why == JoinOver.None || e.Pretend) return null;
+        Log.Info($"Automation: it doesn't move you any more: {JoinOverForLog(why)}.");
+        return new(false, title == null ? why == JoinOver.LeftGame ? Loc.T("CS2 closed") : Loc.T("Cancelled.") : JoinOverText(title, why) ?? JoinFailedText(title, null, null, null)) { Stop = true, Moved = false };
     }
 
     /// <summary>Asked right before a join is sent: false, with the reason in the Log (and on screen when it isn't your own Cancel), when it isn't wanted any more.</summary>

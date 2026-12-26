@@ -309,6 +309,7 @@ public partial class MainWindow
     /// <summary>A server step, run. Null: not one of them.</summary>
     async Task<AutoDone> ServerRun(AutoStep step, AutoSetup s, AutoEvent e)
     {
+        if (AutoCatalog.MovesServer(step.Action) && AutoOver(e, step.Action is AutoCatalog.Rejoin or AutoCatalog.WaitSlot ? ListServer(e.Server ?? _s.LastServer)?.Title : null) is { } over) return over;
         switch (step.Action)
         {
             case AutoCatalog.NextServer:
@@ -490,6 +491,8 @@ public partial class MainWindow
             });
         }
         finally { _autoJoinsRunning--; }
+        if (end == null && !ok && _autoRun?.Value is { } run && AutoOver(run.Event, to.Title) is { } over) return over;   // Cancel, or your own join, while it was checking
+        if (end == null && !ok && !s.On) return JoinStep(JoinEnd.TurnedOff, to.Title, null, false);
         if (_autoJoinElsewhere) return JoinStep(JoinEnd.Elsewhere, to.Title, null, false) with { Moved = false };
         if (end is { } e) return JoinStep(e, to.Title, joined(), Cs2PlaceNow() != sent.From, sent.Refused);
         if (ok && _slotServer?.Key == to.Key) return new(true, Loc.F("Waiting for a slot on {0} ({1}).", to.Title, to.PlayersText)) { Moved = false };
@@ -607,6 +610,7 @@ public partial class MainWindow
             if (_restored) return new(false, Loc.T("The app is closing")) { Stop = true };
             if (!s.On) return new(false, Loc.T("You turned it off meanwhile")) { Stop = true };
             if (Steam.Cs2Running && _consoleServer == to.Key) return new(true, Loc.F("Already on {0}", to.Title)) { Finish = true, Moved = false };
+            if (AutoOver(e, to.Title) is { } over) return over;
             if (Elsewhere() is { } gone) return gone;
             if (AskEgress() is Adapter eg && await QueryOne(to, eg) && SlotFree(to.PlayerCount, to.Bots, to.MaxPlayers))
             {
@@ -616,7 +620,7 @@ public partial class MainWindow
                 return joined.Ok ? joined with { Finish = true } : joined;
             }
             if (DateTime.Now - start >= TimeSpan.FromMinutes(minutes)) break;
-            await Task.Delay(SlotEvery);
+            await (_pause ?? Task.Delay)(SlotEvery);
         }
         return new(true, Loc.F("No slot opened on {0} in {1} min", to.Title, minutes)) { Else = true };
     }
@@ -764,6 +768,7 @@ public partial class MainWindow
             await Task.Delay(GoneEvery);
             if (_restored) return new(false, Loc.T("The app is closing")) { Stop = true };
             if (!s.On) return new(false, Loc.T("You turned it off meanwhile")) { Stop = true };
+            if (AutoOver(e, null) is { } over) return over;
             if (AskEgress() is not Adapter eg || !await QueryOne(srv, eg) || srv.Players == null) continue;
             var still = StillOn(srv.Players.Select(p => p.Flag), names);
             gone = GoneCount(gone, still);

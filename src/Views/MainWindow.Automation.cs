@@ -180,6 +180,7 @@ public partial class MainWindow
         {
             // a command this step starts waits for your question on screen instead of closing it (RunCommand)
             w._autoStep.Value = true;
+            (w._autoRun ??= new()).Value = new(s, e);
             if (await w.ServerRun(step, s, e) is { } server) return server;
             switch (step.Action)
             {
