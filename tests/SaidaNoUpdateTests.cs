@@ -290,15 +290,17 @@ static class SaidaNoUpdateTests
     static async Task<bool> Measure(Pc pc, GuardReport rep, string phoneIp, string? pastHold, string? usual, string saved)
     {
         var update = true;
-        var home = MainWindow.HomesPastHold(rep).Count > 0 ? pastHold : usual;
+        // Pelo caminho normal só responde com o resto do PC em casa: com ele no telemóvel o Windows não manda o pedido por casa
+        string? Home() => MainWindow.HomesPastHold(rep).Count > 0 ? pastHold : pc.RestOnPhone ? null : usual;
+        var home = Home();
         if (MainWindow.HoldNeedsHome(rep, phoneIp, home))
         {
             update = false;
             rep = await pc.Sync(update);
-            home = MainWindow.HomesPastHold(rep).Count > 0 ? pastHold : usual;
+            home = Home();
             if (MainWindow.HoldNeedsHome(rep, phoneIp, home)) return false;
         }
-        var same = MainWindow.SameAsHome(phoneIp, home ?? saved, rep.HasHome, home != null || true);
+        var same = MainWindow.SameAsHome(phoneIp, home ?? saved, rep.HasHome, homeIpFromHome: true);
         pc.VerifiedKey = same ? null : Guard.KeyOf(pc.Phone);
         await pc.Sync(update, same ? Distrust.SameIp : Distrust.None);
         return !same;
