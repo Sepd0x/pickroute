@@ -162,10 +162,10 @@ public partial class MainWindow
             if (joinedOn) _ = RefreshAutoProfiles();
             var byId = ByProfileOn(key);
             var fresh = srv.Answered == true && DateTime.Now - srv.AnsweredAt <= every + TimeSpan.FromSeconds(15);
-            var present = fresh ? Flagged(srv) : null;
+            var present = FlaggedNow(srv, every, DateTime.Now);
             // no answer is not "nobody there": only the profiles say who is on it then
             if (!fresh) WatchSay(key, $"{key} didn't answer through the phone, so who is on it isn't known" + (joinedOn && byId.Count > 0 ? " by name (their Steam profiles still say it)" : ""));
-            else if (joinedOn && present == null && byId.Count == 0) WatchSay(key, $"{key} doesn't share its player list, so a flagged player can't be seen by name there");
+            else if (joinedOn && srv.Players == null && byId.Count == 0) WatchSay(key, $"{key} doesn't share its player list, so a flagged player can't be seen by name there");
             if (joinedOn) foreach (var p in (present ?? []).Concat(byId).Where(p => AutoSetups.Any(s => s is { On: true } && AutoCatalog.Of(s)?.Trigger == AutoTrigger.PlayerJoined && s.LabelCounts(p.Label))))
                 WatchSay(key, SeenText(p, key));
             foreach (var raised in WatchStep(key, DateTime.Now, fresh, present, byId, Math.Max(0, srv.PlayerCount - srv.Bots), joinedOn, on.Contains(AutoTrigger.FewPlayers)))
@@ -702,6 +702,13 @@ public partial class MainWindow
     /// <summary>The flags whose Steam profile says they are on <paramref name="key"/> (by their SteamID).</summary>
     List<SeenPlayer> ByProfileOn(string key) => key == null ? [] : _flags.Where(f => f.SteamId != null && f.ProfileServer == key).Select(f => new SeenPlayer(f.Shown, f.Label, ById: true)).ToList();
 
+    /// <summary>
+    /// The flagged players on it by a name list as new as its answer. The last list is kept on the page for 2 min when a server answers
+    /// without one: a staff who had left counted as on the server you just joined, and the automation took you out of it.
+    /// </summary>
+    static List<SeenPlayer> FlaggedNow(ServerItem srv, TimeSpan every, DateTime now) =>
+        srv.Answered == true && now - srv.AnsweredAt <= every + TimeSpan.FromSeconds(15) && now - srv.PlayersAt <= every + TimeSpan.FromSeconds(15) ? Flagged(srv) : null;
+
     /// <summary>The flagged players a server's name list has now; null when it doesn't share its list.</summary>
     static List<SeenPlayer> Flagged(ServerItem srv) => srv?.Players?.Where(p => p.Flag != null).Select(p => new SeenPlayer(p.Flag.Shown, p.Flag.Label)).ToList();
 
@@ -769,7 +776,8 @@ public partial class MainWindow
             if (_restored) return new(false, Loc.T("The app is closing")) { Stop = true };
             if (!s.On) return new(false, Loc.T("You turned it off meanwhile")) { Stop = true };
             if (AutoOver(e, null) is { } over) return over;
-            if (AskEgress() is not Adapter eg || !await QueryOne(srv, eg) || srv.Players == null) continue;
+            var asked = DateTime.Now;
+            if (AskEgress() is not Adapter eg || !await QueryOne(srv, eg) || srv.Players == null || srv.PlayersAt < asked) continue;   // an old list says nothing new
             var still = StillOn(srv.Players.Select(p => p.Flag), names);
             gone = GoneCount(gone, still);
             if (gone >= PresenceGate.Reads)

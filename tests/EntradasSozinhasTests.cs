@@ -567,6 +567,16 @@ static class EntradasSozinhasTests
         Vez("a vaga abre: entra", true, (_, _) => { });
         Vez("Cancel na espera da página, pelo mesmo servidor: acaba a dela também", false, (c, s) => { c.M("StartSlotWait", s); c.M("SlotCancel_Click", null, null); });
         Vez("a pessoa fecha o CS2: não o abre para entrar", false, (c, _) => { Processos("nada"); c.M("LeftCs2", true); });
+        // A lista de nomes guarda-se até 2 min quando o servidor responde sem ela: quem já saiu não conta como acabado de chegar
+        List<SeenPlayer> Nomes(int listaHa, int respostaHa)
+        {
+            var agora = DateTime.Now;
+            var srv = new ServerItem { Ip = "192.0.2.11", Port = 27015, Answered = true, AnsweredAt = agora.AddSeconds(-respostaHa), PlayersAt = agora.AddSeconds(-listaHa) };
+            srv.Players = [new PlayerRow { Name = "x", Flag = new PlayerFlag { Name = "x", Label = "Staff" } }];
+            return (List<SeenPlayer>)typeof(MainWindow).GetMethod("FlaggedNow", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [srv, TimeSpan.FromSeconds(15), agora]);
+        }
+        check("Entradas: automation, um nome da lista que o servidor acabou de dar conta", Nomes(1, 1)?.Count == 1, "");
+        check("Entradas: automation, um nome de uma lista antiga não conta como estando no servidor agora", Nomes(100, 1) == null && Nomes(100, 100) == null, "");
         Vez("o PC adormeceu: ao acordar não entra", false, (c, _) => c.M("OnPowerModeChanged", null, new Microsoft.Win32.PowerModeChangedEventArgs(Microsoft.Win32.PowerModes.Suspend)));
     }
 }

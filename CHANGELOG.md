@@ -36,6 +36,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Wait for a slot: closing CS2 now ends the wait, and Cancel on a join at the top ends it too. The app no longer joins by itself when a slot opens if something changed since you started waiting: protection was turned off (the server would see your home IP), another account was logged in, CS2 crashed, the PC went to sleep, or you started a match the app can only see through CS2's match info. It tells you about the slot instead, with Join next to it.
 - Wait for a slot: when someone takes the slot in the second before you, the join no longer stays waiting in Steam's "Game Info" window, where the app can't cancel it. It goes straight to CS2, as Join anyway does.
 - Automations: a step that moves you no longer runs after you said otherwise. If, since the event it answers, you pressed Cancel, joined a server yourself, closed CS2 or the PC went to sleep, a "wait, then join again" or a "wait for a free slot and join" stops there and says why. Before, it could open CS2 again after you closed it, join minutes later, or go on waiting for a slot after you cancelled the wait on Servers.
+- Automations: "a player you flagged joins" no longer counts someone who has already left. When a server answers without its player list, the app keeps the last one for 2 minutes, and a flagged name in that old list could take you off the server you had just joined. The wait for a flagged player to leave only counts new lists too.
 
 ## [1.2.5] - 2026-12-18
 
