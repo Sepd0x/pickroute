@@ -132,6 +132,11 @@ public sealed record SyncRequest(IReadOnlyCollection<string> Ips)
     /// route to 1.0.0.1, no Save mobile data): only what the app put there before is taken off.
     /// </summary>
     public bool Phone { get; init; } = true;
+    /// <summary>
+    /// This copy was started by an update (--updated), so the copy before may have left its routes and rules in place for it: until the
+    /// phone's IP is measured, Steam and Whole PC keep them (<see cref="Guard.HoldAfterUpdate"/>).
+    /// </summary>
+    public bool AfterUpdate { get; init; }
 }
 
 /// <summary>
@@ -291,11 +296,13 @@ public sealed class Guard
     /// <paramref name="routes"/>: the tests' own, written through a <see cref="DirectNetworkBroker"/>; <paramref name="net"/>: another
     /// broker. Without any of them, <see cref="NetworkBroker.Current"/>. <paramref name="firewall"/> and <paramref name="scan"/>: what
     /// the Guard reads, the tests' own (by default the Windows Firewall and <see cref="Net.Scan"/>). <paramref name="findGame"/>: where
-    /// Dota 2 and Deadlock are (by default none here; the app's Guard looks in Steam's libraries).
+    /// Dota 2 and Deadlock are (by default none here; the app's Guard looks in Steam's libraries). <paramref name="ticks"/>:
+    /// milliseconds that only go up (by default since Windows started).
     /// </summary>
     public Guard(string ownedFile, Func<string, int, Task<ProcResult>> powershell = null, RouteTable routes = null, INetworkBroker net = null,
-        FirewallView firewall = null, Func<List<Adapter>> scan = null, NewerLeftovers.Undo later = null, Func<RegionGame, string> findGame = null)
+        FirewallView firewall = null, Func<List<Adapter>> scan = null, NewerLeftovers.Undo later = null, Func<RegionGame, string> findGame = null, Func<long> ticks = null)
     {
+        _ticks = ticks ?? (() => Environment.TickCount64);
         _findGame = findGame ?? (_ => null);
         _later = later ?? NewerLeftovers.Undo.None;
         _fw = firewall ?? FirewallView.Windows;
@@ -450,7 +457,7 @@ public sealed class Guard
             await _gate.WaitAsync();
             // Closing (Keep) or Windows signing out: a sync that was already on its way doesn't put back what the close took off
             if (_released) { _gate.Release(); return new GuardReport { Error = Loc.T("The app is closing.") }; }
-            try { return await SyncCore(s, r.Ips.Distinct().ToList(), r.Force, r.Distrust, r.Cs2Running, r.VerifiedKey, r.On, r.Phone); }
+            try { return await SyncCore(s, r.Ips.Distinct().ToList(), r.Force, r.Distrust, r.Cs2Running, r.AfterUpdate, r.VerifiedKey, r.On, r.Phone); }
             catch (Exception ex)
             {
                 Log.Error("Sync: " + ex.Message);
@@ -619,7 +626,61 @@ public sealed class Guard
 
     static bool IsBlockedLine(string line) => line != null && line.Contains(" blocked (", StringComparison.Ordinal);
 
-    async Task<GuardReport> SyncCore(Settings s, List<string> ips, bool force, Distrust distrust, bool cs2Running, string verifiedKey, bool on, bool phonePart = true)
+    /// <summary>
+    /// How long after an update Steam and Whole PC may stay on the phone with its IP not measured yet: as long as the app already keeps
+    /// a connection whose IP stops answering (MainWindow.TrustLapse). Then they go home, or a phone with no internet would keep the PC
+    /// without any.
+    /// </summary>
+    public static readonly TimeSpan HoldAfterUpdate = TimeSpan.FromMinutes(2);
+
+    /// <summary>Milliseconds that only go up (the clock can be changed); the tests pass their own.</summary>
+    readonly Func<long> _ticks;
+    long _holdFrom;
+    /// <summary>The connection held (<see cref="KeyOf"/>), and whether both halves of Whole PC were on it. Null: nothing is held.</summary>
+    string _holdKey;
+    bool _holdWholePc;
+    /// <summary>Nothing is held any more in this run: only the first syncs after an update can hold, and never again once one didn't.</summary>
+    bool _holdOver;
+
+    /// <summary>
+    /// The new copy after an update starts with the phone's IP not measured, and taking Steam's and Whole PC's routes off meanwhile sent
+    /// both out through the home network (Steam then stayed there). What the copy before left is kept until the IP is measured: taking it
+    /// off never hides the home IP. Only that: nothing is added, and the servers and the games stay blocked as for any connection not
+    /// checked yet. Only while nothing but the check is missing (<see cref="Distrust.Unchecked"/>), on the same adapter, gateway and
+    /// local IP, and for <see cref="HoldAfterUpdate"/> at most.
+    /// </summary>
+    async Task<bool> HoldRoutes(bool afterUpdate, Adapter candidate, Distrust distrust)
+    {
+        if (_holdOver) return false;
+        if (afterUpdate && candidate != null && distrust == Distrust.Unchecked && (_holdKey == null || _holdKey == KeyOf(candidate))
+            && (_holdKey == null || _ticks() - _holdFrom < HoldAfterUpdate.TotalMilliseconds) && await LeftOn(candidate))
+        {
+            if (_holdKey == null)
+            {
+                (_holdKey, _holdFrom) = (KeyOf(candidate), _ticks());
+                Log.Info("After the update, what already went through the phone stays on it while its public IP is checked. Servers stay blocked until then.");
+            }
+            return true;
+        }
+        _holdOver = true;
+        return false;
+    }
+
+    /// <summary>
+    /// The copy before left Steam's or Whole PC's routes on <paramref name="phone"/>: recorded as the app's, still in Windows' table, and
+    /// with the IP test's rule, which every sync writes for the phone's local IP, naming the local IP it has now.
+    /// </summary>
+    async Task<bool> LeftOn(Adapter phone)
+    {
+        bool Owned(string prefix) => _ownedRoutes.Contains(RouteKey.Of(prefix, phone).ToString());
+        if (!SplitPrefixes.Concat(Net.ValvePrefixes).Any(Owned) || !_fw.Verify(EchoRule(phone.LocalIp))) return false;
+        if (await _routes.List() is not { } table) return false;
+        var there = table.Where(r => r.Index == phone.Index).Select(r => r.Prefix).Where(Owned).ToHashSet();
+        _holdWholePc = SplitPrefixes.All(there.Contains);
+        return _holdWholePc || Net.ValvePrefixes.Any(there.Contains);
+    }
+
+    async Task<GuardReport> SyncCore(Settings s, List<string> ips, bool force, Distrust distrust, bool cs2Running, bool afterUpdate, string verifiedKey, bool on, bool phonePart = true)
     {
         var adapters = _scan();
         var candidate = Net.PickEgress(adapters, s.EgressAdapterId, s.EgressSsid, out var problem);
@@ -639,7 +700,9 @@ public sealed class Guard
         var fwCheck = _fw.Check();
         var fwProblem = fwCheck?.Text;
         _fwIssue = fwCheck?.Issue ?? FirewallIssue.None;
+        if (mode is "home" or "off") _holdOver = true;
         if (mode is "home" or "off") return await HomeMode(s, ips, adapters, HomePhone(phonePart, candidate), fwProblem, force, mode, distrust);
+        var held = await HoldRoutes(afterUpdate, candidate, distrust);
         var cs2 = s.LockCs2 && (s.PhoneSeen || egress != null) ? Steam.FindCs2(s.Cs2Path) : null;
         // Dota 2 and Deadlock under the same setting and the same wait for the phone as CS2's lock, while they go through the phone
         var games = s.LockCs2 && (s.PhoneSeen || egress != null) && GamesOnPhone(mode, s.SteamOnEgress) ? FindGames() : new();
@@ -651,7 +714,8 @@ public sealed class Guard
         bool? cs2Ok = null, dnsOk = null, ipv6Ok = null;
         // Whole PC moves only IPv4 with the routes: DNS to the home router (a directly connected network) and IPv6 would
         // still leave from home. So DNS may only leave from the protected connection, and IPv6 is blocked everywhere.
-        var full = mode == "all" && egress?.Gateway != null ? FullModeRules(egress.LocalIp) : null;
+        var heldFull = held && _holdWholePc && mode == "all";
+        var full = heldFull ? FullModeRules(candidate.LocalIp) : mode == "all" && egress?.Gateway != null ? FullModeRules(egress.LocalIp) : null;
         if (fwProblem == null)
         {
             var allow = egress?.LocalIp;
@@ -742,7 +806,7 @@ public sealed class Guard
             await EnsurePrefixRoutes(Net.ValvePrefixes, egress, adapters);
             steamRoutesOk = Net.ValvePrefixes.All(p => Net.BestInterface(Net.ProbeIp(p)) == egress.Index);
         }
-        else await RemovePrefixRoutes(Net.ValvePrefixes, adapters);
+        else if (!held || !s.SteamOnEgress) await RemovePrefixRoutes(Net.ValvePrefixes, adapters);
 
         // 3) Whole PC (or game mode): 0/1 + 128/1 beat the default route without deleting it (as VPNs do).
         var fullOk = false;
@@ -765,7 +829,7 @@ public sealed class Guard
             else if (repaired) Log.WarnOnce("fullroutes|", "Whole PC: Windows doesn't send all of the PC through the phone yet (one of the two halves stays on another connection). Another VPN may be overriding it.");
             if (fullOk) Log.Again("fullroutes|");
         }
-        else await RemoveSplitRoutes(adapters);
+        else if (!heldFull) await RemoveSplitRoutes(adapters);
 
         var pcIdx = Net.BestInterface(Net.PcProbeIp);
         var pc = adapters.FirstOrDefault(a => a.Index == pcIdx);

@@ -107,6 +107,7 @@ public partial class MainWindow
             {
                 Force = force, Distrust = DistrustNow(_distrust, PhoneWifiOn, _noHome, MobileUnconfirmedNow(_last)), Cs2Running = cs2Running, VerifiedKey = _verifiedKey, On = _protOn,
                 Phone = PhonePartNow(_s.PartPhone, _s.SystemUndone),   // with the phone off, protection off adds nothing on the phone
+                AfterUpdate = _justUpdated,   // what the copy before left on the phone stays there while its IP is measured
             });
             // Closing or Windows signing out: the Guard no longer writes, and its answer isn't shown
             if (!_restored && !_sessionEnding)

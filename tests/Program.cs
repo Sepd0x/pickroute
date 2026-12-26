@@ -212,6 +212,16 @@ if (args is ["--guard-firewall"]) { await GuardFirewallTests.Run(Check); return 
 if (args is ["--protecao-verde"]) { ProtecaoVerdeTests.Run(Check); await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--fugas": só o oráculo de fugas e as sequências ao acaso (LeakInvariantTests.cs)
 if (args is ["--fugas"]) { await LeakInvariantTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--saida-no-update": o Update com a proteção ligada não manda nada por casa (SaidaNoUpdateTests.cs), com os que correm ou leem o Guard.cs
+if (args is ["--saida-no-update"])
+{
+    await SaidaNoUpdateTests.Run(Check); await GuardFirewallTests.Run(Check); await LeakInvariantTests.Run(Check); ProtecaoFirewallTests.Run(Check); ProtecaoVerdeTests.Run(Check); Protecao112Tests.Run(Check);
+    Auditoria2Tests.Run(Check); Beta10Tests.Run(Check); Beta13AppTests.Run(Check); await Correcoes123RedeTests.Run(Check); await Correcoes123VoltarTests.Run(Check); await Correcoes123OutrosJogosTests.Run(Check);
+    await Correcoes123FimDeSessaoTests.Run(Check); Critico112Tests.Run(Check); await CriticoRestoTests.Run(Check); await IphoneNov9Tests.Run(Check); PluraisTests.Run(Check); await Rede15NovTests.Run(Check);
+    RevisaoATests.Run(Check); await RevisaoETests.Run(Check); await RevisaoGTests.Run(Check); RotasRegioesTests.Run(Check); SegundaPassagem27Tests.Run(Check); await TrocaIpConflitosTests.Run(Check);
+    await Untangle12Tests.Run(Check); await TelemovelSaiuTests.Run(Check); RepoPublicoTests.Run(Check); PartesTests.Run(Check);
+    return fails == 0 ? 0 : 1;
+}
 // "--protecao-modo": só os do TurnProtectionOff e do SetMode (ProtecaoModoTests.cs)
 if (args is ["--protecao-modo"]) { ProtecaoModoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
@@ -1181,6 +1191,8 @@ ChatNaoEBanTests.Run(Check);
 await GuardFirewallTests.Run(Check);
 // Nada sai por casa com a proteção ligada: um oráculo que lê as regras e sequências ao acaso de semente fixa (LeakInvariantTests.cs)
 await LeakInvariantTests.Run(Check);
+// O Update com a proteção ligada: a cópia nova não manda nada por casa enquanto mede o IP (SaidaNoUpdateTests.cs)
+await SaidaNoUpdateTests.Run(Check);
 // Desligar a proteção e mudar o modo sem um clique: TurnProtectionOff e SetMode (ProtecaoModoTests.cs)
 ProtecaoModoTests.Run(Check);
 // A configuração do projeto: só desliga a lista fechada e mostra avisos, assinada com chave própria (ConfigRemotaTests.cs)

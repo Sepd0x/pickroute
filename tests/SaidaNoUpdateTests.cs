@@ -1,0 +1,244 @@
+#nullable enable
+using System.IO;
+using System.Net;
+using SRT;
+using SRT.Core;
+
+// O Update com a proteção ligada: a cópia nova arranca com o IP do telemóvel por medir e com as rotas e regras da antiga no sítio. Um
+// Windows de mentira (Firewall e tabela de rotas em memória, placas próprias, relógio próprio) diz, a cada chamada, por onde sai a
+// Steam, o resto do PC, o DNS e o IPv6. Nada mexe na rede deste PC.
+static class SaidaNoUpdateTests
+{
+    public delegate void CheckFn(string name, bool ok, string detail = "");
+
+    static readonly string[] Servers = { "203.0.113.5", "203.0.113.6" };
+    const string Rest = "203.0.113.250";   // um site qualquer, fora da lista e da Valve
+
+    /// <summary>O Windows: o que o Guard escreve e lê, com a ordem das chamadas e por onde cada coisa saiu a meio delas.</summary>
+    sealed class Pc : INetworkBroker
+    {
+        public readonly Dictionary<string, Firewall.FwRule> Rules = new();
+        public readonly List<Net.Route> Table = new();
+        public readonly List<string> Calls = new();
+        public readonly HashSet<string> LeftHome = new();   // o que saiu por casa em algum momento desde o Update
+        public List<Adapter> Adapters;
+        public long Now = 1_000_000;
+        public readonly string OwnedFile;
+        public Settings S;
+        public string? VerifiedKey;
+        public bool Cs2;
+        public Guard G;
+
+        public static Adapter PhoneAt(int index = 9901, string local = "192.0.2.10", string gateway = "192.0.2.1") =>
+            new() { Index = index, Name = "Phone test", Id = "{phone-test}", Up = true, LocalIp = local, Gateway = gateway, IsPhone = true };
+        static readonly Adapter Home = new() { Index = 9902, Name = "Home test", Id = "{home-test}", Up = true, LocalIp = "198.51.100.20", Gateway = "198.51.100.1" };
+        public Adapter? Phone => Adapters.FirstOrDefault(a => a.IsPhone);
+
+        public Pc(string mode, bool steam, bool game = false)
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "srt-saida-" + Guid.NewGuid().ToString("N")[..8]);
+            Untangle12Tests.OwnedDir(dir);
+            OwnedFile = Path.Combine(dir, "owned.json");
+            Adapters = new() { PhoneAt(), Home };
+            S = new Settings { Mode = mode, GameMode = game, SteamOnEgress = steam, LockCs2 = false, KeepPcOffPhone = false, LegacyCleaned = true, RulesRenamed = true, PhoneSeen = true };
+            G = NewGuard();
+        }
+
+        Guard NewGuard() => new(OwnedFile, routes: new Guard.RouteTable(() => Task.FromResult(Table.ToList()), DeleteRoute), net: this,
+            firewall: new Guard.FirewallView(() => null, Verify, Remaining), scan: () => Adapters.ToList(), ticks: () => Now);
+
+        /// <summary>A cópia antiga com tudo de pé e o telemóvel medido; depois a nova, com um Guard novo e nada medido.</summary>
+        public async Task<Pc> Updated()
+        {
+            VerifiedKey = Guard.KeyOf(Phone);
+            await Sync(update: false);
+            G = NewGuard();
+            VerifiedKey = null;
+            Calls.Clear();
+            LeftHome.Clear();
+            return this;
+        }
+
+        public Task<GuardReport> Sync(bool update = true, Distrust distrust = Distrust.None, bool on = true, bool force = true) => G.Sync(S, new SyncRequest(Servers)
+        {
+            Force = force, VerifiedKey = VerifiedKey, Distrust = distrust, On = on, Cs2Running = Cs2, AfterUpdate = update,
+        });
+
+        // ---- por onde sai
+        static uint Bits(string ip) { var b = IPAddress.Parse(ip).GetAddressBytes(); return (uint)(b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]); }
+        bool OnPhone(string ip) => Table.Where(r =>
+        {
+            var p = r.Prefix.Split('/');
+            var mask = uint.MaxValue << (32 - int.Parse(p[1]));
+            return (Bits(ip) & mask) == (Bits(p[0]) & mask);
+        }).OrderByDescending(r => int.Parse(r.Prefix.Split('/')[1])).FirstOrDefault()?.Index == Phone?.Index && Phone != null;
+
+        public bool SteamOnPhone => Net.ValvePrefixes.All(p => OnPhone(Net.ProbeIp(p)));
+        public bool RestOnPhone => OnPhone(Rest) && OnPhone(Net.PcProbeIp);   // um em cada metade
+        public bool DnsAndIpv6Held => Firewall.WholePcRules.All(Rules.ContainsKey) && Rules[Firewall.DnsUdpRuleName].AllowLocalIp == Phone?.LocalIp
+            && Rules[Firewall.DnsTcpRuleName].AllowLocalIp == Phone?.LocalIp;
+        /// <summary>Os servidores da lista estão bloqueados de todos os IPs locais, o do telemóvel também.</summary>
+        public bool ServersBlocked => Rules.TryGetValue(Firewall.RuleName, out var r) && r.AllowLocalIp == null;
+
+        void Note(string call)
+        {
+            Calls.Add(call);
+            if (!SteamOnPhone) LeftHome.Add("steam");
+            if (!RestOnPhone) LeftHome.Add("rest");
+            if (!DnsAndIpv6Held) LeftHome.Add("dns/ipv6");
+        }
+
+        // ---- o que o Guard escreve
+        public void ApplyRule(Firewall.FwRule rule) { lock (Rules) { Rules[rule.Name] = rule; Note("apply " + rule.Name); } }
+        public void RemoveRule(string name) { lock (Rules) { Rules.Remove(name); Note("remove " + name); } }
+        public int BlockEverySource(string name)
+        {
+            lock (Rules)
+            {
+                if (!Rules.TryGetValue(name, out var r)) return 0;
+                Rules[name] = r with { AllowLocalIp = null, LocalAddresses = "*" };
+                Note("block-all " + name);
+                return 1;
+            }
+        }
+        public void RemoveBannedIpExcept(IEnumerable<string> keep) { }
+        public (int Removed, int Left) RemoveLegacyRules() => (0, 0);
+        public Task<ProcResult> AddRoute(string prefix, Adapter via, int metric = 1)
+        {
+            var key = new Net.Route(prefix, via.Index, via.Gateway);
+            if (!Table.Contains(key)) Table.Add(key);
+            Note("route " + prefix);
+            return Task.FromResult(new ProcResult(0, ""));
+        }
+        public Task<ProcResult> DeleteRoute(Net.Route route) { Table.Remove(route); Note("delete " + route.Prefix); return Task.FromResult(new ProcResult(0, "")); }
+        public Task<ProcResult> KeepPcOffAdapter(int index, bool on) => Task.FromResult(new ProcResult(0, ""));
+        public Task<ProcResult> ResetPhoneAdapters(IReadOnlyCollection<int> indexes) => Task.FromResult(new ProcResult(0, ""));
+
+        bool Verify(Firewall.FwRule want)
+        {
+            lock (Rules)
+                return !Rules.TryGetValue(want.Name, out var have) ? want.RemoteIps is { Count: 0 }
+                    : have.Program == want.Program && have.AllowLocalIp == want.AllowLocalIp && have.Protocol == want.Protocol && have.RemotePorts == want.RemotePorts
+                      && have.LocalAddresses == want.LocalAddresses && (have.RemoteIps ?? Array.Empty<string>()).OrderBy(x => x).SequenceEqual((want.RemoteIps ?? Array.Empty<string>()).OrderBy(x => x));
+        }
+        FirewallRules Remaining() { lock (Rules) { var r = new FirewallRules(); r.AddRange(Rules.Keys); return r; } }
+
+        public string Seen => $"left by home: [{string.Join(", ", LeftHome)}] | {string.Join(" | ", Calls)}";
+    }
+
+    public static async Task Run(CheckFn check)
+    {
+        await Kept(check);
+        await Ends(check);
+        await SameAsBefore(check);
+    }
+
+    // O que estava no telemóvel antes do Update continua lá, sem um instante por casa, até o IP ser medido e depois
+    static async Task Kept(CheckFn check)
+    {
+        var pc = await new Pc("servers", steam: true).Updated();
+        var rep = await pc.Sync();
+        check("Update com proteção: a Steam nunca sai por casa enquanto o IP não é medido", !pc.LeftHome.Contains("steam") && pc.SteamOnPhone, pc.Seen);
+        check("Update com proteção: entretanto os servidores ficam bloqueados e nada conta como protegido", pc.ServersBlocked && rep.Egress == null && rep.Distrust == Distrust.Unchecked && !ProtectionCheck.Holds(rep));
+        pc.Now += 5000;
+        await pc.Sync(force: false);
+        check("Update com proteção: a sync seguinte, ainda por medir, também não a tira", !pc.LeftHome.Contains("steam"), pc.Seen);
+        pc.VerifiedKey = Guard.KeyOf(pc.Phone);
+        rep = await pc.Sync();
+        check("Update com proteção: medido o IP, tudo de pé sem a Steam ter saído por casa", !pc.LeftHome.Contains("steam") && rep.Egress != null && !pc.ServersBlocked, pc.Seen);
+
+        foreach (var (mode, game, name) in new[] { ("all", false, "Whole PC"), ("servers", true, "CS2 only com o jogo aberto") })
+        {
+            pc = new Pc(mode, steam: true, game) { Cs2 = game };
+            await pc.Updated();
+            await pc.Sync();
+            check($"Update com proteção, {name}: o PC, o DNS, o IPv6 e a Steam nunca saem por casa", pc.LeftHome.Count == 0 && pc.RestOnPhone && pc.DnsAndIpv6Held, pc.Seen);
+            check($"Update com proteção, {name}: os servidores ficam bloqueados até medir", pc.ServersBlocked);
+            pc.VerifiedKey = Guard.KeyOf(pc.Phone);
+            await pc.Sync();
+            check($"Update com proteção, {name}: medido o IP, continua tudo no telemóvel", pc.LeftHome.Count == 0 && !pc.ServersBlocked, pc.Seen);
+        }
+
+        // O CS2 fecha antes de medir: o PC volta a casa, como com a app aberta; a Steam fica
+        pc = new Pc("servers", steam: true, game: true) { Cs2 = true };
+        await pc.Updated();
+        await pc.Sync();
+        pc.Cs2 = false;
+        await pc.Sync();
+        check("Update com proteção: o CS2 fecha antes de medir, o PC volta a casa e a Steam fica", !pc.RestOnPhone && pc.SteamOnPhone && Firewall.WholePcRules.All(n => !pc.Rules.ContainsKey(n)), pc.Seen);
+    }
+
+    // Quando deixa de esperar: sai tudo como sempre saiu, e nunca volta a esperar
+    static async Task Ends(CheckFn check)
+    {
+        async Task Ended(string name, Action<Pc> change, Distrust distrust = Distrust.None)
+        {
+            var pc = await new Pc("all", steam: true).Updated();
+            await pc.Sync();
+            var held = pc.RestOnPhone && pc.SteamOnPhone;
+            change(pc);
+            await pc.Sync(distrust: distrust);
+            var off = !pc.Table.Any(r => Guard.SplitPrefixes.Contains(r.Prefix) || Net.ValvePrefixes.Contains(r.Prefix)) && Firewall.WholePcRules.All(n => !pc.Rules.ContainsKey(n));
+            check($"Update com proteção: {name}, as rotas e as regras do PC inteiro saem e os servidores ficam bloqueados", held && off && pc.ServersBlocked, pc.Seen);
+            await pc.Sync();
+            check($"Update com proteção: {name}, e não volta a esperar", Firewall.WholePcRules.All(n => !pc.Rules.ContainsKey(n)) && pc.ServersBlocked, pc.Seen);
+        }
+        await Ended("o IP medido é o de casa", _ => { }, Distrust.SameIp);
+        await Ended("o Wi-Fi do telemóvel está ligado", _ => { }, Distrust.PhoneWifi);
+        await Ended("o IP de casa não é conhecido", _ => { }, Distrust.NoHome);
+        await Ended("o IP nunca é medido em 2 minutos", pc => pc.Now += (long)Guard.HoldAfterUpdate.TotalMilliseconds);
+        await Ended("o telemóvel mudou de IP local", pc => pc.Adapters[0] = Pc.PhoneAt(local: "192.0.2.77"));
+        await Ended("o telemóvel saiu", pc => { pc.Adapters.RemoveAt(0); pc.Table.Clear(); });
+        await Ended("o cabo voltou noutra placa", pc => { pc.Table.Clear(); pc.Adapters[0] = Pc.PhoneAt(index: 9903); });
+        await Ended("a ligação caiu e voltou igual entre duas syncs", pc => pc.Table.Clear());
+
+        // Quase no fim ainda espera: o prazo é o prazo
+        var late = await new Pc("all", steam: true).Updated();
+        await late.Sync();
+        late.Now += (long)Guard.HoldAfterUpdate.TotalMilliseconds - 1;
+        await late.Sync();
+        check("Update com proteção: até ao fim do prazo nada sai por casa", late.LeftHome.Count == 0, late.Seen);
+
+        // Uma queda depois de medido é uma queda como as outras
+        var drop = await new Pc("all", steam: true).Updated();
+        await drop.Sync();
+        drop.VerifiedKey = Guard.KeyOf(drop.Phone);
+        await drop.Sync();
+        drop.VerifiedKey = null;
+        await drop.Sync();
+        check("Update com proteção: depois de medido, perder a confiança volta a tirar as rotas", !drop.RestOnPhone && !drop.SteamOnPhone && drop.ServersBlocked, drop.Seen);
+
+        // Desligar a proteção e fechar a app a meio da espera
+        var off = await new Pc("all", steam: true).Updated();
+        await off.Sync();
+        var left = await off.G.RestoreAll(Servers, keepRegions: true);
+        check("Update com proteção: desligar a meio tira tudo", left == null && off.Table.Count == 0 && off.Rules.Count == 0, (left ?? "") + " " + off.Seen);
+        await off.Sync(on: false);
+        await off.Sync();
+        check("Update com proteção: ligada outra vez a seguir, não espera por rotas que já não há", Firewall.WholePcRules.All(n => !off.Rules.ContainsKey(n)) && off.ServersBlocked, off.Seen);
+
+        var keep = await new Pc("all", steam: true).Updated();
+        await keep.Sync();
+        await keep.G.KeepOnClose(cs2Running: false);
+        check("Update com proteção: fechar com Keep a meio não deixa o PC sem DNS nem preso ao telemóvel", Firewall.WholePcRules.All(n => !keep.Rules.ContainsKey(n)) && !keep.RestOnPhone && keep.ServersBlocked, keep.Seen);
+    }
+
+    // Sem Update, ou sem nada deixado pela cópia antiga, é como sempre foi
+    static async Task SameAsBefore(CheckFn check)
+    {
+        var pc = await new Pc("all", steam: true).Updated();
+        await pc.Sync(update: false);
+        check("Arranque sem Update: as rotas e as regras do PC inteiro saem até o IP ser medido, como antes",
+            !pc.RestOnPhone && !pc.SteamOnPhone && Firewall.WholePcRules.All(n => !pc.Rules.ContainsKey(n)) && pc.ServersBlocked, pc.Seen);
+
+        var clean = new Pc("all", steam: true);
+        await clean.Sync();
+        check("Update sem nada deixado no telemóvel: nenhuma rota nova nem regra de DNS antes de medir",
+            !clean.RestOnPhone && !clean.SteamOnPhone && Firewall.WholePcRules.All(n => !clean.Rules.ContainsKey(n)) && clean.ServersBlocked, clean.Seen);
+
+        var steamOff = await new Pc("servers", steam: true).Updated();
+        steamOff.S.SteamOnEgress = false;
+        await steamOff.Sync();
+        check("Update com a Steam pelo telemóvel entretanto desligada: as rotas dela saem", !steamOff.SteamOnPhone, steamOff.Seen);
+    }
+}
