@@ -388,12 +388,13 @@ public partial class MainWindow
         using var busy = Busy(sender, "Updating…");
         UpdateBtn.IsEnabled = false;
         string sha = null;
+        Updater.Release r = null;   // the one this click installs: _update can change meanwhile (a check that ends, Get test versions turned off)
         try
         {
             ShowProgress(Loc.T("Checking GitHub for the latest version…"));
             _update = await Updater.LatestOrKnown(ct => Updater.Latest(_s.TestVersions, ct), _update, AppInfo.Version, TimeSpan.FromSeconds(20),
                 ex => Log.Warn(UpdateFailure.LogLine(ex, _update.Version) + " Going on with the version the last check found."));
-            var r = _update;
+            r = _update;
             if (r == null || !Updater.IsNewer(r.Version, AppInfo.Version))
             {
                 _s.UpdateLatest = r?.Version;
@@ -436,11 +437,11 @@ public partial class MainWindow
         catch (Exception ex)
         {
             Telemetry.AfterFailedRestart();   // beta.13: the install failed after BeforeRestart, so this copy counts again
-            Log.Error(UpdateFailure.LogLine(ex, _update?.Version, AppInfo.Version));
+            Log.Error(UpdateFailure.LogLine(ex, r?.Version, AppInfo.Version));
             Telemetry.Count("upd_failed");
             if (UpdateFailure.Of(ex) == UpdateFailKind.WindowsRefused) Telemetry.Count("upd_blocked");
-            var later = KeepForLater(ex, sha);
-            SayUpdateFailed(ex, later);
+            var later = KeepForLater(ex, sha, r?.Version);
+            SayUpdateFailed(ex, later, r?.Version);
             StayAfterFailedUpdate();
         }
         finally { HideProgress(); _updating = false; UpdateBtn.IsEnabled = true; }
@@ -457,9 +458,10 @@ public partial class MainWindow
     /// no button: the release page has the same file, blocked too. When the app is going to try it again by itself
     /// (<paramref name="later"/>) nothing is left to do, so it is a warning that goes away and stays unread in the notice center.
     /// </summary>
-    void SayUpdateFailed(Exception ex, bool later)
+    /// <param name="version">The version it was installing; null: it failed before knowing one.</param>
+    void SayUpdateFailed(Exception ex, bool later, string version)
     {
-        var says = UpdateFailureSays(ex, AppInfo.Version, later, _update?.Version);
+        var says = UpdateFailureSays(ex, AppInfo.Version, later, version);
         if (UpdateFailure.Of(ex) != UpdateFailKind.WindowsRefused) ToastWithReleasePage(says, Tone.Error);
         else ToastNoButton(says, later ? Tone.Warn : Tone.Error);
     }

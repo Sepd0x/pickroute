@@ -221,8 +221,18 @@ static class TentarMaisTardeTests
         ToastItem? Falhou(Exception ex, bool tentaSozinha)
         {
             var w = JanelaComAvisos();
-            return Avisa(w, () => Chama(w, "SayUpdateFailed", ex, tentaSozinha));
+            return Avisa(w, () => Chama(w, "SayUpdateFailed", ex, tentaSozinha, "1.3.0"));
         }
+        // Enquanto instalava a 1.3.0, uma procura encontrou outra versão, ou a pessoa desligou as versões de teste (não fica nenhuma)
+        foreach (var conhecida in new[] { Nova with { Version = "1.3.1" }, null })
+            foreach (var sozinho in new[] { false, true })
+            {
+                var w = JanelaComAvisos();
+                Poe(w, "_update", conhecida);
+                var t = Avisa(w, () => Chama(w, "SayUpdateFailed", new Win32Exception(4551), sozinho, "1.3.0"));
+                check($"Aviso do Update: diz a versão que o Windows bloqueou, não a que a app conhece agora ({conhecida?.Version ?? "nenhuma"}, {(sozinho ? "tenta sozinha" : "não tenta")})",
+                    t?.Text.StartsWith("Windows is blocking Pickroute 1.3.0") == true && !t.Text.Contains("1.3.1"), t?.Text ?? "nenhum");
+            }
         string Ver(ToastItem? t) => $"{t?.Tone} fica={t?.Sticky} botão={(t == null ? "" : Botao(t))}: {t?.Text}";
         var sozinha = Falhou(new Win32Exception(4551), true);
         check("Aviso do Update: bloqueado e a app tenta sozinha: um aviso que sai sozinho, sem botão",
@@ -311,15 +321,23 @@ static class TentarMaisTardeTests
             && retry.Contains("Toast(UpdateRetry.GaveUpSays(kept.Version), Tone.Warn);"), "");
 
         // Depois do clique: só guarda o que o Windows pode aceitar mais tarde, e com a procura de atualizações ligada
-        bool Guarda(int codigo, string? sha, bool procura = true)
+        bool Guarda(int codigo, string? sha, bool procura = true) => GuardaCom(Nova, codigo, sha, procura);
+        bool GuardaCom(Updater.Release? conhecida, int codigo, string? sha, bool procura = true)
         {
             var w = Janela();
             Poe(w, "_s", new Settings { CheckUpdates = procura });
-            Poe(w, "_update", Nova);
-            return (bool)Chama(w, "KeepForLater", new Win32Exception(codigo), sha)!;
+            Poe(w, "_update", conhecida);
+            return (bool)Chama(w, "KeepForLater", new Win32Exception(codigo), sha, Nova.Version)!;
         }
         try
         {
+            // A app ficou a conhecer outra versão a meio (ou nenhuma): guarda-se a que se descarregou, a do SHA-256
+            foreach (var conhecida in new[] { Nova with { Version = "1.3.1" }, null })
+            {
+                UpdateRetry.Forget();
+                check($"Tentar mais tarde: guarda a versão que instalava com o SHA-256 dela, não a que a app conhece agora ({conhecida?.Version ?? "nenhuma"})",
+                    GuardaCom(conhecida, 4551, Sha) && UpdateRetry.Read() is { Version: "1.3.0" } v && v.Sha256 == Sha, UpdateRetry.Read()?.ToString() ?? "null");
+            }
             UpdateRetry.Forget();
             check("Tentar mais tarde: uma falha que não serve não fica guardada", !Guarda(5, Sha) && !Guarda(1260, Sha) && !Guarda(4551, null) && !Guarda(4551, Sha, procura: false) && UpdateRetry.Read() == null, "");
             check("Tentar mais tarde: a recusa do Smart App Control fica guardada, com a versão e o SHA-256", Guarda(4551, Sha) && UpdateRetry.Read() is { Version: "1.3.0", Tries: 1 } k && k.Sha256 == Sha, UpdateRetry.Read()?.ToString() ?? "null");

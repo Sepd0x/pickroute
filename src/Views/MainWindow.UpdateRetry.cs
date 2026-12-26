@@ -17,11 +17,12 @@ public partial class MainWindow
     /// After an Update that failed: keeps the version when it was Windows that blocked it and it can change its mind. True when the app
     /// is going to try again by itself, and only then does the message say so.
     /// </summary>
-    bool KeepForLater(Exception ex, string sha)
+    /// <param name="version">The version <paramref name="sha"/> belongs to: the one that was being installed.</param>
+    bool KeepForLater(Exception ex, string sha, string version)
     {
-        if (sha == null || _update == null || !_s.CheckUpdates || UpdateFailure.Of(ex) != UpdateFailKind.WindowsRefused || !UpdateRetry.MayChangeItsMind(ex)) return false;
+        if (sha == null || version == null || !_s.CheckUpdates || UpdateFailure.Of(ex) != UpdateFailKind.WindowsRefused || !UpdateRetry.MayChangeItsMind(ex)) return false;
         var now = DateTime.UtcNow;
-        if (!UpdateRetry.Write(new(_update.Version, sha, now, now, 1))) return false;
+        if (!UpdateRetry.Write(new(version, sha, now, now, 1))) return false;
         _retryTriedAt = Environment.TickCount64;
         return true;
     }
