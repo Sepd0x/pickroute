@@ -15,7 +15,7 @@ public partial class MainWindow
     {
         if (!_download.Running) return;   // one that came late: the download is over
         _versionShown ??= (VersionText.Text, VersionText.Foreground);
-        VersionText.Text = Loc.F("{0} %", percent);
+        VersionText.Text = Loc.F("{0}%", percent);
         VersionText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "Text");
     }
 

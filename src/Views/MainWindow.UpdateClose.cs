@@ -34,7 +34,7 @@ public partial class MainWindow
     {
         await AfterCancelledClose();
         return !await Ask(Loc.T("The update is still downloading"),
-            Loc.T("Close now and the download stops. You keep the version you have."),
+            Loc.T("Close now and the download stops. You keep your current version."),
             Loc.T("Keep downloading"), Loc.T("Close anyway")) && _dialogCancelClicked;
     }
 

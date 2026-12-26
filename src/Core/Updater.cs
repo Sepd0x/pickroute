@@ -595,7 +595,7 @@ public static partial class Updater
                 if (got - shown < 1_000_000) return;
                 shown = got;
                 if (total > 0) percent?.Report((int)Math.Min(100, got * 100 / total.Value));
-                progress?.Report(total > 0 ? Loc.F("Downloading the update… {0} %", got * 100 / total) : Loc.F("Downloading the update… {0} MB", got / 1_000_000));
+                progress?.Report(total > 0 ? Loc.F("Downloading the update… {0}%", got * 100 / total) : Loc.F("Downloading the update… {0} MB", got / 1_000_000));
             }, ct);
         });
         progress?.Report(Loc.T("Checking the SHA-256…"));

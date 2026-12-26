@@ -38,12 +38,25 @@ static class PercentagemDownloadTests
         var run = d.Run(_ => fim.Task);
         Chama(w, "ShowDownloadPercent", 12);
         Chama(w, "ShowDownloadPercent", 43);
-        check("Percentagem do download: com o download a correr vê-se quanto já veio", versao.Text == "43 %" && versao.Foreground != cinza, versao.Text);
+        check("Percentagem do download: com o download a correr vê-se quanto já veio", versao.Text == "43%" && versao.Foreground != cinza, versao.Text);
         fim.SetResult("x");
         run.Wait();
         Chama(w, "HideDownloadPercent");
         Chama(w, "ShowDownloadPercent", 99);
         check("Percentagem do download: no fim a versão volta como estava, e um aviso atrasado não a tira", versao.Text == "v1.2.6" && versao.Foreground == cinza, versao.Text);
+
+        // Escrita como a app já escreve as outras percentagens de cada língua (o plano de dados do telemóvel)
+        var antes = Loc.Lang;
+        try
+        {
+            foreach (var lingua in Loc.Codes)
+            {
+                Loc.Init(lingua);
+                var plano = Loc.F("Mobile data: {0} of {1} GB of your monthly plan used on this PC ({2}%).", 1, 2, 43);
+                check($"Percentagem do download: escrita como as outras da app ({lingua})", plano.Contains("(" + Loc.F("{0}%", 43) + ")") && Loc.F("Downloading the update… {0}%", 43).EndsWith(" " + Loc.F("{0}%", 43)), $"{Loc.F("{0}%", 43)} | {plano}");
+            }
+        }
+        finally { Loc.Init(antes); }
 
         Botao(check);
     }

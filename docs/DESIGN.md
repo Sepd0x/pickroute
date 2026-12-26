@@ -244,7 +244,7 @@ there.
   over the name, the pages under the logo with a clean gap, and Log and Settings at the foot): the logo centred on top, 32 px,
   14 px down; 24 px of air; the six
   pages you use (Connection to Profiles); at the foot Log and Settings, then Update and the version (11 px `Faint`, the app's
-  font, not mono; while an update downloads, how much of it is here takes its place, "43 %" in `Text`), centred, 20 px over the bottom (`SideEnds`, 66, is the logo with its margins and those 20). Everything fits
+  font, not mono; while an update downloads, how much of it is here takes its place, "43%" in `Text`, as each language writes it), centred, 20 px over the bottom (`SideEnds`, 66, is the logo with its margins and those 20). Everything fits
   at the 660 px minimum height. A page: a 66 px row with a 58 px tile 8 px in from each side (`NavTile`), rounded 10, holding the icon
   (`Tag`, a character of the `Icons` font, 22 px) over the name (12 px, 6 px under), `Muted`; under the pointer the tile in `Surface` and the name
   in `Text`; the page picked has the tile in `Surface2`, the icon in `Accent`, the name white SemiBold and a 3 x 32 px

@@ -56,6 +56,6 @@ public static class UpdateNotice
 
     /// <summary>What the Windows notification says: a click on it opens the window, where the toast says the rest.</summary>
     public static string WindowsText(string v, bool test) => test
-        ? Loc.F("Test version {0} is out. Click here to open Pickroute and update.", v)
-        : Loc.F("Pickroute {0} is available. Click here to open the app and update.", v);
+        ? Loc.F("Test version {0} is out. Click to open Pickroute and update.", v)
+        : Loc.F("Pickroute {0} is available. Click to open Pickroute and update.", v);
 }
