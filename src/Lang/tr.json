@@ -816,6 +816,7 @@
  "Downloading the phone tool (ADB) from Google…": "Telefon aracı (ADB) Google'dan indiriliyor…",
  "Downloading the update…": "Güncelleme indiriliyor…",
  "Downloading the update… {0} %": "Güncelleme indiriliyor… %{0}",
+ "{0} %": "%{0}",
  "Downloading the update… {0} MB": "Güncelleme indiriliyor… {0} MB",
  "Downloads Google's official ADB (~7 MB) to the app folder. One time only.": "Google'ın resmi ADB'sini (~7 MB) uygulama klasörüne indirir. Yalnızca bir kez.",
  "Downloads the release's .sha256 and its signature from GitHub (a few bytes) and compares them with this file.": "Sürümün .sha256 dosyasını ve imzasını GitHub'dan indirir (birkaç bayt) ve bu dosyayla karşılaştırır.",

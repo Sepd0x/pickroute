@@ -418,7 +418,9 @@ public partial class MainWindow
             ShowProgress(Loc.T("Downloading the update…"));
             // This click takes over from an earlier version Windows blocked; blocked again, it is kept again
             var progress = new Progress<string>(t => ProgressText.Text = t);
-            sha = await _download.Run(ct => UpdateRetry.TakeOver(() => Updater.Download(r, progress, ct)));
+            var percent = new Progress<int>(ShowDownloadPercent);
+            try { sha = await _download.Run(ct => UpdateRetry.TakeOver(() => Updater.Download(r, progress, ct, percent))); }
+            finally { HideDownloadPercent(); }
             if (sha == null || _sessionEnding) { DownloadClosed(r.Version); return; }   // closing the app instead (MainWindow.UpdateClose.cs)
             if (_removing) { Log.Info($"Update {r.Version} not installed: Remove everything started while it downloaded."); return; }
             Log.Ok($"Update {r.Version} downloaded, SHA-256 matches ({sha[..12]}…). Restarting.");

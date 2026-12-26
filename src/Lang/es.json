@@ -815,6 +815,7 @@
  "Downloading the phone tool (ADB) from Google…": "Descargando la herramienta ADB de Google…",
  "Downloading the update…": "Descargando la actualización…",
  "Downloading the update… {0} %": "Descargando la actualización… {0} %",
+ "{0} %": "{0} %",
  "Downloading the update… {0} MB": "Descargando la actualización… {0} MB",
  "Downloads Google's official ADB (~7 MB) to the app folder. One time only.": "Descarga el ADB oficial de Google (~7 MB) a la carpeta de la app. Solo una vez.",
  "Downloads the release's .sha256 and its signature from GitHub (a few bytes) and compares them with this file.": "Descarga de GitHub el .sha256 de la versión y su firma (unos pocos bytes) y los compara con este archivo.",

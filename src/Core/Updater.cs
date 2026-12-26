@@ -573,7 +573,8 @@ public static partial class Updater
     }
 
     /// <summary>Downloads the exe as Pickroute.new.exe next to the app. Returns its SHA-256, already checked.</summary>
-    public static async Task<string> Download(Release r, IProgress<string> progress, CancellationToken ct = default)
+    /// <param name="percent">How much of it is here, about every MB; not told when GitHub doesn't say the size.</param>
+    public static async Task<string> Download(Release r, IProgress<string> progress, CancellationToken ct = default, IProgress<int> percent = null)
     {
         await OffWindow();
         using var http = Http(600);
@@ -593,6 +594,7 @@ public static partial class Updater
             {
                 if (got - shown < 1_000_000) return;
                 shown = got;
+                if (total > 0) percent?.Report((int)Math.Min(100, got * 100 / total.Value));
                 progress?.Report(total > 0 ? Loc.F("Downloading the update… {0} %", got * 100 / total) : Loc.F("Downloading the update… {0} MB", got / 1_000_000));
             }, ct);
         });
