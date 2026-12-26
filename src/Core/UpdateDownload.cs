@@ -33,22 +33,37 @@ public sealed class UpdateDownload
         finally { _stop = null; }
     }
 
+    /// <summary>Close anyway was the answer: the close goes on, and can still be cancelled at its next question (protection, a game open).</summary>
+    public bool Leaving { get; private set; }
+
     /// <summary>
-    /// Asks whether to close with the download running (<paramref name="closeAnyway"/>: true to close). A yes stops it. False: the app stays
-    /// open, also when the question is already on screen or couldn't be shown.
+    /// Asks whether to close with the download running (<paramref name="closeAnyway"/>: true to close). A yes doesn't stop it yet: the close
+    /// can still be cancelled, so it goes on until <see cref="Closing"/> or <see cref="Stays"/>, and is never installed in between. False:
+    /// the app stays open, also when the question is already on screen or couldn't be shown.
     /// </summary>
-    /// <param name="stopped">Called when a yes stopped a download (not one that had already failed under the question).</param>
-    public async Task<bool> MayClose(Func<Task<bool>> closeAnyway, Action stopped)
+    public async Task<bool> MayClose(Func<Task<bool>> closeAnyway)
     {
         if (_asking != null) return false;
-        var asking = _asking = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        try
-        {
-            if (!await closeAnyway()) return false;
-            if (Running) { _stop.Cancel(); stopped(); }
-            return true;
-        }
-        finally { _asking = null; asking.TrySetResult(); }
+        _asking = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        try { return Leaving = await closeAnyway(); }
+        finally { if (!Leaving) Stays(); }
+    }
+
+    /// <summary>The close was cancelled after Close anyway: the download goes on as if it hadn't been asked.</summary>
+    public void Stays()
+    {
+        Leaving = false;
+        var asking = _asking;
+        _asking = null;
+        asking?.TrySetResult();
+    }
+
+    /// <summary>The app is closing for sure: the download stops.</summary>
+    /// <param name="stopped">Called when there was one to stop (not one that had already failed under the question).</param>
+    public void Closing(Action stopped)
+    {
+        if (Running) { _stop.Cancel(); stopped(); }
+        Stays();
     }
 }
 

@@ -14,11 +14,21 @@ public partial class MainWindow
         if (_closeAsking) return;   // a question about closing is already on screen
         _closeAsking = true;
         bool close;
-        try { close = await _download.MayClose(AskCloseAnyway, () => Telemetry.Count(UpdateDownload.ClosedCount)); }
+        try { close = await _download.MayClose(AskCloseAnyway); }
         finally { _closeAsking = false; }
         if (close) Close();
-        else _quitting = false;
+        else StayOpen();
     }
+
+    /// <summary>A question of the close was answered with a no: the app stays open, and so does a download that was about to stop.</summary>
+    void StayOpen()
+    {
+        _quitting = false;
+        _download.Stays();
+    }
+
+    /// <summary>Nothing can cancel this close any more: the download stops now, and only now it counts and is said in the Log.</summary>
+    void StopDownloadToClose() => _download.Closing(() => Telemetry.Count(UpdateDownload.ClosedCount));
 
     async Task<bool> AskCloseAnyway()
     {

@@ -21,9 +21,10 @@ static class FecharDuranteDownloadTests
             var d = new UpdateDownload();
             var (parou, perguntas) = (0, 0);
             var run = d.Run(async ct => { await Updater.CopyWithIdle(new SemFim(), Stream.Null, TimeSpan.FromSeconds(30), long.MaxValue, null, ct); return Sha; });
-            var fecha = await d.MayClose(() => { perguntas++; return Task.FromResult(false); }, () => parou++);
+            var fecha = await d.MayClose(() => { perguntas++; return Task.FromResult(false); });
             C("Keep downloading deixa a app aberta e o download segue", !fecha && perguntas == 1 && parou == 0 && d.Running && !run.IsCompleted, $"{fecha} {perguntas} {parou} {d.Running}");
-            fecha = await d.MayClose(() => { perguntas++; return Task.FromResult(true); }, () => parou++);
+            fecha = await d.MayClose(() => { perguntas++; return Task.FromResult(true); });
+            d.Closing(() => parou++);
             var fim = await Fim(run);
             C("Close anyway pára o download, deixa fechar, conta uma vez e nada fica para instalar", fecha && fim == "nada" && parou == 1 && !d.Running, $"{fecha} {fim} {parou}");
         }
@@ -33,32 +34,56 @@ static class FecharDuranteDownloadTests
             var d = new UpdateDownload();
             var (fim, resposta, parou) = (new TaskCompletionSource<string>(), new TaskCompletionSource<bool>(), 0);
             var run = d.Run(_ => fim.Task);
-            var pergunta = d.MayClose(() => resposta.Task, () => parou++);
+            var pergunta = d.MayClose(() => resposta.Task);
             fim.SetResult(Sha);
             await Task.Delay(50);
             var esperou = !run.IsCompleted && d.Running;
-            C("um segundo X com a pergunta aberta não abre outra", !await d.MayClose(() => throw new InvalidOperationException("outra pergunta"), () => parou++));
+            C("um segundo X com a pergunta aberta não abre outra", !await d.MayClose(() => throw new InvalidOperationException("outra pergunta")));
             resposta.SetResult(fechar);
-            var (fecha, sha) = (await pergunta, await run.WaitAsync(TimeSpan.FromSeconds(5)));
+            var fecha = await pergunta;
+            if (fecha) d.Closing(() => parou++);
+            var sha = await run.WaitAsync(TimeSpan.FromSeconds(5));
             C($"o que acaba debaixo da pergunta espera pela resposta ({(fechar ? "fechar" : "continuar")})", esperou && fecha == fechar && sha == (fechar ? null : Sha) && parou == (fechar ? 1 : 0), $"{esperou} {fecha} {sha}");
+        }
+        // Close anyway, e depois Esc na pergunta seguinte do fecho (a proteção, um jogo aberto): a app ficava aberta sem o download
+        {
+            var d = new UpdateDownload();
+            var (acaba, parou, perguntas) = (new TaskCompletionSource<string>(), 0, 0);
+            var run = d.Run(async ct => { await using var _ = ct.Register(() => acaba.TrySetCanceled()); return await acaba.Task; });
+            var fecha = await d.MayClose(() => { perguntas++; return Task.FromResult(true); });
+            C("Close anyway não pára o download enquanto o fecho ainda pode ser desistido", fecha && d.Running && d.Leaving && !run.IsCompleted && parou == 0, $"{fecha} {d.Running} {d.Leaving}");
+            acaba.TrySetResult(Sha);
+            await Task.Delay(50);
+            C("e se acabar nessa altura não se instala por baixo da pergunta seguinte", !run.IsCompleted && d.Running);
+            d.Stays();
+            var fim = await Fim(run);
+            C("desistir do fecho (Esc) deixa o download seguir até ao fim, sem contar um abandono", fim == Sha && parou == 0 && !d.Leaving, $"{fim} {parou}");
+            var outra = new TaskCompletionSource<string>();
+            var run2 = d.Run(_ => outra.Task);
+            await d.MayClose(() => { perguntas++; return Task.FromResult(false); });
+            outra.SetResult(Sha);
+            C("e o X seguinte volta a perguntar", perguntas == 2 && await Fim(run2) == Sha, perguntas.ToString());
         }
         // Falha debaixo da pergunta: já contou como falhado, e fechar não o conta outra vez
         {
             var d = new UpdateDownload();
             var (fim, resposta, parou) = (new TaskCompletionSource<string>(), new TaskCompletionSource<bool>(), 0);
             var run = d.Run(_ => fim.Task);
-            var pergunta = d.MayClose(() => resposta.Task, () => parou++);
+            var pergunta = d.MayClose(() => resposta.Task);
             fim.SetException(new IOException("sem rede"));
             Exception? erro = null;
             try { await run.WaitAsync(TimeSpan.FromSeconds(5)); } catch (Exception ex) { erro = ex; }
             resposta.SetResult(true);
-            C("um download que falha continua a falhar como antes, e fechar depois não o conta como abandonado", erro is IOException && await pergunta && parou == 0 && !d.Running, $"{erro?.GetType().Name} {parou}");
+            var fecha = await pergunta;
+            d.Closing(() => parou++);
+            C("um download que falha continua a falhar como antes, e fechar depois não o conta como abandonado", erro is IOException && fecha && parou == 0 && !d.Running, $"{erro?.GetType().Name} {parou}");
         }
         // Parar a meio pode dar um erro de rede em vez de um cancelamento
         {
             var d = new UpdateDownload();
             var run = d.Run(async ct => { try { await Task.Delay(-1, ct); } catch { } throw new IOException("ligação cortada"); });
-            var fecha = await d.MayClose(() => Task.FromResult(true), () => { });
+            var fecha = await d.MayClose(() => Task.FromResult(true));
+            d.Closing(() => { });
             var fim = await Fim(run);
             C("o erro de um download parado pelo fecho não é um update falhado", fecha && fim == "nada", $"{fecha} {fim}");
         }
@@ -68,7 +93,7 @@ static class FecharDuranteDownloadTests
             var fim = new TaskCompletionSource<string>();
             var run = d.Run(_ => fim.Task);
             Exception? erro = null;
-            try { await d.MayClose(() => throw new InvalidOperationException(), () => { }); } catch (Exception ex) { erro = ex; }
+            try { await d.MayClose(() => throw new InvalidOperationException()); } catch (Exception ex) { erro = ex; }
             fim.SetResult(Sha);
             C("uma pergunta que rebenta não prende o download", erro is InvalidOperationException && await run.WaitAsync(TimeSpan.FromSeconds(5)) == Sha);
         }
@@ -156,9 +181,29 @@ static class FecharDuranteDownloadTests
             check("com o Windows a desligar não se pergunta nada", r is { AFechar: true, APerguntar: false }, r.ToString());
             r = Fecha(true, "_closingDone");
             check("nem quando é a própria atualização a reiniciar a app", r is { Cancelou: false, APerguntar: false }, r.ToString());
+            Desiste(check);
             Troca(check);
         }
         finally { SynchronizationContext.SetSynchronizationContext(antes); }
+    }
+
+    /// <summary>Depois de Close anyway, na janela: o fecho segue sem perguntar outra vez, só um fecho certo pára o download, e um não deixa-o seguir.</summary>
+    static void Desiste(Action<string, bool, string> check)
+    {
+        foreach (var certo in new[] { true, false })
+        {
+            var w = TentarMaisTardeTests.JanelaComAvisos();
+            Set(w, "_s", new Settings { CleanupOnExit = true });
+            Set(w, "_quitting", true);
+            var d = new UpdateDownload();
+            _ = d.Run(ct => Task.Delay(-1, ct).ContinueWith(_ => Sha));
+            Set(w, "_download", d);
+            _ = d.MayClose(() => Task.FromResult(true));
+            var seguia = d.Running;
+            try { Metodo(certo ? "OnClosing" : "StayOpen").Invoke(w, certo ? [w, new CancelEventArgs()] : []); } catch (TargetInvocationException) { }
+            if (certo) check("depois de Close anyway o fecho certo pára o download, sem perguntar outra vez", seguia && !d.Running && (bool)Get(w, "_closingDone")!, $"{seguia} {d.Running} {Get(w, "_closingDone")}");
+            else check("um não na pergunta seguinte deixa a app aberta e o download a correr", seguia && d.Running && !d.Leaving && !(bool)Get(w, "_quitting")!, $"{seguia} {d.Running} {d.Leaving}");
+        }
     }
 
     /// <summary>Os ficheiros do update a mudar de nome: a app nunca sai a meio, e não os começa a mudar quando já vai a sair.</summary>
