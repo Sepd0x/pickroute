@@ -339,14 +339,24 @@ public static class Firewall
         catch (TargetInvocationException ex) when (ex.InnerException?.HResult == ERROR_FILE_NOT_FOUND) { return null; }
     }
 
-    /// <summary>Deletes every rule with this name (9.0 left duplicates). Returns how many.</summary>
+    /// <summary>Whether Windows said "The system cannot find the file specified" (0x80070002): the rule isn't there any more.</summary>
+    static bool IsNotFound(Exception ex) => ex.GetBaseException().HResult == ERROR_FILE_NOT_FOUND;
+
+    /// <summary>How many times in all a removal may hear that the rule it still sees isn't there, before that is an error.</summary>
+    const int RemoveMisses = 3;
+
+    /// <summary>
+    /// Deletes every rule with this name (9.0 left duplicates). Returns how many. One that something else took off between the look and
+    /// the removal is gone, which is what was asked: only a rule that stays there is an error.
+    /// </summary>
     static int RemoveAllNamed(object rules, string name)
     {
         var n = 0;
+        var misses = 0;
         while (n < 100000 && Item(rules, name) != null)
         {
-            Call(rules, "Remove", name);
-            n++;
+            try { Call(rules, "Remove", name); n++; }
+            catch (Exception ex) when (IsNotFound(ex) && ++misses < RemoveMisses) { }
         }
         return n;
     }
@@ -379,13 +389,44 @@ public static class Firewall
     public static void Apply(string name, IReadOnlyCollection<string> remoteIps, string program, string allowLocalIp, string description) =>
         Apply(new FwRule(name, remoteIps, program, allowLocalIp, description));
 
-    public static void Apply(FwRule r)
+    public static void Apply(FwRule r) =>
+        Apply(r, () => Get(Policy(), "Rules"), () => Activator.CreateInstance(Type.GetTypeFromCLSID(RuleClsid, true)!));
+
+    /// <summary>
+    /// <see cref="Apply(FwRule)"/> over the rules it is given (Windows Firewall's, or a test's). When Windows can't find a rule in the
+    /// middle of it, something else took it off: the whole of it goes once more, from the start. A removal has its own tries. The Log
+    /// says which step failed, once until it works again: the error alone ("cannot find the file specified") doesn't.
+    /// </summary>
+    static void Apply(FwRule r, Func<object> rules, Func<object> newRule)
+    {
+        var key = $"fwapply|{r.Name}|";
+        for (var again = false; ; again = true)
+        {
+            var step = "open";
+            try
+            {
+                Write(r, rules(), newRule, ref step);
+                Log.Again(again ? key + "failed" : key);   // still taking two tries: that line isn't repeated
+                return;
+            }
+            catch (Exception ex)
+            {
+                var retry = !again && step != "remove" && IsNotFound(ex);
+                Log.WarnOnce(key + (retry ? "retry" : "failed"), $"Firewall: the \"{step}\" step of the rule \"{r.Name}\" failed (0x{ex.GetBaseException().HResult:X8})"
+                    + (retry ? ", trying once more." : again ? ", also the second time." : "."));
+                if (!retry) throw;
+            }
+        }
+    }
+
+    /// <param name="step">What it is doing, for the Log: open, new, add, remove, leftovers, rename.</param>
+    static void Write(FwRule r, object rules, Func<object> newRule, ref string step)
     {
         var name = r.Name;
-        var rules = Get(Policy(), "Rules");
         var legacy = LegacyNames(name).ToList();
         if (r.RemoteIps != null && r.RemoteIps.Count == 0)
         {
+            step = "remove";
             RemoveAllNamed(rules, name);
             foreach (var l in legacy) RemoveAllNamed(rules, l);
             return;
@@ -393,7 +434,8 @@ public static class Firewall
 
         // A unique temporary name: if the rename at the end ever fails, that rule keeps blocking until the next Apply.
         var temp = $"{name} (updating {Guid.NewGuid():N})"[..(name.Length + 20)] + ")";
-        var rule = Activator.CreateInstance(Type.GetTypeFromCLSID(RuleClsid, true)!);
+        step = "new";
+        var rule = newRule();
         SetP(rule, "Name", temp);
         SetP(rule, "Description", r.Description);
         SetP(rule, "Grouping", AppIds.RulePrefix);
@@ -407,16 +449,21 @@ public static class Firewall
         else if (r.AllowLocalIp != null) SetP(rule, "LocalAddresses", AllExcept(r.AllowLocalIp));
         SetP(rule, "Profiles", NET_FW_PROFILE2_ALL);
         SetP(rule, "Enabled", true);
+        step = "add";
         Call(rules, "Add", rule);
 
+        step = "remove";
         var old = RemoveAllNamed(rules, name);
         if (old > 1) Log.Ok($"Removed {old - 1} duplicate rules ({name}).");
+        step = "leftovers";
         RemoveTemps(rules, name, keep: temp);
-        var added = Item(rules, temp);
-        if (added == null) return;
+        step = "rename";
+        // Gone already, with the old one removed: nothing blocks, so it is a failure and never a quiet end
+        var added = Item(rules, temp) ?? throw System.Runtime.InteropServices.Marshal.GetExceptionForHR(ERROR_FILE_NOT_FOUND)!;
         SetP(added, "Name", name);
         // 1.0.0: the same rule under its name from before goes only now, with the new one in place: never a moment less blocked
         // (for a moment both block). This is how a rule left by beta.13 is renamed, whatever path writes it.
+        step = "remove";
         foreach (var l in legacy) { RemoveAllNamed(rules, l); RemoveTemps(rules, l); }
     }
 

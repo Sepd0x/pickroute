@@ -208,6 +208,8 @@ if (args is ["--motivo-da-vigia"]) { MotivoDaVigiaTests.Run(Check); return fails
 if (args is ["--chat-nao-e-ban"]) { ChatNaoEBanTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--guard-firewall": só os da Firewall do Guard por comportamento (GuardFirewallTests.cs)
 if (args is ["--guard-firewall"]) { await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--firewall-0x80070002": só os da escrita de uma regra quando o Windows não a encontra a meio (FirewallNaoEncontraTests.cs)
+if (args is ["--firewall-0x80070002"]) { FirewallNaoEncontraTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--protecao-verde": só os do verde "Protected" verificado (ProtecaoVerdeTests.cs e a parte do Guard em GuardFirewallTests.cs)
 if (args is ["--protecao-verde"]) { ProtecaoVerdeTests.Run(Check); await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--fugas": só o oráculo de fugas e as sequências ao acaso (LeakInvariantTests.cs)
@@ -1056,6 +1058,8 @@ TesteRealTests.Run(Check);
 Criticos26NovTests.Run(Check);
 // Proteção, Firewall, Log, atualizações e estatísticas (ProtecaoFirewallTests.cs)
 ProtecaoFirewallTests.Run(Check);
+// Uma regra que desaparece a meio da escrita, com as regras do Windows em memória (FirewallNaoEncontraTests.cs)
+FirewallNaoEncontraTests.Run(Check);
 // Mais áreas da app: XAML, textos, envio e bandeja (Auditoria26NovTests.cs)
 Auditoria26NovTests.Run(Check);
 // Abrir o CS2, anel de foco, Settings, Find a setting, atalhos e tamanhos (Uso27NovTests.cs)
