@@ -21,6 +21,9 @@ public partial class MainWindow
     bool KeepForLater(Exception ex, string sha, string version)
     {
         if (sha == null || version == null || !_s.CheckUpdates || UpdateFailure.Of(ex) != UpdateFailKind.WindowsRefused || !UpdateRetry.MayChangeItsMind(ex)) return false;
+        // No longer the version the app would install (a newer one was found, or Get test versions was turned off): the later try would
+        // forget it without a word, so it isn't promised
+        if (_update?.Version != version) return false;
         var now = DateTime.UtcNow;
         if (!UpdateRetry.Write(new(version, sha, now, now, 1))) return false;
         _retryTriedAt = Environment.TickCount64;

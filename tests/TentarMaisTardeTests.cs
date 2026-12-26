@@ -331,12 +331,12 @@ static class TentarMaisTardeTests
         }
         try
         {
-            // A app ficou a conhecer outra versão a meio (ou nenhuma): guarda-se a que se descarregou, a do SHA-256
+            // A app ficou a conhecer outra versão a meio (ou nenhuma): a tentativa seguinte ia esquecer esta calada, por isso não se guarda nem se promete
             foreach (var conhecida in new[] { Nova with { Version = "1.3.1" }, null })
             {
                 UpdateRetry.Forget();
-                check($"Tentar mais tarde: guarda a versão que instalava com o SHA-256 dela, não a que a app conhece agora ({conhecida?.Version ?? "nenhuma"})",
-                    GuardaCom(conhecida, 4551, Sha) && UpdateRetry.Read() is { Version: "1.3.0" } v && v.Sha256 == Sha, UpdateRetry.Read()?.ToString() ?? "null");
+                check($"Tentar mais tarde: a que já não é a versão a instalar não se guarda, e a app não diz que tenta sozinha ({conhecida?.Version ?? "nenhuma"})",
+                    !GuardaCom(conhecida, 4551, Sha) && UpdateRetry.Read() == null, UpdateRetry.Read()?.ToString() ?? "null");
             }
             UpdateRetry.Forget();
             check("Tentar mais tarde: uma falha que não serve não fica guardada", !Guarda(5, Sha) && !Guarda(1260, Sha) && !Guarda(4551, null) && !Guarda(4551, Sha, procura: false) && UpdateRetry.Read() == null, "");
