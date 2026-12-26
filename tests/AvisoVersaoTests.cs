@@ -1,6 +1,7 @@
 #nullable enable
 using System.IO;
 using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
 using System.Windows;
@@ -98,15 +99,51 @@ static class AvisoVersaoTests
         w.SetValue((DependencyPropertyKey)typeof(Window).GetField("IsActivePropertyKey", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!, sim);
     }
 
+    const int Portas = 20;
+
+    /// <summary>Um servidor local numa porta que <paramref name="porta"/> escolhe (o HttpListener não aceita a 0). Ocupada por outro programa, tenta outra, até <see cref="Portas"/>.</summary>
+    static (HttpListener Servidor, string Url) Ouve(Func<int> porta)
+    {
+        for (var i = 1; ; i++)
+        {
+            var url = $"http://localhost:{porta()}/";
+            var servidor = new HttpListener();
+            servidor.Prefixes.Add(url);
+            try { servidor.Start(); return (servidor, url); }
+            // 32: a porta é de outro programa; 183: outro servidor HTTP já a registou; 5: reservada pelo Windows
+            catch (HttpListenerException ex) when (ex.ErrorCode is 32 or 183 or 5 && i < Portas) { ((IDisposable)servidor).Dispose(); }
+        }
+    }
+
+    /// <summary>O próprio servidor dos testes: com a porta ocupada passa à seguinte, e não fica a tentar para sempre.</summary>
+    static void PortaOcupada(Action<string, bool, string> check)
+    {
+        var ocupa = new TcpListener(IPAddress.Loopback, 0) { ExclusiveAddressUse = true };
+        ocupa.Start();
+        try
+        {
+            var presa = ((IPEndPoint)ocupa.LocalEndpoint).Port;
+            var vezes = 0;
+            var (servidor, url) = Ouve(() => ++vezes <= 2 ? presa : Random.Shared.Next(20000, 60000));
+            var ouve = servidor.IsListening;
+            ((IDisposable)servidor).Dispose();
+            check("Aviso de versão: com a porta ocupada por outro programa, o servidor do teste passa a outra", ouve && vezes >= 3 && !url.Contains($":{presa}/"), $"{vezes} portas");
+            vezes = 0;
+            var erro = 0;
+            try { ((IDisposable)Ouve(() => { vezes++; return presa; }).Servidor).Dispose(); } catch (HttpListenerException ex) { erro = ex.ErrorCode; }
+            check("Aviso de versão: e com todas ocupadas desiste e diz o erro", vezes == Portas && erro == 32, $"{vezes} portas, erro {erro}");
+        }
+        finally { ocupa.Stop(); }
+    }
+
     /// <summary>A procura de atualizações da janela, com um servidor local a dizer que há uma versão nova: escondida, aberta, e outra vez.</summary>
     static void NaJanela(Action<string, bool, string> check)
     {
         Paths.Ensure();
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
-        using var servidor = new HttpListener();
-        var url = $"http://localhost:{Random.Shared.Next(20000, 60000)}/";
-        servidor.Prefixes.Add(url);
-        servidor.Start();
+        PortaOcupada(check);
+        var (ouve, url) = Ouve(() => Random.Shared.Next(20000, 60000));
+        using var servidor = ouve;
         _ = Task.Run(async () =>
         {
             while (servidor.IsListening)
