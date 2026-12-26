@@ -103,7 +103,7 @@ public static class SettingsBackup
         "EgressAdapterId", "EgressSsid", "Cs2Path", "WholePcBeforeWeak",
         "DataMonth", "DataMonthBytes", "DataWarnedMonth", "DataNearMonth",
         "LastUpdateCheck", "LastDailyCheck", "LastGithubCheck", "UpdateLatest", "UpdateLatestTest", "CountUpdateCheck", "FirstOpenPending",
-        "StatsAccepted", "StatsNotice", "StatsOff", "StatsAskAgain",
+        "StatsAccepted", "StatsNotice", "StatsOff", "StatsAskAgain", "UpdateTold", "UpdateToldByWindows",
         "LegacyCleaned", "RulesRenamed", "SystemUndone",
         // This PC's phone and its window: a backup with PhoneSeen false took the CS2 rule away while no phone was plugged in, one with
         // CleanupOnExit (and CloseAsked) took protection off when the app closed, with no question (the hotspot, EgressSsid, is above)

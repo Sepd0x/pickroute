@@ -372,6 +372,7 @@ public partial class MainWindow : Window
             unwatched: _protOn && !(_adb != null && _phone?.Ready == true));
         if (jobs.Quality) _ = WatchQuality();
         if (!_checkingUpdate && _s.CheckUpdates && _waits.Due(_s, false, false, DateTime.Now) != CheckKind.NotDue) _ = CheckForUpdates();   // the same rule as CheckForUpdates
+        SayNewVersion();   // one found while the window was hidden or a game was on
         OpenSignalTick();   // 1.2.0: one open-app signal every 30 minutes, with the check and its count on
         if (jobs.Phone) _ = RefreshPhone();
         if (jobs.PublicIps) _ = RefreshPublicIps();

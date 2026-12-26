@@ -68,12 +68,8 @@ public partial class MainWindow
             {
                 outcome = new(UpdateOutcome.Found);
                 _update = r;
-                if (wasKnown != r.Version)
-                {
-                    Log.Info($"{(r.Test ? "Test version" : "Version")} {r.Version} is available on GitHub.");
-                    Telemetry.Count("upd_seen");
-                    Toast(UpdateToast(r.Version, r.Test), Tone.Info);
-                }
+                if (wasKnown != r.Version) Log.Info($"{(r.Test ? "Test version" : "Version")} {r.Version} is available on GitHub.");
+                SayNewVersion();   // where somebody can see it (MainWindow.UpdateNotice.cs)
             }
             else if (Updater.IsNewer(r?.Pending, AppInfo.Version)) outcome = new(UpdateOutcome.Latest) { Pending = r.Pending };
             return outcome;

@@ -2463,6 +2463,8 @@
  "Test under load": "Test pod obciążeniem",
  "Test version {0} is available. Downloads it from GitHub, checks its SHA-256 and restarts the app.": "Dostępna jest wersja testowa {0}. Pobiera ją z GitHub, sprawdza jej SHA-256 i uruchamia aplikację ponownie.",
  "Test version {0} is out. Click Update above the version number.": "Wyszła wersja testowa {0}. Kliknij Zaktualizuj nad numerem wersji.",
+ "Pickroute {0} is available. Click here to open the app and update.": "Dostępny jest Pickroute {0}. Kliknij tutaj, aby otworzyć aplikację i zaktualizować.",
+ "Test version {0} is out. Click here to open Pickroute and update.": "Wyszła wersja testowa {0}. Kliknij tutaj, aby otworzyć Pickroute i zaktualizować.",
  "Testing…": "Testowanie…",
  "Texture detail": "Szczegółowość tekstur",
  "Texture filtering": "Filtrowanie tekstur",

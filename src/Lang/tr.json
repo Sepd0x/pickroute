@@ -2463,6 +2463,8 @@
  "Test under load": "Yük altında test et",
  "Test version {0} is available. Downloads it from GitHub, checks its SHA-256 and restarts the app.": "Test sürümü {0} mevcut. GitHub'dan indirir, SHA-256'sını kontrol eder ve uygulamayı yeniden başlatır.",
  "Test version {0} is out. Click Update above the version number.": "Test sürümü {0} çıktı. Sürüm numarasının üstündeki Güncelle'ye tıkla.",
+ "Pickroute {0} is available. Click here to open the app and update.": "Pickroute {0} mevcut. Uygulamayı açıp güncellemek için buraya tıkla.",
+ "Test version {0} is out. Click here to open Pickroute and update.": "Test sürümü {0} çıktı. Pickroute'u açıp güncellemek için buraya tıkla.",
  "Testing…": "Test ediliyor…",
  "Texture detail": "Doku detayı",
  "Texture filtering": "Doku filtreleme",
