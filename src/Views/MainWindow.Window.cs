@@ -705,6 +705,13 @@ public partial class MainWindow
             HideToTray();
             return;
         }
+        // An update you accepted is still downloading: asked before anything else is stopped for the close
+        if (_download.Running && !_closingDone && !_sessionEnding)
+        {
+            e.Cancel = true;
+            await CloseDuringDownload();
+            return;
+        }
         // Quit while an automation joins a server: the join stops (its question, if one is open, is a no), then the close goes on
         if (CloseStopsJoin(_autoJoinsRunning > 0, _joinStoppedForClose, _sessionEnding))
         {

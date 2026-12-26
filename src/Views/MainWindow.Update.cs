@@ -417,7 +417,9 @@ public partial class MainWindow
             Telemetry.Count("upd_accepted");
             ShowProgress(Loc.T("Downloading the update…"));
             // This click takes over from an earlier version Windows blocked; blocked again, it is kept again
-            sha = await UpdateRetry.TakeOver(() => Updater.Download(r, new Progress<string>(t => ProgressText.Text = t)));
+            var progress = new Progress<string>(t => ProgressText.Text = t);
+            sha = await _download.Run(ct => UpdateRetry.TakeOver(() => Updater.Download(r, progress, ct)));
+            if (sha == null || _sessionEnding) { DownloadClosed(r.Version); return; }   // closing the app instead (MainWindow.UpdateClose.cs)
             if (_removing) { Log.Info($"Update {r.Version} not installed: Remove everything started while it downloaded."); return; }
             Log.Ok($"Update {r.Version} downloaded, SHA-256 matches ({sha[..12]}…). Restarting.");
             ProgressText.Text = Loc.T("Restarting…");

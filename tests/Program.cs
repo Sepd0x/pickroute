@@ -129,8 +129,8 @@ if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails
 if (args is ["--instalador"]) { InstaladorTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--fecho-limpo": só os dos avisos de crash falsos e das gravações que um crash não estraga (FechoLimpoTests.cs)
 if (args is ["--fecho-limpo"]) { FechoLimpoTests.Run(Check); return fails == 0 ? 0 : 1; }
-// "--update-avisos": só os do aviso de uma versão nova (AvisoVersaoTests.cs)
-if (args is ["--update-avisos"]) { AvisoVersaoTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--update-avisos": só os do aviso de uma versão nova (AvisoVersaoTests.cs) e de fechar a app com o download a correr (FecharDuranteDownloadTests.cs)
+if (args is ["--update-avisos"]) { AvisoVersaoTests.Run(Check); await FecharDuranteDownloadTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--camadas": só os do que pode abrir por cima de quê (CamadasTests.cs) e do sino
 if (args is ["--camadas"]) { CamadasTests.Run(Check); CamadasRonda2Tests.Run(Check); SinoCopiaDropsTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--config": só a configuração do projeto (ConfigRemotaTests.cs)
@@ -255,6 +255,7 @@ if (args is ["--atualizar"])
 {
     NovaTentativaTests.Run(Check); SondaArranqueTests.Run(Check); ErroSemMensagemTests.Run(Check); FalhaAtualizacaoTests.Run(Check); TentarMaisTardeTests.Run(Check); BloqueioWindowsTests.Run(Check);
     AvisoVersaoTests.Run(Check); Atualizacao111Tests.Run(Check); FuncoesNovasTests.Run(Check);
+    await FecharDuranteDownloadTests.Run(Check); await FecharDuranteTrocaTests.Run(Check); CamadasRonda2Tests.Run(Check); RevisaoGTests.Run(Check);
     InstalacaoAtualizacaoTests.Run(Check); InstalarComJogoAbertoTests.Run(Check); SegundaPassagem27Tests.Run(Check); Protecao112Tests.Run(Check); CanaisTests.Run(Check); ContagemUTests.Run(Check);
     Estatisticas1_0Tests.Run(Check); AtualizacaoPaginasTests.Run(Check); AtualizacoesTests.Run(Check); Beta13TelemetriaTests.Run(Check); RevisaoDTests.Run(Check); RespostaCliquesTests.Run(Check); ErrosComSaidaTests.Run(Check); LocTests.Run(Check); TurcoTests.Run(Check); RepoPublicoTests.Run(Check);
     return fails == 0 ? 0 : 1;
@@ -1077,6 +1078,8 @@ FalhaAtualizacaoTests.Run(Check);
 TentarMaisTardeTests.Run(Check);
 // O aviso de uma versão nova com a janela escondida (AvisoVersaoTests.cs)
 AvisoVersaoTests.Run(Check);
+// Fechar a app com o download de um update a correr (FecharDuranteDownloadTests.cs)
+await FecharDuranteDownloadTests.Run(Check);
 // Pequenos defeitos do GUI nas cinco línguas e em ecrãs pequenos, a barra lateral e os metadados do exe (Correcoes27NoiteTests.cs)
 Correcoes27NoiteTests.Run(Check);
 // O rename: a release sai como Pickroute.exe (Rename1Tests.cs)

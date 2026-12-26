@@ -1,0 +1,178 @@
+#nullable enable
+using System.ComponentModel;
+using System.IO;
+using System.Reflection;
+using System.Text.Json;
+using SRT;
+using SRT.Core;
+
+// Fechar a app com o download de um update a correr perdia-o sem dizer nada. Agora pergunta; e do que ficou a meio nada se instala.
+static class FecharDuranteDownloadTests
+{
+    const BindingFlags Inst = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
+    static readonly string Sha = new('b', 64);
+
+    public static async Task Run(Action<string, bool, string> check)
+    {
+        void C(string nome, bool ok, string detalhe = "") => check("Fechar durante o download: " + nome, ok, detalhe);
+
+        // Um download a sério (a cópia do Updater) de um servidor que nunca acaba
+        {
+            var d = new UpdateDownload();
+            var (parou, perguntas) = (0, 0);
+            var run = d.Run(async ct => { await Updater.CopyWithIdle(new SemFim(), Stream.Null, TimeSpan.FromSeconds(30), long.MaxValue, null, ct); return Sha; });
+            var fecha = await d.MayClose(() => { perguntas++; return Task.FromResult(false); }, () => parou++);
+            C("Keep downloading deixa a app aberta e o download segue", !fecha && perguntas == 1 && parou == 0 && d.Running && !run.IsCompleted, $"{fecha} {perguntas} {parou} {d.Running}");
+            fecha = await d.MayClose(() => { perguntas++; return Task.FromResult(true); }, () => parou++);
+            var fim = await Fim(run);
+            C("Close anyway pára o download, deixa fechar, conta uma vez e nada fica para instalar", fecha && fim == "nada" && parou == 1 && !d.Running, $"{fecha} {fim} {parou}");
+        }
+        // Acaba debaixo da pergunta: a app nunca reinicia com ela aberta
+        foreach (var fechar in new[] { false, true })
+        {
+            var d = new UpdateDownload();
+            var (fim, resposta, parou) = (new TaskCompletionSource<string>(), new TaskCompletionSource<bool>(), 0);
+            var run = d.Run(_ => fim.Task);
+            var pergunta = d.MayClose(() => resposta.Task, () => parou++);
+            fim.SetResult(Sha);
+            await Task.Delay(50);
+            var esperou = !run.IsCompleted && d.Running;
+            C("um segundo X com a pergunta aberta não abre outra", !await d.MayClose(() => throw new InvalidOperationException("outra pergunta"), () => parou++));
+            resposta.SetResult(fechar);
+            var (fecha, sha) = (await pergunta, await run.WaitAsync(TimeSpan.FromSeconds(5)));
+            C($"o que acaba debaixo da pergunta espera pela resposta ({(fechar ? "fechar" : "continuar")})", esperou && fecha == fechar && sha == (fechar ? null : Sha) && parou == (fechar ? 1 : 0), $"{esperou} {fecha} {sha}");
+        }
+        // Falha debaixo da pergunta: já contou como falhado, e fechar não o conta outra vez
+        {
+            var d = new UpdateDownload();
+            var (fim, resposta, parou) = (new TaskCompletionSource<string>(), new TaskCompletionSource<bool>(), 0);
+            var run = d.Run(_ => fim.Task);
+            var pergunta = d.MayClose(() => resposta.Task, () => parou++);
+            fim.SetException(new IOException("sem rede"));
+            Exception? erro = null;
+            try { await run.WaitAsync(TimeSpan.FromSeconds(5)); } catch (Exception ex) { erro = ex; }
+            resposta.SetResult(true);
+            C("um download que falha continua a falhar como antes, e fechar depois não o conta como abandonado", erro is IOException && await pergunta && parou == 0 && !d.Running, $"{erro?.GetType().Name} {parou}");
+        }
+        // Parar a meio pode dar um erro de rede em vez de um cancelamento
+        {
+            var d = new UpdateDownload();
+            var run = d.Run(async ct => { try { await Task.Delay(-1, ct); } catch { } throw new IOException("ligação cortada"); });
+            var fecha = await d.MayClose(() => Task.FromResult(true), () => { });
+            var fim = await Fim(run);
+            C("o erro de um download parado pelo fecho não é um update falhado", fecha && fim == "nada", $"{fecha} {fim}");
+        }
+        // Uma pergunta que não se conseguiu mostrar não prende o fecho seguinte nem o download
+        {
+            var d = new UpdateDownload();
+            var fim = new TaskCompletionSource<string>();
+            var run = d.Run(_ => fim.Task);
+            Exception? erro = null;
+            try { await d.MayClose(() => throw new InvalidOperationException(), () => { }); } catch (Exception ex) { erro = ex; }
+            fim.SetResult(Sha);
+            C("uma pergunta que rebenta não prende o download", erro is InvalidOperationException && await run.WaitAsync(TimeSpan.FromSeconds(5)) == Sha);
+        }
+
+        Restos(C);
+        Exception? naJanela = null;
+        var sta = new Thread(() => { try { NaJanela(C); } catch (Exception ex) { naJanela = ex.GetBaseException(); } });
+        sta.SetApartmentState(ApartmentState.STA);
+        sta.Start();
+        sta.Join();
+        C("os cenários da janela correram até ao fim", naJanela == null, naJanela?.ToString() ?? "");
+
+        // O nome conta-se já com o servidor que está no ar: fora das famílias com lista fechada (contract.json, bands)
+        var repo = SecurityTests.Repo();
+        using var contrato = JsonDocument.Parse(File.ReadAllText(Path.Combine(repo, "worker", "stats", "contract.json")));
+        C("o abandono tem nome próprio, que o servidor aceita e o docs/TELEMETRY.md diz",
+            !contrato.RootElement.GetProperty("bands").TryGetProperty(UpdateDownload.ClosedCount.Split('_')[0], out _)
+            && File.ReadAllText(Path.Combine(repo, "docs", "TELEMETRY.md")).Contains($"`{UpdateDownload.ClosedCount}`"));
+    }
+
+    /// <summary>Como acabou um download: o SHA-256 a instalar, "nada", ou o erro que chegaria à janela como um update falhado.</summary>
+    static async Task<string> Fim(Task<string> run)
+    {
+        try { return await run.WaitAsync(TimeSpan.FromSeconds(5)) ?? "nada"; }
+        catch (Exception ex) { return ex.GetType().Name + ": " + ex.Message; }
+    }
+
+    /// <summary>O que um fecho a meio deixa no disco, na pasta desta cópia (a dos testes).</summary>
+    static void Restos(Action<string, bool, string> check)
+    {
+        var novo = Path.Combine(Path.GetDirectoryName(Environment.ProcessPath)!, AppIds.NewExeName);
+        Paths.Ensure();
+        var (parte, nota) = (novo + ".part", UpdateRetry.Read());
+        void Deixa() { File.WriteAllText(novo, "novo"); File.WriteAllText(parte, "meio"); }
+        try
+        {
+            UpdateRetry.Forget();
+            Deixa();
+            Updater.DropDownload();
+            check("ao parar, o que se descarregou sai do disco", !File.Exists(novo) && !File.Exists(parte), "");
+            Deixa();
+            Updater.CleanupOld().Wait();
+            check("se a app foi cortada antes disso, o arranque seguinte tira-o, e nada o instala", !File.Exists(novo) && !File.Exists(parte), "");
+            // O exe que o Windows bloqueou antes continua guardado: só se instala depois de voltar a passar pela assinatura e pelo SHA-256
+            var agora = DateTime.UtcNow;
+            UpdateRetry.Write(new("99.0.0", Sha, agora, agora, 1));
+            Deixa();
+            Updater.DropDownload();
+            check("um exe guardado de um bloqueio do Windows fica, o meio download sai", File.Exists(novo) && !File.Exists(parte) && UpdateRetry.Read() is { Version: "99.0.0" }, "");
+            check("e o guardado não passa se não for o que a release assinada diz", !Updater.KeptMatches(novo, Sha).Result, "");
+        }
+        finally
+        {
+            UpdateRetry.Forget();
+            if (nota != null) UpdateRetry.Write(nota);
+            File.Delete(novo);
+            File.Delete(parte);
+        }
+    }
+
+    /// <summary>O fecho a sério (OnClosing): com o download a correr nada do fecho começa sem a resposta; no fim de sessão do Windows, sim.</summary>
+    static void NaJanela(Action<string, bool, string> check)
+    {
+        var antes = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new Calado());
+        try
+        {
+            (bool Cancelou, bool AFechar, bool APerguntar) Fecha(bool descarrega, string? com = null)
+            {
+                var w = TentarMaisTardeTests.JanelaComAvisos();
+                Set(w, "_s", new Settings { CleanupOnExit = true });
+                var d = new UpdateDownload();
+                if (descarrega) _ = d.Run(ct => Task.Delay(-1, ct).ContinueWith(_ => Sha));
+                Set(w, "_download", d);
+                if (com != null) Set(w, com, true);
+                var e = new CancelEventArgs();
+                try { typeof(MainWindow).GetMethod("OnClosing", Inst, [typeof(object), typeof(CancelEventArgs)])!.Invoke(w, [w, e]); } catch (TargetInvocationException) { }
+                return (e.Cancel, (bool)Get(w, "_closingDone")!, (bool)Get(w, "_closeAsking")!);
+            }
+            var r = Fecha(true);
+            check("o X com o download a correr não fecha nem começa a desligar nada", r is { Cancelou: true, AFechar: false }, r.ToString());
+            r = Fecha(false);
+            check("sem download o X fecha como antes", r.AFechar, r.ToString());
+            r = Fecha(true, "_sessionEnding");
+            check("com o Windows a desligar não se pergunta nada", r is { AFechar: true, APerguntar: false }, r.ToString());
+            r = Fecha(true, "_closingDone");
+            check("nem quando é a própria atualização a reiniciar a app", r is { Cancelou: false, APerguntar: false }, r.ToString());
+        }
+        finally { SynchronizationContext.SetSynchronizationContext(antes); }
+    }
+
+    static void Set(object o, string nome, object? v) => typeof(MainWindow).GetField(nome, Inst)!.SetValue(o, v);
+    static object? Get(object o, string nome) => typeof(MainWindow).GetField(nome, Inst)!.GetValue(o);
+
+    /// <summary>A janela não tem ecrã: o que se segue à decisão rebenta ao desenhar, e não interessa aqui.</summary>
+    sealed class Calado : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback d, object? state) { try { d(state); } catch { } }
+        public override void Send(SendOrPostCallback d, object? state) => Post(d, state);
+    }
+
+    /// <summary>Um servidor que vai mandando, devagar, sem fim.</summary>
+    sealed class SemFim : MemoryStream
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default) { await Task.Delay(5, ct); return Math.Min(100, buffer.Length); }
+    }
+}
