@@ -213,7 +213,7 @@ public partial class MainWindow
         var name = code is int c && CrashCodes.TryGetValue((uint)c, out var n) ? n : null;
         Diag.Write("cs2-exit", new { code, hex, reason = name, minutes = min });
         var on = CrashServer(_consoleServer, _kicks.OnValve, _s.LastServer, _s.LastServerAt, start);
-        if (_cs2.ClosedReason == null) LeftCs2();   // before the event: an automation that joins again after a crash answers this very close
+        if (_cs2.ClosedReason == null) LeftCs2(Cs2ExitOf(false, code) == Cs2Exit.Normal);   // before the event: an automation that joins again after a crash answers this very close
         AutoRaise(new AutoEvent(AutoTrigger.Cs2Closed, DateTime.Now) { Exit = Cs2ExitOf(_cs2.ClosedReason != null, code), Server = on });
         if (_cs2.ClosedReason is string why) Log.Info($"CS2 closed by {why} after {min} min.");
         else if (code == 0) Log.Info($"CS2 closed normally after {min} min.");

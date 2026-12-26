@@ -248,6 +248,7 @@ public partial class MainWindow
     void PhonePartOff()
     {
         Adb.KillOwnServer();
+        _fullRetry = null;
         if (_slotServer != null)
         {
             Log.Info($"Stopped waiting for a slot on {_slotServer.Key}: Connection and Servers is off.");

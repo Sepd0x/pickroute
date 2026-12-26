@@ -200,6 +200,7 @@ static class EntradasSozinhasTests
         Regra(check);
         ServidorCheio(check);
         AMeio(check);
+        Vaga(check);
         Limpa();
     }
 
@@ -227,7 +228,7 @@ static class EntradasSozinhasTests
         Caso("o CS2 fechou e abriu outra vez: já não entra", false, c =>
         {
             Processos("nada");
-            c.M("LeftCs2");
+            c.M("LeftCs2", true);
             Processos("cs2");
         });
         Caso("o CS2 já está nesse servidor: não entra outra vez por cima", false, c =>
@@ -334,7 +335,7 @@ static class EntradasSozinhasTests
         Caso("Quit carregado: já não entra", false, c => c.Poe("_quitting", true));
         Caso("a app a desligar a proteção para fechar: já não entra", false, c => c.Poe("_restored", true));
         Caso("o PC adormeceu: já não entra", false, c => c.M("OnPowerModeChanged", null, new Microsoft.Win32.PowerModeChangedEventArgs(Microsoft.Win32.PowerModes.Suspend)));
-        Caso("o CS2 estava a fechar no clique: o Join segue", true, c => c.M("LeftCs2"));
+        Caso("o CS2 estava a fechar no clique: o Join segue", true, c => c.M("LeftCs2", true));
         Caso("a proteção desligada com a app a ser usada em casa: o Join pedido pelo telemóvel não sai com o IP de casa", false, c =>
             c.Poe("_wanted", new JoinIntent(A, null, home: false)));
         Caso("o CS2 fechado entretanto e a app a fechar: nem o CS2 se abre", false, c => { Processos("nada"); c.Poe("_quitting", true); });
@@ -391,4 +392,104 @@ static class EntradasSozinhasTests
             c.Poe("_cs2MenuSeen", true);
         });
     }
+
+    // ------------------------------------------------------------ Wait for a slot, na página Servers
+
+    /// <summary>Um servidor de mentira neste PC: responde com os jogadores que lhe dizem, e pode calar-se.</summary>
+    sealed class Servidor : IDisposable
+    {
+        readonly System.Net.Sockets.UdpClient _u = new(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
+        public volatile int Jogadores = 10;
+        /// <summary>Enquanto não é null, a pergunta espera por ele.</summary>
+        public volatile ManualResetEventSlim Prende;
+        public int Perguntas;
+        public ServerItem Item { get; }
+
+        public Servidor()
+        {
+            Item = new ServerItem { Ip = "127.0.0.1", Port = ((System.Net.IPEndPoint)_u.Client.LocalEndPoint).Port, Label = "Um" };
+            _ = Task.Run(async () =>
+            {
+                byte[] Texto(string t) => System.Text.Encoding.UTF8.GetBytes(t + "\0");
+                byte[] ff = [0xFF, 0xFF, 0xFF, 0xFF];
+                try
+                {
+                    while (true)
+                    {
+                        var r = await _u.ReceiveAsync();
+                        Interlocked.Increment(ref Perguntas);
+                        Prende?.Wait(5000);
+                        byte[] resposta = r.Buffer[4] == 0x54
+                            ? [.. ff, 0x49, 17, .. Texto("Um"), .. Texto("de_mirage"), .. Texto("csgo"), .. Texto("CS2"), 0xDA, 0x02, (byte)Jogadores, 10, 0]
+                            : [.. ff, 0x44, 0];
+                        await _u.SendAsync(resposta, r.RemoteEndPoint);
+                    }
+                }
+                catch (Exception e) when (e is ObjectDisposedException or System.Net.Sockets.SocketException) { }
+            });
+        }
+        public void Dispose() => _u.Dispose();
+    }
+
+    static void Vaga(Action<string, bool, string> check)
+    {
+        // A espera começa com o servidor cheio, muda uma coisa, abre uma vaga, e a app volta a perguntar-lhe
+        void Caso(string nome, bool entra, bool continua, Action<Cena, Servidor> meio, Action<Cena> inicio = null) => Cenario(check, nome, c =>
+        {
+            using var srv = new Servidor();
+            ((ObservableCollection<ServerItem>)c.Le("_servers")).Add(srv.Item);
+            inicio?.Invoke(c);
+            c.M("StartSlotWait", srv.Item);
+            ((CheckBox)c.Le("SlotAutoBox")).IsChecked = true;
+            Volta(c);
+            var cheio = c.Enviados.Count == 0 && c.Espera == srv.Item;
+            meio(c, srv);
+            srv.Jogadores = 9;
+            Volta(c);
+            Ate(() => c.Enviados.Count > 0 && c.Comando == null, entra ? 4000 : 250);
+            var barra = ((UIElement)c.Le("SlotBar")).Visibility == Visibility.Visible;
+            check("Entradas: vaga, " + nome, cheio && c.Enviados.Count == (entra ? 1 : 0) && (c.Espera != null) == continua && barra == continua,
+                $"cheio {cheio}, espera {c.Espera != null}, barra {barra}, {string.Join(" | ", c.Enviados)} / {string.Join(" / ", Diz.TakeLast(5))}");
+        });
+        void Volta(Cena c) { var t = (Task)c.M("SlotCheck"); Ate(() => t.IsCompleted, 6000); Corre(); }
+        void Antiga(Cena c) => typeof(JoinIntent).GetField("<AskedMs>k__BackingField", Inst).SetValue(c.Le("_slotWanted"), Environment.TickCount64 - 60_000);
+
+        Caso("a vaga abre: entra", true, false, (_, _) => { });
+        Caso("Cancel: não entra", false, false, (c, _) => c.M("SlotCancel_Click", null, null));
+        Caso("Cancel enquanto o servidor responde: não entra", false, false, (c, srv) =>
+        {
+            srv.Jogadores = 9;
+            using var prende = new ManualResetEventSlim();
+            srv.Prende = prende;
+            var antes = srv.Perguntas;
+            var t = (Task)c.M("SlotCheck");
+            Ate(() => srv.Perguntas > antes, 1000);
+            c.M("SlotCancel_Click", null, null);
+            srv.Prende = null;
+            prende.Set();
+            Ate(() => t.IsCompleted);
+        });
+        Caso("Cancel no topo, já com o Join da vaga a correr: não entra", false, false, (c, srv) =>
+        {
+            srv.Jogadores = 9;
+            c.Rede(presa: true);
+            var t = (Task)c.M("SlotCheck");
+            Ate(() => c.Comando != null);
+            c.Cancela();
+            c.SoltaRede();
+            Ate(() => t.IsCompleted);
+        });
+        Caso("Cancel no topo de um Join noutro servidor: também acaba a espera", false, false, (c, _) => { c.Rede(presa: true); c.Join(c.SB); c.Cancela(); c.SoltaRede(); Ate(() => c.Comando == null); });
+        Caso("a pessoa fecha o CS2: a espera acaba", false, false, (c, _) => { Antiga(c); c.M("LeftCs2", true); });
+        Caso("o CS2 estava a fechar quando a espera começou: continua, e entra", true, false, (c, _) => c.M("LeftCs2", true));
+        Caso("o CS2 crasha: avisa da vaga, não abre o jogo sozinha", false, true, (c, _) => { Antiga(c); c.M("LeftCs2", false); });
+        Caso("o PC adormeceu: avisa da vaga, não entra sozinha", false, true, (c, _) => c.M("OnPowerModeChanged", null, new Microsoft.Win32.PowerModeChangedEventArgs(Microsoft.Win32.PowerModes.Suspend)));
+        Caso("a conta mudou: avisa da vaga, não entra sozinha com outra", false, true, (c, _) => c.M("SlotTells", "another account is logged in now"));
+        Caso("pedida pelo telemóvel e agora em casa: avisa, não mostra o IP de casa", false, true, (c, _) => c.Poe("_slotWanted", new JoinIntent("x", null, home: false) { ByItself = true }));
+        Caso("Quit carregado: não entra", false, true, (c, _) => c.Poe("_quitting", true));
+        Caso("sem consola do CS2 e uma partida começada depois: avisa, não o tira dela", false, true, (c, _) => Partida(c), c => { c.Poe("_cs2MenuSeen", false); c.Poe("_cs2Flags", false); });
+        Caso("sem consola do CS2, na partida onde a espera começou: entra, como pedido", true, false, (_, _) => { }, c => { c.Poe("_cs2MenuSeen", false); c.Poe("_cs2Flags", false); Partida(c); });
+    }
+
+    static void Partida(Cena c) => typeof(MatchTracker).GetProperty("InMatch")!.SetValue(c.Le("_match"), true);
 }

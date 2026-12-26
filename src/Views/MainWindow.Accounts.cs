@@ -644,6 +644,7 @@ public partial class MainWindow
             await Task.Delay(3000);
         }
         _switching = true;
+        SlotTells("another account was logged in after the wait started");
         a.Busy = true;
         Step(Loc.F("logging in to {0}…", a.Name));
         Toast(Loc.F("Logging in to {0}…", a.Name), true);

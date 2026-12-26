@@ -842,6 +842,9 @@ public partial class MainWindow
         _slotFreshSteam = freshSteam;
         _slotStartedOn = Steam.Cs2Running ? _consoleServer : null;
         _slotStartedOnValve = Steam.Cs2Running && _kicks.OnValve;
+        _slotWanted = new(s.Key, Cs2PlaceNow(), OnHome) { ByItself = true };
+        _slotOnlyTells = null;
+        _slotStartedInMatch = _match.InMatch;
         SlotAutoBox.IsChecked = true;
         SlotJoinBtn.Visibility = Visibility.Collapsed;
         SlotText.Text = Loc.F("Waiting for a slot on {0} ({1}).", s.Title, s.PlayersText);
@@ -886,6 +889,7 @@ public partial class MainWindow
     {
         _slotTimer.Stop();
         _slotServer = null;
+        _slotWanted = null;
         SlotBar.Visibility = Visibility.Collapsed;
     }
 
@@ -931,7 +935,7 @@ public partial class MainWindow
     async Task SlotCheck()
     {
         var s = _slotServer;
-        if (s == null || _slotChecking) return;
+        if (s == null || _slotChecking || JoinsStop) return;
         if (!ServersAsked(_s.Parts)) return;   // Servers off asks no server, as QueryServers
         if (!_servers.Contains(s)) { StopSlotWait(); return; }
         // CS2 went to a game by itself meanwhile (the console is read every tick; this catches one read before the wait's own check)
@@ -947,7 +951,10 @@ public partial class MainWindow
             // read again after the server's answer, before a free slot joins or sounds
             if (SlotWaitStopsNow(s)) { EndSlotWaitElsewhere(s.Key); return; }
             if (IsFull(s.PlayerCount, s.Bots, s.MaxPlayers)) { SlotText.Text = Loc.F("Waiting for a slot on {0} ({1}).", s.Title, s.PlayersText); return; }
-            var auto = SlotAutoBox.IsChecked == true;
+            if (JoinsStop) return;
+            var tells = SlotOnlyTells();
+            if (tells != null) Log.Info($"The slot on {s.Key} isn't joined by itself: {tells}.");
+            var auto = SlotAutoBox.IsChecked == true && tells == null;
             // A command running (a join elsewhere, Change IP, a rejoin) ends by itself: the wait goes on and the next check joins,
             // instead of giving up for good 5 s after the kick's rejoin had started it
             if (SlotKeepsWaiting(auto, CommandBusy, Dialog.Visibility == Visibility.Visible))
@@ -958,9 +965,12 @@ public partial class MainWindow
             NeedsYou(Tones.Kind.Notice);
             if (SlotAutoJoins(auto, CommandBusy, Dialog.Visibility == Visibility.Visible))
             {
+                var wanted = new JoinIntent(s.Key, _slotWanted.From, _slotWanted.Home) { ByItself = true };
                 StopSlotWait();
                 Log.Ok($"A slot opened on {s.Key} ({Loc.En(s.PlayersText)}): joining.");
+                _wantedNext = wanted;
                 await Join(s, fromSlotWait: true, freshSteam: _slotFreshSteam);
+                _wantedNext = null;
                 return;
             }
             _slotTimer.Stop();

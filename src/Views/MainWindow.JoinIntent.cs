@@ -70,8 +70,37 @@ public partial class MainWindow
         StopSlotWait();
     }
 
-    /// <summary>CS2 closed, and the app didn't close it: what was waiting to join a server is over.</summary>
-    void LeftCs2() => Joins.End(JoinOver.LeftGame);
+    /// <summary>
+    /// CS2 closed, and the app didn't close it: what was waiting to join a server is over. A wait for a slot after a crash
+    /// (<paramref name="normal"/> false) stays, and only says when a slot opens: it doesn't open CS2 again by itself.
+    /// </summary>
+    void LeftCs2(bool normal)
+    {
+        Joins.End(JoinOver.LeftGame);
+        if (_slotServer is not { } s || _slotWanted is not { } w || Environment.TickCount64 - w.AskedMs < JoinIntents.ClosingAlreadyMs) return;
+        if (!normal) { SlotTells("CS2 crashed, or was closed from outside, after the wait started"); return; }
+        Log.Info($"Stopped waiting for a slot on {s.Key}: you closed CS2.");
+        StopSlotWait();
+        Toast(JoinOverText(s.Title, JoinOver.LeftGame), Tone.Info);
+    }
+
+    // ------------------------------------------------------------ Wait for a slot: when the slot is only said, not joined
+
+    /// <summary>What was asked for as the wait started (its place, its connection). Null: no wait.</summary>
+    JoinIntent _slotWanted;
+    /// <summary>CS2's match info said a match as the wait started.</summary>
+    bool _slotStartedInMatch;
+    /// <summary>Something changed since the wait started that makes joining by itself a surprise: why, for the Log. The slot is then
+    /// said, with Join in the bar, as with "Join automatically" off.</summary>
+    volatile string _slotOnlyTells;
+
+    void SlotTells(string why) { if (_slotServer != null) _slotOnlyTells ??= why; }
+
+    string SlotOnlyTells() => _slotOnlyTells
+        ?? (OnHome && _slotWanted is { Home: false } ? "protection was turned off after the wait started, so the server would see your home IP"
+        // Without CS2's console the app can't see where CS2 is: only its match info says you are in a game that started after the wait
+        : _match.InMatch && !_slotStartedInMatch && Steam.Cs2Running && ConsoleStateNow is ConsoleState.Off or ConsoleState.Unread ? "you are in a match that started after the wait"
+        : null);
 
     // ------------------------------------------------------------ The server said full: the app tries again
 
