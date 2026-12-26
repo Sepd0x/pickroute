@@ -129,23 +129,38 @@ static class AtualizacaoAutomaticaTests
             resultados.Add(("Instalador: sem procura de atualizações não há escolha nem linha no resumo",
                 !auto.IsEnabled && !ComTexto<RadioButton>(w, "Ask me first").IsEnabled
                 && !SetupWindow.Summary(w.Parts, true, false, false, true, w.CheckUpdates, w.AutoUpdates).Any(l => l.StartsWith("Updates:")), ""));
-            // As respostas das duas perguntas vêem-se sem rolar num 1080p a 150 % (672 px de altura útil), com o tema da app
+            // As respostas das duas perguntas e os botões vêem-se sem rolar em dois ecrãs pequenos, nas 7 línguas, com o tema da app. Quando
+            // falha, diz a língua e quantos píxeis passam: é uma frase desse passo que tem de encurtar
             var antes = Loc.Lang;
-            foreach (var lingua in new[] { "en", "de" })
+            foreach (var (ecra, util) in new[] { ("1080p a 150 %", 672.0), ("1366x768", 720.0) })
+            foreach (var lingua in Loc.Codes)
                 try
                 {
                     Loc.Init(lingua);
                     var pequena = new SetupWindow(@"C:\x", [Installer.Target], _ => Task.FromResult<string>(null!));
                     pequena.Resources = ((FrameworkElement)PilulaToastTests.Parse("<Border/>")).Resources;
                     pequena.Go(SetupWindow.Step.Options);
-                    Le<ScrollViewer>(pequena, "_scroll").MaxHeight = SetupWindow.BodyRoom(672);   // com a barra, que estreita o texto
+                    var rola = Le<ScrollViewer>(pequena, "_scroll");
+                    rola.MaxHeight = SetupWindow.BodyRoom(util);   // com a barra, que estreita o texto
                     var tudo = (FrameworkElement)pequena.Content;
                     tudo.Measure(new Size(pequena.Width, double.PositiveInfinity));
                     tudo.Arrange(new Rect(tudo.DesiredSize));
-                    var corpo = (FrameworkElement)Le<ScrollViewer>(pequena, "_scroll").Content;
-                    var fundos = Dentro(corpo).OfType<RadioButton>().Select(r => r.TranslatePoint(new Point(0, r.ActualHeight), corpo).Y).ToList();
-                    resultados.Add(($"Instalador ({lingua}): as respostas às duas perguntas vêem-se sem rolar num 1080p a 150 %",
-                        fundos.Count == 4 && fundos.Min() > 40 && fundos.Max() <= SetupWindow.BodyRoom(672), string.Join(" ", fundos.Select(y => y.ToString("0"))) + " de " + SetupWindow.BodyRoom(672)));
+                    tudo.UpdateLayout();
+                    double Fundo(FrameworkElement e, UIElement em) => e.TranslatePoint(new Point(0, e.ActualHeight), em).Y;
+                    string Passa(double fundo, double limite) => fundo <= limite ? $"cabe, sobram {limite - fundo:0} px" : $"PASSA {Math.Ceiling(fundo - limite):0} px";
+                    var corpo = (FrameworkElement)rola.Content;
+                    var respostas = Dentro(corpo).OfType<RadioButton>().GroupBy(r => r.GroupName).ToDictionary(g => g.Key, g => g.Select(r => Fundo(r, corpo)).ToList());
+                    var limite = rola.ActualHeight;   // o ViewportHeight só se enche com a janela no ecrã
+                    // Sem altura, ou com o texto mais comprido do que cabe e sem a barra a estreitá-lo, não se mediu o que a pessoa vê
+                    var barra = corpo.ActualHeight <= limite || corpo.ActualWidth < rola.ActualWidth;
+                    var medidas = respostas.Count == 2 && respostas.Values.All(v => v.Count == 2 && v.Min() > 40) && limite > 200 && barra;
+                    var (atualizacoes, estatisticas) = medidas ? (respostas["updateinstall"].Max(), respostas["stats"].Max()) : (0, 0);
+                    resultados.Add(($"Instalador ({lingua}, {ecra}): as respostas às duas perguntas vêem-se sem rolar", medidas && atualizacoes <= limite && estatisticas <= limite,
+                        medidas ? $"{lingua}: atualizações {Passa(atualizacoes, limite)}; estatísticas {Passa(estatisticas, limite)}" : $"{lingua}: não se mediu ({respostas.Count} perguntas, altura {limite:0}, texto {corpo.ActualWidth:0}x{corpo.ActualHeight:0} em {rola.ActualWidth:0})"));
+                    var botoes = new[] { "_back", "_cancel", "_next" }.Select(n => Le<Button>(pequena, n)).ToList();
+                    var fundo = botoes.Max(b => Fundo(b, tudo));
+                    resultados.Add(($"Instalador ({lingua}, {ecra}): os botões e a janela inteira cabem no ecrã", botoes.All(b => b.ActualHeight > 0) && fundo > 0 && tudo.ActualHeight <= util,
+                        $"{lingua}: botões até {fundo:0}, janela {tudo.ActualHeight:0} de {util:0}, {Passa(tudo.ActualHeight, util)}"));
                 }
                 finally { Loc.Init(antes); }
         }, ex => erro = ex);

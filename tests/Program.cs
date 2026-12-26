@@ -131,6 +131,8 @@ if (args is ["--instalador"]) { InstaladorTests.Run(Check); return fails == 0 ? 
 if (args is ["--sha-errado"]) { Sha256ErradoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--sozinha": só os das travas de uma versão que se instala sem clique (AtualizarSozinhaTests.cs), com os da nova tentativa, que usa o mesmo caminho
 if (args is ["--sozinha"]) { AtualizarSozinhaTests.Run(Check); TentarMaisTardeTests.Run(Check); Sha256ErradoTests.Run(Check); SondaArranqueTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--instalador-linguas": só a escolha das atualizações, com o passo do instalador medido nas 7 línguas em dois ecrãs pequenos (AtualizacaoAutomaticaTests.cs)
+if (args is ["--instalador-linguas"]) { AtualizacaoAutomaticaTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--auto-update": a atualização sozinha ou com clique (AtualizacaoAutomaticaTests.cs) e os que leem o mesmo código (Settings, instalador, línguas,
 // quem vem da 1.1.1, a faixa do projeto)
 if (args is ["--auto-update"])
