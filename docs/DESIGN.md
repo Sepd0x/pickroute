@@ -432,7 +432,7 @@ there.
   you, as in the notice. Before the notice, first in the step, Check for updates (`Switch`, on) and under it the two `Choice` radios of how
   updates install, the automatic one first with "Recommended." before its line, none picked, and a `Faint` line that says Next waits for one
   (while the check is on; with it off both radios are disabled and nothing is asked). The two questions come first so both answers of
-  each show without scrolling at 1080p and 150 %. After the notice, what is already set: Count my daily update check (disabled while
+  each show without scrolling at 1080p and 150 %. After the notice, what is already set: Count daily update checks (disabled while
   Check for updates is off, as in Settings > Updates), the desktop shortcut and Start with Windows, all `Switch`. Get test versions stays in Settings only. Install location
   has only the places offered as radios, never a field to type a folder, then Ready to install: one `Text` line per choice.
 - **What's new** (`WhatsNewWindow`, 600 wide, once after each update and from Settings > About and Settings > Modules): the
@@ -462,9 +462,9 @@ there.
   page. Copies text; a toast says so. No colour of its own.
 - **How updates install** (Settings > Updates): one `SetRow` right under Check for updates with two `Choice` radios at the row's 13 px,
   Install updates automatically and Ask me first, each with one `OptSub` line. The install's step 3 has the same two with the same words
-  (`UpdateChoice`). Both greyed while Check for updates is off; in a copy that can't replace its own exe the first is greyed and the
+  (`UpdateChoice`). The radios have `Tag="note"`: greyed, only the circle and the name dim, and the line keeps `Faint`, because it says why. Both greyed while Check for updates is off; in a copy that can't replace its own exe the first is greyed and the
   lines say so.
-- **Count my daily update check** (Settings > Updates): a `Switch` under that choice, with
+- **Count daily update checks** (Settings > Updates): a `Switch` under that choice, with
   one `OptSub` line (it also says the half-hour open-app count, which goes with it), the same as the switches around it. Greyed (`IsEnabled` false) while Check for updates is off: with no
   check there is nothing to count. No colour of its own.
 - **Check now** (Settings > Maintenance; in 1.1.0 a check could only be forced by turning on Get test

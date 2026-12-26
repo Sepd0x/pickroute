@@ -20,14 +20,16 @@ public static class UpdateChoice
 {
     public static readonly string AutoTitle = Loc.Key("Install updates automatically");
     /// <summary>Both moments: with the app open and nothing going on, or at its next start, for who always has protection on.</summary>
-    public static readonly string AutoSub = Loc.Key("When you aren't playing, or when Pickroute next opens. It restarts and says what changed.");
+    public static readonly string AutoSub = Loc.Key("Only when you aren't playing or using Pickroute. With protection on, it waits until Pickroute next opens. It restarts and says what changed.");
+    /// <summary>The automatic one's line while Check for updates is off: why neither can be picked.</summary>
+    public static readonly string OffSub = Loc.Key("Turn on Check for updates to choose.");
     public static readonly string AskTitle = Loc.Key("Ask me first");
     public static readonly string AskSub = Loc.Key("Nothing installs until you click Update.");
     /// <summary>The two lines in a copy that can't replace its own exe (<see cref="Updater.CanSelfUpdate"/>): it promises neither.</summary>
-    public static readonly string CantAutoSub = Loc.Key("This copy can't update itself.");
+    public static readonly string CantAutoSub = Loc.Key("This copy can't install updates by itself.");
     public static readonly string CantAskSub = Loc.Key("Update opens the release page.");
     /// <summary>The question's line, once, after an update.</summary>
-    public static readonly string Question = Loc.Key("Pickroute can now update by itself: when you aren't playing, or when it next opens.");
+    public static readonly string Question = Loc.Key("Pickroute can now update by itself, never during a game.");
 
     /// <summary>The app may install a new version with no click: picked, with the update check on, in a copy that can replace itself.</summary>
     public static bool Automatic(UpdateInstall picked, bool checkUpdates, bool canSelfUpdate) => picked == UpdateInstall.Automatic && checkUpdates && canSelfUpdate;

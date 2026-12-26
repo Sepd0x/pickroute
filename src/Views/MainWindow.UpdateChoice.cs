@@ -32,7 +32,7 @@ public partial class MainWindow
         AskUpdateRadio.IsChecked = !auto;
         AutoUpdateRadio.IsEnabled = can && _s.CheckUpdates;
         AskUpdateRadio.IsEnabled = _s.CheckUpdates;
-        AutoUpdateSub.Text = Loc.T(can ? UpdateChoice.AutoSub : UpdateChoice.CantAutoSub);
+        AutoUpdateSub.Text = Loc.T(!can ? UpdateChoice.CantAutoSub : _s.CheckUpdates ? UpdateChoice.AutoSub : UpdateChoice.OffSub);
         AskUpdateSub.Text = Loc.T(can ? UpdateChoice.AskSub : UpdateChoice.CantAskSub);
         if (!_s.CheckUpdates) HideUpdateAsk();
     }

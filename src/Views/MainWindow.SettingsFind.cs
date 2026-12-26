@@ -31,7 +31,7 @@ public partial class MainWindow
         ["Install updates automatically"] = "auto update autoupdate silent background",
         ["Ask me first"] = "auto update manual click",
         ["Get test versions"] = "beta preview test update",
-        ["Count my daily update check"] = "update stats telemetry privacy server count tracking",
+        ["Count daily update checks"] = "update stats telemetry privacy server count tracking",
         ["Pages"] = "sidebar hide show page phone features off disable turn",
         ["More pages"] = "crosshair discord rich presence sidebar hide show page features off whats new modules",
         ["Language"] = "translate english portuguese spanish russian turkish idioma",

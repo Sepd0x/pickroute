@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 using SRT;
 using SRT.Core;
 
@@ -97,7 +98,7 @@ static class AtualizacaoAutomaticaTests
             var w = new SetupWindow(@"C:\x", [Installer.Target], _ => Task.FromResult<string>(null!)) { Stats = false };
             w.Go(SetupWindow.Step.Options);
             var (auto, ask) = (ComTexto<RadioButton>(w, "Install updates automatically"), ComTexto<RadioButton>(w, "Ask me first"));
-            TextBlock Falta() => Dentro(w).OfType<TextBlock>().First(t => t.Text.StartsWith("Pick one to go on. Settings > Updates", StringComparison.Ordinal));
+            TextBlock Falta() => Dentro(w).OfType<TextBlock>().First(t => t.Text == "Pick one to continue. You can change it later in Settings > Updates.");
             resultados.Add(("Instalador: a escolha está nas opções sem nenhuma marcada, e o Next espera por ela mesmo com as estatísticas respondidas",
                 ask.IsChecked == false && auto.IsChecked == false && w.Choices.Auto == null && !w.NextEnabled && Falta().Visibility == Visibility.Visible, $"{auto.IsChecked} {ask.IsChecked} {w.Choices.Auto} {w.NextEnabled}"));
             var textos = w.Texts();
@@ -106,9 +107,10 @@ static class AtualizacaoAutomaticaTests
             void Clica(CheckBox c, bool liga) { c.IsChecked = liga; c.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); }
             var ver = ComTexto<CheckBox>(w, "Check for updates");
             Clica(ver, false);
-            var semProcura = w.NextEnabled && Falta().Visibility == Visibility.Collapsed;
+            var semProcura = w.NextEnabled && Falta().Visibility == Visibility.Collapsed && w.Texts().Contains(UpdateChoice.OffSub) && !w.Texts().Any(t => t.Contains(UpdateChoice.AutoSub));
             Clica(ver, true);
-            resultados.Add(("Instalador: com a procura desligada o Next não espera pela escolha; ligada outra vez, espera", semProcura && !w.NextEnabled && Falta().Visibility == Visibility.Visible, $"{semProcura} {w.NextEnabled}"));
+            resultados.Add(("Instalador: com a procura desligada o Next não espera pela escolha e a linha diz o que ligar; ligada outra vez, espera",
+                semProcura && !w.NextEnabled && Falta().Visibility == Visibility.Visible && w.Texts().Contains("Recommended. " + UpdateChoice.AutoSub), $"{semProcura} {w.NextEnabled}"));
             ask.IsChecked = true;
             resultados.Add(("Instalador: Ask me first deixa seguir e fica escolhida", w.NextEnabled && w.Choices.Auto == false && Falta().Visibility == Visibility.Collapsed, ""));
             var semStats = new SetupWindow(@"C:\x", [Installer.Target], _ => Task.FromResult<string>(null!)) { AutoUpdates = true };
@@ -136,6 +138,7 @@ static class AtualizacaoAutomaticaTests
                     var pequena = new SetupWindow(@"C:\x", [Installer.Target], _ => Task.FromResult<string>(null!));
                     pequena.Resources = ((FrameworkElement)PilulaToastTests.Parse("<Border/>")).Resources;
                     pequena.Go(SetupWindow.Step.Options);
+                    Le<ScrollViewer>(pequena, "_scroll").MaxHeight = SetupWindow.BodyRoom(672);   // com a barra, que estreita o texto
                     var tudo = (FrameworkElement)pequena.Content;
                     tudo.Measure(new Size(pequena.Width, double.PositiveInfinity));
                     tudo.Arrange(new Rect(tudo.DesiredSize));
@@ -242,7 +245,26 @@ static class AtualizacaoAutomaticaTests
             s = new Settings { CheckUpdates = false, UpdateInstall = UpdateInstall.Automatic };
             w = Janela(s, false);
             Chama(w, "ShowUpdateChoice", true);
-            resultados.Add(("Settings > Updates: com a procura desligada a escolha fica à vista, sem se poder mudar", Ver() == "auto True/False ask False/False", Ver()));
+            resultados.Add(("Settings > Updates: com a procura desligada a escolha fica à vista, sem se poder mudar, e a linha diz o que ligar",
+                Ver() == "auto True/False ask False/False" && Le<TextBlock>(w, "AutoUpdateSub").Text == "Turn on Check for updates to choose.", Ver() + " " + Le<TextBlock>(w, "AutoUpdateSub").Text));
+
+            // Uma opção apagada com a linha que diz porquê (Tag "note", como as duas no Settings e no instalador): a linha lê-se como as outras
+            (double Opacidade, Color Linha, Color Normal) Apagada(string? tag)
+            {
+                var g = (Grid)PilulaToastTests.Parse("<StackPanel/>");
+                var linha = new TextBlock { Text = "x", Style = (Style)g.FindResource("OptSub") };
+                var r = new RadioButton { Style = (Style)g.FindResource("Choice"), Content = linha, Tag = tag, IsEnabled = false };
+                ((StackPanel)g.Children[0]).Children.Add(r);
+                g.Measure(new Size(400, 400));
+                g.Arrange(new Rect(0, 0, 400, 400));
+                return (r.Opacity, ((SolidColorBrush)linha.Foreground).Color, ((SolidColorBrush)g.FindResource("Faint")).Color);
+            }
+            var (nota, sem) = (Apagada("note"), Apagada(null));
+            resultados.Add(("Escolha apagada: a linha que diz porquê fica na cor normal das descrições; as outras escolhas apagam-se como antes",
+                nota.Opacidade == 1 && nota.Linha == nota.Normal && sem.Opacidade == 0.45, $"{nota} {sem}"));
+            var tema = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml"));
+            resultados.Add(("Settings > Updates: as duas escolhas são das que ficam legíveis apagadas",
+                new[] { "AutoUpdateRadio", "AskUpdateRadio" }.All(n => System.Text.RegularExpressions.Regex.IsMatch(tema, $"x:Name=\"{n}\"[^>]*Tag=\"note\"")), ""));
 
             w = Janela(new Settings(), false);
             var feito = TentarMaisTardeTests.Avisa(w, () => Chama(w, "ToastUpdatedByItself", "1.2.6"));
@@ -265,7 +287,7 @@ static class AtualizacaoAutomaticaTests
         check("Atualizações: nenhuma linha geral promete que nada instala sem clique",
             !SetupWindow.CheckUpdatesSub.Contains("click") && !xaml.Contains("Nothing installs without your OK") && System.Text.RegularExpressions.Regex.Matches(xaml, "until you click Update").Count == 1, "");
         var de = Loc.Load("de");
-        var novos = new[] { SetupWindow.CheckUpdatesSub, UpdateChoice.AutoTitle, UpdateChoice.AutoSub, UpdateChoice.AskTitle, UpdateChoice.AskSub, UpdateChoice.CantAutoSub, UpdateChoice.CantAskSub, UpdateChoice.Question };
+        var novos = new[] { SetupWindow.CheckUpdatesSub, UpdateChoice.AutoTitle, UpdateChoice.AutoSub, UpdateChoice.AskTitle, UpdateChoice.AskSub, UpdateChoice.CantAutoSub, UpdateChoice.CantAskSub, UpdateChoice.OffSub, UpdateChoice.Question };
         check("Atualizações: a escolha e a pergunta estão em alemão", novos.All(k => de.TryGetValue(k, out var v) && v != k), string.Join(" | ", novos.Where(k => !de.ContainsKey(k))));
     }
 }

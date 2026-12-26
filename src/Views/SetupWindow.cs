@@ -163,13 +163,13 @@ public sealed class SetupWindow : Window
             Loc.F("Usage stats: {0}", Loc.T(stats == true ? "On" : "Off")),
             Loc.F("Check for updates: {0}", YesNo(checkUpdates)),
             .. checkUpdates && autoUpdates is bool auto ? new[] { Loc.F("Updates: {0}", Loc.T(auto ? UpdateChoice.AutoTitle : UpdateChoice.AskTitle)) } : [],
-            Loc.F("Count my daily update check: {0}", YesNo(checkUpdates && countUpdates)),
+            Loc.F("Count daily update checks: {0}", YesNo(checkUpdates && countUpdates)),
         ];
     }
 
     /// <summary>The line under Check for updates in the install, as in Settings > Updates: how often, and what is true of every install, with a
     /// click or without one. When they install is said by the choice under it (<see cref="UpdateChoice"/>).</summary>
-    public const string CheckUpdatesSub = "About once a day. Only signed updates install.";
+    public const string CheckUpdatesSub = "About once a day. Nothing installs without a valid signature.";
 
     /// <summary>Why Program Files, in one line.</summary>
     public const string WhyProgramFiles = "Pickroute uses protected Program Files folders because it runs as administrator.";
@@ -437,7 +437,7 @@ public sealed class SetupWindow : Window
         if (_customize != null) _customize.Text = CustomizeTitle(Parts);
     }
 
-    /// <summary>Settings > Updates > Count my daily update check, set here too: on for a new install, as the app sets it.</summary>
+    /// <summary>Settings > Updates > Count daily update checks, set here too: on for a new install, as the app sets it.</summary>
     public bool CountUpdates { get; set; } = true;
 
     /// <summary>
@@ -467,25 +467,26 @@ public sealed class SetupWindow : Window
         // and words as Settings > Updates. Next waits for one of the two only while the check is on
         CheckBox count = null;
         TextBlock pickUpdates = null;
+        string AutoLine() => CheckUpdates ? Loc.T("Recommended") + ". " + Loc.T(UpdateChoice.AutoSub) : Loc.T(UpdateChoice.OffSub);
+        RadioButton auto = null, ask = null;
+        TextBlock autoLine = null;
+        auto = Choice("updateinstall", Loc.T(UpdateChoice.AutoTitle), AutoLine(), AutoUpdates == true, () => { AutoUpdates = true; Answered(); });
+        ask = Choice("updateinstall", Loc.T(UpdateChoice.AskTitle), Loc.T(UpdateChoice.AskSub), AutoUpdates == false, () => { AutoUpdates = false; Answered(); });
+        auto.Tag = ask.Tag = "note";   // greyed with the check off, their lines stay readable: they say why
+        autoLine = ((StackPanel)auto.Content).Children.OfType<TextBlock>().Last();
         void Answered()
         {
             _next.IsEnabled = CanGoOn(Step.Options);
+            auto.IsEnabled = ask.IsEnabled = CheckUpdates;
+            autoLine.Text = AutoLine();
+            if (count != null) count.IsEnabled = CheckUpdates;
             if (pickUpdates != null) pickUpdates.Visibility = CheckUpdates && AutoUpdates == null ? Visibility.Visible : Visibility.Collapsed;
         }
-        var auto = Choice("updateinstall", Loc.T(UpdateChoice.AutoTitle), Loc.T("Recommended") + ". " + Loc.T(UpdateChoice.AutoSub), AutoUpdates == true, () => { AutoUpdates = true; Answered(); });
-        var ask = Choice("updateinstall", Loc.T(UpdateChoice.AskTitle), Loc.T(UpdateChoice.AskSub), AutoUpdates == false, () => { AutoUpdates = false; Answered(); });
-        _body.Children.Add(Check(Loc.T("Check for updates"), Loc.T(CheckUpdatesSub), CheckUpdates, on =>
-        {
-            CheckUpdates = on;
-            auto.IsEnabled = ask.IsEnabled = on;
-            if (count != null) count.IsEnabled = on;
-            Answered();
-        }, "Switch"));
-        auto.IsEnabled = ask.IsEnabled = CheckUpdates;
+        _body.Children.Add(Check(Loc.T("Check for updates"), Loc.T(CheckUpdatesSub), CheckUpdates, on => { CheckUpdates = on; Answered(); }, "Switch"));
         auto.Margin = ask.Margin = new Thickness(22, 0, 0, 9);   // under the name of Check for updates (its box and 8 px): they go with it
         _body.Children.Add(auto);
         _body.Children.Add(ask);
-        pickUpdates = Para(Loc.T("Pick one to go on. Settings > Updates changes it later."), "Faint", 4);
+        pickUpdates = Para(Loc.T("Pick one to continue. You can change it later in Settings > Updates."), "Faint", 4);
         pickUpdates.Margin = new Thickness(22, 0, 0, 4);
         _body.Children.Add(pickUpdates);
         Answered();
@@ -507,12 +508,12 @@ public sealed class SetupWindow : Window
         }
         for (var i = 0; i < first.Count; i++) AddBlock(_body, first[i], i == first.Count - 1 ? 12 : 10);
         // Two answers of the same weight, none picked for you (the notice's even buttons)
-        // "Pick one to go on" says why Next is grey: it goes once an answer is picked (it stayed under the answer until Back)
+        // "Pick one to continue" says why Next is grey: it goes once an answer is picked (it stayed under the answer until Back)
         TextBlock pick = null;
         void Picked(bool on) { Stats = on; Answered(); if (pick != null) pick.Visibility = Visibility.Collapsed; }
         _body.Children.Add(Choice("stats", Loc.T("Send usage stats"), null, Stats == true, () => Picked(true)));
         _body.Children.Add(Choice("stats", Loc.T("Don't send usage stats"), null, Stats == false, () => Picked(false)));
-        if (Stats == null) _body.Children.Add(pick = Para(Loc.T("Pick one to go on. Settings > Privacy changes it later."), "Faint", 12));
+        if (Stats == null) _body.Children.Add(pick = Para(Loc.T("Pick one to continue. You can change it later in Settings > Privacy."), "Faint", 12));
         // a link in the accent, as the app's other words to click in a step (+ Add a condition), so it doesn't read as a heading
         // over the two answers
         var more = new Button { Content = Loc.T(_listOpen ? "Hide the full list" : "See the full list"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(0) };
@@ -535,7 +536,7 @@ public sealed class SetupWindow : Window
         _body.Children.Add(rest);
         // The daily update check is counted apart, whatever the answer above: its own switch, here as in Settings > Updates,
         // and like there it waits while there is no check to count
-        count = Check(Loc.T("Count my daily update check"), Loc.T("Separate from usage stats: no ID and no IP kept."), CountUpdates, on => CountUpdates = on, "Switch");
+        count = Check(Loc.T("Count daily update checks"), Loc.T("Separate from usage stats: no ID and no IP kept."), CountUpdates, on => CountUpdates = on, "Switch");
         count.IsEnabled = CheckUpdates;
         _body.Children.Add(count);
         _body.Children.Add(Check(Loc.T("Create a desktop shortcut"), Loc.T("Pickroute is always added to the Start menu."), Desktop, on => Desktop = on, "Switch"));

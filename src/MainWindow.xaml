@@ -7395,7 +7395,7 @@
                                              thing to click: a group keeps 7 at most) -->
                                         <Border Style="{StaticResource SetRow}">
                                             <TextBlock Style="{StaticResource OptSub}" Margin="0" TextWrapping="Wrap"
-                                                       Text="Settings > Updates > Count my daily update check: an anonymous signal with no ID."/>
+                                                       Text="Settings > Updates > Count daily update checks: an anonymous signal with no ID."/>
                                         </Border>
                                     </StackPanel>
                                 </HeaderedContentControl>
@@ -7586,21 +7586,21 @@
                                         <CheckBox x:Name="CheckUpdatesBox" Style="{StaticResource Switch}" Click="CheckUpdates_Click">
                                             <StackPanel>
                                                 <TextBlock Text="Check for updates"/>
-                                                <TextBlock Text="About once a day. Only signed updates install." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="About once a day. Nothing installs without a valid signature." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <!-- By themselves or with a click: the same two choices and words as the install's options and the one
                                              question after an update (Core/UpdateChoice.cs, MainWindow.UpdateChoice.cs) -->
                                         <Border Style="{StaticResource SetRow}">
                                             <StackPanel>
-                                                <RadioButton x:Name="AutoUpdateRadio" Style="{StaticResource Choice}" GroupName="updateinstall" FontSize="13" Click="UpdateChoice_Click"
+                                                <RadioButton x:Name="AutoUpdateRadio" Style="{StaticResource Choice}" Tag="note" GroupName="updateinstall" FontSize="13" Click="UpdateChoice_Click"
                                                              ToolTip="Stable versions, 24 hours after they come out, with the signature and SHA-256 checked. It never downloads on mobile data or a metered connection. With protection on, it installs when Pickroute next opens.">
                                                     <StackPanel Margin="0,-2,0,0">
                                                         <TextBlock Text="Install updates automatically"/>
-                                                        <TextBlock x:Name="AutoUpdateSub" Text="When you aren't playing, or when Pickroute next opens. It restarts and says what changed." Style="{StaticResource OptSub}"/>
+                                                        <TextBlock x:Name="AutoUpdateSub" Text="Only when you aren't playing or using Pickroute. With protection on, it waits until Pickroute next opens. It restarts and says what changed." Style="{StaticResource OptSub}"/>
                                                     </StackPanel>
                                                 </RadioButton>
-                                                <RadioButton x:Name="AskUpdateRadio" Style="{StaticResource Choice}" GroupName="updateinstall" FontSize="13" Margin="0" Click="UpdateChoice_Click">
+                                                <RadioButton x:Name="AskUpdateRadio" Style="{StaticResource Choice}" Tag="note" GroupName="updateinstall" FontSize="13" Margin="0" Click="UpdateChoice_Click">
                                                     <StackPanel Margin="0,-2,0,0">
                                                         <TextBlock Text="Ask me first"/>
                                                         <TextBlock x:Name="AskUpdateSub" Text="Nothing installs until you click Update." Style="{StaticResource OptSub}"/>
@@ -7612,7 +7612,7 @@
                                         <CheckBox x:Name="CountUpdatesBox" Style="{StaticResource Switch}" Click="CountUpdates_Click" ToolTipService.ShowOnDisabled="True"
                                                   ToolTip="The update check asks our server for the latest version once a day, at most, with no ID and no IP kept. While the app is open it also sends that signal now and then. Off: the check asks GitHub (it also does once a week, when you check by hand and for a second check on the same UTC day when the app opens).">
                                             <StackPanel>
-                                                <TextBlock Text="Count my daily update check"/>
+                                                <TextBlock Text="Count daily update checks"/>
                                                 <TextBlock Text="An anonymous signal with no ID. Off: the check asks GitHub instead." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
