@@ -1,5 +1,7 @@
 using System.IO;
 using System.Reflection;
+using System.Windows;
+using System.Windows.Controls;
 using SRT;
 using SRT.Core;
 using static ChegadaAutomacoesTests;
@@ -46,8 +48,45 @@ static class VoltarComSteamTests
     {
         Avisos(check);
         Pergunta(check);
+        Exception erro = null;
+        var sta = new Thread(() => { try { EsperaDepoisDoCrash(check); } catch (Exception ex) { erro = ex.GetBaseException(); } });
+        sta.SetApartmentState(ApartmentState.STA);
+        sta.Start();
+        sta.Join();
+        check("Entrar depois de um crash: a pergunta apareceu", erro == null, erro?.ToString() ?? "");
         Ligacao(check);
         Limpa();
+    }
+
+    /// <summary>Entrar no servidor onde o CS2 crashou há pouco: a pergunta como a janela a escreve, com a hora do crash e a hora até quando esperar.</summary>
+    static void EsperaDepoisDoCrash(Action<string, bool, string> check)
+    {
+        string Pergunta(double minutos)
+        {
+            var w = Janela();
+            // As peças da pergunta, sem o desenho: escrito o texto, a cor do botão lança (não há ecrã)
+            foreach (var f in typeof(MainWindow).GetFields(Inst).Where(f => (f.Name.StartsWith("Dialog", StringComparison.Ordinal) || f.Name == "ToastBox") && typeof(UIElement).IsAssignableFrom(f.FieldType)))
+            {
+                var peca = (UIElement)Activator.CreateInstance(f.FieldType)!;
+                peca.Visibility = Visibility.Collapsed;
+                f.SetValue(w, peca);
+            }
+            F("_commandFlow").SetValue(w, new AsyncLocal<bool>());
+            var bits = typeof(UIElement).Assembly.GetType("System.Windows.CoreFlags")!;
+            typeof(UIElement).GetMethod("WriteFlag", Inst)!.Invoke(w, [Enum.Parse(bits, "IsVisibleCache"), true]);
+            F("_cs2CrashAt").SetValue(w, DateTime.Now.AddMinutes(-minutos));
+            F("_cs2CrashServer").SetValue(w, Aqui);
+            var t = (Task<bool>)M(w, "WaitAfterCrash", new ServerItem { Ip = "192.0.2.10", Port = 27015 });
+            var texto = ((TextBlock)F("DialogText").GetValue(w)!).Text;
+            if (texto == "" && t.Exception != null) throw t.Exception;
+            return texto;
+        }
+        var crash = DateTime.Now.AddMinutes(-2);
+        var q = Pergunta(2);
+        // A hora pode virar de minuto entre as duas leituras do relógio
+        bool Diz(DateTime em) => q.StartsWith($"CS2 crashed at {em:HH:mm} on {Aqui}. ") && q.Contains($" until about {em.AddMinutes(5):HH:mm}.");
+        check("Entrar depois de um crash: diz a que horas foi o crash e que a espera acaba 5 min depois dele, cada hora no seu sítio", Diz(crash) || Diz(crash.AddMinutes(1)), q);
+        check("Entrar depois de um crash: passados os 5 min já não pergunta", Pergunta(5.1) == "", "");
     }
 
     static void Avisos(Action<string, bool, string> check)
