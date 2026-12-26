@@ -33,6 +33,7 @@ static class PromessasTests
         App(check);
         Docs(check);
         Site(check);
+        Vac(check);
     }
 
     /// <summary>Frases públicas antigas que diziam mais do que a app faz, e porquê.</summary>
@@ -97,5 +98,14 @@ static class PromessasTests
             new Settings().MaxAttempts == 3 && !MainWindow.ChangingSub(true).Contains("until") && !xaml.Contains("until the carrier gives a new IP") && !xaml.Contains("until a new IP comes"),
             MainWindow.ChangingSub(true));
         check("Promessas: com a proteção desligada não se diz que nada está bloqueado (quem baniu o IP continua)", !xaml.Contains("nothing is blocked, so servers"), "");
+    }
+
+    static void Vac(Action<string, bool, string> check)
+    {
+        check("Promessas: a frase do VAC não promete o que o VAC deteta e diz os ficheiros de config",
+            !Texts.SafeVacText.Contains("nothing for VAC") && Texts.SafeVacText.Contains("isn't a cheat") && Texts.SafeVacText.Contains("its configs"), Texts.SafeVacText);
+        var linguas = new[] { "pt-BR", "es", "ru", "tr", "de", "pl" }.Select(l => (L: l, T: Loc.Load(l).GetValueOrDefault(Texts.SafeVacText))).ToList();
+        check("Promessas: a frase do VAC cabe na caixa em todas as línguas (menos de 220 caracteres)",
+            Texts.SafeVacText.Length < 220 && linguas.All(x => x.T is { Length: > 0 and < 220 }), string.Join(", ", linguas.Select(x => x.L + " " + (x.T?.Length ?? 0))));
     }
 }
