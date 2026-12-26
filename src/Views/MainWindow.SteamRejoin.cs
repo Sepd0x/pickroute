@@ -16,7 +16,7 @@ public partial class MainWindow
     /// "No Steam logon" while Steam stayed connected to Valve. So it only says what can happen, on any server.
     /// </summary>
     public static string AfterCrashToast(DateTime until) =>
-        Loc.F("CS2 crashed. Until about {0}, servers can kick you with \"No Steam logon\", also ones you weren't on.", until.ToString("HH:mm"));
+        Loc.F("CS2 crashed. Any server may kick you with \"No Steam logon\" until about {0}. Restarting Steam may help.", until.ToString("HH:mm"));
 
     /// <summary>The same for the Log, with the server CS2 was on.</summary>
     public static string AfterCrashLog(string server, DateTime until) =>
@@ -80,19 +80,28 @@ public partial class MainWindow
     /// What Restart Steam and rejoin asks right before it closes CS2: the notification can be minutes old, and by now you may be on
     /// another server or in a Valve match. Null: nothing to ask (CS2 closed, loading or in the menu, as right after the kick).
     /// </summary>
-    string SteamRestartQuestion()
+    /// <param name="to">The server the click goes to.</param>
+    string SteamRestartQuestion(ServerItem to)
     {
         var place = Cs2PlaceNow();
         return SteamRestartAsks(Steam.Cs2Running, place, ConsoleStateNow)
-            ? Loc.T(" CS2 closes and opens again.").Trim() + "\n\n" +ReopenWarning(place == JoinLook.Valve ? null : ListServer(place)?.Title ?? place, place == JoinLook.Valve)
+            ? SteamRestartText(place == JoinLook.Valve ? null : ListServer(place)?.Title ?? place, place == JoinLook.Valve, to.Title, again: place == to.Key)
             : null;
     }
+
+    /// <summary>The question itself: what you leave and where you go. Where CS2 is may not be known: then what happens if you are in a match.</summary>
+    /// <param name="again">CS2 is on that same server already.</param>
+    public static string SteamRestartText(string server, bool onValve, string to, bool again) =>
+        onValve ? Loc.F("You are in a Valve match. CS2 closes, you leave the match and join {0}.", to)
+        : server == null ? Loc.T(" CS2 closes and opens again.").Trim() + "\n\n" + ReopenWarning(null, false)
+        : again ? Loc.F("You are on {0}. CS2 closes and joins it again.", server)
+        : Loc.F("You are on {0}. CS2 closes, you leave it and join {1}.", server, to);
 
     /// <summary>Closing CS2 now is asked first: it is on a server, or its console can't say where it is.</summary>
     public static bool SteamRestartAsks(bool cs2Running, string place, ConsoleState console) =>
         cs2Running && (place != null || console is ConsoleState.Off or ConsoleState.Unread or ConsoleState.Quiet);
 
     /// <summary>The restart may close CS2 now: nothing to lose, or you said yes.</summary>
-    async Task<bool> SteamRestartAllowed() =>
-        SteamRestartQuestion() is not { } text || await Ask(Loc.T(RestartSteamTitle), text, Loc.T(SteamRejoinAction), Loc.T("Not now"), danger: true);
+    async Task<bool> SteamRestartAllowed(ServerItem to) =>
+        SteamRestartQuestion(to) is not { } text || await Ask(Loc.T(RestartSteamTitle), text, Loc.T(SteamRejoinAction), Loc.T("Not now"), danger: true);
 }

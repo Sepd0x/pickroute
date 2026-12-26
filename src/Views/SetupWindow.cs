@@ -163,7 +163,7 @@ public sealed class SetupWindow : Window
     }
 
     /// <summary>The line under Check for updates in the install, as in Settings > Updates: how often, and that no version is installed without your click (one Windows blocked is tried again later, <see cref="UpdateRetry"/>).</summary>
-    public const string CheckUpdatesSub = "About once a day. Nothing installs until you click Update.";
+    public const string CheckUpdatesSub = "About once a day. It only installs a version you clicked Update for.";
 
     /// <summary>Why Program Files, in one line.</summary>
     public const string WhyProgramFiles = "Pickroute uses protected Program Files folders because it runs as administrator.";

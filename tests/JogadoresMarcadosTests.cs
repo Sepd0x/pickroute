@@ -145,9 +145,9 @@ static class JogadoresMarcadosTests
         check("Marcados #7: Name only mostra só as marcas sem perfil Steam, e junta-se à etiqueta",
             todas.Count(f => PlayerFlags.Shown(f, "", null!, false, nameOnly: true)) == 3 && !PlayerFlags.Shown(comPerfil, "", null!, false, nameOnly: true)
             && todas.Count(f => PlayerFlags.Shown(f, "", "Staff", false, nameOnly: true)) == 2 && todas.Count(f => PlayerFlags.Shown(f, "", "Staff", false)) == 3, "");
-        check("Marcados #7: Flag as Staff ou Cheater só pelo nome diz que o nome não é só dele e como o seguir quando o muda",
+        check("Marcados #7: Flag as Staff ou Cheater só pelo nome diz que o nome não é só dele, que a marca se perde se o mudar e como a manter",
             new[] { MainWindow.QuickFlagText("x", "Staff"), MainWindow.QuickFlagText("x", "Cheater") }
-                .All(t => t.Contains("by name only") && t.Contains("Anyone can use that name") && t.Contains("Add their Steam profile to follow them if it changes"))
+                .All(t => t.Contains("by name only") && t.Contains("Others can use that name") && t.Contains("a name change loses the flag") && t.Contains("Add their Steam profile so it stays on this player"))
             && MainWindow.QuickFlagText("x", "Staff").Contains("Staff") && MainWindow.QuickFlagText("x", "Cheater").Contains("Cheater"), "");
     }
 

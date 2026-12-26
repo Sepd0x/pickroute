@@ -790,9 +790,13 @@ public static partial class Updater
     /// (<see cref="UpdateRetry"/>). Otherwise no cause is guessed. Smart App Control and the error code are in the Log
     /// (<see cref="UpdateFailure.LogLine"/>).
     /// </summary>
-    public static string BlockedSays(string current, bool later = false) => later
-        ? Loc.F("Windows blocked the new version for now, probably because it's so new. Pickroute will try again by itself. You're still on {0}.", Clean(current))
-        : Loc.F("Windows blocked the new version. You're still on {0} and it works. Click Update to try again.", Clean(current));
+    /// <param name="next">The version Windows blocked; null: said without its number.</param>
+    public static string BlockedSays(string current, string next, bool later = false)
+    {
+        var blocked = ("Pickroute " + Clean(next)).Trim();
+        return later ? Loc.F("Windows is blocking {0} for now. Pickroute will try again by itself. You're still on {1}.", blocked, Clean(current))
+            : Loc.F("Windows is blocking {0}. You're still on {1} and it works. Click Update to try again.", blocked, Clean(current));
+    }
 
     /// <summary>
     /// The two renames of an update: the running exe to .old (Windows lets a running exe be renamed, not overwritten), then the new

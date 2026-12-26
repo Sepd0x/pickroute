@@ -161,11 +161,15 @@ public partial class MainWindow
     List<CfgJob> CfgPlan(string trigger, string target, string previous, out CfgWait wait) =>
         Cfg.Plan(_s.ConfigMode, _s.ConfigMainId, previous, trigger, target, _accounts.Select(a => a.SteamId).ToList(), _s.ConfigOptOut.ToHashSet(), _s.ConfigCategories, out wait);
 
-    /// <summary>The same, and the Log says why when nothing is copied.</summary>
+    /// <summary>The same, and the Log says why when nothing is copied, and the page too when it is open (no copy, so nothing fills it again).</summary>
     List<CfgJob> CfgPlan(string trigger, string target, string previous)
     {
         var jobs = CfgPlan(trigger, target, previous, out var wait);
-        if (wait != null && jobs.Count == 0) Log.Warn(CfgWaitLine(trigger, wait));
+        if (wait != null && jobs.Count == 0)
+        {
+            Log.Warn(CfgWaitLine(trigger, wait));
+            if (PageConfigs.IsVisible) ShowCfgWait();
+        }
         return jobs;
     }
 
@@ -803,24 +807,33 @@ public partial class MainWindow
     /// The line under the Sync line while the sync copies nothing by itself because a copy was cut short: with Latest change wins, an account that
     /// changed in game since; with a main account, that one having only part of a copy. Empty otherwise. No name with Hide usernames on.
     /// </summary>
-    public static string CfgWaitLineText(string mode, CfgWait wait, string name, bool hideNames)
+    /// <param name="changed">Its settings were read and did change. Not so when a file of it couldn't be read, which makes the sync wait too.</param>
+    public static string CfgWaitLineText(string mode, CfgWait wait, string name, bool hideNames, bool changed = true)
     {
         if (wait == null || (wait.Source && mode != CfgMode.Main)) return "";
         var who = CfgAccountRow.ShownName(name);
-        return wait.Source
-            ? hideNames ? Loc.T("Sync is waiting: a copy to your main account was cut short. Use Copy to pick the config to keep.")
-                : Loc.F("Sync is waiting: a copy to {0}, your main account, was cut short. Use Copy to pick the config to keep.", who)
-            : hideNames ? Loc.T("Sync is waiting: an account changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.")
-                : Loc.F("Sync is waiting: {0} changed in CS2 after a copy to it was cut short. Use Copy to pick the config to keep.", who);
+        if (wait.Source)
+            return hideNames ? Loc.T("Sync is paused: a copy to your main account was cut short. Use Copy to pick the config to keep.")
+                : Loc.F("Sync is paused: a copy to {0}, your main account, was cut short. Use Copy to pick the config to keep.", who);
+        if (!changed)
+            return hideNames ? Loc.T("Sync is paused: a copy to an account was cut short. Use Copy to pick the config to keep.")
+                : Loc.F("Sync is paused: a copy to {0} was cut short. Use Copy to pick the config to keep.", who);
+        return hideNames ? Loc.T("Sync is paused: a copy to an account was cut short, then its settings changed in CS2. Use Copy to pick the config to keep.")
+            : Loc.F("Sync is paused: a copy to {0} was cut short, then {0}'s settings changed in CS2. Use Copy to pick the config to keep.", who);
     }
 
     void ShowCfgWait()
     {
         // Only the files of an account with a mark are looked at (almost always none), and the page has just read them
-        var main = _s.ConfigMode == CfgMode.Main && _accounts.Any(a => a.SteamId == _s.ConfigMainId) ? _s.ConfigMainId : null;
+        var main = _s.ConfigMode == CfgMode.Main ? _s.ConfigMainId : null;
+        // A main account hidden on Accounts still stops the sync: the line shows, without its name
+        var noName = HideLogins || (main != null && _accounts.All(a => a.SteamId != main));
         var wait = _s.ConfigMode == CfgMode.Latest ? CfgLatestWait() : Cfg.CutOf(main, _s.ConfigCategories) != null ? new CfgWait(new[] { main }, true) : null;
-        CfgWaitText.Text = CfgWaitLineText(_s.ConfigMode, wait, wait == null ? null : CfgName(wait.Ids[0]), HideLogins);
+        CfgWaitText.Text = CfgWaitLineText(_s.ConfigMode, wait, wait == null ? null : CfgName(wait.Ids[0]), noName,
+            changed: wait != null && Cfg.ReadChangedAfterCut(wait.Ids[0], _s.ConfigCategories));
         CfgWaitText.Visibility = CfgWaitText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        // no login syncs an account while the line is there, so its row doesn't promise it
+        foreach (var r in _cfgRows) r.SyncWaits = CfgWaitText.Text.Length > 0;
     }
 
     /// <summary>The line under Sync now: the last result, unless the sync is on with nothing ticked to copy.</summary>
@@ -1357,7 +1370,15 @@ public sealed class CfgAccountRow : Observable
     public bool HasPro => Pro != null;
     public string ProText => Pro == null ? null : MainWindow.ProTag(Pro);
     /// <summary>The Sync status column (<see cref="MainWindow.CfgStatus"/>): the line and its mark's colour (null: no mark).</summary>
-    public string StatusText { get; init; }
+    public string StatusText
+    {
+        get => _syncWaits && _status == Loc.T("Differs · syncs at next login") ? Loc.T("Differs · sync paused") : _status;
+        init => _status = value;
+    }
+    readonly string _status;
+    /// <summary>The sync waits because of a copy cut short (the page's yellow line): no login syncs this account until it is settled.</summary>
+    public bool SyncWaits { get => _syncWaits; set { if (Set(ref _syncWaits, value)) Raise(nameof(StatusText)); } }
+    bool _syncWaits;
     public Brush StatusBrush { get; init; }
     public bool HasStatusMark => StatusBrush != null;
     /// <summary>Accounts with the same key share a crosshair (or have no config): the list folds them into one line.</summary>

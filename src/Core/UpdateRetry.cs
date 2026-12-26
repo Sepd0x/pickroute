@@ -101,7 +101,7 @@ public static class UpdateRetry
     /// </summary>
     public static void TellAccepted(Kept k, bool gameOpen, Action<string> say, string file = null)
     {
-        if (!k.Told && !gameOpen && Write(k with { Told = true }, file)) say(Loc.F("Windows accepts Pickroute {0} now. Click Update to install it.", k.Version));
+        if (!k.Told && !gameOpen && Write(k with { Told = true }, file)) say(Loc.F("Windows now allows Pickroute {0}. Click Update to install it.", k.Version));
     }
 
     public static string GaveUpSays(string version) => Loc.F("Pickroute {0} still isn't installed, and the app has stopped trying by itself. Click Update to try again.", version);

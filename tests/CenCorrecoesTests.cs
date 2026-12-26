@@ -96,7 +96,7 @@ static class CenCorrecoesTests
         // Depois de um crash, outro servidor expulsou com "No Steam logon" 3 min depois: a app não promete que outro serve já
         var ate = new DateTime(2026, 12, 20, 20, 54, 0);
         check("Correções: depois de um crash a app diz a hora e que outros servidores também podem expulsar, e nunca que outro serve já",
-            new[] { MainWindow.AfterCrashToast(ate), MainWindow.AfterCrashLog(Srv, ate) }.All(t => t.Contains("20:54") && t.Contains("No Steam logon") && t.Contains("also ones you weren't on")
+            new[] { MainWindow.AfterCrashToast(ate), MainWindow.AfterCrashLog(Srv, ate) }.All(t => t.Contains("20:54") && t.Contains("No Steam logon") && (t.Contains("Any server may kick you") ||t.Contains("also ones you weren't on"))
                 && !t.Contains("right away")) && MainWindow.AfterCrashLog(Srv, ate).Contains(Srv), MainWindow.AfterCrashToast(ate));
         check("Correções: o Rejoin depois de o CS2 fechar só volta ao servidor onde estava",
             MainWindow.RejoinTarget(AutoTrigger.Cs2Closed, null, Velho) == null && MainWindow.RejoinTarget(AutoTrigger.Cs2Closed, Srv, Velho) == Srv, "");
