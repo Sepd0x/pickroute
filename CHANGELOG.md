@@ -31,6 +31,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Automations: with CS2 closed and Steam on your home network, a step that joins a server now restarts Steam through the phone first, as Restart and join does. It joins without restarting, as before, when a game, Idle or Achievements runs in Steam, or when Steam would stop at its login screen (an account without Remember me).
 - After CS2 crashes, the app no longer says another server is fine right away: for a few minutes other servers can kick you with "No Steam logon" too. That notice, now on screen for those minutes, and the "No Steam logon" one have a Restart Steam and rejoin button, which goes back to the same server without asking about Steam again. If you are on a server or in a match by then, it asks before closing CS2.
 - Join: on a full server, choosing Join anyway and then Restart and join no longer forgets the first choice. The join after Steam restarts goes in the way that gets past Steam's "Game Info" window.
+- Join: when a server says it is full and the app tries again by itself every 15 seconds, it now stops as soon as you say otherwise: Cancel on a wait for a slot, another server, any other command, closing CS2 or the app, or the PC going to sleep. Before, it could take you to the first server up to 2 minutes later. It also no longer joins again when you are already in, or twice when you pressed Join again meanwhile.
 
 ## [1.2.5] - 2026-12-18
 

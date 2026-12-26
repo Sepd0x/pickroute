@@ -1180,14 +1180,40 @@ public partial class MainWindow
     string _fullServer, _rejoinTarget;
     DateTime _fullSince, _rejoinAt;
     int _fullTries;
+    static readonly TimeSpan FullEvery = TimeSpan.FromSeconds(15);
+    /// <summary>The tests' own wait (null in the app: Task.Delay).</summary>
+    Func<TimeSpan, Task> _pause = null;
 
-    /// <summary>15 s after the server said full: joins it again, unless CS2 closed or another server came in between.</summary>
+    /// <summary>
+    /// 15 s after the server said full: joins it again, unless you said otherwise meanwhile (Cancel, any join or command of yours, CS2
+    /// closed, the app closing, the PC asleep), CS2 is on that server by now or went to another. It used to look only at the last one:
+    /// a wait for a slot you cancelled still joined 15 s later.
+    /// </summary>
     async Task RetryFull(ServerItem s)
     {
-        await Task.Delay(15000);
+        var wanted = _fullRetry = new(s.Key, Cs2PlaceNow(), OnHome) { ByItself = true };   // one at a time: a newer refusal takes its place
+        bool Over()
+        {
+            if (!ReferenceEquals(_fullRetry, wanted)) return true;
+            if (Joins.WhyNot(wanted, new(Closing: JoinsStop)) is var why && why == JoinOver.None) return false;
+            Log.Info($"Not trying {s.Key} again: {JoinOverForLog(why)}.");
+            return true;
+        }
+        var pause = _pause ?? Task.Delay;
+        await pause(FullEvery);
         // Another command or a question open: wait another round instead of being refused or closing the question
-        for (var i = 0; i < FullTries && !SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible); i++) await Task.Delay(15000);
-        if (_fullServer == s.Key && !_kicks.OnValve && Steam.Cs2Running && _servers.Contains(s) && SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible)) await Join(s, fromSlotWait: true, full: true);
+        for (var i = 0; i < FullTries && !SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible); i++)
+        {
+            if (Over()) return;
+            await pause(FullEvery);
+        }
+        if (Over()) return;
+        if (_fullServer == s.Key && !_kicks.OnValve && Steam.Cs2Running && PlaceNow != s.Key && _servers.Contains(s) && SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible))
+        {
+            _wantedNext = wanted;
+            await Join(s, fromSlotWait: true, full: true);
+            _wantedNext = null;   // refused before it began: never handed to another command
+        }
     }
 
     /// <summary>CS2 connected to a server: the retry on the full one goes on only if it is that same server (or CS2 says no server).</summary>

@@ -543,6 +543,7 @@ public partial class MainWindow
     async Task<bool> Connect(ServerItem s, bool fromSlotWait = false, bool openWith = true, bool full = false, bool freshSteam = false)
     {
         Step(Loc.F("joining {0}…", s.Title));
+        _wanted ??= AskedNow(s);
         if (!_demo)
         {
             // No phone mode: you chose the home connection, so there is no protection to wait for.
@@ -965,8 +966,7 @@ public partial class MainWindow
 
     void SlotCancel_Click(object sender, RoutedEventArgs e)
     {
-        if (_slotServer != null) Log.Info($"Stopped waiting for a slot on {_slotServer.Key}.");
-        StopSlotWait();
+        CancelJoins();
     }
 
     /// <summary>What Restart Steam opens Steam with: CS2 too, but not once the app is closing (nothing would protect CS2 then).</summary>

@@ -173,6 +173,9 @@ public partial class MainWindow
             _dialogTcs?.TrySetResult(false);
         }
         _command = name;
+        // Any command of yours ends the retry on a full server: it waited for Change IP to finish and joined minutes later
+        if (!_autoStep.Value) _fullRetry = null;
+        (_wanted, _wantedNext) = (_wantedNext, null);
         _commandDeclined = false;
         _stopAfterStep = false;
         _commandCts = new CancellationTokenSource();
@@ -226,6 +229,7 @@ public partial class MainWindow
         var name = _command;
         var declined = !ok && _commandDeclined;
         _command = _commandStep = null;
+        _wanted = null;
         // The command's Cancel ends with it: an automation's Change IP runs outside any command and took the last one's cancelled token
         _commandCts = null;
         _commandWaiting = 0;

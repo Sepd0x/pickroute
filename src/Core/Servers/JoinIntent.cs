@@ -1,0 +1,85 @@
+using System.Threading;
+
+namespace SRT.Core;
+
+/// <summary>Why a join that was asked for isn't sent any more. <see cref="None"/>: it is still wanted.</summary>
+public enum JoinOver { None, Closing, Cancelled, TurnedOff, Slept, OtherJoin, LeftGame, Protection, Elsewhere }
+
+/// <summary>
+/// One join someone asked for, and how things were then: a click, the start of a wait for a slot, a server that said full, an event an
+/// automation answers. It is only sent while it is still wanted (<see cref="JoinIntents.WhyNot"/>), however long the app waited.
+/// </summary>
+/// <param name="key">The server.</param>
+/// <param name="from">Where CS2 was (as <see cref="JoinLook.Place"/>): going somewhere else since then means you chose that.</param>
+/// <param name="home">It would have gone out on the home connection: one asked for behind the phone never does.</param>
+public sealed class JoinIntent(string key, string from, bool home)
+{
+    public string Key { get; } = key;
+    public string From { get; } = from;
+    public bool Home { get; } = home;
+    /// <summary>Its place in the order of what happened (<see cref="JoinIntents.Next"/>), never a clock: clocks go back.</summary>
+    public long Asked { get; init; } = JoinIntents.Next();
+    /// <summary>When, in <see cref="Environment.TickCount64"/>'s ms.</summary>
+    public long AskedMs { get; init; } = Environment.TickCount64;
+    /// <summary>The app sends it later by itself (a slot that opened, the retry on a full server, an automation), not right at a click.</summary>
+    public bool ByItself { get; init; }
+    /// <summary>The automation it is for: turned off, its join isn't wanted any more.</summary>
+    public AutoSetup Auto { get; init; }
+    /// <summary>The app closed CS2, or opens it, for this join: CS2 closing isn't you leaving it.</summary>
+    public bool OpensCs2 { get; set; }
+}
+
+/// <summary>What is true at the moment a join would be sent.</summary>
+/// <param name="Place">Where CS2 is (as <see cref="JoinLook.Place"/>); null in the menu, closed or not known.</param>
+/// <param name="Home">It would go out on the home connection.</param>
+/// <param name="Unprotected">Meant for the phone, and protection is off or the phone's IP isn't trusted.</param>
+public readonly record struct JoinNow(string Place = null, bool Home = false, bool Unprotected = false, bool Closing = false, bool Cancelled = false);
+
+/// <summary>
+/// The one place that knows whether a join is still wanted. What ends one (Cancel, another join, leaving CS2, the PC going to sleep)
+/// is noted here once, in order, and every join is looked at again right before it is sent.
+/// </summary>
+public sealed class JoinIntents
+{
+    static long _order;
+    /// <summary>The next place in the order of what happened.</summary>
+    public static long Next() => Interlocked.Increment(ref _order);
+
+    /// <summary>CS2 that closes this soon after a click on Join was already closing: that join opens it again, as asked.</summary>
+    public const int ClosingAlreadyMs = 10_000;
+
+    readonly long[] _ended = new long[Enum.GetValues<JoinOver>().Length];
+    long _leftMs;
+
+    /// <summary>What was asked for before this moment is over, for this reason.</summary>
+    public void End(JoinOver why)
+    {
+        if (why == JoinOver.LeftGame) Interlocked.Exchange(ref _leftMs, Environment.TickCount64);
+        Interlocked.Exchange(ref _ended[(int)why], Next());
+    }
+
+    bool Since(JoinOver why, long asked) => Interlocked.Read(ref _ended[(int)why]) > asked;
+
+    /// <summary>What ended a join asked for at <paramref name="asked"/>, by what the person did since; None: nothing did.</summary>
+    public JoinOver EndedSince(long asked) =>
+        Since(JoinOver.Cancelled, asked) ? JoinOver.Cancelled
+        : Since(JoinOver.Slept, asked) ? JoinOver.Slept
+        : Since(JoinOver.OtherJoin, asked) ? JoinOver.OtherJoin
+        : Since(JoinOver.LeftGame, asked) ? JoinOver.LeftGame
+        : JoinOver.None;
+
+    /// <summary>Why this join must not be sent now, or None. Asked right before it is sent, with nothing awaited in between.</summary>
+    public JoinOver WhyNot(JoinIntent join, JoinNow now)
+    {
+        if (now.Closing) return JoinOver.Closing;
+        if (now.Cancelled) return JoinOver.Cancelled;
+        if (join.Auto is { On: false }) return JoinOver.TurnedOff;
+        var ended = EndedSince(join.Asked);
+        if (ended == JoinOver.LeftGame && (join.OpensCs2 || !join.ByItself && Interlocked.Read(ref _leftMs) - join.AskedMs < ClosingAlreadyMs)) ended = JoinOver.None;
+        if (ended != JoinOver.None) return ended;
+        if (now.Unprotected || now.Home && !join.Home) return JoinOver.Protection;
+        // an automation has its own rule for where CS2 is (JoinArrival.PullsOut): the server its event was on
+        if (join.Auto == null && now.Place != null && now.Place != join.From && now.Place != join.Key) return JoinOver.Elsewhere;
+        return JoinOver.None;
+    }
+}
