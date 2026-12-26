@@ -633,14 +633,15 @@ public static partial class Updater
     /// it lets the new exe start (<see cref="StartProbe"/>); refused, it asks again (<see cref="BlockedWaits"/>) and <paramref name="status"/> says so.
     /// <paramref name="goOn"/> is only for the later try nobody is waiting for (<see cref="UpdateRetry"/>): Windows is asked once (each
     /// refusal can show a notification of its own), and once it accepts, goOn says whether to install now. <paramref name="visible"/> and
-    /// <paramref name="minimized"/>: how the window is, and so starts the new copy.
+    /// <paramref name="minimized"/>: how the window is, and so starts the new copy. <paramref name="maySwap"/>: the last question before
+    /// the first rename; false (the app is closing) leaves everything as it is.
     /// </summary>
-    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null, Func<bool> goOn = null, bool visible = true, bool minimized = false)
+    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null, Func<bool> goOn = null, bool visible = true, bool minimized = false, Func<bool> maySwap = null)
     {
         var exe = Environment.ProcessPath!;
         InstallAt(exe, NewExe, OldExe, sha, new(
             Ask: f => StartProbe.Ask(f),
-            GoOn: goOn,
+            GoOn: () => goOn?.Invoke() != false && maySwap?.Invoke() != false,
             Waits: goOn == null ? BlockedWaits : [],
             Sleep: Thread.Sleep,
             Retrying: (n, wait) =>
@@ -805,13 +806,15 @@ public static partial class Updater
     /// usual name on the next start of the PC (<paramref name="restoreAtReboot"/>). That rename never replaces a file: after an update
     /// that went through, the usual name is taken (the new exe) or .old is already gone, and it does nothing. Nothing about the new exe
     /// changes: it is still checked against the signed SHA-256 before and after it is in place.
+    /// A new exe an antivirus still holds is waited for first, with the app at its name: between the two renames the wait is under a second.
     /// </summary>
     public static void Swap(string exe, string newExe, string oldExe, Func<string, string, bool> restoreAtReboot)
     {
+        WaitUntilFree(newExe);
         if (File.Exists(oldExe)) File.Delete(oldExe);
         if (restoreAtReboot?.Invoke(oldExe, exe) != true) Log.Warn("Update: Windows couldn't be asked to put the app back if the PC stops during the update.");
         Rename(exe, oldExe);
-        try { Rename(newExe, exe); }
+        try { Rename(newExe, exe, waits: GapWaits); }
         catch { Rename(oldExe, exe); throw; }
     }
 

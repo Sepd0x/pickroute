@@ -431,7 +431,10 @@ public partial class MainWindow
             // hotkeys and the single-instance lock still runs on the window's thread (the lock is released by the thread that holds it)
             var state = AppIds.Args.UpdateState(_protOn);
             // Windows' Smart App Control may refuse the new exe at first: Install tries again by itself and says so on the progress line
-            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, t => Dispatcher.Invoke(() => ProgressText.Text = t)));
+            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, t => Dispatcher.Invoke(() => ProgressText.Text = t), maySwap: () => Dispatcher.Invoke(BeginSwap)));
+            // The app was closed while Windows was asked: nothing was renamed, and that close goes on by itself
+            if (_swap == null) { Telemetry.AfterFailedRestart(); DownloadClosed(r.Version); return; }
+            EndSwap();
             Application.Current.Shutdown();
         }
         catch (Exception ex)
@@ -444,13 +447,14 @@ public partial class MainWindow
             SayUpdateFailed(ex, later, r?.Version);
             StayAfterFailedUpdate();
         }
-        finally { HideProgress(); _updating = false; FreeUpdateButton(); }
+        finally { HideProgress(); _updating = false; FreeUpdateButton(); EndSwap(); }
     }
 
     /// <summary>The new version didn't start, so this copy goes on: it takes back what <see cref="PrepareExitForUpdate"/> let go of.</summary>
     void StayAfterFailedUpdate()
     {
-        if (_closingDone) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); Crash.Resume(); }
+        // Without a swap nothing was let go of: _closingDone is then a close under way, which stays
+        if (_closingDone && _swap != null) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); Crash.Resume(); }
     }
 
     /// <summary>

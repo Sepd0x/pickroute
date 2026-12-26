@@ -705,6 +705,13 @@ public partial class MainWindow
             HideToTray();
             return;
         }
+        // An update is putting its files in place: never out in the middle of it (MainWindow.UpdateSwap.cs)
+        if (SwapToWaitFor() is Task swap)
+        {
+            e.Cancel = true;
+            await FinishSwapThenClose(swap);
+            return;
+        }
         // An update you accepted is still downloading: asked before anything else is stopped for the close
         if (_download.Running && !_closingDone && !_sessionEnding)
         {
@@ -853,6 +860,8 @@ public partial class MainWindow
     /// </summary>
     async Task KeepAndClose()
     {
+        // The swap can have started under the question that led here
+        if (SwapToWaitFor() is Task swap) { await FinishSwapThenClose(swap); return; }
         _closingDone = true;
         _closeBusy = true;
         _restored = true;

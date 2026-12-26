@@ -156,9 +156,64 @@ static class FecharDuranteDownloadTests
             check("com o Windows a desligar não se pergunta nada", r is { AFechar: true, APerguntar: false }, r.ToString());
             r = Fecha(true, "_closingDone");
             check("nem quando é a própria atualização a reiniciar a app", r is { Cancelou: false, APerguntar: false }, r.ToString());
+            Troca(check);
         }
         finally { SynchronizationContext.SetSynchronizationContext(antes); }
     }
+
+    /// <summary>Os ficheiros do update a mudar de nome: a app nunca sai a meio, e não os começa a mudar quando já vai a sair.</summary>
+    static void Troca(Action<string, bool, string> check)
+    {
+        MainWindow Nova(params string[] com)
+        {
+            var w = TentarMaisTardeTests.JanelaComAvisos();
+            Set(w, "_s", new Settings { CleanupOnExit = true });
+            Set(w, "_download", new UpdateDownload());
+            foreach (var c in com) Set(w, c, true);
+            return w;
+        }
+        object? Chama(MainWindow w, string nome, params object[] a)
+        {
+            try { return Metodo(nome).Invoke(w, a); } catch (TargetInvocationException) { return null; }
+        }
+        bool X(MainWindow w) { var e = new CancelEventArgs(); Chama(w, "OnClosing", w, e); return e.Cancel; }
+        bool Bool(MainWindow w, string nome) => (bool)Get(w, nome)!;
+
+        var w = Nova();
+        check("a troca começa com a app aberta", (bool)Chama(w, "BeginSwap")!, "");
+        check("o X a meio da troca não fecha nem começa a desligar nada", X(w) && !Bool(w, "_closingDone") && Bool(w, "_closeBusy"), $"{Bool(w, "_closingDone")} {Bool(w, "_closeBusy")}");
+        check("e um segundo X espera pelo primeiro", X(w) && !Bool(w, "_closingDone"), "");
+
+        // O exe novo já está no lugar e vai arrancar: esta cópia já largou os atalhos e o trinco (_closingDone), e ainda assim espera
+        w = Nova();
+        Chama(w, "BeginSwap");
+        Set(w, "_closingDone", true);
+        check("nem quando a cópia nova está a arrancar", X(w), "");
+
+        w = Nova();
+        Chama(w, "BeginSwap");
+        Chama(w, "KeepAndClose");
+        check("nem a resposta a uma pergunta que já estava aberta", !Bool(w, "_closingDone"), "");
+
+        w = Nova();
+        Chama(w, "BeginSwap");
+        Chama(w, "EndSwap");
+        X(w);
+        check("acabada a troca, o X fecha como sempre", Bool(w, "_closingDone"), "");
+
+        w = Nova();
+        Chama(w, "BeginSwap");
+        Set(w, "_sessionEnding", true);
+        X(w);
+        check("com o Windows a desligar não se espera pela troca", Bool(w, "_closingDone"), "");
+
+        foreach (var saida in new[] { "_closingDone", "_sessionEnding" })
+            check($"com a app já a sair ({saida}) a troca nem começa", Chama(Nova(saida), "BeginSwap") is false, "");
+    }
+
+    /// <summary>Há dois OnClosing: o da janela do WPF e o do evento, que é o da app.</summary>
+    static MethodInfo Metodo(string nome) =>
+        nome == "OnClosing" ? typeof(MainWindow).GetMethod(nome, Inst, [typeof(object), typeof(CancelEventArgs)])! : typeof(MainWindow).GetMethod(nome, Inst)!;
 
     static void Set(object o, string nome, object? v) => typeof(MainWindow).GetField(nome, Inst)!.SetValue(o, v);
     static object? Get(object o, string nome) => typeof(MainWindow).GetField(nome, Inst)!.GetValue(o);

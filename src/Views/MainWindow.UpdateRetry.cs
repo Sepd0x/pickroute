@@ -104,14 +104,14 @@ public partial class MainWindow
                 if (!MayInstall()) return false;
                 await Telemetry.BeforeRestartAsync();
                 // The report can take a few seconds and the window isn't held meanwhile: something may have started
-                if (!MayInstall()) { Telemetry.AfterFailedRestart(); return false; }
+                if (!MayInstall() || !BeginSwap()) { Telemetry.AfterFailedRestart(); return false; }
                 installing = true;
                 Log.Ok($"Update {kept.Version}: Windows accepts it now, and nothing is going on. Restarting.");
                 return true;
             }
             // GoOn runs on the window's thread, and only this worker waits for it
             await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, null, () => Dispatcher.Invoke(GoOn).GetAwaiter().GetResult(), visible, minimized));
-            if (installing) Application.Current.Shutdown();
+            if (installing) { EndSwap(); Application.Current.Shutdown(); }
             else
             {
                 Log.Info($"Update {kept.Version}: Windows accepts it now, but something is going on. The Update button installs it.");
@@ -127,7 +127,7 @@ public partial class MainWindow
             // The usual exe isn't back at its name: this one has to be said
             if (UpdateFailure.Of(ex) == UpdateFailKind.RollbackFailed) ToastWithReleasePage(UpdateFailureSays(ex, AppInfo.Version), Tone.Error);
         }
-        finally { _updating = false; UpdateBtn.IsEnabled = true; }
+        finally { _updating = false; UpdateBtn.IsEnabled = true; EndSwap(); }
     }
 
     /// <summary>Windows accepts the version now: good news, so a note and not a warning, but said once only, so it stays unread on the bell.</summary>

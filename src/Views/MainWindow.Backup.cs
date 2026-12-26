@@ -151,7 +151,13 @@ public partial class MainWindow
     /// </summary>
     async Task<bool> AutoBackupDone()
     {
-        if (await WaitWhile(() => _autoBackupRunning, TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(250))) return true;
+        if (await WaitWhile(() => _autoBackupRunning, TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(250)))
+        {
+            // Restoring restarts the app, never in the middle of an update's swap; with the new version started this copy is leaving
+            if (SwapToWaitFor() is not Task swap) return true;
+            await swap;
+            return !_closingDone;
+        }
         Log.Warn("Restore: refused, an automatic backup was still being saved.");
         Toast(Loc.T("Nothing restored: an automatic backup is still being saved. Try again in a minute."), Tone.Warn);
         return false;

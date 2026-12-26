@@ -52,7 +52,52 @@ static class FicheiroPresoTests
             try { Updater.Swap(c.Exe, c.Novo, c.Velho, (_, _) => true); } catch (Exception ex) { erro = ex; }
             return (erro is IOException && UpdateFailure.WindowsCode(erro) == 32 && File.ReadAllText(c.Exe) == "velha" && !File.Exists(c.Velho) && File.Exists(c.Novo), erro?.Message ?? "nenhum erro");
         });
-        C("no total espera menos de 10 s", _ => (Updater.HeldWaits.Sum(w => w.TotalSeconds) is > 3 and < 10, ""));
+        // Quanto tempo a pasta esteve sem exe no nome de sempre: os atalhos e o arranque com o Windows não abriam nada
+        (TimeSpan SemExe, Exception? Erro) Vigia(string exe, Action troca)
+        {
+            var (fim, pior, desde) = (false, TimeSpan.Zero, (long?)null);
+            var vigia = new Thread(() =>
+            {
+                while (!Volatile.Read(ref fim))
+                {
+                    if (File.Exists(exe)) desde = null;
+                    else { desde ??= Stopwatch.GetTimestamp(); var ha = Stopwatch.GetElapsedTime(desde.Value); if (ha > pior) pior = ha; }
+                    Thread.Sleep(5);
+                }
+            });
+            vigia.Start();
+            Exception? erro = null;
+            try { troca(); } catch (Exception ex) { erro = ex; }
+            Volatile.Write(ref fim, true);
+            vigia.Join();
+            return (pior, erro);
+        }
+        C("com o exe novo preso, a app antiga fica no nome dela enquanto se espera", dir =>
+        {
+            var c = Cena(dir);
+            var preso = Prende(c.Novo);
+            var larga = Task.Run(async () => { await Task.Delay(1500); preso.Dispose(); });
+            var (sem, erro) = Vigia(c.Exe, () => Updater.Swap(c.Exe, c.Novo, c.Velho, (_, _) => true));
+            larga.Wait();
+            return (erro == null && File.ReadAllText(c.Exe) == "nova" && sem < TimeSpan.FromMilliseconds(500), $"sem exe {sem.TotalMilliseconds:0} ms");
+        });
+        C("agarrado mesmo a meio da troca: a app antiga volta ao nome dela em menos de 3 s", dir =>
+        {
+            var c = Cena(dir);
+            FileStream? preso = null;
+            var (sem, erro) = Vigia(c.Exe, () => Updater.Swap(c.Exe, c.Novo, c.Velho, (_, _) => { preso = Prende(c.Novo); return true; }));
+            preso?.Dispose();
+            return (UpdateFailure.WindowsCode(erro) == 32 && File.ReadAllText(c.Exe) == "velha" && File.ReadAllText(c.Novo) == "nova" && sem < TimeSpan.FromSeconds(3), $"sem exe {sem.TotalMilliseconds:0} ms, {erro?.Message}");
+        });
+        C("preso sem largar: nem se chega a tirar a app antiga do nome dela, nem a pedir nada ao Windows", dir =>
+        {
+            var c = Cena(dir);
+            using var preso = Prende(c.Novo);
+            var pedidos = 0;
+            var (sem, erro) = Vigia(c.Exe, () => Updater.Swap(c.Exe, c.Novo, c.Velho, (_, _) => { pedidos++; return true; }));
+            return (UpdateFailure.WindowsCode(erro) == 32 && pedidos == 0 && sem == TimeSpan.Zero && File.ReadAllText(c.Exe) == "velha", $"pedidos={pedidos}, sem exe {sem.TotalMilliseconds:0} ms");
+        });
+        C("no total espera menos de 10 s",_ => (Updater.HeldWaits.Sum(w => w.TotalSeconds) is > 3 and < 10, ""));
         C("um erro que não é de ficheiro preso falha logo, sem esperar", dir =>
         {
             var c = Cena(dir);
