@@ -45,8 +45,8 @@ public sealed class JoinIntent(string key, string from, bool home)
 /// <summary>What is true at the moment a join would be sent.</summary>
 /// <param name="Place">Where CS2 is (as <see cref="JoinLook.Place"/>); null in the menu, closed or not known.</param>
 /// <param name="Home">It would go out on the home connection.</param>
-/// <param name="Unprotected">Meant for the phone, and protection is off or the phone's IP isn't trusted.</param>
-public readonly record struct JoinNow(string Place = null, bool Home = false, bool Unprotected = false, bool Closing = false, bool Cancelled = false);
+/// <param name="PhoneLost">Meant for the phone, and protection is off or the phone's IP isn't trusted.</param>
+public readonly record struct JoinNow(string Place = null, bool Home = false, bool PhoneLost = false, bool Closing = false, bool Cancelled = false);
 
 /// <summary>
 /// The one place that knows whether a join is still wanted. What ends one (Cancel, another join, leaving CS2, the PC going to sleep)
@@ -94,7 +94,7 @@ public sealed class JoinIntents
         // you didn't close it: a join you clicked opens CS2 again, one the app would send by itself doesn't
         if (ended == JoinOver.Crashed && (!join.ByItself || join.OpensCs2)) ended = JoinOver.None;
         if (ended != JoinOver.None) return ended;
-        if (now.Unprotected || now.Home && !join.Home) return JoinOver.Protection;
+        if (now.PhoneLost || now.Home && !join.Home) return JoinOver.Protection;
         if (!join.AnyPlace && now.Place != null && now.Place != join.From && now.Place != join.Key && now.Place != join.Leaving) return JoinOver.Elsewhere;
         return JoinOver.None;
     }

@@ -276,7 +276,7 @@ static class EntradasSozinhasTests
             Porque(null, j => j.End(JoinOver.LeftGame), ha: 3000) == JoinOver.None && Porque(null, j => j.End(JoinOver.LeftGame), ha: 3000, sozinho: true) == JoinOver.LeftGame, "");
         check("Intenção: um CS2 que a própria app fecha ou abre para entrar não conta como sair do jogo", Porque(null, j => j.End(JoinOver.LeftGame), abre: true) == JoinOver.None, "");
         check("Intenção: pedida pelo telemóvel nunca sai pela rede de casa; pedida em casa sai",
-            Porque(null, null, new(Home: true), casa: false) == JoinOver.Protection && Porque(null, null, new(Home: true)) == JoinOver.None && Porque(null, null, new(Unprotected: true), casa: false) == JoinOver.Protection, "");
+            Porque(null, null, new(Home: true), casa: false) == JoinOver.Protection && Porque(null, null, new(Home: true)) == JoinOver.None && Porque(null, null, new(PhoneLost: true), casa: false) == JoinOver.Protection, "");
         check("Intenção: do sítio onde se pediu, do menu ou já no servidor entra; de outro sítio não",
             Porque(null, null, new(Place: B), onde: B) == JoinOver.None && Porque(null, null, new(Place: null), onde: B) == JoinOver.None && Porque(null, null, new(Place: x), onde: B) == JoinOver.None
             && Porque(null, null, new(Place: Fora), onde: B) == JoinOver.Elsewhere && Porque(null, null, new(Place: JoinLook.Valve)) == JoinOver.Elsewhere && Porque(null, null, new(Place: JoinLook.Valve), onde: JoinLook.Valve) == JoinOver.None, "");
