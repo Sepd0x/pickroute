@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 250" width="900" height="250" role="img" aria-label="Your PC sends CS2 and Steam over the USB cable to the phone, which uses mobile data to reach the server. The server sees the carrier's IP. Your home router still carries the browser, Discord and downloads, but it is blocked for CS2 and your servers.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 250" width="900" height="250" role="img" aria-label="Your PC sends CS2 and Steam over the USB cable to the phone, which uses mobile data to reach the server. The server sees the carrier's IP. Your home router still carries the browser and Discord, but it is blocked for CS2 and your servers.">
 <style>@media (prefers-reduced-motion: reduce) { .pkt { display: none } }</style>
 <rect width="900" height="250" rx="12" fill="#1D1D1D" stroke="#3A3A3A"/>
 <path d="M206 62 H352" stroke="#5BA8F0" stroke-width="2"/>

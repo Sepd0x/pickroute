@@ -39,7 +39,7 @@
     <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="docs/assets/demo-mobile.png">
     <source media="(max-width: 600px)" srcset="docs/assets/demo-mobile.gif">
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/demo.png">
-    <img src="docs/assets/demo.gif" alt="Pickroute, a CS2 server picker (one firewall rule for cs2.exe only, and CS2's console confirms where each match went) that also keeps your home IP private and gets a new IP through your phone. This demo: banned on a community server, on the IP and the Steam account. One click on Change IP & rejoin: the phone gets a new IP, the app logs in to the next account the server hasn't banned, and CS2 is back on the server. Your home IP never reaches the server." width="900">
+    <img src="docs/assets/demo.gif" alt="Pickroute, a CS2 server picker (one firewall rule for cs2.exe only, and CS2's console confirms where your matches went) that also keeps your home IP private and gets a new IP through your phone. This demo: banned on a community server, on the IP and the Steam account. One click on Change IP & rejoin: the phone gets a new IP, the app logs in to the next account the server hasn't banned, and CS2 is back on the server. The server sees the phone's IP, not your home IP." width="900">
   </picture>
 </p>
 
@@ -50,17 +50,17 @@ It isn't a VPN: servers see an ordinary mobile connection, so it usually gets in
 <picture>
   <source media="(max-width: 600px)" srcset="docs/assets/how-it-works-mobile.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/how-it-works-dark.svg">
-  <img src="docs/assets/how-it-works-light.svg" alt="Your PC sends CS2 and Steam over the USB cable to the phone, which uses mobile data to reach the server. The server sees the carrier's IP. Your home router still carries the browser, Discord and downloads, but it is blocked for CS2 and your servers." width="100%">
+  <img src="docs/assets/how-it-works-light.svg" alt="Your PC sends CS2 and Steam over the USB cable to the phone, which uses mobile data to reach the server. The server sees the carrier's IP. Your home router still carries the browser and Discord, but it is blocked for CS2 and your servers." width="100%">
 </picture>
 
-Only CS2, Steam and your servers go through the phone. The phone shares its mobile data with the PC over USB tethering, or its hotspot. The app sends CS2, Steam and the servers on your list through it, and blocks them on your home connection. Your browser, Discord and downloads stay at home and don't eat your mobile data.
+Only CS2, Steam and your servers go through the phone. The phone shares its mobile data with the PC over USB tethering, or its hotspot. The app sends CS2, Steam and the servers on your list through it, and blocks CS2 and those servers on your home connection. Dota 2 and Deadlock get the same block while Steam goes through the phone (on by default). Your browser and Discord stay at home and don't eat your mobile data. Steam's downloads can use the phone, so pause the big ones while you play.
 
-So those servers only see the carrier's IP. Your home IP stays out of their logs and ban lists, and admins and their plugins never see it. It stays off screen when you stream, too. If the phone drops, Windows Firewall blocks CS2 instead of letting it fall back to your home connection. Other players never see your IP either way.
+So those servers only see the carrier's IP. With protection on, your home IP stays out of their logs and ban lists: admins and their plugins see the phone's IP instead. It stays off screen when you stream, too. If the phone drops, Windows Firewall blocks CS2 instead of letting it fall back to your home connection. Other players never see your IP either way.
 
 ## IP banned?
 
 1. **Banned.** A server bans your IP, your Steam account, or both. The app sees it in CS2's console.
-2. **Change IP & rejoin.** Click it, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> in game. The phone's mobile data goes off and on until the carrier hands you a new IP.
+2. **Change IP & rejoin.** Click it, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> in game. The phone's mobile data goes off and on to get you a new IP, with 3 tries by default if the carrier gives the same one back.
 3. **Back in.** After a ban, the app logs into the next account that server hasn't banned and joins the server again. After a kick, it rejoins with the same account.
 
 On an iPhone you get the new IP yourself, with Airplane Mode: only Android lets a PC do it.
@@ -80,7 +80,7 @@ Click a picture for the details of that page.
 
 **Protection.** Game only or the whole PC. If the phone drops, a Windows Firewall rule blocks CS2 (the kill switch). Live checks, a leak test, connection quality every 30 seconds, and a No phone mode for days you play without the phone.
 
-**Change IP.** Turns mobile data or Airplane Mode off and on over USB (with ADB, Android only) until the carrier hands you a new IP. It tells you when the new IP is outside the old range, for admins who ban a whole range, and it tells a kick from a ban.
+**Change IP.** Turns mobile data or Airplane Mode off and on over USB (with ADB, Android only) to get you a new IP, and tries again if the carrier gives the same one back. It tells you when the new IP is outside the old range, for admins who ban a whole range, and it tells a kick from a ban.
 
 <p align="center">
   <a href="docs/FEATURES.md#servers"><picture><source media="(max-width: 600px)" srcset="docs/assets/shots/crop-servers-mobile.webp" type="image/webp"><source srcset="docs/assets/shots/crop-servers.webp" type="image/webp"><img src="docs/assets/shots/crop-servers.png" alt="Pickroute, your CS2 community servers. Servers: an open server with all its players, a Staff and a Friend flag, the map, players and ping" width="838"></picture></a>
@@ -102,7 +102,7 @@ Click a picture for the details of that page.
 - **Crosshairs.** Keep your crosshairs by name and put one on any of your accounts at once, with a backup first. Old CSGO- codes are turned into today's CS codes ([CS2 crosshair code not working](https://sepd0x.github.io/pickroute/cs2-crosshair-code-not-working/)).
 - **Automations.** New IP and rejoin when a server bans you, a warning when the phone's ping stays high, Idle when you close CS2, or your own. On your community server too: when a flagged player like staff joins, the server empties, a map loads, a player you follow is on another server or you are kicked for AFK, go to the next server of a chain from your list, wait for a free slot or close CS2 and join again. All off until you turn them on, never on Valve's servers, and none changes your IP in the middle of a match.
 - **Player flags** do much more: notes, copy SteamID64 or profile link, where a player was flagged and last seen, sort and filter, select several, Undo, export and import.
-- **Regions** checks where each Valve match really went: the Log says the match server's city, and warns if a match landed in a region you turned off.
+- **Regions** checks where your Valve matches went: the Log says the match server's city, or that it can't tell, and you get a warning if a match landed in a region you turned off.
 - **Discord** (your CS2 status, written your way, off until you turn it on), **Steam cleanup**, **weekly drops** on Accounts, **backup and restore** in one file, and **share links** for a regions preset or a crosshair.
 - **Idle** and **Achievements**, hidden until you turn them on in Settings > Modules: Idle counts hours in Steam games on your PC, through the Steam already open, with no password ([idle Steam hours](https://sepd0x.github.io/pickroute/steam-idle-hours/)).
 
@@ -114,7 +114,7 @@ The app is in English, Brazilian Portuguese, Spanish, Russian, Turkish, German a
   <a href="docs/FEATURES.md#accounts"><picture><source media="(max-width: 600px)" srcset="docs/assets/shots/crop-accounts-mobile.webp" type="image/webp"><source srcset="docs/assets/shots/crop-accounts.webp" type="image/webp"><img src="docs/assets/shots/crop-accounts.png" alt="Pickroute, the Steam account switcher. Accounts: Steam accounts with the one in use, a ban on one server, a cooldown and a VAC ban" width="838"></picture></a>
 </p>
 
-**Accounts.** Switch saved Steam accounts without passwords, with VAC, game and trade bans, cooldowns and ban marks per server. **Next account** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F9</kbd>) moves on to the next account that isn't banned or on cooldown, whether or not you were banned.
+**Accounts.** Switch saved Steam accounts without passwords, with VAC, game and trade bans, the cooldowns you set and ban marks per server. **Next account** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F9</kbd>) moves on to the next account that isn't banned or on cooldown, whether or not you were banned.
 
 **Profiles.** Change the name, picture and privacy of many Steam accounts at once from templates, with a preview and Restore original ([Profiles](docs/FEATURES.md#profiles)).
 
@@ -165,16 +165,16 @@ Each command asks what its button asks (with CS2 open, Change IP and Log in ask 
 Only your own Windows account in the same Windows session can send commands: other users, other sessions and the network are refused, and so is anything outside the list above. At most one command every 2 seconds and 20 a minute run.
 
 > [!NOTE]
-> Windows may warn first: the exe isn't code-signed yet, so SmartScreen may stop it. Click **More info > Run anyway**, or [check your download](#check-your-download) first. Updates are different: the app checks them with a signature ([Is it safe?](#is-it-safe)).
+> Windows may warn first: the exe isn't code-signed yet, so SmartScreen may stop it. Click **More info > Run anyway**, or [check your download](#check-your-download) first. With Smart App Control on (Windows 11), Windows blocks apps that aren't code-signed and offers no Run anyway, so Pickroute can't start there. Updates are different: the app checks them with a signature ([Is it safe?](#is-it-safe)).
 
 > [!WARNING]
-> If something breaks your connection, **Turn off protection** (on Connection, or in the icon's menu next to the clock) removes the routes and firewall rules. More in [If something goes wrong](#if-something-goes-wrong).
+> If something breaks your connection, **Turn off protection** (on Connection, or in the icon's menu next to the clock) removes the block and the phone routes. Regions you turned off stay off until **Allow all**. More in [If something goes wrong](#if-something-goes-wrong).
 
 Every detail of the setup (where the exe can run, the phone, ADB, launch options, hotkeys, uninstalling) is in [docs/SETUP.md](docs/SETUP.md).
 
 ## Is it safe?
 
-**It doesn't touch the game.** It never touches the game process or its memory. In CS2's folder it only adds the Game State Integration file Valve made for apps like this, and takes it out when you remove the app. It changes Windows routes and firewall rules, which Steam account logs in, and adds `-condebug -conclearlog` to CS2's launch options so it sees kicks and bans (removing the app takes out the ones it added, with Steam closed). If you use them, Configs copies CS2's own config files (the same files CS2 writes when you change a setting) and Profiles changes your Steam profiles. It won't hide a cheat from VAC or any other anti-cheat, so don't use it for that.
+**It doesn't change the game.** It never modifies `cs2.exe` and never reads or changes its memory. It can close CS2, for example to switch account. In CS2's folder it only adds the Game State Integration file Valve made for apps like this, and takes it out when you remove the app. It changes Windows routes and firewall rules, which Steam account logs in, and adds `-condebug -conclearlog` to CS2's launch options so it sees kicks and bans (removing the app takes out the ones it added, with Steam closed). If you use them, Configs copies CS2's own config files (the same files CS2 writes when you change a setting) and Profiles changes your Steam profiles. It won't hide a cheat from VAC or any other anti-cheat, so don't use it for that.
 
 **Why it needs admin.** Routes and firewall rules are system settings, and Windows only lets admins change them. For the same reason the exe only runs from a folder only admins can change. Started anywhere else, it offers to install itself there.
 
@@ -201,9 +201,9 @@ gh attestation verify Pickroute.exe -R Sepd0x/pickroute --signer-workflow Sepd0x
 
 **CS2 tells the app about your match, on this PC only.** From 1.2.0 the app puts `gamestate_integration_pickroute.cfg` in CS2's cfg folder: CS2's own Game State Integration, the file Valve made for this, so nothing reads CS2's memory. CS2 then sends the map, the mode, the round and the score to a small listener on 127.0.0.1 that only this PC can reach, with a random token made for your install; a request without it, from a web page or too big is refused. Nothing about you or other players is asked for, and nothing CS2 sends leaves your PC or is kept. Remove Pickroute and `--restore` take the file away. [CS2 match info](docs/PRIVACY-AND-SECURITY.md#cs2-match-info-game-state-integration).
 
-**Easy to undo.** The **Turn off protection** button removes the routes and firewall rules and checks that they're gone. `Pickroute.exe --restore` removes everything, the region block too. More in [If something goes wrong](#if-something-goes-wrong).
+**Easy to undo.** The **Turn off protection** button removes the block and the phone routes and checks that they're gone. `Pickroute.exe --restore` removes every rule and route the app made, the region block too, plus its Start with Windows task and its file in CS2's folder. Remove Pickroute also takes out the CS2 launch options it added. More in [If something goes wrong](#if-something-goes-wrong).
 
-**Everything it does with admin rights, and why an antivirus may flag it,** is in [Privacy and security](docs/PRIVACY-AND-SECURITY.md): each Windows function it calls, each service it talks to and what each one gets, and the known limits.
+**Everything it does with admin rights, and why an antivirus may flag it,** is in [Privacy and security](docs/PRIVACY-AND-SECURITY.md): the sensitive Windows functions it calls and what for, each service it talks to and what each one gets, and the known limits.
 
 ### Check your download
 
@@ -251,7 +251,7 @@ What the app promises, and the file and function that do it, so you can check it
 | Steam sign-in (Profiles only): where the token is kept | [`src/Core/Steam/ProfileSwitcher.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Steam/ProfileSwitcher.cs) (`SessionStore`) |
 | Start with Windows | [`src/Core/Autostart.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Autostart.cs) |
 
-The tests that check these are in [`tests/`](https://github.com/Sepd0x/pickroute/tree/main/tests) (for the region rule, [`tests/RegionTests.cs`](https://github.com/Sepd0x/pickroute/blob/main/tests/RegionTests.cs)), and the CI runs them on every change.
+The tests that check these are in [`tests/`](https://github.com/Sepd0x/pickroute/tree/main/tests) (for the region rule, [`tests/RegionTests.cs`](https://github.com/Sepd0x/pickroute/blob/main/tests/RegionTests.cs)), and the CI runs the suite on every change to `main`. The ones that write to the real Windows Firewall run by hand, on a real PC.
 
 ## Pickroute or a VPN?
 
@@ -277,7 +277,7 @@ No, and usually yes: there's no VPN server in between, and servers see an ordina
 They all block Valve's relays in the regions you turn off with Windows Firewall. On Linux, Server Picker X. If you play Dota 2 or Deadlock too, Pickroute's rule is for `cs2.exe` only, so the other games keep every region. Steam Route Tool, Server Picker X and CS2 Region Picker are open source and smaller downloads. [The four compared, with links to each one's code](https://sepd0x.github.io/pickroute/cs2-server-picker-comparison/)
 
 **Can this get me VAC banned?**<br>
-It never touches the game, and switching accounts never asks for your Steam password. It won't hide a cheat from VAC, and we can't speak for Valve or for a server's admins, who set their own rules. The rest is in [Is it safe?](#is-it-safe)
+It never modifies `cs2.exe` and never reads or changes its memory, and switching accounts never asks for your Steam password. It won't hide a cheat from VAC, and we can't speak for Valve or for a server's admins, who set their own rules. The rest is in [Is it safe?](#is-it-safe)
 
 **Will my ping be worse?**<br>
 Usually, yes. Mobile data adds latency and jitter, so expect a higher ping than at home. A good 5G or 4G signal helps a lot: put the phone near a window and keep it charging. The ping column in Servers is measured through the phone, so it shows what you'll get before you join. More in the [FAQ](docs/FAQ.md#phone-and-connection).
@@ -286,7 +286,7 @@ Usually, yes. Mobile data adds latency and jitter, so expect a higher ping than 
 No. It uses the logins Steam already saved on your PC (the accounts where you ticked Remember me), and switching never asks for your password or your Steam Guard codes. The only place you type a password is Sign in on the Profiles page, used once and never saved ([what happens to your login](docs/FEATURES.md#what-happens-to-my-login)); a QR code from the Steam app works there too.
 
 **How do I change my IP in CS2?**<br>
-Connect an Android phone by USB with tethering on, then click **Change IP**, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> in game to change it and rejoin. The phone's mobile data goes off and on until the carrier hands out a new IP.
+Connect an Android phone by USB with tethering on, then click **Change IP**, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> in game to change it and rejoin. The phone's mobile data goes off and on to get a new IP, and the app tries again if the carrier gives the same one back.
 
 **Does it work with an iPhone?**<br>
 Yes, the protection does: an iPhone's USB tethering (Personal Hotspot) shows up in Windows like an Android one, and so does its Wi-Fi hotspot. Change IP from the PC needs ADB, which only Android has, so on an iPhone you switch Airplane Mode on and off yourself.
@@ -302,7 +302,7 @@ More answers (bans and range bans, CGNAT, hotspots and dongles, root, mobile dat
 The firewall rules stay in place when you close the app, on purpose. Nothing watches the phone's connection while the app is closed, so with CS2 closed they block your servers and CS2's game traffic from every connection, the phone's too, until the app opens again (with CS2 still open the app tells you first, see the [FAQ](docs/FAQ.md)). To undo everything:
 
 - **The app is open:** press **Turn off protection**, on Connection or in the icon's menu next to the clock. Regions you turned off stay off: **Allow all** on Regions lifts them.
-- **The window won't open:** run `Pickroute.exe --restore`. It removes everything, the region block too.
+- **The window won't open:** run `Pickroute.exe --restore`. It removes every rule and route the app made, the region block too, and its Start with Windows task.
 - **You already deleted the app:** run [tools/restore.cmd](tools/restore.cmd) as administrator, then restart the PC. It removes the app's rules and its Start with Windows task.
 
 Found a bug? Log > Report a problem sends it to the developer from the app, with the diagnostics .zip if you want (you see everything before it goes). Or [open an issue](https://github.com/Sepd0x/pickroute/issues/new/choose) with the version (bottom left of the window) and the diagnostics (Log page > Save bug report). Lag, the bug report and the rest: [docs/SETUP.md](docs/SETUP.md#if-something-goes-wrong).
@@ -320,6 +320,7 @@ There's no account. Besides the usage stats ([Telemetry](#telemetry)), the app o
 | Carrier and city of an IP | ipwho.is (over HTTPS). It receives each IP the app looks up: your home IP and the phone's IP. Each one is asked only through its own connection (home through home, the phone through the phone), so it never sees both coming from one place |
 | Profiles, avatars and bans of your accounts, and the public profile of a link you paste in Profiles | steamcommunity.com, Steam's avatar servers and, if you add a key, api.steampowered.com |
 | Regions: Valve's relay list (at every start, and every hour while regions are off) | api.steampowered.com (`GetSDRConfig`, no key), plus pings to Valve's relays through the phone (your home connection in No phone mode) |
+| The profile of a player you flag or follow on Servers (every 2 minutes while you follow one) | steamcommunity.com |
 | Changing your profiles (only accounts you sign in to on the Profiles page) | steamcommunity.com, login.steampowered.com, api.steampowered.com and Steam's avatar servers |
 | Downloading ADB (Phone setup does it by itself once you pick automatic control and once your Android phone is plugged in, never for an iPhone, and on the phone's mobile data it waits for Install; Install on the Phone page does it too) | dl.google.com |
 | Checking for updates (can be turned off) | the project's Cloudflare Worker, which gives the newest version (an anonymous signal with no ID, also now and then while the app is open; [Update check](#update-check)); api.github.com and github.com when the count is off, once a week, when you check by hand, when the Worker doesn't answer or for a second check on the same UTC day when the app opens; the download always from github.com |
@@ -327,6 +328,7 @@ There's no account. Besides the usage stats ([Telemetry](#telemetry)), the app o
 | Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button ([Feature ideas](#feature-ideas)) | the same Cloudflare Worker |
 | A crash report, only when you press Send on the question after the app closed by itself ([Crash reports](docs/PRIVACY-AND-SECURITY.md#crash-reports)) | the same Cloudflare Worker |
 | Log > Report a problem, only when you press Send report after checking it: what you wrote and, if ticked, the diagnostics .zip ([Report a problem](docs/PRIVACY-AND-SECURITY.md#report-a-problem)) | the same Cloudflare Worker |
+| The developer's reply to a report you sent, at most once a day and only while a report from the last 90 days is open | the same Cloudflare Worker |
 | Did Pickroute work on this phone? Only with the usage stats on and only when you press Yes or No: the phone's brand and model, Android version and how it is connected, with no ID ([docs/TELEMETRY.md](docs/TELEMETRY.md#did-pickroute-work-on-this-phone)) | the same Cloudflare Worker |
 | The Network test: Steam's state and CS2 matchmaking's when you run it; Test under load (up to 16 MB of zeros through the phone, then up to 48 MB through home) only when you press it | api.steampowered.com; the same Cloudflare Worker |
 | The project config, once a day, only with Check for updates on and its count off ([Update check](#update-check)) | raw.githubusercontent.com |
@@ -454,7 +456,7 @@ Step by step, on the website:
 - [CS2 on mobile data](https://sepd0x.github.io/pickroute/cs2-mobile-data/): Ping, lag and how much data a match uses.
 - [Hide your IP without a VPN](https://sepd0x.github.io/pickroute/hide-ip-cs2/): Who sees your IP, and every method compared.
 - [CS2 IP ban](https://sepd0x.github.io/pickroute/cs2-ip-ban/): Which ban you have and how to get back in.
-- [Phones that work](https://sepd0x.github.io/pickroute/phones-that-work/): Phone models players say work, by connection.
+- [Phones that work](https://sepd0x.github.io/pickroute/phones-that-work/): Check your phone, and add your answer to the list.
 
 **Steam accounts**
 

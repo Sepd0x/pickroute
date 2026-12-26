@@ -31,6 +31,45 @@ static class PromessasTests
     public static void Run(Action<string, bool, string> check)
     {
         App(check);
+        Docs(check);
+    }
+
+    /// <summary>Frases públicas antigas que diziam mais do que a app faz, e porquê.</summary>
+    static readonly (string Frase, string Porque)[] Velhas =
+    {
+        ("nothing leaves from home", "sem telemóvel o resto do PC volta a casa"),
+        ("Nothing is blocked", "quem baniu o IP e as regiões continuam bloqueados"),
+        ("Nothing falls back", "a Steam volta a casa"),
+        ("until the carrier", "o Change IP tem um número de tentativas"),
+        ("Discord and downloads stay", "os downloads da Steam podem ir pelo telemóvel"),
+        ("where each match", "às vezes o log do CS2 não chega para saber"),
+        ("really went", "às vezes o log do CS2 não chega para saber"),
+        ("never touches cs2.exe", "a app fecha o CS2 para trocar de conta"),
+        ("touches the game process", "a app fecha o CS2 para trocar de conta"),
+        ("Phone models players say work", "a lista pode estar vazia"),
+    };
+
+    static string Achadas(params string[][] ficheiros) => string.Join(" | ",
+        from f in ficheiros let t = Read(f) from v in Velhas where t.Contains(v.Frase) select string.Join("/", f) + ": \"" + v.Frase + "\" (" + v.Porque + ")");
+
+    static void Docs(Action<string, bool, string> check)
+    {
+        var velhas = Achadas(["README.md"], ["llms.txt"], ["site", "llms.txt"], ["docs", "FEATURES.md"], ["docs", "FAQ.md"], ["docs", "SETUP.md"], ["docs", "PRIVACY-AND-SECURITY.md"]);
+        check("Promessas: o README, os docs e o llms.txt não voltam a dizer mais do que a app faz", velhas == "", velhas);
+        check("Promessas: o llms.txt da raiz e o do site são o mesmo", Read("llms.txt") == Read("site", "llms.txt"), "");
+
+        // "the app only talks to the services below": as duas que faltavam, com o que a PRIVACY diz delas
+        var readme = Read("README.md");
+        var i = readme.IndexOf("the app only talks to the services below", StringComparison.Ordinal);
+        var tabela = i < 0 ? "" : readme[i..readme.IndexOf("</details>", i, StringComparison.Ordinal)];
+        check("Promessas: a lista de serviços do README tem o perfil de um jogador marcado e a resposta do programador",
+            tabela.Contains("The profile of a player you flag or follow on Servers") && tabela.Contains("The developer's reply to a report you sent"), "");
+        // Como o README chama aos endereços que não escreve por extenso
+        static string NoReadme(string h) => h.EndsWith(".workers.dev") ? "Cloudflare Worker" : h.StartsWith("avatars.") ? "Steam's avatar servers" : h;
+        var fora = Contacts.Hosts.Where(h => !tabela.Contains(NoReadme(h))).ToList();
+        check("Promessas: a lista de serviços do README tem todos os endereços que a app contacta", fora.Count == 0, string.Join(", ", fora));
+        check("Promessas: o número de tentativas do Change IP nos docs é o da app",
+            Read("docs", "FEATURES.md").Contains($"({new Settings().MaxAttempts} tries by default, up to {new Settings { MaxAttempts = 999 }.ChangeIpInRange().MaxAttempts})"), "");
     }
 
     static void App(Action<string, bool, string> check)
