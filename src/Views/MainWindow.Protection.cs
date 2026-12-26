@@ -697,9 +697,7 @@ public partial class MainWindow
         var egressLine = ChecksView.Hidden(string.Join(" · ", new[] { egressNote, wifiLock }.Where(s => !string.IsNullOrEmpty(s))), HideLogins, NetworkNames());
         EgressDetail.Text = egressLine;
         EgressDetail.Visibility = egressLine.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        PcRouteText.Text = rep.EffectiveMode == "all"
-            ? (_s.Mode == "all" ? Loc.T("Everything, including Steam, goes out through the phone.") : Loc.T("While CS2 is open, the whole PC goes out through the phone."))
-            : RestOfPc(rep).Detail;
+        PcRouteText.Text = PcRouteLine(rep, _s.Mode == "all");
 
         // Hero
         var held = n == 0 || rep.KillSwitchOk ? "warn" : "bad";
@@ -719,7 +717,7 @@ public partial class MainWindow
             SetHero("bad", Firewall.IssueTitle(rep.FirewallIssue), rep.FirewallProblem + ". " + FirewallHint(rep.FirewallIssue, Loc.T("nothing is blocked if the phone drops")));
         else if (rep.Distrust == Distrust.Unchecked)
         {
-            var (title, sub) = UncheckedHero(NoAnswerTooLong(_noAnswerSince, DateTime.Now), Blocked(rep));
+            var (title, sub) = UncheckedStatus(rep, NoAnswerTooLong(_noAnswerSince, DateTime.Now), n, Cs2Locked(rep));
             SetHero(held, title, sub);
         }
         else if (rep.Distrust == Distrust.NoHome)
@@ -795,6 +793,14 @@ public partial class MainWindow
         if (PcOnPhone(rep)) return (rep.Unprotected ? null : false, Loc.F("The whole PC is using the phone ({0}): mobile data", name));
         return (rep.Unprotected || rep.Egress == null ? null : true, Loc.F("Home network: {0}", name));
     }
+
+    /// <summary>
+    /// The line under What goes through the phone. Whole PC says everything goes out through it only while that is so: a trusted phone, or
+    /// its routes held after an update. Until then the rest of the PC is wherever Windows sends it, and the line says that.
+    /// </summary>
+    public static string PcRouteLine(GuardReport rep, bool always) =>
+        rep.EffectiveMode != "all" || rep.Egress == null && !rep.WholePcHeld ? RestOfPc(rep).Detail
+        : always ? Loc.T("Everything, including Steam, goes out through the phone.") : Loc.T("While CS2 is open, the whole PC goes out through the phone.");
 
     /// <summary>
     /// The adapter Windows uses for the rest of the PC is the phone's (HomeIsPhone), and there is an internet connection at all:
@@ -1330,6 +1336,36 @@ public partial class MainWindow
     public static (string Title, string Sub) UncheckedHero(bool noAnswer, string blocked) => noAnswer
         ? (Loc.T("The phone has no internet"), Loc.F("{0} stay blocked. The phone's IP doesn't answer: check that mobile data is on on the phone. The app keeps checking.", blocked))
         : (Loc.T("Checking the phone's IP…"), Loc.F("{0} stay blocked until the app confirms the phone's public IP is not your home IP.", blocked));
+
+    /// <summary>
+    /// The Status while the phone's IP isn't checked yet. In Whole PC its line says where the rest of the PC is meanwhile, and what is really blocked.
+    /// Held on the phone after an update and the phone doesn't answer: the PC is offline, for <see cref="Guard.HoldAfterUpdate"/> at most, and
+    /// only then are the 2 minutes said. Otherwise the PC is at home: the servers (if there are any) are blocked, and CS2, Dota 2 and
+    /// Deadlock only with their lock in place. Null = <see cref="UncheckedHero"/>'s own line: another mode, the first seconds of the check
+    /// after an update, or a PC that isn't on a home network (only the phone, a VPN, no connection).
+    /// </summary>
+    public static (string Title, string Sub) UncheckedStatus(GuardReport rep, bool noAnswer, int servers, bool cs2Locked)
+    {
+        var (title, sub) = UncheckedHero(noAnswer, BlockedText(cs2Locked));
+        return (title, WholePcUncheckedSub(rep, noAnswer, servers, cs2Locked) ?? sub);
+    }
+
+    static string WholePcUncheckedSub(GuardReport rep, bool noAnswer, int servers, bool cs2Locked)
+    {
+        if (rep.EffectiveMode != "all") return null;
+        if (rep.WholePcHeld)
+            return !noAnswer ? null
+                : rep.HasHome ? Loc.T("The whole PC is offline until the phone has internet. Turn on its mobile data. After 2 minutes, the rest of the PC goes back to your home network.")
+                : Loc.T("The whole PC is offline until the phone has internet. Turn on its mobile data.");
+        if (!rep.HasHome || PcOnPhone(rep) || VpnIsDefault(rep) || !rep.Adapters.Any(a => a.Index == rep.PcDefaultIndex)) return null;
+        if (servers > 0 && !rep.KillSwitchOk) return Loc.T("The block on your servers isn't confirmed, so they could see your home IP. Don't join until Checks are green.");
+        var locked = OpenGameNames(cs2Locked, rep.GamesLocked);
+        return locked.Count == 0
+            ? servers > 0 ? Loc.T("Your servers stay blocked. CS2 and the rest of the PC are on your home network until the phone's IP is checked.")
+                : Loc.T("CS2 and the rest of the PC are on your home network until the phone's IP is checked.")
+            : ForGames(servers > 0 ? Loc.T("CS2 and your servers stay blocked. The rest of the PC is on your home network until the phone's IP is checked.")
+                : Loc.T("CS2 can't go online yet. The rest of the PC is on your home network until the phone's IP is checked."), locked);
+    }
 
     /// <summary>The phone's connection went away since its IP last answered (set by the report, cleared by an answer).</summary>
     bool _droppedSinceAnswer;

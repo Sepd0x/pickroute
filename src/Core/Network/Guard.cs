@@ -107,6 +107,8 @@ public sealed class GuardReport
     public bool HasHome { get; init; }
     /// <summary>After an update, Whole PC's routes stay on the phone while its IP isn't measured yet (<see cref="Guard.HoldAfterUpdate"/>).</summary>
     public bool WholePcHeld { get; init; }
+    /// <summary>Dota 2 and Deadlock, by name, when their lock is in place and read back (<see cref="Guard.GamesOnPhone"/>). Empty: none is.</summary>
+    public IReadOnlyList<string> GamesLocked { get; init; } = Array.Empty<string>();
 
     // What the sync found that belongs in the settings. The Guard only reads them (on its own thread); the window saves these.
     /// <summary>cs2.exe found somewhere other than Settings.Cs2Path (null = the same, or not looked for).</summary>
@@ -729,6 +731,7 @@ public sealed class Guard
         var games = s.LockCs2 && (s.PhoneSeen || egress != null) && GamesOnPhone(mode, s.SteamOnEgress) ? FindGames() : new();
         var legacyCleaned = false;
         var rulesRenamed = false;
+        var gamesLocked = new List<string>();
 
         // 1) Firewall first: there is never a moment when a server is reachable with the home IP.
         var killOk = false;
@@ -789,6 +792,7 @@ public sealed class Guard
             if (ipv6Ok == false && _warned.Add("ipv6")) Log.Warn("Whole PC: the IPv6 block was not confirmed, so sites over IPv6 may still see your home connection.");
             if (dnsOk == true) _warned.Remove("dns");
             if (ipv6Ok == true) _warned.Remove("ipv6");
+            if (gamesOk) gamesLocked.AddRange(games.Select(g => g.Game.Name));
 
             // v6/v7/v8 once, and the rules named before 1.0.0 until none is left (LegacyCleaned was already true for anyone on a beta)
             if (!s.LegacyCleaned || !s.RulesRenamed)
@@ -884,6 +888,7 @@ public sealed class Guard
             SteamOnEgress = steamOnEgress,
             HasHome = PhoneLink.HasHome(adapters, candidate),
             WholePcHeld = heldFull,
+            GamesLocked = gamesLocked,
             Cs2Found = cs2 != s.Cs2Path ? cs2 : null,
             LegacyCleaned = legacyCleaned,
             RulesRenamed = rulesRenamed,

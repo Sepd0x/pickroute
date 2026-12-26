@@ -5294,5 +5294,11 @@
  "Sync is paused: a copy to an account was cut short, then its settings changed in CS2. Use Copy to pick the config to keep.": "Sync pausiert: Eine Kopie auf ein Konto wurde abgebrochen, danach änderten sich seine Einstellungen in CS2. Wähle mit Kopieren die Config, die bleiben soll.",
  "Sync is paused: a copy to an account was cut short. Use Copy to pick the config to keep.": "Sync pausiert: Eine Kopie auf ein Konto wurde abgebrochen. Wähle mit Kopieren die Config, die bleiben soll.",
  "Sync is paused: a copy to {0}, your main account, was cut short. Use Copy to pick the config to keep.": "Sync pausiert: Eine Kopie auf {0}, dein Hauptkonto, wurde abgebrochen. Wähle mit Kopieren die Config, die bleiben soll.",
- "Sync is paused: a copy to your main account was cut short. Use Copy to pick the config to keep.": "Sync pausiert: Eine Kopie auf dein Hauptkonto wurde abgebrochen. Wähle mit Kopieren die Config, die bleiben soll."
+ "Sync is paused: a copy to your main account was cut short. Use Copy to pick the config to keep.": "Sync pausiert: Eine Kopie auf dein Hauptkonto wurde abgebrochen. Wähle mit Kopieren die Config, die bleiben soll.",
+ "The whole PC is offline until the phone has internet. Turn on its mobile data. After 2 minutes, the rest of the PC goes back to your home network.": "Der ganze PC ist offline, bis das Handy Internet hat. Schalte die mobilen Daten des Handys ein. Nach 2 Minuten geht der Rest des PCs zurück in dein Heimnetz.",
+ "The whole PC is offline until the phone has internet. Turn on its mobile data.": "Der ganze PC ist offline, bis das Handy Internet hat. Schalte die mobilen Daten des Handys ein.",
+ "CS2 and your servers stay blocked. The rest of the PC is on your home network until the phone's IP is checked.": "CS2 und deine Server bleiben gesperrt. Der Rest des PCs ist in deinem Heimnetz, bis die IP des Handys geprüft ist.",
+ "Your servers stay blocked. CS2 and the rest of the PC are on your home network until the phone's IP is checked.": "Deine Server bleiben gesperrt. CS2 und der Rest des PCs sind in deinem Heimnetz, bis die IP des Handys geprüft ist.",
+ "CS2 can't go online yet. The rest of the PC is on your home network until the phone's IP is checked.": "Für CS2 ist die Verbindung noch gesperrt. Der Rest des PCs ist in deinem Heimnetz, bis die IP des Handys geprüft ist.",
+ "CS2 and the rest of the PC are on your home network until the phone's IP is checked.": "CS2 und der Rest des PCs sind in deinem Heimnetz, bis die IP des Handys geprüft ist."
 }

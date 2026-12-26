@@ -214,6 +214,8 @@ if (args is ["--protecao-verde"]) { ProtecaoVerdeTests.Run(Check); await GuardFi
 if (args is ["--fugas"]) { await LeakInvariantTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--update-por-casa": só os do Update com a proteção ligada (SaidaNoUpdateTests.cs)
 if (args is ["--update-por-casa"]) { await SaidaNoUpdateTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--texto-pc-inteiro": só os do que o ecrã diz em Whole PC com o IP do telemóvel por verificar (TextoPcInteiroTests.cs)
+if (args is ["--texto-pc-inteiro"]) { await TextoPcInteiroTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--saida-no-update": o Update com a proteção ligada não manda nada por casa (SaidaNoUpdateTests.cs), com os que correm ou leem o Guard.cs
 if (args is ["--saida-no-update"])
 {
@@ -1195,6 +1197,8 @@ await GuardFirewallTests.Run(Check);
 await LeakInvariantTests.Run(Check);
 // O Update com a proteção ligada: a cópia nova não manda nada por casa enquanto mede o IP (SaidaNoUpdateTests.cs)
 await SaidaNoUpdateTests.Run(Check);
+// Whole PC com o IP do telemóvel por verificar: o ecrã diz onde está o resto do PC e o que está mesmo bloqueado (TextoPcInteiroTests.cs)
+await TextoPcInteiroTests.Run(Check);
 // Desligar a proteção e mudar o modo sem um clique: TurnProtectionOff e SetMode (ProtecaoModoTests.cs)
 ProtecaoModoTests.Run(Check);
 // A configuração do projeto: só desliga a lista fechada e mostra avisos, assinada com chave própria (ConfigRemotaTests.cs)
