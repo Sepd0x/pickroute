@@ -139,6 +139,11 @@ public sealed record SyncRequest(IReadOnlyCollection<string> Ips)
     /// phone's IP is measured, Steam and Whole PC keep them (<see cref="Guard.HoldAfterUpdate"/>).
     /// </summary>
     public bool AfterUpdate { get; init; }
+    /// <summary>
+    /// The home IP couldn't be read with Whole PC held: its two routes and its DNS and IPv6 rules go, so it can be. Steam's routes don't
+    /// stand in the way of that and stay held.
+    /// </summary>
+    public bool HomeUnread { get; init; }
 }
 
 /// <summary>
@@ -467,7 +472,7 @@ public sealed class Guard
             await _gate.WaitAsync();
             // Closing (Keep) or Windows signing out: a sync that was already on its way doesn't put back what the close took off
             if (_released) { _gate.Release(); return new GuardReport { Error = Loc.T("The app is closing.") }; }
-            try { return await SyncCore(s, r.Ips.Distinct().ToList(), r.Force, r.Distrust, r.Cs2Running, r.AfterUpdate, r.VerifiedKey, r.On, r.Phone); }
+            try { return await SyncCore(s, r.Ips.Distinct().ToList(), r.Force, r.Distrust, r.Cs2Running, r.AfterUpdate, r.HomeUnread, r.VerifiedKey, r.On, r.Phone); }
             catch (Exception ex)
             {
                 Log.Error("Sync: " + ex.Message);
@@ -696,7 +701,7 @@ public sealed class Guard
     /// <summary>The rule is there as asked, or not; null when Windows Firewall couldn't be read.</summary>
     bool? ReadRule(Firewall.FwRule rule) => _fw.Read != null ? _fw.Read(rule) : ReferenceEquals(_fw, FirewallView.Windows) ? Firewall.Read(rule) : _fw.Verify(rule);
 
-    async Task<GuardReport> SyncCore(Settings s, List<string> ips, bool force, Distrust distrust, bool cs2Running, bool afterUpdate, string verifiedKey, bool on, bool phonePart = true)
+    async Task<GuardReport> SyncCore(Settings s, List<string> ips, bool force, Distrust distrust, bool cs2Running, bool afterUpdate, bool homeUnread, string verifiedKey, bool on, bool phonePart = true)
     {
         var adapters = _scan();
         var candidate = Net.PickEgress(adapters, s.EgressAdapterId, s.EgressSsid, out var problem);
@@ -730,7 +735,7 @@ public sealed class Guard
         bool? cs2Ok = null, dnsOk = null, ipv6Ok = null;
         // Whole PC moves only IPv4 with the routes: DNS to the home router (a directly connected network) and IPv6 would
         // still leave from home. So DNS may only leave from the protected connection, and IPv6 is blocked everywhere.
-        var heldFull = held && _holdWholePc && mode == "all";
+        var heldFull = held && _holdWholePc && mode == "all" && !homeUnread;
         var full = heldFull ? FullModeRules(candidate.LocalIp) : mode == "all" && egress?.Gateway != null ? FullModeRules(egress.LocalIp) : null;
         if (fwProblem == null)
         {

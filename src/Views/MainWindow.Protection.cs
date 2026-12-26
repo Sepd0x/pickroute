@@ -72,7 +72,8 @@ public partial class MainWindow
     {
         Force = force, Distrust = DistrustNow(_distrust, PhoneWifiOn, _noHome, MobileUnconfirmedNow(_last)), Cs2Running = cs2Running, VerifiedKey = _verifiedKey, On = _protOn,
         Phone = PhonePartNow(_s.PartPhone, _s.SystemUndone),   // with the phone off, protection off adds nothing on the phone
-        AfterUpdate = _justUpdated && !_homeUnread,   // what the copy before left on the phone stays there while its IP is measured
+        AfterUpdate = _justUpdated,   // what the copy before left on the phone stays there while its IP is measured
+        HomeUnread = _homeUnread,   // ... except the rest of the PC, once the home IP couldn't be read that way
     };
 
     TaskCompletionSource _syncRerun;
@@ -1423,11 +1424,12 @@ public partial class MainWindow
 
     /// <summary>
     /// The phone's IP answered with Whole PC held, and the home IP didn't: the one saved may be old (the router got a new one), and the
-    /// phone on the home Wi-Fi would then pass for mobile data. The hold ends and the home IP is read the usual way before any trust.
+    /// phone on the home Wi-Fi would then pass for mobile data. The rest of the PC goes home and the home IP is read the usual way before
+    /// any trust; Steam stays held (<see cref="SyncRequest.HomeUnread"/>).
     /// </summary>
     public static bool HoldNeedsHome(GuardReport rep, string phoneIp, string homeIp) => rep is { WholePcHeld: true, HasHome: true } && phoneIp != null && homeIp == null;
 
-    /// <summary><see cref="HoldNeedsHome"/> ended the hold in this run.</summary>
+    /// <summary><see cref="HoldNeedsHome"/> sent the rest of the PC home in this run.</summary>
     bool _homeUnread;
 
     /// <summary>An IP check whose answer came after a newer check started, or after the connection it measured changed.</summary>
@@ -1461,12 +1463,13 @@ public partial class MainWindow
         // A newer check started meanwhile (or the connection changed): this result is stale.
         if (IpCheckStale(seq, _ipSeq, key, Guard.KeyOf(_last?.Candidate))) return;
 
-        // The home IP didn't answer past the routes held after an update: they go, as they always did there, and it is read the usual way
+        // The home IP didn't answer past the routes held after an update: Whole PC's go, as they always did there, and it is read the usual
+        // way. Steam's stay: they don't stand in the way of that
         if (HoldNeedsHome(rep, e, h))
         {
             if (_homeUnread) return;
             _homeUnread = true;
-            Log.Info("The home IP couldn't be read with the PC on the phone, so the rest of the PC goes home while both IPs are checked. Servers stay blocked until then.");
+            Log.Info("The home IP couldn't be read with the PC on the phone, so the rest of the PC goes home while both IPs are checked." + (_s.SteamOnEgress ? " Steam stays on the phone." : "") + " Servers stay blocked until then.");
             await SyncNow(force: true);
             await RefreshPublicIpsCore();
             return;
