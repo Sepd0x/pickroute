@@ -373,6 +373,18 @@ static class EntradasSozinhasTests
             Ate(() => c.Comando == null);
             check("Entradas: a meio, Join num servidor e logo noutro: chegar ao primeiro não anula o segundo", c.Enviados.Count == 2 && c.Enviados[1].EndsWith(B), string.Join(" | ", c.Enviados));
         });
+        Cenario(check, "voltar ao primeiro depois de sair dele", c =>
+        {
+            c.Join(c.SA);
+            Ate(() => c.Enviados.Count > 0 && c.Comando == null);
+            c.Poe("_joinedAt", DateTime.Now.AddSeconds(1));   // chegou lá, e voltou ao menu
+            c.Rede(presa: true);
+            c.Join(c.SB);
+            Consola(c, A);
+            c.SoltaRede();
+            Ate(() => c.Comando == null);
+            check("Entradas: a meio, voltar por ti ao servidor de onde já tinhas saído conta como a escolha mais nova", c.Enviados.Count == 1, string.Join(" | ", c.Enviados));
+        });
         Cenario(check, "reinício da Steam", c =>
         {
             _ = (Task)c.M("RunCommand", "Join", "x", (Func<Task<bool>>)(() =>
@@ -637,6 +649,18 @@ static class EntradasSozinhasTests
             Ate(() => c.Enviados.Count > 0 && c.Comando == null);
             check("Entradas: automation, não tira o lugar a um Join teu que ainda verifica a rede", c.Enviados.Count == 1 && c.Enviados[0].EndsWith(B), string.Join(" | ", c.Enviados));
         });
+        Cenario(check, "CS2 opens", c =>
+        {
+            // Join com o CS2 fechado: o CS2 abre depois do clique, e a automation "CS2 opens" espera pela vez dela
+            c.Rede(presa: true);
+            c.Join(c.SA);
+            var abriu = new AutoEvent(AutoTrigger.Cs2Opened, DateTime.Now) { Server = B };
+            c.SoltaRede();
+            Ate(() => c.Enviados.Count > 0 && c.Comando == null);
+            var t = Passo(c, new AutoStep(AutoCatalog.Rejoin, AutoLevel.MovesServer), new AutoSetup { Id = "t", On = true }, abriu);
+            Ate(() => t.IsCompleted, 2000);
+            check("Entradas: automation, \"CS2 opens\" não te tira do servidor do Join que abriu o CS2", c.Enviados.Count == 1 && c.Enviados[0].EndsWith(A), string.Join(" | ", c.Enviados));
+        });
         Cenario(check, "Next account cancelado", c =>
         {
             var e = new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Server = A, Kick = KickKind.Ban };
@@ -647,14 +671,14 @@ static class EntradasSozinhasTests
         });
 
         // Wait for a free slot and join: cheio, a pessoa diz outra coisa, abre a vaga
-        void Vez(string nome, bool entra, Action<Cena, ServerItem> meio) => Cenario(check, nome, c =>
+        void Vez(string nome, bool entra, Action<Cena, Servidor> meio) => Cenario(check, nome, c =>
         {
             using var srv = new Servidor();
             ((ObservableCollection<ServerItem>)c.Le("_servers")).Add(srv.Item);
             var s = new AutoSetup { Id = "t", On = true };
             var t = Passo(c, new AutoStep(AutoCatalog.WaitSlot, AutoLevel.MovesServer) { Minutes = 5 }, s, new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Server = srv.Item.Key, Kick = KickKind.Full });
             Ate(() => c.Pausas.Count > 0);
-            meio(c, srv.Item);
+            meio(c, srv);
             srv.Jogadores = 9;
             c.Passa();
             Ate(() => c.Enviados.Count > 0 || t.IsCompleted, 3000);
@@ -663,7 +687,15 @@ static class EntradasSozinhasTests
             check("Entradas: automation à espera de vaga, " + nome, c.Enviados.Count == (entra ? 1 : 0) && t.IsCompleted && (entra || t.Result.Stop), $"{(t.IsCompleted ? t.Result : null)} {string.Join(" | ", c.Enviados)} / {string.Join(" / ", Ditas(3))}");
         });
         Vez("a vaga abre: entra", true, (_, _) => { });
-        Vez("Cancel na espera da página, pelo mesmo servidor: acaba a dela também", false, (c, s) => { c.M("StartSlotWait", s); c.M("SlotCancel_Click", null, null); });
+        Vez("a vaga abre com um comando teu a correr: espera por outra volta e entra", true, (c, s) =>
+        {
+            s.Jogadores = 9;
+            c.Poe("_changingIp", true);
+            c.Passa();
+            Ate(() => c.Pausas.Count > 1, 1500);
+            c.Poe("_changingIp", false);
+        });
+        Vez("Cancel na espera da página, pelo mesmo servidor: acaba a dela também", false, (c, s) => { c.M("StartSlotWait", s.Item); c.M("SlotCancel_Click", null, null); });
         Vez("a pessoa fecha o CS2: não o abre para entrar", false, (c, _) => { Processos("nada"); c.M("LeftCs2", true); });
         // A lista de nomes guarda-se até 2 min quando o servidor responde sem ela: quem já saiu não conta como acabado de chegar
         List<SeenPlayer> Nomes(int listaHa, int respostaHa)

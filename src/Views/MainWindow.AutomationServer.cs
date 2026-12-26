@@ -614,7 +614,8 @@ public partial class MainWindow
             if (Steam.Cs2Running && _consoleServer == to.Key) return new(true, Loc.F("Already on {0}", to.Title)) { Finish = true, Moved = false };
             if (AutoOver(e, to.Title) is { } over) return over;
             if (Elsewhere() is { } gone) return gone;
-            if (AskEgress() is Adapter eg && await QueryOne(to, eg) && SlotFree(to.PlayerCount, to.Bots, to.MaxPlayers))
+            // a command of yours runs: the slot is looked at again the next time, instead of being refused as busy and the wait lost
+            if (!CommandBusy && AskEgress() is Adapter eg && await QueryOne(to, eg) && !CommandBusy && SlotFree(to.PlayerCount, to.Bots, to.MaxPlayers))
             {
                 // read again after the server's answer, right before the join
                 if (Elsewhere() is { } left) return left;

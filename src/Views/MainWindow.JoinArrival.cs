@@ -45,6 +45,8 @@ public partial class MainWindow
     {
         // Every join passes here (the one after Restart Steam doesn't pass JoinStarted): a slot opening seconds later would take you out of it
         if (_slotServer is { } waited) { Log.Info($"Stopped waiting for a slot on {waited.Key}: you joined {s.Key}."); StopSlotWait(); }
+        // your join is the newest thing said: an automation whose event came after the click (CS2 opened for this very join) doesn't take you on
+        if (_wanted is { Auto: null }) Joins.End(JoinOver.OtherJoin);
         _sentJoin = new(s.Key, Cs2PlaceNow()) { Auto = _wanted?.Auto };
     }
 

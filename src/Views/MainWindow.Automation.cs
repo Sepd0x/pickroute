@@ -178,11 +178,18 @@ public partial class MainWindow
 
         public async Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e)
         {
+            var done = await RunStep(step, s, e);
+            // the new IP or account went ahead and its rejoin didn't, because you closed CS2: not a failure (three in a row turn it off)
+            return !done.Ok && !done.Stop && step.Action is (AutoCatalog.NextAccount or AutoCatalog.ChangeIpRejoin) && w.AutoOver(e, null) is { } over ? over : done;
+        }
+
+        async Task<AutoDone> RunStep(AutoStep step, AutoSetup s, AutoEvent e)
+        {
             // a command this step starts waits for your question on screen instead of closing it (RunCommand)
             w._autoStep.Value = true;
             (w._autoRun ??= new()).Value = new(s, e);
             if (await w.ServerRun(step, s, e) is { } server) return server;
-            if (step.Action is AutoCatalog.NextAccount or AutoCatalog.ChangeIpRejoin && w.AutoOver(e, null, left: false) is { } over) return over;
+            if (step.Action is (AutoCatalog.NextAccount or AutoCatalog.ChangeIpRejoin) && w.AutoOver(e, null, left: false) is { } over) return over;
             switch (step.Action)
             {
                 case AutoCatalog.Notify:

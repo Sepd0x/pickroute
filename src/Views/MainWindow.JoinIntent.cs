@@ -26,7 +26,7 @@ public partial class MainWindow
         // an automation's step: asked for when its event happened, however long it waited since, and it isn't a choice of yours
         if (_autoRun?.Value is { } run) return new(s.Key, Cs2PlaceNow(), OnHome) { ByItself = true, AnyPlace = true, Auto = run.Setup, Asked = run.Event.Asked };
         Joins.End(JoinOver.OtherJoin);
-        return new(s.Key, Cs2PlaceNow(), OnHome) { Leaving = _sentJoin is { } on && DateTime.Now - on.At < TimeSpan.FromMinutes(3) ? on.Key : null };
+        return new(s.Key, Cs2PlaceNow(), OnHome) { Leaving = _sentJoin is { } on && _joinedAt < on.At && DateTime.Now - on.At < TimeSpan.FromMinutes(3) ? on.Key : null };
     }
 
     /// <summary>A click on either button of a join's own question (not Escape or X): it is asked for again now.</summary>
