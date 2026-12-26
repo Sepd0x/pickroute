@@ -105,6 +105,8 @@ public sealed class GuardReport
     public bool AllRoutesOk => RouteOk.Count > 0 && RouteOk.Values.All(v => v);
     /// <summary>There is a home connection (another active adapter with a gateway, not the candidate and not a phone) whose IP can be compared.</summary>
     public bool HasHome { get; init; }
+    /// <summary>After an update, Whole PC's routes stay on the phone while its IP isn't measured yet (<see cref="Guard.HoldAfterUpdate"/>).</summary>
+    public bool WholePcHeld { get; init; }
 
     // What the sync found that belongs in the settings. The Guard only reads them (on its own thread); the window saves these.
     /// <summary>cs2.exe found somewhere other than Settings.Cs2Path (null = the same, or not looked for).</summary>
@@ -876,6 +878,7 @@ public sealed class Guard
             Steam = steam,
             SteamOnEgress = steamOnEgress,
             HasHome = PhoneLink.HasHome(adapters, candidate),
+            WholePcHeld = heldFull,
             Cs2Found = cs2 != s.Cs2Path ? cs2 : null,
             LegacyCleaned = legacyCleaned,
             RulesRenamed = rulesRenamed,

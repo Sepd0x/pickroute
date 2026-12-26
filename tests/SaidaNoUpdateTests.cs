@@ -141,6 +141,8 @@ static class SaidaNoUpdateTests
         await Unread(check);
         await Moved(check);
         await FromWindow(check);
+        await HomeRead(check);
+        await Past(check);
         await Ends(check);
         await SameAsBefore(check);
     }
@@ -279,6 +281,87 @@ static class SaidaNoUpdateTests
             check(updated ? "Update com proteção: o pedido da própria janela mantém tudo no telemóvel" : "Arranque sem Update: o pedido da própria janela não faz esperar",
                 pc.LeftHome.Count == 0 == updated && pc.ServersBlocked, pc.Seen);
         }
+    }
+
+    /// <summary>
+    /// Uma medição como a janela a faz, com as regras dela: o IP do telemóvel, o de casa por fora das rotas (null: não respondeu) e, sem
+    /// ele, outra vez depois de as rotas saírem. Devolve se confiou no telemóvel.
+    /// </summary>
+    static async Task<bool> Measure(Pc pc, GuardReport rep, string phoneIp, string? pastHold, string? usual, string saved)
+    {
+        var update = true;
+        var home = MainWindow.HomesPastHold(rep).Count > 0 ? pastHold : usual;
+        if (MainWindow.HoldNeedsHome(rep, phoneIp, home))
+        {
+            update = false;
+            rep = await pc.Sync(update);
+            home = MainWindow.HomesPastHold(rep).Count > 0 ? pastHold : usual;
+            if (MainWindow.HoldNeedsHome(rep, phoneIp, home)) return false;
+        }
+        var same = MainWindow.SameAsHome(phoneIp, home ?? saved, rep.HasHome, home != null || true);
+        pc.VerifiedKey = same ? null : Guard.KeyOf(pc.Phone);
+        await pc.Sync(update, same ? Distrust.SameIp : Distrust.None);
+        return !same;
+    }
+
+    // O router mudou de IP e o telemóvel está no Wi-Fi de casa: o IP de casa guardado é velho, e só o de agora o mostra
+    static async Task HomeRead(CheckFn check)
+    {
+        const string oldHome = "198.51.100.77", newHome = "198.51.100.78", mobile = "203.0.113.77";
+        async Task<(Pc, GuardReport)> Held() { var p = await new Pc("all", steam: true).Updated(); return (p, await p.Sync()); }
+
+        var (pc, rep) = await Held();
+        check("IP de casa no Update, Whole PC: lê-se pela placa de casa, nunca pelo telemóvel nem por uma VPN",
+            MainWindow.HomesPastHold(rep).Select(a => a.Name).SequenceEqual(new[] { "Home test" })
+            && MainWindow.HomesPastHold(new GuardReport { WholePcHeld = true, Adapters = new() { new Adapter { Index = 5, Up = true, LocalIp = "192.0.2.9", Gateway = "192.0.2.1", IsVpn = true } } }).Count == 0);
+        var trusted = await Measure(pc, rep, newHome, newHome, newHome, oldHome);
+        check("IP de casa velho: o telemóvel no Wi-Fi de casa não passa por dados móveis, e os servidores ficam bloqueados", !trusted && pc.ServersBlocked, pc.Seen);
+
+        (pc, rep) = await Held();
+        trusted = await Measure(pc, rep, newHome, null, newHome, oldHome);
+        check("IP de casa velho e ilegível com a espera: lê-se depois de as rotas saírem, e os servidores ficam bloqueados", !trusted && pc.ServersBlocked && !pc.RestOnPhone, pc.Seen);
+
+        (pc, rep) = await Held();
+        trusted = await Measure(pc, rep, mobile, newHome, newHome, oldHome);
+        check("IP de casa lido, telemóvel em dados móveis: confia sem nada ter saído por casa", trusted && !pc.ServersBlocked && pc.LeftHome.Count == 0, pc.Seen);
+
+        var game = await new Pc("servers", steam: true).Updated();
+        rep = await game.Sync();
+        check("IP de casa no Update, só a Steam no telemóvel: mede-se como sempre", !rep.WholePcHeld && MainWindow.HomesPastHold(rep).Count == 0 && !MainWindow.HoldNeedsHome(rep, mobile, null));
+        check("IP de casa sem rede de casa: a espera não depende dele", !MainWindow.HoldNeedsHome(new GuardReport { WholePcHeld = true, HasHome = false }, mobile, null));
+        check("IP de casa: sem resposta do telemóvel nada muda", !MainWindow.HoldNeedsHome(new GuardReport { WholePcHeld = true, HasHome = true }, null!, null));
+    }
+
+    // O pedido a sério, sem sair deste PC: um servidor em 127.0.0.1 só responde a quem o pede pela placa certa
+    static async Task Past(CheckFn check)
+    {
+        var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var url = "http://127.0.0.1:" + ((IPEndPoint)listener.LocalEndpoint).Port;
+        using var stop = new CancellationTokenSource();
+        var served = Task.Run(async () =>
+        {
+            try
+            {
+                while (true)
+                {
+                    using var c = await listener.AcceptTcpClientAsync(stop.Token);
+                    var s = c.GetStream();
+                    _ = await s.ReadAsync(new byte[2048], stop.Token);
+                    await s.WriteAsync(System.Text.Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: 12\r\nConnection: close\r\n\r\n198.51.100.7"), stop.Token);
+                }
+            }
+            catch { }
+        });
+        try
+        {
+            var loop = new Adapter { Index = System.Net.NetworkInformation.NetworkInterface.LoopbackInterfaceIndex, LocalIp = "127.0.0.1" };
+            var gone = new Adapter { Index = 999999, LocalIp = "127.0.0.1" };
+            check("IP de casa por fora das rotas: responde pela placa pedida", await Net.HomePublicIpPast(new[] { loop }, new[] { url }) == "198.51.100.7");
+            check("IP de casa por fora das rotas: por uma placa que não existe não sai por outra", await Net.HomePublicIpPast(new[] { gone }, new[] { url }) == null);
+            check("IP de casa por fora das rotas: a segunda placa responde quando a primeira não", await Net.HomePublicIpPast(new[] { gone, loop }, new[] { url }) == "198.51.100.7");
+        }
+        finally { stop.Cancel(); listener.Stop(); await served; }
     }
 
     // Quando deixa de esperar: sai tudo como sempre saiu, e nunca volta a esperar

@@ -72,7 +72,7 @@ public partial class MainWindow
     {
         Force = force, Distrust = DistrustNow(_distrust, PhoneWifiOn, _noHome, MobileUnconfirmedNow(_last)), Cs2Running = cs2Running, VerifiedKey = _verifiedKey, On = _protOn,
         Phone = PhonePartNow(_s.PartPhone, _s.SystemUndone),   // with the phone off, protection off adds nothing on the phone
-        AfterUpdate = _justUpdated,   // what the copy before left on the phone stays there while its IP is measured
+        AfterUpdate = _justUpdated && !_homeUnread,   // what the copy before left on the phone stays there while its IP is measured
     };
 
     TaskCompletionSource _syncRerun;
@@ -1414,6 +1414,22 @@ public partial class MainWindow
         ? Loc.F("{0} stay blocked. Your PC goes out through a VPN app, so the app can't read your home IP: turn the VPN off for a moment so it can compare it with the phone's.", blocked)
         : Loc.F("{0} stay blocked. Close CS2 (or pick Game only) for a moment so the app can read your home IP and compare it with the phone's.", blocked);
 
+    /// <summary>
+    /// Whole PC held on the phone after an update (<see cref="GuardReport.WholePcHeld"/>): the home connections to read the home IP through
+    /// (<see cref="Net.HomePublicIpPast"/>), since Windows sends everything to the phone. Empty in every other case.
+    /// </summary>
+    public static List<Adapter> HomesPastHold(GuardReport rep) => rep?.WholePcHeld != true ? new()
+        : rep.Adapters.Where(a => a.Up && a.Gateway != null && a.LocalIp != null && a.Index != rep.Candidate?.Index && !a.IsPhone && !a.IsVpn).ToList();
+
+    /// <summary>
+    /// The phone's IP answered with Whole PC held, and the home IP didn't: the one saved may be old (the router got a new one), and the
+    /// phone on the home Wi-Fi would then pass for mobile data. The hold ends and the home IP is read the usual way before any trust.
+    /// </summary>
+    public static bool HoldNeedsHome(GuardReport rep, string phoneIp, string homeIp) => rep is { WholePcHeld: true, HasHome: true } && phoneIp != null && homeIp == null;
+
+    /// <summary><see cref="HoldNeedsHome"/> ended the hold in this run.</summary>
+    bool _homeUnread;
+
     /// <summary>An IP check whose answer came after a newer check started, or after the connection it measured changed.</summary>
     public static bool IpCheckStale(int seq, int seqNow, string key, string keyNow) => seq != seqNow || key != keyNow;
 
@@ -1435,12 +1451,26 @@ public partial class MainWindow
         // first await and held the window ("didn't respond for 6 s ... RefreshPublicIpsCore"); what comes back is read here, as before
         var tE = Task.Run(() => Net.EgressPublicIp(candidate));
         var tH = Task.Run(() => Net.HomePublicIp(homeIf));
+        var past = HomesPastHold(rep);
+        var tP = past.Count == 0 ? null : Task.Run(() => Net.HomePublicIpPast(past));
         string e = null, h = null;
         try { e = await tE; } catch { }
         try { h = await tH; } catch { }
+        if (tP != null) try { h ??= await tP; } catch { }
 
         // A newer check started meanwhile (or the connection changed): this result is stale.
         if (IpCheckStale(seq, _ipSeq, key, Guard.KeyOf(_last?.Candidate))) return;
+
+        // The home IP didn't answer past the routes held after an update: they go, as they always did there, and it is read the usual way
+        if (HoldNeedsHome(rep, e, h))
+        {
+            if (_homeUnread) return;
+            _homeUnread = true;
+            Log.Info("The home IP couldn't be read with the PC on the phone, so the rest of the PC goes home while both IPs are checked. Servers stay blocked until then.");
+            await SyncNow(force: true);
+            await RefreshPublicIpsCore();
+            return;
+        }
 
         // The check can't wait forever with no word (with mobile data off it stayed on "Checking the phone's IP…"): after 30 s with no
         // answer the Status says so, and the phone's mobile data is turned on if it is off.

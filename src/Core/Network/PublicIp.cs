@@ -108,6 +108,50 @@ public static partial class Net
         return null;
     }
 
+    /// <summary>
+    /// The home IP while Whole PC's routes send everything to the phone: only this request leaves through a home adapter, asked for by
+    /// IP_UNICAST_IF (Windows then looks for the way out on that adapter alone) and its own local IP. The first of
+    /// <paramref name="homes"/> that answers; null when none does in 8 s. Should Windows ever ignore it and use the phone, the answer is
+    /// the phone's own IP: equal to it, so the phone isn't trusted.
+    /// </summary>
+    public static async Task<string> HomePublicIpPast(IReadOnlyList<Adapter> homes, IReadOnlyList<string> urls = null)
+    {
+        if (homes.Count == 0 || !PhoneWork.May("home-ip")) return null;
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+        foreach (var home in homes)
+        {
+            var handler = new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.Zero,
+                ConnectCallback = async (ctx, ct) =>
+                {
+                    var to = (await Dns.GetHostAddressesAsync(ctx.DnsEndPoint.Host, AddressFamily.InterNetwork, ct)).First();
+                    var s = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+                    try
+                    {
+                        s.SetSocketOption(SocketOptionLevel.IP, (SocketOptionName)31, IPAddress.HostToNetworkOrder(home.Index));   // IP_UNICAST_IF
+                        s.Bind(new IPEndPoint(IPAddress.Parse(home.LocalIp), 0));
+                        await s.ConnectAsync(to, ctx.DnsEndPoint.Port, ct);
+                        return new NetworkStream(s, true);
+                    }
+                    catch { s.Dispose(); throw; }
+                },
+            };
+            using var http = new HttpClient(handler) { MaxResponseContentBufferSize = 256 * 1024 };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
+            foreach (var url in urls ?? HomeEndpoints)
+            {
+                try
+                {
+                    var s = (await http.GetStringAsync(url, limit.Token)).Trim();
+                    if (IPAddress.TryParse(s, out var a) && a.AddressFamily == AddressFamily.InterNetwork) return s;
+                }
+                catch { if (limit.IsCancellationRequested) return null; }
+            }
+        }
+        return null;
+    }
+
     /// <summary>Public IP with no conditions (tests and diagnostics).</summary>
     public static async Task<string> AnyPublicIp()
     {
