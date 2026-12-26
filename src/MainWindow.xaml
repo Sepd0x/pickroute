@@ -7594,10 +7594,10 @@
                                         <Border Style="{StaticResource SetRow}">
                                             <StackPanel>
                                                 <RadioButton x:Name="AutoUpdateRadio" Style="{StaticResource Choice}" Tag="note" GroupName="updateinstall" FontSize="13" Click="UpdateChoice_Click"
-                                                             ToolTip="Stable versions, 24 hours after they come out, with the signature and SHA-256 checked. It never downloads on mobile data or a metered connection. With protection on, it installs when Pickroute next opens.">
+                                                             ToolTip="Stable versions, 24 hours after they come out, with the signature and SHA-256 checked. It never downloads on mobile data or a metered connection. It restarts and says what changed.">
                                                     <StackPanel Margin="0,-2,0,0">
                                                         <TextBlock Text="Install updates automatically"/>
-                                                        <TextBlock x:Name="AutoUpdateSub" Text="Only when you aren't playing or using Pickroute. With protection on, it waits until Pickroute next opens. It restarts and says what changed." Style="{StaticResource OptSub}"/>
+                                                        <TextBlock x:Name="AutoUpdateSub" Text="Only when you aren't playing or using Pickroute. With protection on, it installs when Pickroute next opens." Style="{StaticResource OptSub}"/>
                                                     </StackPanel>
                                                 </RadioButton>
                                                 <RadioButton x:Name="AskUpdateRadio" Style="{StaticResource Choice}" Tag="note" GroupName="updateinstall" FontSize="13" Margin="0" Click="UpdateChoice_Click">
