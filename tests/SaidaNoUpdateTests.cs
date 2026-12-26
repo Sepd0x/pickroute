@@ -140,6 +140,7 @@ static class SaidaNoUpdateTests
         await Kept(check);
         await Unread(check);
         await Moved(check);
+        await FromWindow(check);
         await Ends(check);
         await SameAsBefore(check);
     }
@@ -252,6 +253,32 @@ static class SaidaNoUpdateTests
         pc.Cs2 = false;
         await pc.Sync();
         check("Update com proteção: o CS2 fecha antes de medir, o PC volta a casa e a Steam fica", !pc.RestOnPhone && pc.SteamOnPhone && Firewall.WholePcRules.All(n => !pc.Rules.ContainsKey(n)), pc.Seen);
+    }
+
+    /// <summary>Uma janela sem o resto da app, só com os campos que a sync lê.</summary>
+    static MainWindow Window(Settings s, bool justUpdated)
+    {
+        var w = (MainWindow)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
+        SetField(w, "_s", s);
+        SetField(w, "_protOn", true);
+        SetField(w, "_justUpdated", justUpdated);
+        return w;
+    }
+    static void SetField(MainWindow w, string name, object? value) =>
+        typeof(MainWindow).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(w, value);
+    static SyncRequest Ask(MainWindow w) =>
+        (SyncRequest)typeof(MainWindow).GetMethod("SyncAsk", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(w, new object[] { Servers, true, false })!;
+
+    // O pedido que a janela faz ao Guard, e não um feito pelo teste: aberta por um Update espera, aberta normalmente não
+    static async Task FromWindow(CheckFn check)
+    {
+        foreach (var updated in new[] { true, false })
+        {
+            var pc = await new Pc("all", steam: true).Updated();
+            await pc.G.Sync(pc.S, Ask(Window(pc.S, updated)));
+            check(updated ? "Update com proteção: o pedido da própria janela mantém tudo no telemóvel" : "Arranque sem Update: o pedido da própria janela não faz esperar",
+                pc.LeftHome.Count == 0 == updated && pc.ServersBlocked, pc.Seen);
+        }
     }
 
     // Quando deixa de esperar: sai tudo como sempre saiu, e nunca volta a esperar

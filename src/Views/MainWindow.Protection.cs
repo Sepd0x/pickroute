@@ -67,6 +67,14 @@ public partial class MainWindow
     /// <summary>The USB phone is on a Wi-Fi network, so it isn't trusted (the rule: PhoneLink.WifiOn).</summary>
     bool PhoneWifiOn => PhoneLink.WifiOn(_phone, PhoneLink.Exit(_last)?.IsWifi);
 
+    /// <summary>What a sync asks the Guard for, from what the window knows now.</summary>
+    SyncRequest SyncAsk(IReadOnlyCollection<string> ips, bool force, bool cs2Running) => new(ips)
+    {
+        Force = force, Distrust = DistrustNow(_distrust, PhoneWifiOn, _noHome, MobileUnconfirmedNow(_last)), Cs2Running = cs2Running, VerifiedKey = _verifiedKey, On = _protOn,
+        Phone = PhonePartNow(_s.PartPhone, _s.SystemUndone),   // with the phone off, protection off adds nothing on the phone
+        AfterUpdate = _justUpdated,   // what the copy before left on the phone stays there while its IP is measured
+    };
+
     TaskCompletionSource _syncRerun;
     bool _syncAgainForce;
 
@@ -103,12 +111,7 @@ public partial class MainWindow
                 else AutoRaise(new AutoEvent(AutoTrigger.Cs2Opened, DateTime.Now));
                 force = true;
             }
-            var rep = await _guard.Sync(_s, new SyncRequest(ips)
-            {
-                Force = force, Distrust = DistrustNow(_distrust, PhoneWifiOn, _noHome, MobileUnconfirmedNow(_last)), Cs2Running = cs2Running, VerifiedKey = _verifiedKey, On = _protOn,
-                Phone = PhonePartNow(_s.PartPhone, _s.SystemUndone),   // with the phone off, protection off adds nothing on the phone
-                AfterUpdate = _justUpdated,   // what the copy before left on the phone stays there while its IP is measured
-            });
+            var rep = await _guard.Sync(_s, SyncAsk(ips, force, cs2Running));
             // Closing or Windows signing out: the Guard no longer writes, and its answer isn't shown
             if (!_restored && !_sessionEnding)
             {
