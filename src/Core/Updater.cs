@@ -41,6 +41,13 @@ public static partial class Updater
         /// <summary>A newer release on GitHub that can't be installed yet (its .sha256 or .sig isn't there): its version. Null when none.
         /// Then this one is the newest the app can install, and the app doesn't call it the latest version.</summary>
         public string Pending { get; init; }
+
+        /// <summary>When it was last touched on GitHub: published, moved from test to stable or edited, or one of its three files
+        /// uploaded again, whichever came last. Null when GitHub didn't say (the redirect and the Worker only name a tag).</summary>
+        public DateTimeOffset? Since { get; init; }
+
+        /// <summary>GitHub's own clock when it answered (the Date header), so the PC's clock never counts. Null: not known.</summary>
+        public DateTimeOffset? AnsweredAt { get; init; }
     }
 
     // ------------------------------------------------------------ Versions (SemVer 2.0)
@@ -115,7 +122,8 @@ public static partial class Updater
             var tag = Str(r, "tag_name");
             if (!IsValid(tag)) continue;
             // per exe name: its link, size, .sha256 and .sig; the first name with all three wins (or the first with an exe)
-            var found = AssetNames.ToDictionary(n => n, _ => (Exe: (string)null, Sha: (string)null, Sig: (string)null, Size: 0L));
+            var released = Later(Date(r, "published_at"), r.TryGetProperty("updated_at", out _) ? Date(r, "updated_at") : DateTimeOffset.MinValue);
+            var found = AssetNames.ToDictionary(n => n, _ => (Exe: (string)null, Sha: (string)null, Sig: (string)null, Size: 0L, Since: released));
             if (r.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
                 foreach (var a in assets.EnumerateArray())
                 {
@@ -133,14 +141,15 @@ public static partial class Updater
                         else if (name == n + ".sha256") f.Sha = url;
                         else if (name == n + ".sha256.sig") f.Sig = url;
                         else continue;
+                        f.Since = Later(f.Since, Date(a, "updated_at"));
                         found[n] = f;
                     }
                 }
             var asset = AssetNames.FirstOrDefault(n => found[n] is { Exe: not null, Sha: not null, Sig: not null })
                 ?? AssetNames.FirstOrDefault(n => found[n].Exe != null) ?? ExeName;
-            var (exe, sha, sig, size) = found[asset];
+            var (exe, sha, sig, size, since) = found[asset];
             var page = Str(r, "html_url");
-            var rel = new Release(Clean(tag), tag, IsRepoUrl(page, "/releases/") ? page : ReleasesPage, exe, sha, size, sig, isTest, asset);
+            var rel = new Release(Clean(tag), tag, IsRepoUrl(page, "/releases/") ? page : ReleasesPage, exe, sha, size, sig, isTest, asset) { Since = since };
             if (best == null || Compare(rel.Version, best.Version) > 0) best = rel;
             if (exe != null && sha != null && sig != null && (installable == null || Compare(rel.Version, installable.Version) > 0)) installable = rel;
         }
@@ -150,6 +159,12 @@ public static partial class Updater
 
     static string Str(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    static DateTimeOffset? Date(JsonElement e, string name) =>
+        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.TryGetDateTimeOffset(out var t) ? t : null;
+
+    /// <summary>The later of the two; null when either isn't known.</summary>
+    static DateTimeOffset? Later(DateTimeOffset? a, DateTimeOffset? b) => a is { } x && b is { } y ? (x > y ? x : y) : null;
 
     public static bool IsRepoUrl(string url, string under) =>
         Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && u.Host == "github.com"
@@ -197,11 +212,7 @@ public static partial class Updater
     {
         if (Rec.On) return null;   // the recording build never replaces itself with the normal one
         await OffWindow();
-        try
-        {
-            using var http = Http(15);
-            return PickLatest(await http.GetStringAsync(ApiUrl + "?per_page=50", ct), test);
-        }
+        try { return await LatestFromApi(test, null, ct); }
         catch (Exception api) when (!ct.IsCancellationRequested)
         {
             try
@@ -211,6 +222,18 @@ public static partial class Updater
             catch (Exception) when (!ct.IsCancellationRequested) { }
             throw new HttpRequestException($"{api.Message} (and github.com/…/releases/latest didn't answer)", api);
         }
+    }
+
+    /// <summary>The newest release, from the API only: the one answer that says when each version came out (<see cref="Release.Since"/>)
+    /// and what time it is there (<see cref="Release.AnsweredAt"/>). Throws when it refuses or fails.</summary>
+    public static async Task<Release> LatestFromApi(bool test, HttpMessageHandler handler = null, CancellationToken ct = default)
+    {
+        if (Rec.On) return null;
+        await OffWindow();
+        using var http = Http(15, handler);
+        using var resp = await http.GetAsync(ApiUrl + "?per_page=50", ct);
+        resp.EnsureSuccessStatusCode();
+        return PickLatest(await resp.Content.ReadAsStringAsync(ct), test) is { } r ? r with { AnsweredAt = resp.Headers.Date } : null;
     }
 
     /// <summary>
