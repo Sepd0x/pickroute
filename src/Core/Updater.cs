@@ -665,14 +665,15 @@ public static partial class Updater
     /// it lets the new exe start (<see cref="StartProbe"/>); refused, it asks again (<see cref="BlockedWaits"/>) and <paramref name="status"/> says so.
     /// <paramref name="goOn"/> is only for the later try nobody is waiting for (<see cref="UpdateRetry"/>): Windows is asked once (each
     /// refusal can show a notification of its own), and once it accepts, goOn says whether to install now. <paramref name="visible"/> and
-    /// <paramref name="minimized"/>: how the window is, and so starts the new copy.
+    /// <paramref name="minimized"/>: how the window is, and so starts the new copy. <paramref name="still"/> is goOn's last look, right before the start.
     /// </summary>
-    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null, Func<bool> goOn = null, bool visible = true, bool minimized = false)
+    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null, Func<bool> goOn = null, bool visible = true, bool minimized = false, Func<bool> still = null)
     {
         var exe = Environment.ProcessPath!;
         InstallAt(exe, NewExe, OldExe, sha, new(
             Ask: f => StartProbe.Ask(f),
             GoOn: goOn,
+            Still: still,
             Waits: goOn == null ? BlockedWaits : [],
             Sleep: Thread.Sleep,
             Retrying: (n, wait) =>
@@ -692,7 +693,9 @@ public static partial class Updater
     /// <param name="Ask">0 when Windows lets this exe start, otherwise its error code (<see cref="StartProbe.Ask"/>).</param>
     /// <param name="Waits">How long to wait before asking again after each refusal.</param>
     /// <param name="GoOn">Asked once Windows accepted: false leaves everything as it is. Null: go on.</param>
-    public sealed record InstallSteps(Func<string, int> Ask, IReadOnlyList<TimeSpan> Waits, Action<TimeSpan> Sleep, Action<int, TimeSpan> Retrying, Action Start, Func<string, string, bool> RestoreAtReboot, Func<bool> GoOn = null);
+    /// <param name="Still">Asked again with the new exe in place and checked (hashing it takes a moment), right before it starts: false puts
+    /// the version before back, as if nothing had happened. Null: start it.</param>
+    public sealed record InstallSteps(Func<string, int> Ask, IReadOnlyList<TimeSpan> Waits, Action<TimeSpan> Sleep, Action<int, TimeSpan> Retrying, Action Start, Func<string, string, bool> RestoreAtReboot, Func<bool> GoOn = null, Func<bool> Still = null);
 
     /// <summary>
     /// <see cref="Install"/>'s order. A new exe that Windows refuses never gets to the renames: <paramref name="exe"/> stays as it is and
@@ -712,6 +715,7 @@ public static partial class Updater
         if (steps.GoOn?.Invoke() == false) return;
         UpdateFailure.At(UpdateStep.Swap, () => Swap(exe, newExe, oldExe, steps.RestoreAtReboot));
         FileStream hold = null;
+        var start = true;
         try
         {
             // Checked again in place and held with no write or delete sharing until it has started:
@@ -720,7 +724,8 @@ public static partial class Updater
             hold = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read);
             NotALink(exe);
             if (!Same(hold, sha)) throw UpdateFailure.Mark(new InvalidDataException(Loc.T("the downloaded file changed after the check")), UpdateStep.Check);
-            UpdateFailure.At(UpdateStep.Start, steps.Start);
+            start = steps.Still?.Invoke() != false;
+            if (start) UpdateFailure.At(UpdateStep.Start, steps.Start);
         }
         catch (Exception failed)
         {
@@ -729,6 +734,7 @@ public static partial class Updater
             throw;
         }
         finally { hold?.Dispose(); }
+        if (!start && !Rollback(exe, newExe, oldExe)) throw new RollbackFailedException(exe, oldExe, new OperationCanceledException("not started: something came up"));
     }
 
     /// <summary>

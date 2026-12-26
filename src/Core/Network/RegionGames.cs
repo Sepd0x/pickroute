@@ -10,7 +10,10 @@ public sealed record RegionGame(int AppId, string Name, string Exe, string RuleN
     public override string ToString() => Name;
 
     /// <summary>The game runs in this Windows session: another user's game on the same PC (fast user switching) doesn't keep a pick on.</summary>
-    public bool IsRunning => SessionProcesses.Any(Path.GetFileNameWithoutExtension(Exe));
+    public bool IsRunning => Look(Path.GetFileNameWithoutExtension(Exe));
+
+    /// <summary>Whether a program of this name runs in this session (the tests say so instead of opening a game).</summary>
+    public static Func<string, bool> Look { get; set; } = n => SessionProcesses.Any(n);
 }
 
 public static class RegionGames

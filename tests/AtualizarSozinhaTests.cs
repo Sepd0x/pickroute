@@ -2,8 +2,11 @@
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Reflection;
 using System.Text;
+using SRT;
 using SRT.Core;
+using Step = SRT.Core.UpdateRetry.Step;
 
 // Uma versão que se instala sem clique (UpdateAuto): as travas, uma a uma. Na dúvida nunca instala.
 static class AtualizarSozinhaTests
@@ -13,7 +16,213 @@ static class AtualizarSozinhaTests
         VinteEQuatroHoras(check);
         RedeDeCasa(check);
         Links(check);
+        Decisao(check);
+        NaJanela(check);
     }
+
+    // ------------------------------------------------------------ A escolha manda, e tudo o que tem de estar certo ao mesmo tempo
+
+    // Antes do NoGitHub: os campos estáticos ganham valor pela ordem em que estão escritos, e depois dele a data seria a do ano 1
+    static readonly DateTimeOffset Saiu = new(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
+    static readonly DateTime Agora = new(2026, 12, 22, 12, 0, 0, DateTimeKind.Utc);
+    static readonly UpdateRetry.Kept Guardada = new("99.1.0", new string('a', 64), Agora.AddHours(-3), Agora.AddHours(-3), 0, Auto: true);
+    static readonly Updater.Release NoGitHub = Updater.FromTag("v99.1.0") with { Since = Saiu, AnsweredAt = Saiu.AddDays(2) };
+    /// <summary>Tudo a favor: a app aberta há 6 min sem nada a decorrer, em casa, com a automática escolhida.</summary>
+    static readonly UpdateRetry.Moment Bom = new(Agora, "1.2.6", TimeSpan.FromMinutes(6), null, true, false, true, Automatic: true, OnHomeNet: true);
+
+    static void Decisao(Action<string, bool, string> check)
+    {
+        void D(string nome, Step quer, UpdateRetry.Moment m, Updater.Release? github = null, string? sabida = null, UpdateRetry.Kept? k = null)
+        {
+            var deu = UpdateRetry.Decide(k ?? Guardada, m, sabida!, github!);
+            check("Sozinha: " + nome, deu == quer, deu.ToString());
+        }
+        check("Sozinha: a versão do teste saiu há dois dias", NoGitHub.Since == Saiu && UpdateAuto.Wait(NoGitHub) == TimeSpan.FromHours(-24), $"{NoGitHub.Since:u}");
+        D("com tudo certo, pergunta ao GitHub e ao Windows", Step.Ask, Bom);
+        D("com o GitHub a confirmar, segue", Step.Ask, Bom, NoGitHub);
+        D("e com o sim do Windows, instala", Step.Install, Bom with { Accepted = true }, NoGitHub);
+        D("com o sim do Windows mas sem a resposta do GitHub desta vez, não", Step.Wait, Bom with { Accepted = true });
+        // Cada condição que falha, sozinha, chega; antes de perguntar e com o sim do Windows na mão
+        foreach (var (nome, m, quer) in new (string, UpdateRetry.Moment, Step)[]
+        {
+            ("a escolha voltou para Ask me first", Bom with { Automatic = false }, Step.Forget),
+            ("a procura de atualizações foi desligada", Bom with { CheckUpdates = false }, Step.Forget),
+            ("com um jogo aberto ou uma janela em ecrã inteiro", Bom with { GameOpen = true }, Step.Wait),
+            ("com a app em uso ou alguma coisa a decorrer", Bom with { Quiet = false }, Step.Wait),
+            ("fora da internet de casa", Bom with { OnHomeNet = false }, Step.Wait),
+            ("a app acabou de abrir", Bom with { Open = TimeSpan.FromMinutes(4) }, Step.Wait),
+        })
+        {
+            D(nome + ", não pergunta", quer, m);
+            D(nome + ", com o sim do Windows, não instala", quer, m with { Accepted = true }, NoGitHub);
+        }
+        foreach (var (nome, r) in new[]
+        {
+            ("saiu há menos de 24 h", NoGitHub with { AnsweredAt = Saiu.AddHours(23) }), ("o GitHub não disse quando saiu", NoGitHub with { Since = null }),
+            ("o GitHub não disse que horas são", NoGitHub with { AnsweredAt = null }), ("é uma versão de teste", NoGitHub with { Test = true }),
+        })
+        {
+            D(nome + ", espera", Step.Wait, Bom, r);
+            D(nome + ", com o sim do Windows, não instala", Step.Wait, Bom with { Accepted = true }, r);
+        }
+        D("o Moment por preencher não instala nada (as duas condições novas são não por omissão)", Step.Forget, new(Agora, "1.2.6", TimeSpan.FromHours(1), null, true, false, true, Accepted: true), NoGitHub);
+        D("com a proteção sempre ligada fica guardada, mesmo ao fim de semanas", Step.Wait, Bom with { NowUtc = Agora.AddDays(30), Quiet = false });
+        D("e ainda tenta quando deixar de estar", Step.Ask, Bom with { NowUtc = Agora.AddDays(30) });
+        var tentada = Guardada with { First = Agora.AddHours(-1), Last = Agora.AddHours(-1), Tries = 1 };
+        D("recusada pelo Windows há uma hora, espera as 12 h", Step.Wait, Bom, k: tentada);
+        D("e pergunta às 12 h", Step.Ask, Bom with { NowUtc = Agora.AddHours(11) }, k: tentada);
+        D("recusada durante 7 dias, desiste", Step.GiveUp, Bom with { NowUtc = Agora.AddDays(8) }, k: tentada);
+        D("uma aceite com clique não precisa da escolha nem das 24 h, como antes", Step.Install, new(Agora, "1.2.6", TimeSpan.FromMinutes(6), null, true, false, true, Accepted: true),
+            NoGitHub with { Since = null }, k: Guardada with { Auto = false, Tries = 1 });
+        check("Sozinha: o exe fica cá no arranque seguinte, à espera do momento certo", UpdateRetry.KeepsExe(Guardada, "1.2.6", Agora) && !UpdateRetry.KeepsExe(Guardada, "99.1.0", Agora), "");
+
+        var f = Path.Combine(Path.GetTempPath(), "sozinha-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            check("Sozinha: guarda-se e lê-se ainda sem tentativas; uma aceite com clique sem tentativas continua a não valer",
+                UpdateRetry.Write(Guardada, f) && UpdateRetry.Read(f) == Guardada && UpdateRetry.Write(Guardada with { Auto = false }, f) && UpdateRetry.Read(f) == null, "");
+        }
+        finally { try { File.Delete(f); } catch { } }
+
+        // O que se pode descarregar, e quando se volta a ver
+        check("Sozinha: só se descarrega uma estável, mais nova, com os três ficheiros e com 24 h", UpdateAuto.MayDownload(NoGitHub, "1.2.6") && !UpdateAuto.MayDownload(NoGitHub, "99.1.0")
+            && !UpdateAuto.MayDownload(NoGitHub, "99.2.0") && !UpdateAuto.MayDownload(NoGitHub with { Test = true }, "1.2.6") && !UpdateAuto.MayDownload(NoGitHub with { SigUrl = null }, "1.2.6")
+            && !UpdateAuto.MayDownload(NoGitHub with { ShaUrl = null }, "1.2.6") && !UpdateAuto.MayDownload(NoGitHub with { AnsweredAt = Saiu.AddHours(5) }, "1.2.6") && !UpdateAuto.MayDownload(null!, "1.2.6"), "");
+        check("Sozinha: sem uma versão nova sabida não se pergunta ao GitHub; uma de teste sabida não conta", UpdateAuto.WorthAsking("99.1.0", false, false, "1.2.6")
+            && !UpdateAuto.WorthAsking(null!, false, false, "1.2.6") && !UpdateAuto.WorthAsking("1.2.6", false, false, "1.2.6") && !UpdateAuto.WorthAsking("99.1.0", true, false, "1.2.6") && UpdateAuto.WorthAsking("99.1.0", true, true, "1.2.6"), "");
+        check("Sozinha: a uma versão de há 20 h volta-se daqui a 4 h; nos outros casos, em 12 h", UpdateAuto.LookAgain(NoGitHub with { AnsweredAt = Saiu.AddHours(20) }, "1.2.6") == TimeSpan.FromMinutes(241)
+            && UpdateAuto.LookAgain(NoGitHub with { AnsweredAt = Saiu.AddHours(1) }, "1.2.6") == UpdateAuto.NothingFor && UpdateAuto.LookAgain(null!, "1.2.6") == UpdateAuto.NothingFor
+            && UpdateAuto.LookAgain(NoGitHub with { Since = null }, "1.2.6") == UpdateAuto.NothingFor, "");
+    }
+
+    // ------------------------------------------------------------ Na janela: nunca durante um jogo, também entre a decisão e a troca
+
+    const BindingFlags Inst = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+    static void Poe(object o, string nome, object? v) => o.GetType().GetField(nome, Inst)!.SetValue(o, v);
+    static T Chama<T>(object o, string nome, params object?[] a) => (T)o.GetType().GetMethod(nome, Inst)!.Invoke(o, a)!;
+
+    static void NaJanela(Action<string, bool, string> check)
+    {
+        Exception? erro = null;
+        var th = new Thread(() => { try { Jogos(check); } catch (Exception ex) { erro = ex; } });
+        th.SetApartmentState(ApartmentState.STA);
+        th.Start();
+        th.Join();
+        check("Sozinha: os cenários da janela correram até ao fim", erro == null, erro?.ToString() ?? "");
+    }
+
+    static void Jogos(Action<string, bool, string> check)
+    {
+        // Uma janela escondida, em demo (nada se grava nem se abre), com a automática escolhida e em casa
+        var w = TentarMaisTardeTests.Janela();
+        var s = new Settings { UpdateInstall = UpdateInstall.Automatic, CheckUpdates = true };
+        Poe(w, "_s", s);
+        Poe(w, "_demo", true);
+        Poe(w, "_onHomeNet", true);
+        var aberta = Environment.TickCount64 - (long)TimeSpan.FromMinutes(6).TotalMilliseconds;
+        var agora = DateTime.UtcNow;
+        var guardada = Guardada with { First = agora, Last = agora, Tries = 1 };
+        bool Pode(UpdateRetry.Kept? k = null) => Chama<bool>(w, "MayInstall", k ?? guardada, aberta, NoGitHub);
+
+        var dir = Directory.CreateTempSubdirectory("jogos-").FullName;
+        string app = Path.Combine(dir, "Pickroute.exe"), novo = Path.Combine(dir, "Pickroute.new.exe"), velho = app + ".old";
+        var (jogos, frente) = (RegionGame.Look, FullScreen.Front);
+        // Uma janela do tamanho do ecrã que nunca se mostra: só serve de "a que está à frente"
+        using var inteira = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("ecrã inteiro de teste")
+        {
+            WindowStyle = unchecked((int)0x80000000), PositionX = 0, PositionY = 0,
+            Width = GetSystemMetrics(0), Height = GetSystemMetrics(1),
+        });
+        try
+        {
+            string? aberto = null;
+            RegionGame.Look = n => n == aberto;
+            FullScreen.Front = () => IntPtr.Zero;
+            check("Sozinha: sem nenhum jogo, a janela deixa instalar", Pode(), "");
+            check("Sozinha: a janela de teste conta como ecrã inteiro", FullScreen.Is(inteira.Handle), "");
+
+            var casos = RegionGames.All.Select(g => (Nome: g.Name, Abre: (Action)(() => aberto = Path.GetFileNameWithoutExtension(g.Exe))))
+                .Append((Nome: "outra janela em ecrã inteiro", Abre: () => FullScreen.Front = () => inteira.Handle)).ToList();
+            check("Sozinha: os três jogos estão nos casos", new[] { "CS2", "Dota 2", "Deadlock" }.All(n => casos.Any(c => c.Nome == n)), string.Join(", ", casos.Select(c => c.Nome)));
+            void Fecha() { aberto = null; FullScreen.Front = () => IntPtr.Zero; }
+
+            foreach (var auto in new[] { true, false })
+            foreach (var (nome, abre) in casos)
+            {
+                var k = guardada with { Auto = auto };
+                var qual = auto ? "" : " (uma aceite com clique que o Windows tinha recusado)";
+                Fecha();
+                abre();
+                check($"Nunca durante um jogo: com {nome} não se instala" + qual, !Pode(k), "");
+
+                // Abre em cada momento entre a decisão e a troca
+                foreach (var quando in new[] { "enquanto se pergunta ao Windows", "logo depois da decisão, com a troca a começar" })
+                {
+                    Fecha();
+                    foreach (var f in Directory.GetFiles(dir)) File.Delete(f);
+                    File.WriteAllText(app, "a versão antiga");
+                    File.WriteAllText(novo, "a versão nova");
+                    var sha = Updater.Sha256Of(novo);
+                    var (arranques, decidiu) = (0, false);
+                    Updater.InstallAt(app, novo, velho, sha, new(
+                        _ => { if (quando[0] == 'e') abre(); return 0; }, [], _ => { }, (_, _) => { }, () => arranques++,
+                        (_, _) => { abre(); return true; }, () => decidiu = Pode(k), () => Pode(k)));
+                    check($"Nunca durante um jogo: {nome} abre {quando}: a app antiga fica e nada arranca" + qual,
+                        decidiu == (quando[0] == 'l') && arranques == 0 && File.ReadAllText(app) == "a versão antiga" && !File.Exists(velho) && Updater.KeptMatches(novo, sha).GetAwaiter().GetResult(),
+                        $"decidiu {decidiu}, arranques {arranques}, {string.Join(", ", Directory.GetFiles(dir).Select(f => Path.GetFileName(f) + "=" + File.ReadAllText(f)))}");
+                }
+            }
+            Fecha();
+            {
+                foreach (var f in Directory.GetFiles(dir)) File.Delete(f);
+                File.WriteAllText(app, "a versão antiga");
+                File.WriteAllText(novo, "a versão nova");
+                var arranques = 0;
+                Updater.InstallAt(app, novo, velho, Updater.Sha256Of(novo), new(_ => 0, [], _ => { }, (_, _) => { }, () => arranques++, (_, _) => true, () => Pode(), () => Pode()));
+                check("Nunca durante um jogo: sem jogo nenhum, o mesmo caminho instala e arranca", arranques == 1 && File.ReadAllText(app) == "a versão nova", "");
+            }
+
+            // A janela lê a escolha na hora
+            s.UpdateInstall = UpdateInstall.AskFirst;
+            check("Sozinha: mudar para Ask me first a meio impede logo a instalação", !Pode(), "");
+            s.UpdateInstall = UpdateInstall.Automatic;
+            s.CheckUpdates = false;
+            check("Sozinha: desligar a procura a meio também", !Pode(), "");
+            s.CheckUpdates = true;
+            Poe(w, "_protOn", true);
+            check("Sozinha: com a proteção ligada não", !Pode(), "");
+            Poe(w, "_protOn", false);
+            Poe(w, "_onHomeNet", false);
+            check("Sozinha: fora de casa não, na janela também", !Pode(), "");
+            Poe(w, "_onHomeNet", true);
+            (s.UpdateLatest, s.UpdateLatestTest) = ("99.2.0-beta.1", true);
+            check("Sozinha: uma versão de teste mais nova não trava a estável", Pode(), "");
+            (s.UpdateLatest, s.UpdateLatestTest) = ("99.2.0", false);
+            check("Sozinha: uma estável mais nova trava, essa vem a seguir", !Pode(), "");
+            (s.UpdateLatest, s.UpdateLatestTest) = (null!, false);
+
+            // A descarga
+            bool Cabe() => Chama<bool>(w, "FetchFits");
+            check("Sozinha: a descarga cabe com a app sossegada, e também com a proteção ligada", Cabe() && Com("_protOn", Cabe), "");
+            foreach (var campo in new[] { "_updating", "_removing", "_closingDone", "_closeBusy", "_ntRunning", "_changingIp" })
+                check($"Sozinha: com {campo} não se descarrega, e uma descarga a meio pára", !Com(campo, Cabe), "");
+            foreach (var (nome, abre) in casos)
+            {
+                Fecha();
+                abre();
+                check($"Nunca durante um jogo: com {nome} também não se descarrega", !Cabe(), "");
+            }
+            bool Com(string campo, Func<bool> f) { Poe(w, campo, true); try { return f(); } finally { Poe(w, campo, false); } }
+        }
+        finally
+        {
+            (RegionGame.Look, FullScreen.Front) = (jogos, frente);
+            try { Directory.Delete(dir, true); } catch { }
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern int GetSystemMetrics(int i);
 
     // ------------------------------------------------------------ Um link no lugar do exe
 
@@ -183,8 +392,6 @@ static class AtualizarSozinhaTests
         }
     }
 
-    static readonly DateTimeOffset Saiu = new(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
-
     /// <summary>Uma release como a API a dá. As datas a null ficam de fora.</summary>
     internal static string Release(string versao, DateTimeOffset? publicada, DateTimeOffset? mexida = null, DateTimeOffset? exe = null, DateTimeOffset? sha = null, DateTimeOffset? sig = null, bool teste = false)
     {
@@ -207,6 +414,7 @@ static class AtualizarSozinhaTests
         V("a hora do GitHub antes de ter saído (não faz sentido), não", false, Release("1.3.0", Saiu), Saiu.AddDays(-3));
         V("sem a hora do GitHub, não", false, Release("1.3.0", Saiu), null);
         V("sem a data em que saiu, não", false, Release("1.3.0", null, exe: Saiu, sha: Saiu, sig: Saiu), Saiu.AddDays(9));
+        V("com a data no futuro, não", false, Release("1.3.0", Saiu.AddYears(1)), Saiu.AddDays(9));
         V("passou de teste a estável há uma hora, não, mesmo publicada há dias", false, Release("1.3.0", Saiu, mexida: Saiu.AddDays(5)), Saiu.AddDays(5).AddHours(1));
         V("e um dia depois disso, sim", true, Release("1.3.0", Saiu, mexida: Saiu.AddDays(5)), Saiu.AddDays(6));
         V("com o exe trocado há uma hora, não", false, Release("1.3.0", Saiu, mexida: Saiu, exe: Saiu.AddDays(5)), Saiu.AddDays(5).AddHours(1));
