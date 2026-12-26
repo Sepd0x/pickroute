@@ -44,8 +44,12 @@ static class SaidaNoUpdateTests
             G = NewGuard();
         }
 
-        Guard NewGuard() => new(OwnedFile, routes: new Guard.RouteTable(() => Task.FromResult(Table.ToList()), DeleteRoute), net: this,
-            firewall: new Guard.FirewallView(() => null, Verify, Remaining), scan: () => Adapters.ToList(), ticks: () => Now);
+        public bool TableUnreadable;      // o netsh não responde
+        public bool FirewallUnreadable;   // o COM da Firewall falha: o Verify diz que não, o Read diz que não sabe
+
+        Guard NewGuard() => new(OwnedFile, routes: new Guard.RouteTable(() => Task.FromResult(TableUnreadable ? null! : Table.ToList()), DeleteRoute), net: this,
+            firewall: new Guard.FirewallView(() => null, r => !FirewallUnreadable && Verify(r), Remaining) { Read = r => FirewallUnreadable ? null : Verify(r) },
+            scan: () => Adapters.ToList(), ticks: () => Now);
 
         /// <summary>A cópia antiga com tudo de pé e o telemóvel medido; depois a nova, com um Guard novo e nada medido.</summary>
         public async Task<Pc> Updated()
@@ -129,8 +133,47 @@ static class SaidaNoUpdateTests
     public static async Task Run(CheckFn check)
     {
         await Kept(check);
+        await Unread(check);
         await Ends(check);
         await SameAsBefore(check);
+    }
+
+    // O netsh sem resposta ou a Firewall ocupada não dizem que as rotas saíram: a espera continua, e só até ao fim do prazo
+    static async Task Unread(CheckFn check)
+    {
+        foreach (var (name, set) in new (string, Action<Pc, bool>)[] { ("a tabela de rotas", (p, on) => p.TableUnreadable = on), ("a Firewall", (p, on) => p.FirewallUnreadable = on) })
+        {
+            var pc = await new Pc("all", steam: true).Updated();
+            set(pc, true);
+            await pc.Sync();
+            check($"Update com proteção: {name} ilegível na 1.ª sync, nada sai por casa", pc.LeftHome.Count == 0, pc.Seen);
+            set(pc, false);
+            await pc.Sync();
+            set(pc, true);
+            await pc.Sync();
+            check($"Update com proteção: {name} ilegível a meio, nada sai por casa", pc.LeftHome.Count == 0 && pc.ServersBlocked, pc.Seen);
+            set(pc, false);
+            pc.VerifiedKey = Guard.KeyOf(pc.Phone);
+            await pc.Sync();
+            check($"Update com proteção: {name} volta e o IP é medido, tudo de pé", pc.LeftHome.Count == 0 && !pc.ServersBlocked, pc.Seen);
+
+            pc = await new Pc("all", steam: true).Updated();
+            set(pc, true);
+            await pc.Sync();
+            pc.Now += (long)Guard.HoldAfterUpdate.TotalMilliseconds;
+            await pc.Sync();
+            check($"Update com proteção: {name} sempre ilegível, ao fim do prazo o DNS e o IPv6 saem", Firewall.WholePcRules.All(n => !pc.Rules.ContainsKey(n)) && pc.ServersBlocked, pc.Seen);
+            set(pc, false);
+            await pc.Sync();
+            check($"Update com proteção: {name} legível outra vez, as rotas saem", !pc.RestOnPhone && !pc.SteamOnPhone, pc.Seen);
+        }
+
+        // Só uma das metades na tabela não é o PC inteiro: as regras de DNS e IPv6 saem com ela, a Steam fica
+        var half = await new Pc("all", steam: true).Updated();
+        half.Table.RemoveAll(r => r.Prefix == Guard.SplitPrefixes[1]);
+        await half.Sync();
+        check("Update com proteção: só com uma das metades do PC inteiro, essa sai e a Steam fica", !half.RestOnPhone && half.SteamOnPhone
+            && !half.Table.Any(r => Guard.SplitPrefixes.Contains(r.Prefix)) && Firewall.WholePcRules.All(n => !half.Rules.ContainsKey(n)), half.Seen);
     }
 
     // O que estava no telemóvel antes do Update continua lá, sem um instante por casa, até o IP ser medido e depois

@@ -438,7 +438,10 @@ public static class Firewall
     public static bool Verify(string name, IReadOnlyCollection<string> remoteIps, string allowLocalIp, string program = null) =>
         Verify(new FwRule(name, remoteIps, program, allowLocalIp, null));
 
-    public static bool Verify(FwRule r)
+    public static bool Verify(FwRule r) => Read(r) == true;
+
+    /// <summary><see cref="Verify(FwRule)"/>, telling "it isn't there as asked" (false) from "Windows Firewall couldn't be read" (null).</summary>
+    public static bool? Read(FwRule r)
     {
         var (name, remoteIps, allowLocalIp, program) = (r.Name, r.RemoteIps, r.AllowLocalIp, r.Program);
         try
@@ -478,7 +481,7 @@ public static class Firewall
         catch (Exception ex)
         {
             Log.Warn($"Could not read rule {name}: " + (ex.InnerException ?? ex).Message);
-            return false;
+            return null;
         }
     }
 

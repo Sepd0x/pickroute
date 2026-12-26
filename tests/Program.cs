@@ -212,6 +212,8 @@ if (args is ["--guard-firewall"]) { await GuardFirewallTests.Run(Check); return 
 if (args is ["--protecao-verde"]) { ProtecaoVerdeTests.Run(Check); await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--fugas": só o oráculo de fugas e as sequências ao acaso (LeakInvariantTests.cs)
 if (args is ["--fugas"]) { await LeakInvariantTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--update-por-casa": só os do Update com a proteção ligada (SaidaNoUpdateTests.cs)
+if (args is ["--update-por-casa"]) { await SaidaNoUpdateTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--saida-no-update": o Update com a proteção ligada não manda nada por casa (SaidaNoUpdateTests.cs), com os que correm ou leem o Guard.cs
 if (args is ["--saida-no-update"])
 {

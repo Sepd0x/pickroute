@@ -273,6 +273,9 @@ public sealed class Guard
     public sealed record FirewallView(Func<FirewallCheck> Check, Func<Firewall.FwRule, bool> Verify, Func<FirewallRules> Remaining)
     {
         public static readonly FirewallView Windows = new(Firewall.Check, Firewall.Verify, Firewall.Remaining);
+        /// <summary>Verify that says when the Firewall couldn't be read (null). Without one: <see cref="Firewall.Read"/> for Windows', and
+        /// what Verify says for a test's.</summary>
+        public Func<Firewall.FwRule, bool?> Read { get; init; }
     }
 
     /// <summary>
@@ -668,17 +671,21 @@ public sealed class Guard
 
     /// <summary>
     /// The copy before left Steam's or Whole PC's routes on <paramref name="phone"/>: recorded as the app's, still in Windows' table, and
-    /// with the IP test's rule, which every sync writes for the phone's local IP, naming the local IP it has now.
+    /// with the IP test's rule, which every sync writes for the phone's local IP, naming the local IP it has now. A table or a rule that
+    /// couldn't be read (netsh with no answer, the Firewall busy) says nothing: only what was read as gone or changed ends the wait.
     /// </summary>
     async Task<bool> LeftOn(Adapter phone)
     {
-        bool Owned(string prefix) => _ownedRoutes.Contains(RouteKey.Of(prefix, phone).ToString());
-        if (!SplitPrefixes.Concat(Net.ValvePrefixes).Any(Owned) || !_fw.Verify(EchoRule(phone.LocalIp))) return false;
-        if (await _routes.List() is not { } table) return false;
-        var there = table.Where(r => r.Index == phone.Index).Select(r => r.Prefix).Where(Owned).ToHashSet();
+        var owned = SplitPrefixes.Concat(Net.ValvePrefixes).Where(p => _ownedRoutes.Contains(RouteKey.Of(p, phone).ToString())).ToHashSet();
+        if (owned.Count == 0 || ReadRule(EchoRule(phone.LocalIp)) == false) return false;
+        var table = await _routes.List();
+        var there = table == null ? owned : table.Where(r => r.Index == phone.Index && owned.Contains(r.Prefix)).Select(r => r.Prefix).ToHashSet();
         _holdWholePc = SplitPrefixes.All(there.Contains);
         return _holdWholePc || Net.ValvePrefixes.Any(there.Contains);
     }
+
+    /// <summary>The rule is there as asked, or not; null when Windows Firewall couldn't be read.</summary>
+    bool? ReadRule(Firewall.FwRule rule) => _fw.Read != null ? _fw.Read(rule) : ReferenceEquals(_fw, FirewallView.Windows) ? Firewall.Read(rule) : _fw.Verify(rule);
 
     async Task<GuardReport> SyncCore(Settings s, List<string> ips, bool force, Distrust distrust, bool cs2Running, bool afterUpdate, string verifiedKey, bool on, bool phonePart = true)
     {
