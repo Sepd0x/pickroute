@@ -16,7 +16,7 @@ public static class UpdateAuto
     public static bool OldEnough(Updater.Release r) => Wait(r) is { } w && w <= TimeSpan.Zero;
 
     /// <summary>How long until <see cref="OldEnough"/>; null when GitHub didn't give the dates.</summary>
-    public static TimeSpan? Wait(Updater.Release r) => r is { Since: { } since, AnsweredAt: { } now } ? since + Age - now : null;
+    public static TimeSpan? Wait(Updater.Release r) => r is { Since: { Year: >= 2020 } since, AnsweredAt: { Year: >= 2020 } now } ? since + Age - now : null;   // an empty date can come as the year 1: not known either
 
     /// <summary>
     /// Worth asking GitHub for a version to download: the daily check found a stable one newer than this. With Get test versions on it can

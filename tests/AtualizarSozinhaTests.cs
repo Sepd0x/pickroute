@@ -414,6 +414,8 @@ static class AtualizarSozinhaTests
         V("a hora do GitHub antes de ter saído (não faz sentido), não", false, Release("1.3.0", Saiu), Saiu.AddDays(-3));
         V("sem a hora do GitHub, não", false, Release("1.3.0", Saiu), null);
         V("sem a data em que saiu, não", false, Release("1.3.0", null, exe: Saiu, sha: Saiu, sig: Saiu), Saiu.AddDays(9));
+        V("com a data vazia, que vem como o ano 1, não", false, Release("1.3.0", default(DateTimeOffset), exe: default(DateTimeOffset), sha: default(DateTimeOffset), sig: default(DateTimeOffset)), Saiu.AddDays(9));
+        V("com a hora do GitHub no ano 1, não", false, Release("1.3.0", default(DateTimeOffset), exe: default(DateTimeOffset), sha: default(DateTimeOffset), sig: default(DateTimeOffset)), default(DateTimeOffset).AddDays(9));
         V("com a data no futuro, não", false, Release("1.3.0", Saiu.AddYears(1)), Saiu.AddDays(9));
         V("passou de teste a estável há uma hora, não, mesmo publicada há dias", false, Release("1.3.0", Saiu, mexida: Saiu.AddDays(5)), Saiu.AddDays(5).AddHours(1));
         V("e um dia depois disso, sim", true, Release("1.3.0", Saiu, mexida: Saiu.AddDays(5)), Saiu.AddDays(6));
