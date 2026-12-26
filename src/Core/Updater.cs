@@ -606,7 +606,7 @@ public static partial class Updater
                 try { File.Delete(part); } catch { }
                 throw new InvalidDataException(Loc.T("the SHA-256 doesn't match the release, so nothing was installed"));
             }
-            File.Move(part, NewExe, true);
+            Rename(part, NewExe, true);
             return have;
         });
     }
@@ -715,8 +715,8 @@ public static partial class Updater
     /// </summary>
     public static bool Rollback(string exe, string newExe, string oldExe)
     {
-        try { File.Move(exe, newExe, true); } catch (Exception ex) { Log.Warn("Update rollback: could not move the new exe aside: " + ex.Message); }
-        try { if (!File.Exists(exe)) File.Move(oldExe, exe); }
+        try { Rename(exe, newExe, true); } catch (Exception ex) { Log.Warn("Update rollback: could not move the new exe aside: " + ex.Message); }
+        try { if (!File.Exists(exe)) Rename(oldExe, exe); }
         catch (Exception ex) { Log.Error($"Update rollback failed: the app is at {oldExe}; rename it to {Path.GetFileName(exe)} to start it. ({ex.Message})"); }
         return File.Exists(exe);
     }
@@ -804,9 +804,9 @@ public static partial class Updater
     {
         if (File.Exists(oldExe)) File.Delete(oldExe);
         if (restoreAtReboot?.Invoke(oldExe, exe) != true) Log.Warn("Update: Windows couldn't be asked to put the app back if the PC stops during the update.");
-        File.Move(exe, oldExe);
-        try { File.Move(newExe, exe); }
-        catch { File.Move(oldExe, exe); throw; }
+        Rename(exe, oldExe);
+        try { Rename(newExe, exe); }
+        catch { Rename(oldExe, exe); throw; }
     }
 
     const uint MoveFileDelayUntilReboot = 0x4;   // and not MOVEFILE_REPLACE_EXISTING (0x1): the usual name is never replaced
