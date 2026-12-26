@@ -1135,7 +1135,7 @@ for each page:
 
 | The click | What answers | Where |
 |---|---|---|
-| Starts work that takes more than half a second | The button says what it does ("Turning off…", "Loading…", "Opening Steam…") in its own colours at 0.8 opacity (greyed would read as "can't be used"), takes no click or key, then is itself again | `Busy`, `Working` |
+| Starts work that takes more than half a second | The button says what it does ("Turning off…", "Loading…", "Opening Steam…") in its own colours at 0.8 opacity (greyed would read as "can't be used"), takes no click or key, then is itself again. The sidebar's Update, which can work for minutes, is a quiet button meanwhile: `Muted` on `BtnFill` with a `LineStrong` edge, at full opacity | `Busy`, `Working`, `HoldUpdateButton` |
 | Changes something you can't see (a box saved when you leave it, rules in place, a preset applied, a copy) | On a button, a pill over it: `Surface3`, the button's size at least and its radius (14 at most), 12 px SemiBold, `Good` with "✓ Saved", "✓ Applied", "✓ Copied", so the button itself seems to say it and nothing beside it is covered. Under a box, a line of text from its left edge, no background, like a form's own message, so the value stays in sight: `Good` "✓ Saved", or `Warn` and no tick when it refused ("Set to 60 (max 60)", "Numbers only", "Keep one day at least"). 180 ms in rising 2 px, 1.4 s (a refusal 3.5 s, it has to be read), 140 ms out (Motion). Screen readers hear it (the control's status, a live region) | `Mark`, `Copy` |
 | From a menu line, the tray, a hotkey, or with more to say than one word | A toast, as before | `Toast` |
 | Opens another program (browser, Explorer) | Windows' "starting" cursor for 2.5 s | `Starting` |

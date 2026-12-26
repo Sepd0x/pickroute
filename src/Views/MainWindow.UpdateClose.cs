@@ -24,7 +24,7 @@ public partial class MainWindow
     {
         await AfterCancelledClose();
         return !await Ask(Loc.T("The update is still downloading"),
-            Loc.T("If you close Pickroute now, the download stops and nothing is installed. You keep the version you have and can click Update again later."),
+            Loc.T("Close now and the download stops. You keep the version you have."),
             Loc.T("Keep downloading"), Loc.T("Close anyway")) && _dialogCancelClicked;
     }
 

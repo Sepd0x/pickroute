@@ -542,7 +542,7 @@
  "Close anyway": "Fechar mesmo assim",
  "Keep downloading": "Continuar baixando",
  "The update is still downloading": "A atualização ainda está baixando",
- "If you close Pickroute now, the download stops and nothing is installed. You keep the version you have and can click Update again later.": "Se você fechar o Pickroute agora, o download para e nada é instalado. Você continua com a versão que tem e pode clicar em Atualizar de novo mais tarde.",
+ "Close now and the download stops. You keep the version you have.": "Se você fechar agora, o download para. Você continua com a versão que tem.",
  "Close setup": "Fechar configuração",
  "Close the app": "Fechar o app",
  "Close the copy that is open first (look in the taskbar), then start the app again.": "Feche primeiro a cópia que está aberta (veja na barra de tarefas) e abra o app de novo.",

@@ -386,7 +386,7 @@ public partial class MainWindow
         _updating = true;
         // the sidebar's button or the band's: the one pressed says so (the steps are on Connection's progress line)
         using var busy = Busy(sender, "Updating…");
-        UpdateBtn.IsEnabled = false;
+        HoldUpdateButton(pressed: sender == UpdateBtn);
         string sha = null;
         Updater.Release r = null;   // the one this click installs: _update can change meanwhile (a check that ends, Get test versions turned off)
         try
@@ -444,7 +444,7 @@ public partial class MainWindow
             SayUpdateFailed(ex, later, r?.Version);
             StayAfterFailedUpdate();
         }
-        finally { HideProgress(); _updating = false; UpdateBtn.IsEnabled = true; }
+        finally { HideProgress(); _updating = false; FreeUpdateButton(); }
     }
 
     /// <summary>The new version didn't start, so this copy goes on: it takes back what <see cref="PrepareExitForUpdate"/> let go of.</summary>
