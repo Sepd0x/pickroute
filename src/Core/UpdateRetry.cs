@@ -1,3 +1,4 @@
+using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -152,14 +153,14 @@ public static partial class Updater
     /// <summary>
     /// The SHA-256 of the exe kept from an update Windows refused, only when it is still exactly what <paramref name="r"/> says: the
     /// release's .sha256 comes from GitHub again, its signature is checked again, and the file is hashed again. Null when the file is gone
-    /// or is another one.
+    /// or is another one. The tests put their own <paramref name="handler"/> and <paramref name="newExe"/>.
     /// </summary>
-    public static async Task<string> CheckKept(Release r, CancellationToken ct = default)
+    public static async Task<string> CheckKept(Release r, CancellationToken ct = default, HttpMessageHandler handler = null, string newExe = null)
     {
         await OffWindow();
-        using var http = Http(60);
+        using var http = Http(60, handler);
         var want = await SignedHash(http, r, ct);
-        return await KeptMatches(NewExe, want) ? want : null;
+        return await KeptMatches(newExe ?? NewExe, want) ? want : null;
     }
 
     /// <summary>The file is there and has this SHA-256 (hashed off the caller's thread).</summary>

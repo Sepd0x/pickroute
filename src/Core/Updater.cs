@@ -176,10 +176,10 @@ public static partial class Updater
     /// </summary>
     static System.Runtime.CompilerServices.ConfiguredTaskAwaitable OffWindow() => Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
 
-    static HttpClient Http(int timeoutSec)
+    static HttpClient Http(int timeoutSec, HttpMessageHandler handler = null)
     {
         // The release list is read whole: at most 8 MB of it (the exe itself comes as a stream, with its own limits)
-        var h = new HttpClient { Timeout = TimeSpan.FromSeconds(timeoutSec), MaxResponseContentBufferSize = 8 * 1024 * 1024 };
+        var h = new HttpClient(handler ?? new HttpClientHandler(), handler == null) { Timeout = TimeSpan.FromSeconds(timeoutSec), MaxResponseContentBufferSize = 8 * 1024 * 1024 };
         h.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
         h.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return h;
@@ -572,13 +572,15 @@ public static partial class Updater
         return ms.ToArray();
     }
 
-    /// <summary>Downloads the exe as Pickroute.new.exe next to the app. Returns its SHA-256, already checked.</summary>
-    public static async Task<string> Download(Release r, IProgress<string> progress, CancellationToken ct = default)
+    /// <summary>Downloads the exe as Pickroute.new.exe next to the app. Returns its SHA-256, already checked. The tests put their own
+    /// <paramref name="handler"/> and <paramref name="newExe"/>; the checks are the same.</summary>
+    public static async Task<string> Download(Release r, IProgress<string> progress, CancellationToken ct = default, HttpMessageHandler handler = null, string newExe = null)
     {
         await OffWindow();
-        using var http = Http(600);
+        newExe ??= NewExe;
+        using var http = Http(600, handler);
         var want = await SignedHash(http, r, ct);
-        var part = NewExe + ".part";
+        var part = newExe + ".part";
         await UpdateFailure.At(UpdateStep.Download, async () =>
         {
             using var resp = await http.GetAsync(r.ExeUrl, HttpCompletionOption.ResponseHeadersRead, ct);
@@ -606,7 +608,7 @@ public static partial class Updater
                 try { File.Delete(part); } catch { }
                 throw new InvalidDataException(Loc.T("the SHA-256 doesn't match the release, so nothing was installed"));
             }
-            File.Move(part, NewExe, true);
+            File.Move(part, newExe, true);
             return have;
         });
     }
