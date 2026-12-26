@@ -604,7 +604,7 @@ public static partial class Updater
         using var http = Http(600, handler);
         var want = await SignedHash(http, r, ct);
         var part = newExe + ".part";
-        await UpdateFailure.At(UpdateStep.Download, async () =>
+        async Task<long> Fetch()
         {
             using var resp = await http.GetAsync(r.ExeUrl, HttpCompletionOption.ResponseHeadersRead, ct);
             resp.EnsureSuccessStatusCode();
@@ -620,7 +620,13 @@ public static partial class Updater
                 shown = got;
                 progress?.Report(total > 0 ? Loc.F("Downloading the update… {0} %", got * 100 / total) : Loc.F("Downloading the update… {0} MB", got / 1_000_000));
             }, ct);
-        });
+        }
+        try { await UpdateFailure.At(UpdateStep.Download, Fetch); }
+        catch when (ct.IsCancellationRequested)
+        {
+            try { File.Delete(part); } catch { }   // stopped by the app, not failed: what came so far isn't kept
+            throw;
+        }
         progress?.Report(Loc.T("Checking the SHA-256…"));
         return await UpdateFailure.At(UpdateStep.Check, async () =>
         {

@@ -12,7 +12,10 @@ static class Sha256ErradoTests
     const string Sha = "184bf3c4a7ce27b8bafe1f33ce9a494449b1e13932ffb19dc9058ebeca23937e";
     const string Assinatura = "MEUCIQCJsPPY2O8/EoleYVB2/gFdOQ54w27woOhwBEoZuXQ6CgIgMdX4I0p0Q4kfx/oLTQzwVqQyN9J9ww8PC0SaXv1h6E0=";
     static readonly byte[] FicheiroSha = Encoding.UTF8.GetBytes(Sha + "  Pickroute.exe\n");
-    static readonly Updater.Release Certa = Updater.FromTag("v1.2.5");
+    internal static readonly Updater.Release Certa = Updater.FromTag("v1.2.5");
+
+    /// <summary>O .sha256 e a assinatura verdadeiros da 1.2.5; null para o exe.</summary>
+    internal static byte[]? Pequeno(string url) => url == Certa.ShaUrl ? FicheiroSha : url == Certa.SigUrl ? Encoding.UTF8.GetBytes(Assinatura) : null;
 
     /// <summary>O GitHub com os ficheiros verdadeiros da 1.2.5, menos o exe, que é outro.</summary>
     sealed class GitHub(string exe) : HttpMessageHandler
