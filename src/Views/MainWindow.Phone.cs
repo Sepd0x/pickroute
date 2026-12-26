@@ -1010,7 +1010,7 @@ public partial class MainWindow
                     why = WifiBusyText;
                     break;
                 case PhoneStep.WifiOn:
-                    if (await AdbPhoneNotTheConnection(PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi))) { why = AdbPhoneElsewhereText(Loc.T("Turn off phone Wi-Fi")); break; }
+                    if (await AdbPhoneNotTheConnection(PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi))) { why = AdbPhoneElsewhereText("Turn off phone Wi-Fi", Net.PhoneUsbIps?.Count > 0); break; }
                     Busy(Loc.T("Turning off the phone's Wi-Fi…"));
                     await TurnPhoneWifiOff();
                     await Task.Delay(3000);
@@ -1365,12 +1365,18 @@ public partial class MainWindow
     void SayAdbPhoneElsewhere(string action)
     {
         Log.Warn($"{action} didn't start: the phone on ADB isn't the one sharing the PC's connection (another phone or a USB adapter is), so nothing was sent to it.");
-        Toast(AdbPhoneElsewhereText(Loc.T(action)), Tone.Warn);
+        Toast(AdbPhoneElsewhereText(action, Net.PhoneUsbIps?.Count > 0), Tone.Warn);
     }
 
-    /// <summary>What to do when the phone on USB debugging isn't the one sharing the connection (<paramref name="action"/>: the button, translated).</summary>
-    public static string AdbPhoneElsewhereText(string action) =>
-        Loc.F("{0} didn't start: the phone with USB debugging isn't the one giving this PC internet. Use one phone for both.", action);
+    /// <summary>What to do when the phone on USB debugging isn't the one sharing the connection (<paramref name="action"/>: the button, in English).</summary>
+    /// <param name="shares">That phone shares its internet over USB too, and the PC uses another connection: sharing it again changes nothing.</param>
+    public static string AdbPhoneElsewhereText(string action, bool shares)
+    {
+        var what = action == "Change IP" ? Loc.T("Couldn't change IP") : Loc.T("Couldn't turn off the phone's Wi-Fi");
+        return shares
+            ? Loc.F("{0}: the phone with USB debugging isn't the one giving this PC internet. Use one phone for both.", what)
+            : Loc.F("{0}: the phone connected for USB debugging isn't sharing its internet with this PC. Turn on its USB tethering or hotspot, then try again.", what);
+    }
 
     async Task<bool> ChangeIp(bool confirm)
     {

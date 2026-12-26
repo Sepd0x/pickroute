@@ -55,7 +55,7 @@ static class VoltarComSteamTests
         const string botao = MainWindow.SteamRejoinAction;
         var expulso = Avisa(Janela(), "SayNoSteamLogon", true);
         check("Voltar com a Steam: o \"No Steam logon\" tem o botão, fica até o fechares, e não manda esperar ao lado dele",
-            expulso is { Sticky: true, Tone: "Error" } && expulso.ActionText == botao && expulso.Action != null && !expulso.Text.Contains("Wait for Steam") && expulso.Text.Contains("closes CS2"), expulso?.Text);
+            expulso is { Sticky: true, Tone: "Error" } && expulso.ActionText == botao && expulso.Action != null && !expulso.Text.Contains("Wait for Steam") && expulso.Text.Contains("closes and reopens CS2"), expulso?.Text);
         var fora = Avisa(Janela(Outro), "SayNoSteamLogon", true);
         check("Voltar com a Steam: expulso de um servidor fora da lista não oferece o último da app", fora != null && fora.ActionText != botao && fora.Text.Contains("Wait for Steam"), fora?.Text + " / " + fora?.ActionText);
         var valve = Janela(null);
@@ -94,12 +94,18 @@ static class VoltarComSteamTests
             check($"Voltar com a Steam: nenhum texto promete que reiniciar resolve ({(casa ? "em casa" : "pelo telemóvel")})",
                 new[] { MainWindow.NoSteamLogonToast(casa, true, true), MainWindow.NoSteamLogonToast(casa, false, true), MainWindow.AfterCrashToast(ate) }
                     .All(t => !t.Contains("fix", StringComparison.OrdinalIgnoreCase) && !t.Contains("so the server", StringComparison.OrdinalIgnoreCase) || t.StartsWith("Steam lost its session, so the server dropped you.")), "");
+        // Com o botão diz o que o clique faz; sem servidor para onde voltar não há botão, e a frase não pode falar dele
+        foreach (var casa in new[] { true, false })
+            check($"Voltar com a Steam: com o botão diz que pode ajudar e que fecha o CS2, sem ele diz para esperar ({(casa ? "em casa" : "pelo telemóvel")})",
+                MainWindow.NoSteamLogonToast(casa, true, true) == "Kicked with \"No Steam logon\". Restarting Steam may help. Pickroute also closes and reopens CS2."
+                && MainWindow.NoSteamLogonToast(casa) is var semBotao && semBotao.Contains("Wait for Steam to reconnect") && !semBotao.Contains("Restarting Steam"), MainWindow.NoSteamLogonToast(casa));
     }
 
     /// <summary>O clique pode vir muito depois do aviso: antes de fechar o CS2 a app lê onde ele está nesse momento.</summary>
     static void Pergunta(Action<string, bool, string> check)
     {
-        string Q(MainWindow w, bool aberto = true) { string q = null; ComCs2(() => q = (string)M(w, "SteamRestartQuestion"), aberto); return q; }
+        var destino = new ServerItem { Ip = "192.0.2.10", Port = 27015 };
+        string Q(MainWindow w, bool aberto = true) { string q = null; ComCs2(() => q = (string)M(w, "SteamRestartQuestion", destino), aberto); return q; }
         MainWindow Depois(params string[] consola)
         {
             var w = Janela();
@@ -110,17 +116,21 @@ static class VoltarComSteamTests
         check("Antes de reiniciar a Steam: expulso e no menu, o clique não pergunta nada", Q(Depois(Ligado("loopback:1"))) == null && Q(Depois()) == null, "");
         check("Antes de reiniciar a Steam: com o CS2 fechado também não", Q(Janela(), aberto: false) == null, "");
         var noutro = Q(Depois(Ligado("loopback:1"), Ligado(Outro)));
-        check("Antes de reiniciar a Steam: já noutro servidor (acabado de entrar, a app ainda não o leu), pergunta e diz qual", noutro?.Contains(Outro) == true && noutro.Contains("you leave that match"), noutro);
+        check("Antes de reiniciar a Steam: já noutro servidor (acabado de entrar, a app ainda não o leu), pergunta e diz de qual sais e para qual vais", noutro == $"You are on {Outro}. CS2 closes, you leave it and join {destino.Title}.", noutro);
         var valve = Q(Depois(Ligado("loopback:1"), Valve));
-        check("Antes de reiniciar a Steam: numa partida da Valve, pergunta", valve?.Contains("Valve match") == true, valve);
+        check("Antes de reiniciar a Steam: numa partida da Valve, pergunta e diz para onde vais", valve == $"You are in a Valve match. CS2 closes, you leave the match and join {destino.Title}.", valve);
         var volta = Q(Depois(Ligado("loopback:1"), Ligado(Aqui)));
-        check("Antes de reiniciar a Steam: de volta ao mesmo servidor por ti, também pergunta", volta?.Contains(Aqui) == true, volta);
+        check("Antes de reiniciar a Steam: de volta ao mesmo servidor por ti, também pergunta, sem dizer que sais dele para outro", volta?.StartsWith("You are on ") == true && volta.EndsWith(". CS2 closes and joins it again."), volta);
         var cego = Janela(null);
         F("_cs2MenuSeen").SetValue(cego, false);
         F("_cs2Flags").SetValue(cego, false);
         F("_consoleReadAt").SetValue(cego, DateTime.Now.AddMinutes(1));
         var q = Q(cego);
         check("Antes de reiniciar a Steam: um CS2 sem consola pode estar numa partida: pergunta", q?.Contains("If you are in a match") == true, q);
+        // Uma vez chega; mas sem se saber onde o CS2 está, o aviso da partida não diz que ele fecha
+        int Fecha(string t) => t?.Split("CS2 closes").Length - 1 ?? 0;
+        check("Antes de reiniciar a Steam: diz uma só vez que o CS2 fecha, também quando não se sabe onde ele está",
+            new[] { noutro, valve, volta, q }.All(t => Fecha(t) == 1), string.Join(" | ", noutro, valve, volta, q));
     }
 
     /// <summary>O que só a janela desenhada, a Steam e o CS2 fazem correr lê-se na fonte: a ordem dentro do Join e o que passa à espera por vaga.</summary>
@@ -130,7 +140,7 @@ static class VoltarComSteamTests
         var srv = Src("MainWindow.Servers.cs");
         var join = srv[srv.IndexOf("async Task<bool> Connect(ServerItem s", StringComparison.Ordinal)..];
         int At(string s) => join.IndexOf(s, StringComparison.Ordinal);
-        int[] ordem = [At("Not joining: the phone IP is the same as your home IP."), At("JoinBlockedText("), At("LeaveBannedIp(s, ib)"), At("if (freshSteam) return !CommandCancelled && await SteamRestartAllowed() && await RestartSteamAndConnect("), At("if (!SteamReady &&"), At("SteamNetworkStep(")];
+        int[] ordem = [At("Not joining: the phone IP is the same as your home IP."), At("JoinBlockedText("), At("LeaveBannedIp(s, ib)"), At("if (freshSteam) return !CommandCancelled && await SteamRestartAllowed(s) && await RestartSteamAndConnect("), At("if (!SteamReady &&"), At("SteamNetworkStep(")];
         check("Voltar com a Steam: o clique passa por tudo o que esconde o IP de casa, pergunta se o CS2 está numa partida, e só depois reinicia a Steam",
             ordem.All(i => i > 0) && ordem.SequenceEqual(ordem.Order()), string.Join(" ", ordem));
         check("Voltar com a Steam: o botão pede a Steam reiniciada", Src("MainWindow.SteamRejoin.cs").Contains("return Connect(now, freshSteam: true);"), "");

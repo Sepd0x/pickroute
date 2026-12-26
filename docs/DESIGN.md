@@ -814,8 +814,8 @@ there.
   SemiBold: On `Good`, Off `Muted`, Stopped `Warn`, Always on `Good`), one you made adds "Custom" (11 px `Faint` in a
   `LineStrong` outline, radius 9); its sentence 22 px in (12.5 px `Muted`, at most 760 wide): "When what starts it, its
   conditions: a step, then a step." as said aloud, the parts you can change in `Info` (never bold); when it last ran
-  (12 px, "Last time: today 14:02, done": `Good` done, `Bad` failed, `Warn` waiting or stopped, `Muted` didn't run or never
-  ran). On the right, `LinkBtn`s in `Text`: Test, then for yours Edit and a … (Duplicate; Back to how it came for a
+  (12 px, "Last time: today 14:02, done": `Good` done, `Bad` failed, `Warn` waiting or not confirmed, `Muted` stopped halfway,
+  didn't run or never ran). On the right, `LinkBtn`s in `Text`: Test, then for yours Edit and a … (Duplicate; Back to how it came for a
   ready-made one, Delete for yours, both asked first), for the built-in ones the place it is changed in `Muted`.
   Edit opens the editor under its row (the row loses its line; Edit becomes Close): `AutoEditFrame` (`Surface`, 1 px `Line`,
   radius 8, 16,14 in, 30 px from the left, as wide as the page lets it up to 900, whatever it holds, so Save never moves when

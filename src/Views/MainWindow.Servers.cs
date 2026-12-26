@@ -588,7 +588,7 @@ public partial class MainWindow
             }
             // The restart was the click itself: after the checks that keep the home IP hidden, no question about Steam's session or network.
             // Only one, when CS2 is on a server by now: the restart closes it
-            if (freshSteam) return !CommandCancelled && await SteamRestartAllowed() && await RestartSteamAndConnect(s, openWith, full);
+            if (freshSteam) return !CommandCancelled && await SteamRestartAllowed(s) && await RestartSteamAndConnect(s, openWith, full);
             if (!SteamReady && !await WaitSteamReady(60) && !await Ask(Loc.T("Steam has no session yet"),
                     Loc.T("Steam has not reconnected to Valve yet (for example, after you changed the IP). If you join now, the server kicks you with \"No Steam logon\" after a few minutes."),
                     Loc.T("Join anyway")))

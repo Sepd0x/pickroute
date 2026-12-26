@@ -212,8 +212,9 @@ public partial class MainWindow
     /// <summary><paramref name="said"/> false: another code of the family (Steam dropped, the VAC check timed out), not "No Steam logon" itself.</summary>
     /// <param name="rejoin">It has the Restart Steam and rejoin button: what the click does, instead of telling you to wait.</param>
     public static string NoSteamLogonToast(bool home, bool said = true, bool rejoin = false) =>
-        (said ? Loc.T("Kicked with \"No Steam logon\": Steam lost its session.") : Loc.T("Steam lost its session, so the server dropped you."))
-        + (rejoin ? Loc.T(" Restarting Steam also closes CS2 and opens it again.")
+        (!said ? Loc.T("Steam lost its session, so the server dropped you.")
+            : rejoin ? Loc.T("Kicked with \"No Steam logon\".") : Loc.T("Kicked with \"No Steam logon\": Steam lost its session."))
+        + (rejoin ? Loc.T(" Restarting Steam may help. Pickroute also closes and reopens CS2.")
             : home ? Loc.T(" Wait for Steam to reconnect (Checks), then join again.") : Loc.T(" Wait for Steam to reconnect through the phone (Checks), then join again."));
 
     /// <summary>Steam or VAC said no to the account; another PC logging in to it has its own words.</summary>

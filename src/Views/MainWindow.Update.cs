@@ -459,7 +459,7 @@ public partial class MainWindow
     /// </summary>
     void SayUpdateFailed(Exception ex, bool later)
     {
-        var says = UpdateFailureSays(ex, AppInfo.Version, later);
+        var says = UpdateFailureSays(ex, AppInfo.Version, later, _update?.Version);
         if (UpdateFailure.Of(ex) != UpdateFailKind.WindowsRefused) ToastWithReleasePage(says, Tone.Error);
         else ToastNoButton(says, later ? Tone.Warn : Tone.Error);
     }
@@ -476,13 +476,13 @@ public partial class MainWindow
     /// <summary>
     /// What Update says when it failed, one text per <see cref="UpdateFailKind"/>. Each is a whole sentence in the language files, so the
     /// Log keeps it in English. A download that didn't pass the check isn't sent to the release page: the same file would be there.
-    /// <paramref name="later"/>: Windows blocked it and the app is going to try again by itself (<see cref="UpdateRetry"/>).
+    /// <paramref name="later"/>: Windows blocked it (<paramref name="next"/>) and the app is going to try again by itself (<see cref="UpdateRetry"/>).
     /// </summary>
-    public static string UpdateFailureSays(Exception ex, string current, bool later = false) => UpdateFailure.Of(ex) switch
+    public static string UpdateFailureSays(Exception ex, string current, bool later = false, string next = null) => UpdateFailure.Of(ex) switch
     {
         // The new version didn't start and the one before couldn't go back to its name: "nothing changed" would be false
         UpdateFailKind.RollbackFailed when ex is Updater.RollbackFailedException lost => RollbackFailedSays(lost.OldExe, lost.Exe),
-        UpdateFailKind.WindowsRefused => Updater.BlockedSays(current, later),
+        UpdateFailKind.WindowsRefused => Updater.BlockedSays(current, next, later),
         UpdateFailKind.Unreachable => Loc.T("Update failed: the app couldn't reach GitHub, or GitHub didn't answer in time. This version keeps working. Check the internet and try again, or download it from the release page."),
         UpdateFailKind.GithubAnswer => Loc.T("Update failed: GitHub answered with an error, or with something the app couldn't use. This version keeps working. Try again later, or download it from the release page."),
         UpdateFailKind.DownloadStopped => Loc.T("Update failed: the download stopped before the end. This version keeps working. Check the internet and try again, or download it from the release page."),

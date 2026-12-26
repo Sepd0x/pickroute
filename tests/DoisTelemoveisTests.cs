@@ -238,12 +238,18 @@ static class DoisTelemoveisTests
         var wifi = new Adapter { Index = 42, Name = "Wi-Fi", Id = "{wifi-dois-test}", Up = true, IsWifi = true, LocalIp = "192.0.2.20", Gateway = "192.0.2.1" };
         check("Regra: no hotspot (Wi-Fi) não se decide por isto", !PhoneLink.AdbPhoneElsewhere(wifi, new[] { "192.0.2.129" }, false), "");
         check("Regra: sem ligação nenhuma não se decide", !PhoneLink.AdbPhoneElsewhere(null!, new[] { "192.0.2.129" }, false), "");
-        var text = MainWindow.AdbPhoneElsewhereText("Change IP");
-        check("Texto: diz o que não começou, porquê e o que fazer", text.StartsWith("Change IP didn't start:", StringComparison.Ordinal) && text.Contains("Use one phone for both", StringComparison.Ordinal), text);
+        // O telemóvel do adb não partilha: partilhar resolve. Se já partilha e o PC usa outra ligação, "partilha e tenta outra vez" não resolvia nada
+        var parado = MainWindow.AdbPhoneElsewhereText("Change IP", shares: false);
+        check("Texto: sem partilha, diz que esse telemóvel não a dá ao PC e que é partilhar e tentar outra vez", parado.StartsWith("Couldn't change IP:", StringComparison.Ordinal)
+            && parado.Contains("isn't sharing its internet with this PC", StringComparison.Ordinal) && parado.Contains("Turn on its USB tethering or hotspot, then try again", StringComparison.Ordinal) && !parado.Contains("another", StringComparison.Ordinal), parado);
+        var text = MainWindow.AdbPhoneElsewhereText("Change IP", shares: true);
+        check("Texto: com os dois a partilhar, nunca manda partilhar o que já está partilhado", !text.Contains("Turn on", StringComparison.Ordinal) && !text.Contains("isn't sharing", StringComparison.Ordinal), text);
+        check("Texto: o botão do Wi-Fi não diz que era o Change IP", new[] { true, false }.All(p => MainWindow.AdbPhoneElsewhereText("Turn off phone Wi-Fi", p).StartsWith("Couldn't turn off the phone's Wi-Fi: ", StringComparison.Ordinal)), "");
+        check("Texto: diz o que não começou, porquê e o que fazer", text.StartsWith("Couldn't change IP:", StringComparison.Ordinal) && text.Contains("Use one phone for both", StringComparison.Ordinal), text);
         // A ligação pode vir de um modem 4G USB ou de um adaptador escolhido à mão: nunca diz que vem de outro telemóvel
         check("Texto: não diz de onde vem a ligação, só que não é do telemóvel do adb", text.Contains("isn't the one giving this PC internet", StringComparison.Ordinal) && !text.Contains("another", StringComparison.Ordinal), text);
         // Os dois textos nas línguas da app: traduzidos (não o inglês) e com o nome do botão no sítio
-        const string elsewhere = "{0} didn't start: the phone with USB debugging isn't the one giving this PC internet. Use one phone for both.";
+        const string elsewhere = "{0}: the phone with USB debugging isn't the one giving this PC internet. Use one phone for both.";
         var again = MainWindow.TetherAgainText;
         var bad = LocTests.Translated.Where(c => Loc.Load(c) is var l
             && !(l.TryGetValue(elsewhere, out var e) && e != elsewhere && e.Contains("{0}", StringComparison.Ordinal)

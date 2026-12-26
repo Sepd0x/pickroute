@@ -28,19 +28,20 @@ static class BloqueioWindowsTests
         check("Update: outros erros não são bloqueio do Windows", !Updater.BlockedByWindows(new Win32Exception(5)) && !Updater.BlockedByWindows(new Win32Exception(2))
             && !Updater.BlockedByWindows(new IOException("x")) && !Updater.BlockedByWindows(new InvalidDataException("x")) && !Updater.BlockedByWindows(null)
             && Updater.WindowsBlockCode(new IOException("x")) == 0, "");
-        var says = Updater.BlockedSays("v1.2.0+abc");
-        check("Update: o texto diz a versão que fica, sem caminho nem nome do exe", says.Contains("1.2.0") && !says.Contains("+abc") && !says.Contains('\\')
+        var says = Updater.BlockedSays("v1.2.0+abc", "v1.2.1");
+        check("Update: sem saber a versão nova, a frase fica inteira na mesma", Updater.BlockedSays("1.2.0", null) == "Windows is blocking Pickroute. You're still on 1.2.0 and it works. Click Update to try again.", Updater.BlockedSays("1.2.0", null));
+        check("Update: o texto diz a versão bloqueada e a que fica, sem caminho nem nome do exe", says.StartsWith("Windows is blocking Pickroute 1.2.1. You're still on 1.2.0 ") && !says.Contains("+abc") && !says.Contains('\\')
             && !says.Contains(".exe", StringComparison.OrdinalIgnoreCase) && !says.Contains(AppIds.LegacyName), says);
         check("Update: o texto diz só o que se sabe (sem causa adivinhada), que esta versão funciona e que se pode tentar outra vez, sem mandar buscar o mesmo ficheiro à mão",
-            says.Contains("Windows blocked the new version") && says.Contains("it works") && says.Contains("Click Update to try again") && !says.Contains("http") && !says.Contains(ShareCard.Site)
+            !says.Contains("because") && says.Contains("it works") && says.Contains("Click Update to try again") && !says.Contains("http") && !says.Contains(ShareCard.Site)
             && !says.Contains("Smart App") && !says.Contains("website") && !says.Contains("release page"), says);
         var update = Src("Views", "MainWindow.Update.cs");
         check("Update: o bloqueio tem o seu texto em vez do erro cru, e conta upd_blocked",
             MainWindow.UpdateFailureSays(new Win32Exception(4551, "raw"), "1.2.0") is var blocked && !blocked.Contains("raw") && blocked.Contains("Windows") && blocked.Contains("1.2.0")
             && update.Contains("== UpdateFailKind.WindowsRefused) Telemetry.Count(\"upd_blocked\");"), "");
         check("Update: upd_blocked está na lista do que se conta", File.ReadAllText(Path.Combine(repo, "docs", "TELEMETRY.md")).Contains("`upd_blocked`"), "");
-        const string blockedKey = "Windows blocked the new version. You're still on {0} and it works. Click Update to try again.";
-        const string laterKey = "Windows blocked the new version for now, probably because it's so new. Pickroute will try again by itself. You're still on {0}.";
+        const string blockedKey = "Windows is blocking {0}. You're still on {1} and it works. Click Update to try again.";
+        const string laterKey = "Windows is blocking {0} for now. Pickroute will try again by itself. You're still on {1}.";
         foreach (var lang in new[] { "de", "es", "pl", "pt-BR", "ru", "tr" })
         {
             var map = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(repo, "src", "Lang", lang + ".json")))!;

@@ -108,7 +108,7 @@ static class TentarMaisTardeTests
             UpdateRetry.TellAccepted(UpdateRetry.Read(f), gameOpen: true, ditos.Add, f);
             check("Tentar mais tarde: por cima de um jogo não diz, e fica para a próxima", ditos.Count == 0 && UpdateRetry.Read(f) is { Told: false }, "");
             for (var i = 0; i < 3; i++) UpdateRetry.TellAccepted(UpdateRetry.Read(f)! with { Last = Clique.AddHours(12 * i + 2), Tries = i + 3 }, gameOpen: false, ditos.Add, f);
-            check("Tentar mais tarde: que o Windows já aceita diz-se uma só vez por versão", ditos.Count == 1 && ditos[0] == "Windows accepts Pickroute 1.3.0 now. Click Update to install it." && UpdateRetry.Read(f) is { Told: true }, string.Join(" | ", ditos));
+            check("Tentar mais tarde: que o Windows já aceita diz-se uma só vez por versão", ditos.Count == 1 && ditos[0] == "Windows now allows Pickroute 1.3.0. Click Update to install it." && UpdateRetry.Read(f) is { Told: true }, string.Join(" | ", ditos));
             UpdateRetry.TellAccepted(dois, gameOpen: false, ditos.Add, Path.Combine(dir, "update-retry.json", "impossivel.json"));
             check("Tentar mais tarde: sem conseguir guardar que disse, não diz (voltaria de 12 em 12 h)", ditos.Count == 1, string.Join(" | ", ditos));
             check("Tentar mais tarde: ao desistir, o texto diz que parou e o que fazer", UpdateRetry.GaveUpSays("1.3.0") is var parou && parou.Contains("1.3.0") && parou.Contains("stopped trying by itself") && parou.Contains("Click Update"), "");
@@ -167,9 +167,9 @@ static class TentarMaisTardeTests
         finally { try { Directory.Delete(dir, true); } catch { } }
 
         // ---- O que se diz
-        var tarde = MainWindow.UpdateFailureSays(new Win32Exception(4551), "1.2.5", later: true);
-        check("Tentar mais tarde: o texto diz que o Windows bloqueou, a versão que fica e que a app tenta outra vez sozinha",
-            tarde.Contains("Windows blocked") && tarde.Contains("1.2.5") && tarde.Contains("try again by itself"), tarde);
+        var tarde = MainWindow.UpdateFailureSays(new Win32Exception(4551), "1.2.5", later: true, next: "1.3.0");
+        check("Tentar mais tarde: o texto diz a versão que o Windows bloqueia, a que fica e que a app tenta outra vez sozinha",
+            tarde == "Windows is blocking Pickroute 1.3.0 for now. Pickroute will try again by itself. You're still on 1.2.5.", tarde);
         check("Tentar mais tarde: não manda buscar o mesmo ficheiro à mão, nem desligar nada", !tarde.Contains("website") && !tarde.Contains("release page") && !tarde.Contains("turn off", StringComparison.OrdinalIgnoreCase), tarde);
         var nao = MainWindow.UpdateFailureSays(new Win32Exception(1260), "1.2.5");
         check("Tentar mais tarde: quando não vai tentar, não o diz nem dá uma causa, e diz para clicar em Update", !nao.Contains("by itself") && !nao.Contains("Smart App") && !nao.Contains("because") && nao.Contains("Click Update"), nao);
@@ -246,7 +246,7 @@ static class TentarMaisTardeTests
         var w = JanelaComAvisos();
         var sino = (NoticeCenter)w.GetType().GetField("_notices", Inst)!.GetValue(w)!;
         string Ver() => string.Join(" | ", sino.Items.Select(n => $"{n.Level} lido={n.Read}: {n.Text}"));
-        var toast = Avisa(w, () => Chama(w, "SayAccepted", "Windows accepts Pickroute 1.3.0 now. Click Update to install it."));
+        var toast = Avisa(w, () => Chama(w, "SayAccepted", "Windows now allows Pickroute 1.3.0. Click Update to install it."));
         check("Aviso do Update: o Windows já aceita, com a janela à vista ou minimizada: uma nota (Info), não um aviso, por ler no sino",
             w.IsVisible && toast is { Tone: "Info", Sticky: false } && sino.Unread == 1 && sino.Items is [{ Level: NoticeLevel.Info, Read: false }], Ver());
         var info = Enum.Parse(typeof(MainWindow).GetNestedType("Tone", BindingFlags.NonPublic)!, "Info");

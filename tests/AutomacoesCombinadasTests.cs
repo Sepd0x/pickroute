@@ -103,7 +103,7 @@ static class AutomacoesCombinadasTests
         w = new Mundo { Sim = false }; e = new AutoEngine(w, r.Now);
         runs = await e.Raise(Banido(r.Agora), [ban]);
         check("Cada vez: sem o clique não corre e fica em What happened com o porquê", w.Conta(AutoCatalog.ChangeIpRejoin) == 0 && runs.Single().End == RunEnd.NotRun
-            && runs[0].Result.Contains("you said no") && e.Trace.Last("ban") == runs[0], runs.Single().Plain);
+            && !runs[0].Stopped && runs[0].Result.Contains("you said no") && e.Trace.Last("ban") == runs[0], runs.Single().Plain);
         w.Sim = true;
         runs = await e.Raise(Banido(r.Agora.AddSeconds(20)), [ban]);
         check("Cada vez: um não não gasta o intervalo (o ban a seguir ainda pode correr)", w.Conta(AutoCatalog.ChangeIpRejoin) == 1 && runs.Single().End == RunEnd.Done, runs.Single().Plain);
