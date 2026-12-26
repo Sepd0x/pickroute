@@ -51,7 +51,7 @@ If it's an IP ban, change IP and join again. A ban on your Steam account follows
 After each change the app tells you whether the new IP is in a new /16 or in the same one as before. If you want it to keep going until the range changes, turn on Settings > Keep changing until the IP is in a new range.
 
 **Does it stop me from getting banned?**<br>
-No app can stop an admin from banning you. With protection on, a server that bans your IP bans the phone's, not your home one, and you can change it.
+No app can stop an admin from banning you. With protection on, a server that bans your IP bans the phone's, not your home one, and Change IP tries to get you another.
 
 **Does forcing a region get me banned?**<br>
 The Regions page doesn't touch the game, its files or its memory. It adds one outbound Windows Firewall rule that stops `cs2.exe` from reaching Valve's relays in the regions you turned off, so CS2 sees those regions as unreachable and matchmaking plays elsewhere. To the game it looks the same as a bad connection to those relays. Still, we can't speak for Valve and can't promise anything about how they treat it. Allow all removes the rule, and so does `--restore`. Turn off protection and No phone mode leave it on. More in the [region picker guide](https://sepd0x.github.io/pickroute/cs2-region-picker/).
