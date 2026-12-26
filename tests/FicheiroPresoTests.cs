@@ -97,7 +97,21 @@ static class FicheiroPresoTests
             var (sem, erro) = Vigia(c.Exe, () => Updater.Swap(c.Exe, c.Novo, c.Velho, (_, _) => { pedidos++; return true; }));
             return (UpdateFailure.WindowsCode(erro) == 32 && pedidos == 0 && sem == TimeSpan.Zero && File.ReadAllText(c.Exe) == "velha", $"pedidos={pedidos}, sem exe {sem.TotalMilliseconds:0} ms");
         });
-        C("no total espera menos de 10 s",_ => (Updater.HeldWaits.Sum(w => w.TotalSeconds) is > 3 and < 10, ""));
+        // O Windows começa a encerrar enquanto se espera pelo antivírus
+        C("com o Windows a encerrar durante a espera, nada muda de nome e a versão nova não arranca", dir =>
+        {
+            var c = Cena(dir);
+            var (arrancou, pedidos, aSair) = (0, 0, false);
+            FileStream? preso = null;
+            Task? larga = null;
+            // Aceite pelo Windows; o antivírus agarra-se ao exe novo e, antes de o largar, o Windows começa a encerrar
+            bool Segue() { preso = Prende(c.Novo); larga = Task.Run(async () => { await Task.Delay(400); Volatile.Write(ref aSair, true); preso.Dispose(); }); return true; }
+            var (sem, erro) = Vigia(c.Exe, () => Updater.InstallAt(c.Exe, c.Novo, c.Velho, Updater.Sha256Of(c.Novo),
+                new(_ => 0, [], _ => { }, (_, _) => { }, () => arrancou++, (_, _) => { pedidos++; return true; }, GoOn: Segue, Leaving: () => Volatile.Read(ref aSair))));
+            larga?.Wait();
+            return (erro == null && arrancou == 0 && pedidos == 0 && sem == TimeSpan.Zero && File.ReadAllText(c.Exe) == "velha" && File.ReadAllText(c.Novo) == "nova" && !File.Exists(c.Velho), $"arranques={arrancou} pedidos={pedidos} {erro?.Message}");
+        });
+        C("no total espera menos de 10 s", _ => (Updater.HeldWaits.Sum(w => w.TotalSeconds) is > 3 and < 10, ""));
         C("um erro que não é de ficheiro preso falha logo, sem esperar", dir =>
         {
             var c = Cena(dir);

@@ -252,6 +252,30 @@ static class FecharDuranteDownloadTests
         X(w);
         check("com o Windows a desligar não se espera pela troca", Bool(w, "_closingDone"), "");
 
+        // O Windows a terminar a sessão com a pasta sem exe: espera por ele, um segundo no máximo, e só com uma troca a correr
+        TimeSpan Sessao(bool troca, int? voltaAosMs)
+        {
+            var dir = Directory.CreateTempSubdirectory("sessao-").FullName;
+            try
+            {
+                var j = Nova();
+                if (troca) Chama(j, "BeginSwap");
+                Set(j, "_swapExe", Path.Combine(dir, "app.exe"));
+                var volta = Task.Run(async () => { if (voltaAosMs is { } ms) { await Task.Delay(ms); File.WriteAllText(Path.Combine(dir, "app.exe"), "nova"); } });
+                var desde = System.Diagnostics.Stopwatch.GetTimestamp();
+                Metodo("OnSessionEnding").Invoke(j, []);
+                var levou = System.Diagnostics.Stopwatch.GetElapsedTime(desde);
+                var ha = File.Exists(Path.Combine(dir, "app.exe"));
+                volta.Wait();
+                return ha || voltaAosMs == null ? levou : TimeSpan.MaxValue;
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+        var (espera, limite, sem) = (Sessao(true, 300), Sessao(true, null), Sessao(false, null));
+        check("com o Windows a terminar a sessão a meio da troca, a app espera que haja outra vez um exe no nome dela", espera < TimeSpan.FromSeconds(1), $"{(espera == TimeSpan.MaxValue ? "não esperou" : $"{espera.TotalMilliseconds:0} ms")}");
+        check("e nunca segura o Windows muito mais do que um segundo", limite > TimeSpan.FromMilliseconds(900) && limite < TimeSpan.FromSeconds(3), $"{limite.TotalMilliseconds:0} ms");
+        check("sem troca a correr não espera nada", sem < TimeSpan.FromMilliseconds(500), $"{sem.TotalMilliseconds:0} ms");
+
         foreach (var saida in new[] { "_closingDone", "_sessionEnding" })
             check($"com a app já a sair ({saida}) a troca nem começa", Chama(Nova(saida), "BeginSwap") is false, "");
     }

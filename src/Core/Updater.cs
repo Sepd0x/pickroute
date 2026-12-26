@@ -634,14 +634,15 @@ public static partial class Updater
     /// <paramref name="goOn"/> is only for the later try nobody is waiting for (<see cref="UpdateRetry"/>): Windows is asked once (each
     /// refusal can show a notification of its own), and once it accepts, goOn says whether to install now. <paramref name="visible"/> and
     /// <paramref name="minimized"/>: how the window is, and so starts the new copy. <paramref name="maySwap"/>: the last question before
-    /// the first rename; false (the app is closing) leaves everything as it is.
+    /// the waits for a file in use; false (the app is closing) leaves everything as it is. <paramref name="leaving"/>: the same after them.
     /// </summary>
-    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null, Func<bool> goOn = null, bool visible = true, bool minimized = false, Func<bool> maySwap = null)
+    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null, Func<bool> goOn = null, bool visible = true, bool minimized = false, Func<bool> maySwap = null, Func<bool> leaving = null)
     {
         var exe = Environment.ProcessPath!;
         InstallAt(exe, NewExe, OldExe, sha, new(
             Ask: f => StartProbe.Ask(f),
             GoOn: () => goOn?.Invoke() != false && maySwap?.Invoke() != false,
+            Leaving: leaving,
             Waits: goOn == null ? BlockedWaits : [],
             Sleep: Thread.Sleep,
             Retrying: (n, wait) =>
@@ -661,7 +662,8 @@ public static partial class Updater
     /// <param name="Ask">0 when Windows lets this exe start, otherwise its error code (<see cref="StartProbe.Ask"/>).</param>
     /// <param name="Waits">How long to wait before asking again after each refusal.</param>
     /// <param name="GoOn">Asked once Windows accepted: false leaves everything as it is. Null: go on.</param>
-    public sealed record InstallSteps(Func<string, int> Ask, IReadOnlyList<TimeSpan> Waits, Action<TimeSpan> Sleep, Action<int, TimeSpan> Retrying, Action Start, Func<string, string, bool> RestoreAtReboot, Func<bool> GoOn = null);
+    /// <param name="Leaving">Asked right before the first rename (<see cref="Swap"/>).</param>
+    public sealed record InstallSteps(Func<string, int> Ask, IReadOnlyList<TimeSpan> Waits, Action<TimeSpan> Sleep, Action<int, TimeSpan> Retrying, Action Start, Func<string, string, bool> RestoreAtReboot, Func<bool> GoOn = null, Func<bool> Leaving = null);
 
     /// <summary>
     /// <see cref="Install"/>'s order. A new exe that Windows refuses never gets to the renames: <paramref name="exe"/> stays as it is and
@@ -677,7 +679,9 @@ public static partial class Updater
             UpdateFailure.At(UpdateStep.Start, () => StartAgainIfBlocked(() => AskStart(newExe, steps.Ask), steps.Waits, steps.Sleep, steps.Retrying));
         }
         if (steps.GoOn?.Invoke() == false) return;
-        UpdateFailure.At(UpdateStep.Swap, () => Swap(exe, newExe, oldExe, steps.RestoreAtReboot));
+        var swapped = false;
+        UpdateFailure.At(UpdateStep.Swap, () => { swapped = Swap(exe, newExe, oldExe, steps.RestoreAtReboot, steps.Leaving); });
+        if (!swapped) return;
         FileStream hold = null;
         try
         {
@@ -808,14 +812,34 @@ public static partial class Updater
     /// changes: it is still checked against the signed SHA-256 before and after it is in place.
     /// A new exe an antivirus still holds is waited for first, with the app at its name: between the two renames the wait is under a second.
     /// </summary>
-    public static void Swap(string exe, string newExe, string oldExe, Func<string, string, bool> restoreAtReboot)
+    /// <param name="leaving">Asked after those waits, right before the first rename: true (Windows is signing out or shutting down) changes nothing.</param>
+    /// <returns>False when <paramref name="leaving"/> stopped it.</returns>
+    public static bool Swap(string exe, string newExe, string oldExe, Func<string, string, bool> restoreAtReboot, Func<bool> leaving = null)
     {
         WaitUntilFree(newExe);
+        WaitUntilFree(exe);
+        if (leaving?.Invoke() == true) return false;
         if (File.Exists(oldExe)) File.Delete(oldExe);
         if (restoreAtReboot?.Invoke(oldExe, exe) != true) Log.Warn("Update: Windows couldn't be asked to put the app back if the PC stops during the update.");
         Rename(exe, oldExe);
         try { Rename(newExe, exe, waits: GapWaits); }
         catch { Rename(oldExe, exe); throw; }
+        return true;
+    }
+
+    /// <summary>
+    /// Waits, at most <paramref name="most"/>, until there is an exe at the usual name again (the middle of <see cref="Swap"/>, which runs on
+    /// another thread). Only looks at the file, so the window's thread can wait here without holding the swap up.
+    /// </summary>
+    public static bool WaitForExe(string exe, TimeSpan most)
+    {
+        var since = Stopwatch.GetTimestamp();
+        while (!File.Exists(exe))
+        {
+            if (Stopwatch.GetElapsedTime(since) >= most) return false;
+            Thread.Sleep(10);
+        }
+        return true;
     }
 
     const uint MoveFileDelayUntilReboot = 0x4;   // and not MOVEFILE_REPLACE_EXISTING (0x1): the usual name is never replaced

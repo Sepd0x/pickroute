@@ -113,8 +113,9 @@ public partial class MainWindow
                 return true;
             }
             // GoOn runs on the window's thread, and only this worker waits for it
-            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, null, () => Dispatcher.Invoke(GoOn).GetAwaiter().GetResult(), visible, minimized));
-            if (installing) { EndSwap(); Application.Current.Shutdown(); }
+            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, null, () => Dispatcher.Invoke(GoOn).GetAwaiter().GetResult(), visible, minimized, leaving: () => _sessionEnding));
+            if (installing && !_closingDone) Telemetry.AfterFailedRestart();   // Windows is going: nothing was renamed, and it stays kept
+            else if (installing) { EndSwap(); Application.Current.Shutdown(); }
             else
             {
                 Log.Info($"Update {kept.Version}: Windows accepts it now, but something is going on. The Update button installs it.");

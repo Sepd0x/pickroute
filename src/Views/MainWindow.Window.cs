@@ -678,6 +678,7 @@ public partial class MainWindow
     void OnSessionEnding()
     {
         _sessionEnding = true;
+        LetSwapFillTheName();   // an update changing its files' names: a second at most (MainWindow.UpdateSwap.cs)
         // Nothing may hold Windows up (and Windows closes Steam too): a switch cut here is only said in the Log
         if (_steamSwitch is { IsCompleted: false })
             Log.Warn(_steamStepWhat == null ? "Windows is signing out during an account switch; it didn't finish. Log in again from Accounts."

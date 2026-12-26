@@ -437,9 +437,10 @@ public partial class MainWindow
             // hotkeys and the single-instance lock still runs on the window's thread (the lock is released by the thread that holds it)
             var state = AppIds.Args.UpdateState(_protOn);
             // Windows' Smart App Control may refuse the new exe at first: Install tries again by itself and says so on the progress line
-            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, t => Dispatcher.Invoke(() => ProgressText.Text = t), maySwap: () => Dispatcher.Invoke(BeginSwap)));
-            // The app was closed while Windows was asked: nothing was renamed, and that close goes on by itself
-            if (_swap == null) { Telemetry.AfterFailedRestart(); DownloadClosed(r.Version); return; }
+            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, t => Dispatcher.Invoke(() => ProgressText.Text = t), maySwap: () => Dispatcher.Invoke(BeginSwap), leaving: () => _sessionEnding));
+            // The app was closed while Windows was asked, or Windows itself is going: nothing was renamed (PrepareExitForUpdate, right
+            // before the new copy starts, sets _closingDone), and that close goes on by itself
+            if (_swap == null || !_closingDone) { Telemetry.AfterFailedRestart(); DownloadClosed(r.Version); return; }
             EndSwap();
             Application.Current.Shutdown();
         }
