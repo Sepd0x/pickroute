@@ -163,7 +163,7 @@ static class Rede15NovTests
         check("O Apply tira a regra antiga só depois de a nova estar no lugar (nunca menos bloqueio)",
             apply.IndexOf("SetP(added, \"Name\", name);", StringComparison.Ordinal) is var set and > 0
             && apply.IndexOf("foreach (var l in legacy) { RemoveAllNamed(rules, l); RemoveTemps(rules, l); }", StringComparison.Ordinal) > set
-            && apply.Contains("if (added == null) return;"), "");
+            && apply.Contains("Item(rules, temp) ?? throw RuleGone();"), "");
         var rm = fw[fw.IndexOf("public static void Remove(string name = RuleName)", StringComparison.Ordinal)..];
         rm = rm[..rm.IndexOf("ProtectionRules", StringComparison.Ordinal)];
         check("Remove (Turn off, No phone, --restore, Uninstall, Allow all) tira o nome novo e o antigo, e os temporários dos dois",

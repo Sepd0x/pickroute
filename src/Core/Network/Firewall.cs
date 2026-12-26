@@ -342,6 +342,9 @@ public static class Firewall
     /// <summary>Whether Windows said "The system cannot find the file specified" (0x80070002): the rule isn't there any more.</summary>
     static bool IsNotFound(Exception ex) => ex.GetBaseException().HResult == ERROR_FILE_NOT_FOUND;
 
+    /// <summary>Windows' own words for a rule that isn't there any more.</summary>
+    static Exception RuleGone() => System.Runtime.InteropServices.Marshal.GetExceptionForHR(ERROR_FILE_NOT_FOUND);
+
     /// <summary>How many times in all a removal may hear that the rule it still sees isn't there, before that is an error.</summary>
     const int RemoveMisses = 3;
 
@@ -394,8 +397,10 @@ public static class Firewall
 
     /// <summary>
     /// <see cref="Apply(FwRule)"/> over the rules it is given (Windows Firewall's, or a test's). When Windows can't find a rule in the
-    /// middle of it, something else took it off: the whole of it goes once more, from the start. A removal has its own tries. The Log
-    /// says which step failed, once until it works again: the error alone ("cannot find the file specified") doesn't.
+    /// middle of it, the whole of it goes once more, from the start. Not once the new rule blocks (removing and reading the list have
+    /// their own tries, and starting over would take off a rule that is in place), nor for the whole PC's rules, which the app takes off without waiting for a write when
+    /// Windows closes: put back then, the PC would restart with no DNS. The next sync writes those. The Log says which step failed, once
+    /// until it works again: the error alone ("cannot find the file specified") doesn't.
     /// </summary>
     static void Apply(FwRule r, Func<object> rules, Func<object> newRule)
     {
@@ -406,20 +411,21 @@ public static class Firewall
             try
             {
                 Write(r, rules(), newRule, ref step);
-                Log.Again(again ? key + "failed" : key);   // still taking two tries: that line isn't repeated
+                Log.Again(again ? key + "failed|" : key);   // still taking two tries: that line isn't repeated
                 return;
             }
             catch (Exception ex)
             {
-                var retry = !again && step != "remove" && IsNotFound(ex);
-                Log.WarnOnce(key + (retry ? "retry" : "failed"), $"Firewall: the \"{step}\" step of the rule \"{r.Name}\" failed (0x{ex.GetBaseException().HResult:X8})"
+                var retry = !again && step is not ("remove" or "leftovers" or "old names") && IsNotFound(ex) && !WholePcRules.Contains(r.Name);
+                var what = $"{step}\" step of the rule \"{r.Name}\" failed (0x{ex.GetBaseException().HResult:X8})";
+                Log.WarnOnce(key + (retry ? "retry|" : "failed|") + what, "Firewall: the \"" + what
                     + (retry ? ", trying once more." : again ? ", also the second time." : "."));
                 if (!retry) throw;
             }
         }
     }
 
-    /// <param name="step">What it is doing, for the Log: open, new, add, remove, leftovers, rename.</param>
+    /// <param name="step">What it is doing, for the Log: open, new, add, remove, leftovers, rename, old names.</param>
     static void Write(FwRule r, object rules, Func<object> newRule, ref string step)
     {
         var name = r.Name;
@@ -451,6 +457,8 @@ public static class Firewall
         SetP(rule, "Enabled", true);
         step = "add";
         Call(rules, "Add", rule);
+        // Taken off as soon as it went in: the old one stays, and blocks
+        if (Item(rules, temp) == null) throw RuleGone();
 
         step = "remove";
         var old = RemoveAllNamed(rules, name);
@@ -459,22 +467,30 @@ public static class Firewall
         RemoveTemps(rules, name, keep: temp);
         step = "rename";
         // Gone already, with the old one removed: nothing blocks, so it is a failure and never a quiet end
-        var added = Item(rules, temp) ?? throw System.Runtime.InteropServices.Marshal.GetExceptionForHR(ERROR_FILE_NOT_FOUND)!;
+        var added = Item(rules, temp) ?? throw RuleGone();
         SetP(added, "Name", name);
         // 1.0.0: the same rule under its name from before goes only now, with the new one in place: never a moment less blocked
         // (for a moment both block). This is how a rule left by beta.13 is renamed, whatever path writes it.
-        step = "remove";
+        step = "old names";
         foreach (var l in legacy) { RemoveAllNamed(rules, l); RemoveTemps(rules, l); }
     }
 
     /// <summary>Removes leftovers of an interrupted <see cref="Apply"/> of <paramref name="name"/> or <paramref name="legacy"/> (except <paramref name="keep"/>).</summary>
     static void RemoveTemps(object rules, string name, string legacy = null, string keep = null)
     {
-        var names = new List<string>();
-        foreach (var r in (IEnumerable)rules)
-            if ((string)Get(r, "Name") is string n && n != keep
-                && (n.StartsWith(name + Updating, StringComparison.Ordinal) || legacy != null && n.StartsWith(legacy + Updating, StringComparison.Ordinal))) names.Add(n);
-        foreach (var n in names.Distinct()) RemoveAllNamed(rules, n);
+        List<string> Names()
+        {
+            var names = new List<string>();
+            foreach (var r in (IEnumerable)rules)
+                if ((string)Get(r, "Name") is string n && n != keep
+                    && (n.StartsWith(name + Updating, StringComparison.Ordinal) || legacy != null && n.StartsWith(legacy + Updating, StringComparison.Ordinal))) names.Add(n);
+            return names;
+        }
+        List<string> found;
+        // Any rule on the PC that goes while they are read ends the walk with "not found": read again, once
+        try { found = Names(); }
+        catch (Exception ex) when (IsNotFound(ex)) { found = Names(); }
+        foreach (var n in found.Distinct()) RemoveAllNamed(rules, n);
     }
 
     /// <summary>
