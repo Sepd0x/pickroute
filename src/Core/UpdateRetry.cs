@@ -163,8 +163,8 @@ public static partial class Updater
         return await KeptMatches(newExe ?? NewExe, want) ? want : null;
     }
 
-    /// <summary>The file is there and has this SHA-256 (hashed off the caller's thread).</summary>
-    public static Task<bool> KeptMatches(string file, string want) => Task.Run(() => File.Exists(file) && Sha256Of(file) == want);
+    /// <summary>The file itself (not a link to one) is there and has this SHA-256 (hashed off the caller's thread).</summary>
+    public static Task<bool> KeptMatches(string file, string want) => Task.Run(() => File.Exists(file) && !Paths.IsLink(file) && Sha256Of(file) == want);
 
     /// <summary>Deletes the kept exe: it isn't going to be tried again.</summary>
     public static void DropKept()

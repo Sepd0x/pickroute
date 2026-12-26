@@ -18,7 +18,7 @@ static class Sha256ErradoTests
     internal static byte[]? Pequeno(string url) => url == Certa.ShaUrl ? FicheiroSha : url == Certa.SigUrl ? Encoding.UTF8.GetBytes(Assinatura) : null;
 
     /// <summary>O GitHub com os ficheiros verdadeiros da 1.2.5, menos o exe, que é outro.</summary>
-    sealed class GitHub(string exe) : HttpMessageHandler
+    internal sealed class GitHub(string exe) : HttpMessageHandler
     {
         public int Exes;
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)

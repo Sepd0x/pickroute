@@ -12,6 +12,69 @@ static class AtualizarSozinhaTests
     {
         VinteEQuatroHoras(check);
         RedeDeCasa(check);
+        Links(check);
+    }
+
+    // ------------------------------------------------------------ Um link no lugar do exe
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool DeviceIoControl(Microsoft.Win32.SafeHandles.SafeFileHandle h, uint code, byte[] dentro, int nDentro, IntPtr fora, int nFora, out int n, IntPtr o);
+
+    /// <summary>
+    /// Faz do ficheiro um ponto de desvio, o que um link simbólico é para o Windows. Criar um link simbólico pede admin ou o modo de
+    /// programador; um ponto de desvio com uma etiqueta própria não, e para a app é o mesmo (FileAttributes.ReparsePoint).
+    /// </summary>
+    static void FazLink(string f)
+    {
+        if (!File.Exists(f)) File.WriteAllText(f, "");
+        using var h = File.OpenHandle(f, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete);
+        var b = new byte[8 + 16 + 4];
+        BitConverter.GetBytes(0x00000777u).CopyTo(b, 0);   // uma etiqueta que não é da Microsoft
+        BitConverter.GetBytes((ushort)4).CopyTo(b, 4);     // 4 bytes de dados, depois do GUID
+        new Guid("5b2f0a7e-6c1d-4d0e-9a35-0d6f3f1c7a21").ToByteArray().CopyTo(b, 8);
+        if (!DeviceIoControl(h, 0x000900A4, b, b.Length, IntPtr.Zero, 0, out _, IntPtr.Zero))   // FSCTL_SET_REPARSE_POINT
+            throw new System.ComponentModel.Win32Exception();
+    }
+
+    static void Links(Action<string, bool, string> check)
+    {
+        var dir = Directory.CreateTempSubdirectory("links-").FullName;
+        string app = Path.Combine(dir, "Pickroute.exe"), novo = Path.Combine(dir, "Pickroute.new.exe"), velho = app + ".old", parte = novo + ".part";
+        var arranques = 0;
+        Updater.InstallSteps Passos(Action? aMeio = null) => new(_ => 0, [], _ => { }, (_, _) => { }, () => arranques++, (_, _) => { aMeio?.Invoke(); return true; });
+        void Comeca() { foreach (var f in Directory.GetFiles(dir)) File.Delete(f); File.WriteAllText(app, "a versão antiga"); arranques = 0; }
+        bool Intacta() => !Paths.IsLink(app) && File.ReadAllText(app) == "a versão antiga" && arranques == 0;
+        try
+        {
+            Comeca();
+            FazLink(novo);
+            check("Links: o do teste é um para a app", Paths.IsLink(novo) && !Paths.IsLink(app), "");
+            check("Links: um link no lugar do exe guardado não passa, e não rebenta", Erro(() => { if (Updater.KeptMatches(novo, "x").GetAwaiter().GetResult()) throw new Exception("passou"); }) == null, "");
+            var e = Erro(() => Updater.InstallAt(app, novo, velho, new string('a', 64), Passos()));
+            check("Links: um link no lugar do exe descarregado não se instala, e conta como não verificado", UpdateFailure.Of(e!) == UpdateFailKind.NotVerified && Intacta(), e?.ToString() ?? "sem erro");
+
+            Comeca();
+            File.WriteAllText(novo, "a versão nova");
+            var sha = Updater.Sha256Of(novo);
+            e = Erro(() => Updater.InstallAt(app, novo, velho, sha, Passos(() => { File.Delete(novo); FazLink(novo); })));
+            check("Links: posto lá depois da verificação, com a troca a começar, também não, e a app antiga volta", UpdateFailure.Of(e!) == UpdateFailKind.NotVerified && Intacta(), e?.ToString() ?? "sem erro");
+
+            // Na descarga: o link sai e escreve-se um ficheiro novo, nunca através dele
+            Comeca();
+            FazLink(parte);
+            var alvo = Path.Combine(dir, "alvo.txt");
+            File.WriteAllText(alvo, "não mexer");
+            e = Erro(() => Updater.Download(Sha256ErradoTests.Certa, null, default, new Sha256ErradoTests.GitHub("um exe trocado"), novo).GetAwaiter().GetResult());
+            check("Links: um link à espera da descarga é tirado e a descarga segue num ficheiro novo (aqui recusada só pelo SHA-256)",
+                e is InvalidDataException && e.Message.Contains("SHA-256") && !File.Exists(parte) && !File.Exists(novo) && File.ReadAllText(alvo) == "não mexer", e?.ToString() ?? "sem erro");
+            // E com um link simbólico a sério, onde este Windows deixa fazer um: o alvo fica como estava
+            if (Erro(() => File.CreateSymbolicLink(parte, alvo)) == null)
+            {
+                e = Erro(() => Updater.Download(Sha256ErradoTests.Certa, null, default, new Sha256ErradoTests.GitHub("um exe trocado"), novo).GetAwaiter().GetResult());
+                check("Links: a descarga não escreve no alvo de um link simbólico", e is InvalidDataException && File.ReadAllText(alvo) == "não mexer", File.ReadAllText(alvo));
+            }
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
     }
 
     // ------------------------------------------------------------ Só pela internet de casa, sem limite

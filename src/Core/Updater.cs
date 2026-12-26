@@ -612,7 +612,10 @@ public static partial class Updater
             var total = resp.Content.Headers.ContentLength;
             if (total > 400_000_000) throw new InvalidDataException(Loc.T("the file is too big"));
             using var src = await resp.Content.ReadAsStreamAsync(ct);
-            using var fs = File.Create(part);
+            // A new file each time: over a link, the exe would be written wherever it points, as admin. Deleting takes the link, not its target
+            File.Delete(part);
+            using var fs = new FileStream(part, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            NotALink(part);
             long shown = 0;
             return await CopyWithIdle(src, fs, DownloadIdle, 400_000_000, got =>
             {
@@ -699,8 +702,10 @@ public static partial class Updater
     public static void InstallAt(string exe, string newExe, string oldExe, string sha, InstallSteps steps)
     {
         // Held with no write or delete sharing from the hash to the last answer: what Windows is asked about is the file that was checked
+        NotALink(newExe);
         using (var asked = new FileStream(newExe, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
+            NotALink(newExe);   // again with it held: it can't be put there any more
             if (!Same(asked, sha)) throw UpdateFailure.Mark(new InvalidDataException(Loc.T("the downloaded file changed after the check")), UpdateStep.Check);
             UpdateFailure.At(UpdateStep.Start, () => StartAgainIfBlocked(() => AskStart(newExe, steps.Ask), steps.Waits, steps.Sleep, steps.Retrying));
         }
@@ -711,7 +716,9 @@ public static partial class Updater
         {
             // Checked again in place and held with no write or delete sharing until it has started:
             // nothing can swap it between the check and the start (that copy runs as admin without a UAC prompt).
+            NotALink(exe);
             hold = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read);
+            NotALink(exe);
             if (!Same(hold, sha)) throw UpdateFailure.Mark(new InvalidDataException(Loc.T("the downloaded file changed after the check")), UpdateStep.Check);
             UpdateFailure.At(UpdateStep.Start, steps.Start);
         }
@@ -722,6 +729,15 @@ public static partial class Updater
             throw;
         }
         finally { hold?.Dispose(); }
+    }
+
+    /// <summary>
+    /// Throws when a link is where the exe should be: what is checked and held open is then the link's target, and the link itself can
+    /// be pointed at another file before it starts as admin.
+    /// </summary>
+    static void NotALink(string path)
+    {
+        if (Paths.IsLink(path)) throw UpdateFailure.Mark(new InvalidDataException(Loc.T("the downloaded file changed after the check")), UpdateStep.Check);
     }
 
     static bool Same(FileStream file, string sha) => Convert.ToHexString(SHA256.HashData(file)).Equals(sha, StringComparison.OrdinalIgnoreCase);
