@@ -64,6 +64,20 @@ static class FecharDuranteDownloadTests
             outra.SetResult(Sha);
             C("e o X seguinte volta a perguntar", perguntas == 2 && await Fim(run2) == Sha, perguntas.ToString());
         }
+        // O Windows a desligar: o último envio das estatísticas e o fecho da janela contam os dois, por qualquer ordem
+        {
+            var (d, conta) = (new UpdateDownload(), 0);
+            foreach (var primeiroOEnvio in new[] { true, false })
+            {
+                var run = d.Run(ct => Task.Delay(-1, ct).ContinueWith(_ => Sha));
+                if (primeiroOEnvio) d.CountClosed(() => conta++);
+                d.Closing(() => conta++);
+                if (!primeiroOEnvio) d.CountClosed(() => conta++);
+                await Fim(run);
+                C($"ao desligar o Windows o abandono conta uma vez ({(primeiroOEnvio ? "o envio primeiro" : "o fecho primeiro")})", conta == 1, conta.ToString());
+                conta = 0;
+            }
+        }
         // Falha debaixo da pergunta: já contou como falhado, e fechar não o conta outra vez
         {
             var d = new UpdateDownload();

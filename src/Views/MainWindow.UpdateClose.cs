@@ -45,8 +45,5 @@ public partial class MainWindow
     }
 
     /// <summary>The app is going with the download still running and nobody was asked: Windows signing out or shutting down.</summary>
-    void CountDownloadClosed()
-    {
-        if (_download.Running) Telemetry.Count(UpdateDownload.ClosedCount);
-    }
+    void CountDownloadClosed() => _download.CountClosed(() => Telemetry.Count(UpdateDownload.ClosedCount));
 }

@@ -23,6 +23,7 @@ public sealed class UpdateDownload
     public async Task<string> Run(Func<CancellationToken, Task<string>> download)
     {
         var stop = _stop = new CancellationTokenSource();
+        _counted = false;
         try
         {
             var sha = await download(stop.Token);
@@ -62,8 +63,21 @@ public sealed class UpdateDownload
     /// <param name="stopped">Called when there was one to stop (not one that had already failed under the question).</param>
     public void Closing(Action stopped)
     {
-        if (Running) { _stop.Cancel(); stopped(); }
+        if (Running) { CountClosed(stopped); _stop.Cancel(); }
         Stays();
+    }
+
+    bool _counted;
+
+    /// <summary>
+    /// The app is going with a download running: <paramref name="count"/> is called once per download. When Windows signs out, the stats'
+    /// last report and the window's own close both come here, in either order.
+    /// </summary>
+    public void CountClosed(Action count)
+    {
+        if (!Running || _counted) return;
+        _counted = true;
+        count();
     }
 }
 
