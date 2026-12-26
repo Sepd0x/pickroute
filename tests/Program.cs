@@ -141,6 +141,17 @@ if (args is ["--atualizacao-111"]) { Atualizacao111Tests.Run(Check); await Desin
 if (args is ["--copia-restauro"]) { CopiaRestauroTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--snapshots-restauro": só os de substituir um snapshot, reiniciar depois de um restauro, desfazer listas vazias, snapshots a mais e servidores que a lista não guarda (SnapshotsRestauroTests.cs)
 if (args is ["--snapshots-restauro"]) { SnapshotsRestauroTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--promessas": só os do que se promete ao público (PromessasTests.cs) e os que leem os textos da app, os docs, as línguas, o design e as regras do repo
+if (args is ["--promessas"])
+{
+    Paths.Ensure();
+    PromessasTests.Run(Check); SettingsNiveisTests.Run(Check); Usabilidade2Tests.Run(Check); TourPontosAplicadosTests.Run(Check); RevisaoATests.Run(Check); RevisaoHTests.Run(Check);
+    ConnectionModoTests.Run(Check); PrimeiroArranqueTests.Run(Check); Textos15NovTests.Run(Check); ContatosVTests.Run(Check); OrganizacaoTests.Run(Check); AbertasTests.Run(Check);
+    Correcoes123TextosPrivacidadeTests.Run(Check); PhoneSetupCaminhosTests.Run(Check); TelemoveisTests.Run(Check); Rename1Tests.Run(Check); SemLigacoesTests.Run(Check);
+    await GuardFirewallTests.Run(Check); await ConfigRemotaTests.Run(Check);
+    LocTests.Run(Check); TurcoTests.Run(Check); DesignSyncTests.Run(Check); RepoPublicoTests.Run(Check); MarcadoresConflitoTests.Run(Check);
+    return fails == 0 ? 0 : 1;
+}
 // Daqui para baixo é a suite. As partes leem estas linhas e correm as que lhes calham: uma classe por linha, "XTests.Run(Check);" (Partes.cs)
 if (Partes.Pedida(args)) goto partes;
 RegionPresetsTests.Run(Check);
@@ -1261,6 +1272,8 @@ ProtecaoVerdeTests.Run(Check);
 PhoneSetupCaminhosTests.Run(Check);
 // A segunda parte: a visita abre as páginas, Pick my regions que se vê, o fim do Phone setup, o cabo sem depuração, promessas e erros (TourPontosAplicadosTests.cs)
 TourPontosAplicadosTests.Run(Check);
+// O que se promete ao público é o que o código faz: a app, o README e os docs, o site (PromessasTests.cs)
+PromessasTests.Run(Check);
 // Segurança da 1.2.1: linhas forjadas no console.log, a porta e a pasta do adb, a tarefa de arranque, cópias partilhadas e nomes no Log (Seguranca121Tests.cs)
 await Seguranca121Tests.Run(Check);
 // O editor das automações: o senão da cadeia à vista, largura fixa, plurais, nomes dos modelos, Esc e Enter, foco, rodapé no ecrã, favoritos e mapas com * (UiEditorAutomacoesTests.cs)

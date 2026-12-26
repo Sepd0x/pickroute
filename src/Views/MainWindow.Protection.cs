@@ -153,7 +153,7 @@ public partial class MainWindow
     public static (bool OnlySetup, string Count) TurnOnPress(bool phoneKnown) => phoneKnown ? (false, null) : (true, SetUpPhoneCount);
 
     /// <summary>The XAML's tooltip of Turn on protection, kept for when a phone was checked.</summary>
-    public const string TurnOnTip = "Sends your servers and CS2 through the phone, and blocks them if the phone drops: they only see the phone's IP, never your home IP. It stays on until you turn it off.";
+    public const string TurnOnTip = "Sends your servers and CS2 through the phone, and blocks them if the phone drops. Servers see the phone's IP, not your home IP. It stays on until you turn it off.";
 
     /// <summary>
     /// Connection's top button with protection off: Turn on protection, the page's main button, once a phone was checked on
@@ -1006,7 +1006,7 @@ public partial class MainWindow
     bool IpChangeDrops => ChangeDrops(_protOn && _last?.Unprotected != true, _last != null && PcOnPhone(_last));
 
     /// <summary>The Status line while the IP changes.</summary>
-    public static string ChangingSub(bool drops) => Loc.T("Mobile data goes off and on until the carrier gives a new IP.") + " "
+    public static string ChangingSub(bool drops) => Loc.T("Mobile data goes off and on to get a new IP from your carrier.") + " "
         + (drops ? Loc.T("If you are on a server, you will drop.") : Loc.T("Servers see it once protection is on."));
 
     /// <summary>The Status line after the change, while the new IP is checked through the phone (it turns green after).</summary>
@@ -1087,7 +1087,7 @@ public partial class MainWindow
     /// (no kill switch, the block not confirmed, protection off with the home option); otherwise not confirmed yet, or not protected.</summary>
     public static (string See, string Never) RouteServers(string kind, bool protOn) => kind switch
     {
-        "good" => (Loc.T("see the carrier IP"), Loc.T("never your home IP")),
+        "good" => (Loc.T("see the carrier IP"), Loc.T("not your home IP")),
         "bad" => (Loc.T("could see your home IP"), ""),
         _ => protOn ? (Loc.T("not confirmed yet"), "") : (Loc.T("not protected"), ""),
     };

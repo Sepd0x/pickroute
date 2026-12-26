@@ -73,7 +73,7 @@ public partial class MainWindow
         _blockedShown = server;
         BlockedTitle.Text = Loc.T("Game only blocked a server") + ": ";
         BlockedWhat.Text = server;
-        BlockedWhy.Text = Loc.T("This server isn't on your list. Your connection mode blocks unlisted servers, so they never see your home IP.");
+        BlockedWhy.Text = Loc.T("This server isn't on your list. Your connection mode blocks unlisted servers, so they never see your home IP in CS2.");
         BlockedAddBtn.Visibility = BlockedModeBtn.Visibility = Visibility.Visible;
         BlockedLaterBtn.Content = Loc.T("Not now");
         BlockedStrip.Visibility = Visibility.Visible;
