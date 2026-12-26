@@ -585,9 +585,13 @@ public partial class MainWindow
             // beta.13: the IP the server would see was banned there (any account): never joined with it, protection on or off
             if (IpBanOn(s) is { } ib && !await LeaveBannedIp(s, ib)) return false;
             if (!freshSteam && !await WaitAfterCrash(s)) return false;
-            bool showsFull;
-            using (CommandWait()) showsFull = !fromSlotWait && (OnHome ? HomeAdapter : _last?.Egress) is Adapter eg && await QueryOne(s, eg) && IsFull(s.PlayerCount, s.Bots, s.MaxPlayers);
-            if (CommandCancelled) return false;
+            var showsFull = false;
+            if (!fromSlotWait && (OnHome ? HomeAdapter : _last?.Egress) is Adapter eg)
+            {
+                var asking = QueryOne(s, eg);
+                if (!await OrCancelled(asking)) return false;
+                showsFull = await asking && IsFull(s.PlayerCount, s.Bots, s.MaxPlayers);
+            }
             if (showsFull)
             {
                 if (await Ask(Loc.T("Server is full"), FullText(s.Title, s.PlayersText), Loc.T("Wait for a slot"), Loc.T("Join anyway"))) { StartSlotWait(s, freshSteam); return true; }
@@ -687,7 +691,9 @@ public partial class MainWindow
         if (PingedOnHome)
         {
             if (!await Ask(Loc.T("This IP was banned here"), text, Loc.T("Turn on protection"), Loc.T("Cancel"))) return false;
-            if (!await TurnProtectionOn(ask: false)) return false;
+            bool on;
+            using (CancelOnly()) on = await TurnProtectionOn(ask: false);
+            if (!on || CommandCancelled) return false;
             await RefreshPublicIps();
         }
         else
@@ -855,7 +861,8 @@ public partial class MainWindow
         Log.Info($"Waiting for a free slot on {s.Key} ({Loc.En(s.PlayersText)}).");
         _slotTimer.Tick -= SlotTick;
         _slotTimer.Tick += SlotTick;
-        _slotTimer.Start();
+        // The timer keeps the context it starts in: a wait chosen in an automation's join would stay "an automation's" for good
+        using (ExecutionContext.IsFlowSuppressed() ? default(IDisposable) : ExecutionContext.SuppressFlow()) _slotTimer.Start();
     }
 
     /// <summary>
@@ -1005,6 +1012,8 @@ public partial class MainWindow
     {
         // Dota 2 or Deadlock close with Steam: asked first (the restart after Next account asks nothing else), never by an automation
         if (!await OtherGamesMayClose("Restart Steam")) return false;
+        // Before CS2 closes: the restart would take you out of a match you went to meanwhile, or open CS2 again after you closed it
+        if (!StillWanted(s)) return false;
         // Steam is closed from here until it opens again: closing the app waits for that (FinishSwitchThenClose)
         if (SteamStepBegins("Restart Steam") is not { } held) return false;
         ShowProgress(OnHome ? Loc.T("Restarting Steam…") : Loc.T("Restarting Steam through the phone…"));
@@ -1022,6 +1031,7 @@ public partial class MainWindow
             finally { SteamStepEnds(held); }
             // Steam opened while the app closes: no CS2 and no join
             if (AppClosing) { Log.Info("Restart Steam: Steam opened again; CS2 wasn't opened, the app is closing."); return false; }
+            if (CommandCancelled) { Log.Info($"Restart Steam: Steam opened again; {s.Key} isn't joined, it was cancelled."); return false; }
             if (openWith) OpenWithCs2();
             Diag.Write("steam-restarted", new { server = s.Key });
             Log.Ok($"Steam restarted{(OnHome ? "" : " through the phone")}; CS2 opens and joins {s.Key}.");

@@ -182,6 +182,7 @@ public partial class MainWindow
             w._autoStep.Value = true;
             (w._autoRun ??= new()).Value = new(s, e);
             if (await w.ServerRun(step, s, e) is { } server) return server;
+            if (step.Action is AutoCatalog.NextAccount or AutoCatalog.ChangeIpRejoin && w.AutoOver(e, null, left: false) is { } over) return over;
             switch (step.Action)
             {
                 case AutoCatalog.Notify:

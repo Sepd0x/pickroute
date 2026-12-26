@@ -172,7 +172,8 @@ public partial class MainWindow
     /// </summary>
     async Task TakeOver(string name)
     {
-        if (_command == null || _commandWaiting <= 0 || _changingIp || _switching) return;
+        // an automation never takes over a command of yours: it is refused as busy, and your join goes on
+        if (_command == null || _commandWaiting <= 0 || _changingIp || _switching || _autoStep.Value) return;
         Log.Info($"{Loc.En(_command)} stopped while {StepForLog(_commandStep)}: {Loc.En(name)} takes over.");
         _commandCts?.Cancel();
         if (Dialog.Visibility == Visibility.Visible && CommandClosesQuestion(_dialogKind)) { CloseDialog(); _dialogTcs?.TrySetResult(false); }
@@ -259,7 +260,8 @@ public partial class MainWindow
         _wanted = null;
         // The command's Cancel ends with it: an automation's Change IP runs outside any command and took the last one's cancelled token
         _commandCts = null;
-        _commandWaiting = _commandStoppable = 0;
+        _commandWaiting = 0;
+        _commandStoppable = 0;
         ShowCancel();
         ActivitySpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
         ActivityLine.Visibility = Visibility.Collapsed;

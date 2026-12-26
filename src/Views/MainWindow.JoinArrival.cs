@@ -41,7 +41,12 @@ public partial class MainWindow
     static string PlaceOf(string line) => Cs2Console.IsValveServer(line) ? JoinLook.Valve : Cs2Console.ConnectedServer(line);
 
     /// <summary>Right before the connect goes to CS2 (Connect and ConnectWhenMenuReady).</summary>
-    void NoteJoinSent(ServerItem s) => _sentJoin = new(s.Key, Cs2PlaceNow()) { Auto = _wanted?.Auto };
+    void NoteJoinSent(ServerItem s)
+    {
+        // Every join passes here (the one after Restart Steam doesn't pass JoinStarted): a slot opening seconds later would take you out of it
+        if (_slotServer is { } waited) { Log.Info($"Stopped waiting for a slot on {waited.Key}: you joined {s.Key}."); StopSlotWait(); }
+        _sentJoin = new(s.Key, Cs2PlaceNow()) { Auto = _wanted?.Auto };
+    }
 
     /// <summary>A console line about the join on its way: CS2 trying a server.</summary>
     void NoteJoinLine(string line)

@@ -467,6 +467,8 @@ public partial class MainWindow
     /// <param name="at">The server it runs for: with CS2 on another one by then, nothing is sent (<see cref="AutoJoinPullsOut"/>).</param>
     async Task<AutoDone> AutoJoin(ServerItem to, bool fromSlotWait, Func<string> joined, AutoSetup s, string at)
     {
+        // read again: the step may have asked servers since it began
+        if (_autoRun?.Value is { } since && AutoOver(since.Event, to.Title) is { } gone) return gone;
         JoinEnd? end = null;
         SentJoin sent = null;
         _autoAsked = _autoToast = _autoTimedOut = null;
@@ -520,7 +522,7 @@ public partial class MainWindow
         List<AutoRun> runs;
         try { runs = _demo || _restored || AutoProjectOff() ? [] : await Auto.Raise(e, AutoSetups.Where(x => x != null).ToList()); }
         catch (Exception ex) { Log.Warn("Automation: " + ex.Message); runs = []; }
-        if (_restored || TookYouBack(runs, AutoSetups) || _joinedAt > e.At) return;
+        if (_restored || TookYouBack(runs, AutoSetups) || _joinedAt > e.At || Joins.EndedSince(e.Asked) != JoinOver.None) return;   // or you said otherwise: nothing to offer
         var why = runs.Select(AutoWhy).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? "it didn't run";
         Log.Info($"Your automation didn't get you back ({Loc.En(why)}), so the app answers as it always does.");
         fallback();
@@ -620,7 +622,8 @@ public partial class MainWindow
                 return joined.Ok ? joined with { Finish = true } : joined;
             }
             if (DateTime.Now - start >= TimeSpan.FromMinutes(minutes)) break;
-            await (_pause ?? Task.Delay)(SlotEvery);
+            if (_pause is { } test) await test(SlotEvery);
+            else await Task.Delay(SlotEvery);
         }
         return new(true, Loc.F("No slot opened on {0} in {1} min", to.Title, minutes)) { Else = true };
     }

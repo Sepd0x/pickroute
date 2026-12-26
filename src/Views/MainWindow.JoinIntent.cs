@@ -7,7 +7,7 @@ namespace SRT;
 public partial class MainWindow
 {
     JoinIntents _joins;
-    JoinIntents Joins => _joins ??= new();
+    JoinIntents Joins => LazyInitializer.EnsureInitialized(ref _joins);   // also read from the thread that says the PC sleeps
 
     /// <summary>The app is on its way out (Quit pressed, its question open, or closing): nothing joins a server from here on.</summary>
     bool JoinsStop => AppClosing || _restored || _quitting || _closeAsking;
@@ -26,7 +26,13 @@ public partial class MainWindow
         // an automation's step: asked for when its event happened, however long it waited since, and it isn't a choice of yours
         if (_autoRun?.Value is { } run) return new(s.Key, Cs2PlaceNow(), OnHome) { ByItself = true, AnyPlace = true, Auto = run.Setup, Asked = run.Event.Asked };
         Joins.End(JoinOver.OtherJoin);
-        return new(s.Key, Cs2PlaceNow(), OnHome);
+        return new(s.Key, Cs2PlaceNow(), OnHome) { Leaving = _sentJoin is { } on && DateTime.Now - on.At < TimeSpan.FromMinutes(3) ? on.Key : null };
+    }
+
+    /// <summary>A click on either button of a join's own question (not Escape or X): it is asked for again now.</summary>
+    void WantedAgain()
+    {
+        if (_wanted != null && _dialogKind is (AskKind.Command or AskKind.Auto)) _wanted = _wanted.Again(Cs2PlaceNow());
     }
 
     /// <summary>The automation step running in this code, and the event it answers.</summary>
@@ -38,12 +44,13 @@ public partial class MainWindow
     /// it stops there, not as a failure. Null: go on.
     /// </summary>
     /// <param name="title">The server it was going to, when it is known.</param>
-    AutoDone AutoOver(AutoEvent e, string title)
+    /// <param name="left">CS2 closed counts too. Not for a new IP or account: those can wait for the match to end, and CS2 closing is that.</param>
+    AutoDone AutoOver(AutoEvent e, string title, bool left = true)
     {
         var why = Joins.EndedSince(e.Asked);
-        if (why == JoinOver.None || e.Pretend) return null;
+        if (why == JoinOver.None || e.Pretend || !left && why is (JoinOver.LeftGame or JoinOver.Crashed)) return null;
         Log.Info($"Automation: it doesn't move you any more: {JoinOverForLog(why)}.");
-        return new(false, title == null ? why == JoinOver.LeftGame ? Loc.T("CS2 closed") : Loc.T("Cancelled.") : JoinOverText(title, why) ?? JoinFailedText(title, null, null, null)) { Stop = true, Moved = false };
+        return new(false, title == null ? why is JoinOver.LeftGame or JoinOver.Crashed ? Loc.T("CS2 closed") : Loc.T("Cancelled.") : JoinOverText(title, why) ?? JoinFailedText(title, null, null, null)) { Stop = true, Moved = false };
     }
 
     /// <summary>Asked right before a join is sent: false, with the reason in the Log (and on screen when it isn't your own Cancel), when it isn't wanted any more.</summary>
@@ -66,6 +73,7 @@ public partial class MainWindow
         JoinOver.Slept => "the PC went to sleep after it was asked for",
         JoinOver.OtherJoin => "another server was chosen after it",
         JoinOver.LeftGame => "CS2 was closed after it was asked for",
+        JoinOver.Crashed => "CS2 crashed, or was closed from outside, after it was asked for",
         JoinOver.Protection => "protection changed while the join was waiting",
         JoinOver.Elsewhere => "CS2 went to another game meanwhile",
         _ => "",
@@ -74,7 +82,7 @@ public partial class MainWindow
     /// <summary>What the toast says; null when you did it yourself in the app (Cancel, another join, Quit, the automation's switch).</summary>
     public static string JoinOverText(string title, JoinOver why) => why switch
     {
-        JoinOver.LeftGame => Loc.F("Didn't join {0}: {1}", title, Loc.T("CS2 closed")),
+        JoinOver.LeftGame or JoinOver.Crashed => Loc.F("Didn't join {0}: {1}", title, Loc.T("CS2 closed")),
         JoinOver.Elsewhere => Loc.F("Didn't join {0}: {1}", title, Loc.T("CS2 is on another server now")),
         JoinOver.Slept => JoinFailedText(title, null, null, null),
         JoinOver.Protection => Loc.F("Not joining {0}: protection changed while the join was waiting.", title),
@@ -95,7 +103,7 @@ public partial class MainWindow
     /// </summary>
     void LeftCs2(bool normal)
     {
-        Joins.End(JoinOver.LeftGame);
+        Joins.End(normal ? JoinOver.LeftGame : JoinOver.Crashed);
         if (_slotServer is not { } s || _slotWanted is not { } w || Environment.TickCount64 - w.AskedMs < JoinIntents.ClosingAlreadyMs) return;
         if (!normal) { SlotTells("CS2 crashed, or was closed from outside, after the wait started"); return; }
         Log.Info($"Stopped waiting for a slot on {s.Key}: you closed CS2.");

@@ -27,6 +27,8 @@ static class EntradasSozinhasTests
         public readonly MainWindow W = (MainWindow)RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
         /// <summary>O que a app mandou abrir na Steam.</summary>
         public readonly List<string> Enviados = new();
+        /// <summary>Quantas vezes a app quis fechar o CS2. Pára aí: nunca chega à Steam deste PC.</summary>
+        public int Fechou;
         /// <summary>As pausas de RetryFull e das esperas, soltas à mão.</summary>
         public readonly List<TaskCompletionSource> Pausas = new();
         public readonly ServerItem SA = new() { Ip = "192.0.2.11", Port = 27015, Label = "Um" }, SB = new() { Ip = "192.0.2.12", Port = 27015, Label = "Dois" };
@@ -72,7 +74,7 @@ static class EntradasSozinhasTests
             lista.Add(SB);
             Poe("_serverView", CollectionViewSource.GetDefaultView(lista));
             Poe("_last", new GuardReport { EffectiveMode = "home", PcDefaultIndex = 1, Adapters = [new Adapter { Index = 1, LocalIp = "127.0.0.1", Up = true }] });
-            Poe("_cs2", new Cs2Launch(() => DateTime.Now, () => { }, () => false));
+            Poe("_cs2", new Cs2Launch(() => DateTime.Now, () => { Fechou++; throw new InvalidOperationException("o teste não fecha o CS2 nem a Steam deste PC"); }, () => false));
             Poe("_syncing", true);   // o Join espera pela verificação da rede que já corre, que aqui se solta à mão
             Rede(presa: false);
             Poe("_cs2StartedAt", DateTime.Now.AddMinutes(-20));
@@ -138,13 +140,16 @@ static class EntradasSozinhasTests
         return pronto();
     }
 
-    /// <summary>As cores que a app lê em Application.Current (Ui), enquanto dura um cenário: null volta a não haver app nenhuma.</summary>
+    /// <summary>As cores que a app lê em Application.Current (Ui), enquanto dura um cenário: null repõe o que havia.</summary>
+    static object _appAntes;
     static void App(ResourceDictionary r)
     {
         const BindingFlags f = BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
         var app = r == null ? null : RuntimeHelpers.GetUninitializedObject(typeof(Application));
         if (app != null) typeof(Application).GetField("_resources", f)!.SetValue(app, r);
-        typeof(Application).GetField("_appInstance", f)!.SetValue(null, app);
+        var campo = typeof(Application).GetField("_appInstance", f)!;
+        if (r != null) { _appAntes = campo.GetValue(null); campo.SetValue(null, app); }
+        else campo.SetValue(null, _appAntes);
     }
 
     static void Processos(params string[] abertos) =>
@@ -152,10 +157,11 @@ static class EntradasSozinhasTests
 
     /// <summary>Um cenário no seu fio, com o CS2 aberto (só ele). Um erro conta como falha, e os outros correm na mesma.</summary>
     static readonly List<string> Diz = new();
+    static List<string> Ditas(int ultimas) { lock (Diz) return Diz.TakeLast(ultimas).ToList(); }
     static void Cenario(Action<string, bool, string> check, string nome, Action<Cena> corre)
     {
         Exception erro = null;
-        Diz.Clear();
+        lock (Diz) Diz.Clear();
         void Nota(LogEntry e) { lock (Diz) Diz.Add(e.Text); }
         Log.Added += Nota;
         var fio = new Thread(() =>
@@ -195,7 +201,7 @@ static class EntradasSozinhasTests
         {
             var t = c.Join(c.SA);
             Ate(() => c.Enviados.Count > 0);
-            check("Entradas: um Join de um clique chega ao CS2, uma vez", c.Enviados.Count == 1 && c.Enviados[0].EndsWith(A), string.Join(" | ", c.Enviados) + " " + string.Join(" / ", Diz.TakeLast(6)));
+            check("Entradas: um Join de um clique chega ao CS2, uma vez", c.Enviados.Count == 1 && c.Enviados[0].EndsWith(A), string.Join(" | ", c.Enviados) + " " + string.Join(" / ", Ditas(6)));
         });
         Regra(check);
         ServidorCheio(check);
@@ -261,6 +267,8 @@ static class EntradasSozinhasTests
             depois?.Invoke(j);
             return j.WhyNot(pedido, agora);
         }
+        check("Intenção: um crash não acaba com um Join de um clique, só com o que a app mandaria sozinha",
+            Porque(null, j => j.End(JoinOver.Crashed)) == JoinOver.None && Porque(null, j => j.End(JoinOver.Crashed), sozinho: true) == JoinOver.Crashed, "");
         var acabam = new[] { JoinOver.Cancelled, JoinOver.Slept, JoinOver.OtherJoin, JoinOver.LeftGame };
         check("Intenção: Cancel, sono, outro Join e fechar o CS2 acabam com o que foi pedido antes, nunca com o que se pede depois",
             acabam.All(r => Porque(null, j => j.End(r)) == r && Porque(j => j.End(r), null) == JoinOver.None), "");
@@ -293,7 +301,7 @@ static class EntradasSozinhasTests
             c.SoltaRede();
             Ate(() => c.Comando == null);
             var foi = c.Enviados.Count(x => x.Contains(A));
-            check("Entradas: a meio, " + nome, foi == (entra ? 1 : 0) && c.Comando == null, $"{string.Join(" | ", c.Enviados)} / {string.Join(" / ", Diz.TakeLast(5))}");
+            check("Entradas: a meio, " + nome, foi == (entra ? 1 : 0) && c.Comando == null, $"{string.Join(" | ", c.Enviados)} / {string.Join(" / ", Ditas(5))}");
         });
         void Consola(Cena c, string onde) => Escreve(c.W, DateTime.Now.AddSeconds(1), Ligado(onde));
 
@@ -337,8 +345,66 @@ static class EntradasSozinhasTests
         Caso("a app a desligar a proteção para fechar: já não entra", false, c => c.Poe("_restored", true));
         Caso("o PC adormeceu: já não entra", false, c => c.M("OnPowerModeChanged", null, new Microsoft.Win32.PowerModeChangedEventArgs(Microsoft.Win32.PowerModes.Suspend)));
         Caso("o CS2 estava a fechar no clique: o Join segue", true, c => c.M("LeftCs2", true));
-        Caso("a proteção desligada com a app a ser usada em casa: o Join pedido pelo telemóvel não sai com o IP de casa", false, c =>
-            c.Poe("_wanted", new JoinIntent(A, null, home: false)));
+        Cenario(check, "proteção desligada a meio", c =>
+        {
+            Protegido(c);
+            c.Rede(presa: true);
+            c.Join(c.SA);
+            c.Poe("_protOn", false);   // com "Use the app with protection off", a app passa a contar como em casa de propósito
+            c.SoltaRede();
+            Ate(() => c.Comando == null);
+            check("Entradas: a meio, a proteção desligada: o Join pedido pelo telemóvel não sai com o IP de casa", c.Enviados.Count == 0, string.Join(" | ", c.Enviados));
+        });
+        Cenario(check, "protegido", c =>
+        {
+            Protegido(c);
+            c.Join(c.SA);
+            Ate(() => c.Enviados.Count > 0);
+            check("Entradas: a meio, com a proteção ligada o Join sai pelo telemóvel como sempre", c.Enviados.Count == 1, string.Join(" | ", Ditas(5)));
+        });
+        Cenario(check, "A e logo B", c =>
+        {
+            c.Join(c.SA);
+            Ate(() => c.Enviados.Count > 0 && c.Comando == null);
+            c.Rede(presa: true);
+            c.Join(c.SB);
+            Consola(c, A);   // o CS2 ainda ia a caminho do primeiro
+            c.SoltaRede();
+            Ate(() => c.Comando == null);
+            check("Entradas: a meio, Join num servidor e logo noutro: chegar ao primeiro não anula o segundo", c.Enviados.Count == 2 && c.Enviados[1].EndsWith(B), string.Join(" | ", c.Enviados));
+        });
+        Cenario(check, "reinício da Steam", c =>
+        {
+            _ = (Task)c.M("RunCommand", "Join", "x", (Func<Task<bool>>)(() =>
+            {
+                c.Poe("_wanted", new JoinIntent(A, null, home: true));
+                Consola(c, Fora);
+                return (Task<bool>)c.M("RestartSteamAndConnect", c.SA);
+            }));
+            Ate(() => c.Comando == null);
+            check("Entradas: a meio, reiniciar a Steam não fecha o CS2 se entretanto foste para outro jogo", c.Fechou == 0 && c.Enviados.Count == 0, $"fechou {c.Fechou}");
+        });
+        Cenario(check, "crash e sim", c =>
+        {
+            // o CS2 crasha com a pergunta do crash por responder, e a resposta é que sim
+            Processos("nada");
+            c.Poe("_cs2CrashAt", DateTime.Now.AddMinutes(-5).AddSeconds(3));
+            c.Poe("_cs2CrashServer", A);
+            c.Join(c.SA);
+            var pergunta = Ate(() => ((UIElement)c.Le("Dialog")).Visibility == Visibility.Visible);
+            c.M("LeftCs2", true);
+            typeof(JoinIntent).GetField("<AskedMs>k__BackingField", Inst).SetValue(c.Le("_wanted"), Environment.TickCount64 - 60_000);
+            c.M("DialogOk_Click", null, null);
+            Processos("cs2");
+            Ate(() => c.Enviados.Count > 0 || c.Comando == null, 6000);
+            check("Entradas: a meio, \"Wait and join\" depois de um crash entra: o sim é mais novo do que o CS2 ter fechado", pergunta && c.Enviados.Count == 1, $"pergunta {pergunta}, {string.Join(" | ", c.Enviados)} / {string.Join(" / ", Ditas(4))}");
+        });
+        Cenario(check, "envio acaba a espera", c =>
+        {
+            c.M("StartSlotWait", c.SA);
+            c.M("NoteJoinSent", c.SB);
+            check("Entradas: qualquer entrada enviada acaba a espera por vaga, também a que vem depois de reiniciar a Steam", c.Espera == null, "");
+        });
         Caso("o CS2 fechado entretanto e a app a fechar: nem o CS2 se abre", false, c => { Processos("nada"); c.Poe("_quitting", true); });
         Cenario(check, "o CS2 aberto só depois do Cancel", c =>
         {
@@ -351,6 +417,18 @@ static class EntradasSozinhasTests
             check("Entradas: a meio, com o CS2 fechado o Cancel não deixa a app abri-lo", c.Enviados.Count == 0, string.Join(" | ", c.Enviados));
         });
         Menu(check);
+    }
+
+    /// <summary>A jogar pelo telemóvel: proteção ligada, a rota do servidor confirmada, e a opção de usar a app com ela desligada.</summary>
+    static void Protegido(Cena c)
+    {
+        c.S.Mode = "servers";
+        c.S.UseWithProtectionOff = true;
+        c.Poe("_protOn", true);
+        c.Poe("_cDiff", new CheckItem { Title = "x" });
+        c.SA.Protected = true;
+        var tel = new Adapter { Index = 2, LocalIp = "127.0.0.1", Up = true, IsPhone = true };
+        c.Poe("_last", new GuardReport { EffectiveMode = "servers", PcDefaultIndex = 1, Egress = tel, Adapters = [new Adapter { Index = 1, LocalIp = "127.0.0.1", Up = true }, tel] });
     }
 
     /// <summary>A espera pelo menu do CS2 que a app abriu (ou que ainda carrega): o Join só sai se o CS2 ainda é o dessa espera.</summary>
@@ -371,7 +449,7 @@ static class EntradasSozinhasTests
             Corre();
             meio(c);
             Ate(() => c.Comando == null, 12000);
-            check("Entradas: à espera do menu, " + nome, c.Enviados.Count == (entra ? 1 : 0) && c.Comando == null, $"{string.Join(" | ", c.Enviados)} / {string.Join(" / ", Diz.TakeLast(3))}");
+            check("Entradas: à espera do menu, " + nome, c.Enviados.Count == (entra ? 1 : 0) && c.Comando == null, $"{string.Join(" | ", c.Enviados)} / {string.Join(" / ", Ditas(3))}");
         });
         void NoMenu(Cena c) { Escreve(c.W, DateTime.Now, Ligado("loopback:1")); }
 
@@ -450,9 +528,9 @@ static class EntradasSozinhasTests
             Ate(() => c.Enviados.Count > 0 && c.Comando == null, entra ? 4000 : 250);
             var barra = ((UIElement)c.Le("SlotBar")).Visibility == Visibility.Visible;
             if (entra) check("Entradas: vaga, " + nome + " direto ao CS2, sem ficar guardada na janela Game Info da Steam",
-                c.Enviados.All(x => x.StartsWith("steam://rungame/730/")) && !Diz.Any(x => x.Contains("Game Info")), string.Join(" | ", c.Enviados));
+                c.Enviados.All(x => x.StartsWith("steam://rungame/730/")) && !Ditas(200).Any(x => x.Contains("Game Info")), string.Join(" | ", c.Enviados));
             check("Entradas: vaga, " + nome, cheio && c.Enviados.Count == (entra ? 1 : 0) && (c.Espera != null) == continua && barra == continua,
-                $"cheio {cheio}, espera {c.Espera != null}, barra {barra}, {string.Join(" | ", c.Enviados)} / {string.Join(" / ", Diz.TakeLast(5))}");
+                $"cheio {cheio}, espera {c.Espera != null}, barra {barra}, {string.Join(" | ", c.Enviados)} / {string.Join(" / ", Ditas(5))}");
         });
         void Volta(Cena c) { var t = (Task)c.M("SlotCheck"); Ate(() => t.IsCompleted, 6000); Corre(); }
         void Antiga(Cena c) => typeof(JoinIntent).GetField("<AskedMs>k__BackingField", Inst).SetValue(c.Le("_slotWanted"), Environment.TickCount64 - 60_000);
@@ -518,7 +596,7 @@ static class EntradasSozinhasTests
             if (entra) { c.Cancela(); }
             Ate(() => t.IsCompleted, 3000);
             var fim = t.IsCompleted ? t.Result : null;
-            check("Entradas: automation, " + nome, c.Enviados.Count == (entra ? 1 : 0) && fim is { } f && (entra || !f.Ok && f.Stop && f.Moved != true), $"{fim} {string.Join(" | ", c.Enviados)} / {string.Join(" / ", Diz.TakeLast(4))}");
+            check("Entradas: automation, " + nome, c.Enviados.Count == (entra ? 1 : 0) && fim is { } f && (entra || !f.Ok && f.Stop && f.Moved != true), $"{fim} {string.Join(" | ", c.Enviados)} / {string.Join(" / ", Ditas(4))}");
         });
 
         Caso("ninguém disse nada: volta ao servidor", true, AutoTrigger.Kicked, (_, _) => { });
@@ -548,6 +626,26 @@ static class EntradasSozinhasTests
             check("Entradas: automation, desligada enquanto o Join verificava a rede: não entra", c.Enviados.Count == 0 && t.IsCompleted && t.Result.Stop, $"{(t.IsCompleted ? t.Result : null)} {string.Join(" | ", c.Enviados)}");
         });
 
+        Cenario(check, "não tira o lugar ao Join da pessoa", c =>
+        {
+            c.Rede(presa: true);
+            c.Join(c.SB);
+            // dentro de um passo de uma automation, como o motor o corre
+            _ = Passo(c, new AutoStep(AutoCatalog.Rejoin, AutoLevel.MovesServer), new AutoSetup { Id = "t", On = true }, new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Server = A });
+            Corre(100);
+            c.SoltaRede();
+            Ate(() => c.Enviados.Count > 0 && c.Comando == null);
+            check("Entradas: automation, não tira o lugar a um Join teu que ainda verifica a rede", c.Enviados.Count == 1 && c.Enviados[0].EndsWith(B), string.Join(" | ", c.Enviados));
+        });
+        Cenario(check, "Next account cancelado", c =>
+        {
+            var e = new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Server = A, Kick = KickKind.Ban };
+            ((JoinIntents)c.M("get_Joins")).End(JoinOver.Cancelled);
+            var t = Passo(c, new AutoStep(AutoCatalog.NextAccount, AutoLevel.CutsConnection), new AutoSetup { Id = "t", On = true }, e);
+            Ate(() => t.IsCompleted, 1500);
+            check("Entradas: automation, Next account depois de um Cancel não muda de conta nem de IP", t.IsCompleted && t.Result is { Ok: false, Stop: true }, $"{(t.IsCompleted ? t.Result : null)}");
+        });
+
         // Wait for a free slot and join: cheio, a pessoa diz outra coisa, abre a vaga
         void Vez(string nome, bool entra, Action<Cena, ServerItem> meio) => Cenario(check, nome, c =>
         {
@@ -562,7 +660,7 @@ static class EntradasSozinhasTests
             Ate(() => c.Enviados.Count > 0 || t.IsCompleted, 3000);
             if (entra) c.Cancela();
             Ate(() => t.IsCompleted, 3000);
-            check("Entradas: automation à espera de vaga, " + nome, c.Enviados.Count == (entra ? 1 : 0) && t.IsCompleted && (entra || t.Result.Stop), $"{(t.IsCompleted ? t.Result : null)} {string.Join(" | ", c.Enviados)} / {string.Join(" / ", Diz.TakeLast(3))}");
+            check("Entradas: automation à espera de vaga, " + nome, c.Enviados.Count == (entra ? 1 : 0) && t.IsCompleted && (entra || t.Result.Stop), $"{(t.IsCompleted ? t.Result : null)} {string.Join(" | ", c.Enviados)} / {string.Join(" / ", Ditas(3))}");
         });
         Vez("a vaga abre: entra", true, (_, _) => { });
         Vez("Cancel na espera da página, pelo mesmo servidor: acaba a dela também", false, (c, s) => { c.M("StartSlotWait", s); c.M("SlotCancel_Click", null, null); });

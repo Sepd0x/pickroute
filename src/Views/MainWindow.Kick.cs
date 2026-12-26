@@ -1114,6 +1114,7 @@ public partial class MainWindow
             {
                 var why = steps.Ban ? Loc.T("After a ban the server knows your home IP, so going back from it bans the next account too. ") : "";
                 if (!await Ask(Loc.T("Protection is off"), why + Loc.T("A new IP only counts with protection on: with it off, servers see your home IP. Turn protection on first, then go on?"), Loc.T("Turn on and go on"))) return false;
+                using var cancel = CancelOnly();
                 if (!await TurnProtectionOn(ask: false) || CommandCancelled) return false;
             }
         }

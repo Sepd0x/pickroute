@@ -121,6 +121,20 @@ if (args is ["--chegada"]) { await ChegadaAutomacoesTests.Run(Check); return fai
 if (args is ["--voltar-steam"]) { VoltarComSteamTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--entradas": só os das entradas num servidor que ninguém pediu e das esperas que não se cancelavam (EntradasSozinhasTests.cs)
 if (args is ["--entradas"]) { EntradasSozinhasTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--zona-entradas": esses e os das classes que leem ou usam o Join, as esperas e as automations de servidor
+if (args is ["--zona-entradas"])
+{
+    EntradasSozinhasTests.Run(Check); VoltarComSteamTests.Run(Check); await ChegadaAutomacoesTests.Run(Check); Correcoes123VagaValveTests.Run(Check); await Correcoes123AutomacoesTests.Run(Check);
+    Correcoes123ContasTests.Run(Check); AutomacoesServidorTests.Run(Check); AutomacoesTests.Run(Check); AutomacoesCombinadasTests.Run(Check); AutomacoesGatilhosNovosTests.Run(Check);
+    AutomacoesTextoTests.Run(Check); MotivoDaVigiaTests.Run(Check); BugsLogicosTests.Run(Check); Beta9Tests.Run(Check); Beta11Tests.Run(Check);
+    RevisaoCTests.Run(Check); RevisaoFTests.Run(Check); Auditoria2Tests.Run(Check); Feedback9NovTests.Run(Check); QuickActionsTests.Run(Check);
+    SegundaPassagem27Tests.Run(Check); TentarMaisTardeTests.Run(Check); Untangle1106Tests.Run(Check); Uso27NovTests.Run(Check); SemProtecaoTests.Run(Check);
+    await TrocaIpCaboTests.Run(Check); await FecharDuranteTrocaTests.Run(Check); RejoinOndeEstasTests.Run(Check); CenCorrecoesTests.Run(Check); SaidasCs2Tests.Run(Check);
+    PerguntaSobrePerguntaTests.Run(Check); PerguntaDepoisDaEsperaTests.Run(Check); RespostaCliquesTests.Run(Check); FalhasCaladasTests.Run(Check); LocTests.Run(Check);
+    RepoPublicoTests.Run(Check); PartesTests.Run(Check); DesignSyncTests.Run(Check);
+    Console.WriteLine(fails == 0 ? "\nZONA ENTRADAS OK" : $"\n{fails} FALHA(S)");
+    return fails;
+}
 // "--funcionamento": só os das funções das páginas que tinham de fazer o que dizem (FuncionamentoPaginasTests.cs)
 if (args is ["--funcionamento"]) { FuncionamentoPaginasTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--partilhar": só os dos códigos para partilhar presets de regiões e miras (PartilharTests.cs)
