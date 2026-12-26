@@ -378,6 +378,14 @@ public partial class MainWindow
         return await Ask(Loc.T("Update Pickroute"), UpdateQuestion(r.Version, r.Test, size, MobileDataNote(), _protOn) + UpdateCs2Note(Steam.Cs2Running), Loc.T("Update"));
     }
 
+    /// <summary>The version a click installs: the newest, or the one known when it was clicked if the search fails (_update can change while it runs).</summary>
+    async Task<Updater.Release> LatestForClick(Func<CancellationToken, Task<Updater.Release>> search)
+    {
+        var known = _update;
+        return _update = await Updater.LatestOrKnown(search, known, AppInfo.Version, TimeSpan.FromSeconds(20),
+            ex => Log.Warn(UpdateFailure.LogLine(ex, known.Version) + " Going on with the version the last check found."));
+    }
+
     async void Update_Click(object sender, RoutedEventArgs e)
     {
         // Remove everything running: an update installed under it put back the Installed apps entry and the Start menu link
@@ -392,9 +400,7 @@ public partial class MainWindow
         try
         {
             ShowProgress(Loc.T("Checking GitHub for the latest version…"));
-            _update = await Updater.LatestOrKnown(ct => Updater.Latest(_s.TestVersions, ct), _update, AppInfo.Version, TimeSpan.FromSeconds(20),
-                ex => Log.Warn(UpdateFailure.LogLine(ex, _update.Version) + " Going on with the version the last check found."));
-            r = _update;
+            r = await LatestForClick(ct => Updater.Latest(_s.TestVersions, ct));
             if (r == null || !Updater.IsNewer(r.Version, AppInfo.Version))
             {
                 _s.UpdateLatest = r?.Version;
@@ -408,8 +414,8 @@ public partial class MainWindow
             if (NoInstallReason(r, Updater.CanSelfUpdate) is string why)
             {
                 Log.Warn($"Update {r.Version}: {Loc.En(why)}");
-                ToastWithReleasePage(why, Tone.Warn);
-                _ = OpenReleasePage();
+                ToastWithReleasePage(why, Tone.Warn, r);
+                _ = OpenReleasePage(r.PageUrl);
                 return;
             }
             HideProgress();
@@ -444,7 +450,7 @@ public partial class MainWindow
             Telemetry.Count("upd_failed");
             if (UpdateFailure.Of(ex) == UpdateFailKind.WindowsRefused) Telemetry.Count("upd_blocked");
             var later = KeepForLater(ex, sha, r?.Version);
-            SayUpdateFailed(ex, later, r?.Version);
+            SayUpdateFailed(ex, later, r);
             StayAfterFailedUpdate();
         }
         finally { HideProgress(); _updating = false; FreeUpdateButton(); EndSwap(); }
@@ -462,20 +468,25 @@ public partial class MainWindow
     /// no button: the release page has the same file, blocked too. When the app is going to try it again by itself
     /// (<paramref name="later"/>) nothing is left to do, so it is a warning that goes away and stays unread in the notice center.
     /// </summary>
-    /// <param name="version">The version it was installing; null: it failed before knowing one.</param>
-    void SayUpdateFailed(Exception ex, bool later, string version)
+    /// <param name="release">The one it was installing; null: it failed before knowing one.</param>
+    void SayUpdateFailed(Exception ex, bool later, Updater.Release release)
     {
-        var says = UpdateFailureSays(ex, AppInfo.Version, later, version);
-        if (UpdateFailure.Of(ex) != UpdateFailKind.WindowsRefused) ToastWithReleasePage(says, Tone.Error);
+        var says = UpdateFailureSays(ex, AppInfo.Version, later, release?.Version);
+        if (UpdateFailure.Of(ex) != UpdateFailKind.WindowsRefused) ToastWithReleasePage(says, Tone.Error, release);
         else ToastNoButton(says, later ? Tone.Warn : Tone.Error);
     }
 
-    void ToastWithReleasePage(string text, Tone tone) => Toast(text, tone, "Open GitHub", OpenReleasePage);
-
-    /// <summary>The page of the release Update was installing (or the latest one), in the signed-in user's browser; a browser that didn't open is said.</summary>
-    Task OpenReleasePage()
+    /// <param name="release">Whose page the button opens; null: the latest one's.</param>
+    void ToastWithReleasePage(string text, Tone tone, Updater.Release release)
     {
-        if (OpenUrl(_update?.PageUrl ?? Updater.LatestPage) is string why) Toast(why, Tone.Warn);
+        var page = release?.PageUrl;   // not _update: it can be another version when the button is clicked
+        Toast(text, tone, "Open GitHub", () => OpenReleasePage(page));
+    }
+
+    /// <summary>A release's page (null: the latest one's), in the signed-in user's browser; a browser that didn't open is said.</summary>
+    Task OpenReleasePage(string page)
+    {
+        if (OpenUrl(page ?? Updater.LatestPage) is string why) Toast(why, Tone.Warn);
         return Task.CompletedTask;
     }
 

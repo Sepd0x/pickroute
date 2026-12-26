@@ -128,7 +128,7 @@ public partial class MainWindow
             Telemetry.AfterFailedRestart();
             StayAfterFailedUpdate();
             // The usual exe isn't back at its name: this one has to be said
-            if (UpdateFailure.Of(ex) == UpdateFailKind.RollbackFailed) ToastWithReleasePage(UpdateFailureSays(ex, AppInfo.Version), Tone.Error);
+            if (UpdateFailure.Of(ex) == UpdateFailKind.RollbackFailed) ToastWithReleasePage(UpdateFailureSays(ex, AppInfo.Version), Tone.Error, _update?.Version == kept.Version ? _update : null);
         }
         finally { _updating = false; UpdateBtn.IsEnabled = true; EndSwap(); }
     }

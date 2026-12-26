@@ -221,7 +221,7 @@ static class TentarMaisTardeTests
         ToastItem? Falhou(Exception ex, bool tentaSozinha)
         {
             var w = JanelaComAvisos();
-            return Avisa(w, () => Chama(w, "SayUpdateFailed", ex, tentaSozinha, "1.3.0"));
+            return Avisa(w, () => Chama(w, "SayUpdateFailed", ex, tentaSozinha, Nova));
         }
         // Enquanto instalava a 1.3.0, uma procura encontrou outra versão, ou a pessoa desligou as versões de teste (não fica nenhuma)
         foreach (var conhecida in new[] { Nova with { Version = "1.3.1" }, null })
@@ -229,7 +229,7 @@ static class TentarMaisTardeTests
             {
                 var w = JanelaComAvisos();
                 Poe(w, "_update", conhecida);
-                var t = Avisa(w, () => Chama(w, "SayUpdateFailed", new Win32Exception(4551), sozinho, "1.3.0"));
+                var t = Avisa(w, () => Chama(w, "SayUpdateFailed", new Win32Exception(4551), sozinho, Nova));
                 check($"Aviso do Update: diz a versão que o Windows bloqueou, não a que a app conhece agora ({conhecida?.Version ?? "nenhuma"}, {(sozinho ? "tenta sozinha" : "não tenta")})",
                     t?.Text.StartsWith("Windows is blocking Pickroute 1.3.0") == true && !t.Text.Contains("1.3.1"), t?.Text ?? "nenhum");
             }
@@ -237,6 +237,25 @@ static class TentarMaisTardeTests
         var sozinha = Falhou(new Win32Exception(4551), true);
         check("Aviso do Update: bloqueado e a app tenta sozinha: um aviso que sai sozinho, sem botão",
             sozinha is { Tone: "Warn", Sticky: false } && Botao(sozinha) == "nenhum" && sozinha.Text.Contains("try again by itself"), Ver(sozinha));
+        // O Open GitHub leva o endereço consigo: não se carrega nele aqui (abria o browser), vê-se o que o clique leva
+        foreach (var (nome, instalava, quer) in new[] { ("a versão que falhou", Nova, "https://x/r"), ("sem versão nenhuma, a última", null, null) })
+        {
+            var w = JanelaComAvisos();
+            Poe(w, "_update", Nova with { Version = "1.3.1", PageUrl = "https://x/outra" });
+            var t = Avisa(w, () => Chama(w, "SayUpdateFailed", new TimeoutException(), false, instalava));
+            var leva = t?.Action?.Target?.GetType().GetFields(Inst).FirstOrDefault(f => f.FieldType == typeof(string));
+            check($"Aviso do Update: o Open GitHub abre a página de {nome}", leva != null && (string?)leva.GetValue(t!.Action!.Target) == quer, $"{t?.ActionText}: {leva?.GetValue(t!.Action!.Target) ?? "nenhum"}");
+        }
+        // A procura do clique falha e, entretanto, a pessoa desligou as versões de teste: segue com a que a app conhecia ao clicar
+        {
+            var w = Janela();
+            var conhecida = Nova with { Version = "99.0.0" };
+            Poe(w, "_update", conhecida);
+            Func<CancellationToken, Task<Updater.Release>> semRede = async _ => { Poe(w, "_update", null); await Task.Yield(); throw new IOException("sem rede"); };
+            Updater.Release? veio = null;
+            var erro = Erro(() => veio = Task.Run(() => (Task<Updater.Release>)Chama(w, "LatestForClick", semRede)!).GetAwaiter().GetResult());
+            check("Update: sem rede segue com a versão que a app conhecia ao clicar, mesmo que ela mude a meio", erro == null && veio == conhecida, erro?.GetType().Name ?? veio?.Version ?? "nenhuma");
+        }
         foreach (var codigo in new[] { 1260, 4551 })
         {
             var naoTenta = Falhou(new Win32Exception(codigo), false);
