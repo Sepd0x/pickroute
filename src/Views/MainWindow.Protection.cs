@@ -1468,13 +1468,13 @@ public partial class MainWindow
 
     /// <summary>
     /// What the home IPs read past the hold say (<paramref name="read"/>, one per home connection). Compare: the one to hold the phone's
-    /// against, its equal when there is one, so a phone on the Wi-Fi of any of them never passes for mobile data. Null when one of them
-    /// didn't answer (it could be that one's). Shown: the home IP to show and save, only when they all have the same one: with two, which of
-    /// them Windows uses isn't known while the PC is on the phone.
+    /// against, its equal when there is one, even if another didn't answer: a phone on the Wi-Fi of any of them never passes for mobile data.
+    /// Without an equal, null when one of them didn't answer (it could be that one's). Shown: the home IP to show and save, only when they
+    /// all have the same one: with two, which of them Windows uses isn't known while the PC is on the phone.
     /// </summary>
     public static (string Compare, string Shown) HomeFromPast(IReadOnlyList<string> read, string phoneIp) =>
-        read.Count == 0 || read.Any(ip => ip == null) ? (null, null)
-        : (read.Contains(phoneIp) ? phoneIp : read[0], read.Distinct().Count() == 1 ? read[0] : null);
+        (phoneIp != null && read.Contains(phoneIp) ? phoneIp : read.Contains(null) ? null : read.FirstOrDefault(),
+            read.Distinct().Count() == 1 ? read[0] : null);
 
     /// <summary>
     /// The phone's IP answered with Whole PC held, and a home IP didn't: the one saved may be old (the router got a new one), and the
