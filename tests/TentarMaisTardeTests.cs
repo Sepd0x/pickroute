@@ -419,6 +419,12 @@ static class TentarMaisTardeTests
         Ocupada("um passo com a Steam fechada", w => Poe(w, "_steamSwitch", new TaskCompletionSource().Task));
         Ocupada("uma pergunta aberta", w => ((Grid)w.GetType().GetField("Dialog", Inst)!.GetValue(w)!).Visibility = Visibility.Visible);
         Ocupada("um painel aberto", w => ((Border)w.GetType().GetField("PagePanel", Inst)!.GetValue(w)!).Visibility = Visibility.Visible);
+        // Foi ao browser copiar alguma coisa para um campo da app: ainda a está a usar
+        Ocupada("a pessoa a sair dela agora mesmo", w => Chama(w, "OnDeactivated", EventArgs.Empty));
+        Ocupada("a pessoa fora dela há 7 minutos", w => Poe(w, "_leftAt", Environment.TickCount64 - (long)TimeSpan.FromMinutes(7).TotalMilliseconds));
+        var saiu = Janela();
+        Poe(saiu, "_leftAt", Environment.TickCount64 - (long)TimeSpan.FromMinutes(9).TotalMilliseconds);
+        check("Tentar mais tarde: ao fim de 9 minutos noutra janela, a app já pode instalar", Decide(saiu) == Step.Install, Chama(saiu, "DoingNow")!.ToString()!);
         var acabou = Janela();
         Poe(acabou, "_steamSwitch", Task.CompletedTask);
         check("Tentar mais tarde: um passo da Steam que já acabou não prende", Decide(acabou) == Step.Install, "");

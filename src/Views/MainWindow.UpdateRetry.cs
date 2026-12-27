@@ -78,10 +78,19 @@ public partial class MainWindow
 
     bool NothingGoingOn() => UpdateRetry.Quiet(DoingNow());
 
-    /// <summary>What a restart would cut now, with nobody asked. In use: the window is in front.</summary>
+    /// <summary>When the window last stopped being in front, by the same counter. Null: it never was in this run.</summary>
+    long? _leftAt;
+
+    protected override void OnDeactivated(EventArgs e)
+    {
+        _leftAt = Environment.TickCount64;
+        base.OnDeactivated(e);
+    }
+
+    /// <summary>What a restart would cut now, with nobody asked. In use: the window is in front, or was a moment ago.</summary>
     UpdateRetry.Doing DoingNow() => new(
         Protection: _protOn, Closing: _closingDone || _closeBusy || _removing, Command: CommandBusy, Check: _checkingUpdate, FirstStart: _doorsDue, WaitingForSlot: _fullServer != null || _slotServer != null,
-        Question: LayerOpen(), Panel: PagePanel.Visibility == Visibility.Visible, OtherWindow: OwnedWindows.Count > 0, InUse: UpdateRetry.InFront(IsVisible, IsActive, WindowState == WindowState.Minimized),
+        Question: LayerOpen(), Panel: PagePanel.Visibility == Visibility.Visible, OtherWindow: OwnedWindows.Count > 0, InUse: UpdateRetry.InUse(UpdateRetry.InFront(IsVisible, IsActive, WindowState == WindowState.Minimized), _leftAt is { } left ? SinceTick(left) : null),
         Backup: _backingUp || _autoBackupRunning, Automation: _autoServerBusy || _autoProfilesBusy || AutoSetups.Any(s => _auto?.RunningStep(s?.Id) != null),
         Idle: _idleStarting || _games?.Idling is { Count: > 0 }, Profiles: _profBusy, SteamStep: _steamSwitch is { IsCompleted: false }, Cleanup: _cleanBusy,
         Achievements: _achBusy, NetworkTest: _ntRunning, PlayIn: _playInBusy, SendingReport: _fbBusy, PhoneStep: TetherBusy || _iphoneReconnecting, Undoing: _undoing);

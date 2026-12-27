@@ -87,6 +87,15 @@ public static class UpdateRetry
     /// <summary>Somebody is using the window. A minimized one can still count as active when nothing else took its place.</summary>
     public static bool InFront(bool visible, bool active, bool minimized) => visible && active && !minimized;
 
+    /// <summary>
+    /// Somebody who went to another window a moment ago (to copy an address into a field here) is still using the app: a restart would lose
+    /// what they had typed. Longer than one look (<see cref="AfterStart"/>), so the first one after they leave never installs.
+    /// </summary>
+    public static readonly TimeSpan LeftFor = TimeSpan.FromMinutes(8);
+
+    /// <param name="sinceLeft">How long since the window stopped being in front. Null: it never was in this run.</param>
+    public static bool InUse(bool inFront, TimeSpan? sinceLeft) => inFront || sinceLeft < LeftFor;
+
     public static readonly TimeSpan AfterStart = TimeSpan.FromMinutes(5), Every = TimeSpan.FromHours(12), KeepFor = TimeSpan.FromDays(7);
 
     /// <summary>Kept longer than this, the clock jumped or nobody remembers the click: forgotten without a word.</summary>
