@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.2.5",
- "ui": "16a1000757116be37ce9075a58a079558f9381ed229f58306e66d3fde3920181",
+ "ui": "e71f7ae3feef3c87316d5b40a8ecbf795f05e0cf0f1e57d376bf0f56cecc4462",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -9,7 +9,7 @@
   "src/Views/NoticeWindow.xaml",
   "src/Views/SteamLoginWindow.xaml"
  ],
- "made": "2026-12-26",
+ "made": "2026-12-27",
  "scale": 2,
  "base": [
   1240,
@@ -18,7 +18,7 @@
  "files": [
   {
    "file": "docs/screenshots/connection.png",
-   "sha256": "81d351fd4ef5c529c679bc0d2020b3d16b12df4430095ab234a7a125168b17b3",
+   "sha256": "799d34b1656378f24db2c3db16f3e6435a2dbd05b2b75c57c2e8a880514ec42b",
    "size": [
     2480,
     1600
@@ -114,7 +114,7 @@
   },
   {
    "file": "docs/assets/shots/connection.png",
-   "sha256": "1e47d0e280b3a5ec654fb57aa61c541adbaf58e7ed68959324883ac949c4098c",
+   "sha256": "a896785322d3c1c7608502148d205713866e80bae71f72c835262f1e13637296",
    "size": [
     2572,
     1692
@@ -122,7 +122,7 @@
   },
   {
    "file": "docs/assets/shots/connection.webp",
-   "sha256": "ab11d7a20ec617827343688cff482112f364b0d4b5b268b40a3286eaf7ac6123"
+   "sha256": "051dd973c37eb442102e4e3d3bb922f174cc58129a7a8a04690a383bb43f1fbf"
   },
   {
    "file": "docs/assets/shots/crop-accounts-mobile.png",
@@ -150,7 +150,7 @@
   },
   {
    "file": "docs/assets/shots/crop-change-ip.png",
-   "sha256": "671fcbf225b5b2587b906284d7fe1bd3df29f70e1a5501e43b46aa076ea67f93",
+   "sha256": "c60ae6fba527e3000d2988616e8d6b010742ff28352908f4824dba74717ea187",
    "size": [
     1384,
     800
@@ -158,7 +158,7 @@
   },
   {
    "file": "docs/assets/shots/crop-change-ip.webp",
-   "sha256": "d76a4b65ae433e0d6fdbe235c0881a6a1b3c8e8132c3be5ca0038bd3cd2e83dd"
+   "sha256": "23c6b4e8079d20d0f61e56b4fc6da649718040dda03347908024e1b76c391304"
   },
   {
    "file": "docs/assets/shots/crop-configs.png",
@@ -294,7 +294,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/connection.png",
-   "sha256": "da21c09ec15bb61b2ffda9c23b2881d7f7684b43e584aab76abe424de46ede56",
+   "sha256": "024f39534a199bb46106692739edd38af5cab4e4d55bbb787851dffac164746a",
    "size": [
     1240,
     885
@@ -382,7 +382,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/automations.png",
-   "sha256": "deade7293e61e122c6adafbbf7f9a7fdf1ba9b81d99ff7d66ecc0903f6b7b2f2",
+   "sha256": "b04b95e41d6214293cc006e17564dc6bbc0130b3a6377a131cc2ec37f3dce9c9",
    "size": [
     1240,
     1697
@@ -398,7 +398,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/log.png",
-   "sha256": "cf678c1a98ae39e303699ae71d5e5f91e115613b740bb59ae4564985357d825e",
+   "sha256": "ff27cc317292a770c76d8ef9fdf9a73e4bc3fd1ffc837b63afc0ccc10f24b4f4",
    "size": [
     1240,
     800
