@@ -811,7 +811,7 @@ public partial class MainWindow
         Loc.F("Your current IP ({0}) was banned on {1} on {2} (account {3}). Going back in with the same IP can get this account banned too, so the app blocks this server until the IP changes.", ip, server, Fmt.When(at), account)
         + (noPhone ? "\n\n" + Loc.T("No phone mode uses your home IP: switch to the phone to play there.")
             : onHome ? "\n\n" + Loc.T("The server sees your home IP: turn on protection to play through the phone.")
-            : "\n\n" + Loc.T("Change IP gives you a new one."));
+            : "\n\n" + Loc.T("Change IP tries to get you another."));
 
     HashSet<string> _bannedIpTargets = new();
     string _bannedIpSig = "?";   // "?" = not applied yet in this run: the first look (with the IP known) removes a rule a crash left behind

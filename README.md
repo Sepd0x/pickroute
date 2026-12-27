@@ -264,7 +264,7 @@ The tests that check these are in [`tests/`](https://github.com/Sepd0x/pickroute
 | What goes through | CS2, Steam and your servers, or the whole PC | Usually the whole PC |
 | If it drops | CS2 is blocked, never on your home IP | Depends on the VPN app |
 
-A server sees you like any player on a phone hotspot. Many community servers run anti-VPN plugins that check each player's IP against lists of VPN and datacenter addresses, and one CS2 plugin, [CS2-AntiVPN](https://github.com/daffyyyy/CS2-AntiVPN), bans by default. A mobile IP isn't on those lists, so it usually gets in where a VPN doesn't. It's not a promise: carriers share each IP between many phones, so an IP someone else misused can be flagged, and Change IP gets you another one.
+A server sees you like any player on a phone hotspot. Many community servers run anti-VPN plugins that check each player's IP against lists of VPN and datacenter addresses, and one CS2 plugin, [CS2-AntiVPN](https://github.com/daffyyyy/CS2-AntiVPN), bans by default. A mobile IP isn't on those lists, so it usually gets in where a VPN doesn't. It's not a promise: carriers share each IP between many phones, so an IP someone else misused can be flagged, and Change IP tries to get you another.
 
 On Android, a new IP is mobile data off and on over ADB; on an iPhone, you use Airplane Mode. If the phone drops, Windows Firewall blocks CS2 (a kill switch), so CS2 loses the connection instead of using your home IP.
 

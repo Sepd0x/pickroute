@@ -108,6 +108,14 @@ static class PromessasTests
             MainWindow.ChangingSub(true));
         check("Promessas: com a proteção desligada não se diz que nada está bloqueado (quem baniu o IP continua)", !xaml.Contains("nothing is blocked, so servers"), "");
         Bloqueados(check);
+
+        // A operadora pode devolver o mesmo IP: o Change IP tenta, não garante
+        var ban = MainWindow.IpBanText("a server", "203.0.113.9", "someone", new DateTime(2026, 12, 1), onHome: false, noPhone: false);
+        var tentam = new[] { ban, Texts.RegionsPitch, Texts.DoorPhoneText, Texts.Tour.Select(t => t.Text).FirstOrDefault(t => t.StartsWith("Once the phone is set up")) ?? "" };
+        check("Promessas: a app diz que o Change IP tenta conseguir outro IP, não que o dá", tentam.All(t => t.Contains("tries to get you another")),
+            string.Join(" | ", tentam.Where(t => !t.Contains("tries to get you another"))));
+        check("Promessas: o README e os docs dizem o mesmo", !new[] { Read("README.md"), Read("docs", "FAQ.md"), Read("docs", "FEATURES.md") }
+            .Any(t => t.Contains("Change IP gets you") || t.Contains(") gets a new IP, logs into")), "");
     }
 
     /// <summary>Um broker de mentira: aceita <paramref name="aceita"/> regras e recusa as seguintes, como a Firewall do Windows quando falha.</summary>
