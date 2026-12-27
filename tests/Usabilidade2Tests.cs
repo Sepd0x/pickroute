@@ -206,7 +206,7 @@ static class Usabilidade2Tests
         var paths = Hits(t => t.Contains("Settings > Hotkeys and sounds") || t.Contains("Settings > Delete my stats") || t.Contains("Settings > Count my daily")
             || t.Contains("Settings > Send usage stats")).ToList();
         check("G6: os caminhos de Settings levam a secção (Quick actions and keys, Privacy, Updates)", paths.Count == 0
-            && xaml.Contains("Content=\"Keys: Settings > Quick actions and keys\"") && Telemetry.NoticeDontSend.EndsWith("Settings > Updates > Count my daily update check.")
+            && xaml.Contains("Content=\"Keys: Settings > Quick actions and keys\"") && Telemetry.NoticeDontSend.EndsWith("Settings > Updates > Count daily update checks.")
             && Telemetry.NoticeShort.Contains("Settings > Privacy > Delete my stats"), string.Join(" | ", paths));
 
         // X2: o Undo last sync está na página Configs
@@ -221,7 +221,7 @@ static class Usabilidade2Tests
             && Diagnosis.Dns(new[] { new DnsProbe("a", false, 0, false) }).Detail.StartsWith("Steam's addresses don't load"), string.Join(" | ", dnsWords));
 
         // St1, St2, St3: o porquê primeiro
-        check("St1: Count my daily update check diz o que é (um sinal anónimo sem ID) e o que faz desligado",
+        check("St1: Count daily update checks diz o que é (um sinal anónimo sem ID) e o que faz desligado",
             xaml.Contains("Text=\"An anonymous signal with no ID. Off: the check asks GitHub instead.\""), "");
         check("St2: What the project can turn off em frase simples",
             xaml.Contains("Text=\"If a part breaks for everyone, the project can turn it off (Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs, CS2 match info, Automations or Steam cleanup) and show a notice. It can't turn anything on, and never touches protection, routes or the firewall.\""), "");

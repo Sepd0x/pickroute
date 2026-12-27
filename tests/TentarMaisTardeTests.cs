@@ -180,10 +180,11 @@ static class TentarMaisTardeTests
     static object? Chama(object o, string nome, params object?[] a) => o.GetType().GetMethod(nome, Inst)!.Invoke(o, a);
 
     // A janela sem o construtor (que arrancaria o adb, a rede e a Firewall deste PC), como nos outros testes da janela
-    static MainWindow Janela()
+    internal static MainWindow Janela()
     {
         var w = (MainWindow)RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
         Poe(w, "_s", new Settings());
+        Poe(w, "_download", new UpdateDownload());   // o fecho pergunta-lhe se há um download a correr
         foreach (var p in new[] { "SetupPane", "IdeasPane", "FeedbackPane", "SafePane", "StartPane", "Dialog", "TourPane" }) Poe(w, p, new Grid { Visibility = Visibility.Collapsed });
         Poe(w, "PagePanel", new Border { Visibility = Visibility.Collapsed });
         return w;

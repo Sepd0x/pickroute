@@ -71,7 +71,7 @@ static class CanaisTests
             && docs.Contains("fixes and improvements come out as stable versions right away"), "");
         check("Canais: o grupo App tem no máximo 7 coisas", System.Text.RegularExpressions.Regex.Matches(app, "<(CheckBox|Button|TextBox|ComboBox|PasswordBox)\\b").Count <= 7, "");
         check("Canais: o Settings mostra o valor guardado", Src("Views", "MainWindow.Settings.cs").Contains("TestVersionsBox.IsChecked = _s.TestVersions;"), "");
-        check("Canais: o DESIGN tem a opção no grupo Updates", File.ReadAllText(Path.Combine(repo, "docs", "DESIGN.md")).Contains("| Updates | `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox`, `CheckNowBtn`, `ProjectNewsBox` |"), "");
+        check("Canais: o DESIGN tem a opção no grupo Updates", File.ReadAllText(Path.Combine(repo, "docs", "DESIGN.md")).Contains("| Updates | `CheckUpdatesBox`, `AutoUpdateRadio`, `AskUpdateRadio`, `CountUpdatesBox`, `TestVersionsBox`, `CheckNowBtn`, `ProjectNewsBox` |"), "");
 
         // Telemetria: conta a opção quando sai do default, como UseWithProtectionOff
         check("Canais: a telemetria conta Get test versions ligada", Telemetry.SettingNames.Contains("TestVersions")

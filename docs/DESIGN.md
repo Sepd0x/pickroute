@@ -367,6 +367,9 @@ there.
   under it, 16 px in and 10 px over and under: a 3 px strip on the left (`Warn` for a security notice, `Info` for news), 12 px
   after it the text in `Text`, wrapping, and on the right Update (`RowPrimary`, only when the notice asks for it and a newer
   version is known) and Got it (`RowBtn`). One notice at a time. Never a dialog or a Windows notification.
+- The question about updates (`MainWindow.UpdateChoice.cs`): the same band (`AddBand`), `Info` strip, once in the life of an install
+  that was there before the choice existed, with the window in front and nothing open on top. On the right Install updates automatically
+  (`RowPrimary`) and Ask me first (`RowBtn`). Showing it already keeps the click as the answer, so ignoring it changes nothing.
 - The status bar, 28 px, `Side` with a 1 px `Line` above it, 24 px in: the phone as Connection > Phone shows it (its mark,
   the state SemiBold, the detail in `Muted`) and the mobile data, and on the right Next account with its hotkey in
   a key box (Settings > Hotkeys and sounds). It only repeats what the app already shows. Its left part is a `DockPanel`: in a narrow window the phone's detail and the mobile data end in "..." (a `StackPanel` cut them in the middle of a word).
@@ -426,8 +429,11 @@ there.
   clicked; Custom is always in the list, greyed while one of the three mixes is picked, so the ticks never move down under
   the pointer. Step 3 shows the usage stats notice word for word in blocks: its first paragraph, then What is sent, Who
   keeps them and If you don't send, each title 12 px SemiBold `Text` over its part. The usage stats answer is two round radios with none picked and Next off until one is: no answer is picked for
-  you, as in the notice. Under it Check for updates and Count my daily update check, both `Switch` and on, the second
-  disabled while the first is off (as in Settings > Updates); Get test versions stays in Settings only. Install location
+  you, as in the notice. Before the notice, first in the step, Check for updates (`Switch`, on) and under it the two `Choice` radios of how
+  updates install, the automatic one first with "Recommended." before its line, none picked, and a `Faint` line that says Next waits for one
+  (while the check is on; with it off both radios are disabled and nothing is asked). The two questions come first so both answers of
+  each show without scrolling at 1080p and 150 %. After the notice, what is already set: Count daily update checks (disabled while
+  Check for updates is off, as in Settings > Updates), the desktop shortcut and Start with Windows, all `Switch`. Get test versions stays in Settings only. Install location
   has only the places offered as radios, never a field to type a folder, then Ready to install: one `Text` line per choice.
 - **What's new** (`WhatsNewWindow`, 600 wide, once after each update and from Settings > About and Settings > Modules): the
   one screen an update shows. The same frame, the version and one `Muted` line under the title (showing a page starts nothing,
@@ -454,7 +460,11 @@ there.
 - **Copy diagnostics** (Regions): a `LinkBtn` inside the warning's fold, under the rule's line (the fold
   opens by itself when the rule failed, which is when it is needed). Not in the top row: in Russian it pushed Refresh off the
   page. Copies text; a toast says so. No colour of its own.
-- **Count my daily update check** (Settings > Updates): a `Switch` right under Check for updates, with
+- **How updates install** (Settings > Updates): one `SetRow` right under Check for updates with two `Choice` radios at the row's 13 px,
+  Install updates automatically and Ask me first, each with one `OptSub` line. The install's step 3 has the same two with the same words
+  (`UpdateChoice`). The radios have `Tag="note"`: greyed, only the circle and the name dim, and the line keeps `Faint`, because it says why. Both greyed while Check for updates is off; in a copy that can't replace its own exe the first is greyed and the
+  lines say so.
+- **Count daily update checks** (Settings > Updates): a `Switch` under that choice, with
   one `OptSub` line (it also says the half-hour open-app count, which goes with it), the same as the switches around it. Greyed (`IsEnabled` false) while Check for updates is off: with no
   check there is nothing to count. No colour of its own.
 - **Check now** (Settings > Maintenance; in 1.1.0 a check could only be forced by turning on Get test
@@ -968,7 +978,7 @@ player's flag (F8B0) in place of the gear, which opens the same panel scrolled t
 | Appearance | `SideModeBox`, `PinnedEditBtn` |
 | General | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox` |
 | Notifications | `WindowsNoticesBox`, `NoticeKeepBox` |
-| Updates | `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox`, `CheckNowBtn`, `ProjectNewsBox` |
+| Updates | `CheckUpdatesBox`, `AutoUpdateRadio`, `AskUpdateRadio`, `CountUpdatesBox`, `TestVersionsBox`, `CheckNowBtn`, `ProjectNewsBox` |
 | Data updates | `DataUpdatesBox`, `DataCheckNowBtn`, `DataResetBtn` |
 | Maintenance | |
 | Backup and restore | `AutoBackupBox` |

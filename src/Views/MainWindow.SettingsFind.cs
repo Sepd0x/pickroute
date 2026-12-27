@@ -28,8 +28,10 @@ public partial class MainWindow
         ["Start with Windows"] = "startup boot autostart login sign in open automatically launch",
         ["Close to the notification area"] = "tray minimize system tray background hide close x quit",
         ["Check for updates"] = "update upgrade new version",
+        ["Install updates automatically"] = "auto update autoupdate silent background",
+        ["Ask me first"] = "auto update manual click",
         ["Get test versions"] = "beta preview test update",
-        ["Count my daily update check"] = "update stats telemetry privacy server count tracking",
+        ["Count daily update checks"] = "update stats telemetry privacy server count tracking",
         ["Pages"] = "sidebar hide show page phone features off disable turn",
         ["More pages"] = "crosshair discord rich presence sidebar hide show page features off whats new modules",
         ["Language"] = "translate english portuguese spanish russian turkish idioma",
@@ -130,14 +132,14 @@ public partial class MainWindow
         foreach (var g in AllSettingGroups())
         {
             var group = g.Header as string ?? "";
-            foreach (var c in Below(g).OfType<Control>().Where(c => c is CheckBox or Button or ComboBox or TextBox or PasswordBox or Slider))
+            foreach (var c in Below(g).OfType<Control>().Where(c => c is CheckBox or RadioButton or Button or ComboBox or TextBox or PasswordBox or Slider))
             {
                 if (c is Button && Ancestors(c).Any(a => a is CheckBox)) continue;
                 // a button that serves a field next to it (the API key's Show and Get key) is part of that field, not an option
                 if (c is Button && LogicalTreeHelper.GetParent(c) is DependencyObject row && Below(row).Any(x => x is TextBox or PasswordBox or ComboBox)) continue;
                 var title = Title(c);
                 if (string.IsNullOrWhiteSpace(title) || title.Length < 3) continue;
-                var around = c is CheckBox or Button ? Words(c) : LogicalTreeHelper.GetParent(c) is DependencyObject p ? Words(p) : "";
+                var around = c is CheckBox or RadioButton or Button ? Words(c) : LogicalTreeHelper.GetParent(c) is DependencyObject p ? Words(p) : "";
                 var extra = SettingWords.TryGetValue(Loc.En(title), out var w) ? w : "";
                 if (SettingWords.TryGetValue(Loc.En(group), out var gw)) extra += " " + gw;
                 list.Add(new SettingEntry(title, group, $"{around} {c.ToolTip as string}", $"{Loc.En(title)} {extra}", c));

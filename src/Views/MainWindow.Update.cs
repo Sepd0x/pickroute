@@ -125,7 +125,7 @@ public partial class MainWindow
     {
         if (CheckNowBtn == null) return;
         CheckNowBtn.IsEnabled = _s.CheckUpdates && !_checkingUpdate;
-        CheckNowBtn.ToolTip = _s.CheckUpdates ? Loc.T("Asks GitHub now for the newest version on the channel above. Nothing installs without your OK.")
+        CheckNowBtn.ToolTip = _s.CheckUpdates ? Loc.T("Asks GitHub now for the newest version on the channel above.")
             : Loc.T("Turn on Check for updates first.");
         CheckNowText.Text = _checkingUpdate ? Loc.T("Checking…") : CheckNowSays(_lastCheck, _s.LastUpdateCheck, _s.CheckUpdates ? _s.UpdateLatest : null, _s.UpdateLatestTest, AppInfo.Version);
     }
@@ -426,7 +426,7 @@ public partial class MainWindow
             // This click takes over from an earlier version Windows blocked; blocked again, it is kept again
             var progress = new Progress<string>(t => ProgressText.Text = t);
             var percent = new Progress<int>(ShowDownloadPercent);
-            try { sha = await _download.Run(ct => UpdateRetry.TakeOver(() => Updater.Download(r, progress, ct, percent))); }
+            try { sha = await _download.Run(ct => UpdateRetry.TakeOver(() => Updater.Download(r, progress, ct, percent: percent))); }
             finally { HideDownloadPercent(); }
             if (sha == null || _sessionEnding) { DownloadClosed(r.Version); return; }   // closing the app instead (MainWindow.UpdateClose.cs)
             if (_removing) { Log.Info($"Update {r.Version} not installed: Remove everything started while it downloaded."); return; }
@@ -566,7 +566,8 @@ public partial class MainWindow
         if (_startArgs.Contains(AppIds.Args.Restored)) { AfterRestoreStart(); return; }   // a restart for a backup, not an update
         Telemetry.Count("upd_done");
         Log.Ok($"Updated to {AppInfo.Version}.");
-        Toast(Loc.F("Updated to {0}.", AppInfo.Version), true);
+        if (_startArgs.Contains(AppIds.Args.ByItself)) _ = SayUpdatedByItself(AppInfo.Version);   // nobody clicked: what changed too (MainWindow.UpdateChoice.cs)
+        else Toast(Loc.F("Updated to {0}.", AppInfo.Version), true);
     }
 
     /// <summary>
@@ -595,6 +596,7 @@ public partial class MainWindow
         SaveSettings();
         ShowContacts();
         ShowDataUpdates();   // Data updates go with the update check
+        ShowUpdateChoice();   // and with no check there is nothing to install
         if (_s.CheckUpdates) _ = CheckForUpdates(force: true);
         else ShowUpdateNotice();
     }

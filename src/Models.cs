@@ -90,6 +90,9 @@ public sealed partial class Settings
     public bool RequireNew16 { get; set; }               // Change IP keeps trying until the /16 differs from the IP before
     public bool RequireGoodLink { get; set; }            // Change IP keeps trying while the new connection's jitter is too high
     public bool CheckUpdates { get; set; } = true;
+    /// <summary>Settings > Updates: a new version installs by itself or waits for your click (Core/UpdateChoice.cs). Not asked yet in a
+    /// settings file from before: it waits for the click.</summary>
+    public SRT.Core.UpdateInstall UpdateInstall { get; set; }
     /// <summary>
     /// The line on Idle and Achievements ("You use these at your own risk") was closed with Got it: one flag for both pages. Which
     /// of them show is Settings.PartSteamGames.
@@ -152,6 +155,8 @@ public sealed partial class Settings
     /// <summary>The version whose notice was shown in the window, and the one a Windows notification said (UpdateNotice): each once per version.</summary>
     public string UpdateTold { get; set; }
     public string UpdateToldByWindows { get; set; }
+    /// <summary>The version the app installed by itself, until its notice has been on screen: closed before that, the next start says it.</summary>
+    public string UpdatedToSay { get; set; }
     /// <summary>Settings > Updates > Get test versions: the update also offers the pre-releases, the test channel. Off (also in an older
     /// settings file): only the stable versions, the one GitHub marks Latest.</summary>
     public bool TestVersions { get; set; }

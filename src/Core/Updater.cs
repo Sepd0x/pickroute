@@ -41,6 +41,13 @@ public static partial class Updater
         /// <summary>A newer release on GitHub that can't be installed yet (its .sha256 or .sig isn't there): its version. Null when none.
         /// Then this one is the newest the app can install, and the app doesn't call it the latest version.</summary>
         public string Pending { get; init; }
+
+        /// <summary>When it was last touched on GitHub: published, moved from test to stable or edited, or one of its three files
+        /// uploaded again, whichever came last. Null when GitHub didn't say (the redirect and the Worker only name a tag).</summary>
+        public DateTimeOffset? Since { get; init; }
+
+        /// <summary>GitHub's own clock when it answered (the Date header), so the PC's clock never counts. Null: not known.</summary>
+        public DateTimeOffset? AnsweredAt { get; init; }
     }
 
     // ------------------------------------------------------------ Versions (SemVer 2.0)
@@ -57,6 +64,9 @@ public static partial class Updater
     }
 
     public static bool IsValid(string v) => SemVer.IsMatch(Clean(v));
+
+    /// <summary>A number of a stable version: 1.4.0, not 1.4.0-beta.1.</summary>
+    public static bool IsPlain(string v) => IsValid(v) && !Clean(v).Contains('-');
 
     /// <summary>&lt; 0 if a is older than b. An invalid version is older than any valid one.</summary>
     public static int Compare(string a, string b)
@@ -101,7 +111,8 @@ public static partial class Updater
     /// The highest one the app can install (an exe with its .sha256 and .sig), as the Worker picks (worker/stats/src/latest.js),
     /// so a newer release still without its files doesn't hide a signed one; only when none can be installed, the highest (Update opens its page).
     /// </summary>
-    public static Release PickLatest(string json, bool test = false)
+    /// <param name="plainOnly">Also leaves out a number with "-" (1.4.0-beta.1), whatever GitHub's mark says: that mark isn't signed, the number is.</param>
+    public static Release PickLatest(string json, bool test = false, bool plainOnly = false)
     {
         Release best = null, installable = null;
         using var doc = JsonDocument.Parse(json);
@@ -113,9 +124,10 @@ public static partial class Updater
             var isTest = r.TryGetProperty("prerelease", out var pre) && pre.ValueKind == JsonValueKind.True;
             if (isTest && !test) continue;
             var tag = Str(r, "tag_name");
-            if (!IsValid(tag)) continue;
+            if (!IsValid(tag) || plainOnly && !IsPlain(tag)) continue;
             // per exe name: its link, size, .sha256 and .sig; the first name with all three wins (or the first with an exe)
-            var found = AssetNames.ToDictionary(n => n, _ => (Exe: (string)null, Sha: (string)null, Sig: (string)null, Size: 0L));
+            var released = Later(Date(r, "published_at"), r.TryGetProperty("updated_at", out _) ? Date(r, "updated_at") : DateTimeOffset.MinValue);
+            var found = AssetNames.ToDictionary(n => n, _ => (Exe: (string)null, Sha: (string)null, Sig: (string)null, Size: 0L, Since: released));
             if (r.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
                 foreach (var a in assets.EnumerateArray())
                 {
@@ -133,14 +145,15 @@ public static partial class Updater
                         else if (name == n + ".sha256") f.Sha = url;
                         else if (name == n + ".sha256.sig") f.Sig = url;
                         else continue;
+                        f.Since = Later(f.Since, Date(a, "updated_at"));
                         found[n] = f;
                     }
                 }
             var asset = AssetNames.FirstOrDefault(n => found[n] is { Exe: not null, Sha: not null, Sig: not null })
                 ?? AssetNames.FirstOrDefault(n => found[n].Exe != null) ?? ExeName;
-            var (exe, sha, sig, size) = found[asset];
+            var (exe, sha, sig, size, since) = found[asset];
             var page = Str(r, "html_url");
-            var rel = new Release(Clean(tag), tag, IsRepoUrl(page, "/releases/") ? page : ReleasesPage, exe, sha, size, sig, isTest, asset);
+            var rel = new Release(Clean(tag), tag, IsRepoUrl(page, "/releases/") ? page : ReleasesPage, exe, sha, size, sig, isTest, asset) { Since = since };
             if (best == null || Compare(rel.Version, best.Version) > 0) best = rel;
             if (exe != null && sha != null && sig != null && (installable == null || Compare(rel.Version, installable.Version) > 0)) installable = rel;
         }
@@ -150,6 +163,12 @@ public static partial class Updater
 
     static string Str(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    static DateTimeOffset? Date(JsonElement e, string name) =>
+        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.TryGetDateTimeOffset(out var t) ? t : null;
+
+    /// <summary>The later of the two; null when either isn't known.</summary>
+    static DateTimeOffset? Later(DateTimeOffset? a, DateTimeOffset? b) => a is { } x && b is { } y ? (x > y ? x : y) : null;
 
     public static bool IsRepoUrl(string url, string under) =>
         Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && u.Host == "github.com"
@@ -176,10 +195,10 @@ public static partial class Updater
     /// </summary>
     static System.Runtime.CompilerServices.ConfiguredTaskAwaitable OffWindow() => Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
 
-    static HttpClient Http(int timeoutSec)
+    static HttpClient Http(int timeoutSec, HttpMessageHandler handler = null)
     {
         // The release list is read whole: at most 8 MB of it (the exe itself comes as a stream, with its own limits)
-        var h = new HttpClient { Timeout = TimeSpan.FromSeconds(timeoutSec), MaxResponseContentBufferSize = 8 * 1024 * 1024 };
+        var h = new HttpClient(handler ?? new HttpClientHandler(), handler == null) { Timeout = TimeSpan.FromSeconds(timeoutSec), MaxResponseContentBufferSize = 8 * 1024 * 1024 };
         h.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
         h.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return h;
@@ -197,11 +216,7 @@ public static partial class Updater
     {
         if (Rec.On) return null;   // the recording build never replaces itself with the normal one
         await OffWindow();
-        try
-        {
-            using var http = Http(15);
-            return PickLatest(await http.GetStringAsync(ApiUrl + "?per_page=50", ct), test);
-        }
+        try { return await LatestFromApi(test, null, ct); }
         catch (Exception api) when (!ct.IsCancellationRequested)
         {
             try
@@ -211,6 +226,18 @@ public static partial class Updater
             catch (Exception) when (!ct.IsCancellationRequested) { }
             throw new HttpRequestException($"{api.Message} (and github.com/…/releases/latest didn't answer)", api);
         }
+    }
+
+    /// <summary>The newest release, from the API only: the one answer that says when each version came out (<see cref="Release.Since"/>)
+    /// and what time it is there (<see cref="Release.AnsweredAt"/>). Throws when it refuses or fails.</summary>
+    public static async Task<Release> LatestFromApi(bool test, HttpMessageHandler handler = null, CancellationToken ct = default, bool plainOnly = false)
+    {
+        if (Rec.On) return null;
+        await OffWindow();
+        using var http = Http(15, handler);
+        using var resp = await http.GetAsync(ApiUrl + "?per_page=50", ct);
+        resp.EnsureSuccessStatusCode();
+        return PickLatest(await resp.Content.ReadAsStringAsync(ct), test, plainOnly) is { } r ? r with { AnsweredAt = resp.Headers.Date } : null;
     }
 
     /// <summary>
@@ -572,15 +599,48 @@ public static partial class Updater
         return ms.ToArray();
     }
 
-    /// <summary>Downloads the exe as Pickroute.new.exe next to the app. Returns its SHA-256, already checked.</summary>
+    static readonly SemaphoreSlim _oneDownload = new(1, 1);
+    static CancellationTokenSource _byItself;
+
+    /// <summary>
+    /// Downloads the exe as Pickroute.new.exe next to the app. Returns its SHA-256, already checked. The tests put their own
+    /// <paramref name="handler"/> and <paramref name="newExe"/>; the checks are the same.
+    /// One at a time, because they write the same file: a click on Update stops the one the app started (<paramref name="byItself"/>) and
+    /// waits for it to let go; the app's own never starts over another.
+    /// </summary>
     /// <param name="percent">How much of it is here, about every MB; not told when GitHub doesn't say the size.</param>
-    public static async Task<string> Download(Release r, IProgress<string> progress, CancellationToken ct = default, IProgress<int> percent = null)
+    public static async Task<string> Download(Release r, IProgress<string> progress, CancellationToken ct = default, HttpMessageHandler handler = null, string newExe = null, bool byItself = false, IProgress<int> percent = null)
+    {
+        if (byItself)
+        {
+            if (!await _oneDownload.WaitAsync(0, ct)) throw new OperationCanceledException("another download runs");
+        }
+        else
+        {
+            try { Volatile.Read(ref _byItself)?.Cancel(); } catch (ObjectDisposedException) { }   // it has just ended
+            await _oneDownload.WaitAsync(ct);
+        }
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        try
+        {
+            if (byItself) Volatile.Write(ref _byItself, stop);
+            return await DownloadNow(r, progress, percent, handler, newExe, stop.Token);
+        }
+        finally
+        {
+            if (byItself) Volatile.Write(ref _byItself, null);
+            _oneDownload.Release();
+        }
+    }
+
+    static async Task<string> DownloadNow(Release r, IProgress<string> progress, IProgress<int> percent, HttpMessageHandler handler, string newExe, CancellationToken ct)
     {
         await OffWindow();
-        using var http = Http(600);
+        newExe ??= NewExe;
+        using var http = Http(600, handler);
         var want = await SignedHash(http, r, ct);
-        var part = NewExe + ".part";
-        await UpdateFailure.At(UpdateStep.Download, async () =>
+        var part = newExe + ".part";
+        async Task<long> Fetch()
         {
             using var resp = await http.GetAsync(r.ExeUrl, HttpCompletionOption.ResponseHeadersRead, ct);
             resp.EnsureSuccessStatusCode();
@@ -588,7 +648,10 @@ public static partial class Updater
             var total = resp.Content.Headers.ContentLength;
             if (total > 400_000_000) throw new InvalidDataException(Loc.T("the file is too big"));
             using var src = await resp.Content.ReadAsStreamAsync(ct);
-            using var fs = File.Create(part);
+            // A new file each time: over a link, the exe would be written wherever it points, as admin. Deleting takes the link, not its target
+            File.Delete(part);
+            using var fs = new FileStream(part, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            NotALink(part);
             long shown = 0;
             return await CopyWithIdle(src, fs, DownloadIdle, 400_000_000, got =>
             {
@@ -597,7 +660,13 @@ public static partial class Updater
                 if (total > 0) percent?.Report((int)Math.Min(100, got * 100 / total.Value));
                 progress?.Report(total > 0 ? Loc.F("Downloading the update… {0}%", got * 100 / total) : Loc.F("Downloading the update… {0} MB", got / 1_000_000));
             }, ct);
-        });
+        }
+        try { await UpdateFailure.At(UpdateStep.Download, Fetch); }
+        catch when (ct.IsCancellationRequested)
+        {
+            try { File.Delete(part); } catch { }   // stopped by the app, not failed: what came so far isn't kept
+            throw;
+        }
         progress?.Report(Loc.T("Checking the SHA-256…"));
         return await UpdateFailure.At(UpdateStep.Check, async () =>
         {
@@ -608,7 +677,7 @@ public static partial class Updater
                 try { File.Delete(part); } catch { }
                 throw new InvalidDataException(Loc.T("the SHA-256 doesn't match the release, so nothing was installed"));
             }
-            Rename(part, NewExe, true);
+            Rename(part, newExe, true);
             return have;
         });
     }
@@ -633,15 +702,18 @@ public static partial class Updater
     /// it lets the new exe start (<see cref="StartProbe"/>); refused, it asks again (<see cref="BlockedWaits"/>) and <paramref name="status"/> says so.
     /// <paramref name="goOn"/> is only for the later try nobody is waiting for (<see cref="UpdateRetry"/>): Windows is asked once (each
     /// refusal can show a notification of its own), and once it accepts, goOn says whether to install now. <paramref name="visible"/> and
-    /// <paramref name="minimized"/>: how the window is, and so starts the new copy. <paramref name="maySwap"/>: the last question before
-    /// the waits for a file in use; false (the app is closing) leaves everything as it is. <paramref name="leaving"/>: the same after them.
+    /// <paramref name="minimized"/>: how the window is, and so starts the new copy. <paramref name="still"/> is goOn's last look, right before the start.
+    /// <paramref name="maySwap"/>: the last question before the waits for a file in use; false (the app is closing) leaves everything as it
+    /// is. <paramref name="leaving"/>: the same after them.
     /// </summary>
-    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null, Func<bool> goOn = null, bool visible = true, bool minimized = false, Func<bool> maySwap = null, Func<bool> leaving = null)
+    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null, Func<bool> goOn = null, bool visible = true, bool minimized = false, Func<bool> still = null, bool byItself = false,
+        Func<bool> maySwap = null, Func<bool> leaving = null)
     {
         var exe = Environment.ProcessPath!;
         InstallAt(exe, NewExe, OldExe, sha, new(
             Ask: f => StartProbe.Ask(f),
             GoOn: () => goOn?.Invoke() != false && maySwap?.Invoke() != false,
+            Still: still,
             Leaving: leaving,
             Waits: goOn == null ? BlockedWaits : [],
             Sleep: Thread.Sleep,
@@ -653,7 +725,7 @@ public static partial class Updater
             Start: () =>
             {
                 beforeStart?.Invoke();
-                Process.Start(new ProcessStartInfo(exe, AppIds.Args.ForUpdate(state, visible, minimized)) { UseShellExecute = false, WorkingDirectory = Dir })?.Dispose();
+                Process.Start(new ProcessStartInfo(exe, AppIds.Args.ForUpdate(state, visible, minimized, byItself)) { UseShellExecute = false, WorkingDirectory = Dir })?.Dispose();
             },
             RestoreAtReboot: RestoreAtReboot));
     }
@@ -662,8 +734,11 @@ public static partial class Updater
     /// <param name="Ask">0 when Windows lets this exe start, otherwise its error code (<see cref="StartProbe.Ask"/>).</param>
     /// <param name="Waits">How long to wait before asking again after each refusal.</param>
     /// <param name="GoOn">Asked once Windows accepted: false leaves everything as it is. Null: go on.</param>
+    /// <param name="Still">Asked again with the new exe in place and checked (hashing it takes a moment), right before it starts: false puts
+    /// the version before back, as if nothing had happened. Null: start it.</param>
     /// <param name="Leaving">Asked right before the first rename (<see cref="Swap"/>).</param>
-    public sealed record InstallSteps(Func<string, int> Ask, IReadOnlyList<TimeSpan> Waits, Action<TimeSpan> Sleep, Action<int, TimeSpan> Retrying, Action Start, Func<string, string, bool> RestoreAtReboot, Func<bool> GoOn = null, Func<bool> Leaving = null);
+    public sealed record InstallSteps(Func<string, int> Ask, IReadOnlyList<TimeSpan> Waits, Action<TimeSpan> Sleep, Action<int, TimeSpan> Retrying, Action Start, Func<string, string, bool> RestoreAtReboot, Func<bool> GoOn = null, Func<bool> Still = null,
+        Func<bool> Leaving = null);
 
     /// <summary>
     /// <see cref="Install"/>'s order. A new exe that Windows refuses never gets to the renames: <paramref name="exe"/> stays as it is and
@@ -673,8 +748,10 @@ public static partial class Updater
     public static void InstallAt(string exe, string newExe, string oldExe, string sha, InstallSteps steps)
     {
         // Held with no write or delete sharing from the hash to the last answer: what Windows is asked about is the file that was checked
+        NotALink(newExe);
         using (var asked = new FileStream(newExe, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
+            NotALink(newExe);   // again with it held: it can't be put there any more
             if (!Same(asked, sha)) throw UpdateFailure.Mark(new InvalidDataException(Loc.T("the downloaded file changed after the check")), UpdateStep.Check);
             UpdateFailure.At(UpdateStep.Start, () => StartAgainIfBlocked(() => AskStart(newExe, steps.Ask), steps.Waits, steps.Sleep, steps.Retrying));
         }
@@ -683,13 +760,17 @@ public static partial class Updater
         UpdateFailure.At(UpdateStep.Swap, () => { swapped = Swap(exe, newExe, oldExe, steps.RestoreAtReboot, steps.Leaving); });
         if (!swapped) return;
         FileStream hold = null;
+        var start = true;
         try
         {
             // Checked again in place and held with no write or delete sharing until it has started:
             // nothing can swap it between the check and the start (that copy runs as admin without a UAC prompt).
+            NotALink(exe);
             hold = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read);
+            NotALink(exe);
             if (!Same(hold, sha)) throw UpdateFailure.Mark(new InvalidDataException(Loc.T("the downloaded file changed after the check")), UpdateStep.Check);
-            UpdateFailure.At(UpdateStep.Start, steps.Start);
+            start = steps.Still?.Invoke() != false;
+            if (start) UpdateFailure.At(UpdateStep.Start, steps.Start);
         }
         catch (Exception failed)
         {
@@ -698,6 +779,16 @@ public static partial class Updater
             throw;
         }
         finally { hold?.Dispose(); }
+        if (!start && !Rollback(exe, newExe, oldExe)) throw new RollbackFailedException(exe, oldExe, new OperationCanceledException("not started: something came up"), File.Exists(exe));
+    }
+
+    /// <summary>
+    /// Throws when a link is where the exe should be: what is checked and held open is then the link's target, and the link itself can
+    /// be pointed at another file before it starts as admin.
+    /// </summary>
+    static void NotALink(string path)
+    {
+        if (Paths.IsLink(path)) throw UpdateFailure.Mark(new InvalidDataException(Loc.T("the downloaded file changed after the check")), UpdateStep.Check);
     }
 
     static bool Same(FileStream file, string sha) => Convert.ToHexString(SHA256.HashData(file)).Equals(sha, StringComparison.OrdinalIgnoreCase);

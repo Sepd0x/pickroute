@@ -333,7 +333,7 @@ code, so the test checks them against what the code accepts. `*.` is any name un
 
 | Service | Addresses | What for, and when |
 |---|---|---|
-| Pickroute's server | `stats.cs2ipchanger.workers.dev` | An anonymous signal with no ID, to check for updates and now and then while the app is open (Settings > Updates > Count my daily update check) |
+| Pickroute's server | `stats.cs2ipchanger.workers.dev` | An anonymous signal with no ID, to check for updates and now and then while the app is open (Settings > Updates > Count daily update checks) |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Usage stats, only with Settings > Privacy > Send usage stats on |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Report a problem: what you write and, when ticked, the bug report's .zip, only when you press Send after checking it |

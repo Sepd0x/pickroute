@@ -102,7 +102,7 @@ public static class SettingsBackup
         "LastHomeIp", "LastHomeIpFromHome", "LastHomeIpAt", "IpHistory", "LastServer", "LastServerAt",
         "EgressAdapterId", "EgressSsid", "Cs2Path", "WholePcBeforeWeak",
         "DataMonth", "DataMonthBytes", "DataWarnedMonth", "DataNearMonth",
-        "LastUpdateCheck", "LastDailyCheck", "LastGithubCheck", "UpdateLatest", "UpdateLatestTest", "CountUpdateCheck", "FirstOpenPending",
+        "LastUpdateCheck", "LastDailyCheck", "LastGithubCheck", "UpdateLatest", "UpdateLatestTest", "UpdatedToSay", "CountUpdateCheck", "FirstOpenPending",
         "StatsAccepted", "StatsNotice", "StatsOff", "StatsAskAgain", "UpdateTold", "UpdateToldByWindows",
         "LegacyCleaned", "RulesRenamed", "SystemUndone",
         // This PC's phone and its window: a backup with PhoneSeen false took the CS2 rule away while no phone was plugged in, one with
@@ -110,8 +110,9 @@ public static class SettingsBackup
         "PhoneSeen", "CloseAsked", "CleanupOnExit",
         "LastBackupAt", "LastBackupFile", "LastAutoBackupAt",
         // Keys that work in every program and how this PC gets fixes: a backup someone shared could make Ctrl+V do Change IP & rejoin
-        // anywhere, stop the checks for new versions and signed data, or move you to the test versions, and the question said none of it
-        "HotkeySwitch", "HotkeyRejoin", "CheckUpdates", "DataUpdates", "TestVersions",
+        // anywhere, stop the checks for new versions and signed data, let versions install by themselves, or move you to the test
+        // versions, and the question said none of it
+        "HotkeySwitch", "HotkeyRejoin", "CheckUpdates", "UpdateInstall", "DataUpdates", "TestVersions",
         // Regions > Play in on this PC (its Back writes each account's max ping and the regions from before) and the pops CS2 rated
         // here: one from a backup offered a Back to someone else's values, and another PC's pops changed the plans
         "PlayIn", "Cs2RatedPops",
@@ -344,7 +345,7 @@ public static class SettingsBackup
     /// <summary>
     /// Settings that came from outside this PC's admin-only data (a backup, the folder an install copies from): protection never comes
     /// down (a weaker value is left out: this PC's or the default stays, <see cref="Weaker"/>), the programs to open with CS2 come back
-    /// off and never as admin, and the automatic profile template is off. Every key in any case: the settings are read without case.
+    /// off and never as admin, the automatic profile template is off, and updates installing by themselves aren't chosen. Every key in any case: the settings are read without case.
     /// Returns which protection settings were left out, how many programs were turned off, and whether the template was.
     /// </summary>
     public static (List<string> Kept, int OpenWith, bool Template, int Automations) Tame(JsonObject s)
@@ -377,6 +378,8 @@ public static class SettingsBackup
         // A Play in from outside would offer a Back that writes its values as admin (the backup's restore keeps this PC's: SettingsLeftOut)
         RemoveKey(s, "PlayIn");
         RemoveKey(s, "Cs2RatedPops");
+        // Updates installing by themselves is each person's own yes, on this PC: brought by a file, it would be a yes nobody gave. The app asks
+        RemoveKey(s, "UpdateInstall");
         return (kept, openWith, template, AutomationsOff(s));
     }
 

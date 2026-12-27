@@ -108,7 +108,7 @@ First, how bad is it:
 
 The Log, the dashboard (crashes, errors by place in the code, where people stop) and the issues say how many it hits.
 
-Installed copies only update to the newest stable release (and the newest test one, with Get test versions on), and only when the user says yes. So:
+Installed copies only update to the newest stable release (and the newest test one, with Get test versions on): when the user says yes, or, with Install updates automatically, the stable one by itself 24 hours after it was last touched on GitHub (editing its notes or replacing a file starts the 24 hours again). So:
 
 1. Take the broken release back without deleting it: `gh release edit v<version> --draft=true`, and put the version in `tools/known-bad.json` with why, so the site, winget, Scoop and `release-key.mjs stable` never point to it again. A draft is left out by every copy's update check, in both channels and in every version of the app, and by the Download links. Marking it pre-release is not a way back any more: that is the test channel, so the copies with Get test versions on would still get it. If it was stable, the previous stable release becomes Latest again.
 2. Users who already updated: the fix goes out as the next version (`-beta.N+1`). The updater never offers an older version, so a step back is not possible from inside the app; tell them in the release notes and the issue to download the previous exe by hand if they need it now.

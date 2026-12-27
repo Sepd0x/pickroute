@@ -23,9 +23,12 @@ public static class FullScreen
     /// <summary>The window in front now covers its screen. False when Windows doesn't say.</summary>
     public static bool InFront()
     {
-        try { return GetForegroundWindow() is var h && h != IntPtr.Zero && Is(h); }
+        try { return Front() is var h && h != IntPtr.Zero && Is(h); }
         catch { return false; }
     }
+
+    /// <summary>The window in front now (the tests put their own, which is never on screen).</summary>
+    public static Func<IntPtr> Front { get; set; } = GetForegroundWindow;
 
     public static bool Is(IntPtr window)
     {

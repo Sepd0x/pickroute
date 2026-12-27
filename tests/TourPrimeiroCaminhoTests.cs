@@ -69,9 +69,10 @@ static class TourPrimeiroCaminhoTests
             try
             {
                 var w = new SetupWindow(Path.Combine(Path.GetTempPath(), "Downloads"), new[] { Installer.Target }, _ => Task.FromResult<string>(null));
+                w.AutoUpdates = false;   // a outra pergunta do passo já respondida (a dela está em AtualizacaoAutomaticaTests.cs)
                 w.Go(SetupWindow.Step.Options);
                 var all = Walk(w).ToList();
-                var pick = all.OfType<TextBlock>().First(t => t.Text.StartsWith("Pick one to go on", StringComparison.Ordinal));
+                var pick = all.OfType<TextBlock>().First(t => t.Text == "Pick one to continue. You can change it later in Settings > Privacy.");
                 before = pick.Visibility == Visibility.Visible;
                 var dont = all.OfType<RadioButton>().First(r => r.GroupName == "stats" && Walk(r).OfType<TextBlock>().Any(t => t.Text == "Don't send usage stats"));
                 dont.IsChecked = true;
@@ -84,7 +85,7 @@ static class TourPrimeiroCaminhoTests
         th.SetApartmentState(ApartmentState.STA);
         th.Start();
         th.Join();
-        check("Instalador 7 dez.: \"Pick one to go on\" está lá até escolher e sai quando se escolhe, com Next livre", err == null && before && after && next, err ?? $"{before} {after} {next}");
+        check("Instalador 7 dez.: \"Pick one to continue\" está lá até escolher e sai quando se escolhe, com Next livre", err == null && before && after && next, err ?? $"{before} {after} {next}");
     }
 
     static IEnumerable<DependencyObject> Walk(DependencyObject d)

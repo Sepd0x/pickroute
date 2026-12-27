@@ -79,7 +79,7 @@ static class Correcoes123TextosPrivacidadeTests
     public static async Task RunSignal(Action<string, bool, string> check)
     {
         const string W = Updater.WorkerBase;
-        const string What = "An anonymous signal with no ID, to check for updates and now and then while the app is open (Settings > Updates > Count my daily update check).";
+        const string What = "An anonymous signal with no ID, to check for updates and now and then while the app is open (Settings > Updates > Count daily update checks).";
         var lines = Contacts.All.Where(c => c.Hosts.Contains("stats.cs2ipchanger.workers.dev") && (c.What.Contains("update check") || c.What.Contains("signal"))).ToList();
         check("Sinal: What the app contacts tem uma só linha para a procura e o sinal, sem dizer para que se conta", lines.Count == 1 && lines[0].What == What, string.Join(" | ", lines.Select(c => c.What)));
         foreach (var (checkUpdates, count) in new[] { (true, true), (true, false), (false, true), (false, false) })

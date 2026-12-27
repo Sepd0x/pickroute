@@ -143,6 +143,22 @@ if (args is ["--partilhar"]) { PartilharTests.Run(Check); return fails == 0 ? 0 
 if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--instalador": só os da instalação nova (InstaladorTests.cs), com a cópia de instalação a correr os passos como no PC de quem instala
 if (args is ["--instalador"]) { InstaladorTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--sha-errado": só os de um exe trocado com o .sha256 assinado verdadeiro (Sha256ErradoTests.cs)
+if (args is ["--sha-errado"]) { Sha256ErradoTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--sozinha": só os das travas de uma versão que se instala sem clique (AtualizarSozinhaTests.cs), com os da nova tentativa, que usa o mesmo caminho
+if (args is ["--sozinha"]) { AtualizarSozinhaTests.Run(Check); TentarMaisTardeTests.Run(Check); Sha256ErradoTests.Run(Check); SondaArranqueTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--instalador-linguas": só a escolha das atualizações, com o passo do instalador medido nas 7 línguas em dois ecrãs pequenos (AtualizacaoAutomaticaTests.cs)
+if (args is ["--instalador-linguas"]) { AtualizacaoAutomaticaTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--auto-update": a atualização sozinha ou com clique (AtualizacaoAutomaticaTests.cs) e os que leem o mesmo código (Settings, instalador, línguas,
+// quem vem da 1.1.1, a faixa do projeto)
+if (args is ["--auto-update"])
+{
+    AtualizacaoAutomaticaTests.Run(Check); AtualizarSozinhaTests.Run(Check); TentarMaisTardeTests.Run(Check); Sha256ErradoTests.Run(Check); InstaladorTests.Run(Check); UiInstaladorTests.Run(Check); TourPrimeiroCaminhoTests.Run(Check); SettingsNiveisTests.Run(Check); SettingsAtualizacoesTests.Run(Check); CanaisTests.Run(Check);
+    ContagemUTests.Run(Check); Atualizacao111Tests.Run(Check); AtualizacaoPaginasTests.Run(Check); await Seguranca121Tests.Run(Check); Uso27NovTests.Run(Check); ProcuraTests.Run(Check);
+    AvisoTests.Run(Check); Usabilidade2Tests.Run(Check); Correcoes123TextosPrivacidadeTests.Run(Check); await Correcoes123TextosPrivacidadeTests.RunSignal(Check); FalhaAtualizacaoTests.Run(Check);
+    await ConfigRemotaTests.Run(Check); LocTests.Run(Check); RepoPublicoTests.Run(Check); PartesTests.Run(Check);
+    return fails == 0 ? 0 : 1;
+}
 // "--fecho-limpo": só os dos avisos de crash falsos e das gravações que um crash não estraga (FechoLimpoTests.cs)
 if (args is ["--fecho-limpo"]) { FechoLimpoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--update-avisos": só os do aviso de uma versão nova (AvisoVersaoTests.cs), de fechar a app com o download a correr (FecharDuranteDownloadTests.cs)
@@ -1166,6 +1182,12 @@ await FecharDuranteDownloadTests.Run(Check);
 FicheiroPresoTests.Run(Check);
 // Quanto do update já veio, à vista em qualquer página (PercentagemDownloadTests.cs)
 PercentagemDownloadTests.Run(Check);
+// Um exe trocado com o .sha256 assinado verdadeiro, na descarga e até à troca (Sha256ErradoTests.cs; "--sha-errado")
+Sha256ErradoTests.Run(Check);
+// As travas de uma versão que se instala sem clique (AtualizarSozinhaTests.cs)
+AtualizarSozinhaTests.Run(Check);
+// Atualizar sozinha ou com clique: a escolha, a do instalador, a pergunta única e o aviso depois (AtualizacaoAutomaticaTests.cs)
+AtualizacaoAutomaticaTests.Run(Check);
 // Pequenos defeitos do GUI nas cinco línguas e em ecrãs pequenos, a barra lateral e os metadados do exe (Correcoes27NoiteTests.cs)
 Correcoes27NoiteTests.Run(Check);
 // O rename: a release sai como Pickroute.exe (Rename1Tests.cs)

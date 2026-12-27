@@ -1316,7 +1316,7 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <Grid Width="14" Height="14" VerticalAlignment="Top" Margin="0,1,0,0">
+                        <Grid x:Name="round" Width="14" Height="14" VerticalAlignment="Top" Margin="0,1,0,0">
                             <Border x:Name="box" CornerRadius="7" BorderBrush="{StaticResource RouteOff}" BorderThickness="1.5"/>
                             <Border x:Name="dot" Width="6" Height="6" CornerRadius="3" Background="{StaticResource Accent}" Visibility="Collapsed"/>
                         </Grid>
@@ -1330,6 +1330,16 @@
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45"/>
                         </Trigger>
+                        <!-- Tag="note": its line says why it can't be picked, so only the circle and the name dim -->
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsEnabled" Value="False"/>
+                                <Condition Property="Tag" Value="note"/>
+                            </MultiTrigger.Conditions>
+                            <Setter Property="Opacity" Value="1"/>
+                            <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                            <Setter TargetName="round" Property="Opacity" Value="0.45"/>
+                        </MultiTrigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="IsMouseOver" Value="True"/>

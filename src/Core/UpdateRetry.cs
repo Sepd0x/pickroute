@@ -1,3 +1,4 @@
+using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -7,14 +8,25 @@ namespace SRT.Core;
 /// <summary>
 /// A version you accepted by clicking Update and that Windows (Smart App Control) didn't let start. It often lets the same file start
 /// later, once it knows it, so the app keeps the exe and asks again: some minutes after the next start, then every 12 hours at most,
-/// for 7 days or until there is a newer version. Never for a version you didn't click Update for. What is kept here only says when to
+/// for 7 days or until there is a newer version. What is kept here only says when to
 /// ask: the release, its signature and the exe's SHA-256 are checked again from GitHub each time (<see cref="Updater.CheckKept"/>).
+/// With Install updates automatically picked, a version nobody clicked goes the same way (<see cref="Kept.Auto"/>), with more to pass:
+/// <see cref="DecideAuto"/>. Without it, never one you didn't click Update for.
 /// </summary>
 public static class UpdateRetry
 {
     /// <summary>The version Windows refused. Times in UTC; <see cref="Tries"/> counts the click too, so 1 is only the click.
-    /// <see cref="Told"/>: the person was told that Windows accepts it now.</summary>
-    public sealed record Kept(string Version, string Sha256, DateTime First, DateTime Last, int Tries, bool Told = false);
+    /// <see cref="Told"/>: the person was told that Windows accepts it now. <see cref="Auto"/>: nobody clicked, the app downloaded it by
+    /// itself; then <see cref="Tries"/> starts at 0.</summary>
+    public sealed record Kept(string Version, string Sha256, DateTime First, DateTime Last, int Tries, bool Told = false, bool Auto = false)
+    {
+        /// <summary>An automatic one the app gave up on: its file is gone and only the number stays, so this version is never downloaded or
+        /// tried by itself again. A click on Update, or a newer version, clears it.</summary>
+        public bool Stopped { get; init; }
+
+        /// <summary>When an automatic one finished downloading (UTC); <see cref="First"/> moves to its first try.</summary>
+        public DateTime Got { get; init; }
+    }
 
     /// <summary>What to do with the kept version now.</summary>
     public enum Step
@@ -40,7 +52,10 @@ public static class UpdateRetry
     /// <param name="GameOpen">CS2, Dota 2 or Deadlock is open, or any window in full screen is in front (<see cref="FullScreen"/>): Windows shows its own notification with each refusal, and never over a game.</param>
     /// <param name="Quiet">Nothing is going on, so the app may restart itself.</param>
     /// <param name="Accepted">Windows has just said it lets the exe start.</param>
-    public sealed record Moment(DateTime NowUtc, string Current, TimeSpan Open, TimeSpan? SinceTry, bool CheckUpdates, bool GameOpen, bool Quiet, bool Accepted = false);
+    /// <param name="Automatic">Install updates automatically is picked now (<see cref="UpdateChoice.Automatic"/>).</param>
+    /// <param name="OnHomeNet">The PC is on its own connection, with no limit (<see cref="HomeNet"/>).</param>
+    public sealed record Moment(DateTime NowUtc, string Current, TimeSpan Open, TimeSpan? SinceTry, bool CheckUpdates, bool GameOpen, bool Quiet, bool Accepted = false,
+        bool Automatic = false, bool OnHomeNet = false);
 
     /// <summary>
     /// What can be going on in the app, each true while it is. A restart cuts all of it: a Profiles run leaves an account half changed, and
@@ -73,8 +88,10 @@ public static class UpdateRetry
     public static Step Decide(Kept k, Moment m, string known = null, Updater.Release latest = null)
     {
         if (k == null || !Updater.IsNewer(k.Version, m.Current) || Updater.IsNewer(known, k.Version)) return Step.Forget;
+        if (k.Stopped) return Step.Wait;   // before the clock: a wrong one never brings it back
         if (k.First > m.NowUtc + ClockSlack || k.Last > m.NowUtc + ClockSlack || k.First > k.Last || m.NowUtc - k.First > StaleAfter) return Step.Forget;
         if (latest != null && (latest.Version != k.Version || latest is not { ExeUrl: not null, ShaUrl: not null, SigUrl: not null })) return Step.Forget;
+        if (k.Auto) return DecideAuto(k, m, latest);
         if (m.Accepted) return m.Quiet && !m.GameOpen ? Step.Install : Step.KeepButton;
         if (!m.CheckUpdates || m.GameOpen || m.Open < AfterStart) return Step.Wait;   // giving up is said, so it waits for a good moment too
         if (m.NowUtc - k.First > KeepFor) return Step.GiveUp;
@@ -84,16 +101,32 @@ public static class UpdateRetry
     }
 
     /// <summary>
+    /// A version nobody clicked: every condition holds at each step, also with Windows' yes, or it waits for the next look. It never even
+    /// asks Windows while a game is open or somebody uses the app. The choice taken back forgets it at once. It is installed only with
+    /// GitHub's answer of this same try in hand (<paramref name="latest"/>), a stable version old enough (<see cref="UpdateAuto.OldEnough"/>).
+    /// </summary>
+    static Step DecideAuto(Kept k, Moment m, Updater.Release latest)
+    {
+        if (!m.Automatic || !m.CheckUpdates || !Updater.IsPlain(k.Version)) return Step.Forget;
+        if (!m.Quiet || m.GameOpen || !m.OnHomeNet || m.Open < AfterStart) return Step.Wait;
+        if (latest != null && (!UpdateAuto.Stable(latest) || !UpdateAuto.OldEnough(latest))) return Step.Wait;
+        if (m.Accepted) return latest != null ? Step.Install : Step.Wait;
+        if (k.Tries == 0) return Step.Ask;
+        if (m.NowUtc - k.First > KeepFor) return Step.GiveUp;
+        return m.SinceTry is { } since ? since >= Every ? Step.Ask : Step.Wait : m.NowUtc - k.Last >= Every ? Step.Ask : Step.Wait;
+    }
+
+    /// <summary>
     /// The refusals Windows can take back by itself. 1260 is a group policy: the PC's admin decided it, and asking again only shows
     /// more notifications.
     /// </summary>
     public static bool MayChangeItsMind(Exception ex) => Updater.WindowsBlockCode(ex) is not (0 or 1260);
 
     /// <summary>The start's cleanup leaves the downloaded exe only for a version still kept here.</summary>
-    public static bool KeepsExe(Kept k, string current, DateTime nowUtc) => AtStart(k, current, nowUtc) is not (Step.Forget or Step.GiveUp);
+    public static bool KeepsExe(Kept k, string current, DateTime nowUtc) => k is not { Stopped: true } && AtStart(k, current, nowUtc) is not (Step.Forget or Step.GiveUp);
 
     /// <summary>What the start's cleanup makes of it: one the app gives up on keeps its note a few minutes more, to be said.</summary>
-    public static Step AtStart(Kept k, string current, DateTime nowUtc) => Decide(k, new(nowUtc, current, AfterStart, null, true, false, false));
+    public static Step AtStart(Kept k, string current, DateTime nowUtc) => Decide(k, new(nowUtc, current, AfterStart, null, true, false, false, Automatic: true));
 
     /// <summary>
     /// Windows accepts it, but the app is busy: said once per version, never over a game, and only when it could be written down that it
@@ -117,8 +150,8 @@ public static class UpdateRetry
             file ??= StateFile;
             if (!File.Exists(file) || Paths.IsLink(file) || new FileInfo(file).Length > 4096) return null;
             var k = JsonSerializer.Deserialize<Kept>(File.ReadAllText(file));
-            return k?.Sha256 != null && Sha.IsMatch(k.Sha256) && Updater.IsValid(k.Version) && k.Tries >= 1
-                ? k with { First = k.First.ToUniversalTime(), Last = k.Last.ToUniversalTime() } : null;
+            return k?.Sha256 != null && Sha.IsMatch(k.Sha256) && Updater.IsValid(k.Version) && k.Tries >= (k.Auto ? 0 : 1)
+                ? k with { First = k.First.ToUniversalTime(), Last = k.Last.ToUniversalTime(), Got = k.Got == default ? default : k.Got.ToUniversalTime() } : null;
         }
         catch { return null; }
     }
@@ -152,18 +185,18 @@ public static partial class Updater
     /// <summary>
     /// The SHA-256 of the exe kept from an update Windows refused, only when it is still exactly what <paramref name="r"/> says: the
     /// release's .sha256 comes from GitHub again, its signature is checked again, and the file is hashed again. Null when the file is gone
-    /// or is another one.
+    /// or is another one. The tests put their own <paramref name="handler"/> and <paramref name="newExe"/>.
     /// </summary>
-    public static async Task<string> CheckKept(Release r, CancellationToken ct = default)
+    public static async Task<string> CheckKept(Release r, CancellationToken ct = default, HttpMessageHandler handler = null, string newExe = null)
     {
         await OffWindow();
-        using var http = Http(60);
+        using var http = Http(60, handler);
         var want = await SignedHash(http, r, ct);
-        return await KeptMatches(NewExe, want) ? want : null;
+        return await KeptMatches(newExe ?? NewExe, want) ? want : null;
     }
 
-    /// <summary>The file is there and has this SHA-256 (hashed off the caller's thread).</summary>
-    public static Task<bool> KeptMatches(string file, string want) => Task.Run(() => File.Exists(file) && Sha256Of(file) == want);
+    /// <summary>The file itself (not a link to one) is there and has this SHA-256 (hashed off the caller's thread).</summary>
+    public static Task<bool> KeptMatches(string file, string want) => Task.Run(() => File.Exists(file) && !Paths.IsLink(file) && Sha256Of(file) == want);
 
     /// <summary>Deletes the kept exe: it isn't going to be tried again.</summary>
     public static void DropKept()

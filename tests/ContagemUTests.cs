@@ -223,7 +223,7 @@ static class ContagemUTests
         var xaml = Read("src", "MainWindow.xaml");
         var cu = xaml.IndexOf("x:Name=\"CheckUpdatesBox\"", StringComparison.Ordinal);
         check("Update check: o interruptor está logo a seguir ao Check for updates", cu > 0 && xaml.IndexOf("x:Name=\"CountUpdatesBox\"", StringComparison.Ordinal) is var cn && cn > cu
-            && cn < xaml.IndexOf("x:Name=\"TestVersionsBox\"", StringComparison.Ordinal) && xaml.Contains("Text=\"Count my daily update check\""), "");
+            && cn < xaml.IndexOf("x:Name=\"TestVersionsBox\"", StringComparison.Ordinal) && xaml.Contains("Text=\"Count daily update checks\""), "");
         // O sinal anónimo (a procura e, com a app aberta, de vez em quando) vai com este interruptor: o subtítulo e a dica dizem isso, sem dizer para que se conta
         var cuBox = xaml[xaml.IndexOf("x:Name=\"CountUpdatesBox\"", StringComparison.Ordinal)..xaml.IndexOf("x:Name=\"TestVersionsBox\"", StringComparison.Ordinal)];
         check("Update check: o interruptor diz que é um sinal anónimo sem ID, também de vez em quando com a app aberta, e que desligado pergunta ao GitHub",
@@ -233,15 +233,15 @@ static class ContagemUTests
         check("Update check: o Check for updates já não diz que é só no GitHub", !xaml.Contains("Once a day, on GitHub.") && xaml.Contains("About once a day.")
             && !xaml.Contains("Once a day at most."), "");
         check("Update check: o aviso diz a frase nova nas duas listas", Telemetry.NoticeShort.Contains(Telemetry.NoticeDontSend) && Telemetry.NoticeText.Contains(Telemetry.NoticeDontSend)
-            && Telemetry.NoticeDontSend == "Don't send turns off the usage stats. Apart from them, the app sends an anonymous signal with no ID to check for updates and now and then: Settings > Updates > Count my daily update check.", "");
+            && Telemetry.NoticeDontSend == "Don't send turns off the usage stats. Apart from them, the app sends an anonymous signal with no ID to check for updates and now and then: Settings > Updates > Count daily update checks.", "");
         check("Update check: o NoticeVersion fica no 5", Telemetry.NoticeVersion == 5, "");
         foreach (var lang in LocTests.Translated)
         {
             var t = JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", lang + ".json"))!;
-            var keys = new[] { "Count my daily update check", "An anonymous signal with no ID. Off: the check asks GitHub instead.", Telemetry.NoticeDontSend,
-                "About once a day. Nothing installs without your OK and a matching SHA-256." };
+            var keys = new[] { "Count daily update checks", "An anonymous signal with no ID. Off: the check asks GitHub instead.", Telemetry.NoticeDontSend,
+                SRT.SetupWindow.CheckUpdatesSub };   // a linha do Check for updates, verdadeira com e sem clique
             check($"Update check: {lang} tem os textos novos, e o aviso nomeia o interruptor como a Settings o chama", keys.All(k => t.TryGetValue(k, out var v) && v.Length > 0)
-                && t[Telemetry.NoticeDontSend].Contains(t["Count my daily update check"]) && t[Telemetry.NoticeDontSend].Contains(t["Settings"])
+                && t[Telemetry.NoticeDontSend].Contains(t["Count daily update checks"]) && t[Telemetry.NoticeDontSend].Contains(t["Settings"])
                 && !t.ContainsKey("Once a day, on GitHub. Nothing installs without your OK and a matching SHA-256."), lang);
         }
 

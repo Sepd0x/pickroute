@@ -54,6 +54,16 @@ public static class WhatsNew
     /// <summary>The line of smaller new things for <paramref name="version"/>, or null.</summary>
     public static string AlsoFor(string version) => MajorMinor(version) is string key && Also.TryGetValue(key, out var line) ? line : null;
 
+    /// <summary>What changed in one version, in one line, for the notice after an update the app installed by itself (no line: only the
+    /// version and its release notes).</summary>
+    static readonly Dictionary<string, string> Short = new()
+    {
+        ["1.2.6"] = Loc.Key("Clearer messages when an update fails, and fixes in Automations and Configs."),
+    };
+
+    /// <summary>The line for exactly <paramref name="version"/>, or null.</summary>
+    public static string ShortFor(string version) => Short.TryGetValue(Updater.Clean(version ?? "").Split('+')[0], out var line) ? line : null;
+
     /// <summary>The other pages for <paramref name="version"/>: <see cref="Others"/> without the ones that are new in it.</summary>
     public static Item[] OthersFor(string version)
     {

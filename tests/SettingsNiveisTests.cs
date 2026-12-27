@@ -16,7 +16,7 @@ static class SettingsNiveisTests
         "HotkeySwitchBox", "HotkeyRejoinBox", "SoundsBox", "OpenWithList", "FlagList", "AutoJoinBox", "ApiKeyPwd", "ApiKeyBox", "LaunchOptsBox",
         "LaunchOptsBtn", "OptStreamer", "AutoStreamerBox", "StatsBox", "StatsSeeBtn", "PartPhoneBox", "PartAccountsBox", "PartConfigsBox",
         "PartProfilesBox", "SideModeBox", "LanguageBox", "StartWithWindowsBox", "CloseToTrayBox", "CheckUpdatesBox", "CountUpdatesBox",
-        "TestVersionsBox", "CheckNowBtn",
+        "TestVersionsBox", "CheckNowBtn", "AutoUpdateRadio", "AskUpdateRadio",
     ];
 
     public static void Run(Action<string, bool, string> check)
@@ -50,8 +50,8 @@ static class SettingsNiveisTests
         check("Settings em níveis: as atualizações saíram do General e o Check now veio para Updates",
             Group(xaml, "Updates").Contains("x:Name=\"CheckUpdatesBox\"") && Group(xaml, "Updates").Contains("x:Name=\"CheckNowBtn\"")
             && !Group(xaml, "General").Contains("CheckUpdatesBox") && Group(xaml, "Appearance").Contains("x:Name=\"SideModeBox\""), "");
-        check("Settings em níveis: Privacy diz onde está o Count my daily update check, com um link",
-            Group(xaml, "Privacy").Contains("Text=\"Settings > Updates > Count my daily update check: an anonymous signal with no ID.\""), "");
+        check("Settings em níveis: Privacy diz onde está o Count daily update checks, com um link",
+            Group(xaml, "Privacy").Contains("Text=\"Settings > Updates > Count daily update checks: an anonymous signal with no ID.\""), "");
 
         // the page level: the panel on the page
         check("Page settings: a Connection tem o que passa pelo telemóvel, a proteção e o Change IP; Servers as Player flags; Accounts a vista e os drops semanais",

@@ -138,8 +138,11 @@ public sealed class SetupWindow : Window
     /// <summary>"Step 2 of 4" for the four steps before the copy; nothing on the copy itself.</summary>
     public static string StepCount(Step s) => s == Step.Install ? "" : Loc.F("Step {0} of {1}", (int)s + 1, 4);
 
-    /// <summary>Next may go on: the Options step waits for an answer to the usage stats; What goes in needs at least one page.</summary>
-    public static bool NextOk(Step s, bool? stats) => s != Step.Options || stats != null;
+    /// <summary>Next may go on: the Options step waits for an answer to the usage stats and, with the update check on, for how updates
+    /// install; What goes in needs at least one page.</summary>
+    public static bool NextOk(Step s, bool? stats, bool checkUpdates, bool? autoUpdates) => s != Step.Options || stats != null && (!checkUpdates || autoUpdates != null);
+
+    bool CanGoOn(Step s) => NextOk(s, Stats, CheckUpdates, AutoUpdates);
 
     /// <summary>The main button's text on each step: Next, then Install on Where, then Open Pickroute once installed.</summary>
     public static string NextText(Step s, bool installed) =>
@@ -147,7 +150,8 @@ public sealed class SetupWindow : Window
 
     /// <summary>Ready to install: what was picked, one line each, under Install location.</summary>
     /// <remarks>With Check for updates off nothing is checked, so nothing is counted either: the count line says No then.</remarks>
-    public static List<string> Summary(Parts parts, bool desktop, bool startWithWindows, bool? stats, bool countUpdates, bool checkUpdates = true)
+    /// <param name="autoUpdates">How updates install; no line when it isn't given, or with nothing checked.</param>
+    public static List<string> Summary(Parts parts, bool desktop, bool startWithWindows, bool? stats, bool countUpdates, bool checkUpdates = true, bool? autoUpdates = null)
     {
         var mix = Setup.ProfileOf(parts) is SetupProfile p ? ProfileRows().First(r => r.Profile == p).Title : "Custom";
         string YesNo(bool b) => Loc.T(b ? "Yes" : "No");
@@ -158,12 +162,14 @@ public sealed class SetupWindow : Window
             Loc.F("Start with Windows: {0}", YesNo(startWithWindows)),
             Loc.F("Usage stats: {0}", Loc.T(stats == true ? "On" : "Off")),
             Loc.F("Check for updates: {0}", YesNo(checkUpdates)),
-            Loc.F("Count my daily update check: {0}", YesNo(checkUpdates && countUpdates)),
+            .. checkUpdates && autoUpdates is bool auto ? new[] { Loc.F("Updates: {0}", Loc.T(auto ? UpdateChoice.AutoTitle : UpdateChoice.AskTitle)) } : [],
+            Loc.F("Count daily update checks: {0}", YesNo(checkUpdates && countUpdates)),
         ];
     }
 
-    /// <summary>The line under Check for updates in the install, as in Settings > Updates: how often, and that no version is installed without your click (one Windows blocked is tried again later, <see cref="UpdateRetry"/>).</summary>
-    public const string CheckUpdatesSub = "About once a day. It only installs a version you clicked Update for.";
+    /// <summary>The line under Check for updates in the install, as in Settings > Updates: how often, and what is true of every install, with a
+    /// click or without one. When they install is said by the choice under it (<see cref="UpdateChoice"/>).</summary>
+    public const string CheckUpdatesSub = "About once a day. Nothing installs without a valid signature.";
 
     /// <summary>Why Program Files, in one line.</summary>
     public const string WhyProgramFiles = "Pickroute uses protected Program Files folders because it runs as administrator.";
@@ -191,7 +197,7 @@ public sealed class SetupWindow : Window
         _cancel.Content = Loc.T(s == Step.Install && Exe != null ? "Close" : "Cancel");
         _cancel.Margin = new Thickness(0, 0, 8, 0);
         _next.Content = NextText(s, Exe != null);
-        _next.IsEnabled = NextOk(s, Stats);
+        _next.IsEnabled = CanGoOn(s);
     }
 
     async Task Next()
@@ -431,7 +437,7 @@ public sealed class SetupWindow : Window
         if (_customize != null) _customize.Text = CustomizeTitle(Parts);
     }
 
-    /// <summary>Settings > Updates > Count my daily update check, set here too: on for a new install, as the app sets it.</summary>
+    /// <summary>Settings > Updates > Count daily update checks, set here too: on for a new install, as the app sets it.</summary>
     public bool CountUpdates { get; set; } = true;
 
     /// <summary>
@@ -455,8 +461,35 @@ public sealed class SetupWindow : Window
 
     void BuildOptions()
     {
-        _body.Children.Add(Check(Loc.T("Create a desktop shortcut"), Loc.T("Pickroute is always added to the Start menu."), Desktop, on => Desktop = on, "Switch"));
-        _body.Children.Add(Check(Loc.T("Start with Windows"), Loc.T("Starts in the notification area when you sign in, without another administrator prompt."), StartWithWindows, on => StartWithWindows = on, "Switch"));
+        // First what Next waits for, the two questions with no answer picked for you, so a small screen shows both without scrolling
+        // (1080p at 150 %); what is already set comes after them.
+        // Check for updates, on as the app sets it, and under it how they install: by themselves or with a click, the same two choices
+        // and words as Settings > Updates. Next waits for one of the two only while the check is on
+        CheckBox count = null;
+        TextBlock pickUpdates = null;
+        string AutoLine() => CheckUpdates ? Loc.T("Recommended") + ". " + Loc.T(UpdateChoice.AutoSub) : Loc.T(UpdateChoice.OffSub);
+        RadioButton auto = null, ask = null;
+        TextBlock autoLine = null;
+        auto = Choice("updateinstall", Loc.T(UpdateChoice.AutoTitle), AutoLine(), AutoUpdates == true, () => { AutoUpdates = true; Answered(); });
+        ask = Choice("updateinstall", Loc.T(UpdateChoice.AskTitle), Loc.T(UpdateChoice.AskSub), AutoUpdates == false, () => { AutoUpdates = false; Answered(); });
+        auto.Tag = ask.Tag = "note";   // greyed with the check off, their lines stay readable: they say why
+        autoLine = ((StackPanel)auto.Content).Children.OfType<TextBlock>().Last();
+        void Answered()
+        {
+            _next.IsEnabled = CanGoOn(Step.Options);
+            auto.IsEnabled = ask.IsEnabled = CheckUpdates;
+            autoLine.Text = AutoLine();
+            if (count != null) count.IsEnabled = CheckUpdates;
+            if (pickUpdates != null) pickUpdates.Visibility = CheckUpdates && AutoUpdates == null ? Visibility.Visible : Visibility.Collapsed;
+        }
+        _body.Children.Add(Check(Loc.T("Check for updates"), Loc.T(CheckUpdatesSub), CheckUpdates, on => { CheckUpdates = on; Answered(); }, "Switch"));
+        auto.Margin = ask.Margin = new Thickness(22, 0, 0, 9);   // under the name of Check for updates (its box and 8 px): they go with it
+        _body.Children.Add(auto);
+        _body.Children.Add(ask);
+        pickUpdates = Para(Loc.T("Pick one to continue. You can change it later in Settings > Updates."), "Faint", 4);
+        pickUpdates.Margin = new Thickness(22, 0, 0, 4);
+        _body.Children.Add(pickUpdates);
+        Answered();
         _body.Children.Add(Sub(Loc.T(Telemetry.NoticeTitle)));
         // The notice word for word, in layers: what it is and what is sent, then the two answers at once (people missed them under
         // 14 lines and pressed a grey Next); who keeps them, what Don't send does and the full list behind See the full list.
@@ -475,12 +508,12 @@ public sealed class SetupWindow : Window
         }
         for (var i = 0; i < first.Count; i++) AddBlock(_body, first[i], i == first.Count - 1 ? 12 : 10);
         // Two answers of the same weight, none picked for you (the notice's even buttons)
-        // "Pick one to go on" says why Next is grey: it goes once an answer is picked (it stayed under the answer until Back)
+        // "Pick one to continue" says why Next is grey: it goes once an answer is picked (it stayed under the answer until Back)
         TextBlock pick = null;
-        void Picked(bool on) { Stats = on; _next.IsEnabled = true; if (pick != null) pick.Visibility = Visibility.Collapsed; }
+        void Picked(bool on) { Stats = on; Answered(); if (pick != null) pick.Visibility = Visibility.Collapsed; }
         _body.Children.Add(Choice("stats", Loc.T("Send usage stats"), null, Stats == true, () => Picked(true)));
         _body.Children.Add(Choice("stats", Loc.T("Don't send usage stats"), null, Stats == false, () => Picked(false)));
-        if (Stats == null) _body.Children.Add(pick = Para(Loc.T("Pick one to go on. Settings > Privacy changes it later."), "Faint", 12));
+        if (Stats == null) _body.Children.Add(pick = Para(Loc.T("Pick one to continue. You can change it later in Settings > Privacy."), "Faint", 12));
         // a link in the accent, as the app's other words to click in a step (+ Add a condition), so it doesn't read as a heading
         // over the two answers
         var more = new Button { Content = Loc.T(_listOpen ? "Hide the full list" : "See the full list"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(0) };
@@ -501,18 +534,21 @@ public sealed class SetupWindow : Window
         };
         _body.Children.Add(more);
         _body.Children.Add(rest);
-        // Check for updates, on as the app sets it, with what it does: once a day, and only a version you clicked Update for installs.
         // The daily update check is counted apart, whatever the answer above: its own switch, here as in Settings > Updates,
         // and like there it waits while there is no check to count
-        CheckBox count = null;
-        _body.Children.Add(Check(Loc.T("Check for updates"), Loc.T(CheckUpdatesSub), CheckUpdates, on => { CheckUpdates = on; if (count != null) count.IsEnabled = on; }, "Switch"));
-        count = Check(Loc.T("Count my daily update check"), Loc.T("Separate from usage stats: no ID and no IP kept."), CountUpdates, on => CountUpdates = on, "Switch");
+        count = Check(Loc.T("Count daily update checks"), Loc.T("Separate from usage stats: no ID and no IP kept."), CountUpdates, on => CountUpdates = on, "Switch");
         count.IsEnabled = CheckUpdates;
         _body.Children.Add(count);
+        _body.Children.Add(Check(Loc.T("Create a desktop shortcut"), Loc.T("Pickroute is always added to the Start menu."), Desktop, on => Desktop = on, "Switch"));
+        _body.Children.Add(Check(Loc.T("Start with Windows"), Loc.T("Starts in the notification area when you sign in, without another administrator prompt."), StartWithWindows, on => StartWithWindows = on, "Switch"));
     }
 
     /// <summary>Settings > Updates > Check for updates, set here too: on for a new install, as the app sets it.</summary>
     public bool CheckUpdates { get; set; } = true;
+
+    /// <summary>Settings > Updates, set here too: updates install by themselves, or wait for a click on Update. Null: not picked yet, and
+    /// neither is picked for you.</summary>
+    public bool? AutoUpdates { get; set; }
 
     void BuildWhere()
     {
@@ -526,7 +562,7 @@ public sealed class SetupWindow : Window
         if (Places.Count == 1)
             _body.Children.Add(Para(Loc.T("Other drives are offered only when their own Program Files folder can be changed by admins alone. None here."), "Faint", 14));
         _body.Children.Add(Sub(Loc.T("Ready to install")));
-        foreach (var line in Summary(Parts, Desktop, StartWithWindows, Stats, CountUpdates, CheckUpdates)) _body.Children.Add(Para(line, null, 2));
+        foreach (var line in Summary(Parts, Desktop, StartWithWindows, Stats, CountUpdates, CheckUpdates, AutoUpdates)) _body.Children.Add(Para(line, null, 2));
     }
 
     void BuildInstall() => _body.Children.Add(Para(Loc.F("Copying to {0}…", Target), "Muted", 0));
@@ -562,5 +598,5 @@ public sealed class SetupWindow : Window
     public bool NextEnabled => _next.IsEnabled;
 
     /// <summary>The choices the installed copy reads at its first start.</summary>
-    public Setup.Choices Choices => new(AppLanguage ?? "auto", Parts, Stats, CountUpdates, CheckUpdates);
+    public Setup.Choices Choices => new(AppLanguage ?? "auto", Parts, Stats, CountUpdates, CheckUpdates, AutoUpdates);
 }
