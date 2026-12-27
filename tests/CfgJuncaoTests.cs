@@ -55,10 +55,13 @@ static class CfgJuncaoTests
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool DeviceIoControl(SafeFileHandle h, uint code, byte[] entrada, int tamanho, IntPtr saida, int cabe, out int leu, IntPtr nada);
 
+    /// <summary>Os dois direitos com que se pode pedir a junção: escrever, ou só escrever atributos.</summary>
+    internal const uint Escrever = 0x40000000, SoAtributos = 0x100;
+
     /// <summary>Uma pasta vazia que já existe passa a junção no mesmo sítio, sem a apagar (o que o mklink não faz) e sem admin.</summary>
-    static bool FazJuncao(string dir, string alvo)
+    internal static bool FazJuncao(string dir, string alvo, uint acesso = Escrever)
     {
-        using var h = CreateFileW(dir, 0x40000000, 7, IntPtr.Zero, 3, 0x02200000, IntPtr.Zero);
+        using var h = CreateFileW(dir, acesso, 7, IntPtr.Zero, 3, 0x02200000, IntPtr.Zero);
         if (h.IsInvalid) return false;
         var sub = Encoding.Unicode.GetBytes(@"\??\" + alvo);
         var nome = Encoding.Unicode.GetBytes(alvo);

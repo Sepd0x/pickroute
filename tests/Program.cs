@@ -152,6 +152,18 @@ if (args is ["--update-avisos"]) { AvisoVersaoTests.Run(Check); await FecharDura
 if (args is ["--nomes-relatorio"]) { NomesNoRelatorioTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--cfg-juncao": a cfg do CS2 que passa a junção depois de a app a segurar (CfgJuncaoTests.cs), com os vizinhos que escrevem lá
 if (args is ["--cfg-juncao"]) { CfgJuncaoTests.Run(Check); await GameStateTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--escritas": os atalhos, a limpeza da Steam e a cópia antiga não vão parar a outro sítio por uma ligação (EscritasTests.cs);
+// "--escritas-vizinhos": esses e os que já havia dos atalhos, da mudança de pasta e da limpeza
+if (args is ["--escritas"] or ["--escritas-vizinhos"])
+{
+    EscritasTests.Run(Check);
+    if (args[0] == "--escritas") return fails == 0 ? 0 : 1;
+    await NomeDentroTests.Run(Check);
+    await PastaAntigaTests.Run(Check);
+    InstalacaoAtualizacaoTests.Run(Check);
+    LimpezaSteamTests.Run(Check);
+    return fails == 0 ? 0 : 1;
+}
 // "--camadas": só os do que pode abrir por cima de quê (CamadasTests.cs) e do sino
 if (args is ["--camadas"]) { CamadasTests.Run(Check); CamadasRonda2Tests.Run(Check); SinoCopiaDropsTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--config": só a configuração do projeto (ConfigRemotaTests.cs)
@@ -1382,6 +1394,8 @@ await GamaDoIpTests.Run(Check);
 NomesNoRelatorioTests.Run(Check);
 // A cfg do CS2 que passa a junção depois de a app a segurar (CfgJuncaoTests.cs)
 CfgJuncaoTests.Run(Check);
+// Os atalhos, a limpeza da Steam e a cópia antiga não vão parar a outro sítio por uma ligação (EscritasTests.cs)
+EscritasTests.Run(Check);
 // O telemóvel sai enquanto a proteção se desliga: sem erro, e nada fica por arrumar (TelemovelSaiuTests.cs)
 await TelemovelSaiuTests.Run(Check);
 // Connection quality esquece a medida de antes quando a ligação do telemóvel cai ou fica por verificar (QualidadeQuedaTests.cs)
