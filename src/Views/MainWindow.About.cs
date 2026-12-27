@@ -152,6 +152,7 @@ public partial class MainWindow
             await _regionGate.WaitAsync();
             try { left = await _guard.RestoreAll(_servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: false); }
             finally { _regionGate.Release(); }
+            _bannedIpBlocked = 0;
             string task;
             try { task = await Autostart.TurnOff(); } catch (Exception ex) { task = ex.Message; }
             await ShowAutostart();

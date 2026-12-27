@@ -62,6 +62,27 @@ public static class NetworkBroker
         if (rule == null) broker.RemoveRule(game.RuleName);
         else broker.ApplyRule(rule);
     }
+
+    /// <summary>
+    /// The banned-IP rules as they should be: <paramref name="rules"/> written and the other ports' removed, or all removed when there are none.
+    /// Returns how many servers are blocked, counting only the rules Windows took, and why it stopped (null = all done).
+    /// </summary>
+    public static (int Blocked, string Error) SetBannedIpRules(this INetworkBroker broker, IReadOnlyList<Firewall.FwRule> rules)
+    {
+        var blocked = 0;
+        try
+        {
+            if (rules.Count == 0) { broker.RemoveRule(Firewall.BannedIpRuleName); return (0, null); }
+            foreach (var r in rules)
+            {
+                broker.ApplyRule(r);
+                blocked += r.RemoteIps.Count;   // one port per rule, so each address is a server
+            }
+            broker.RemoveBannedIpExcept(rules.Select(r => r.Name));
+            return (blocked, null);
+        }
+        catch (Exception ex) { return (blocked, (ex.InnerException ?? ex).Message); }
+    }
 }
 
 /// <summary>

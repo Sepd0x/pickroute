@@ -817,6 +817,8 @@ public partial class MainWindow
     string _bannedIpSig = "?";   // "?" = not applied yet in this run: the first look (with the IP known) removes a rule a crash left behind
     /// <summary>The banned-IP rule is written one change at a time, the latest one last.</summary>
     readonly LatestOnly<List<Firewall.FwRule>> _bannedIpWrite = new();
+    /// <summary>How many servers that rule blocks now, as Windows took it (Connection says it with protection off). Set by the write, off the window's thread.</summary>
+    volatile int _bannedIpBlocked;
 
     /// <summary>
     /// The first look waits for the IP the servers see: a rule a crash left behind for that IP stays until it is known (removing it first
@@ -843,14 +845,8 @@ public partial class MainWindow
         var rules = Firewall.BannedIpRules(targets);
         _ = _bannedIpWrite.Run(rules, list =>
         {
-            try
-            {
-                var net = NetworkBroker.Current;
-                if (list.Count == 0) { net.RemoveRule(Firewall.BannedIpRuleName); return; }
-                foreach (var r in list) net.ApplyRule(r);
-                net.RemoveBannedIpExcept(list.Select(r => r.Name));
-            }
-            catch (Exception ex) { Log.Warn("Could not update the block on servers that banned this IP: " + (ex.InnerException ?? ex).Message); }
+            (_bannedIpBlocked, var error) = NetworkBroker.Current.SetBannedIpRules(list);
+            if (error != null) Log.Warn("Could not update the block on servers that banned this IP: " + error);
         });
         if (rules.Count > 0) Log.Warn($"Your IP ({ShownIp(ip)}) was banned on {string.Join(", ", targets)}: the app blocks {(targets.Count == 1 ? "that server" : "those servers")} until the IP changes.");
         else if (!first) Log.Info("The IP changed (or the ban mark went): the block on the servers that banned the old IP is off.");

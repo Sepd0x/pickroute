@@ -154,7 +154,7 @@ static class QaManualTests
         check("Connection: só conta como bloqueado com a regra posta e sem erro",
             MainWindow.BlockingNow(3, false, null) == 0 && MainWindow.BlockingNow(3, true, null) == 3 && MainWindow.BlockingNow(3, true, "failed") == 0 && MainWindow.BlockingNow(0, true, null) == 0, "");
         check("Connection: sem o CS2 (regra não escrita) a Connection diz que nada está bloqueado",
-            MainWindow.OffSeen(false, MainWindow.BlockingNow(30, false, null)) == "CS2 and every server see your home IP, and nothing is blocked."
+            MainWindow.OffSeen(false, MainWindow.BlockingNow(30, false, null), 0) == "CS2 and every server see your home IP, and nothing is blocked."
             && Src("Views", "MainWindow.Protection.cs").Contains("var regions = BlockingNow(_s.BlockedRegions?.Count ?? 0, _cs2Regions?.RuleOn == true, _cs2Regions?.Error);"), "");
 
         // As medidas do mostrador (centro a 288, anéis 50 + 0,62 px/ms, arco a 180, nomes a partir de 190)
