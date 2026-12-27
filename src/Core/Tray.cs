@@ -72,16 +72,16 @@ public sealed class Tray : IDisposable
 
     Action _balloonClick;
 
-    /// <summary>A Windows notification from the icon (what the app does when it goes to the notification area).</summary>
-    public void Balloon(string title, string text)
+    /// <summary>A Windows notification from the icon (what the app does when it goes to the notification area). False: Windows didn't take it.</summary>
+    public bool Balloon(string title, string text)
     {
-        if (!_added) return;
+        if (!_added) return false;
         _balloonClick = NextBalloonClick;
         var d = Data(NifInfo);
         d.szInfoTitle = title.Length > 63 ? title[..63] : title;
         d.szInfo = text.Length > 255 ? text[..255] : text;
         d.dwInfoFlags = NiifInfo | NiifLargeIcon;
-        Shell_NotifyIconW(NimModify, ref d);
+        return Shell_NotifyIconW(NimModify, ref d);
     }
 
     void Add()

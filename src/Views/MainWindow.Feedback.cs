@@ -584,6 +584,7 @@ public partial class MainWindow
     {
         FocusRingShown(false);   // Alt+Tab back: WPF brings back the focus and would draw the ring for it
         base.OnActivated(e);
+        NewVersionInFront();
     }
 
     protected override void OnPreviewMouseDown(MouseButtonEventArgs e)

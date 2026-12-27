@@ -149,6 +149,9 @@ public sealed partial class Settings
     public string UpdateLatest { get; set; }              // highest version seen on GitHub at the last check
     /// <summary>That version is a test version (a pre-release on GitHub).</summary>
     public bool UpdateLatestTest { get; set; }
+    /// <summary>The version whose notice was shown in the window, and the one a Windows notification said (UpdateNotice): each once per version.</summary>
+    public string UpdateTold { get; set; }
+    public string UpdateToldByWindows { get; set; }
     /// <summary>Settings > Updates > Get test versions: the update also offers the pre-releases, the test channel. Off (also in an older
     /// settings file): only the stable versions, the one GitHub marks Latest.</summary>
     public bool TestVersions { get; set; }

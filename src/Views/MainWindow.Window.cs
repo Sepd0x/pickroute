@@ -678,6 +678,7 @@ public partial class MainWindow
     void OnSessionEnding()
     {
         _sessionEnding = true;
+        LetSwapFillTheName();   // an update changing its files' names: a second at most (MainWindow.UpdateSwap.cs)
         // Nothing may hold Windows up (and Windows closes Steam too): a switch cut here is only said in the Log
         if (_steamSwitch is { IsCompleted: false })
             Log.Warn(_steamStepWhat == null ? "Windows is signing out during an account switch; it didn't finish. Log in again from Accounts."
@@ -703,6 +704,20 @@ public partial class MainWindow
         {
             e.Cancel = true;
             HideToTray();
+            return;
+        }
+        // An update is putting its files in place: never out in the middle of it (MainWindow.UpdateSwap.cs)
+        if (SwapToWaitFor() is Task swap)
+        {
+            e.Cancel = true;
+            await FinishSwapThenClose(swap);
+            return;
+        }
+        // An update you accepted is still downloading: asked before anything else is stopped for the close
+        if (_download.Running && !_download.Leaving && !_closingDone && !_sessionEnding)
+        {
+            e.Cancel = true;
+            await CloseDuringDownload();
             return;
         }
         // Quit while an automation joins a server: the join stops (its question, if one is open, is a no), then the close goes on
@@ -740,7 +755,7 @@ public partial class MainWindow
                 stop = await Ask(Loc.T("Profiles are still changing"), Loc.T("Stop after the current account and close?"), Loc.T("Stop and close"));
             }
             finally { _closeAsking = false; }
-            if (!stop) { _quitting = false; return; }
+            if (!stop) { StayOpen(); return; }
             _profCts?.Cancel();
             if (_profBusy) ClosingShows(Loc.T("Closing after the current account…"));
             while (_profBusy) await Task.Delay(200);
@@ -765,7 +780,7 @@ public partial class MainWindow
                 _cs2KeepWarned = cs2Open || others.Count > 0;
             }
             finally { _closeAsking = false; }
-            if (!keep && !_dialogCancelClicked) { _quitting = false; return; }   // Escape, or another question came up: the app stays open
+            if (!keep && !_dialogCancelClicked) { StayOpen(); return; }   // Escape, or another question came up: the app stays open
             _s.CloseAsked = true;
             _s.CleanupOnExit = !keep;
             _uiLock = true;
@@ -793,7 +808,7 @@ public partial class MainWindow
                     go = await Ask(ForGames(Loc.T("CS2 is still open"), open), KeepWarning(open), Loc.T("Close anyway"));
                 }
                 finally { _closeAsking = false; }
-                if (!go) { _quitting = false; return; }
+                if (!go) { StayOpen(); return; }
             }
             await KeepAndClose();
             return;
@@ -810,12 +825,13 @@ public partial class MainWindow
             {
                 await AfterCancelledClose();
                 if (!await Ask(ForGames(Loc.T("CS2 is still open"), inMatch), ForGames(Loc.T("Turning protection off now would send CS2's traffic through your home connection. Close CS2 first, or close the app and keep protection on this time."), inMatch)
-                    + "\n\n" + KeepWarning(inMatch), Loc.T("Keep protection and close"))) { _quitting = false; return; }
+                    + "\n\n" + KeepWarning(inMatch), Loc.T("Keep protection and close"))) { StayOpen(); return; }
             }
             await KeepAndClose();
             return;
         }
         _closingDone = true;
+        StopDownloadToClose();
         _closeBusy = true;
         // Same as Restore network: no tick may put the rules back while RestoreAll runs or while the process exits.
         _restored = true;
@@ -846,7 +862,10 @@ public partial class MainWindow
     /// </summary>
     async Task KeepAndClose()
     {
+        // The swap can have started under the question that led here
+        if (SwapToWaitFor() is Task swap) { await FinishSwapThenClose(swap); return; }
         _closingDone = true;
+        StopDownloadToClose();
         _closeBusy = true;
         _restored = true;
         _tick.Stop();

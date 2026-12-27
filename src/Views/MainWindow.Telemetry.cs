@@ -193,6 +193,7 @@ public partial class MainWindow
         Telemetry.SettingsFrom(() => Telemetry.Changed(_s, new Settings()));
         Telemetry.RegionsFrom(() => Telemetry.RegionCodes(_cs2Regions?.Infos, _s?.BlockedRegions));
         Telemetry.ChecksFrom(() => _checks.Where(c => c.Ok == false).Select(c => Loc.En(c.Title)).ToList());
+        Telemetry.AtExit(CountDownloadClosed);   // an update still downloading (MainWindow.UpdateClose.cs)
         Telemetry.AtExit(CountSetupClosed);   // beta.11: the app closed with Phone setup open (its step there is where they stopped)
         Telemetry.WindowFrom(() => (ActualWidth, System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX));
         // beta.13: the heat map counts only this window, and not the clicks on Phone setup or a question over the page (nor

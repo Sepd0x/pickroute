@@ -17,11 +17,15 @@ public partial class MainWindow
     /// After an Update that failed: keeps the version when it was Windows that blocked it and it can change its mind. True when the app
     /// is going to try again by itself, and only then does the message say so.
     /// </summary>
-    bool KeepForLater(Exception ex, string sha)
+    /// <param name="version">The version <paramref name="sha"/> belongs to: the one that was being installed.</param>
+    bool KeepForLater(Exception ex, string sha, string version)
     {
-        if (sha == null || _update == null || !_s.CheckUpdates || UpdateFailure.Of(ex) != UpdateFailKind.WindowsRefused || !UpdateRetry.MayChangeItsMind(ex)) return false;
+        if (sha == null || version == null || !_s.CheckUpdates || UpdateFailure.Of(ex) != UpdateFailKind.WindowsRefused || !UpdateRetry.MayChangeItsMind(ex)) return false;
+        // No longer the version the app would install (a newer one was found, or Get test versions was turned off): the later try would
+        // forget it without a word, so it isn't promised
+        if (_update?.Version != version) return false;
         var now = DateTime.UtcNow;
-        if (!UpdateRetry.Write(new(_update.Version, sha, now, now, 1))) return false;
+        if (!UpdateRetry.Write(new(version, sha, now, now, 1))) return false;
         _retryTriedAt = Environment.TickCount64;
         return true;
     }
@@ -103,14 +107,15 @@ public partial class MainWindow
                 if (!MayInstall()) return false;
                 await Telemetry.BeforeRestartAsync();
                 // The report can take a few seconds and the window isn't held meanwhile: something may have started
-                if (!MayInstall()) { Telemetry.AfterFailedRestart(); return false; }
+                if (!MayInstall() || !BeginSwap()) { Telemetry.AfterFailedRestart(); return false; }
                 installing = true;
                 Log.Ok($"Update {kept.Version}: Windows accepts it now, and nothing is going on. Restarting.");
                 return true;
             }
             // GoOn runs on the window's thread, and only this worker waits for it
-            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, null, () => Dispatcher.Invoke(GoOn).GetAwaiter().GetResult(), visible, minimized));
-            if (installing) Application.Current.Shutdown();
+            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, null, () => Dispatcher.Invoke(GoOn).GetAwaiter().GetResult(), visible, minimized, leaving: () => _sessionEnding));
+            if (installing && !_closingDone) Telemetry.AfterFailedRestart();   // Windows is going: nothing was renamed, and it stays kept
+            else if (installing) { EndSwap(); Application.Current.Shutdown(); }
             else
             {
                 Log.Info($"Update {kept.Version}: Windows accepts it now, but something is going on. The Update button installs it.");
@@ -124,9 +129,9 @@ public partial class MainWindow
             Telemetry.AfterFailedRestart();
             StayAfterFailedUpdate();
             // The usual exe isn't back at its name: this one has to be said
-            if (UpdateFailure.Of(ex) == UpdateFailKind.RollbackFailed) ToastWithReleasePage(UpdateFailureSays(ex, AppInfo.Version), Tone.Error);
+            if (UpdateFailure.Of(ex) == UpdateFailKind.RollbackFailed) ToastWithReleasePage(UpdateFailureSays(ex, AppInfo.Version), Tone.Error, _update?.Version == kept.Version ? _update : null);
         }
-        finally { _updating = false; UpdateBtn.IsEnabled = true; }
+        finally { _updating = false; UpdateBtn.IsEnabled = true; EndSwap(); }
     }
 
     /// <summary>Windows accepts the version now: good news, so a note and not a warning, but said once only, so it stays unread on the bell.</summary>

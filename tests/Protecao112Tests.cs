@@ -380,7 +380,7 @@ static class Protecao112Tests
         check("R2: fechar com Keep e o CS2 aberto avisa antes de fechar (e Cancel deixa a app aberta)",
             // 1.2.3: a pergunta passa a nomear também o Dota 2 e o Deadlock abertos (OpenGameNames); só com o CS2 o texto é o mesmo
             branch.IndexOf("go = await Ask(ForGames(Loc.T(\"CS2 is still open\"), open), KeepWarning(open), Loc.T(\"Close anyway\"));", StringComparison.Ordinal) is > 0 and var a
-            && a < branch.IndexOf("await KeepAndClose();", StringComparison.Ordinal) && branch.Contains("if (!go) { _quitting = false; return; }")
+            && a < branch.IndexOf("await KeepAndClose();", StringComparison.Ordinal) && branch.Contains("if (!go) { StayOpen(); return; }")   // 1.2.6: o StayOpen faz o _quitting = false e deixa seguir o download
             && branch.Contains("var open = OpenGameNames(Steam.Cs2Running, OtherGamesOnPhone());") && branch.Contains("if (open.Count > 0 && !_cs2KeepWarned && !_sessionEnding")
             && MainWindow.KeepWarning(MainWindow.OpenGameNames(true, null)) == MainWindow.Cs2KeepWarning);
         check("R2: a primeira pergunta do fecho já leva o aviso com o CS2 aberto (e não pergunta duas vezes)",

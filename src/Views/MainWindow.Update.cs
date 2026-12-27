@@ -68,12 +68,8 @@ public partial class MainWindow
             {
                 outcome = new(UpdateOutcome.Found);
                 _update = r;
-                if (wasKnown != r.Version)
-                {
-                    Log.Info($"{(r.Test ? "Test version" : "Version")} {r.Version} is available on GitHub.");
-                    Telemetry.Count("upd_seen");
-                    Toast(UpdateToast(r.Version, r.Test), Tone.Info);
-                }
+                if (wasKnown != r.Version) Log.Info($"{(r.Test ? "Test version" : "Version")} {r.Version} is available on GitHub.");
+                SayNewVersion();   // where somebody can see it (MainWindow.UpdateNotice.cs)
             }
             else if (Updater.IsNewer(r?.Pending, AppInfo.Version)) outcome = new(UpdateOutcome.Latest) { Pending = r.Pending };
             return outcome;
@@ -382,6 +378,14 @@ public partial class MainWindow
         return await Ask(Loc.T("Update Pickroute"), UpdateQuestion(r.Version, r.Test, size, MobileDataNote(), _protOn) + UpdateCs2Note(Steam.Cs2Running), Loc.T("Update"));
     }
 
+    /// <summary>The version a click installs: the newest, or the one known when it was clicked if the search fails (_update can change while it runs).</summary>
+    async Task<Updater.Release> LatestForClick(Func<CancellationToken, Task<Updater.Release>> search)
+    {
+        var known = _update;
+        return _update = await Updater.LatestOrKnown(search, known, AppInfo.Version, TimeSpan.FromSeconds(20),
+            ex => Log.Warn(UpdateFailure.LogLine(ex, known.Version) + " Going on with the version the last check found."));
+    }
+
     async void Update_Click(object sender, RoutedEventArgs e)
     {
         // Remove everything running: an update installed under it put back the Installed apps entry and the Start menu link
@@ -390,14 +394,13 @@ public partial class MainWindow
         _updating = true;
         // the sidebar's button or the band's: the one pressed says so (the steps are on Connection's progress line)
         using var busy = Busy(sender, "Updating…");
-        UpdateBtn.IsEnabled = false;
+        HoldUpdateButton(pressed: sender == UpdateBtn);
         string sha = null;
+        Updater.Release r = null;   // the one this click installs: _update can change meanwhile (a check that ends, Get test versions turned off)
         try
         {
             ShowProgress(Loc.T("Checking GitHub for the latest version…"));
-            _update = await Updater.LatestOrKnown(ct => Updater.Latest(_s.TestVersions, ct), _update, AppInfo.Version, TimeSpan.FromSeconds(20),
-                ex => Log.Warn(UpdateFailure.LogLine(ex, _update.Version) + " Going on with the version the last check found."));
-            var r = _update;
+            r = await LatestForClick(ct => Updater.Latest(_s.TestVersions, ct));
             if (r == null || !Updater.IsNewer(r.Version, AppInfo.Version))
             {
                 _s.UpdateLatest = r?.Version;
@@ -411,8 +414,8 @@ public partial class MainWindow
             if (NoInstallReason(r, Updater.CanSelfUpdate) is string why)
             {
                 Log.Warn($"Update {r.Version}: {Loc.En(why)}");
-                ToastWithReleasePage(why, Tone.Warn);
-                _ = OpenReleasePage();
+                ToastWithReleasePage(why, Tone.Warn, r);
+                _ = OpenReleasePage(r.PageUrl);
                 return;
             }
             HideProgress();
@@ -421,7 +424,11 @@ public partial class MainWindow
             Telemetry.Count("upd_accepted");
             ShowProgress(Loc.T("Downloading the update…"));
             // This click takes over from an earlier version Windows blocked; blocked again, it is kept again
-            sha = await UpdateRetry.TakeOver(() => Updater.Download(r, new Progress<string>(t => ProgressText.Text = t)));
+            var progress = new Progress<string>(t => ProgressText.Text = t);
+            var percent = new Progress<int>(ShowDownloadPercent);
+            try { sha = await _download.Run(ct => UpdateRetry.TakeOver(() => Updater.Download(r, progress, ct, percent))); }
+            finally { HideDownloadPercent(); }
+            if (sha == null || _sessionEnding) { DownloadClosed(r.Version); return; }   // closing the app instead (MainWindow.UpdateClose.cs)
             if (_removing) { Log.Info($"Update {r.Version} not installed: Remove everything started while it downloaded."); return; }
             Log.Ok($"Update {r.Version} downloaded, SHA-256 matches ({sha[..12]}…). Restarting.");
             ProgressText.Text = Loc.T("Restarting…");
@@ -430,26 +437,31 @@ public partial class MainWindow
             // hotkeys and the single-instance lock still runs on the window's thread (the lock is released by the thread that holds it)
             var state = AppIds.Args.UpdateState(_protOn);
             // Windows' Smart App Control may refuse the new exe at first: Install tries again by itself and says so on the progress line
-            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, t => Dispatcher.Invoke(() => ProgressText.Text = t)));
+            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, t => Dispatcher.Invoke(() => ProgressText.Text = t), maySwap: () => Dispatcher.Invoke(BeginSwap), leaving: () => _sessionEnding));
+            // The app was closed while Windows was asked, or Windows itself is going: nothing was renamed (PrepareExitForUpdate, right
+            // before the new copy starts, sets _closingDone), and that close goes on by itself
+            if (_swap == null || !_closingDone) { Telemetry.AfterFailedRestart(); DownloadClosed(r.Version); return; }
+            EndSwap();
             Application.Current.Shutdown();
         }
         catch (Exception ex)
         {
             Telemetry.AfterFailedRestart();   // beta.13: the install failed after BeforeRestart, so this copy counts again
-            Log.Error(UpdateFailure.LogLine(ex, _update?.Version, AppInfo.Version));
+            Log.Error(UpdateFailure.LogLine(ex, r?.Version, AppInfo.Version));
             Telemetry.Count("upd_failed");
             if (UpdateFailure.Of(ex) == UpdateFailKind.WindowsRefused) Telemetry.Count("upd_blocked");
-            var later = KeepForLater(ex, sha);
-            SayUpdateFailed(ex, later);
+            var later = KeepForLater(ex, sha, r?.Version);
+            SayUpdateFailed(ex, later, r);
             StayAfterFailedUpdate();
         }
-        finally { HideProgress(); _updating = false; UpdateBtn.IsEnabled = true; }
+        finally { HideProgress(); _updating = false; FreeUpdateButton(); EndSwap(); }
     }
 
     /// <summary>The new version didn't start, so this copy goes on: it takes back what <see cref="PrepareExitForUpdate"/> let go of.</summary>
     void StayAfterFailedUpdate()
     {
-        if (_closingDone) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); Crash.Resume(); }
+        // Without a swap nothing was let go of: _closingDone is then a close under way, which stays
+        if (_closingDone && _swap != null) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); Crash.Resume(); }
     }
 
     /// <summary>
@@ -457,19 +469,25 @@ public partial class MainWindow
     /// no button: the release page has the same file, blocked too. When the app is going to try it again by itself
     /// (<paramref name="later"/>) nothing is left to do, so it is a warning that goes away and stays unread in the notice center.
     /// </summary>
-    void SayUpdateFailed(Exception ex, bool later)
+    /// <param name="release">The one it was installing; null: it failed before knowing one.</param>
+    void SayUpdateFailed(Exception ex, bool later, Updater.Release release)
     {
-        var says = UpdateFailureSays(ex, AppInfo.Version, later, _update?.Version);
-        if (UpdateFailure.Of(ex) != UpdateFailKind.WindowsRefused) ToastWithReleasePage(says, Tone.Error);
+        var says = UpdateFailureSays(ex, AppInfo.Version, later, release?.Version);
+        if (UpdateFailure.Of(ex) != UpdateFailKind.WindowsRefused) ToastWithReleasePage(says, Tone.Error, release);
         else ToastNoButton(says, later ? Tone.Warn : Tone.Error);
     }
 
-    void ToastWithReleasePage(string text, Tone tone) => Toast(text, tone, "Open GitHub", OpenReleasePage);
-
-    /// <summary>The page of the release Update was installing (or the latest one), in the signed-in user's browser; a browser that didn't open is said.</summary>
-    Task OpenReleasePage()
+    /// <param name="release">Whose page the button opens; null: the latest one's.</param>
+    void ToastWithReleasePage(string text, Tone tone, Updater.Release release)
     {
-        if (OpenUrl(_update?.PageUrl ?? Updater.LatestPage) is string why) Toast(why, Tone.Warn);
+        var page = release?.PageUrl;   // not _update: it can be another version when the button is clicked
+        Toast(text, tone, "Open GitHub", () => OpenReleasePage(page));
+    }
+
+    /// <summary>A release's page (null: the latest one's), in the signed-in user's browser; a browser that didn't open is said.</summary>
+    Task OpenReleasePage(string page)
+    {
+        if (OpenUrl(page ?? Updater.LatestPage) is string why) Toast(why, Tone.Warn);
         return Task.CompletedTask;
     }
 
