@@ -20,6 +20,7 @@ static class AtualizarSozinhaTests
         NaJanela(check);
         Desiste(check);
         Retirada(check);
+        SoEstaveis(check);
     }
 
     // ------------------------------------------------------------ Entre a descarga e a instalação, o GitHub já diz outra coisa
@@ -58,6 +59,19 @@ static class AtualizarSozinhaTests
                 UpdateFailure.Of(e!) == UpdateFailKind.NotVerified && UpdateFailure.Of(e2!) == UpdateFailKind.NotVerified && Directory.GetFiles(dir).Length == 0 && UpdateAuto.GivesUp(e!, 1), $"{e?.Message} | {e2?.Message}");
         }
         finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+
+    // ------------------------------------------------------------ Só versões estáveis, também com Get test versions
+
+    static void SoEstaveis(Action<string, bool, string> check)
+    {
+        var teste = Release("99.2.0-beta.1", Saiu, teste: true);
+        var estavel = Release("99.1.0", Saiu);
+        check("Só estáveis: com uma de teste mais nova no GitHub, a automática escolhe a estável", Responde(teste, estavel) is { Version: "99.1.0", Test: false }, Responde(teste, estavel)?.Version ?? "nada");
+        check("Só estáveis: só com versões de teste, nada", Responde(teste) == null, "");
+        check("Só estáveis: uma marcada como de teste com número de estável também não", Responde(Release("99.3.0", Saiu, teste: true)) == null, "");
+        check("Só estáveis: a de teste sabida pela procura diária não faz esquecer nem trava a estável guardada",
+            UpdateRetry.Decide(Guardada, Bom, null, Responde(teste, estavel)) == Step.Ask, "");
     }
 
     // ------------------------------------------------------------ Falhou: a app desiste dessa versão, di-lo uma vez e não anda às voltas
