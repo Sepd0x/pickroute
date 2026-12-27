@@ -248,11 +248,23 @@ if (args is ["--firewall-0x80070002"]) { FirewallNaoEncontraTests.Run(Check); re
 if (args is ["--protecao-verde"]) { ProtecaoVerdeTests.Run(Check); await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--fugas": só o oráculo de fugas e as sequências ao acaso (LeakInvariantTests.cs)
 if (args is ["--fugas"]) { await LeakInvariantTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--update-por-casa": só os do Update com a proteção ligada (SaidaNoUpdateTests.cs)
+if (args is ["--update-por-casa"]) { await SaidaNoUpdateTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--texto-pc-inteiro": o que o ecrã diz em Whole PC com o IP do telemóvel por verificar (TextoPcInteiroTests.cs), as línguas e os que leem os mesmos ficheiros
 if (args is ["--texto-pc-inteiro"])
 {
     await TextoPcInteiroTests.Run(Check); LocTests.Run(Check); TurcoTests.Run(Check); PluraisTests.Run(Check); Beta13AppTests.Run(Check); ProtecaoVerdeTests.Run(Check); await GuardFirewallTests.Run(Check);
     await Correcoes123OutrosJogosTests.Run(Check); Auditoria2Tests.Run(Check); RepoPublicoTests.Run(Check); PartesTests.Run(Check);
+    return fails == 0 ? 0 : 1;
+}
+// "--saida-no-update": o Update com a proteção ligada não manda nada por casa (SaidaNoUpdateTests.cs), com os que correm ou leem o Guard.cs
+if (args is ["--saida-no-update"])
+{
+    await SaidaNoUpdateTests.Run(Check); await GuardFirewallTests.Run(Check); await LeakInvariantTests.Run(Check); ProtecaoFirewallTests.Run(Check); ProtecaoVerdeTests.Run(Check); Protecao112Tests.Run(Check);
+    Auditoria2Tests.Run(Check); Beta10Tests.Run(Check); Beta13AppTests.Run(Check); await Correcoes123RedeTests.Run(Check); await Correcoes123VoltarTests.Run(Check); await Correcoes123OutrosJogosTests.Run(Check);
+    await Correcoes123FimDeSessaoTests.Run(Check); Critico112Tests.Run(Check); await CriticoRestoTests.Run(Check); await IphoneNov9Tests.Run(Check); PluraisTests.Run(Check); await Rede15NovTests.Run(Check);
+    RevisaoATests.Run(Check); await RevisaoETests.Run(Check); await RevisaoGTests.Run(Check); RotasRegioesTests.Run(Check); SegundaPassagem27Tests.Run(Check); await TrocaIpConflitosTests.Run(Check);
+    await Untangle12Tests.Run(Check); await TelemovelSaiuTests.Run(Check); RepoPublicoTests.Run(Check); PartesTests.Run(Check);
     return fails == 0 ? 0 : 1;
 }
 // "--protecao-modo": só os do TurnProtectionOff e do SetMode (ProtecaoModoTests.cs)
@@ -1239,6 +1251,8 @@ ChatNaoEBanTests.Run(Check);
 await GuardFirewallTests.Run(Check);
 // Nada sai por casa com a proteção ligada: um oráculo que lê as regras e sequências ao acaso de semente fixa (LeakInvariantTests.cs)
 await LeakInvariantTests.Run(Check);
+// O Update com a proteção ligada: a cópia nova não manda nada por casa enquanto mede o IP (SaidaNoUpdateTests.cs)
+await SaidaNoUpdateTests.Run(Check);
 // Whole PC com o IP do telemóvel por verificar: o ecrã diz onde está o resto do PC e o que está mesmo bloqueado (TextoPcInteiroTests.cs)
 await TextoPcInteiroTests.Run(Check);
 // Desligar a proteção e mudar o modo sem um clique: TurnProtectionOff e SetMode (ProtecaoModoTests.cs)

@@ -67,6 +67,15 @@ public partial class MainWindow
     /// <summary>The USB phone is on a Wi-Fi network, so it isn't trusted (the rule: PhoneLink.WifiOn).</summary>
     bool PhoneWifiOn => PhoneLink.WifiOn(_phone, PhoneLink.Exit(_last)?.IsWifi);
 
+    /// <summary>What a sync asks the Guard for, from what the window knows now.</summary>
+    SyncRequest SyncAsk(IReadOnlyCollection<string> ips, bool force, bool cs2Running) => new(ips)
+    {
+        Force = force, Distrust = DistrustNow(_distrust, PhoneWifiOn, _noHome, MobileUnconfirmedNow(_last)), Cs2Running = cs2Running, VerifiedKey = _verifiedKey, On = _protOn,
+        Phone = PhonePartNow(_s.PartPhone, _s.SystemUndone),   // with the phone off, protection off adds nothing on the phone
+        AfterUpdate = _justUpdated,   // what the copy before left on the phone stays there while its IP is measured
+        HomeUnread = _homeUnread,   // ... except the rest of the PC, once the home IP couldn't be read that way
+    };
+
     TaskCompletionSource _syncRerun;
     bool _syncAgainForce;
 
@@ -103,11 +112,7 @@ public partial class MainWindow
                 else AutoRaise(new AutoEvent(AutoTrigger.Cs2Opened, DateTime.Now));
                 force = true;
             }
-            var rep = await _guard.Sync(_s, new SyncRequest(ips)
-            {
-                Force = force, Distrust = DistrustNow(_distrust, PhoneWifiOn, _noHome, MobileUnconfirmedNow(_last)), Cs2Running = cs2Running, VerifiedKey = _verifiedKey, On = _protOn,
-                Phone = PhonePartNow(_s.PartPhone, _s.SystemUndone),   // with the phone off, protection off adds nothing on the phone
-            });
+            var rep = await _guard.Sync(_s, SyncAsk(ips, force, cs2Running));
             // Closing or Windows signing out: the Guard no longer writes, and its answer isn't shown
             if (!_restored && !_sessionEnding)
             {
@@ -791,11 +796,11 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The line under What goes through the phone. Whole PC says everything goes out through it only while that is so: a trusted phone. Until
-    /// then the rest of the PC is wherever Windows sends it, and the line says that.
+    /// The line under What goes through the phone. Whole PC says everything goes out through it only while that is so: a trusted phone, or
+    /// its routes held after an update. Until then the rest of the PC is wherever Windows sends it, and the line says that.
     /// </summary>
     public static string PcRouteLine(GuardReport rep, bool always) =>
-        rep.EffectiveMode != "all" || rep.Egress == null ? RestOfPc(rep).Detail
+        rep.EffectiveMode != "all" || rep.Egress == null && !rep.WholePcHeld ? RestOfPc(rep).Detail
         : always ? Loc.T("Everything, including Steam, goes out through the phone.") : Loc.T("While CS2 is open, the whole PC goes out through the phone.");
 
     /// <summary>
@@ -1345,8 +1350,11 @@ public partial class MainWindow
 
     /// <summary>
     /// The Status while the phone's IP isn't checked yet. In Whole PC its line says where the rest of the PC is meanwhile, and what is really blocked.
-    /// The PC is at home: the servers (if there are any) are blocked, and CS2, Dota 2 and Deadlock only with their lock in place.
-    /// Null = <see cref="UncheckedHero"/>'s own line: another mode, or a PC that isn't on a home network (only the phone, a VPN, no connection).
+    /// Held on the phone after an update and the phone doesn't answer: the PC is offline, for <see cref="Guard.HoldAfterUpdate"/> at most, and
+    /// only then are the 2 minutes said. With a VPN up, where the PC goes after them isn't known (Windows sends everything to the phone until
+    /// then), so nothing is said about it. Otherwise the PC is at home: the servers (if there are any) are blocked, and CS2, Dota 2 and
+    /// Deadlock only with their lock in place. Null = <see cref="UncheckedHero"/>'s own line: another mode, the first seconds of the check
+    /// after an update, or a PC that isn't on a home network (only the phone, a VPN, no connection).
     /// </summary>
     public static (string Title, string Sub) UncheckedStatus(GuardReport rep, bool noAnswer, int servers, bool cs2Locked)
     {
@@ -1357,6 +1365,10 @@ public partial class MainWindow
     static string WholePcUncheckedSub(GuardReport rep, bool noAnswer, int servers, bool cs2Locked)
     {
         if (rep.EffectiveMode != "all") return null;
+        if (rep.WholePcHeld)
+            return !noAnswer ? null
+                : rep.HasHome && !rep.Adapters.Any(a => a.IsVpn && a.Up) ? Loc.T("The whole PC is offline until the phone has internet. Turn on its mobile data. After 2 minutes, the rest of the PC goes back to your home network.")
+                : Loc.T("The whole PC is offline until the phone has internet. Turn on its mobile data.");
         if (!rep.HasHome || PcOnPhone(rep) || VpnIsDefault(rep) || !rep.Adapters.Any(a => a.Index == rep.PcDefaultIndex)) return null;
         if (servers > 0 && !rep.KillSwitchOk) return Loc.T("The block on your servers isn't confirmed, so they could see your home IP. Don't join until Checks are green.");
         var locked = OpenGameNames(cs2Locked, rep.GamesLocked);
@@ -1458,6 +1470,74 @@ public partial class MainWindow
         ? Loc.F("{0} stay blocked. Your PC goes out through a VPN app, so the app can't read your home IP: turn the VPN off for a moment so it can compare it with the phone's.", blocked)
         : Loc.F("{0} stay blocked. Close CS2 (or pick Game only) for a moment so the app can read your home IP and compare it with the phone's.", blocked);
 
+    /// <summary>
+    /// Whole PC held on the phone after an update (<see cref="GuardReport.WholePcHeld"/>): the home connections to read the home IPs through
+    /// (<see cref="Net.HomePublicIpsPast"/>), since Windows sends everything to the phone. Empty in every other case.
+    /// </summary>
+    public static List<Adapter> HomesPastHold(GuardReport rep) => rep?.WholePcHeld != true ? new()
+        : rep.Adapters.Where(a => a.Up && a.Gateway != null && a.LocalIp != null && a.Index != rep.Candidate?.Index && !a.IsPhone && !a.IsVpn).ToList();
+
+    /// <summary>
+    /// What the home IPs read past the hold say (<paramref name="read"/>, one per home connection). Compare: the one to hold the phone's
+    /// against, its equal when there is one, even if another didn't answer: a phone on the Wi-Fi of any of them never passes for mobile data.
+    /// Without an equal, null when one of them didn't answer (it could be that one's). Shown: the home IP to show and save, only when they
+    /// all have the same one: with two, which of them Windows uses isn't known while the PC is on the phone.
+    /// </summary>
+    public static (string Compare, string Shown) HomeFromPast(IReadOnlyList<string> read, string phoneIp) =>
+        (phoneIp != null && read.Contains(phoneIp) ? phoneIp : read.Contains(null) ? null : read.FirstOrDefault(),
+            read.Distinct().Count() == 1 ? read[0] : null);
+
+    /// <summary>
+    /// The home IPs read past the hold, by home connection, until the app closes: the checks after it read only the connection Windows uses,
+    /// and a phone on the Wi-Fi of another one would pass for mobile data. Empty unless there was a hold.
+    /// </summary>
+    readonly Dictionary<int, string> _pastHomes = new();
+
+    /// <summary>
+    /// A home IP read the usual way takes the place of the one that connection had past the hold, there and in the ones that had the same (the
+    /// same router): the one before it is no longer a home IP, or never was.
+    /// </summary>
+    public static void HomeReadAgain(Dictionary<int, string> past, int homeIf, string ip)
+    {
+        if (ip == null || !past.TryGetValue(homeIf, out var before) || before == ip) return;
+        foreach (var home in past.Where(p => p.Value == before).Select(p => p.Key).ToList()) past[home] = ip;
+    }
+
+    /// <summary>
+    /// The home IP the phone's is held against. <paramref name="past"/> (<see cref="_pastHomes"/>) counts only when one is equal to it: with a
+    /// new IP on the phone, it is as if there were none.
+    /// </summary>
+    public static string HomeToCompare(Dictionary<int, string> past, string phoneIp, string pastRef, string h, string saved) =>
+        phoneIp != null && past.ContainsValue(phoneIp) ? phoneIp : pastRef ?? h ?? saved;
+
+    /// <summary>
+    /// The phone's IP answered with Whole PC held, and a home IP didn't: the one saved may be old (the router got a new one), and the
+    /// phone on the home Wi-Fi would then pass for mobile data. The rest of the PC goes home and the home IP is read the usual way before
+    /// any trust; Steam stays held (<see cref="SyncRequest.HomeUnread"/>).
+    /// </summary>
+    public static bool HoldNeedsHome(GuardReport rep, string phoneIp, string homeIp) => rep is { WholePcHeld: true, HasHome: true } && phoneIp != null && homeIp == null;
+
+    /// <summary><see cref="HoldNeedsHome"/> sent the rest of the PC home in this run.</summary>
+    bool _homeUnread;
+
+    /// <summary>
+    /// The rest of the PC goes off the phone so the home IP can be read the usual way. The phone has just answered, so the Status of the sync
+    /// that follows doesn't say it has no internet. <paramref name="tried"/>: a home connection was asked and didn't answer. Otherwise there
+    /// was none to ask (with a VPN as the PC's only other way out), and the Log doesn't call that a failed read.
+    /// </summary>
+    void SendRestHome(bool tried)
+    {
+        _homeUnread = true;
+        _noAnswerSince = null;
+        _noAnswerChecks = 0;
+        Log.Info(RestHomeText(tried, _s.SteamOnEgress));
+    }
+
+    public static string RestHomeText(bool tried, bool steamOnPhone) =>
+        (tried ? "The home IP couldn't be read with the PC on the phone, so the rest of the PC goes home while both IPs are checked."
+            : "With the PC on the phone, the app has no home connection to read the home IP through, so the rest of the PC leaves the phone while both IPs are checked.")
+        + (steamOnPhone ? " Steam stays on the phone, for 2 minutes after the update at most." : "") + " Servers stay blocked until then.";
+
     /// <summary>An IP check whose answer came after a newer check started, or after the connection it measured changed.</summary>
     public static bool IpCheckStale(int seq, int seqNow, string key, string keyNow) => seq != seqNow || key != keyNow;
 
@@ -1479,12 +1559,39 @@ public partial class MainWindow
         // first await and held the window ("didn't respond for 6 s ... RefreshPublicIpsCore"); what comes back is read here, as before
         var tE = Task.Run(() => Net.EgressPublicIp(candidate));
         var tH = Task.Run(() => Net.HomePublicIp(homeIf));
-        string e = null, h = null;
+        var past = HomesPastHold(rep);
+        var tP = past.Count == 0 ? null : Task.Run(() => Net.HomePublicIpsPast(past));
+        string e = null, h = null, pastRef = null;
         try { e = await tE; } catch { }
         try { h = await tH; } catch { }
+        HomeReadAgain(_pastHomes, homeIf, h);
+        if (tP != null)
+        {
+            string[] read = Array.Empty<string>();
+            try { read = await tP; } catch { }
+            for (var i = 0; i < read.Length; i++)
+                if (read[i] != null)
+                {
+                    _pastHomes[past[i].Index] = read[i];
+                    (_homeIpsSeen ??= new(StringComparer.Ordinal)).Add(read[i]);   // hidden in the Log, saved or not
+                }
+            (pastRef, var shown) = HomeFromPast(read, e);
+            h ??= shown;
+        }
 
         // A newer check started meanwhile (or the connection changed): this result is stale.
         if (IpCheckStale(seq, _ipSeq, key, Guard.KeyOf(_last?.Candidate))) return;
+
+        // A home IP didn't answer past the routes held after an update: Whole PC's go, as they always did there, and it is read the usual
+        // way. Steam's stay: they don't stand in the way of that
+        if (HoldNeedsHome(rep, e, pastRef ?? h))
+        {
+            if (_homeUnread) return;
+            SendRestHome(tried: past.Count > 0);
+            await SyncNow(force: true);
+            await RefreshPublicIpsCore();
+            return;
+        }
 
         // The check can't wait forever with no word (with mobile data off it stayed on "Checking the phone's IP…"): after 30 s with no
         // answer the Status says so, and the phone's mobile data is turned on if it is off.
@@ -1501,7 +1608,7 @@ public partial class MainWindow
 
         // 3rd barrier: phone connection IP equal to the home IP = it isn't using mobile data. Block everything.
         // A failed measurement (e == null) changes nothing: it never lifts a block and never grants trust.
-        var homeRef = h ?? _s.LastHomeIp;
+        var homeRef = HomeToCompare(_pastHomes, e, pastRef, h, _s.LastHomeIp);
         // Without a home network at all (only the phone), there is no home IP to compare with: a home IP kept from before, or one
         // read through the phone, says nothing (it said "the phone is sharing your Wi-Fi" with the PC's Wi-Fi off)
         // ... except one measured through a home connection: Android shares its Wi-Fi over USB tethering, so equal is a leak
@@ -1585,7 +1692,15 @@ public partial class MainWindow
             if (_s.LastHomeIp != h || !_s.LastHomeIpFromHome || HomeIpStampDue(_s.LastHomeIpAt, DateTime.UtcNow))
             { NoteHomeIps(); _s.LastHomeIp = h; _s.LastHomeIpFromHome = true; _s.LastHomeIpAt = DateTime.UtcNow; SaveSettings(); }
         }
-        else if (_s.LastHomeIp != null)
+        // Two home connections, and the phone is on the Wi-Fi of the one Windows doesn't use: that IP is shown and hidden as the home IP it
+        // is, so the Checks say the same as the Status, and not saved as the PC's
+        if (same && h != e && e != _s.LastHomeIp)
+        {
+            h = e;
+            _homeCached = false;
+            if (h != _homePublic) _homeInfo = null;
+        }
+        else if (h == null && _s.LastHomeIp != null)
         {
             h = _s.LastHomeIp;
             _homeCached = true;
