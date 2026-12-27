@@ -1453,11 +1453,17 @@ public partial class MainWindow
         : Loc.F("{0} stay blocked. Close CS2 (or pick Game only) for a moment so the app can read your home IP and compare it with the phone's.", blocked);
 
     /// <summary>
-    /// Whole PC held on the phone after an update (<see cref="GuardReport.WholePcHeld"/>): the home connections to read the home IP through
-    /// (<see cref="Net.HomePublicIpPast"/>), since Windows sends everything to the phone. Empty in every other case.
+    /// Whole PC held on the phone after an update (<see cref="GuardReport.WholePcHeld"/>): the home connection to read the home IP through
+    /// (<see cref="Net.HomePublicIpPast"/>), since Windows sends everything to the phone. Empty in every other case, and with more than one:
+    /// which of them Windows uses isn't known until the PC is off the phone, and the IP of the other one would let a phone on the home Wi-Fi
+    /// pass for mobile data. <see cref="HoldNeedsHome"/> then has it read the usual way.
     /// </summary>
-    public static List<Adapter> HomesPastHold(GuardReport rep) => rep?.WholePcHeld != true ? new()
-        : rep.Adapters.Where(a => a.Up && a.Gateway != null && a.LocalIp != null && a.Index != rep.Candidate?.Index && !a.IsPhone && !a.IsVpn).ToList();
+    public static List<Adapter> HomesPastHold(GuardReport rep)
+    {
+        if (rep?.WholePcHeld != true) return new();
+        var homes = rep.Adapters.Where(a => a.Up && a.Gateway != null && a.LocalIp != null && a.Index != rep.Candidate?.Index && !a.IsPhone && !a.IsVpn).ToList();
+        return homes.Count == 1 ? homes : new();
+    }
 
     /// <summary>
     /// The phone's IP answered with Whole PC held, and the home IP didn't: the one saved may be old (the router got a new one), and the

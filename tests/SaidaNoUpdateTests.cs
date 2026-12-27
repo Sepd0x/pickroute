@@ -90,9 +90,14 @@ static class SaidaNoUpdateTests
         /// <summary>Os servidores da lista estão bloqueados de todos os IPs locais, o do telemóvel também.</summary>
         public bool ServersBlocked => Rules.TryGetValue(Firewall.RuleName, out var r) && r.AllowLocalIp == null;
 
+        /// <summary>Nenhum servidor da lista pode sair pela rede de casa: a regra está lá e só deixa passar o IP local do telemóvel, ou nenhum.</summary>
+        bool ServersHeld => Rules.TryGetValue(Firewall.RuleName, out var r) && Servers.All(s => r.RemoteIps?.Contains(s) == true)
+            && (r.LocalAddresses == "*" || r.LocalAddresses == null && (r.AllowLocalIp == null || r.AllowLocalIp == Phone?.LocalIp));
+
         void Note(string call)
         {
             Calls.Add(call);
+            if (!ServersHeld) LeftHome.Add("servers");
             if (!SteamOnPhone) LeftHome.Add("steam");
             if (!RestOnPhone) LeftHome.Add("rest");
             if (!DnsAndIpv6Held) LeftHome.Add("dns/ipv6");
@@ -322,13 +327,13 @@ static class SaidaNoUpdateTests
             pc.HomeUnread = true;
             rep = await pc.Sync();
             check($"Leitura do IP de casa, {name}: saem as duas metades e as regras de DNS e IPv6, para ela se ler", !pc.RestOnPhone && Firewall.WholePcRules.All(n => !pc.Rules.ContainsKey(n)) && !rep.WholePcHeld, pc.Seen);
-            check($"Leitura do IP de casa, {name}: a Steam nunca sai do telemóvel e os servidores ficam bloqueados", !pc.LeftHome.Contains("steam") && pc.SteamOnPhone && pc.ServersBlocked, pc.Seen);
+            check($"Leitura do IP de casa, {name}: a Steam nunca sai do telemóvel e os servidores nunca saem por casa", !pc.LeftHome.Contains("steam") && !pc.LeftHome.Contains("servers") && pc.SteamOnPhone && pc.ServersBlocked, pc.Seen);
             pc.Now += 5000;
             await pc.Sync(force: false);
-            check($"Leitura do IP de casa, {name}: na sync seguinte também", !pc.LeftHome.Contains("steam") && !pc.RestOnPhone, pc.Seen);
+            check($"Leitura do IP de casa, {name}: na sync seguinte também", !pc.LeftHome.Contains("steam") && !pc.LeftHome.Contains("servers") && !pc.RestOnPhone, pc.Seen);
             pc.Now += (long)Guard.HoldAfterUpdate.TotalMilliseconds;
             await pc.Sync();
-            check($"Leitura do IP de casa, {name}: sem nada medido, ao fim do prazo a Steam também vai", !pc.SteamOnPhone && pc.ServersBlocked, pc.Seen);
+            check($"Leitura do IP de casa, {name}: sem nada medido, ao fim do prazo a Steam também vai, e os servidores nunca", !pc.SteamOnPhone && pc.ServersBlocked && !pc.LeftHome.Contains("servers"), pc.Seen);
         }
 
         var ok = await new Pc("all", steam: true).Updated();
@@ -362,6 +367,25 @@ static class SaidaNoUpdateTests
         (pc, rep) = await Held();
         trusted = await Measure(pc, rep, mobile, newHome, newHome, oldHome);
         check("IP de casa lido, telemóvel em dados móveis: confia sem nada ter saído por casa", trusted && !pc.ServersBlocked && pc.LeftHome.Count == 0, pc.Seen);
+
+        // Duas ligações de casa com IPs públicos diferentes: A (índice 5) responde primeiro, B (9) é a que o Windows usa, e o telemóvel está
+        // no Wi-Fi de B. Só o caminho normal sabe qual das duas conta, por isso à espera não se lê nenhuma
+        const string publicA = "203.0.113.50", publicB = "203.0.113.90";
+        Adapter At(int index, string name, string net) => new() { Index = index, Name = name, Id = "{" + name + "}", Up = true, LocalIp = net + ".20", Gateway = net + ".1" };
+        async Task<(Pc, GuardReport)> TwoHomes()
+        {
+            var p = new Pc("all", steam: true);
+            p.Adapters = new() { p.Phone!, At(5, "home-a", "198.51.100"), At(9, "home-b", "203.0.113") };
+            await p.Updated();
+            return (p, await p.Sync());
+        }
+        (pc, rep) = await TwoHomes();
+        check("IP de casa com duas ligações de casa: à espera não se lê nenhuma", rep.WholePcHeld && MainWindow.HomesPastHold(rep).Count == 0, string.Join(", ", MainWindow.HomesPastHold(rep).Select(a => a.Name)));
+        trusted = await Measure(pc, rep, phoneIp: publicB, pastHold: publicA, usual: publicB, saved: publicB);
+        check("IP de casa com duas ligações de casa: o telemóvel no Wi-Fi da que o Windows usa não fica de confiança", !trusted && pc.ServersBlocked && !pc.LeftHome.Contains("servers"), pc.Seen);
+        (pc, rep) = await TwoHomes();
+        trusted = await Measure(pc, rep, phoneIp: mobile, pastHold: publicA, usual: publicB, saved: publicB);
+        check("IP de casa com duas ligações de casa: em dados móveis confia, e a Steam nunca saiu por casa", trusted && !pc.LeftHome.Contains("steam") && !pc.LeftHome.Contains("servers") && pc.RestOnPhone, pc.Seen);
 
         var game = await new Pc("servers", steam: true).Updated();
         rep = await game.Sync();
