@@ -499,7 +499,7 @@ public partial class MainWindow
     public static string UpdateFailureSays(Exception ex, string current, bool later = false, string next = null) => UpdateFailure.Of(ex) switch
     {
         // The new version didn't start and the one before couldn't go back to its name: "nothing changed" would be false
-        UpdateFailKind.RollbackFailed when ex is Updater.RollbackFailedException lost => RollbackFailedSays(lost.OldExe, lost.Exe),
+        UpdateFailKind.RollbackFailed when ex is Updater.RollbackFailedException lost => RollbackFailedSays(lost.OldExe, lost.Exe, lost.NewInPlace),
         UpdateFailKind.WindowsRefused => Updater.BlockedSays(current, next, later),
         UpdateFailKind.Unreachable => Loc.T("Update failed: the app couldn't reach GitHub, or GitHub didn't answer in time. This version keeps working. Check the internet and try again, or download it from the release page."),
         UpdateFailKind.GithubAnswer => Loc.T("Update failed: GitHub answered with an error, or with something the app couldn't use. This version keeps working. Try again later, or download it from the release page."),
@@ -515,8 +515,9 @@ public partial class MainWindow
     /// the app still runs, but the shortcuts and Start with Windows point to nothing, or to the new version that didn't start
     /// (<see cref="Updater.RollbackFailedException.NewInPlace"/>). Says how to fix it, never that nothing changed.
     /// </summary>
-    public static string RollbackFailedSays(string oldExe, string exe) =>
-        Loc.F("The new version didn't start, and the app couldn't put itself back in place. To fix it, rename {0} to {1}, or download Pickroute from the release page and install it again: your settings, servers and accounts stay.", oldExe, Path.GetFileName(exe));
+    public static string RollbackFailedSays(string oldExe, string exe, bool newInPlace = false) => newInPlace
+        ? Loc.F("The new version didn't start, and it is still in the app's place. To fix it, delete {1} and rename {0} to {1}, or download Pickroute from the release page and install it again: your settings, servers and accounts stay.", oldExe, Path.GetFileName(exe))
+        : Loc.F("The new version didn't start, and the app couldn't put itself back in place. To fix it, rename {0} to {1}, or download Pickroute from the release page and install it again: your settings, servers and accounts stay.", oldExe, Path.GetFileName(exe));
 
     /// <summary>An update that didn't install: why, that this version still works, and the other way to get the new one.</summary>
     public static string UpdateFailedText(string error) =>
