@@ -244,6 +244,15 @@ static class EntradasSozinhasTests
             c.Poe("_joinedAt", DateTime.Now.AddSeconds(1));
         });
         Caso("a app a fechar: já não entra", false, c => c.Poe("_closeBusy", true));
+        Caso("a pergunta de fechar a app no ecrã, e a pessoa fica: a app volta a tentar", true, c =>
+        {
+            c.Poe("_closeAsking", true);
+            ((UIElement)c.Le("Dialog")).Visibility = Visibility.Visible;
+            c.Passa();
+            c.Passa();
+            c.Poe("_closeAsking", false);
+            ((UIElement)c.Le("Dialog")).Visibility = Visibility.Collapsed;
+        });
         Caso("o PC adormeceu: já não entra", false, c => c.M("OnPowerModeChanged", null, new Microsoft.Win32.PowerModeChangedEventArgs(Microsoft.Win32.PowerModes.Suspend)));
         Caso("duas recusas seguidas (a pessoa carregou outra vez): uma só tentativa", true, c =>
         {

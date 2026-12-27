@@ -1198,7 +1198,8 @@ public partial class MainWindow
         bool Over()
         {
             if (!ReferenceEquals(_fullRetry, wanted)) return true;
-            if (Joins.WhyNot(wanted, new(Closing: JoinsStop)) is var why && why == JoinOver.None) return false;
+            // the app's closing question on screen, and nothing closing yet: another round, in case you stay
+            if (Joins.WhyNot(wanted, new(Closing: JoinsStop && (AppClosing || _restored || _quitting))) is var why && why == JoinOver.None) return false;
             Log.Info($"Not trying {s.Key} again: {JoinOverForLog(why)}.");
             return true;
         }
