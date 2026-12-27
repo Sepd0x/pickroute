@@ -50,7 +50,7 @@ public partial class MainWindow
         UpdateRetry.Decide(kept, RetryMoment(opened, accepted: true), KnownFor(kept), latest) == UpdateRetry.Step.Install;
 
     /// <summary>The newest version the app knows of, for this kept one: a test version says nothing about an automatic one, always stable.</summary>
-    string KnownFor(UpdateRetry.Kept kept) => kept.Auto && _s.UpdateLatestTest ? null : _s.UpdateLatest;
+    string KnownFor(UpdateRetry.Kept kept) => kept.Auto ? UpdateAuto.KnownStable(_s.UpdateLatest, _s.UpdateLatestTest) : _s.UpdateLatest;
 
     bool NothingGoingOn() => UpdateRetry.Quiet(DoingNow());
 

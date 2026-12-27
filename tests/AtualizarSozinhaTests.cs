@@ -23,6 +23,23 @@ static class AtualizarSozinhaTests
         SoEstaveis(check);
         Regioes(check);
         UmaDeCadaVez(check);
+        NumeroDeTeste(check);
+    }
+
+    // ------------------------------------------------------------ O número assinado manda mais do que a marca do GitHub
+
+    static void NumeroDeTeste(Action<string, bool, string> check)
+    {
+        var disfarcada = Release("99.3.0-beta.2", Saiu);   // uma de teste a que alguém tirou a marca, sem a chave de assinar
+        var estavel = Release("99.1.0", Saiu);
+        check("Número de teste: uma versão com \"-\" sem a marca de teste não é escolhida, e a estável continua a ser", Responde(disfarcada, estavel) is { Version: "99.1.0" } && Responde(disfarcada) == null, Responde(disfarcada, estavel)?.Version ?? "nada");
+        var r = NoGitHub with { Version = "99.3.0-beta.2" };
+        check("Número de teste: não se descarrega", !UpdateAuto.MayDownload(r, "1.2.6") && UpdateAuto.MayDownload(NoGitHub, "1.2.6"), "");
+        var k = Guardada with { Version = "99.3.0-beta.2" };
+        check("Número de teste: guardada à força, não se instala", UpdateRetry.Decide(k, Bom with { Accepted = true }, null, r) == Step.Forget && UpdateRetry.Decide(k, Bom) == Step.Forget, UpdateRetry.Decide(k, Bom with { Accepted = true }, null, r).ToString());
+        check("Número de teste: sabida pela procura diária, não faz esquecer a estável guardada nem conta como versão nova",
+            UpdateAuto.KnownStable("99.3.0-beta.2", false) == null && UpdateAuto.KnownStable("99.3.0", true) == null && UpdateAuto.KnownStable("99.3.0", false) == "99.3.0" && !UpdateAuto.WorthAsking("99.3.0-beta.2", false, false, "1.2.6"), "");
+        check("Número de teste: o clique com Get test versions continua a receber as de teste, como antes", Updater.PickLatest("[" + Release("99.3.0-beta.2", Saiu, teste: true) + "," + estavel + "]", test: true)?.Version == "99.3.0-beta.2", "");
     }
 
     // ------------------------------------------------------------ As regiões ficam bloqueadas durante a troca

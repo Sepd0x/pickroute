@@ -22,19 +22,26 @@ public static class UpdateAuto
 
     /// <summary>
     /// What GitHub has now for an automatic install: always the stable channel, whatever Get test versions says, and only from the answer
-    /// that has the dates. The one question asked before the download and again before the install.
+    /// that has the dates. The one question asked before the download and again before the install. A number with "-" (a beta) is passed over
+    /// even when GitHub calls it stable: whoever gets into the releases without the key can change that mark, not the signed number.
     /// </summary>
-    public static Task<Updater.Release> Find(HttpMessageHandler net, CancellationToken ct = default) => Updater.LatestFromApi(false, net, ct);
+    public static Task<Updater.Release> Find(HttpMessageHandler net, CancellationToken ct = default) => Updater.LatestFromApi(false, net, ct, plainOnly: true);
+
+    /// <summary>Stable by GitHub's mark and by its signed number.</summary>
+    public static bool Stable(Updater.Release r) => r is { Test: false } && Updater.IsPlain(r.Version);
+
+    /// <summary>The newest version the app knows of, as far as an automatic one cares: null for a test version, by its mark or its number.</summary>
+    public static string KnownStable(string known, bool knownTest) => !knownTest && Updater.IsPlain(known) ? known : null;
 
     /// <summary>
     /// Worth asking GitHub for a version to download: the daily check found a stable one newer than this. With Get test versions on it can
     /// only have named the test one, so GitHub is asked anyway (every <see cref="NothingFor"/>).
     /// </summary>
-    public static bool WorthAsking(string known, bool knownTest, bool testVersions, string current) => testVersions || !knownTest && Updater.IsNewer(known, current);
+    public static bool WorthAsking(string known, bool knownTest, bool testVersions, string current) => testVersions || Updater.IsNewer(KnownStable(known, knownTest), current);
 
     /// <summary>This release may be downloaded with nobody clicking: stable, newer, with its three files, and out long enough.</summary>
     public static bool MayDownload(Updater.Release r, string current) =>
-        r is { Test: false, ExeUrl: not null, ShaUrl: not null, SigUrl: not null } && Updater.IsNewer(r.Version, current) && OldEnough(r);
+        Stable(r) && r is { ExeUrl: not null, ShaUrl: not null, SigUrl: not null } && Updater.IsNewer(r.Version, current) && OldEnough(r);
 
     /// <summary>After a look that failed or was stopped; after one that found nothing to download.</summary>
     public static readonly TimeSpan FailedFor = TimeSpan.FromHours(1), NothingFor = TimeSpan.FromHours(12);

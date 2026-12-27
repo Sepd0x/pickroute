@@ -65,6 +65,9 @@ public static partial class Updater
 
     public static bool IsValid(string v) => SemVer.IsMatch(Clean(v));
 
+    /// <summary>A number of a stable version: 1.4.0, not 1.4.0-beta.1.</summary>
+    public static bool IsPlain(string v) => IsValid(v) && !Clean(v).Contains('-');
+
     /// <summary>&lt; 0 if a is older than b. An invalid version is older than any valid one.</summary>
     public static int Compare(string a, string b)
     {
@@ -108,7 +111,8 @@ public static partial class Updater
     /// The highest one the app can install (an exe with its .sha256 and .sig), as the Worker picks (worker/stats/src/latest.js),
     /// so a newer release still without its files doesn't hide a signed one; only when none can be installed, the highest (Update opens its page).
     /// </summary>
-    public static Release PickLatest(string json, bool test = false)
+    /// <param name="plainOnly">Also leaves out a number with "-" (1.4.0-beta.1), whatever GitHub's mark says: that mark isn't signed, the number is.</param>
+    public static Release PickLatest(string json, bool test = false, bool plainOnly = false)
     {
         Release best = null, installable = null;
         using var doc = JsonDocument.Parse(json);
@@ -120,7 +124,7 @@ public static partial class Updater
             var isTest = r.TryGetProperty("prerelease", out var pre) && pre.ValueKind == JsonValueKind.True;
             if (isTest && !test) continue;
             var tag = Str(r, "tag_name");
-            if (!IsValid(tag)) continue;
+            if (!IsValid(tag) || plainOnly && !IsPlain(tag)) continue;
             // per exe name: its link, size, .sha256 and .sig; the first name with all three wins (or the first with an exe)
             var released = Later(Date(r, "published_at"), r.TryGetProperty("updated_at", out _) ? Date(r, "updated_at") : DateTimeOffset.MinValue);
             var found = AssetNames.ToDictionary(n => n, _ => (Exe: (string)null, Sha: (string)null, Sig: (string)null, Size: 0L, Since: released));
@@ -226,14 +230,14 @@ public static partial class Updater
 
     /// <summary>The newest release, from the API only: the one answer that says when each version came out (<see cref="Release.Since"/>)
     /// and what time it is there (<see cref="Release.AnsweredAt"/>). Throws when it refuses or fails.</summary>
-    public static async Task<Release> LatestFromApi(bool test, HttpMessageHandler handler = null, CancellationToken ct = default)
+    public static async Task<Release> LatestFromApi(bool test, HttpMessageHandler handler = null, CancellationToken ct = default, bool plainOnly = false)
     {
         if (Rec.On) return null;
         await OffWindow();
         using var http = Http(15, handler);
         using var resp = await http.GetAsync(ApiUrl + "?per_page=50", ct);
         resp.EnsureSuccessStatusCode();
-        return PickLatest(await resp.Content.ReadAsStringAsync(ct), test) is { } r ? r with { AnsweredAt = resp.Headers.Date } : null;
+        return PickLatest(await resp.Content.ReadAsStringAsync(ct), test, plainOnly) is { } r ? r with { AnsweredAt = resp.Headers.Date } : null;
     }
 
     /// <summary>

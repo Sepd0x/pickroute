@@ -104,9 +104,9 @@ public static class UpdateRetry
     /// </summary>
     static Step DecideAuto(Kept k, Moment m, Updater.Release latest)
     {
-        if (!m.Automatic || !m.CheckUpdates) return Step.Forget;
+        if (!m.Automatic || !m.CheckUpdates || !Updater.IsPlain(k.Version)) return Step.Forget;
         if (!m.Quiet || m.GameOpen || !m.OnHomeNet || m.Open < AfterStart) return Step.Wait;
-        if (latest != null && (latest.Test || !UpdateAuto.OldEnough(latest))) return Step.Wait;
+        if (latest != null && (!UpdateAuto.Stable(latest) || !UpdateAuto.OldEnough(latest))) return Step.Wait;
         if (m.Accepted) return latest != null ? Step.Install : Step.Wait;
         if (k.Tries == 0) return Step.Ask;
         if (m.NowUtc - k.First > KeepFor) return Step.GiveUp;
