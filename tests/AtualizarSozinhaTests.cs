@@ -24,6 +24,7 @@ static class AtualizarSozinhaTests
         Regioes(check);
         UmaDeCadaVez(check);
         NumeroDeTeste(check);
+        NaoVemDeFora(check);
     }
 
     // ------------------------------------------------------------ O número assinado manda mais do que a marca do GitHub
@@ -40,6 +41,28 @@ static class AtualizarSozinhaTests
         check("Número de teste: sabida pela procura diária, não faz esquecer a estável guardada nem conta como versão nova",
             UpdateAuto.KnownStable("99.3.0-beta.2", false) == null && UpdateAuto.KnownStable("99.3.0", true) == null && UpdateAuto.KnownStable("99.3.0", false) == "99.3.0" && !UpdateAuto.WorthAsking("99.3.0-beta.2", false, false, "1.2.6"), "");
         check("Número de teste: o clique com Get test versions continua a receber as de teste, como antes", Updater.PickLatest("[" + Release("99.3.0-beta.2", Saiu, teste: true) + "," + estavel + "]", test: true)?.Version == "99.3.0-beta.2", "");
+    }
+
+    // ------------------------------------------------------------ A escolha nunca vem de fora
+
+    static void NaoVemDeFora(Action<string, bool, string> check)
+    {
+        var dir = Directory.CreateTempSubdirectory("de-fora-").FullName;
+        try
+        {
+            foreach (var chave in new[] { "UpdateInstall", "updateinstall", "UPDATEINSTALL" })
+            {
+                var f = Path.Combine(dir, "settings.json");
+                File.WriteAllText(f, $"{{\"CheckUpdates\":true,\"{chave}\":2,\"Language\":\"de\"}}");
+                var antes = Store.Load(f, () => new Settings()).UpdateInstall;
+                SettingsBackup.TameFile(f);
+                var s = Store.FillLists(Store.Load(f, () => new Settings()));
+                check($"De fora: um settings.json ao lado do exe com {chave} automático instala-se sem a escolha, e a app pergunta",
+                    antes == UpdateInstall.Automatic && s.UpdateInstall == UpdateInstall.NotAsked && UpdateChoice.AskDue(s.UpdateInstall, false, s.CheckUpdates, true) && s.Language == "de", $"{antes} {s.UpdateInstall} {s.Language}");
+            }
+            check("De fora: um backup nunca a leva nem a traz", SettingsBackup.SettingsLeftOut.Contains("UpdateInstall"), "");
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
     }
 
     // ------------------------------------------------------------ As regiões ficam bloqueadas durante a troca

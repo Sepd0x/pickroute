@@ -345,7 +345,7 @@ public static class SettingsBackup
     /// <summary>
     /// Settings that came from outside this PC's admin-only data (a backup, the folder an install copies from): protection never comes
     /// down (a weaker value is left out: this PC's or the default stays, <see cref="Weaker"/>), the programs to open with CS2 come back
-    /// off and never as admin, and the automatic profile template is off. Every key in any case: the settings are read without case.
+    /// off and never as admin, the automatic profile template is off, and updates installing by themselves aren't chosen. Every key in any case: the settings are read without case.
     /// Returns which protection settings were left out, how many programs were turned off, and whether the template was.
     /// </summary>
     public static (List<string> Kept, int OpenWith, bool Template, int Automations) Tame(JsonObject s)
@@ -378,6 +378,8 @@ public static class SettingsBackup
         // A Play in from outside would offer a Back that writes its values as admin (the backup's restore keeps this PC's: SettingsLeftOut)
         RemoveKey(s, "PlayIn");
         RemoveKey(s, "Cs2RatedPops");
+        // Updates installing by themselves is each person's own yes, on this PC: brought by a file, it would be a yes nobody gave. The app asks
+        RemoveKey(s, "UpdateInstall");
         return (kept, openWith, template, AutomationsOff(s));
     }
 
