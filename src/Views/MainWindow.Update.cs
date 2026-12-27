@@ -525,7 +525,7 @@ public partial class MainWindow
     /// didn't start: with it in place there is nothing to fix, and deleting it would leave the shortcuts with nothing to open.
     /// </summary>
     static string StoppedInstallSays(Updater.RollbackFailedException stopped, string version) => stopped.OpensNextTime
-        ? Loc.F("Pickroute {0} is installed. It opens the next time you open the app.", version)
+        ? Loc.F("Pickroute {0} is installed. Quit Pickroute and open it again to use it.", version)
         : Loc.F("The update stopped halfway, and the app couldn't put itself back in place. To fix it, rename {0} to {1}, or download Pickroute from the release page and install it again: your settings, servers and accounts stay.", stopped.OldExe, Path.GetFileName(stopped.Exe));
 
     /// <summary>An update that didn't install: why, that this version still works, and the other way to get the new one.</summary>

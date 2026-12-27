@@ -51,7 +51,7 @@ static class ParouNoLugarTests
         var diz = erro == null ? "" : MainWindow.UpdateFailureSays(erro, "1.2.6", next: "1.2.7");
         check("Parou no lugar: a nova fica no nome de sempre, e a app sabe que ninguém a tentou arrancar",
             noLugar == "nova" && antiga == "velha" && erro is Updater.RollbackFailedException { NewInPlace: true, Tried: false, OpensNextTime: true }, $"{noLugar} {antiga} {erro?.GetType().Name}");
-        check("Parou no lugar: diz que abre na próxima vez, sem mandar apagar nada", diz == "Pickroute 1.2.7 is installed. It opens the next time you open the app.", diz);
+        check("Parou no lugar: diz como a abrir, sem mandar apagar nada", diz == "Pickroute 1.2.7 is installed. Quit Pickroute and open it again to use it.", diz);
         check("Parou no lugar: o Log também não manda apagar a nova nem diz que ela não arrancou", !log.Any(l => l.Contains("delete the first") || l.Contains("didn't start")), string.Join(" | ", log));
         check("Parou no lugar: a app não desiste desta versão", erro != null && !UpdateAuto.GivesUp(erro, 1) && !UpdateAuto.GivesUp(erro, 50), "");
 
@@ -71,7 +71,7 @@ static class ParouNoLugarTests
     {
         Exception? erro = null;
         var resultados = new List<(string, bool, string)>();
-        var (olha, frente) = (RegionGame.Look, FullScreen.Front);
+        var (olha, frente, ask) = (RegionGame.Look, FullScreen.Front, HomeNet.Ask);
         var th = new Thread(() =>
         {
             try
@@ -86,18 +86,31 @@ static class ParouNoLugarTests
                 var agora = DateTime.UtcNow;
                 var nota = new UpdateRetry.Kept("99.1.0", new string('a', 64), agora, agora, 1, Auto: true);
                 var guardou = UpdateRetry.Write(nota);
+                // Uma volta que não pare logo no princípio pergunta pela rede de casa: antes de parar no lugar conta 1, e depois não sai daí
+                var voltas = 0;
+                HomeNet.Ask = _ => { voltas++; return Task.FromResult(false); };
+                void Volta() => ((Task)Chama(w, "RetryBlockedUpdate", Environment.TickCount64 - (long)TimeSpan.FromHours(1).TotalMilliseconds)!).Wait(TimeSpan.FromSeconds(5));
+                Volta();
+                var umaVolta = voltas;
                 var antes = (bool)Chama(w, "FetchFits")!;
                 var ex = new Updater.RollbackFailedException(@"C:\a\app.exe", @"C:\a\app.exe.old", new OperationCanceledException("x"), newInPlace: true, tried: false);
                 var toast = TentarMaisTardeTests.Avisa(w, () => Chama(w, "KeepInPlace", ex, "99.1.0"));
                 resultados.Add(("Parou no lugar: a janela di-lo sem ser um erro, e a versão deixa de estar por instalar",
-                    guardou && toast is { Tone: "Info", Action: null } && toast.Text == "Pickroute 99.1.0 is installed. It opens the next time you open the app." && UpdateRetry.Read() == null, $"{toast?.Tone} {toast?.Text}"));
+                    guardou && toast is { Tone: "Info", Action: null } && toast.Text == "Pickroute 99.1.0 is installed. Quit Pickroute and open it again to use it." && UpdateRetry.Read() == null, $"{toast?.Tone} {toast?.Text}"));
                 resultados.Add(("Parou no lugar: até a app fechar não descarrega outra vez", antes && !(bool)Chama(w, "FetchFits")!, antes.ToString()));
                 // A nota que não se conseguiu apagar: nenhuma volta desiste da versão nem diz mais nada
                 UpdateRetry.Write(nota);
                 var sino = (NoticeCenter)w.GetType().GetField("_notices", Inst)!.GetValue(w)!;
                 var ditos = sino.Items.Count;
-                ((Task)Chama(w, "RetryBlockedUpdate", Environment.TickCount64 - (long)TimeSpan.FromHours(1).TotalMilliseconds)!).Wait(TimeSpan.FromSeconds(5));
-                resultados.Add(("Parou no lugar: as voltas seguintes não tentam nem dizem nada", UpdateRetry.Read() == nota && sino.Items.Count == ditos, $"{ditos} {sino.Items.Count}"));
+                Volta();
+                resultados.Add(("Parou no lugar: as voltas seguintes não tentam nem dizem nada", umaVolta == 1 && voltas == 1 && UpdateRetry.Read() == nota && sino.Items.Count == ditos,
+                    $"{umaVolta} {voltas} {ditos} {sino.Items.Count}"));
+                // O arranque seguinte não traz --updated: a versão fica escrita para ele a dizer
+                resultados.Add(("Parou no lugar: a versão fica guardada para o arranque seguinte a dizer", ((Settings)w.GetType().GetField("_s", Inst)!.GetValue(w)!).UpdatedToSay == "99.1.0", ""));
+                // Check this file compararia o exe novo com a versão que está aberta: parecia falso
+                var linha = new System.Windows.Controls.TextBlock { Resources = { ["Muted"] = System.Windows.Media.Brushes.Gray, ["Good"] = System.Windows.Media.Brushes.Green } };
+                Chama(w, "CheckThisFile", new System.Windows.Controls.Button(), linha, null);
+                resultados.Add(("Parou no lugar: Check this file diz o mesmo, em vez de comparar o ficheiro novo com a versão aberta", linha.Text == toast?.Text, linha.Text));
             }
             catch (Exception ex) { erro = ex; }
             finally { UpdateRetry.Forget(); }
@@ -105,7 +118,7 @@ static class ParouNoLugarTests
         th.SetApartmentState(ApartmentState.STA);
         th.Start();
         th.Join();
-        (RegionGame.Look, FullScreen.Front) = (olha, frente);
+        (RegionGame.Look, FullScreen.Front, HomeNet.Ask) = (olha, frente, ask);
         check("Parou no lugar: o cenário da janela correu até ao fim", erro == null, erro?.ToString() ?? "");
         foreach (var (n, ok, d) in resultados) check(n, ok, d);
     }

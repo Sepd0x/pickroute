@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using SRT.Core;
 
@@ -80,6 +81,8 @@ public partial class MainWindow
 
     /// <summary>When the window last stopped being in front, by the same counter. Null: it never was in this run.</summary>
     long? _leftAt;
+    TimeSpan? SinceLeft => _leftAt is { } left ? SinceTick(left) : null;
+    bool WindowInFront => UpdateRetry.InFront(IsVisible, IsActive, WindowState == WindowState.Minimized);
 
     protected override void OnDeactivated(EventArgs e)
     {
@@ -89,8 +92,9 @@ public partial class MainWindow
 
     /// <summary>What a restart would cut now, with nobody asked. In use: the window is in front, or was a moment ago.</summary>
     UpdateRetry.Doing DoingNow() => new(
-        Protection: _protOn, Closing: _closingDone || _closeBusy || _removing, Command: CommandBusy, Check: _checkingUpdate, FirstStart: _doorsDue, WaitingForSlot: _fullServer != null || _slotServer != null,
-        Question: LayerOpen(), Panel: PagePanel.Visibility == Visibility.Visible, OtherWindow: OwnedWindows.Count > 0, InUse: UpdateRetry.InUse(UpdateRetry.InFront(IsVisible, IsActive, WindowState == WindowState.Minimized), _leftAt is { } left ? SinceTick(left) : null),
+        Protection: _protOn, Closing: _closingDone || _closeBusy || _removing, Command: CommandBusy, Check: _checkingUpdate, FirstStart: _doorsDue,
+        WaitingForSlot: _fullServer != null || _slotServer != null,
+        Question: LayerOpen(), Panel: PagePanel.Visibility == Visibility.Visible, OtherWindow: OwnedWindows.Count > 0, InUse: UpdateRetry.InUse(WindowInFront, SinceLeft),
         Backup: _backingUp || _autoBackupRunning, Automation: _autoServerBusy || _autoProfilesBusy || AutoSetups.Any(s => _auto?.RunningStep(s?.Id) != null),
         Idle: _idleStarting || _games?.Idling is { Count: > 0 }, Profiles: _profBusy, SteamStep: _steamSwitch is { IsCompleted: false }, Cleanup: _cleanBusy,
         Achievements: _achBusy, NetworkTest: _ntRunning, PlayIn: _playInBusy, SendingReport: _fbBusy, PhoneStep: TetherBusy || _iphoneReconnecting, Undoing: _undoing);
@@ -235,8 +239,10 @@ public partial class MainWindow
     void KeepInPlace(Exception ex, string version)
     {
         _opensNext = UpdateFailureSays(ex, AppInfo.Version, next: version);
-        Log.Info($"Update {version}: something started right before it did, and another program held its file. It is in place and opens the next time the app does.");
+        Log.Info($"Update {version}: something started right before it did, and another program held its file. It is in place and opens the next time the app does."
+            + (ex is Updater.RollbackFailedException at ? $" The version before it is at {at.OldExe}: if the new one doesn't open, rename it to {Path.GetFileName(at.Exe)}." : ""));
         UpdateRetry.Forget();
+        KeepUpdatedToSay(version);   // it opens without --updated: the next start says it
         ToastUnread(_opensNext, Tone.Info);
     }
 

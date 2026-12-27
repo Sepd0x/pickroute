@@ -68,6 +68,8 @@ public partial class MainWindow
     async void CheckThisFile(System.Windows.Controls.Button button, System.Windows.Controls.TextBlock result, FrameworkElement releaseLink = null)
     {
         if (_fileChecking) return;
+        // The file at the app's name is already the next version: compared with this one's release it would look like a fake
+        if (_opensNext != null) { ShowFileCheck(result, _opensNext, "Muted"); return; }
         _fileChecking = true;
         button.IsEnabled = false;
         ShowFileCheck(result, Loc.T("Checking…"), "Muted");
@@ -106,7 +108,7 @@ public partial class MainWindow
     void ShowFileCheck(System.Windows.Controls.TextBlock result, string text, string brush)
     {
         result.Text = text;
-        result.Foreground = (System.Windows.Media.Brush)FindResource(brush);
+        result.Foreground = (System.Windows.Media.Brush)result.FindResource(brush);
         result.Visibility = Visibility.Visible;
     }
 
