@@ -442,6 +442,19 @@ static class EntradasSozinhasTests
             Corre(200);
             check("Entradas: a meio, com o CS2 fechado o Cancel não deixa a app abri-lo", c.Enviados.Count == 0, string.Join(" | ", c.Enviados));
         });
+        // O Cancel da barra da vaga é o da espera: não leva atrás o que a pessoa pediu para outro servidor, que tem o seu Cancel no topo
+        void Barra(string nome, bool entra, Func<Cena, ServerItem> espera) => Cenario(check, "Cancel na barra da vaga", c =>
+        {
+            c.M("StartSlotWait", espera(c));
+            c.Rede(presa: true);
+            c.Join(c.SA);
+            c.M("SlotCancel_Click", null, null);
+            c.SoltaRede();
+            Ate(() => c.Comando == null);
+            check("Entradas: a meio, " + nome, c.Espera == null && c.Enviados.Count == (entra ? 1 : 0), $"{string.Join(" | ", c.Enviados)} / {string.Join(" / ", Ditas(4))}");
+        });
+        Barra("Cancel na barra da vaga de outro servidor: o teu Join segue", true, c => c.SB);
+        Barra("Cancel na barra da vaga do mesmo servidor: não entra", false, c => c.SA);
         Menu(check);
     }
 

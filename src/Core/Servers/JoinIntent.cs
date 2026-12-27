@@ -2,8 +2,10 @@ using System.Threading;
 
 namespace SRT.Core;
 
-/// <summary>Why a join that was asked for isn't sent any more. <see cref="None"/>: it is still wanted.</summary>
-public enum JoinOver { None, Closing, Cancelled, TurnedOff, Slept, OtherJoin, LeftGame, Crashed, Protection, Elsewhere }
+/// <summary>Why a join that was asked for isn't sent any more. <see cref="None"/>: it is still wanted.
+/// <see cref="WaitCancelled"/>: Cancel on the bar of a wait for a slot, noted apart: it ends what the app would send by itself, not a join you
+/// clicked for another server, which has its own Cancel.</summary>
+public enum JoinOver { None, Closing, Cancelled, TurnedOff, Slept, OtherJoin, LeftGame, Crashed, Protection, Elsewhere, WaitCancelled }
 
 /// <summary>
 /// One join someone asked for, and how things were then: a click, the start of a wait for a slot, a server that said full, an event an
@@ -75,8 +77,9 @@ public sealed class JoinIntents
     bool Before(JoinOver why, long moment) => Interlocked.Read(ref _ended[(int)why]) < moment;
 
     /// <summary>What ended a join asked for at <paramref name="asked"/>, by what the person did since; None: nothing did.</summary>
-    public JoinOver EndedSince(long asked) =>
-        Since(JoinOver.Cancelled, asked) ? JoinOver.Cancelled
+    /// <param name="byItself">The app would send it by itself (<see cref="JoinIntent.ByItself"/>): Cancel on a wait for a slot ends it too.</param>
+    public JoinOver EndedSince(long asked, bool byItself = true) =>
+        Since(JoinOver.Cancelled, asked) || byItself && Since(JoinOver.WaitCancelled, asked) ? JoinOver.Cancelled
         : Since(JoinOver.Slept, asked) ? JoinOver.Slept
         : Since(JoinOver.OtherJoin, asked) ? JoinOver.OtherJoin
         : Since(JoinOver.LeftGame, asked) ? JoinOver.LeftGame
@@ -89,7 +92,7 @@ public sealed class JoinIntents
         if (now.Closing) return JoinOver.Closing;
         if (now.Cancelled) return JoinOver.Cancelled;
         if (join.Auto is { On: false }) return JoinOver.TurnedOff;
-        var ended = EndedSince(join.Asked);
+        var ended = EndedSince(join.Asked, join.ByItself);
         if (ended == JoinOver.LeftGame && (join.OpensCs2 && !Before(JoinOver.LeftGame, join.OpensFrom) || !join.ByItself && Interlocked.Read(ref _leftMs) - join.AskedMs < ClosingAlreadyMs)) ended = JoinOver.None;
         // you didn't close it: a join you clicked opens CS2 again, one the app would send by itself doesn't
         if (ended == JoinOver.Crashed && (!join.ByItself || join.OpensCs2)) ended = JoinOver.None;

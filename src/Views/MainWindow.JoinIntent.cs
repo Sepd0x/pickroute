@@ -90,9 +90,10 @@ public partial class MainWindow
     };
 
     /// <summary>Cancel, on the wait for a slot or on a command that joins: everything that would still join a server by itself ends with it, seen on screen or not.</summary>
-    void CancelJoins()
+    /// <param name="bar">Cancel on the wait's bar: a join (or a Change IP &amp; rejoin) you asked for to another server goes on, it has its own Cancel at the top.</param>
+    void CancelJoins(bool bar = false)
     {
-        Joins.End(JoinOver.Cancelled);
+        Joins.End(bar && _wanted is { ByItself: false } yours && yours.Key != _slotServer?.Key ? JoinOver.WaitCancelled : JoinOver.Cancelled);
         if (_slotServer != null) Log.Info($"Stopped waiting for a slot on {_slotServer.Key}.");
         StopSlotWait();
     }

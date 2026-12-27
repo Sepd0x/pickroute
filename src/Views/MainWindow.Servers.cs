@@ -1002,7 +1002,7 @@ public partial class MainWindow
 
     void SlotCancel_Click(object sender, RoutedEventArgs e)
     {
-        CancelJoins();
+        CancelJoins(bar: true);
     }
 
     /// <summary>What Restart Steam opens Steam with: CS2 too, but not once the app is closing (nothing would protect CS2 then).</summary>
