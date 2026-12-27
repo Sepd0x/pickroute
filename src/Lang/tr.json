@@ -5302,5 +5302,7 @@
  "CS2 and your servers stay blocked. The rest of the PC is on your home network until the phone has internet. Turn on its mobile data.": "CS2 ve sunucuların engelli kalır. Telefonda internet olana kadar PC'nin geri kalanı ev ağında kalır. Telefonda mobil veriyi aç.",
  "Your servers stay blocked. CS2 and the rest of the PC are on your home network until the phone has internet. Turn on its mobile data.": "Sunucuların engelli kalır. Telefonda internet olana kadar CS2 ve PC'nin geri kalanı ev ağında kalır. Telefonda mobil veriyi aç.",
  "CS2 can't go online yet. The rest of the PC is on your home network until the phone has internet. Turn on its mobile data.": "CS2 bağlantısı hâlâ engelli. Telefonda internet olana kadar PC'nin geri kalanı ev ağında kalır. Telefonda mobil veriyi aç.",
- "CS2 and the rest of the PC are on your home network until the phone has internet. Turn on its mobile data.": "Telefonda internet olana kadar CS2 ve PC'nin geri kalanı ev ağında kalır. Telefonda mobil veriyi aç."
+ "CS2 and the rest of the PC are on your home network until the phone has internet. Turn on its mobile data.": "Telefonda internet olana kadar CS2 ve PC'nin geri kalanı ev ağında kalır. Telefonda mobil veriyi aç.",
+ "The whole PC is offline until the phone has internet. Turn on its mobile data. After 2 minutes, the rest of the PC goes back to your home network.": "Telefonda internet olana kadar PC'nin tamamı çevrimdışı. Telefonda mobil veriyi aç. 2 dakika sonra PC'nin geri kalanı ev ağına döner.",
+ "The whole PC is offline until the phone has internet. Turn on its mobile data.": "Telefonda internet olana kadar PC'nin tamamı çevrimdışı. Telefonda mobil veriyi aç."
 }

@@ -10,13 +10,13 @@ static class TextoPcInteiroTests
     static readonly Adapter Home = new() { Index = 9972, Name = "Home test", Id = "{home-texto-test}", Up = true, LocalIp = "198.51.100.20", Gateway = "198.51.100.1" };
     static readonly Adapter Vpn = new() { Index = 9973, Name = "VPN test", Id = "{vpn-texto-test}", Up = true, IsVpn = true, LocalIp = "192.0.2.90", Gateway = "192.0.2.89" };
 
-    static GuardReport Rep(bool home = true, Adapter? pc = null, bool kill = true, string mode = "all", string[]? games = null, Adapter? egress = null)
+    static GuardReport Rep(bool home = true, Adapter? pc = null, bool kill = true, string mode = "all", string[]? games = null, Adapter? egress = null, bool held = false)
     {
-        pc ??= !home || egress != null ? Phone : Home;
+        pc ??= held || !home || egress != null ? Phone : Home;
         return new()
         {
             Adapters = home ? new() { Phone, Home, Vpn } : new() { Phone }, Candidate = Phone, Egress = egress, Distrust = egress == null ? Distrust.Unchecked : Distrust.None,
-            EffectiveMode = mode, KillSwitchOk = kill, HasHome = home, GamesLocked = games ?? Array.Empty<string>(), PcDefaultIndex = pc.Index, PcDefaultName = pc.Name ?? "—",
+            EffectiveMode = mode, KillSwitchOk = kill, HasHome = home, WholePcHeld = held, GamesLocked = games ?? Array.Empty<string>(), PcDefaultIndex = pc.Index, PcDefaultName = pc.Name ?? "—",
         };
     }
 
@@ -29,10 +29,41 @@ static class TextoPcInteiroTests
 
     public static async Task Run(Action<string, bool, string> check)
     {
+        Offline(check);
         AtHome(check);
         Untouched(check);
         Route(check);
         await Locks(check);
+    }
+
+    // Depois de um Update, à espera e com o telemóvel sem responder: o PC inteiro está sem rede, e só aí se dizem os 2 minutos
+    static void Offline(Action<string, bool, string> check)
+    {
+        void Is(string name, GuardReport rep, string en, string de)
+        {
+            var (t, s) = In("en", () => MainWindow.UncheckedStatus(rep, noAnswer: true, 2, cs2Locked: true));
+            check("Texto do PC inteiro: " + name, t == "The phone has no internet" && s == en, t + " | " + s);
+            (t, s) = In("de", () => MainWindow.UncheckedStatus(rep, noAnswer: true, 2, cs2Locked: true));
+            check("Texto do PC inteiro (de): " + name, t == "Das Handy hat kein Internet" && s == de, t + " | " + s);
+        }
+        Is("à espera depois de um Update, sem internet no telemóvel, diz que o PC inteiro está sem rede e até quando", Rep(held: true),
+            "The whole PC is offline until the phone has internet. Turn on its mobile data. After 2 minutes, the rest of the PC goes back to your home network.",
+            "Der ganze PC ist offline, bis das Handy Internet hat. Schalte die mobilen Daten des Handys ein. Nach 2 Minuten geht der Rest des PCs zurück in dein Heimnetz.");
+        Is("o mesmo sem rede de casa: não promete voltar a ela", Rep(held: true, home: false),
+            "The whole PC is offline until the phone has internet. Turn on its mobile data.",
+            "Der ganze PC ist offline, bis das Handy Internet hat. Schalte die mobilen Daten des Handys ein.");
+        check("Texto do PC inteiro: os 2 minutos da frase são os da espera", Guard.HoldAfterUpdate == TimeSpan.FromMinutes(2), Guard.HoldAfterUpdate.ToString());
+        foreach (var held in new[] { false, true })
+            foreach (var home in new[] { false, true })
+                foreach (var noAnswer in new[] { false, true })
+                {
+                    var s = In("en", () => MainWindow.UncheckedStatus(Rep(held: held, home: home), noAnswer, 2, true)).Sub;
+                    check($"Texto do PC inteiro: os 2 minutos só se dizem à espera, com rede de casa e sem resposta ({held}, {home}, {noAnswer})", s.Contains("2 minutes") == (held && home && noAnswer), s);
+                }
+        var line = In("en", () => MainWindow.PcRouteLine(Rep(held: true), always: true));
+        check("Linha do PC inteiro: à espera depois de um Update, tudo sai pelo telemóvel", line == "Everything, including Steam, goes out through the phone.", line);
+        var first = In("en", () => MainWindow.UncheckedStatus(Rep(held: true), noAnswer: false, 2, true));
+        check("Texto de antes: os primeiros segundos depois de um Update", first == In("en", () => MainWindow.UncheckedHero(false, "Servers and CS2")), first.Sub);
     }
 
     // O resto do PC está em casa, e só fica bloqueado o que tem regra

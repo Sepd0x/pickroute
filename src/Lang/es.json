@@ -5302,5 +5302,7 @@
  "CS2 and your servers stay blocked. The rest of the PC is on your home network until the phone has internet. Turn on its mobile data.": "CS2 y tus servidores siguen bloqueados. El resto del PC está en tu red de casa hasta que el teléfono tenga internet. Activa sus datos móviles.",
  "Your servers stay blocked. CS2 and the rest of the PC are on your home network until the phone has internet. Turn on its mobile data.": "Tus servidores siguen bloqueados. CS2 y el resto del PC están en tu red de casa hasta que el teléfono tenga internet. Activa sus datos móviles.",
  "CS2 can't go online yet. The rest of the PC is on your home network until the phone has internet. Turn on its mobile data.": "La conexión de CS2 sigue bloqueada. El resto del PC está en tu red de casa hasta que el teléfono tenga internet. Activa sus datos móviles.",
- "CS2 and the rest of the PC are on your home network until the phone has internet. Turn on its mobile data.": "CS2 y el resto del PC están en tu red de casa hasta que el teléfono tenga internet. Activa sus datos móviles."
+ "CS2 and the rest of the PC are on your home network until the phone has internet. Turn on its mobile data.": "CS2 y el resto del PC están en tu red de casa hasta que el teléfono tenga internet. Activa sus datos móviles.",
+ "The whole PC is offline until the phone has internet. Turn on its mobile data. After 2 minutes, the rest of the PC goes back to your home network.": "Todo el PC está sin internet hasta que el teléfono lo tenga. Activa sus datos móviles. A los 2 minutos, el resto del PC vuelve a tu red de casa.",
+ "The whole PC is offline until the phone has internet. Turn on its mobile data.": "Todo el PC está sin internet hasta que el teléfono lo tenga. Activa sus datos móviles."
 }
