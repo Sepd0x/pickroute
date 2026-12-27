@@ -66,7 +66,8 @@ public static class Shortcuts
 
     /// <summary>Remove: the links named Pickroute or the older name in the Start menu and on the desktops that open <paramref name="exe"/>.
     /// Returns how many went. A link someone else made with that name for another program stays.</summary>
-    public static int RemoveAll(string exe, IEnumerable<string> folders = null)
+    /// <param name="whenRead">Called after a link was read and before it is deleted (the tests).</param>
+    public static int RemoveAll(string exe, IEnumerable<string> folders = null, Action whenRead = null)
     {
         folders ??= new[]
         {
@@ -82,10 +83,16 @@ public static class Shortcuts
             if (ours.Count == 0) continue;
             try
             {
-                // The folder held and confirmed before the link is read, and the delete stays in it (SafeFile)
-                using var held = SafeFile.Hold(dir);
+                // The desktop may be on another disk through a junction: followed once, here. Then the real folder is held, and the link
+                // is read and deleted in it (SafeFile), wherever the path leads meanwhile
+                using var at = SafeFile.OpenDir(dir);
+                using var held = SafeFile.Hold(SafeFile.FinalPath(at) ?? throw new IOException("can't read the folder's real path"));
                 foreach (var f in ours)
-                    if (SameFile(Target(Path.Combine(held.Real, f)), exe) && SafeFile.Delete(held.Real, f)) n++;
+                {
+                    if (!SameFile(Target(Path.Combine(held.Real, f)), exe)) continue;
+                    whenRead?.Invoke();
+                    if (SafeFile.Delete(held.Real, f)) n++;
+                }
             }
             catch (Exception ex) { Log.Warn("A shortcut stayed where it is: " + ex.Message); }
         }
