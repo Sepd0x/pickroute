@@ -595,9 +595,40 @@ public static partial class Updater
         return ms.ToArray();
     }
 
-    /// <summary>Downloads the exe as Pickroute.new.exe next to the app. Returns its SHA-256, already checked. The tests put their own
-    /// <paramref name="handler"/> and <paramref name="newExe"/>; the checks are the same.</summary>
-    public static async Task<string> Download(Release r, IProgress<string> progress, CancellationToken ct = default, HttpMessageHandler handler = null, string newExe = null)
+    static readonly SemaphoreSlim _oneDownload = new(1, 1);
+    static CancellationTokenSource _byItself;
+
+    /// <summary>
+    /// Downloads the exe as Pickroute.new.exe next to the app. Returns its SHA-256, already checked. The tests put their own
+    /// <paramref name="handler"/> and <paramref name="newExe"/>; the checks are the same.
+    /// One at a time, because they write the same file: a click on Update stops the one the app started (<paramref name="byItself"/>) and
+    /// waits for it to let go; the app's own never starts over another.
+    /// </summary>
+    public static async Task<string> Download(Release r, IProgress<string> progress, CancellationToken ct = default, HttpMessageHandler handler = null, string newExe = null, bool byItself = false)
+    {
+        if (byItself)
+        {
+            if (!await _oneDownload.WaitAsync(0, ct)) throw new OperationCanceledException("another download runs");
+        }
+        else
+        {
+            try { Volatile.Read(ref _byItself)?.Cancel(); } catch (ObjectDisposedException) { }   // it has just ended
+            await _oneDownload.WaitAsync(ct);
+        }
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        try
+        {
+            if (byItself) Volatile.Write(ref _byItself, stop);
+            return await DownloadNow(r, progress, handler, newExe, stop.Token);
+        }
+        finally
+        {
+            if (byItself) Volatile.Write(ref _byItself, null);
+            _oneDownload.Release();
+        }
+    }
+
+    static async Task<string> DownloadNow(Release r, IProgress<string> progress, HttpMessageHandler handler, string newExe, CancellationToken ct)
     {
         await OffWindow();
         newExe ??= NewExe;

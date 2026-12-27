@@ -22,6 +22,7 @@ static class AtualizarSozinhaTests
         Retirada(check);
         SoEstaveis(check);
         Regioes(check);
+        UmaDeCadaVez(check);
     }
 
     // ------------------------------------------------------------ As regiões ficam bloqueadas durante a troca
@@ -57,6 +58,29 @@ static class AtualizarSozinhaTests
         check("Regiões: a cópia antiga fecha para a troca sem tirar nenhuma regra, mesmo com Turn off when closing", erro == null && !cancelado && pedidos.Count == 0 && intacta, erro?.ToString() ?? string.Join(", ", pedidos));
         check("Regiões: a cópia nova encontra a regra pelo mesmo nome, e desligar a proteção não a tira",
             RegionGames.All.All(g => Firewall.IsRegionRule(g.RuleName, g) && !Firewall.RulesToRemove(keepRegions: true).Contains(g.RuleName)), "");
+    }
+
+    // ------------------------------------------------------------ Uma descarga de cada vez: o clique manda
+
+    static void UmaDeCadaVez(Action<string, bool, string> check)
+    {
+        var dir = Directory.CreateTempSubdirectory("uma-vez-").FullName;
+        var novo = Path.Combine(dir, "Pickroute.new.exe");
+        try
+        {
+            Lento.Bytes = 0;
+            var sozinha = Updater.Download(Sha256ErradoTests.Certa, null, default, new Lento(), novo, byItself: true);
+            for (var i = 0; i < 500 && Lento.Bytes == 0; i++) Thread.Sleep(10);
+            var outra = Erro(() => Updater.Download(Sha256ErradoTests.Certa, null, default, new Lento(), novo, byItself: true).WaitAsync(TimeSpan.FromSeconds(10)).GetAwaiter().GetResult());
+            check("Uma de cada vez: a app não começa outra descarga por cima da dela", outra is OperationCanceledException && !sozinha.IsCompleted, outra?.GetType().Name ?? "começou");
+            var clique = Erro(() => Updater.Download(Sha256ErradoTests.Certa, null, default, new Sha256ErradoTests.GitHub("um exe trocado"), novo).WaitAsync(TimeSpan.FromSeconds(20)).GetAwaiter().GetResult());
+            var parou = Erro(() => sozinha.WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult());
+            check("Uma de cada vez: um clique em Update pára a da app e segue com a sua, até à verificação", clique is InvalidDataException && clique.Message.Contains("SHA-256") && parou is OperationCanceledException,
+                $"clique {clique?.GetType().Name} {clique?.Message}, da app {parou?.GetType().Name}");
+            var seguinte = Erro(() => Updater.Download(Sha256ErradoTests.Certa, null, default, new Sha256ErradoTests.GitHub("um exe trocado"), novo, byItself: true).WaitAsync(TimeSpan.FromSeconds(20)).GetAwaiter().GetResult());
+            check("Uma de cada vez: depois de acabarem, a seguinte começa", seguinte is InvalidDataException && Directory.GetFiles(dir).Length == 0, seguinte?.Message ?? "");
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
     }
 
     // ------------------------------------------------------------ Entre a descarga e a instalação, o GitHub já diz outra coisa

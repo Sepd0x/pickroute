@@ -49,7 +49,7 @@ public partial class MainWindow
             if (note != null && !Updater.IsNewer(latest?.Version, note.Version)) { FetchAgainIn(UpdateAuto.NothingFor); return; }   // the one the app stopped with
             if (!UpdateAuto.MayDownload(latest, AppInfo.Version)) { FetchAgainIn(UpdateAuto.LookAgain(latest, AppInfo.Version)); return; }
             Log.Info($"Update {latest.Version}: downloading it to install by itself (Settings > Updates).");
-            var sha = await HomeNet.While(MayFetch, TimeSpan.FromSeconds(2), ct => Updater.Download(latest, null, ct, net));
+            var sha = await HomeNet.While(MayFetch, TimeSpan.FromSeconds(2), ct => Updater.Download(latest, null, ct, net, byItself: true));
             // A click on Update came in meanwhile: the file is its own now
             if (_updating) return;
             var now = DateTime.UtcNow;
