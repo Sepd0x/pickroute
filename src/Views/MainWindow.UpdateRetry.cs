@@ -107,7 +107,7 @@ public partial class MainWindow
                 // Said once only: a warning stays unread in the notice center
                 if (UpdateRetry.Read() == null) Toast(UpdateRetry.GaveUpSays(kept.Version), Tone.Warn);   // still there (a file that can't be deleted): it would be said again and again
                 return;
-            case not UpdateRetry.Step.Ask: return;
+            case not UpdateRetry.Step.Ask: LogWhyItWaits(kept); return;
         }
         _updating = true;   // Update and this never at the same time
         UpdateBtn.IsEnabled = false;

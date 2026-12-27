@@ -81,6 +81,12 @@ public static class UpdateAuto
     /// <summary>How long after a download that failed: an hour, then 12 once it failed <see cref="TriesFor"/> times in a row.</summary>
     public static TimeSpan AfterFailure(int inARow) => inARow >= TriesFor ? NothingFor : FailedFor;
 
+    /// <summary>
+    /// For the Log: the age is all that <see cref="MayDownload"/> misses in this release. Said apart from the decision, which never reads
+    /// it: a number with "-", a file that isn't there or dates GitHub didn't give are other reasons, and no age is claimed for them.
+    /// </summary>
+    public static bool OnlyTooNew(Updater.Release r, string current) => Wait(r) is { } w && w > TimeSpan.Zero && MayDownload(r with { Since = r.Since - Age }, current);
+
     /// <summary>When to look again after GitHub named a version that may not be downloaded yet: once it is old enough, if that is all it lacks.</summary>
     public static TimeSpan LookAgain(Updater.Release r, string current) =>
         r != null && Updater.IsNewer(r.Version, current) && Wait(r) is { } w && w > TimeSpan.Zero && w < NothingFor ? w + TimeSpan.FromMinutes(1) : NothingFor;

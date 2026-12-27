@@ -69,6 +69,21 @@ public static class UpdateRetry
     /// <summary>Nothing at all is going on: the app may restart itself. One thing more in <see cref="Doing"/> counts without changing this.</summary>
     public static bool Quiet(Doing d) => d == new Doing();
 
+    /// <summary>
+    /// For the Log: what holds back a downloaded version, in words, or null when nothing does. Said apart from the decision
+    /// (<see cref="Decide"/>), which never reads it; the tests compare the two. It looks only at what is going on: the connection, the
+    /// time since the last try and what GitHub says have their own way.
+    /// </summary>
+    public static string WhyWaits(Doing d, bool gameOpen, bool fullScreen)
+    {
+        var why = new List<string>();
+        if (d.Protection) why.Add("protection is on");
+        if (gameOpen) why.Add("a game is open");
+        else if (fullScreen) why.Add("something is in full screen");
+        if (!Quiet(d with { Protection = false })) why.Add("the app is in use or busy");
+        return why.Count == 0 ? null : string.Join(" and ", why);
+    }
+
     /// <summary>Somebody is using the window. A minimized one can still count as active when nothing else took its place.</summary>
     public static bool InFront(bool visible, bool active, bool minimized) => visible && active && !minimized;
 

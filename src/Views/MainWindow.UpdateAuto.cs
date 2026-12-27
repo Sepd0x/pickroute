@@ -47,6 +47,26 @@ public partial class MainWindow
         return kept with { Told = true };
     }
 
+    string _waitLogged;
+
+    /// <summary>Why an automatic version isn't here yet, in the Log: once, and again only when the reason changes. Null: no reason now.</summary>
+    void LogWait(string line)
+    {
+        if (line == _waitLogged) return;
+        _waitLogged = line;
+        if (line != null) Log.Info(line);
+    }
+
+    void LogTooNew(Updater.Release latest) => LogWait(UpdateAuto.OnlyTooNew(latest, AppInfo.Version)
+        ? $"Update {latest.Version}: not downloaded by itself yet: it was last changed on GitHub less than 24 hours ago." : null);
+
+    void LogWhyItWaits(UpdateRetry.Kept kept)
+    {
+        if (!kept.Auto) return;   // one you clicked says it with a message of its own
+        LogWait(UpdateRetry.WhyWaits(DoingNow(), RegionGames.All.Any(g => g.IsRunning), FullScreen.InFront()) is string why
+            ? $"Update {kept.Version}: downloaded, not installed yet: {why}." : null);
+    }
+
     async Task FetchUpdate(long opened)
     {
         if (Environment.TickCount64 < _fetchNotBefore || SinceTick(opened) < UpdateRetry.AfterStart || _checkingUpdate || !AutoUpdatesOn) return;
@@ -60,6 +80,7 @@ public partial class MainWindow
             using var net = HomeNet.Handler();
             using (var cts = new CancellationTokenSource(20000)) latest = await UpdateFailure.At(UpdateStep.Search, () => UpdateAuto.Find(net, cts.Token));
             if (note != null && !Updater.IsNewer(latest?.Version, note.Version)) { FetchAgainIn(UpdateAuto.NothingFor); return; }   // the one the app stopped with
+            LogTooNew(latest);
             if (!UpdateAuto.MayDownload(latest, AppInfo.Version)) { FetchAgainIn(UpdateAuto.LookAgain(latest, AppInfo.Version)); return; }
             Log.Info($"Update {latest.Version}: downloading it to install by itself (Settings > Updates).");
             var sha = await HomeNet.While(MayFetch, TimeSpan.FromSeconds(2), ct => Updater.Download(latest, null, ct, net, byItself: true));
