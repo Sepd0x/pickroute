@@ -30,7 +30,9 @@ static class EscritasMudarAtalhosTests
             feita && !ok && File.ReadAllBytes(la).SequenceEqual(antes) && Directory.GetFileSystemEntries(fora).Length == 1 && log.Count > 0, $"{feita} {ok} " + string.Join(" | ", log));
 
         // só há uma pasta com o nome da antiga na ProgramData, feita por outro programa: não é uma cópia antiga da app
-        var p = new Relocate.Places(Path.Combine(tmp, "mudar", "nao-ha"), Path.GetDirectoryName(novo)!, EscritasTests.Pasta(tmp, "mudar", "pd-antiga"), Path.Combine(tmp, "mudar", "pd-nova"));
+        var pdAntiga = Path.Combine(tmp, "mudar", "pd-antiga");
+        ComoAdmin.Pasta(pdAntiga);   // como admin a app volta a conferir a pasta antes de a apagar: a que ela fez é só de admins
+        var p = new Relocate.Places(Path.Combine(tmp, "mudar", "nao-ha"), Path.GetDirectoryName(novo)!, pdAntiga, Path.Combine(tmp, "mudar", "pd-nova"));
         Shortcuts.Make(meu, Relocate.LegacyExe(p));
         var chave = @"Software\SRT-Test-" + Guid.NewGuid().ToString("N")[..8];
         using var reg = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(chave, true);
