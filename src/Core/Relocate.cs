@@ -457,7 +457,9 @@ public static class Relocate
         foreach (var line in TakeNote(p)) log("Moving to the new folder: " + line);
         if (exe == null || !Installer.SameDir(Path.GetDirectoryName(Path.GetFullPath(exe))!, p.NewDir)) return new(false, true, true, true, true, true);
         var legacyKey = HasLegacyKey(h.Root);
-        if (!legacyKey && !Directory.Exists(p.OldDir) && !Directory.Exists(p.OldProgramData)) return new(false, true, true, true, true, true);
+        // Any program can make a folder with the older name in ProgramData: one that isn't the app's is no older copy to move from
+        var oldProgramData = Directory.Exists(p.OldProgramData) && !(h.UnsafeProgramData ?? OldProgramDataUnsafe)(p.OldProgramData);
+        if (!legacyKey && !Directory.Exists(p.OldDir) && !oldProgramData) return new(false, true, true, true, true, true);
         // First, not after Settle: an older exe without step 1 opened meanwhile would start without the settings
         if (Directory.Exists(p.OldDir))
             SwapOldExe(p, exe, h.VersionOf ?? ExeVersion, h.Self ?? Installer.OpenSelf, h.Unsafe ?? Unsafe, log);
