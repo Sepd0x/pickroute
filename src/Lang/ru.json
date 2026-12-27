@@ -912,7 +912,7 @@
  "Finland": "Финляндия",
  "Firewall off": "Брандмауэр выключен",
  "Firewall rule didn't change: see Regions": "Правило брандмауэра не изменилось: см. «Регионы»",
- "CS2 game traffic only goes through your phone. Servers you haven't added never see your home IP in CS2. Web pages inside CS2 still use your normal internet.": "Игровой трафик CS2 идёт только через ваш телефон. Серверы, которые вы не добавили, никогда не видят домашний IP в CS2. Веб-страницы внутри CS2 по-прежнему идут через обычный интернет.",
+ "CS2 game traffic only goes through your phone. Servers you haven't added never see your home IP in CS2. In Game only, web pages inside CS2 still use your normal internet.": "Игровой трафик CS2 идёт только через ваш телефон. Серверы, которые вы не добавили, никогда не видят домашний IP в CS2. В режиме «Только игра» веб-страницы внутри CS2 по-прежнему идут через обычный интернет.",
  "Firewall rules (Windows Defender Firewall, outbound block):": "Правила брандмауэра (брандмауэр Защитника Windows, блокировка исходящих):",
  "Firewall rules, routes and the phone adapter's priority; install, update and remove. Reading needs no admin. Programs you add open without admin unless you tick As admin.": "Правила брандмауэра, маршруты и приоритет адаптера телефона; установка, обновление и удаление. Для чтения права администратора не нужны. Добавленные вами программы открываются без прав администратора, если не отметить «От админа».",
  "Firewall rules, routes, the adapter's priority and the startup task, read now from Windows. Accounts, settings and logs are not system changes.": "Правила брандмауэра, маршруты, приоритет адаптера и задача автозапуска, прочитанные сейчас из Windows. Аккаунты, настройки и журналы не являются изменениями системы.",

@@ -912,7 +912,7 @@
  "Finland": "Finlandiya",
  "Firewall off": "Güvenlik duvarı kapalı",
  "Firewall rule didn't change: see Regions": "Güvenlik duvarı kuralı değişmedi: Bölgeler'e bak",
- "CS2 game traffic only goes through your phone. Servers you haven't added never see your home IP in CS2. Web pages inside CS2 still use your normal internet.": "CS2 oyun trafiği yalnızca telefonundan geçer. Eklemediğin sunucular CS2'de ev IP'ni asla görmez. CS2 içindeki web sayfaları normal internetini kullanmaya devam eder.",
+ "CS2 game traffic only goes through your phone. Servers you haven't added never see your home IP in CS2. In Game only, web pages inside CS2 still use your normal internet.": "CS2 oyun trafiği yalnızca telefonundan geçer. Eklemediğin sunucular CS2'de ev IP'ni asla görmez. Yalnızca oyun modunda CS2 içindeki web sayfaları normal internetini kullanmaya devam eder.",
  "Firewall rules (Windows Defender Firewall, outbound block):": "Güvenlik duvarı kuralları (Windows Güvenlik Duvarı, giden engeli):",
  "Firewall rules, routes and the phone adapter's priority; install, update and remove. Reading needs no admin. Programs you add open without admin unless you tick As admin.": "Güvenlik duvarı kuralları, rotalar ve telefon bağdaştırıcısının önceliği; yükleme, güncelleme ve kaldırma. Okumak yönetici gerektirmez. Eklediğin programlar, Yönetici olarak kutusunu işaretlemedikçe yönetici olmadan açılır.",
  "Firewall rules, routes, the adapter's priority and the startup task, read now from Windows. Accounts, settings and logs are not system changes.": "Güvenlik duvarı kuralları, rotalar, bağdaştırıcı önceliği ve başlangıç görevi, şimdi Windows'tan okunur. Hesaplar, ayarlar ve günlükler sistem değişikliği değildir.",

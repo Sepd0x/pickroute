@@ -171,7 +171,7 @@ public partial class MainWindow : Window
         // The three rows that decide whether you are protected come first.
         _checks.Add(_cEgress = new CheckItem { Title = Loc.T("Phone connection"), Help = Loc.T("The phone over a USB cable, which is how the servers are reached.") });
         _checks.Add(_cRoutes = new CheckItem { Title = Loc.T("Servers through the phone"), Help = Loc.T("Windows confirms that every server in your list goes through the phone.") });
-        _checks.Add(_cCs2 = new CheckItem { Title = Loc.T("CS2 only through the phone"), Help = Loc.T("CS2 game traffic only goes through your phone. Servers you haven't added never see your home IP in CS2. Web pages inside CS2 still use your normal internet.") });
+        _checks.Add(_cCs2 = new CheckItem { Title = Loc.T("CS2 only through the phone"), Help = Loc.T("CS2 game traffic only goes through your phone. Servers you haven't added never see your home IP in CS2. In Game only, web pages inside CS2 still use your normal internet.") });
         _checks.Add(_cKill = new CheckItem { Title = Loc.T("Block if the phone drops"), Help = Loc.T("A Firewall rule that blocks the listed servers on every adapter except the phone, so a dropped phone never falls back to your home IP.") });
         _checks.Add(_cFirewall = new CheckItem { Title = Loc.T("Windows Firewall"), Help = Loc.T("Must be on: it enforces the block.") });
         _checks.Add(_cDiff = new CheckItem { Title = Loc.T("Phone IP is not your home IP"), Help = Loc.T("If the phone is sharing your home Wi-Fi instead of mobile data, the IP would be the same.") });

@@ -911,7 +911,7 @@
  "Finland": "Finlândia",
  "Firewall off": "Firewall desligado",
  "Firewall rule didn't change: see Regions": "A regra do firewall não mudou: veja Regiões",
- "CS2 game traffic only goes through your phone. Servers you haven't added never see your home IP in CS2. Web pages inside CS2 still use your normal internet.": "O tráfego de jogo do CS2 só passa pelo seu celular. Servidores que você não adicionou nunca veem o IP de casa no CS2. As páginas web dentro do CS2 continuam usando a sua internet normal.",
+ "CS2 game traffic only goes through your phone. Servers you haven't added never see your home IP in CS2. In Game only, web pages inside CS2 still use your normal internet.": "O tráfego de jogo do CS2 só passa pelo seu celular. Servidores que você não adicionou nunca veem o IP de casa no CS2. Em 'Só o jogo', as páginas web dentro do CS2 continuam usando a sua internet normal.",
  "Firewall rules (Windows Defender Firewall, outbound block):": "Regras do Firewall (Firewall do Windows Defender, bloqueio de saída):",
  "Firewall rules, routes and the phone adapter's priority; install, update and remove. Reading needs no admin. Programs you add open without admin unless you tick As admin.": "Regras do Firewall, rotas e a prioridade do adaptador do celular; instalar, atualizar e remover. Ler não precisa de administrador. Programas que você adiciona abrem sem administrador, a não ser que marque Como admin.",
  "Firewall rules, routes, the adapter's priority and the startup task, read now from Windows. Accounts, settings and logs are not system changes.": "Regras do Firewall, rotas, a prioridade do adaptador e a tarefa de inicialização, lidas agora do Windows. Contas, configurações e logs não são mudanças no sistema.",

@@ -912,7 +912,7 @@
  "Finland": "Finlandia",
  "Firewall off": "Zapora wyłączona",
  "Firewall rule didn't change: see Regions": "Reguła zapory się nie zmieniła: zobacz Regiony",
- "CS2 game traffic only goes through your phone. Servers you haven't added never see your home IP in CS2. Web pages inside CS2 still use your normal internet.": "Ruch gry CS2 idzie tylko przez twój telefon. Serwery, których nie dodałeś, nigdy nie widzą domowego IP w CS2. Strony WWW w CS2 nadal używają zwykłego internetu.",
+ "CS2 game traffic only goes through your phone. Servers you haven't added never see your home IP in CS2. In Game only, web pages inside CS2 still use your normal internet.": "Ruch gry CS2 idzie tylko przez twój telefon. Serwery, których nie dodałeś, nigdy nie widzą domowego IP w CS2. W trybie Tylko gra strony WWW w CS2 nadal używają zwykłego internetu.",
  "Firewall rules (Windows Defender Firewall, outbound block):": "Reguły zapory (Zapora Windows Defender, blokada ruchu wychodzącego):",
  "Firewall rules, routes and the phone adapter's priority; install, update and remove. Reading needs no admin. Programs you add open without admin unless you tick As admin.": "Reguły zapory, trasy i priorytet adaptera telefonu; instalacja, aktualizacja i usuwanie. Odczyt nie wymaga administratora. Dodane programy otwierają się bez administratora, chyba że zaznaczysz Jako admin.",
  "Firewall rules, routes, the adapter's priority and the startup task, read now from Windows. Accounts, settings and logs are not system changes.": "Reguły zapory, trasy, priorytet adaptera i zadanie autostartu, odczytane teraz z Windows. Konta, ustawienia i dzienniki to nie są zmiany w systemie.",

@@ -94,6 +94,12 @@ static class PromessasTests
         check("Promessas: o Turn on protection e a rota dizem o que os servidores veem, sem \"never\"",
             MainWindow.TurnOnTip.Contains("Servers see the phone's IP, not your home IP.") && !MainWindow.TurnOnTip.Contains("never")
             && MainWindow.RouteServers("good", true).Never == Loc.T("not your home IP"), MainWindow.TurnOnTip);
+        // Em Whole PC as rotas levam o PC inteiro pelo telemóvel, páginas do CS2 incluídas: a "internet normal" só vale em Game only
+        const string ajudaCs2 = "CS2 game traffic only goes through your phone. Servers you haven't added never see your home IP in CS2. In Game only, web pages inside CS2 still use your normal internet.";
+        var semModo = new[] { "pt-BR", "es", "ru", "tr", "de", "pl" }.Where(l => Loc.Load(l) is var t
+            && !(t.GetValueOrDefault(ajudaCs2)?.Contains(t.GetValueOrDefault("Game only") ?? "?") == true)).ToList();
+        check("Promessas: a ajuda do CS2 only through the phone diz que a internet normal é só em Game only, com o nome do modo em cada língua",
+            Read("src", "MainWindow.xaml.cs").Contains(ajudaCs2) && semModo.Count == 0, string.Join(", ", semModo));
         check("Promessas: o Change IP não diz que só para com um IP novo (há um número de tentativas)",
             new Settings().MaxAttempts == 3 && !MainWindow.ChangingSub(true).Contains("until") && !xaml.Contains("until the carrier gives a new IP") && !xaml.Contains("until a new IP comes"),
             MainWindow.ChangingSub(true));

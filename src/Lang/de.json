@@ -912,7 +912,7 @@
  "Finland": "Finnland",
  "Firewall off": "Firewall aus",
  "Firewall rule didn't change: see Regions": "Firewall-Regel nicht geändert: siehe Regionen",
- "CS2 game traffic only goes through your phone. Servers you haven't added never see your home IP in CS2. Web pages inside CS2 still use your normal internet.": "Der Spielverkehr von CS2 läuft nur über dein Handy. Server, die du nicht hinzugefügt hast, sehen in CS2 nie deine Heim-IP. Webseiten in CS2 nutzen weiter dein normales Internet.",
+ "CS2 game traffic only goes through your phone. Servers you haven't added never see your home IP in CS2. In Game only, web pages inside CS2 still use your normal internet.": "Der Spielverkehr von CS2 läuft nur über dein Handy. Server, die du nicht hinzugefügt hast, sehen in CS2 nie deine Heim-IP. Bei Nur Spiel nutzen Webseiten in CS2 weiter dein normales Internet.",
  "Firewall rules (Windows Defender Firewall, outbound block):": "Firewall-Regeln (Windows Defender Firewall, ausgehend blockieren):",
  "Firewall rules, routes and the phone adapter's priority; install, update and remove. Reading needs no admin. Programs you add open without admin unless you tick As admin.": "Firewall-Regeln, Routen und die Priorität des Handy-Adapters; installieren, aktualisieren und entfernen. Lesen braucht keinen Admin. Programme, die du hinzufügst, öffnen ohne Admin, außer du hakst Als Admin an.",
  "Firewall rules, routes, the adapter's priority and the startup task, read now from Windows. Accounts, settings and logs are not system changes.": "Firewall-Regeln, Routen, die Priorität des Adapters und die Startaufgabe, gerade aus Windows gelesen. Konten, Einstellungen und Logs sind keine Systemänderungen.",
