@@ -21,6 +21,42 @@ static class AtualizarSozinhaTests
         Desiste(check);
         Retirada(check);
         SoEstaveis(check);
+        Regioes(check);
+    }
+
+    // ------------------------------------------------------------ As regiões ficam bloqueadas durante a troca
+
+    static void Regioes(Action<string, bool, string> check)
+    {
+        var antes = NetworkBroker.Current;
+        var firewall = new Correcoes123RedeTests.Gravador();
+        Exception? erro = null;
+        bool cancelado = true, intacta = false;
+        var pedidos = new List<string>();
+        var th = new Thread(() =>
+        {
+            try
+            {
+                NetworkBroker.Current = firewall;
+                firewall.Rules.UnionWith(RegionGames.All.Select(g => g.RuleName));
+                var w = TentarMaisTardeTests.Janela();
+                Poe(w, "_s", new Settings { CleanupOnExit = true });
+                Poe(w, "_closingDone", true);   // o que o PrepareExitForUpdate deixa antes de a cópia nova arrancar
+                var e = new System.ComponentModel.CancelEventArgs();
+                Chama<object>(w, "OnClosing", w, e);
+                cancelado = e.Cancel;
+                pedidos = firewall.Seen();
+                intacta = RegionGames.All.All(g => firewall.Rules.Contains(g.RuleName));
+            }
+            catch (Exception ex) { erro = ex; }
+            finally { NetworkBroker.Current = antes; }
+        });
+        th.SetApartmentState(ApartmentState.STA);
+        th.Start();
+        th.Join();
+        check("Regiões: a cópia antiga fecha para a troca sem tirar nenhuma regra, mesmo com Turn off when closing", erro == null && !cancelado && pedidos.Count == 0 && intacta, erro?.ToString() ?? string.Join(", ", pedidos));
+        check("Regiões: a cópia nova encontra a regra pelo mesmo nome, e desligar a proteção não a tira",
+            RegionGames.All.All(g => Firewall.IsRegionRule(g.RuleName, g) && !Firewall.RulesToRemove(keepRegions: true).Contains(g.RuleName)), "");
     }
 
     // ------------------------------------------------------------ Entre a descarga e a instalação, o GitHub já diz outra coisa
@@ -212,7 +248,7 @@ static class AtualizarSozinhaTests
 
     const BindingFlags Inst = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
     static void Poe(object o, string nome, object? v) => o.GetType().GetField(nome, Inst)!.SetValue(o, v);
-    static T Chama<T>(object o, string nome, params object?[] a) => (T)o.GetType().GetMethod(nome, Inst)!.Invoke(o, a)!;
+    static T Chama<T>(object o, string nome, params object?[] a) => (T)o.GetType().GetMethods(Inst).Single(m => m.Name == nome && m.GetParameters().Length == a.Length).Invoke(o, a)!;
 
     static void NaJanela(Action<string, bool, string> check)
     {
