@@ -171,7 +171,7 @@ if (args is ["--promessas"])
     PromessasTests.Run(Check); SettingsNiveisTests.Run(Check); Usabilidade2Tests.Run(Check); TourPontosAplicadosTests.Run(Check); RevisaoATests.Run(Check); RevisaoHTests.Run(Check);
     ConnectionModoTests.Run(Check); PrimeiroArranqueTests.Run(Check); Textos15NovTests.Run(Check); ContatosVTests.Run(Check); OrganizacaoTests.Run(Check); AbertasTests.Run(Check);
     Correcoes123TextosPrivacidadeTests.Run(Check); PhoneSetupCaminhosTests.Run(Check); TelemoveisTests.Run(Check); Rename1Tests.Run(Check); SemLigacoesTests.Run(Check);
-    await GuardFirewallTests.Run(Check); await ConfigRemotaTests.Run(Check);
+    await GuardFirewallTests.Run(Check); await ConfigRemotaTests.Run(Check); await NetworkBrokerTests.Run(Check); QaManualTests.Run(Check);
     LocTests.Run(Check); TurcoTests.Run(Check); DesignSyncTests.Run(Check); RepoPublicoTests.Run(Check); MarcadoresConflitoTests.Run(Check);
     return fails == 0 ? 0 : 1;
 }

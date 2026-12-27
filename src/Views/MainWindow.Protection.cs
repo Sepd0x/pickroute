@@ -266,6 +266,7 @@ public partial class MainWindow
         try
         {
             left = await _guard.RestoreAll(_servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: true);
+            _bannedIpBlocked = 0;
             await SyncNow(force: true);
         }
         finally { _turningOff = false; }
@@ -811,15 +812,25 @@ public partial class MainWindow
     /// </summary>
     public static int BlockingNow(int turnedOff, bool ruleOn, string error) => ruleOn && error == null ? turnedOff : 0;
 
-    public static string NothingBlocked(int blockedRegions) => blockedRegions > 0 ? Loc.T("only the regions you turned off are blocked") : Loc.T("nothing is blocked");
+    /// <summary>
+    /// What stays blocked with protection off: the regions turned off and the servers that banned the IP they see now
+    /// (<paramref name="bannedServers"/>, only while their rule is in place).
+    /// </summary>
+    public static string NothingBlocked(int blockedRegions, int bannedServers) => (blockedRegions > 0, bannedServers > 0) switch
+    {
+        (true, true) => Loc.T("only the regions you turned off and the servers that banned your IP are blocked"),
+        (true, false) => Loc.T("only the regions you turned off are blocked"),
+        (false, true) => Loc.T("only the servers that banned your IP are blocked"),
+        _ => Loc.T("nothing is blocked"),
+    };
 
     /// <summary>
     /// Protection off or No phone: what servers see. Usually the home IP; with the whole PC on the phone (no other connection, or
     /// Windows picked it) they see the phone's, but nothing holds the home IP back if it drops.
     /// </summary>
-    public static string OffSeen(bool pcOnPhone, int blockedRegions) => pcOnPhone
-        ? Loc.F("The whole PC is using the phone, so CS2 and every server see its IP, but if the phone drops they see your home IP: {0}.", NothingBlocked(blockedRegions))
-        : Loc.F("CS2 and every server see your home IP, and {0}.", NothingBlocked(blockedRegions));
+    public static string OffSeen(bool pcOnPhone, int blockedRegions, int bannedServers) => pcOnPhone
+        ? Loc.F("The whole PC is using the phone, so CS2 and every server see its IP, but if the phone drops they see your home IP: {0}.", NothingBlocked(blockedRegions, bannedServers))
+        : Loc.F("CS2 and every server see your home IP, and {0}.", NothingBlocked(blockedRegions, bannedServers));
 
     /// <summary>
     /// The Phone connection row with protection off (always grey): not in use, and whether the phone is ready for when it is on.
@@ -876,13 +887,13 @@ public partial class MainWindow
         else if (off)
             SetHero(OffHeroKind(_s.UseWithProtectionOff), OffHeroTitle(_s.UseWithProtectionOff),
                 (_s.UseWithProtectionOff ? Loc.T("Use the app with protection off is on: Servers, Join and Log in use your home connection.") + " " : "")
-                + OffSeen(onPhone, regions) + " " + Loc.T("Accounts, Configs, Profiles and Regions work as usual.") + " "
+                + OffSeen(onPhone, regions, _bannedIpBlocked) + " " + Loc.T("Accounts, Configs, Profiles and Regions work as usual.") + " "
                 + (phoneReady ? Loc.F("The phone is ready ({0}): turn protection on to play through it.", _egressPublic)
                     : rep.Candidate != null ? Loc.T("The phone is connected: its IP is being checked.")
                     : Loc.T("To play through the phone, connect it, then turn protection on.")));
         else
             SetHero("warn", Loc.T("Not protected · no phone"),
-                Loc.T("You picked No phone.") + " " + OffSeen(onPhone, regions) + " " + Loc.T("Accounts, Configs, Profiles and Regions work as usual.") + " " + Loc.T("To protect again, pick another option under What goes through the phone, then turn protection on."));
+                Loc.T("You picked No phone.") + " " + OffSeen(onPhone, regions, _bannedIpBlocked) + " " + Loc.T("Accounts, Configs, Profiles and Regions work as usual.") + " " + Loc.T("To protect again, pick another option under What goes through the phone, then turn protection on."));
         ShowIps();
         UpdatePhoneCheck();
         PhoneNotInUse();

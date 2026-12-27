@@ -107,6 +107,60 @@ static class PromessasTests
             new Settings().MaxAttempts == 3 && !MainWindow.ChangingSub(true).Contains("until") && !xaml.Contains("until the carrier gives a new IP") && !xaml.Contains("until a new IP comes"),
             MainWindow.ChangingSub(true));
         check("Promessas: com a proteção desligada não se diz que nada está bloqueado (quem baniu o IP continua)", !xaml.Contains("nothing is blocked, so servers"), "");
+        Bloqueados(check);
+
+        // A operadora pode devolver o mesmo IP: o Change IP tenta, não garante
+        var ban = MainWindow.IpBanText("a server", "203.0.113.9", "someone", new DateTime(2026, 12, 1), onHome: false, noPhone: false);
+        var tentam = new[] { ban, Texts.RegionsPitch, Texts.DoorPhoneText, Texts.Tour.Select(t => t.Text).FirstOrDefault(t => t.StartsWith("Once the phone is set up")) ?? "" };
+        check("Promessas: a app diz que o Change IP tenta conseguir outro IP, não que o dá", tentam.All(t => t.Contains("tries to get you another")),
+            string.Join(" | ", tentam.Where(t => !t.Contains("tries to get you another"))));
+        check("Promessas: o README e os docs dizem o mesmo", !new[] { Read("README.md"), Read("docs", "FAQ.md"), Read("docs", "FEATURES.md") }
+            .Any(t => t.Contains("Change IP gets you") || t.Contains(") gets a new IP, logs into")), "");
+    }
+
+    /// <summary>Um broker de mentira: aceita <paramref name="aceita"/> regras e recusa as seguintes, como a Firewall do Windows quando falha.</summary>
+    sealed class Broker(int aceita) : INetworkBroker
+    {
+        public readonly List<string> Postas = new();
+        public void ApplyRule(Firewall.FwRule rule)
+        {
+            if (Postas.Count >= aceita) throw new InvalidOperationException("access denied");
+            Postas.Add(rule.Name);
+        }
+        public void RemoveRule(string name) => Postas.Clear();
+        public int BlockEverySource(string name) => 0;
+        public void RemoveBannedIpExcept(IEnumerable<string> keep) { }
+        public (int Removed, int Left) RemoveLegacyRules() => (0, 0);
+        public Task<ProcResult> AddRoute(string prefix, Adapter via, int metric = 1) => Task.FromResult(new ProcResult(0, ""));
+        public Task<ProcResult> DeleteRoute(Net.Route route) => Task.FromResult(new ProcResult(0, ""));
+        public Task<ProcResult> KeepPcOffAdapter(int index, bool on) => Task.FromResult(new ProcResult(0, ""));
+        public Task<ProcResult> ResetPhoneAdapters(IReadOnlyCollection<int> indexes) => Task.FromResult(new ProcResult(0, ""));
+    }
+
+    /// <summary>O que a Connection diz com a proteção desligada, a partir das regras que o Windows aceitou mesmo.</summary>
+    static void Bloqueados(Action<string, bool, string> check)
+    {
+        const string casa = "CS2 and every server see your home IP, and ";
+        var regras = Firewall.BannedIpRules(new[] { "203.0.113.37:27015", "203.0.113.40:27015", "203.0.113.37:27016" });
+
+        var (todos, semErro) = new Broker(9).SetBannedIpRules(regras);
+        check("Promessas: a Connection diz que os servidores que baniram o IP continuam bloqueados sem proteção",
+            todos == 3 && semErro == null && MainWindow.OffSeen(false, 0, todos) == casa + "only the servers that banned your IP are blocked."
+            && MainWindow.OffSeen(true, 0, todos).EndsWith(": only the servers that banned your IP are blocked."), $"{todos} {semErro} {MainWindow.OffSeen(false, 0, todos)}");
+        check("Promessas: com regiões desligadas e servidores que baniram, a Connection diz os dois",
+            MainWindow.OffSeen(false, 2, todos) == casa + "only the regions you turned off and the servers that banned your IP are blocked."
+            && MainWindow.OffSeen(false, 2, 0) == casa + "only the regions you turned off are blocked.", MainWindow.OffSeen(false, 2, todos));
+
+        // Só conta o que o Windows aceitou: nenhuma regra, a primeira das duas, e as que saíram com o IP
+        var (nenhum, erro) = new Broker(0).SetBannedIpRules(regras);
+        var (parte, erro2) = new Broker(1).SetBannedIpRules(regras);
+        check("Promessas: um servidor que baniu só conta como bloqueado quando o Windows aceitou a regra",
+            nenhum == 0 && erro == "access denied" && MainWindow.OffSeen(false, 0, nenhum) == casa + "nothing is blocked." && parte == 2 && erro2 == "access denied",
+            $"{nenhum} {erro}, {parte} {erro2}");
+        var limpo = new Broker(9);
+        limpo.SetBannedIpRules(regras);
+        var (depois, erro3) = limpo.SetBannedIpRules([]);
+        check("Promessas: sem ban neste IP as regras saem e já não conta nenhum", depois == 0 && erro3 == null && limpo.Postas.Count == 0, $"{depois} {erro3}");
     }
 
     static void Vac(Action<string, bool, string> check)

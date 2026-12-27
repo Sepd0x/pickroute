@@ -811,12 +811,14 @@ public partial class MainWindow
         Loc.F("Your current IP ({0}) was banned on {1} on {2} (account {3}). Going back in with the same IP can get this account banned too, so the app blocks this server until the IP changes.", ip, server, Fmt.When(at), account)
         + (noPhone ? "\n\n" + Loc.T("No phone mode uses your home IP: switch to the phone to play there.")
             : onHome ? "\n\n" + Loc.T("The server sees your home IP: turn on protection to play through the phone.")
-            : "\n\n" + Loc.T("Change IP gives you a new one."));
+            : "\n\n" + Loc.T("Change IP tries to get you another."));
 
     HashSet<string> _bannedIpTargets = new();
     string _bannedIpSig = "?";   // "?" = not applied yet in this run: the first look (with the IP known) removes a rule a crash left behind
     /// <summary>The banned-IP rule is written one change at a time, the latest one last.</summary>
     readonly LatestOnly<List<Firewall.FwRule>> _bannedIpWrite = new();
+    /// <summary>How many servers that rule blocks now, as Windows took it (Connection says it with protection off). Set by the write, off the window's thread.</summary>
+    volatile int _bannedIpBlocked;
 
     /// <summary>
     /// The first look waits for the IP the servers see: a rule a crash left behind for that IP stays until it is known (removing it first
@@ -843,14 +845,8 @@ public partial class MainWindow
         var rules = Firewall.BannedIpRules(targets);
         _ = _bannedIpWrite.Run(rules, list =>
         {
-            try
-            {
-                var net = NetworkBroker.Current;
-                if (list.Count == 0) { net.RemoveRule(Firewall.BannedIpRuleName); return; }
-                foreach (var r in list) net.ApplyRule(r);
-                net.RemoveBannedIpExcept(list.Select(r => r.Name));
-            }
-            catch (Exception ex) { Log.Warn("Could not update the block on servers that banned this IP: " + (ex.InnerException ?? ex).Message); }
+            (_bannedIpBlocked, var error) = NetworkBroker.Current.SetBannedIpRules(list);
+            if (error != null) Log.Warn("Could not update the block on servers that banned this IP: " + error);
         });
         if (rules.Count > 0) Log.Warn($"Your IP ({ShownIp(ip)}) was banned on {string.Join(", ", targets)}: the app blocks {(targets.Count == 1 ? "that server" : "those servers")} until the IP changes.");
         else if (!first) Log.Info("The IP changed (or the ban mark went): the block on the servers that banned the old IP is off.");

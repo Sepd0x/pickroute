@@ -76,7 +76,7 @@ static class RevisaoATests
         check("O balão do ícone não diz 'Protection carries on'", !MainWindow.TrayHintText.Contains("Protection carries on"), "");
 
         // As regiões continuam bloqueadas com a proteção desligada e em No phone
-        check("'nothing is blocked' só sem regiões bloqueadas", MainWindow.NothingBlocked(0) == "nothing is blocked" && MainWindow.NothingBlocked(2).Contains("regions")
+        check("'nothing is blocked' só sem regiões bloqueadas", MainWindow.NothingBlocked(0, 0) == "nothing is blocked" && MainWindow.NothingBlocked(2, 0).Contains("regions")
               && !prot.Contains("and nothing is blocked. Accounts"), "");
         check("O aviso de Use the app with protection off fala das regiões", MainWindow.UseOffWarning.Contains("regions") && MainWindow.UseOffWarning.Contains("sees your home IP"), "");
 
@@ -85,8 +85,8 @@ static class RevisaoATests
         var onPhoneRep = new GuardReport { EffectiveMode = "off", Adapters = new() { phoneAdapter }, PcDefaultIndex = 7, PcDefaultName = "Ethernet 2", PhoneIndex = 7 };
         var homeRep = new GuardReport { EffectiveMode = "off", Adapters = new() { new Adapter { Index = 3, Name = "Wi-Fi", Up = true }, phoneAdapter }, PcDefaultIndex = 3, PcDefaultName = "Wi-Fi", PhoneIndex = 7 };
         check("O PC pelo telemóvel reconhece-se", MainWindow.PcOnPhone(onPhoneRep) && !MainWindow.PcOnPhone(homeRep), "");
-        check("Com o PC pelo telemóvel o Status não diz que veem o IP de casa", !MainWindow.OffSeen(true, 0).Contains("every server see your home IP") && MainWindow.OffSeen(true, 0).Contains("see its IP")
-              && MainWindow.OffSeen(false, 0) == "CS2 and every server see your home IP, and nothing is blocked.", "");
+        check("Com o PC pelo telemóvel o Status não diz que veem o IP de casa", !MainWindow.OffSeen(true, 0, 0).Contains("every server see your home IP") && MainWindow.OffSeen(true, 0, 0).Contains("see its IP")
+              && MainWindow.OffSeen(false, 0, 0) == "CS2 and every server see your home IP, and nothing is blocked.", "");
 
         // Mobile data: com a proteção desligada fica cinzento e não conta como "needs you"; vermelho e âmbar só com ela ligada
         check("Proteção desligada, Mobile data cinzento e fora do resumo", MainWindow.DataRow(true, false, unprotected: true) == (null, false)
