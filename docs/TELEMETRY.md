@@ -288,6 +288,8 @@ lines can still hold a home IP you had before: look through it with **View diagn
 
 No IP kept in a report, no country, the hour and not the exact time. Only the developer reads them, on a page behind a sign-in;
 they are never listed for anyone else. The server limits how many reports it takes a day and deletes each one after 30 days.
+To limit them per sender too, it keeps a short mark made from the sender's IP and the day (16 bits, which thousands of addresses
+share, so it doesn't lead back to one) and deletes it the next day. The mark isn't stored with the report.
 
 ### Replies from the developer
 

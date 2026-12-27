@@ -193,3 +193,21 @@ test('docs facts: the crash report is told on the site (every language) and in l
     for (const re of res) assert.match(page, re, `site/${l}is-it-safe`);
   }
 });
+
+// The Worker keeps a few bits of a hash of the sender's IP for each report of the day (worker/stats/src/feedback.js, ipMark). "Never
+// writes the IP" alone isn't the whole truth while it does
+test('docs facts: while the server keeps a mark made from the IP of who sends a report, the privacy texts say so', () => {
+  const bits = read('worker/stats/src/feedback.js').match(/FEEDBACK_IP_BITS = (\d+)/)?.[1];
+  if (!bits) return;
+  for (const f of ['README.md', 'docs/PRIVACY-AND-SECURITY.md', 'docs/TELEMETRY.md'])
+    assert.match(read(f).replace(/\s+/g, ' '), new RegExp(`mark made from the (?:sender's )?IP and the day \\(${bits} bits`), f);
+});
+
+// Hiding an idea only marks it (worker/stats/src/ideas.js, moderate): its votes stay in the database, so the README can't say they go
+test('docs facts: the votes of a hidden idea are not said to be deleted', () => {
+  const ideas = read('worker/stats/src/ideas.js');
+  const hide = ideas.slice(ideas.indexOf("b.op === 'hide')"), ideas.indexOf("b.op === 'merge')"));
+  assert.ok(hide.length > 50 && !/DELETE FROM idea_votes/.test(hide), 'hiding an idea deletes its votes now: say so in the README');
+  assert.doesNotMatch(read('README.md'), /or the idea is taken off the list/);
+  assert.match(read('README.md'), /An idea the developer hides keeps its votes/);
+});
