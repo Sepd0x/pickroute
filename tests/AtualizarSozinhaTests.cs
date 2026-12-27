@@ -236,6 +236,46 @@ static class AtualizarSozinhaTests
         check("Passagem: a antiga grava o que tem antes de a nova arrancar", erro == null && antes == "de", erro?.ToString() ?? antes);
         check("Passagem: depois disso não grava nada por cima do que a nova gravou", depois == "pl", depois);
         check("Passagem: se a nova não arrancar, a antiga volta a gravar", voltou == "tr", voltou);
+        JogadoresMarcados(check);
+        // Pelo código: esta linha só corre com um exe que o Windows recusou e com o GitHub a responder
+        var tenta = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.UpdateRetry.cs"));
+        check("Passagem: é por aí que a app passa antes de arrancar uma versão sem clique", tenta.Contains("Updater.Install(sha, () => Dispatcher.Invoke(HandOver), state, null,") && !tenta.Contains("Invoke(PrepareExitForUpdate)"), "");
+    }
+
+    /// <summary>O «visto pela última vez» dos jogadores marcados fica até 10 minutos por gravar: vai para o disco antes de a nova o ler.</summary>
+    static void JogadoresMarcados(Action<string, bool, string> check)
+    {
+        var ficheiro = Paths.File("flags.json");
+        var havia = File.Exists(ficheiro) ? File.ReadAllBytes(ficheiro) : null;
+        var ro = Paths.ReadOnly;
+        Exception? erro = null;
+        bool antes = false, depois = false;
+        var th = new Thread(() =>
+        {
+            try
+            {
+                Paths.ReadOnly = false;
+                Paths.Ensure();
+                File.WriteAllText(ficheiro, "[]");
+                var antiga = TentarMaisTardeTests.Janela();
+                Poe(antiga, "_flags", new System.Collections.ObjectModel.ObservableCollection<PlayerFlag> { new() { Name = "por gravar" } });
+                Poe(antiga, "_seenDirty", true);
+                Chama<object>(antiga, "HandOver");
+                antes = File.ReadAllText(ficheiro).Contains("por gravar");
+                File.WriteAllText(ficheiro, "[]");   // a nova grava a sua lista
+                Poe(antiga, "_seenDirty", true);
+                try { Chama<object>(antiga, "SaveSeenOnClose"); } catch (TargetInvocationException) { }   // o que o fecho da janela faz
+                depois = File.ReadAllText(ficheiro) == "[]";
+            }
+            catch (Exception ex) { erro = ex; }
+        });
+        th.SetApartmentState(ApartmentState.STA);
+        th.Start();
+        th.Join();
+        Paths.ReadOnly = ro;
+        try { if (havia == null) File.Delete(ficheiro); else File.WriteAllBytes(ficheiro, havia); } catch { }
+        check("Passagem: os jogadores marcados por gravar vão para o disco antes de a nova arrancar", erro == null && antes, erro?.ToString() ?? "");
+        check("Passagem: e ao fechar a antiga já não os grava por cima dos da nova", depois, "");
     }
 
     // ------------------------------------------------------------ Uma descarga de cada vez: o clique manda
