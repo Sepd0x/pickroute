@@ -16,7 +16,7 @@ static class Correcoes123OutrosJogosTests
     const string PhoneIp = "192.0.2.10", HomeIp = "198.51.100.20";
 
     /// <summary>A Firewall em memória: o broker escreve nela (e grava cada pedido), o Guard lê dela.</summary>
-    sealed class Memoria : INetworkBroker
+    internal sealed class Memoria : INetworkBroker
     {
         public readonly Dictionary<string, Firewall.FwRule> Rules = new();
         public readonly List<string> Calls = new();
@@ -68,7 +68,7 @@ static class Correcoes123OutrosJogosTests
 
     static string Seen(Memoria fw) => string.Join(" | ", fw.Snapshot().Select(r => $"{r.Name} [{r.Program}] allow={r.AllowLocalIp} local={r.LocalAddresses}"));
 
-    sealed class Pc
+    internal sealed class Pc
     {
         public readonly Memoria Fw = new();
         public readonly string File = Correcoes123RedeTests.OwnedFile();

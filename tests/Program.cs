@@ -214,6 +214,13 @@ if (args is ["--firewall-0x80070002"]) { FirewallNaoEncontraTests.Run(Check); re
 if (args is ["--protecao-verde"]) { ProtecaoVerdeTests.Run(Check); await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--fugas": só o oráculo de fugas e as sequências ao acaso (LeakInvariantTests.cs)
 if (args is ["--fugas"]) { await LeakInvariantTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--texto-pc-inteiro": o que o ecrã diz em Whole PC com o IP do telemóvel por verificar (TextoPcInteiroTests.cs), as línguas e os que leem os mesmos ficheiros
+if (args is ["--texto-pc-inteiro"])
+{
+    await TextoPcInteiroTests.Run(Check); LocTests.Run(Check); TurcoTests.Run(Check); PluraisTests.Run(Check); Beta13AppTests.Run(Check); ProtecaoVerdeTests.Run(Check); await GuardFirewallTests.Run(Check);
+    await Correcoes123OutrosJogosTests.Run(Check); Auditoria2Tests.Run(Check); RepoPublicoTests.Run(Check); PartesTests.Run(Check);
+    return fails == 0 ? 0 : 1;
+}
 // "--protecao-modo": só os do TurnProtectionOff e do SetMode (ProtecaoModoTests.cs)
 if (args is ["--protecao-modo"]) { ProtecaoModoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
@@ -1185,6 +1192,8 @@ ChatNaoEBanTests.Run(Check);
 await GuardFirewallTests.Run(Check);
 // Nada sai por casa com a proteção ligada: um oráculo que lê as regras e sequências ao acaso de semente fixa (LeakInvariantTests.cs)
 await LeakInvariantTests.Run(Check);
+// Whole PC com o IP do telemóvel por verificar: o ecrã diz onde está o resto do PC e o que está mesmo bloqueado (TextoPcInteiroTests.cs)
+await TextoPcInteiroTests.Run(Check);
 // Desligar a proteção e mudar o modo sem um clique: TurnProtectionOff e SetMode (ProtecaoModoTests.cs)
 ProtecaoModoTests.Run(Check);
 // A configuração do projeto: só desliga a lista fechada e mostra avisos, assinada com chave própria (ConfigRemotaTests.cs)
