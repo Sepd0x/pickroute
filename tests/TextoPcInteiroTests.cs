@@ -10,12 +10,12 @@ static class TextoPcInteiroTests
     static readonly Adapter Home = new() { Index = 9972, Name = "Home test", Id = "{home-texto-test}", Up = true, LocalIp = "198.51.100.20", Gateway = "198.51.100.1" };
     static readonly Adapter Vpn = new() { Index = 9973, Name = "VPN test", Id = "{vpn-texto-test}", Up = true, IsVpn = true, LocalIp = "192.0.2.90", Gateway = "192.0.2.89" };
 
-    static GuardReport Rep(bool home = true, Adapter? pc = null, bool kill = true, string mode = "all", string[]? games = null, Adapter? egress = null, bool held = false)
+    static GuardReport Rep(bool home = true, Adapter? pc = null, bool kill = true, string mode = "all", string[]? games = null, Adapter? egress = null, bool held = false, bool vpn = false)
     {
         pc ??= held || !home || egress != null ? Phone : Home;
         return new()
         {
-            Adapters = home ? new() { Phone, Home, Vpn } : new() { Phone }, Candidate = Phone, Egress = egress, Distrust = egress == null ? Distrust.Unchecked : Distrust.None,
+            Adapters = new[] { Phone, home ? Home : null, vpn ? Vpn : null }.OfType<Adapter>().ToList(), Candidate = Phone, Egress = egress, Distrust = egress == null ? Distrust.Unchecked : Distrust.None,
             EffectiveMode = mode, KillSwitchOk = kill, HasHome = home, WholePcHeld = held, GamesLocked = games ?? Array.Empty<string>(), PcDefaultIndex = pc.Index, PcDefaultName = pc.Name ?? "—",
         };
     }
@@ -50,6 +50,9 @@ static class TextoPcInteiroTests
             "The whole PC is offline until the phone has internet. Turn on its mobile data. After 2 minutes, the rest of the PC goes back to your home network.",
             "Der ganze PC ist offline, bis das Handy Internet hat. Schalte die mobilen Daten des Handys ein. Nach 2 Minuten geht der Rest des PCs zurück in dein Heimnetz.");
         Is("o mesmo sem rede de casa: não promete voltar a ela", Rep(held: true, home: false),
+            "The whole PC is offline until the phone has internet. Turn on its mobile data.",
+            "Der ganze PC ist offline, bis das Handy Internet hat. Schalte die mobilen Daten des Handys ein.");
+        Is("o mesmo com uma VPN ligada: passados os 2 minutos o PC pode sair por ela, e não promete a rede de casa", Rep(held: true, vpn: true),
             "The whole PC is offline until the phone has internet. Turn on its mobile data.",
             "Der ganze PC ist offline, bis das Handy Internet hat. Schalte die mobilen Daten des Handys ein.");
         check("Texto do PC inteiro: os 2 minutos da frase são os da espera", Guard.HoldAfterUpdate == TimeSpan.FromMinutes(2), Guard.HoldAfterUpdate.ToString());
@@ -109,7 +112,7 @@ static class TextoPcInteiroTests
         }
         Same("Game only", Rep(mode: "servers"), true);
         Same("só o telemóvel, sem rede de casa", Rep(home: false), true);
-        Same("o resto do PC por uma VPN", Rep(pc: Vpn), true);
+        Same("o resto do PC por uma VPN", Rep(pc: Vpn, vpn: true), true);
         Same("sem ligação nenhuma", Rep(pc: new Adapter { Index = -1 }), true);
     }
 

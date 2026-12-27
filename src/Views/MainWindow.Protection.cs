@@ -1340,7 +1340,8 @@ public partial class MainWindow
     /// <summary>
     /// The Status while the phone's IP isn't checked yet. In Whole PC its line says where the rest of the PC is meanwhile, and what is really blocked.
     /// Held on the phone after an update and the phone doesn't answer: the PC is offline, for <see cref="Guard.HoldAfterUpdate"/> at most, and
-    /// only then are the 2 minutes said. Otherwise the PC is at home: the servers (if there are any) are blocked, and CS2, Dota 2 and
+    /// only then are the 2 minutes said. With a VPN up, where the PC goes after them isn't known (Windows sends everything to the phone until
+    /// then), so nothing is said about it. Otherwise the PC is at home: the servers (if there are any) are blocked, and CS2, Dota 2 and
     /// Deadlock only with their lock in place. Null = <see cref="UncheckedHero"/>'s own line: another mode, the first seconds of the check
     /// after an update, or a PC that isn't on a home network (only the phone, a VPN, no connection).
     /// </summary>
@@ -1355,7 +1356,7 @@ public partial class MainWindow
         if (rep.EffectiveMode != "all") return null;
         if (rep.WholePcHeld)
             return !noAnswer ? null
-                : rep.HasHome ? Loc.T("The whole PC is offline until the phone has internet. Turn on its mobile data. After 2 minutes, the rest of the PC goes back to your home network.")
+                : rep.HasHome && !rep.Adapters.Any(a => a.IsVpn && a.Up) ? Loc.T("The whole PC is offline until the phone has internet. Turn on its mobile data. After 2 minutes, the rest of the PC goes back to your home network.")
                 : Loc.T("The whole PC is offline until the phone has internet. Turn on its mobile data.");
         if (!rep.HasHome || PcOnPhone(rep) || VpnIsDefault(rep) || !rep.Adapters.Any(a => a.Index == rep.PcDefaultIndex)) return null;
         if (servers > 0 && !rep.KillSwitchOk) return Loc.T("The block on your servers isn't confirmed, so they could see your home IP. Don't join until Checks are green.");
