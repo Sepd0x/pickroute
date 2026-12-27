@@ -455,7 +455,47 @@ static class EntradasSozinhasTests
         });
         Barra("Cancel na barra da vaga de outro servidor: o teu Join segue", true, c => c.SB);
         Barra("Cancel na barra da vaga do mesmo servidor: não entra", false, c => c.SA);
+        Troca(check);
         Menu(check);
+    }
+
+    /// <summary>Change IP &amp; rejoin e Next account, com o RunSwitch de verdade: em casa de propósito, onde o passo do IP fica de fora.</summary>
+    static void Troca(Action<string, bool, string> check)
+    {
+        void Caso(string nome, bool entra, Action<Cena> meio, bool automation = false) => Cenario(check, nome, c =>
+        {
+            Protegido(c);
+            c.Poe("_protOn", false);
+            c.S.LastServer = A;
+            c.S.LastServerAt = DateTime.Now.AddMinutes(-1);
+            c.Rede(presa: true);
+            AutoDone fim = null;
+            Task t = automation ? Passo(c, new AutoStep(AutoCatalog.ChangeIpRejoin, AutoLevel.CutsConnection), new AutoSetup { Id = "t", On = true }, new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Server = A, Kick = KickKind.Vpn })
+                : (Task)c.M("ChangeIpAndRejoin", "Button");
+            Corre();
+            var comecou = c.Comando != null && c.Le("_wanted") != null;
+            meio(c);
+            c.SoltaRede();
+            Ate(() => c.Comando == null && t.IsCompleted);
+            if (t is Task<AutoDone> { IsCompleted: true } passo) fim = passo.Result;
+            var foi = c.Enviados.Count(x => x.Contains(A));
+            check("Entradas: Change IP & rejoin, " + nome, comecou && foi == (entra ? 1 : 0) && (!automation || entra || fim is { Ok: false, Stop: true }), $"começou {comecou}, {fim}, {string.Join(" | ", c.Enviados)} / {string.Join(" / ", Ditas(6))}");
+        });
+        void Consola(Cena c, string onde) => Escreve(c.W, DateTime.Now.AddSeconds(1), Ligado(onde));
+        void Fecha(Cena c, int ha)
+        {
+            typeof(JoinIntent).GetField("<AskedMs>k__BackingField", Inst).SetValue(c.Le("_wanted"), Environment.TickCount64 - ha);
+            c.M("LeftCs2", true);
+        }
+        Caso("ninguém disse nada: volta ao servidor", true, _ => { });
+        Caso("Cancel na barra de uma vaga noutro servidor: volta na mesma", true, c => { c.M("StartSlotWait", c.SB); c.M("SlotCancel_Click", null, null); });
+        Caso("Cancel no topo: não volta", false, c => c.Cancela());
+        Caso("a pessoa fechou o CS2 entretanto: não o abre", false, c => Fecha(c, 60_000));
+        Caso("a pessoa foi para outro servidor: não a tira de lá", false, c => Consola(c, Fora));
+        Caso("de uma automation, ninguém disse nada: volta ao servidor", true, _ => { }, automation: true);
+        Caso("de uma automation, a pessoa foi para outro servidor: não a tira de lá, e não conta como falha", false, c => Consola(c, Fora), automation: true);
+        Caso("de uma automation, a pessoa está num jogo da Valve: não a tira de lá, e não conta como falha", false, c => Escreve(c.W, DateTime.Now.AddSeconds(1), "[Client] CL:  Connected to '=[A:1:801634312:53137]'"), automation: true);
+        Caso("de uma automation, a pessoa fechou o CS2: não o abre, e não conta como falha", false, c => { Processos("nada"); c.M("LeftCs2", true); }, automation: true);
     }
 
     /// <summary>A jogar pelo telemóvel: proteção ligada, a rota do servidor confirmada, e a opção de usar a app com ela desligada.</summary>

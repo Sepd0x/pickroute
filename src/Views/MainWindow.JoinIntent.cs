@@ -23,8 +23,9 @@ public partial class MainWindow
     /// </summary>
     JoinIntent AskedNow(ServerItem s)
     {
-        // an automation's step: asked for when its event happened, however long it waited since, and it isn't a choice of yours
-        if (_autoRun?.Value is { } run) return new(s.Key, Cs2PlaceNow(), OnHome) { ByItself = true, AnyPlace = true, Auto = run.Setup, Asked = run.Event.Asked };
+        // an automation's step: asked for when its event happened, however long it waited since, and it isn't a choice of yours. Its Change IP
+        // & rejoin and Next account don't come through AutoJoin and its rule: as at a click, they never take you out of a game you went to meanwhile
+        if (_autoRun?.Value is { } run) return new(s.Key, Cs2PlaceNow(), OnHome) { ByItself = true, AnyPlace = _autoJoining, Auto = run.Setup, Asked = run.Event.Asked };
         Joins.End(JoinOver.OtherJoin);
         return new(s.Key, Cs2PlaceNow(), OnHome) { Leaving = _sentJoin is { } on && _joinedAt < on.At && DateTime.Now - on.At < TimeSpan.FromMinutes(3) ? on.Key : null };
     }
@@ -53,11 +54,19 @@ public partial class MainWindow
         return new(false, title == null ? why is JoinOver.LeftGame or JoinOver.Crashed ? Loc.T("CS2 closed") : Loc.T("Cancelled.") : JoinOverText(title, why) ?? JoinFailedText(title, null, null, null)) { Stop = true, Moved = false };
     }
 
+    /// <summary>Why the last join that wasn't sent wasn't wanted any more; an automation's step clears it before it starts one.</summary>
+    JoinOver _notWanted;
+
+    /// <summary>A Change IP &amp; rejoin or Next account of an automation that stopped because you said otherwise meanwhile: it stops there, not as a failure. Null: it did fail.</summary>
+    AutoDone SwitchOver() => _notWanted == JoinOver.None ? null
+        : new(false, JoinOverText(ListServer(_s.LastServer)?.Title ?? _s.LastServer, _notWanted) ?? Loc.T("Cancelled.")) { Stop = true, Moved = false };
+
     /// <summary>Asked right before a join is sent: false, with the reason in the Log (and on screen when it isn't your own Cancel), when it isn't wanted any more.</summary>
     bool StillWanted(ServerItem s)
     {
         var why = Joins.WhyNot(_wanted ??= AskedNow(s), new(Cs2PlaceNow(), OnHome, ProtectionChanged(OnHome, _protOn, _distrust), JoinsStop, CommandCancelled));
         if (why == JoinOver.None) return true;
+        _notWanted = why;
         Log.Info($"Not joining {s.Key}: {JoinOverForLog(why)}.");
         _commandDeclined = true;   // the pill just goes: nothing failed
         // an automation says it in its own record

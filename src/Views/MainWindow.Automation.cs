@@ -190,6 +190,7 @@ public partial class MainWindow
             (w._autoRun ??= new()).Value = new(s, e);
             if (await w.ServerRun(step, s, e) is { } server) return server;
             if (step.Action is (AutoCatalog.NextAccount or AutoCatalog.ChangeIpRejoin) && w.AutoOver(e, null, left: false) is { } over) return over;
+            w._notWanted = JoinOver.None;
             switch (step.Action)
             {
                 case AutoCatalog.Notify:
@@ -218,7 +219,7 @@ public partial class MainWindow
                 case AutoCatalog.NextAccount:
                     // Its result counts, as Change IP & rejoin's: a switch that failed is a failure, and 3 in a row stop the automation
                     return await w.QuickSwitch("Automation") ? new(true, Loc.T("Ran Next account (the Log has each step)"))
-                        : new(false, Loc.T("Next account didn't get there (the Log says why)"));
+                        : w.SwitchOver() ?? new(false, Loc.T("Next account didn't get there (the Log says why)"));
                 case AutoCatalog.Preset:
                 {
                     // read again: Undo system changes may have come during a wait before this step
@@ -245,7 +246,7 @@ public partial class MainWindow
                         return new(false, Loc.T("no server to rejoin")) { Stop = true };
                     // Its result counts: a rejoin that didn't get there is a failure, and 3 in a row stop the automation
                     return await w.ChangeIpAndRejoin("Automation") ? new(true, Loc.T("Ran Change IP & rejoin (the Log has each step)"))
-                        : new(false, Loc.T("Change IP & rejoin didn't get there (the Log says why)"));
+                        : w.SwitchOver() ?? new(false, Loc.T("Change IP & rejoin didn't get there (the Log says why)"));
             }
             return new(false, step.Action);
         }

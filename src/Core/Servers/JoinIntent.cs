@@ -34,7 +34,7 @@ public sealed class JoinIntent(string key, string from, bool home)
     /// connection stays the one it was asked for on.
     /// </summary>
     public JoinIntent Again(string place) => new(Key, place, Home) { ByItself = ByItself, Auto = Auto, AnyPlace = AnyPlace, Leaving = Leaving, Straight = Straight, _opens = _opens };
-    /// <summary>An automation's own join: where CS2 may be then is its rule (<see cref="JoinArrival.PullsOut"/>: the server its event was on), not <see cref="From"/>.</summary>
+    /// <summary>A join an automation sends itself (Rejoin, Next server…): where CS2 may be then is its rule (<see cref="JoinArrival.PullsOut"/>: the server its event was on), not <see cref="From"/>.</summary>
     public bool AnyPlace { get; init; }
     long _opens;
     /// <summary>From here on the app closes CS2, or opens it, for this join: CS2 closing after this isn't you leaving it.</summary>
