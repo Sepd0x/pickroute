@@ -27,6 +27,26 @@ public partial class MainWindow
         return true;
     }
 
+    bool _handedOver;
+
+    /// <summary>
+    /// The version nobody is waiting for starts now. What this copy only has in memory goes to disk first, where the new one reads it, and
+    /// from here this copy writes nothing in the settings folder: as it closed it used to save its own settings over the new one's.
+    /// </summary>
+    void HandOver()
+    {
+        try { SaveSettings(); } catch (Exception ex) { Log.Warn("Couldn't save the settings before the new version starts: " + ex.Message); }
+        try { SaveSeenOnClose(); } catch (Exception ex) { Log.Warn("Couldn't save the player flags before the new version starts: " + ex.Message); }
+        PrepareExitForUpdate();   // the crash marker goes while this copy can still delete it
+        Paths.ReadOnly = _handedOver = true;
+    }
+
+    /// <summary>The new version didn't start and this copy goes on: it writes again. First of all, or what went wrong wouldn't be written down.</summary>
+    void TakeBack()
+    {
+        if (_handedOver) Paths.ReadOnly = _handedOver = false;
+    }
+
     /// <summary>Looks every few minutes whether it is time; almost always that is only reading a small file that isn't there.</summary>
     async Task RetryBlockedUpdates()
     {
@@ -148,7 +168,7 @@ public partial class MainWindow
                 return false;
             }
             // GoOn and Still run on the window's thread, and only this worker waits for them
-            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, null, () => Dispatcher.Invoke(GoOn).GetAwaiter().GetResult(), visible, minimized, () => Dispatcher.Invoke(Still), byItself: true));
+            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(HandOver), state, null, () => Dispatcher.Invoke(GoOn).GetAwaiter().GetResult(), visible, minimized, () => Dispatcher.Invoke(Still), byItself: true));
             if (installing) Application.Current.Shutdown();
             else if (kept.Auto)
             {
@@ -165,6 +185,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
+            TakeBack();
             Log.Warn(UpdateFailure.LogLine(ex, kept.Version, AppInfo.Version));
             // Another program holds a file: not a try, only later (an hour, not 12)
             if (kept.Auto && UpdateAuto.FileInUse(ex))

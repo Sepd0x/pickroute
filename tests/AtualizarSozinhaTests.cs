@@ -22,6 +22,7 @@ static class AtualizarSozinhaTests
         Retirada(check);
         SoEstaveis(check);
         Regioes(check);
+        NaoGravaPorCima(check);
         UmaDeCadaVez(check);
         DizDepois(check);
         NumeroDeTeste(check);
@@ -177,7 +178,7 @@ static class AtualizarSozinhaTests
                 firewall.Rules.UnionWith(RegionGames.All.Select(g => g.RuleName));
                 var w = TentarMaisTardeTests.Janela();
                 Poe(w, "_s", new Settings { CleanupOnExit = true });
-                Poe(w, "_closingDone", true);   // o que o PrepareExitForUpdate deixa antes de a cópia nova arrancar
+                Chama<object>(w, "PrepareExitForUpdate");   // o que a app faz antes de a cópia nova arrancar: é ele que marca o fecho
                 var e = new System.ComponentModel.CancelEventArgs();
                 Chama<object>(w, "OnClosing", w, e);
                 cancelado = e.Cancel;
@@ -193,6 +194,48 @@ static class AtualizarSozinhaTests
         check("Regiões: a cópia antiga fecha para a troca sem tirar nenhuma regra, mesmo com Turn off when closing", erro == null && !cancelado && pedidos.Count == 0 && intacta, erro?.ToString() ?? string.Join(", ", pedidos));
         check("Regiões: a cópia nova encontra a regra pelo mesmo nome, e desligar a proteção não a tira",
             RegionGames.All.All(g => Firewall.IsRegionRule(g.RuleName, g) && !Firewall.RulesToRemove(keepRegions: true).Contains(g.RuleName)), "");
+    }
+
+    // ------------------------------------------------------------ A cópia antiga não grava por cima da nova
+
+    static void NaoGravaPorCima(Action<string, bool, string> check)
+    {
+        var ficheiro = Paths.File(AppIds.Files.Settings);
+        var havia = File.Exists(ficheiro) ? File.ReadAllBytes(ficheiro) : null;
+        var ro = Paths.ReadOnly;
+        Exception? erro = null;
+        string antes = "", depois = "", voltou = "";
+        var th = new Thread(() =>
+        {
+            try
+            {
+                Paths.ReadOnly = false;
+                Paths.Ensure();
+                string Lido() => Store.Load(ficheiro, () => new Settings()).Language ?? "";
+                void Grava(MainWindow w) { try { Chama<object>(w, "SaveSettings"); } catch (TargetInvocationException) { } }
+                var antiga = TentarMaisTardeTests.Janela();
+                var s = new Settings { DataMonthBytes = 5, Language = "de" };
+                Poe(antiga, "_s", s);
+                Chama<object>(antiga, "HandOver");
+                antes = Lido();   // o que só estava em memória já lá está quando a nova lê
+                File.WriteAllText(ficheiro, "{\"Language\":\"pl\"}");   // a nova grava as suas
+                s.Language = "tr";
+                Grava(antiga);
+                depois = Lido();
+                Chama<object>(antiga, "TakeBack");   // a nova não arrancou: a antiga volta a gravar
+                Grava(antiga);
+                voltou = Lido();
+            }
+            catch (Exception ex) { erro = ex; }
+        });
+        th.SetApartmentState(ApartmentState.STA);
+        th.Start();
+        th.Join();
+        Paths.ReadOnly = ro;
+        try { if (havia == null) File.Delete(ficheiro); else File.WriteAllBytes(ficheiro, havia); } catch { }
+        check("Passagem: a antiga grava o que tem antes de a nova arrancar", erro == null && antes == "de", erro?.ToString() ?? antes);
+        check("Passagem: depois disso não grava nada por cima do que a nova gravou", depois == "pl", depois);
+        check("Passagem: se a nova não arrancar, a antiga volta a gravar", voltou == "tr", voltou);
     }
 
     // ------------------------------------------------------------ Uma descarga de cada vez: o clique manda
