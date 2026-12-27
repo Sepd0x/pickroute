@@ -1058,6 +1058,7 @@ public partial class MainWindow
     /// </summary>
     async Task<bool> RunSwitch(SwitchSteps steps, string from, string ipLeftOut = null, bool recentOnly = false)
     {
+        _notWanted = JoinOver.None;   // of a command before this one
         if (ipLeftOut != null) Log.Info($"{from}: {ipLeftOut}, so the IP stays the same.");
         ServerItem s = null;
         var serverOld = false;
@@ -1098,7 +1099,7 @@ public partial class MainWindow
         AccountItem next = null;
         if (steps.Account && (next = PickQuick(s)) == null) return false;
         // Steam has to let the switch happen before the IP changes or CS2 closes for it (a link, a loginusers.vdf it can't write back)
-        if (next != null && !_demo && SwitchProblem(next) is string cant) { Log.Warn($"{from}: {cant}"); Toast(cant, Tone.Error); return false; }
+        if (next != null && !_demo && _logIn == null && SwitchProblem(next) is string cant) { Log.Warn($"{from}: {cant}"); Toast(cant, Tone.Error); return false; }
         // Protection off: a new phone IP isn't what servers see (they see your home IP). With "Use the app with protection off" the IP
         // step is left out and said so; without it, or after a ban (the home IP is the banned one), one question turns protection on
         // first, as Join does, or nothing starts.
@@ -1121,7 +1122,8 @@ public partial class MainWindow
         if (!ip && next == null && s == null) { Toast(NothingText(steps.Ip || ipLeftOut != null, steps.Rejoin, ipLeftOut, serverOld), false); return false; }
         Log.Info($"{from}: " + string.Join(", ", new[] { ip ? "new IP" : null, next != null ? $"log in to {next.Name}" : null, s != null ? $"rejoin {s.Key}" : null }.Where(x => x != null)) + ".");
         if (s != null) _wanted = AskedNow(s);   // here, not after the IP change and the login: a server you go to meanwhile is your newer choice
-        if (s != null && next != null) _wanted.OpensCs2 = true;   // the login closes CS2 anyway
+        if (s != null && next != null && !_wanted.ByItself) _wanted.OpensCs2 = true;   // the login closes CS2 anyway; for an automation, you closing it before that ends the rejoin
+        var placeThen = Cs2PlaceNow();
         _rejoining = true;
         UpdateRejoinBtn();
         ShowCancel();
@@ -1132,7 +1134,10 @@ public partial class MainWindow
             // Cancel during a step stops here, after it: an IP change or a login is never left half done.
             if (StopAfterStep(ip ? "the new IP" : null)) return false;
             // A new account restarts Steam through the new IP; Connect waits for its session before joining.
-            if (next != null && !await SwitchTo(next, cs2: s == null, ask: false, openWith: steps.OpenWith)) return false;
+            // The login closes CS2: not on a game you went to while the IP was changing
+            if (next != null && SwitchPullsOut(s, placeThen)) return false;
+            if (next != null && s != null) _wanted.OpensCs2 = true;
+            if (next != null && !await (_logIn?.Invoke(next) ?? SwitchTo(next, cs2: s == null, ask: false, openWith: steps.OpenWith))) return false;
             if (StopAfterStep(next != null ? "the login to {0}" : null, next?.Name)) return false;
             if (s == null) return true;
             // Same account on a new IP: Steam has to log in again. If it hasn't within 20 s, restart it (a dialog can't be seen in game).
@@ -1186,6 +1191,8 @@ public partial class MainWindow
     static readonly TimeSpan FullEvery = TimeSpan.FromSeconds(15);
     /// <summary>The tests' own wait (null in the app: Task.Delay).</summary>
     Func<TimeSpan, Task> _pause = null;
+    /// <summary>The tests' own login of a switch, which never touches Steam (null in the app: SwitchTo).</summary>
+    Func<AccountItem, Task<bool>> _logIn = null;
 
     /// <summary>
     /// 15 s after the server said full: joins it again, unless you said otherwise meanwhile (Cancel, any join or command of yours, CS2

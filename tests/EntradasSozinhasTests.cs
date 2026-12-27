@@ -64,7 +64,7 @@ static class EntradasSozinhasTests
             var r = new ResourceDictionary { Source = new Uri("pack://application:,,,/" + typeof(MainWindow).Assembly.GetName().Name + ";component/Theme.xaml") };
             W.Resources = r;
             App(r);
-            Poe("_s", new Settings { Mode = "home", CommandSounds = false, SteamOnEgress = false });
+            Poe("_s", new Settings { Mode = "home", CommandSounds = false, SteamOnEgress = false, PartConfigs = false });   // nunca chega às configs das contas deste PC
             ((Grid)Le("Dialog")).Visibility = Visibility.Collapsed;
             ((UIElement)Le("ProgressPanel")).Visibility = Visibility.Collapsed;
             ((UIElement)Le("SlotBar")).Visibility = Visibility.Collapsed;
@@ -471,8 +471,9 @@ static class EntradasSozinhasTests
     /// <summary>Change IP &amp; rejoin e Next account, com o RunSwitch de verdade: em casa de propósito, onde o passo do IP fica de fora.</summary>
     static void Troca(Action<string, bool, string> check)
     {
-        void Caso(string nome, bool entra, Action<Cena> meio, bool automation = false) => Cenario(check, nome, c =>
+        void Caso(string nome, bool entra, Action<Cena> meio, bool automation = false, Action<Cena> inicio = null) => Cenario(check, nome, c =>
         {
+            inicio?.Invoke(c);
             Protegido(c);
             c.Poe("_protOn", false);
             c.S.LastServer = A;
@@ -490,6 +491,41 @@ static class EntradasSozinhasTests
             var foi = c.Enviados.Count(x => x.Contains(A));
             check("Entradas: Change IP & rejoin, " + nome, comecou && foi == (entra ? 1 : 0) && (!automation || entra || fim is { Ok: false, Stop: true }), $"começou {comecou}, {fim}, {string.Join(" | ", c.Enviados)} / {string.Join(" / ", Ditas(6))}");
         });
+        // Next account: "meio" é com o comando já a correr (o instante do passo do IP), antes de a troca fechar o CS2
+        void Conta(string nome, bool troca, bool entra, Action<Cena> meio, bool automation = true, Action<Cena> inicio = null) => Cenario(check, nome, c =>
+        {
+            Protegido(c);
+            c.Poe("_protOn", false);
+            c.S.LastServer = A;
+            c.S.LastServerAt = DateTime.Now.AddMinutes(-1);
+            c.Poe("_bannedIpSig", "");   // nenhum servidor baniu este IP: nada a escrever na Firewall
+            c.S.SwitchIp = false;
+            c.S.SwitchAccount = c.S.SwitchRejoin = true;
+            var contas = (List<AccountItem>)c.Le("_accounts");
+            contas.Add(new AccountItem(new LocalAccount("76561198000000901", "um", "um", false, 0), new AccountMeta()) { Active = true });
+            contas.Add(new AccountItem(new LocalAccount("76561198000000902", "dois", "dois", false, 0), new AccountMeta()));
+            var trocas = 0;
+            c.Poe("_logIn", (Func<AccountItem, Task<bool>>)(_ =>
+            {
+                // o que o SwitchTo faz ao CS2: fecha-o, e a app sabe que foi ela
+                trocas++;
+                Processos("nada");
+                return Task.FromResult(true);
+            }));
+            inicio?.Invoke(c);
+            // o botão do rejoin apaga-se quando o comando começa: é aí que a pessoa se mexe
+            var feito = false;
+            ((UIElement)c.Le("RejoinBtn")).IsEnabledChanged += (_, e) => { if (feito || (bool)e.NewValue) return; feito = true; meio(c); };
+            AutoDone fim = null;
+            Task t = automation ? Passo(c, new AutoStep(AutoCatalog.NextAccount, AutoLevel.CutsConnection), new AutoSetup { Id = "t", On = true }, new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Server = A, Kick = KickKind.Ban })
+                : (Task)c.M("QuickSwitch", "Button");
+            Ate(() => c.Enviados.Count > 0 || c.Comando == null && t.IsCompleted, 3000);
+            c.Cancela();
+            Ate(() => c.Comando == null && t.IsCompleted);
+            if (t is Task<AutoDone> { IsCompleted: true } passo) fim = passo.Result;
+            check("Entradas: Next account, " + nome, feito && trocas == (troca ? 1 : 0) && c.Enviados.Count > 0 == entra && (!automation || entra || fim is { Ok: false, Stop: true }),
+                $"meio {feito}, trocas {trocas}, {fim}, {string.Join(" | ", c.Enviados)} / {string.Join(" / ", Ditas(6))}");
+        });
         void Consola(Cena c, string onde) => Escreve(c.W, DateTime.Now.AddSeconds(1), Ligado(onde));
         void Fecha(Cena c, int ha)
         {
@@ -504,6 +540,16 @@ static class EntradasSozinhasTests
         Caso("de uma automation, ninguém disse nada: volta ao servidor", true, _ => { }, automation: true);
         Caso("de uma automation, a pessoa foi para outro servidor: não a tira de lá, e não conta como falha", false, c => Consola(c, Fora), automation: true);
         Caso("de uma automation, a pessoa está num jogo da Valve: não a tira de lá, e não conta como falha", false, c => Escreve(c.W, DateTime.Now.AddSeconds(1), "[Client] CL:  Connected to '=[A:1:801634312:53137]'"), automation: true);
+        const string valve = "[Client] CL:  Connected to '=[A:1:801634312:53137]'";
+        Conta("de uma automation, ninguém disse nada: troca e volta ao servidor", true, true, _ => { });
+        Conta("de uma automation, a pessoa foi para outro servidor: não lhe fecha o CS2", false, false, c => Consola(c, Fora));
+        Conta("de uma automation, a pessoa entrou num jogo da Valve: não lhe fecha o CS2", false, false, c => Escreve(c.W, DateTime.Now.AddSeconds(1), valve));
+        Conta("de uma automation, já num jogo da Valve que a app ainda não leu: não lhe fecha o CS2", false, false, _ => { }, inicio: c => Escreve(c.W, DateTime.Now.AddSeconds(1), valve));
+        Conta("de uma automation, a pessoa fechou o CS2 antes da troca: troca, mas não o abre para entrar", true, false, c => { Processos("nada"); c.M("LeftCs2", true); });
+        Conta("de um clique, ninguém disse nada: troca e volta ao servidor", true, true, _ => { }, automation: false);
+        Conta("de um clique, a pessoa fechou o CS2, que a troca fecha na mesma: troca e entra", true, true, c => { Processos("nada"); c.M("LeftCs2", true); }, automation: false);
+        Conta("de um clique, a pessoa foi para outro servidor entretanto: não lhe fecha o CS2", false, false, c => Consola(c, Fora), automation: false);
+        Caso("de uma automation, já num jogo da Valve que a app ainda não leu: não a tira de lá, e não conta como falha", false, _ => { }, automation: true, inicio: c => Escreve(c.W, DateTime.Now.AddSeconds(1), valve));
         Caso("de uma automation, a pessoa fechou o CS2: não o abre, e não conta como falha", false, c => { Processos("nada"); c.M("LeftCs2", true); }, automation: true);
     }
 

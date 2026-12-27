@@ -25,7 +25,8 @@ public partial class MainWindow
     {
         // an automation's step: asked for when its event happened, however long it waited since, and it isn't a choice of yours. Its Change IP
         // & rejoin and Next account don't come through AutoJoin and its rule: as at a click, they never take you out of a game you went to meanwhile
-        if (_autoRun?.Value is { } run) return new(s.Key, Cs2PlaceNow(), OnHome) { ByItself = true, AnyPlace = _autoJoining, Auto = run.Setup, Asked = run.Event.Asked };
+        // (a Valve match is never its place: PullsOut)
+        if (_autoRun?.Value is { } run) return new(s.Key, AutoCatalog.YourServer(run.Event) ?? (Cs2PlaceNow() is var at && at == JoinLook.Valve ? null : at), OnHome) { ByItself = true, AnyPlace = _autoJoining, Auto = run.Setup, Asked = run.Event.Asked };
         Joins.End(JoinOver.OtherJoin);
         return new(s.Key, Cs2PlaceNow(), OnHome) { Leaving = _sentJoin is { } on && _joinedAt < on.At && DateTime.Now - on.At < TimeSpan.FromMinutes(3) ? on.Key : null };
     }
@@ -57,8 +58,27 @@ public partial class MainWindow
     /// <summary>Why the last join that wasn't sent wasn't wanted any more; an automation's step clears it before it starts one.</summary>
     JoinOver _notWanted;
 
-    /// <summary>A Change IP &amp; rejoin or Next account of an automation that stopped because you said otherwise meanwhile: it stops there, not as a failure. Null: it did fail.</summary>
-    AutoDone SwitchOver() => _notWanted == JoinOver.None ? null
+    /// <summary>
+    /// Right before Next account closes CS2 for the login: CS2 is on another server or in a Valve match than when the command started
+    /// (<paramref name="at"/>), so you went there meanwhile, and closing it would take you out. An automation's also stops in any Valve
+    /// match and on any server but its event's (<see cref="JoinArrival.PullsOut"/>), however it got there.
+    /// </summary>
+    bool SwitchPullsOut(ServerItem s, string at)
+    {
+        var now = _demo ? null : Cs2PlaceNow();
+        if (now == null || !(_autoRun?.Value is { } run ? JoinArrival.PullsOut(s?.Key, AutoCatalog.YourServer(run.Event) ?? at, now) : now != at && now != s?.Key)) return false;
+        Log.Info("The account isn't changed: CS2 went to another game meanwhile, and the login would close it.");
+        _notWanted = JoinOver.Elsewhere;
+        _commandDeclined = true;   // the pill just goes: nothing failed
+        Toast(s != null ? JoinOverText(s.Title, JoinOver.Elsewhere) : Loc.T("CS2 is on another server now"), Tone.Info);
+        return true;
+    }
+
+    /// <summary>
+    /// A Change IP &amp; rejoin or Next account of an automation that stopped because you said otherwise meanwhile: it stops there, not as a
+    /// failure. Null: it did fail (protection that went off or a phone IP not trusted any more is one, as for its own joins).
+    /// </summary>
+    AutoDone SwitchOver() => _notWanted is JoinOver.None or JoinOver.Protection ? null
         : new(false, JoinOverText(ListServer(_s.LastServer)?.Title ?? _s.LastServer, _notWanted) ?? Loc.T("Cancelled.")) { Stop = true, Moved = false };
 
     /// <summary>Asked right before a join is sent: false, with the reason in the Log (and on screen when it isn't your own Cancel), when it isn't wanted any more.</summary>

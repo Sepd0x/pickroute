@@ -179,8 +179,8 @@ public partial class MainWindow
         public async Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e)
         {
             var done = await RunStep(step, s, e);
-            // the new IP or account went ahead and its rejoin didn't, because you closed CS2: not a failure (three in a row turn it off)
-            return !done.Ok && !done.Stop && step.Action is (AutoCatalog.NextAccount or AutoCatalog.ChangeIpRejoin) && w.AutoOver(e, null) is { } over ? over : done;
+            // the new IP or account went ahead and its rejoin didn't, because you closed CS2 or went to another game: not a failure (three in a row turn it off)
+            return !done.Ok && !done.Stop && step.Action is (AutoCatalog.NextAccount or AutoCatalog.ChangeIpRejoin) && (w.SwitchOver() ?? w.AutoOver(e, null)) is { } over ? over : done;
         }
 
         async Task<AutoDone> RunStep(AutoStep step, AutoSetup s, AutoEvent e)
@@ -219,7 +219,7 @@ public partial class MainWindow
                 case AutoCatalog.NextAccount:
                     // Its result counts, as Change IP & rejoin's: a switch that failed is a failure, and 3 in a row stop the automation
                     return await w.QuickSwitch("Automation") ? new(true, Loc.T("Ran Next account (the Log has each step)"))
-                        : w.SwitchOver() ?? new(false, Loc.T("Next account didn't get there (the Log says why)"));
+                        : new(false, Loc.T("Next account didn't get there (the Log says why)"));
                 case AutoCatalog.Preset:
                 {
                     // read again: Undo system changes may have come during a wait before this step
@@ -246,7 +246,7 @@ public partial class MainWindow
                         return new(false, Loc.T("no server to rejoin")) { Stop = true };
                     // Its result counts: a rejoin that didn't get there is a failure, and 3 in a row stop the automation
                     return await w.ChangeIpAndRejoin("Automation") ? new(true, Loc.T("Ran Change IP & rejoin (the Log has each step)"))
-                        : w.SwitchOver() ?? new(false, Loc.T("Change IP & rejoin didn't get there (the Log says why)"));
+                        : new(false, Loc.T("Change IP & rejoin didn't get there (the Log says why)"));
             }
             return new(false, step.Action);
         }
