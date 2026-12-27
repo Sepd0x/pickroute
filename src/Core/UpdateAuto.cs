@@ -31,6 +31,27 @@ public static class UpdateAuto
     /// <summary>After a look that failed or was stopped; after one that found nothing to download.</summary>
     public static readonly TimeSpan FailedFor = TimeSpan.FromHours(1), NothingFor = TimeSpan.FromHours(12);
 
+    /// <summary>How many tries an error that may pass gets (a file in use, a full disk) before the app stops with that version.</summary>
+    public const int TriesFor = 3;
+
+    /// <summary>
+    /// An automatic install or download that failed: the app stops with this version. At once when trying again can't help (it didn't pass
+    /// the check, the version before couldn't go back to its name, or a group policy blocks it); after <see cref="TriesFor"/> tries for the
+    /// rest. A refusal Windows can take back isn't counted here: it has its 7 days (<see cref="UpdateRetry.Decide"/>).
+    /// </summary>
+    public static bool GivesUp(Exception ex, int tries) => UpdateFailure.Of(ex) switch
+    {
+        UpdateFailKind.NotVerified or UpdateFailKind.RollbackFailed => true,
+        UpdateFailKind.WindowsRefused => !UpdateRetry.MayChangeItsMind(ex),
+        _ => tries >= TriesFor,
+    };
+
+    /// <summary>The note that stops <paramref name="version"/>: see <see cref="UpdateRetry.Kept.Stopped"/>.</summary>
+    public static UpdateRetry.Kept Stop(string version, DateTime nowUtc) => new(version, new string('0', 64), nowUtc, nowUtc, 0, Auto: true) { Stopped = true };
+
+    /// <summary>How long after a download that failed: an hour, then 12 once it failed <see cref="TriesFor"/> times in a row.</summary>
+    public static TimeSpan AfterFailure(int inARow) => inARow >= TriesFor ? NothingFor : FailedFor;
+
     /// <summary>When to look again after GitHub named a version that may not be downloaded yet: once it is old enough, if that is all it lacks.</summary>
     public static TimeSpan LookAgain(Updater.Release r, string current) =>
         r != null && Updater.IsNewer(r.Version, current) && Wait(r) is { } w && w > TimeSpan.Zero && w < NothingFor ? w + TimeSpan.FromMinutes(1) : NothingFor;

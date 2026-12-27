@@ -18,6 +18,66 @@ static class AtualizarSozinhaTests
         Links(check);
         Decisao(check);
         NaJanela(check);
+        Desiste(check);
+    }
+
+    // ------------------------------------------------------------ Falhou: a app desiste dessa versão, di-lo uma vez e não anda às voltas
+
+    static void Desiste(Action<string, bool, string> check)
+    {
+        var parada = UpdateAuto.Stop("99.1.0", Agora);
+        D("uma versão de que a app desistiu não se tenta, com tudo a favor", Step.Wait, parada, Bom);
+        D("nem com o sim do Windows na mão", Step.Wait, parada, Bom with { Accepted = true }, NoGitHub);
+        D("nem meses depois, nem com o relógio atrasado", Step.Wait, parada, Bom with { NowUtc = Agora.AddDays(300) });
+        D("nem com o relógio atrasado anos", Step.Wait, parada, Bom with { NowUtc = Agora.AddYears(-2) });
+        D("uma mais nova limpa a nota, e segue o caminho dela", Step.Forget, parada, Bom, sabida: "99.2.0");
+        D("instalada à mão, a nota sai", Step.Forget, parada, Bom with { Current = "99.1.0" });
+        void D(string nome, Step quer, UpdateRetry.Kept k, UpdateRetry.Moment m, Updater.Release? github = null, string? sabida = null) =>
+            check("Desiste: " + nome, UpdateRetry.Decide(k, m, sabida!, github!) == quer, UpdateRetry.Decide(k, m, sabida!, github!).ToString());
+        check("Desiste: o exe dela não fica guardado", !UpdateRetry.KeepsExe(parada, "1.2.6", Agora) && UpdateRetry.AtStart(parada, "1.2.6", Agora) == Step.Wait, "");
+
+        static Exception Em(UpdateStep passo, Exception ex) => UpdateFailure.Mark(ex, passo);
+        foreach (var (nome, ex, vezes) in new[]
+        {
+            ("não passou a verificação", Em(UpdateStep.Check, new InvalidDataException("x")), 1),
+            ("a versão antiga não voltou ao seu nome", new Updater.RollbackFailedException("a", "b", new IOException("x")), 1),
+            ("uma política de grupo bloqueia", Em(UpdateStep.Start, new System.ComponentModel.Win32Exception(1260)), 1),
+            ("um ficheiro em uso", Em(UpdateStep.Swap, new IOException("x", unchecked((int)0x80070020))), UpdateAuto.TriesFor),
+            ("um erro qualquer", Em(UpdateStep.Swap, new Exception("x")), UpdateAuto.TriesFor),
+        })
+            check($"Desiste: {nome}: à {vezes}.ª vez, não antes", UpdateAuto.GivesUp(ex, vezes) && (vezes == 1 || !UpdateAuto.GivesUp(ex, vezes - 1)), UpdateFailure.Of(ex).ToString());
+        check("Desiste: uma recusa que o Windows pode retirar não conta aqui: tem os 7 dias", !UpdateAuto.GivesUp(Em(UpdateStep.Start, new System.ComponentModel.Win32Exception(4551)), 14), "");
+        check("Desiste: uma descarga que falha volta em 1 h, e à terceira seguida só em 12 h", UpdateAuto.AfterFailure(1) == TimeSpan.FromHours(1) && UpdateAuto.AfterFailure(2) == TimeSpan.FromHours(1)
+            && UpdateAuto.AfterFailure(3) == TimeSpan.FromHours(12) && UpdateAuto.AfterFailure(9) == TimeSpan.FromHours(12), "");
+
+        // Na janela: diz-se uma vez, e as voltas seguintes não dizem nem tentam nada
+        Exception? erro = null;
+        var resultados = new List<(string, bool, string)>();
+        var th = new Thread(() =>
+        {
+            try
+            {
+                var w = TentarMaisTardeTests.JanelaComAvisos();
+                Poe(w, "_s", new Settings { UpdateInstall = UpdateInstall.Automatic });
+                Poe(w, "_demo", true);
+                UpdateRetry.Forget();
+                var toast = TentarMaisTardeTests.Avisa(w, () => Chama<object>(w, "StopAuto", "99.1.0", "teste", true));
+                var nota = UpdateRetry.Read();
+                resultados.Add(("Desiste: a janela di-lo com um aviso, e diz o que fazer", toast is { Tone: "Warn" } && toast.Text == UpdateRetry.GaveUpSays("99.1.0") && nota is { Stopped: true, Version: "99.1.0" }, toast?.Text ?? ""));
+                var sino = (NoticeCenter)w.GetType().GetField("_notices", Inst)!.GetValue(w)!;
+                var antes = sino.Items.Count;
+                var aberta = Environment.TickCount64 - (long)TimeSpan.FromHours(1).TotalMilliseconds;
+                for (var i = 0; i < 3; i++) Chama<Task>(w, "RetryBlockedUpdate", aberta).Wait(TimeSpan.FromSeconds(5));
+                resultados.Add(("Desiste: as voltas seguintes não dizem nem mexem em nada", sino.Items.Count == antes && UpdateRetry.Read() == nota, $"{antes} {sino.Items.Count}"));
+            }
+            catch (Exception ex) { erro = ex; }
+            finally { UpdateRetry.Forget(); }
+        });
+        th.SetApartmentState(ApartmentState.STA);
+        th.Start();
+        th.Join();
+        check("Desiste: o cenário da janela correu até ao fim", erro == null, erro?.ToString() ?? "");
+        foreach (var (n, ok, d) in resultados) check(n, ok, d);
     }
 
     // ------------------------------------------------------------ A escolha manda, e tudo o que tem de estar certo ao mesmo tempo

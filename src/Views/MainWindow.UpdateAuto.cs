@@ -10,6 +10,7 @@ public partial class MainWindow
     /// <summary>What Windows said last about the connection (<see cref="AskHomeNet"/>); no until it is asked.</summary>
     bool _onHomeNet;
     long _fetchNotBefore;
+    int _fetchFailed;   // downloads that failed in a row
 
     /// <summary>The choice as it is now, read each time: taking it back stops whatever is on its way.</summary>
     bool AutoUpdatesOn => UpdateChoice.Automatic(_s.UpdateInstall, _s.CheckUpdates, CanInstallUpdates);
@@ -24,10 +25,20 @@ public partial class MainWindow
 
     async Task<bool> MayFetch() => FetchFits() && await AskHomeNet() && FetchFits();
 
+    /// <summary>The app stops with this version: its file goes, a note stays so it is never tried by itself again, and it is said once.</summary>
+    void StopAuto(string version, string why, bool say = true)
+    {
+        Log.Warn($"Update {version}: the app won't install it by itself ({why}). The Update button still works.");
+        Updater.DropKept();
+        if (!UpdateRetry.Write(UpdateAuto.Stop(version, DateTime.UtcNow))) { UpdateRetry.Forget(); FetchAgainIn(UpdateAuto.NothingFor); return; }   // not written down: said again and again otherwise
+        if (say) Toast(UpdateRetry.GaveUpSays(version), Tone.Warn);   // a warning stays unread in the notice center
+    }
+
     async Task FetchUpdate(long opened)
     {
         if (Environment.TickCount64 < _fetchNotBefore || SinceTick(opened) < UpdateRetry.AfterStart || _checkingUpdate || !AutoUpdatesOn) return;
-        if (UpdateRetry.Read() != null || !UpdateAuto.WorthAsking(_s.UpdateLatest, _s.UpdateLatestTest, _s.TestVersions, AppInfo.Version)) return;
+        var note = UpdateRetry.Read();
+        if (note is { Stopped: false } || !UpdateAuto.WorthAsking(_s.UpdateLatest, _s.UpdateLatestTest, _s.TestVersions, AppInfo.Version)) return;
         if (!await MayFetch()) return;
         FetchAgainIn(UpdateAuto.FailedFor);
         Updater.Release latest = null;
@@ -35,6 +46,7 @@ public partial class MainWindow
         {
             using var net = HomeNet.Handler();
             using (var cts = new CancellationTokenSource(20000)) latest = await UpdateFailure.At(UpdateStep.Search, () => Updater.LatestFromApi(false, net, cts.Token));
+            if (note != null && !Updater.IsNewer(latest?.Version, note.Version)) { FetchAgainIn(UpdateAuto.NothingFor); return; }   // the one the app stopped with
             if (!UpdateAuto.MayDownload(latest, AppInfo.Version)) { FetchAgainIn(UpdateAuto.LookAgain(latest, AppInfo.Version)); return; }
             Log.Info($"Update {latest.Version}: downloading it to install by itself (Settings > Updates).");
             var sha = await HomeNet.While(MayFetch, TimeSpan.FromSeconds(2), ct => Updater.Download(latest, null, ct, net));
@@ -42,13 +54,15 @@ public partial class MainWindow
             if (_updating) return;
             var now = DateTime.UtcNow;
             if (!FetchFits() || !UpdateRetry.Write(new(latest.Version, sha, now, now, 0, Auto: true))) { Updater.DropKept(); return; }
+            _fetchFailed = 0;
             Log.Ok($"Update {latest.Version} downloaded, SHA-256 matches ({sha[..12]}…). It installs when nothing is going on.");
         }
         catch (OperationCanceledException) { Log.Info($"Update{(latest == null ? "" : " " + latest.Version)}: the automatic download stopped. It starts again later."); }
         catch (Exception ex)
         {
+            if (latest != null && UpdateFailure.Of(ex) == UpdateFailKind.NotVerified) { Log.Warn(UpdateFailure.LogLine(ex, latest.Version)); StopAuto(latest.Version, "it didn't pass the check"); return; }
             Log.Info(UpdateFailure.LogLine(ex, latest?.Version) + " Trying again later.");
-            if (UpdateFailure.Of(ex) == UpdateFailKind.NotVerified) FetchAgainIn(UpdateAuto.NothingFor);
+            FetchAgainIn(UpdateAuto.AfterFailure(++_fetchFailed));
         }
     }
 }

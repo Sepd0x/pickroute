@@ -66,11 +66,17 @@ public partial class MainWindow
     {
         if (_updating || _removing || _closingDone || _checkingUpdate || Environment.TickCount64 < _retryNotBefore) return;
         if (UpdateRetry.Read() is not { } kept) return;
+        if (kept.Stopped)   // only a note: it goes once it is installed or a newer version is out
+        {
+            if (UpdateRetry.Decide(kept, RetryMoment(opened), KnownFor(kept)) == UpdateRetry.Step.Forget) ForgetBlocked(kept, "it is no longer due");
+            return;
+        }
         if (kept.Auto && AutoUpdatesOn && !await AskHomeNet()) return;   // not even GitHub is asked over the phone or a limited connection
         if (_updating || _removing || _closingDone || UpdateRetry.Read() != kept) return;
         switch (UpdateRetry.Decide(kept, RetryMoment(opened), KnownFor(kept)))
         {
             case UpdateRetry.Step.Forget: ForgetBlocked(kept, "it is no longer due"); return;
+            case UpdateRetry.Step.GiveUp when kept.Auto: StopAuto(kept.Version, "Windows blocked it for 7 days"); return;
             case UpdateRetry.Step.GiveUp:
                 ForgetBlocked(kept, "7 days went by");
                 // Said once only: a warning stays unread in the notice center
@@ -95,10 +101,16 @@ public partial class MainWindow
                 if (latest == null || now == UpdateRetry.Step.Forget) { ForgetBlocked(kept, "GitHub has another latest version"); return; }
                 if (kept.Auto && now != UpdateRetry.Step.Ask) return;   // changed on GitHub in the last 24 hours, or something started meanwhile
                 sha = await Updater.CheckKept(latest, handler: net);
+                if (sha == null && kept.Auto) { StopAuto(kept.Version, "the downloaded file is gone or changed"); return; }
                 if (sha == null) { ForgetBlocked(kept, "the downloaded file is gone or changed"); return; }
                 _update = latest;
             }
-            catch (Exception ex) when (UpdateFailure.Of(ex) == UpdateFailKind.NotVerified) { Log.Warn(UpdateFailure.LogLine(ex, kept.Version)); ForgetBlocked(kept, "it didn't pass the check"); return; }
+            catch (Exception ex) when (UpdateFailure.Of(ex) == UpdateFailKind.NotVerified)
+            {
+                Log.Warn(UpdateFailure.LogLine(ex, kept.Version));
+                if (kept.Auto) StopAuto(kept.Version, "it didn't pass the check"); else ForgetBlocked(kept, "it didn't pass the check");
+                return;
+            }
             catch (Exception ex)
             {
                 // GitHub wasn't asked about anything Windows knows of: this doesn't count as a try, and an hour is enough
@@ -153,6 +165,8 @@ public partial class MainWindow
         catch (Exception ex)
         {
             Log.Warn(UpdateFailure.LogLine(ex, kept.Version, AppInfo.Version));
+            // A version that went back badly is said below, with what to do
+            if (kept.Auto && UpdateAuto.GivesUp(ex, kept.Tries)) StopAuto(kept.Version, "it failed " + (kept.Tries == 1 ? "once" : kept.Tries + " times"), say: UpdateFailure.Of(ex) != UpdateFailKind.RollbackFailed);
             if (!installing && UpdateFailure.Of(ex) != UpdateFailKind.RollbackFailed) return;   // refused again: only the Log says so
             Telemetry.AfterFailedRestart();
             StayAfterFailedUpdate();
@@ -167,7 +181,7 @@ public partial class MainWindow
 
     void ForgetBlocked(UpdateRetry.Kept kept, string why)
     {
-        if (kept.Auto) FetchAgainIn(UpdateAuto.NothingFor);   // never downloaded again and again
+        if (kept.Auto && !Updater.IsNewer(KnownFor(kept), kept.Version)) FetchAgainIn(UpdateAuto.NothingFor);   // never downloaded again and again; a newer one doesn't wait
         Log.Info(kept.Auto ? $"Update {kept.Version}: the downloaded file isn't kept ({why}). The Update button still works."
             : $"Update {kept.Version}: the app won't try it again by itself ({why}). The Update button still works.");
         UpdateRetry.Forget();

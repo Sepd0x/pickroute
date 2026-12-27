@@ -18,7 +18,12 @@ public static class UpdateRetry
     /// <summary>The version Windows refused. Times in UTC; <see cref="Tries"/> counts the click too, so 1 is only the click.
     /// <see cref="Told"/>: the person was told that Windows accepts it now. <see cref="Auto"/>: nobody clicked, the app downloaded it by
     /// itself; then <see cref="Tries"/> starts at 0.</summary>
-    public sealed record Kept(string Version, string Sha256, DateTime First, DateTime Last, int Tries, bool Told = false, bool Auto = false);
+    public sealed record Kept(string Version, string Sha256, DateTime First, DateTime Last, int Tries, bool Told = false, bool Auto = false)
+    {
+        /// <summary>An automatic one the app gave up on: its file is gone and only the number stays, so this version is never downloaded or
+        /// tried by itself again. A click on Update, or a newer version, clears it.</summary>
+        public bool Stopped { get; init; }
+    }
 
     /// <summary>What to do with the kept version now.</summary>
     public enum Step
@@ -80,6 +85,7 @@ public static class UpdateRetry
     public static Step Decide(Kept k, Moment m, string known = null, Updater.Release latest = null)
     {
         if (k == null || !Updater.IsNewer(k.Version, m.Current) || Updater.IsNewer(known, k.Version)) return Step.Forget;
+        if (k.Stopped) return Step.Wait;   // before the clock: a wrong one never brings it back
         if (k.First > m.NowUtc + ClockSlack || k.Last > m.NowUtc + ClockSlack || k.First > k.Last || m.NowUtc - k.First > StaleAfter) return Step.Forget;
         if (latest != null && (latest.Version != k.Version || latest is not { ExeUrl: not null, ShaUrl: not null, SigUrl: not null })) return Step.Forget;
         if (k.Auto) return DecideAuto(k, m, latest);
@@ -114,7 +120,7 @@ public static class UpdateRetry
     public static bool MayChangeItsMind(Exception ex) => Updater.WindowsBlockCode(ex) is not (0 or 1260);
 
     /// <summary>The start's cleanup leaves the downloaded exe only for a version still kept here.</summary>
-    public static bool KeepsExe(Kept k, string current, DateTime nowUtc) => AtStart(k, current, nowUtc) is not (Step.Forget or Step.GiveUp);
+    public static bool KeepsExe(Kept k, string current, DateTime nowUtc) => k is not { Stopped: true } && AtStart(k, current, nowUtc) is not (Step.Forget or Step.GiveUp);
 
     /// <summary>What the start's cleanup makes of it: one the app gives up on keeps its note a few minutes more, to be said.</summary>
     public static Step AtStart(Kept k, string current, DateTime nowUtc) => Decide(k, new(nowUtc, current, AfterStart, null, true, false, false, Automatic: true));
