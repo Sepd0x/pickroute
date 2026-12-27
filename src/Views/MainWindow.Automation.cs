@@ -65,8 +65,8 @@ public partial class MainWindow
         catch (Exception ex) { Log.Warn("Automation: " + ex.Message); }
     }
 
-    /// <summary>How CS2 closed, as the Log says it: the app closed it (an account switch), no error (0), or an error (a crash, or no code read).</summary>
-    public static Cs2Exit Cs2ExitOf(bool byApp, int? code) => byApp ? Cs2Exit.ByApp : code == 0 ? Cs2Exit.Normal : Cs2Exit.Crash;
+    /// <summary>How CS2 closed, as the Log says it: the app closed it (an account switch), no error (0), an error (a crash), or not known (Windows gave no code).</summary>
+    public static Cs2Exit Cs2ExitOf(bool byApp, int? code) => byApp ? Cs2Exit.ByApp : code switch { null => Cs2Exit.Unknown, 0 => Cs2Exit.Normal, _ => Cs2Exit.Crash };
 
     /// <summary>A sample's ping for the laggy automation: no answer at all counts as over any limit.</summary>
     public static int AutoPing(LinkQuality q) => q.Sent > 0 && q.Lost >= q.Sent ? int.MaxValue : q.AvgMs;

@@ -409,7 +409,7 @@ static class AutomacoesTests
             && !AutoCatalog.Matches(AutoCatalog.Find("idle"), new(AutoTrigger.Cs2Closed, DateTime.Now) { Exit = Cs2Exit.Crash })
             && !AutoCatalog.Matches(AutoCatalog.Find("idle"), new(AutoTrigger.Cs2Closed, DateTime.Now) { Exit = Cs2Exit.ByApp }), "");
         check("Automações: como o CS2 fechou (pela app, sem erro, com erro ou sem código)", MainWindow.Cs2ExitOf(true, 0) == Cs2Exit.ByApp && MainWindow.Cs2ExitOf(false, 0) == Cs2Exit.Normal
-            && MainWindow.Cs2ExitOf(false, -1073741819) == Cs2Exit.Crash && MainWindow.Cs2ExitOf(false, null) == Cs2Exit.Crash, "");
+            && MainWindow.Cs2ExitOf(false, -1073741819) == Cs2Exit.Crash && MainWindow.Cs2ExitOf(false, null) == Cs2Exit.Unknown, "");
         check("Automações: sem resposta nenhuma conta como acima de qualquer limite de ping", MainWindow.AutoPing(new LinkQuality(5, 5, 0, 0, "LTE")) == int.MaxValue
             && MainWindow.AutoPing(new LinkQuality(5, 0, 95, 4, "LTE")) == 95, "");
     }

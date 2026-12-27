@@ -697,6 +697,16 @@ static class EntradasSozinhasTests
         });
         Vez("Cancel na espera da página, pelo mesmo servidor: acaba a dela também", false, (c, s) => { c.M("StartSlotWait", s.Item); c.M("SlotCancel_Click", null, null); });
         Vez("a pessoa fecha o CS2: não o abre para entrar", false, (c, _) => { Processos("nada"); c.M("LeftCs2", true); });
+        // "CS2 crashes: join my last server again" abre o CS2 e entra: só depois de um erro que o Windows disse
+        bool Fecho(string ideia, int? codigo) => AutoCatalog.Matches(AutoCatalog.Of(AutoCatalog.Ideas.Single(i => i.Name == ideia)), new AutoEvent(AutoTrigger.Cs2Closed, DateTime.Now) { Exit = MainWindow.Cs2ExitOf(false, codigo) });
+        const string volta = "CS2 crashes: join my last server again";
+        check("Entradas: automation, o CS2 crashou: volta ao servidor", Fecho(volta, unchecked((int)0xC0000005)), "");
+        check("Entradas: automation, o CS2 fechou sem erro: não volta", !Fecho(volta, 0), "");
+        check("Entradas: automation, o CS2 fechou e o Windows não disse como: não é um crash, não volta", !Fecho(volta, null) && !Fecho("CS2 crashes: warn me", null), "");
+        check("Entradas: automation, sem código o Idle também não arranca, e \"CS2 closes\" conta na mesma",
+            !AutoCatalog.Matches(AutoCatalog.Find("idle"), new AutoEvent(AutoTrigger.Cs2Closed, DateTime.Now) { Exit = MainWindow.Cs2ExitOf(false, null) })
+            && AutoCatalog.Matches(AutoCatalog.Of(new AutoSetup { Id = "t", Name = "t", Trigger = AutoTrigger.Cs2Closed, Closes = CloseKind.Any, Conditions = [], Steps = [new() { Action = AutoCatalog.Notify }] }),
+                new AutoEvent(AutoTrigger.Cs2Closed, DateTime.Now) { Exit = MainWindow.Cs2ExitOf(false, null) }), "");
         // A lista de nomes guarda-se até 2 min quando o servidor responde sem ela: quem já saiu não conta como acabado de chegar
         List<SeenPlayer> Nomes(int listaHa, int respostaHa)
         {

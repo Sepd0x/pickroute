@@ -27,8 +27,9 @@ public sealed record SeenPlayer(string Name, string Label, bool ById = false);
 /// <summary>"A server kicks me": only a kick for being AFK, or only a server that turns you away as full (null: bans, VPN blocks, and plain kicks with AnyKick).</summary>
 public enum KickOnly { Afk, Full }
 
-/// <summary>How CS2 closed: by itself with no error, with an error (a crash), or closed by the app (an account switch).</summary>
-public enum Cs2Exit { Normal, Crash, ByApp }
+/// <summary>How CS2 closed: by itself with no error, with an error (a crash), closed by the app (an account switch), or Windows didn't say
+/// (<see cref="Unknown"/>: not taken for a crash, so nothing opens CS2 again over a close that may have been yours).</summary>
+public enum Cs2Exit { Normal, Crash, ByApp, Unknown }
 
 /// <summary>
 /// What a step can do to you. Notify: only tells. Undoable: changes something you can put back (a region preset, Idle).
