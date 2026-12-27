@@ -19,6 +19,7 @@ static class AtualizarSozinhaTests
         Decisao(check);
         NaJanela(check);
         Desiste(check);
+        ParouNoLugarTests.Run(check);
         Retirada(check);
         SoEstaveis(check);
         Regioes(check);

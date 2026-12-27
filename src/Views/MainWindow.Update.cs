@@ -391,6 +391,7 @@ public partial class MainWindow
         // Remove everything running: an update installed under it put back the Installed apps entry and the Start menu link
         if (_updating || _removing) return;
         if (_demo) { Toast(Loc.T("Demo: update."), true); return; }
+        if (_opensNext != null) { Toast(_opensNext, Tone.Info); return; }   // already in place: this copy, renamed, can't install again
         _updating = true;
         // the sidebar's button or the band's: the one pressed says so (the steps are on Connection's progress line)
         using var busy = Busy(sender, "Updating…");
@@ -498,6 +499,7 @@ public partial class MainWindow
     public static string UpdateFailureSays(Exception ex, string current, bool later = false, string next = null) => UpdateFailure.Of(ex) switch
     {
         // The new version didn't start and the one before couldn't go back to its name: "nothing changed" would be false
+        UpdateFailKind.RollbackFailed when ex is Updater.RollbackFailedException { Tried: false } stopped => StoppedInstallSays(stopped, next),
         UpdateFailKind.RollbackFailed when ex is Updater.RollbackFailedException lost => RollbackFailedSays(lost.OldExe, lost.Exe, lost.NewInPlace),
         UpdateFailKind.WindowsRefused => Updater.BlockedSays(current, next, later),
         UpdateFailKind.Unreachable => Loc.T("Update failed: the app couldn't reach GitHub, or GitHub didn't answer in time. This version keeps working. Check the internet and try again, or download it from the release page."),
@@ -517,6 +519,14 @@ public partial class MainWindow
     public static string RollbackFailedSays(string oldExe, string exe, bool newInPlace = false) => newInPlace
         ? Loc.F("The new version didn't start, and it is still in the app's place. To fix it, delete {1} and rename {0} to {1}, or download Pickroute from the release page and install it again: your settings, servers and accounts stay.", oldExe, Path.GetFileName(exe))
         : Loc.F("The new version didn't start, and the app couldn't put itself back in place. To fix it, rename {0} to {1}, or download Pickroute from the release page and install it again: your settings, servers and accounts stay.", oldExe, Path.GetFileName(exe));
+
+    /// <summary>
+    /// The install stopped before anybody started the new version, and the app couldn't go back to its name. It never says that the version
+    /// didn't start: with it in place there is nothing to fix, and deleting it would leave the shortcuts with nothing to open.
+    /// </summary>
+    static string StoppedInstallSays(Updater.RollbackFailedException stopped, string version) => stopped.OpensNextTime
+        ? Loc.F("Pickroute {0} is installed. It opens the next time you open the app.", version)
+        : Loc.F("The update stopped halfway, and the app couldn't put itself back in place. To fix it, rename {0} to {1}, or download Pickroute from the release page and install it again: your settings, servers and accounts stay.", stopped.OldExe, Path.GetFileName(stopped.Exe));
 
     /// <summary>An update that didn't install: why, that this version still works, and the other way to get the new one.</summary>
     public static string UpdateFailedText(string error) =>

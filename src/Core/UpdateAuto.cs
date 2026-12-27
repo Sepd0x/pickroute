@@ -57,6 +57,7 @@ public static class UpdateAuto
     /// </summary>
     public static bool GivesUp(Exception ex, int tries) => UpdateFailure.Of(ex) switch
     {
+        UpdateFailKind.RollbackFailed when ex is Updater.RollbackFailedException { OpensNextTime: true } => false,   // it is installed
         UpdateFailKind.NotVerified or UpdateFailKind.RollbackFailed => true,
         UpdateFailKind.WindowsRefused => !UpdateRetry.MayChangeItsMind(ex),
         _ => tries >= TriesFor && !FileInUse(ex),

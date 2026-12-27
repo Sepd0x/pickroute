@@ -88,7 +88,7 @@ public partial class MainWindow
 
     async Task RetryBlockedUpdate(long opened)
     {
-        if (_updating || _removing || _closingDone || _checkingUpdate || Environment.TickCount64 < _retryNotBefore) return;
+        if (_updating || _removing || _closingDone || _checkingUpdate || _opensNext != null || Environment.TickCount64 < _retryNotBefore) return;
         if (UpdateRetry.Read() is not { } kept) return;
         if (kept.Stopped)   // only a note: it goes once it is installed or a newer version is out
         {
@@ -197,6 +197,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             TakeBack();
+            if (ex is Updater.RollbackFailedException { OpensNextTime: true }) { KeepInPlace(ex, kept.Version); return; }
             Log.Warn(UpdateFailure.LogLine(ex, kept.Version, AppInfo.Version));
             // Another program holds a file: not a try, only later (an hour, not 12)
             if (kept.Auto && UpdateAuto.FileInUse(ex))
@@ -213,6 +214,21 @@ public partial class MainWindow
             if (UpdateFailure.Of(ex) == UpdateFailKind.RollbackFailed) ToastWithReleasePage(UpdateFailureSays(ex, AppInfo.Version), Tone.Error, _update?.Version == kept.Version ? _update : null);
         }
         finally { _updating = false; UpdateBtn.IsEnabled = true; EndSwap(); }
+    }
+
+    /// <summary>What the app says about a new version already at the usual name while this copy, renamed, is still open. Null: there is none.</summary>
+    string _opensNext;
+
+    /// <summary>
+    /// Something started right before the new version did, and another program held its file, so this copy couldn't go back to its name. The
+    /// new one stays, checked: it opens next time, and until then nothing is downloaded, installed or given up on.
+    /// </summary>
+    void KeepInPlace(Exception ex, string version)
+    {
+        _opensNext = UpdateFailureSays(ex, AppInfo.Version, next: version);
+        Log.Info($"Update {version}: something started right before it did, and another program held its file. It is in place and opens the next time the app does.");
+        UpdateRetry.Forget();
+        ToastUnread(_opensNext, Tone.Info);
     }
 
     /// <summary>Windows accepts the version now: good news, so a note and not a warning, but said once only, so it stays unread on the bell.</summary>

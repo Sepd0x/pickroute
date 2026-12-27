@@ -20,7 +20,7 @@ public partial class MainWindow
     void FetchAgainIn(TimeSpan wait) => _fetchNotBefore = Environment.TickCount64 + (long)wait.TotalMilliseconds;
 
     /// <summary>Nothing of this while a game is open, a click on Update runs, or what the download would disturb.</summary>
-    bool FetchFits() => AutoUpdatesOn && !_updating && !_removing && !_closingDone && !_closeBusy && !_ntRunning && !_changingIp
+    bool FetchFits() => AutoUpdatesOn && _opensNext == null && !_updating && !_removing && !_closingDone && !_closeBusy && !_ntRunning && !_changingIp
         && !RegionGames.All.Any(g => g.IsRunning) && !FullScreen.InFront();
 
     async Task<bool> MayFetch() => FetchFits() && await AskHomeNet() && FetchFits();

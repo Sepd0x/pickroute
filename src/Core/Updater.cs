@@ -786,7 +786,7 @@ public static partial class Updater
             throw;
         }
         finally { hold?.Dispose(); }
-        if (!start && !Rollback(exe, newExe, oldExe)) throw new RollbackFailedException(exe, oldExe, new OperationCanceledException("not started: something came up"), File.Exists(exe));
+        if (!start && !Rollback(exe, newExe, oldExe, tried: false)) throw new RollbackFailedException(exe, oldExe, new OperationCanceledException("not started: something came up"), File.Exists(exe), tried: false);
     }
 
     /// <summary>
@@ -817,27 +817,33 @@ public static partial class Updater
     /// <paramref name="newExe"/>, then <paramref name="oldExe"/> back to <paramref name="exe"/>. Two separate steps: if the new exe
     /// can't be moved aside, the old one must still go back in place. False when the old exe isn't at the usual name afterwards: the
     /// shortcuts and the sign-in task point to nothing, or to the new exe that didn't start (another program held it for the whole wait),
-    /// until <paramref name="oldExe"/> is renamed back or the app is installed again.
+    /// until <paramref name="oldExe"/> is renamed back or the app is installed again. <paramref name="tried"/> false: the install stopped
+    /// before anybody started the new exe, so one still in place is the checked one, and the next start opens it: nothing to fix.
     /// </summary>
-    public static bool Rollback(string exe, string newExe, string oldExe)
+    public static bool Rollback(string exe, string newExe, string oldExe, bool tried = true)
     {
         try { Rename(exe, newExe, true); } catch (Exception ex) { Log.Warn("Update rollback: could not move the new exe aside: " + ex.Message); }
         try { if (!File.Exists(exe)) Rename(oldExe, exe); }
         catch (Exception ex) { Log.Error($"Update rollback failed: the app is at {oldExe}; rename it to {Path.GetFileName(exe)} to start it. ({ex.Message})"); }
         if (!File.Exists(oldExe)) return File.Exists(exe);
-        if (File.Exists(exe)) Log.Error($"Update rollback failed: the new exe that didn't start is still at {exe}, and the app is at {oldExe}; delete the first and give the second its name.");
+        if (File.Exists(exe) && tried) Log.Error($"Update rollback failed: the new exe that didn't start is still at {exe}, and the app is at {oldExe}; delete the first and give the second its name.");
         return false;
     }
 
     /// <summary>
     /// The new version didn't start (<see cref="Exception.InnerException"/> says why) and the version before it couldn't go back to its
     /// name: there is no exe at <see cref="Exe"/>, or the new one that didn't start is still there (<see cref="NewInPlace"/>), and the app
-    /// that runs now is at <see cref="OldExe"/>. Update must not say that nothing changed.
+    /// that runs now is at <see cref="OldExe"/>. Update must not say that nothing changed. <see cref="Tried"/> false: nobody tried to start
+    /// it, the install stopped right before (a game opened, protection was turned on).
     /// </summary>
-    public sealed class RollbackFailedException(string exe, string oldExe, Exception inner, bool newInPlace = false)
-        : Exception($"the new version didn't start and the app couldn't be put back: it is at {oldExe}", inner)
+    public sealed class RollbackFailedException(string exe, string oldExe, Exception inner, bool newInPlace = false, bool tried = true)
+        : Exception(tried ? $"the new version didn't start and the app couldn't be put back: it is at {oldExe}"
+            : $"the install stopped before the new version started, and the app couldn't be put back: it is at {oldExe}", inner)
     {
         public bool NewInPlace { get; } = newInPlace;
+        public bool Tried { get; } = tried;
+        /// <summary>The checked new version is at the usual name and nothing is wrong with it: it opens the next time the app does.</summary>
+        public bool OpensNextTime => NewInPlace && !Tried;
         public string Exe { get; } = exe;
         public string OldExe { get; } = oldExe;
     }

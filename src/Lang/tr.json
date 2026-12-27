@@ -491,6 +491,8 @@
  "Windows is still checking the new version…": "Windows yeni sürümü hâlâ kontrol ediyor…",
  "The new version didn't start, and it is still in the app's place. To fix it, delete {1} and rename {0} to {1}, or download Pickroute from the release page and install it again: your settings, servers and accounts stay.": "Yeni sürüm başlamadı ve hâlâ uygulamanın yerinde duruyor. Düzeltmek için {1} dosyasını sil ve {0} dosyasının adını {1} yap ya da Pickroute'u sürüm sayfasından indirip yeniden kur: ayarların, sunucuların ve hesapların kalır.",
  "The new version didn't start, and the app couldn't put itself back in place. To fix it, rename {0} to {1}, or download Pickroute from the release page and install it again: your settings, servers and accounts stay.": "Yeni sürüm başlamadı ve uygulama kendini yerine geri koyamadı. Düzeltmek için {0} dosyasının adını {1} yap ya da Pickroute'u sürüm sayfasından indirip yeniden kur: ayarların, sunucuların ve hesapların kalır.",
+ "The update stopped halfway, and the app couldn't put itself back in place. To fix it, rename {0} to {1}, or download Pickroute from the release page and install it again: your settings, servers and accounts stay.": "Güncelleme yarıda durdu ve uygulama kendini yerine geri koyamadı. Düzeltmek için {0} dosyasının adını {1} yap ya da Pickroute'u sürüm sayfasından indirip yeniden kur: ayarların, sunucuların ve hesapların kalır.",
+ "Pickroute {0} is installed. It opens the next time you open the app.": "Pickroute {0} kuruldu. Uygulamayı bir sonraki açışında bu sürüm açılır.",
  "Checking the code…": "Kod kontrol ediliyor…",
  "Checking the connection…": "Bağlantı kontrol ediliyor…",
  "Checking the phone's IP…": "Telefonun IP'si kontrol ediliyor…",
