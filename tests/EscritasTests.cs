@@ -16,6 +16,8 @@ static class EscritasTests
             EscritasAtalhoTests.Run(check, tmp);
             EscritasMudarAtalhosTests.Run(check, tmp);
             EscritasTirarAtalhosTests.Run(check, tmp);
+            EscritasSegurarTests.Run(check, tmp);
+            EscritasLimpezaTests.Run(check, tmp);
         }
         finally { try { SRT.Program.DeleteTree(tmp); } catch { } }
     }
