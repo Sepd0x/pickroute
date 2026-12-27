@@ -80,7 +80,7 @@ public partial class MainWindow
 
     /// <summary>What a restart would cut now, with nobody asked. In use: the window is in front.</summary>
     UpdateRetry.Doing DoingNow() => new(
-        Protection: _protOn, Closing: _closingDone || _closeBusy || _removing, Command: CommandBusy, Check: _checkingUpdate, FirstStart: _doorsDue, WaitingForSlot: _fullServer != null,
+        Protection: _protOn, Closing: _closingDone || _closeBusy || _removing, Command: CommandBusy, Check: _checkingUpdate, FirstStart: _doorsDue, WaitingForSlot: _fullServer != null || _slotServer != null,
         Question: LayerOpen(), Panel: PagePanel.Visibility == Visibility.Visible, OtherWindow: OwnedWindows.Count > 0, InUse: UpdateRetry.InFront(IsVisible, IsActive, WindowState == WindowState.Minimized),
         Backup: _backingUp || _autoBackupRunning, Automation: _autoServerBusy || _autoProfilesBusy || AutoSetups.Any(s => _auto?.RunningStep(s?.Id) != null),
         Idle: _idleStarting || _games?.Idling is { Count: > 0 }, Profiles: _profBusy, SteamStep: _steamSwitch is { IsCompleted: false }, Cleanup: _cleanBusy,

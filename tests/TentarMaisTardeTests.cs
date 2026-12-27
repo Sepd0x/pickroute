@@ -415,6 +415,7 @@ static class TentarMaisTardeTests
         Ocupada("um pedido de partilha USB", w => Poe(w, "_tetherRuns", 1));
         Ocupada("um comando", w => Poe(w, "_command", "Change IP"));
         Ocupada("a espera por um lugar", w => Poe(w, "_fullServer", "198.51.100.7:27015"));
+        Ocupada("a espera por vaga pedida em Servers", w => Poe(w, "_slotServer", new ServerItem()));
         Ocupada("um passo com a Steam fechada", w => Poe(w, "_steamSwitch", new TaskCompletionSource().Task));
         Ocupada("uma pergunta aberta", w => ((Grid)w.GetType().GetField("Dialog", Inst)!.GetValue(w)!).Visibility = Visibility.Visible);
         Ocupada("um painel aberto", w => ((Border)w.GetType().GetField("PagePanel", Inst)!.GetValue(w)!).Visibility = Visibility.Visible);
