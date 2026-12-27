@@ -189,8 +189,8 @@ public static class SteamCleanup
             try
             {
                 // The folders above it held while it moves: between the check and the move, none of them (a library, %LOCALAPPDATA%\Steam)
-                // can be renamed away and put back as a junction to somewhere else
-                using var held = HoldAbove(item.Path);
+                // can be renamed away and put back as a junction to somewhere else, nor emptied and made one where it is
+                using var held = HoldAbove(item.Path, keepFilled: true);
                 if (held == null) { left.Add((item, LinkOnPath)); continue; }
                 if (LinkOnTheWay(item.Path)) { left.Add((item, LinkOnPath)); continue; }
                 // Measuring a big folder takes a moment: Steam opened meanwhile keeps it where it is
@@ -209,9 +209,12 @@ public static class SteamCleanup
     /// rename or remove them, so the path can't be sent through a junction. Null when one is a link, isn't where it was named, or can't
     /// be held. Dispose to let go.
     /// </summary>
-    public static IDisposable HoldAbove(string path)
+    /// <param name="keepFilled">For an operation Windows does by path: the folder right above, which would be empty once
+    /// <paramref name="path"/> is taken out of it, also keeps a file of the app's (<see cref="SafeFile.KeepFilled"/>), so it can't be
+    /// turned into a junction while held. Not for a disk's root, which can't be one.</param>
+    public static IDisposable HoldAbove(string path, bool keepFilled = false)
     {
-        var held = new List<SafeFile.Held>();
+        var held = new List<IDisposable>();
         try
         {
             var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
@@ -224,6 +227,7 @@ public static class SteamCleanup
                 at = Path.Combine(at, part);
                 held.Add(SafeFile.Hold(at));
             }
+            if (keepFilled && at != root) held.Add(SafeFile.KeepFilled(at) ?? throw new IOException("can't keep a file in " + Path.GetFileName(at)));
             return new Holds(held);
         }
         catch
@@ -233,7 +237,7 @@ public static class SteamCleanup
         }
     }
 
-    sealed class Holds(List<SafeFile.Held> held) : IDisposable
+    sealed class Holds(List<IDisposable> held) : IDisposable
     {
         public void Dispose() { foreach (var h in held) h.Dispose(); }
     }

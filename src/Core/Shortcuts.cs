@@ -57,12 +57,17 @@ public static class Shortcuts
             Make(link, exe);
             return null;
         }
-        catch (Exception ex) { return ex.Message; }
+        catch (Exception ex)
+        {
+            Log.Warn("The desktop shortcut couldn't be made: " + ex.Message);
+            return ex.Message;
+        }
     }
 
     /// <summary>Remove: the links named Pickroute or the older name in the Start menu and on the desktops that open <paramref name="exe"/>.
     /// Returns how many went. A link someone else made with that name for another program stays.</summary>
-    public static int RemoveAll(string exe, IEnumerable<string> folders = null)
+    /// <param name="whenRead">Called after a link was read and before it is deleted (the tests).</param>
+    public static int RemoveAll(string exe, IEnumerable<string> folders = null, Action whenRead = null)
     {
         folders ??= new[]
         {
@@ -73,17 +78,24 @@ public static class Shortcuts
         };
         var n = 0;
         foreach (var dir in folders.Where(d => !string.IsNullOrEmpty(d)))
-            foreach (var name in new[] { Name, OldName })
+        {
+            var ours = new[] { Name + ".lnk", OldName + ".lnk" }.Where(f => File.Exists(Path.Combine(dir, f))).ToList();
+            if (ours.Count == 0) continue;
+            try
             {
-                var link = Path.Combine(dir, name + ".lnk");
-                try
+                // The desktop may be on another disk through a junction: followed once, here. Then the real folder is held, and the link
+                // is read and deleted in it (SafeFile), wherever the path leads meanwhile
+                using var at = SafeFile.OpenDir(dir);
+                using var held = SafeFile.Hold(SafeFile.FinalPath(at) ?? throw new IOException("can't read the folder's real path"));
+                foreach (var f in ours)
                 {
-                    if (!File.Exists(link) || !SameFile(Target(link), exe)) continue;
-                    File.Delete(link);
-                    n++;
+                    if (!SameFile(Target(Path.Combine(held.Real, f)), exe)) continue;
+                    whenRead?.Invoke();
+                    if (SafeFile.Delete(held.Real, f)) n++;
                 }
-                catch { }
             }
+            catch (Exception ex) { Log.Warn("A shortcut stayed where it is: " + ex.Message); }
+        }
         return n;
     }
 
@@ -109,7 +121,9 @@ public static class Shortcuts
     public static bool SameFile(string a, string b) =>
         !string.IsNullOrEmpty(a) && !string.IsNullOrEmpty(b) && string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Writes a .lnk that opens <paramref name="exe"/> in its folder, with its icon and the description (through a .tmp, then moved).
+    /// <summary>Writes a .lnk that opens <paramref name="exe"/> in its folder, with its icon and the description. Made in memory and
+    /// written by handle (<see cref="SafeFile.WriteExport"/>): the desktop is a folder other programs can change, so one that goes through
+    /// a link is refused (this throws) and nothing is written anywhere else.
     /// <paramref name="arguments"/> and <paramref name="show"/> (the window state, 0 = Windows' default) are those of a link it replaces.</summary>
     public static void Make(string link, string exe, string arguments = null, int show = 0)
     {
@@ -123,11 +137,38 @@ public static class Shortcuts
             sl.SetDescription(Description);
             if (!string.IsNullOrEmpty(arguments)) sl.SetArguments(arguments);
             if (show != 0) sl.SetShowCmd(show);
-            var tmp = link + ".tmp";
-            ((IPersistFile)sl).Save(tmp, true);
-            File.Move(tmp, link, true);
+            SafeFile.WriteExport(link, Bytes((IPersistStream)sl));
         }
         finally { Marshal.FinalReleaseComObject(sl); }
+    }
+
+    /// <summary>What the .lnk file holds.</summary>
+    static byte[] Bytes(IPersistStream sl)
+    {
+        Marshal.ThrowExceptionForHR(CreateStreamOnHGlobal(IntPtr.Zero, true, out var s));
+        try
+        {
+            sl.Save(s, true);
+            s.Stat(out var stat, 1 /* STATFLAG_NONAME */);
+            var data = new byte[checked((int)stat.cbSize)];
+            s.Seek(0, 0, IntPtr.Zero);
+            s.Read(data, data.Length, IntPtr.Zero);
+            return data;
+        }
+        finally { Marshal.FinalReleaseComObject(s); }
+    }
+
+    [DllImport("ole32.dll")]
+    static extern int CreateStreamOnHGlobal(IntPtr mem, bool deleteOnRelease, out IStream stream);
+
+    [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("00000109-0000-0000-C000-000000000046")]
+    interface IPersistStream
+    {
+        void GetClassID(out Guid id);
+        [PreserveSig] int IsDirty();
+        void Load(IStream s);
+        void Save(IStream s, [MarshalAs(UnmanagedType.Bool)] bool clearDirty);
+        void GetSizeMax(out long size);
     }
 
     /// <summary>The program a .lnk opens (null when it can't be read).</summary>

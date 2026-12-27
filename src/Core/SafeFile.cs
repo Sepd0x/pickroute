@@ -112,12 +112,16 @@ public static class SafeFile
         public void Dispose() => _h.Dispose();
     }
 
-    /// <summary>Holds a folder that must not be a link itself (a link is refused, not followed).</summary>
+    /// <summary>
+    /// Holds a folder that must not be a link itself (a link is refused, not followed). Only what leads to another place is a link: a
+    /// real folder kept by OneDrive carries a reparse point too, with a tag that names no other place, and is held like any other.
+    /// </summary>
     public static Held Hold(string dir)
     {
         var h = CreateFileW(dir, ListDirectory | ReadAttributes, 3, IntPtr.Zero, OpenExisting, BackupSemantics | OpenReparsePoint, IntPtr.Zero);
         if (h.IsInvalid) { h.Dispose(); throw new IOException("can't open the folder " + Path.GetFileName(dir)); }
-        if (!GetFileInformationByHandle(h, out var info) || (info.Attributes & ReparsePointAttr) != 0 || FinalPath(h) is not string real || !Same(real, dir))
+        if (!GetFileInformationByHandleEx(h, FileAttributeTagInfo, out var info, (uint)Marshal.SizeOf<AttributeTag>())
+            || ((info.Attributes & ReparsePointAttr) != 0 && (info.ReparseTag & NameSurrogate) != 0) || FinalPath(h) is not string real || !Same(real, dir))
         {
             h.Dispose();
             throw new IOException(Path.GetFileName(dir) + " is a link, or reached through one");
@@ -126,9 +130,10 @@ public static class SafeFile
     }
 
     /// <summary>
-    /// A folder held open with read sharing only: while the handle lives nobody can rename it, delete it or turn it into a link
-    /// (that needs it opened for writing), and files can still be made inside it. A link on the way is followed: <see cref="Held.Real"/>
-    /// says where it leads. Null when it can't be opened as a folder (a link into the object namespace can't).
+    /// A folder held open with read sharing only: while the handle lives nobody can rename it, delete it or open it for writing, and
+    /// files can still be made inside it. An empty one can still be turned into a link (Windows takes that from a handle that only
+    /// writes attributes, which sharing doesn't stop): <see cref="KeepFilled"/> stops that. A link on the way is followed:
+    /// <see cref="Held.Real"/> says where it leads. Null when it can't be opened as a folder (a link into the object namespace can't).
     /// </summary>
     public static Held HoldShut(string dir)
     {
@@ -139,6 +144,20 @@ public static class SafeFile
             return null;
         }
         return new Held(h, real);
+    }
+
+    /// <summary>
+    /// An empty hidden file in <paramref name="realDir"/> (a folder's real path), held so nobody else can open, move or delete it: while
+    /// it lives the folder can't be emptied, so it can't be turned into a link. Windows deletes it when it is let go, also if the app
+    /// ends. Null when it can't be made, or isn't in that folder.
+    /// </summary>
+    public static IDisposable KeepFilled(string realDir)
+    {
+        var path = Path.Combine(realDir, ".srt-hold-" + Guid.NewGuid().ToString("N"));
+        var h = CreateFileW(path, GenericWrite | DeleteAccess | ReadAttributes, 0, IntPtr.Zero, CreateNew, OpenReparsePoint | DeleteOnClose | HiddenAttr, IntPtr.Zero);
+        if (!h.IsInvalid && Same(FinalPath(h), path)) return h;
+        h.Dispose();
+        return null;
     }
 
     /// <summary>The file is a link (symbolic link, junction or other reparse point). False when it isn't there.</summary>
@@ -279,9 +298,11 @@ public static class SafeFile
     }
 
     const uint ReparsePointAttr = 0x400, DirectoryAttr = 0x10;
+    const uint NameSurrogate = 0x20000000;   // the tag's bit for "names another place": junctions, symbolic links, mounted disks
+    const int FileAttributeTagInfo = 9;
     const uint GenericRead = 0x80000000, GenericWrite = 0x40000000, DeleteAccess = 0x00010000, ReadAttributes = 0x80, ListDirectory = 0x1;
     const uint CreateNew = 1, OpenExisting = 3;
-    const uint BackupSemantics = 0x02000000, OpenReparsePoint = 0x00200000;
+    const uint BackupSemantics = 0x02000000, OpenReparsePoint = 0x00200000, DeleteOnClose = 0x04000000, HiddenAttr = 0x2;
     const int FileRenameInfo = 3, FileDispositionInfo = 4;
     const uint ReadControl = 0x00020000, WriteDac = 0x00040000, WriteOwner = 0x00080000;
     const int FileObject = 1;   // SE_FILE_OBJECT
