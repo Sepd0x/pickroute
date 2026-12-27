@@ -512,7 +512,8 @@ public partial class MainWindow
 
     /// <summary>
     /// The update didn't start and the version before it couldn't go back to its name (<see cref="Updater.RollbackFailedException"/>):
-    /// the app still runs, but the shortcuts and Start with Windows point to nothing. Says how to fix it, never that nothing changed.
+    /// the app still runs, but the shortcuts and Start with Windows point to nothing, or to the new version that didn't start
+    /// (<see cref="Updater.RollbackFailedException.NewInPlace"/>). Says how to fix it, never that nothing changed.
     /// </summary>
     public static string RollbackFailedSays(string oldExe, string exe) =>
         Loc.F("The new version didn't start, and the app couldn't put itself back in place. To fix it, rename {0} to {1}, or download Pickroute from the release page and install it again: your settings, servers and accounts stay.", oldExe, Path.GetFileName(exe));

@@ -694,7 +694,7 @@ public static partial class Updater
         catch (Exception failed)
         {
             hold?.Dispose(); hold = null;
-            if (!Rollback(exe, newExe, oldExe)) throw new RollbackFailedException(exe, oldExe, failed);
+            if (!Rollback(exe, newExe, oldExe)) throw new RollbackFailedException(exe, oldExe, failed, File.Exists(exe));
             throw;
         }
         finally { hold?.Dispose(); }
@@ -717,24 +717,29 @@ public static partial class Updater
     /// <summary>
     /// Puts the version that was running back at the usual name after a start that failed: the new exe goes aside to
     /// <paramref name="newExe"/>, then <paramref name="oldExe"/> back to <paramref name="exe"/>. Two separate steps: if the new exe
-    /// can't be moved aside, the old one must still go back in place. False when no exe is at the usual name afterwards: the shortcuts
-    /// and the sign-in task point to nothing until <paramref name="oldExe"/> is renamed back or the app is installed again.
+    /// can't be moved aside, the old one must still go back in place. False when the old exe isn't at the usual name afterwards: the
+    /// shortcuts and the sign-in task point to nothing, or to the new exe that didn't start (another program held it for the whole wait),
+    /// until <paramref name="oldExe"/> is renamed back or the app is installed again.
     /// </summary>
     public static bool Rollback(string exe, string newExe, string oldExe)
     {
         try { Rename(exe, newExe, true); } catch (Exception ex) { Log.Warn("Update rollback: could not move the new exe aside: " + ex.Message); }
         try { if (!File.Exists(exe)) Rename(oldExe, exe); }
         catch (Exception ex) { Log.Error($"Update rollback failed: the app is at {oldExe}; rename it to {Path.GetFileName(exe)} to start it. ({ex.Message})"); }
-        return File.Exists(exe);
+        if (!File.Exists(oldExe)) return File.Exists(exe);
+        if (File.Exists(exe)) Log.Error($"Update rollback failed: the new exe that didn't start is still at {exe}, and the app is at {oldExe}; delete the first and give the second its name.");
+        return false;
     }
 
     /// <summary>
     /// The new version didn't start (<see cref="Exception.InnerException"/> says why) and the version before it couldn't go back to its
-    /// name: there is no exe at <see cref="Exe"/>, the app that runs now is at <see cref="OldExe"/>. Update must not say that nothing changed.
+    /// name: there is no exe at <see cref="Exe"/>, or the new one that didn't start is still there (<see cref="NewInPlace"/>), and the app
+    /// that runs now is at <see cref="OldExe"/>. Update must not say that nothing changed.
     /// </summary>
-    public sealed class RollbackFailedException(string exe, string oldExe, Exception inner)
+    public sealed class RollbackFailedException(string exe, string oldExe, Exception inner, bool newInPlace = false)
         : Exception($"the new version didn't start and the app couldn't be put back: it is at {oldExe}", inner)
     {
+        public bool NewInPlace { get; } = newInPlace;
         public string Exe { get; } = exe;
         public string OldExe { get; } = oldExe;
     }
@@ -823,7 +828,17 @@ public static partial class Updater
         if (restoreAtReboot?.Invoke(oldExe, exe) != true) Log.Warn("Update: Windows couldn't be asked to put the app back if the PC stops during the update.");
         Rename(exe, oldExe);
         try { Rename(newExe, exe, waits: GapWaits); }
-        catch { Rename(oldExe, exe); throw; }
+        catch (Exception failed)
+        {
+            // The app held at .old too: there is no exe at the usual name now, which isn't "a file in use, nothing changed"
+            try { Rename(oldExe, exe); }
+            catch (Exception ex)
+            {
+                Log.Error($"Update: the app couldn't get its name back: it is at {oldExe}; rename it to {Path.GetFileName(exe)} to start it. ({ex.Message})");
+                throw new RollbackFailedException(exe, oldExe, failed, File.Exists(exe));
+            }
+            throw;
+        }
         return true;
     }
 

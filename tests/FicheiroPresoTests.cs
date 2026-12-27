@@ -2,6 +2,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using SRT;
 using SRT.Core;
 
 // Um antivírus a ler o exe novo não deixa mudar-lhe o nome durante uns instantes: o update falhava à primeira. Agora insiste uns segundos.
@@ -140,6 +141,38 @@ static class FicheiroPresoTests
             catch (Exception ex) { erro = ex; }
             larga?.Wait();
             return (erro is Win32Exception { NativeErrorCode: 4551 } && File.ReadAllText(c.Exe) == "velha" && File.ReadAllText(c.Novo) == "nova", $"{erro?.GetType().Name} {File.ReadAllText(c.Exe)}");
+        });
+        // Um programa que prende os dois ficheiros mais tempo do que a app espera: a app não pode dizer que ficou tudo como estava
+        C("o novo e o antigo presos a meio da troca: diz que não há app no nome de sempre", dir =>
+        {
+            var c = Cena(dir);
+            FileStream? novo = null, velho = null;
+            var fim = false;
+            // Agarra o antigo assim que ele aparece com o nome .old
+            var agarra = new Thread(() => { while (!Volatile.Read(ref fim) && velho == null) { try { velho = Prende(c.Velho); } catch { Thread.Sleep(1); } } });
+            Exception? erro = null;
+            try { Updater.Swap(c.Exe, c.Novo, c.Velho, (_, _) => { novo = Prende(c.Novo); agarra.Start(); return true; }); } catch (Exception ex) { erro = ex; }
+            Volatile.Write(ref fim, true);
+            agarra.Join();
+            var semExe = !File.Exists(c.Exe);
+            novo?.Dispose(); velho?.Dispose();
+            var diz = erro == null ? "" : MainWindow.UpdateFailureSays(erro, "1.2.6");
+            return (semExe && erro is Updater.RollbackFailedException { NewInPlace: false } lost && lost.OldExe == c.Velho && UpdateFailure.WindowsCode(lost.InnerException) == 32 && UpdateFailure.Of(erro) == UpdateFailKind.RollbackFailed
+                && diz.Contains("app.exe.old") && !diz.Contains("keeps working"), $"semExe={semExe} {erro?.GetType().Name}: {diz}");
+        });
+        C("recusada pelo Windows e presa no lugar da app: não diz que a versão antiga está lá", dir =>
+        {
+            var c = Cena(dir);
+            FileStream? preso = null;
+            void Arranca() { preso = Prende(c.Exe); throw new Win32Exception(4551); }
+            Exception? erro = null;
+            try { Updater.InstallAt(c.Exe, c.Novo, c.Velho, Updater.Sha256Of(c.Novo), new(_ => 0, [], _ => { }, (_, _) => { }, Arranca, (_, _) => true)); }
+            catch (Exception ex) { erro = ex; }
+            var (noLugar, guardada) = (File.ReadAllText(c.Exe), File.Exists(c.Velho) ? File.ReadAllText(c.Velho) : "");
+            preso?.Dispose();
+            var diz = erro == null ? "" : MainWindow.UpdateFailureSays(erro, "1.2.6", later: true, next: "1.2.7");
+            return (noLugar == "nova" && guardada == "velha" && erro is Updater.RollbackFailedException { NewInPlace: true, InnerException: Win32Exception { NativeErrorCode: 4551 } }
+                && diz.Contains("app.exe.old to app.exe") && !diz.Contains("still on") && !diz.Contains("keeps working"), $"{noLugar} {guardada} {erro?.GetType().Name}: {diz}");
         });
     }
 }
