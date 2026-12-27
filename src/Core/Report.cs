@@ -53,6 +53,10 @@ public static class Report
         @"|(?<=Config \([^)\r\n]*\): copied [^\r\n]*? from )(?!snapshot |crosshair )[^\r\n]+?(?= to [^\r\n]*\. Backups? saved\.\r?$)" +
         @"|(?<=Config \([^)\r\n]*\): copied [^\r\n]*? to \d+ accounts \()[^\r\n]+?(?=(?: and \d+ more)?\)\. Backups saved\.\r?$)" +
         @"|(?<=Config \([^)\r\n]*\): copied [^\r\n]*? to )(?!\d+ accounts \()[^\r\n]+?(?=\. Backup saved\.\r?$)" +
+        // ... and a copy that was cut short: the accounts it left half done, or that changed after it
+        @"|(?<=Config \([^)\r\n]*\): nothing was copied\. A copy to )[^\r\n]+?(?=(?: and \d+ more)?, (?:your main account|the account used before), was cut short)" +
+        @"|(?<=Config \([^)\r\n]*\): nothing was copied\. )(?!A copy to )[^\r\n]+?(?=(?: and \d+ more)? changed in CS2 after a copy to (?:it|them) was cut short\.)" +
+        @"|(?<=Config \([^)\r\n]*\): a copy to )[^\r\n]+?(?= had been cut short, )" +
         @"|(?<=Config sync: the main account is now )[^\r\n]+(?=\.\r?$)" +
         @"|(?<=Config undo: )[^\r\n]+?(?= stayed as they were\.)" +
         @"|(?<=Config: restored the backup of )[^\r\n]+(?= from [^\r\n]+\.\r?$)" +

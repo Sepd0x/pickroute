@@ -177,13 +177,20 @@ public partial class MainWindow
     CfgWait CfgLatestWait() => Cfg.LatestWait(_accounts.Select(a => a.SteamId).Where(i => !_s.ConfigOptOut.Contains(i)), _s.ConfigCategories);
 
     /// <summary>The Log line of a sync that copied nothing because a copy to an account was cut short: which one, and that a Copy settles it.</summary>
-    string CfgWaitLine(string trigger, CfgWait w)
+    string CfgWaitLine(string trigger, CfgWait w) => CfgWaitLogLine(Loc.En(CfgReasonText(trigger)), _s.ConfigMode, w, CfgName);
+
+    /// <summary>The line of <see cref="CfgWaitLine"/>. The report hides the names in it by its words (<see cref="Report.HideNames"/>): they change together.</summary>
+    public static string CfgWaitLogLine(string why, string mode, CfgWait w, Func<string, string> name)
     {
-        var names = string.Join(", ", w.Ids.Take(5).Select(CfgName)) + (w.Ids.Count > 5 ? $" and {w.Ids.Count - 5} more" : "");
-        return $"Config ({Loc.En(CfgReasonText(trigger))}): nothing was copied. " + (w.Source
-            ? $"A copy to {names}, {(_s.ConfigMode == CfgMode.Main ? "your main account" : "the account used before")}, was cut short, so it has only part of it."
+        var names = string.Join(", ", w.Ids.Take(5).Select(name)) + (w.Ids.Count > 5 ? $" and {w.Ids.Count - 5} more" : "");
+        return $"Config ({why}): nothing was copied. " + (w.Source
+            ? $"A copy to {names}, {(mode == CfgMode.Main ? "your main account" : "the account used before")}, was cut short, so it has only part of it."
             : $"{names} changed in CS2 after a copy to {(w.Ids.Count == 1 ? "it" : "them")} was cut short.") + " Use Copy to pick the config to keep.";
     }
+
+    /// <summary>The Log line of a Copy you made from an account whose own copy was cut short (its name is hidden in the report too).</summary>
+    public static string CfgHalfLogLine(string name) =>
+        $"Config (copy): a copy to {name} had been cut short, so its config can be part of that copy and part its own. It is copied as it is now, as you asked.";
 
     /// <summary>The account used before this one: the one in use, else the last one logged in.</summary>
     string PreviousAccount(string except) => PreviousAccounts().FirstOrDefault(id => id != except);
@@ -376,7 +383,7 @@ public partial class MainWindow
         var results = new List<CfgResult>();
         // A Copy from an account whose own copy was cut short goes ahead (you picked it), and settles it: the Log says what that account had
         var half = why == CfgTrigger.Copy ? jobs.Select(j => j.SourceId).FirstOrDefault(id => Cfg.CutOf(id, _s.ConfigCategories) != null) : null;
-        if (half != null) Log.Warn($"Config (copy): a copy to {CfgName(half)} had been cut short, so its config can be part of that copy and part its own. It is copied as it is now, as you asked.");
+        if (half != null) Log.Warn(CfgHalfLogLine(CfgName(half)));
         foreach (var j in jobs)
         {
             j.Reason = why;

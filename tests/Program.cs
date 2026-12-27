@@ -132,6 +132,8 @@ if (args is ["--fecho-limpo"]) { FechoLimpoTests.Run(Check); return fails == 0 ?
 // "--update-avisos": só os do aviso de uma versão nova (AvisoVersaoTests.cs), de fechar a app com o download a correr (FecharDuranteDownloadTests.cs)
 // do exe que outro programa prende (FicheiroPresoTests.cs) e da percentagem à vista (PercentagemDownloadTests.cs)
 if (args is ["--update-avisos"]) { AvisoVersaoTests.Run(Check); await FecharDuranteDownloadTests.Run(Check); FicheiroPresoTests.Run(Check); PercentagemDownloadTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--nomes-relatorio": só os dos nomes numa cópia de configs cortada, tapados no relatório, e do que o Install não copia (NomesNoRelatorioTests.cs)
+if (args is ["--nomes-relatorio"]) { NomesNoRelatorioTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--camadas": só os do que pode abrir por cima de quê (CamadasTests.cs) e do sino
 if (args is ["--camadas"]) { CamadasTests.Run(Check); CamadasRonda2Tests.Run(Check); SinoCopiaDropsTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--config": só a configuração do projeto (ConfigRemotaTests.cs)
@@ -1343,6 +1345,8 @@ DoisTelemoveisTests.Run(Check);
 PartesTests.Run(Check);
 // A gama do IP novo compara-se com a de antes e com as que têm um ban, não com os últimos 30 IPs (GamaDoIpTests.cs)
 await GamaDoIpTests.Run(Check);
+// Os nomes numa cópia de configs cortada, tapados no relatório, e o que o Install não copia (NomesNoRelatorioTests.cs)
+NomesNoRelatorioTests.Run(Check);
 // O telemóvel sai enquanto a proteção se desliga: sem erro, e nada fica por arrumar (TelemovelSaiuTests.cs)
 await TelemovelSaiuTests.Run(Check);
 // Connection quality esquece a medida de antes quando a ligação do telemóvel cai ou fica por verificar (QualidadeQuedaTests.cs)
