@@ -31,6 +31,16 @@ public partial class MainWindow
         return true;
     }
 
+    /// <summary>
+    /// Right before the new copy starts: this one lets go of what it needs (<paramref name="letGo"/>), and says how protection is now. Both in
+    /// one turn of the window's thread: from there on this copy takes no command, so what the new one is told stays true.
+    /// </summary>
+    string LeaveForNew(Action letGo)
+    {
+        letGo();
+        return AppIds.Args.UpdateState(_protOn);
+    }
+
     void EndSwap()
     {
         var swap = _swap;

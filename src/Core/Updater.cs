@@ -696,9 +696,10 @@ public static partial class Updater
     }
 
     /// <summary>
-    /// Puts the new exe in place (the running one becomes .old) and starts it. beforeStart frees what the
-    /// new instance needs (the mutex, the hotkeys). Puts everything back if something fails. <paramref name="state"/>: protection
-    /// on or off (<see cref="AppIds.Args.UpdateState"/>), passed on after --updated. Before anything is renamed Windows is asked whether
+    /// Puts the new exe in place (the running one becomes .old) and starts it. <paramref name="beforeStart"/> frees what the
+    /// new instance needs (the mutex, the hotkeys) and gives back protection as it is at that moment, on or off
+    /// (<see cref="AppIds.Args.UpdateState"/>), passed on after --updated: Windows' refusals and a file in use can take half a minute, and
+    /// protection turned on meanwhile must stay on. Puts everything back if something fails. Before anything is renamed Windows is asked whether
     /// it lets the new exe start (<see cref="StartProbe"/>); refused, it asks again (<see cref="BlockedWaits"/>) and <paramref name="status"/> says so.
     /// <paramref name="goOn"/> is only for the later try nobody is waiting for (<see cref="UpdateRetry"/>): Windows is asked once (each
     /// refusal can show a notification of its own), and once it accepts, goOn says whether to install now. <paramref name="visible"/> and
@@ -706,11 +707,18 @@ public static partial class Updater
     /// <paramref name="maySwap"/>: the last question before the waits for a file in use; false (the app is closing) leaves everything as it
     /// is. <paramref name="leaving"/>: the same after them.
     /// </summary>
-    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null, Func<bool> goOn = null, bool visible = true, bool minimized = false, Func<bool> still = null, bool byItself = false,
+    public static void Install(string sha, Func<string> beforeStart, Action<string> status = null, Func<bool> goOn = null, bool visible = true, bool minimized = false, Func<bool> still = null, bool byItself = false,
         Func<bool> maySwap = null, Func<bool> leaving = null)
     {
         var exe = Environment.ProcessPath!;
-        InstallAt(exe, NewExe, OldExe, sha, new(
+        InstallAt(exe, NewExe, OldExe, sha, StepsFor(args => Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false, WorkingDirectory = Dir })?.Dispose(),
+            beforeStart, status, goOn, visible, minimized, still, byItself, maySwap, leaving));
+    }
+
+    /// <summary><see cref="Install"/>'s steps, with <paramref name="start"/> for the start itself (what comes after the exe's name): the tests
+    /// put their own there.</summary>
+    public static InstallSteps StepsFor(Action<string> start, Func<string> beforeStart, Action<string> status = null, Func<bool> goOn = null, bool visible = true, bool minimized = false, Func<bool> still = null, bool byItself = false,
+        Func<bool> maySwap = null, Func<bool> leaving = null) => new(
             Ask: f => StartProbe.Ask(f),
             GoOn: () => goOn?.Invoke() != false && maySwap?.Invoke() != false,
             Still: still,
@@ -724,11 +732,10 @@ public static partial class Updater
             },
             Start: () =>
             {
-                beforeStart?.Invoke();
-                Process.Start(new ProcessStartInfo(exe, AppIds.Args.ForUpdate(state, visible, minimized, byItself)) { UseShellExecute = false, WorkingDirectory = Dir })?.Dispose();
+                var state = beforeStart?.Invoke();
+                start(AppIds.Args.ForUpdate(state, visible, minimized, byItself));
             },
-            RestoreAtReboot: RestoreAtReboot));
-    }
+            RestoreAtReboot: RestoreAtReboot);
 
     /// <summary>What <see cref="InstallAt"/> does outside its three files; the tests put their own.</summary>
     /// <param name="Ask">0 when Windows lets this exe start, otherwise its error code (<see cref="StartProbe.Ask"/>).</param>

@@ -116,9 +116,9 @@ static class InstalarComJogoAbertoTests
     {
         // A app corre como admin: o processo que ela arranca herda o mesmo token. Só um ShellExecute (ou "runas") pediria outro UAC.
         var updater = Read("src", "Core", "Updater.cs");
-        var install = Body(updater, "public static void Install(string sha, Action beforeStart");
+        var install = Body(updater, "public static void Install(string sha, Func<string> beforeStart");
         check("Atualizar sem segundo UAC: a versão nova arranca sem ShellExecute nem runas",
-            Regex.IsMatch(install, @"Process\.Start\(new ProcessStartInfo\(exe, AppIds\.Args\.ForUpdate\(state, visible, minimized[^()]*\)\) \{ UseShellExecute = false")
+            install.Contains("Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false")
             && !install.Contains("UseShellExecute = true") && !updater.Contains("runas") && !install.Contains("Verb"), "");
         var installer = Read("src", "Core", "Installer.cs");
         check("Instalar sem segundo UAC: a cópia instalada arranca sem ShellExecute nem runas",

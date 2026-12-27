@@ -435,9 +435,8 @@ public partial class MainWindow
             await Telemetry.BeforeRestartAsync();   // beta.13: the stats go and are saved before the new copy reads them (they arrived twice)
             // Off the window's thread: Install reads the 60 MB exe twice for its SHA-256, which held the window. What frees the
             // hotkeys and the single-instance lock still runs on the window's thread (the lock is released by the thread that holds it)
-            var state = AppIds.Args.UpdateState(_protOn);
             // Windows' Smart App Control may refuse the new exe at first: Install tries again by itself and says so on the progress line
-            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, t => Dispatcher.Invoke(() => ProgressText.Text = t), maySwap: () => Dispatcher.Invoke(BeginSwap), leaving: () => _sessionEnding));
+            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(() => LeaveForNew(PrepareExitForUpdate)), t => Dispatcher.Invoke(() => ProgressText.Text = t), maySwap: () => Dispatcher.Invoke(BeginSwap), leaving: () => _sessionEnding));
             // The app was closed while Windows was asked, or Windows itself is going: nothing was renamed (PrepareExitForUpdate, right
             // before the new copy starts, sets _closingDone), and that close goes on by itself
             if (_swap == null || !_closingDone) { Telemetry.AfterFailedRestart(); DownloadClosed(r.Version); return; }

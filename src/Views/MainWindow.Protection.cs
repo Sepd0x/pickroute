@@ -180,6 +180,14 @@ public partial class MainWindow
         // CS2 open on the home network: the CS2 lock (or Whole PC) moves it to the phone, or blocks it with no phone. A match drops.
         if (ask && !_demo && Steam.Cs2Running && !await Ask(Loc.T("CS2 is open"), TurnOnCs2Open(_s.LockCs2 && PhoneKnown), Loc.T("Turn on protection")))
             return false;
+        // Every way to turn it on comes through here (the buttons, the tray, a hotkey, an automation, the command line, a join). An update
+        // has already told the new copy that protection is off (LeaveForNew): rules written now would be taken off by it
+        if (_closingDone)
+        {
+            Log.Info("Turn on protection not run, the app is closing.");
+            Toast(Loc.T("The app is closing."), Tone.Warn);
+            return false;
+        }
         PartWanted(AppPart.Phone, "protection turned on");   // protection uses the phone (the tray's Turn on, too)
         _protOn = true;
         if (_s.SystemUndone) { _s.SystemUndone = false; SaveSettings(); }   // turned on by you: the app's rules come back

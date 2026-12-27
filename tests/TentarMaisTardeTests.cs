@@ -83,7 +83,7 @@ static class TentarMaisTardeTests
             new[] { "Profiles", "SteamStep", "Cleanup", "Achievements", "NetworkTest" }.All(n => coisas.Any(c => c.Name == n)), "");
 
         Exception? naJanela = null;
-        var sta = new Thread(() => { try { LigacaoAJanela(check); AvisosDaFalha(check); AvisosNoSino(check); } catch (Exception ex) { naJanela = ex.GetBaseException(); } });
+        var sta = new Thread(() => { try { LigacaoAJanela(check); AvisosDaFalha(check); AvisosNoSino(check); DepoisDaDespedida(check); } catch (Exception ex) { naJanela = ex.GetBaseException(); } });
         sta.SetApartmentState(ApartmentState.STA);
         sta.Start();
         sta.Join();
@@ -282,6 +282,34 @@ static class TentarMaisTardeTests
         var info = Enum.Parse(typeof(MainWindow).GetNestedType("Tone", BindingFlags.NonPublic)!, "Info");
         Avisa(w, () => typeof(MainWindow).GetMethod("Toast", Inst, [typeof(string), info.GetType()])!.Invoke(w, ["Another note.", info]));
         check("Aviso do Update: a nota seguinte entra lida, como as outras", sino.Unread == 1 && sino.Items.Any(n => n is { Text: "Another note.", Read: true }), Ver());
+    }
+
+    /// <summary>
+    /// A cópia nova já sabe que a proteção está desligada: nada a liga nesta, ou ela tirava as regras. Vale para todos os caminhos (os
+    /// botões, a bandeja, os atalhos, as automações, a linha de comandos e o entrar num servidor), porque só há um sítio que a liga.
+    /// </summary>
+    static void DepoisDaDespedida(Action<string, bool, string> check)
+    {
+        foreach (var pergunta in new[] { false, true })
+        {
+            var w = JanelaComAvisos();
+            Poe(w, "_demo", true);   // sem rede nem Firewall
+            bool Ligada() => (bool)w.GetType().GetField("_protOn", Inst)!.GetValue(w)!;
+            ToastItem? Liga() => Avisa(w, () => ((Task<bool>)Chama(w, "TurnProtectionOn", pergunta)!).Wait(TimeSpan.FromSeconds(5)));
+            Poe(w, "_closingDone", true);
+            var toast = Liga();
+            check($"Update: depois da despedida a proteção não se liga, e diz-se porquê (ask={pergunta})", !Ligada() && toast is { Tone: "Warn" } && toast.Text == Loc.T("The app is closing."), $"{Ligada()} {toast?.Text}");
+            // A nova não arrancou e esta continua: volta a ligar-se. O desenho da página não existe aqui e pode lançar, já com ela ligada
+            Poe(w, "_closingDone", false);
+            try { Liga(); } catch (Exception ex) when (ex is AggregateException or TargetInvocationException) { }
+            check($"Update: se esta cópia fica, a proteção volta a ligar-se (ask={pergunta})", Ligada(), "");
+        }
+        var src = Path.Combine(SecurityTests.Repo(), "src");
+        var liga = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories).Select(f => (f, Rel: Path.GetRelativePath(src, f).Replace('\\', '/')))
+            .Where(x => x.Rel.StartsWith("Views/", StringComparison.Ordinal) || !x.Rel.Contains('/'))
+            .SelectMany(x => File.ReadLines(x.f).Where(l => l.Contains("_protOn = true")).Select(l => x.Rel + ": " + l.Trim())).ToList();
+        check("Update: a proteção liga-se num só sítio com a app aberta (o outro é o arranque da demo)", liga.Count == 2 && liga.Any(l => l.StartsWith("Views/MainWindow.Protection.cs:", StringComparison.Ordinal))
+            && liga.Any(l => l.Contains("if (_demo) { _protOn = true; LoadDemo(); }")), string.Join(" | ", liga));
     }
 
     /// <summary>O corpo de RetryMoment: a janela que está à frente neste PC não se controla daqui, por isso a ligação prova-se pelo código.</summary>

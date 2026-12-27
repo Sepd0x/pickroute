@@ -44,6 +44,39 @@ static class SondaArranqueTests
             catch (Exception e) { check("Sonda: " + name, false, e.GetBaseException().GetType().Name + ": " + e.GetBaseException().Message); }
         }
 
+        // ---- A proteção que a versão nova recebe é a do momento em que arranca
+        string? Arranca(bool noClique, bool noFim)
+        {
+            using var p = new Pasta();
+            string? args = null;
+            Exception? erro = null;
+            var th = new Thread(() =>
+            {
+                try
+                {
+                    var w = TentarMaisTardeTests.Janela();
+                    var campo = typeof(MainWindow).GetField("_protOn", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                    var despede = typeof(MainWindow).GetMethod("LeaveForNew", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                    campo.SetValue(w, noClique);
+                    var passos = Updater.StepsFor(a => args = a, () => (string)despede.Invoke(w, [(Action)(() => { })])!) with
+                    {
+                        // O Windows recusa uma vez; na espera, a pessoa liga (ou desliga) a proteção
+                        Ask = _ => ++p.Perguntas == 1 ? 4551 : 0, Sleep = t => { p.Esperas.Add(t); campo.SetValue(w, noFim); }, RestoreAtReboot = (_, _) => true,
+                    };
+                    Updater.InstallAt(p.Exe, p.Novo, p.Old, p.Sha, passos);
+                }
+                catch (Exception e) { erro = e; }
+            });
+            th.SetApartmentState(ApartmentState.STA);
+            th.Start();
+            th.Join();
+            if (erro != null) throw erro;
+            return p.Perguntas == 2 && p.Esperas.Count == 1 ? args : null;
+        }
+        Case("recusado uma vez e com a proteção ligada na espera, a versão nova arranca com --on", () => Arranca(false, true) == "--updated --on");
+        Case("sem mudar nada na espera, arranca como estava", () => Arranca(false, false) == "--updated --off" && Arranca(true, true) == "--updated --on");
+        Case("desligada na espera, arranca com --off", () => Arranca(true, false) == "--updated --off");
+
         // ---- A ordem do Install
         Case("aceite, troca os ficheiros e arranca, sem esperas", () =>
         {

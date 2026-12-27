@@ -152,7 +152,6 @@ public partial class MainWindow
             // The 7 days of an automatic one count from its first try: until then it only waited for a good moment
             kept = kept with { First = kept.Auto && kept.Tries == 0 ? DateTime.UtcNow : kept.First, Last = DateTime.UtcNow, Tries = kept.Tries + 1 };
             if (!UpdateRetry.Write(kept)) return;
-            var state = AppIds.Args.UpdateState(_protOn);
             var (visible, minimized) = (IsVisible, WindowState == WindowState.Minimized);
             async Task<bool> GoOn()
             {
@@ -165,16 +164,18 @@ public partial class MainWindow
                 Log.Ok($"Update {kept.Version}: Windows accepts it now, and nothing is going on. Restarting.");
                 return true;
             }
-            // Right before the new one starts: a game opened while its file was checked in place stops it
+            // Right before the new one starts: a game opened, or protection turned on, while its file was checked in place stops it. The
+            // goodbye is in the same turn of the window: nothing can be turned on between the two
+            string state = null;
             bool Still()
             {
-                if (MayInstall(kept, opened, latest)) return true;
+                if (MayInstall(kept, opened, latest)) { state = LeaveForNew(HandOver); return true; }
                 installing = false;
                 Telemetry.AfterFailedRestart();
                 return false;
             }
             // GoOn and Still run on the window's thread, and only this worker waits for them
-            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(HandOver), state, null, () => Dispatcher.Invoke(GoOn).GetAwaiter().GetResult(), visible, minimized, () => Dispatcher.Invoke(Still), byItself: true, leaving: () => _sessionEnding));
+            await Task.Run(() => Updater.Install(sha, () => state, null, () => Dispatcher.Invoke(GoOn).GetAwaiter().GetResult(), visible, minimized, () => Dispatcher.Invoke(Still), byItself: true, leaving: () => _sessionEnding));
             if (installing && !_closingDone)   // Windows is going: nothing was renamed, and it stays kept
             {
                 Telemetry.AfterFailedRestart();

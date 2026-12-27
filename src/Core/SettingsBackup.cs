@@ -380,6 +380,9 @@ public static class SettingsBackup
         RemoveKey(s, "Cs2RatedPops");
         // Updates installing by themselves is each person's own yes, on this PC: brought by a file, it would be a yes nobody gave. The app asks
         RemoveKey(s, "UpdateInstall");
+        // The versions already said to this person: a made-up one would keep the notice of a new version quiet
+        RemoveKey(s, "UpdateTold");
+        RemoveKey(s, "UpdateToldByWindows");
         return (kept, openWith, template, AutomationsOff(s));
     }
 

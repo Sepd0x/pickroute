@@ -67,7 +67,7 @@ static class NovaTentativaTests
                 && install.Contains("Windows is still checking the new version…") && install.Contains("status?.Invoke(");
         });
         Case("Nova tentativa: a linha de progresso do Update mostra o que o Install diz enquanto tenta outra vez", () =>
-            Src("Views", "MainWindow.Update.cs").Contains("Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, t => Dispatcher.Invoke(() => ProgressText.Text = t)"));
+            Src("Views", "MainWindow.Update.cs").Contains("Updater.Install(sha, () => Dispatcher.Invoke(() => LeaveForNew(PrepareExitForUpdate)), t => Dispatcher.Invoke(() => ProgressText.Text = t)"));
 
         // ---- Recusado e sem conseguir voltar atrás: nunca "nada mudou"
         Case("Rollback: com o .old livre, a versão de antes volta ao nome de sempre e o exe novo fica de lado", () =>

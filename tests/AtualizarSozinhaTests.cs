@@ -63,6 +63,16 @@ static class AtualizarSozinhaTests
                 check($"De fora: um settings.json ao lado do exe com {chave} automático instala-se sem a escolha, e a app pergunta",
                     antes == UpdateInstall.Automatic && s.UpdateInstall == UpdateInstall.NotAsked && UpdateChoice.AskDue(s.UpdateInstall, false, s.CheckUpdates, true) && s.Language == "de", $"{antes} {s.UpdateInstall} {s.Language}");
             }
+            foreach (var chave in new[] { "UpdateTold", "updatetold", "UpdateToldByWindows", "UPDATETOLDBYWINDOWS" })
+            {
+                var f = Path.Combine(dir, "settings.json");
+                File.WriteAllText(f, $"{{\"{chave}\":\"99.9.9\",\"Language\":\"de\"}}");
+                var antes = Store.Load(f, () => new Settings());
+                SettingsBackup.TameFile(f);
+                var s = Store.Load(f, () => new Settings());
+                check($"De fora: um settings.json ao lado do exe com {chave} não cala o aviso de uma versão nova",
+                    (antes.UpdateTold ?? antes.UpdateToldByWindows) == "99.9.9" && s.UpdateTold == null && s.UpdateToldByWindows == null && s.Language == "de", $"{s.UpdateTold} {s.UpdateToldByWindows}");
+            }
             check("De fora: um backup nunca a leva nem a traz", SettingsBackup.SettingsLeftOut.Contains("UpdateInstall"), "");
         }
         finally { try { Directory.Delete(dir, true); } catch { } }
@@ -239,7 +249,7 @@ static class AtualizarSozinhaTests
         JogadoresMarcados(check);
         // Pelo código: esta linha só corre com um exe que o Windows recusou e com o GitHub a responder
         var tenta = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.UpdateRetry.cs"));
-        check("Passagem: é por aí que a app passa antes de arrancar uma versão sem clique", tenta.Contains("Updater.Install(sha, () => Dispatcher.Invoke(HandOver), state, null,") && !tenta.Contains("Invoke(PrepareExitForUpdate)"), "");
+        check("Passagem: é por aí que a app passa antes de arrancar uma versão sem clique", tenta.Contains("{ state = LeaveForNew(HandOver); return true; }") && tenta.Contains("Updater.Install(sha, () => state, null,") && !tenta.Contains("PrepareExitForUpdate)"), "");
     }
 
     /// <summary>O «visto pela última vez» dos jogadores marcados fica até 10 minutos por gravar: vai para o disco antes de a nova o ler.</summary>
