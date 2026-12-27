@@ -208,14 +208,21 @@ if (args is ["--motivo-da-vigia"]) { MotivoDaVigiaTests.Run(Check); return fails
 if (args is ["--chat-nao-e-ban"]) { ChatNaoEBanTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--guard-firewall": só os da Firewall do Guard por comportamento (GuardFirewallTests.cs)
 if (args is ["--guard-firewall"]) { await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--firewall-0x80070002": só os da escrita de uma regra quando o Windows não a encontra a meio (FirewallNaoEncontraTests.cs)
+if (args is ["--firewall-0x80070002"]) { FirewallNaoEncontraTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--protecao-verde": só os do verde "Protected" verificado (ProtecaoVerdeTests.cs e a parte do Guard em GuardFirewallTests.cs)
 if (args is ["--protecao-verde"]) { ProtecaoVerdeTests.Run(Check); await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--fugas": só o oráculo de fugas e as sequências ao acaso (LeakInvariantTests.cs)
 if (args is ["--fugas"]) { await LeakInvariantTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--update-por-casa": só os do Update com a proteção ligada (SaidaNoUpdateTests.cs)
 if (args is ["--update-por-casa"]) { await SaidaNoUpdateTests.Run(Check); return fails == 0 ? 0 : 1; }
-// "--texto-pc-inteiro": só os do que o ecrã diz em Whole PC com o IP do telemóvel por verificar (TextoPcInteiroTests.cs)
-if (args is ["--texto-pc-inteiro"]) { await TextoPcInteiroTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--texto-pc-inteiro": o que o ecrã diz em Whole PC com o IP do telemóvel por verificar (TextoPcInteiroTests.cs), as línguas e os que leem os mesmos ficheiros
+if (args is ["--texto-pc-inteiro"])
+{
+    await TextoPcInteiroTests.Run(Check); LocTests.Run(Check); TurcoTests.Run(Check); PluraisTests.Run(Check); Beta13AppTests.Run(Check); ProtecaoVerdeTests.Run(Check); await GuardFirewallTests.Run(Check);
+    await Correcoes123OutrosJogosTests.Run(Check); Auditoria2Tests.Run(Check); RepoPublicoTests.Run(Check); PartesTests.Run(Check);
+    return fails == 0 ? 0 : 1;
+}
 // "--saida-no-update": o Update com a proteção ligada não manda nada por casa (SaidaNoUpdateTests.cs), com os que correm ou leem o Guard.cs
 if (args is ["--saida-no-update"])
 {
@@ -1070,6 +1077,8 @@ TesteRealTests.Run(Check);
 Criticos26NovTests.Run(Check);
 // Proteção, Firewall, Log, atualizações e estatísticas (ProtecaoFirewallTests.cs)
 ProtecaoFirewallTests.Run(Check);
+// Uma regra que desaparece a meio da escrita, com as regras do Windows em memória (FirewallNaoEncontraTests.cs)
+FirewallNaoEncontraTests.Run(Check);
 // Mais áreas da app: XAML, textos, envio e bandeja (Auditoria26NovTests.cs)
 Auditoria26NovTests.Run(Check);
 // Abrir o CS2, anel de foco, Settings, Find a setting, atalhos e tamanhos (Uso27NovTests.cs)

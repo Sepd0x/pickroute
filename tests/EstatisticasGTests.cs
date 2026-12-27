@@ -108,7 +108,7 @@ static class EstatisticasGTests
         var reg = Read("src", "Views", "MainWindow.Regions.cs");
         check("tr_: a janela marca o 1.º arranque onde conta o first_start", win.Contains("if (stats.FirstStart && !_demo) { Telemetry.Count(\"first_start\"); Telemetry.FirstRunNow(); }"), "");
         var at = reg.IndexOf("if (rule != null && !_demo) Telemetry.RegionRule();", StringComparison.Ordinal);
-        check("tr_: a regra conta depois de escrita e lida de volta sem erro", at > reg.IndexOf("if (err == null)\n            {", StringComparison.Ordinal) && at > reg.IndexOf("Firewall.Verify(rule)", StringComparison.Ordinal) && at > 0, "");
+        check("tr_: a regra conta depois de escrita e lida de volta sem erro", at > reg.IndexOf("if (err == null)\n            {", StringComparison.Ordinal) && reg.IndexOf("Regions.WriteRule(rule, game,", StringComparison.Ordinal) is var escreve and > 0 && at > escreve, "");
 
         // o contrato do Worker tem as mesmas faixas
         var c = JsonDocument.Parse(Read("worker", "stats", "contract.json")).RootElement.GetProperty("bands").GetProperty("tr").EnumerateArray().Select(x => x.GetString()).ToList();

@@ -734,12 +734,12 @@ public partial class MainWindow
             var rule = Regions.Rule(infos, blocked, exe, game);
             var err = await Task.Run(() =>
             {
+                if (rule != null) return Regions.WriteRule(rule, game, () => NetworkBroker.Current.SetRegionRule(rule, game), Firewall.Verify, Firewall.Remaining);
                 try
                 {
-                    NetworkBroker.Current.SetRegionRule(rule, game);
+                    NetworkBroker.Current.SetRegionRule(null, game);
                     // Removing never throws (RemoveRule only logs), so read it back like a written rule.
-                    if (rule == null) return Regions.RuleLeft(Firewall.Remaining(), unreadableCounts: true, game: game) ? Loc.T("the old rule is still there after removing it") : null;
-                    return Firewall.Verify(rule) ? null : Loc.T("the rule didn't check out after writing it");
+                    return Regions.RuleLeft(Firewall.Remaining(), unreadableCounts: true, game: game) ? Loc.T("the old rule is still there after removing it") : null;
                 }
                 catch (Exception ex) { return (ex.InnerException ?? ex).Message; }
             });

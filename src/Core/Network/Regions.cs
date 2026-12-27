@@ -403,6 +403,22 @@ public static class Regions
         : remaining.Any(n => Firewall.IsRegionRule(n, game ?? RegionGames.Cs2));
 
     /// <summary>
+    /// Writes the regions rule and reads it back: null when it blocks what was asked, else why not. A write that ended with an error
+    /// still counts when the rule there is exactly this one and the only one: Windows can fail after the rule is in place, and saying
+    /// the block is off would be false. An old rule with another choice, or a leftover, doesn't pass and is written again later.
+    /// </summary>
+    public static string WriteRule(Firewall.FwRule rule, RegionGame game, Action write, Func<Firewall.FwRule, bool> verify, Func<FirewallRules> remaining)
+    {
+        string failed = null;
+        try { write(); }
+        catch (Exception ex) { failed = (ex.InnerException ?? ex).Message; }
+        if (failed == null) return verify(rule) ? null : Loc.T("the rule didn't check out after writing it");
+        if (!verify(rule) || remaining() is not { Error: null } left || left.Count(n => Firewall.IsRegionRule(n, game)) != 1) return failed;
+        Log.Warn($"Regions: {game.Name}: Windows ended the write with an error ({failed}), but the rule is there as asked: the block is on.");
+        return null;
+    }
+
+    /// <summary>
     /// Whether the 30 s check writes the rule again: regions are blocked and the rule isn't on (not written yet, CS2 not found,
     /// or a failed write once <paramref name="retryAt"/> passed), or Allow all failed to remove it and the wait passed.
     /// </summary>

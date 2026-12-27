@@ -795,11 +795,11 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The line under What goes through the phone. Whole PC says everything goes out through it only while that is so: a trusted phone, or
-    /// its routes held after an update. Until then the rest of the PC is wherever Windows sends it, and the line says that.
+    /// The line under What goes through the phone. Whole PC says everything goes out through it only while that is so: a trusted phone. Until
+    /// then the rest of the PC is wherever Windows sends it, and the line says that.
     /// </summary>
     public static string PcRouteLine(GuardReport rep, bool always) =>
-        rep.EffectiveMode != "all" || rep.Egress == null && !rep.WholePcHeld ? RestOfPc(rep).Detail
+        rep.EffectiveMode != "all" || rep.Egress == null ? RestOfPc(rep).Detail
         : always ? Loc.T("Everything, including Steam, goes out through the phone.") : Loc.T("While CS2 is open, the whole PC goes out through the phone.");
 
     /// <summary>
@@ -1339,10 +1339,8 @@ public partial class MainWindow
 
     /// <summary>
     /// The Status while the phone's IP isn't checked yet. In Whole PC its line says where the rest of the PC is meanwhile, and what is really blocked.
-    /// Held on the phone after an update and the phone doesn't answer: the PC is offline, for <see cref="Guard.HoldAfterUpdate"/> at most, and
-    /// only then are the 2 minutes said. Otherwise the PC is at home: the servers (if there are any) are blocked, and CS2, Dota 2 and
-    /// Deadlock only with their lock in place. Null = <see cref="UncheckedHero"/>'s own line: another mode, the first seconds of the check
-    /// after an update, or a PC that isn't on a home network (only the phone, a VPN, no connection).
+    /// The PC is at home: the servers (if there are any) are blocked, and CS2, Dota 2 and Deadlock only with their lock in place.
+    /// Null = <see cref="UncheckedHero"/>'s own line: another mode, or a PC that isn't on a home network (only the phone, a VPN, no connection).
     /// </summary>
     public static (string Title, string Sub) UncheckedStatus(GuardReport rep, bool noAnswer, int servers, bool cs2Locked)
     {
@@ -1353,13 +1351,16 @@ public partial class MainWindow
     static string WholePcUncheckedSub(GuardReport rep, bool noAnswer, int servers, bool cs2Locked)
     {
         if (rep.EffectiveMode != "all") return null;
-        if (rep.WholePcHeld)
-            return !noAnswer ? null
-                : rep.HasHome ? Loc.T("The whole PC is offline until the phone has internet. Turn on its mobile data. After 2 minutes, the rest of the PC goes back to your home network.")
-                : Loc.T("The whole PC is offline until the phone has internet. Turn on its mobile data.");
         if (!rep.HasHome || PcOnPhone(rep) || VpnIsDefault(rep) || !rep.Adapters.Any(a => a.Index == rep.PcDefaultIndex)) return null;
         if (servers > 0 && !rep.KillSwitchOk) return Loc.T("The block on your servers isn't confirmed, so they could see your home IP. Don't join until Checks are green.");
         var locked = OpenGameNames(cs2Locked, rep.GamesLocked);
+        // The phone didn't answer for 30 s: the same, ending with what to do about it
+        if (noAnswer)
+            return locked.Count == 0
+                ? servers > 0 ? Loc.T("Your servers stay blocked. CS2 and the rest of the PC are on your home network until the phone has internet. Turn on its mobile data.")
+                    : Loc.T("CS2 and the rest of the PC are on your home network until the phone has internet. Turn on its mobile data.")
+                : ForGames(servers > 0 ? Loc.T("CS2 and your servers stay blocked. The rest of the PC is on your home network until the phone has internet. Turn on its mobile data.")
+                    : Loc.T("CS2 can't go online yet. The rest of the PC is on your home network until the phone has internet. Turn on its mobile data."), locked);
         return locked.Count == 0
             ? servers > 0 ? Loc.T("Your servers stay blocked. CS2 and the rest of the PC are on your home network until the phone's IP is checked.")
                 : Loc.T("CS2 and the rest of the PC are on your home network until the phone's IP is checked.")
