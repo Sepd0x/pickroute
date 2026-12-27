@@ -48,7 +48,7 @@ CS2 itself uses little next to a download, but Steam's downloads also go through
 If it's an IP ban, change IP and join again. A ban on your Steam account follows the account, not the IP, so a new IP won't lift it, and your other accounts aren't affected by it. The app marks that account as banned on that server and its network, and Next account won't pick it there.
 
 **Some admins ban a whole IP range. Does that matter?**<br>
-After each change the app tells you whether the new IP is in a new /16 or in the same one as before. If you want it to keep going until the range changes, turn on Settings > Keep changing until the IP is in a new range.
+After each change the app tells you whether the new IP is in a new /16 or in the same one as before. If you want it to look for a new range, turn on Settings > Keep changing until the IP is in a new range. It uses Change IP's tries (3 by default, up to 10).
 
 **Does it stop me from getting banned?**<br>
 No app can stop an admin from banning you. With protection on, a server that bans your IP bans the phone's, not your home one, and Change IP tries to get you another.

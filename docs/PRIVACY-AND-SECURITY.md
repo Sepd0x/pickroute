@@ -143,7 +143,7 @@ Heuristics look at what a program can do, not why. Every sensitive thing the app
 | `WinVerifyTrust` | Checks that `adb.exe` is signed by Google |
 | `SetDefaultDllDirectories`, a DLL import resolver | Loads Windows DLLs from System32 only |
 | Process start of itself | Restarts itself with safe settings, installs itself to Program Files, or starts a signed update (first created paused with `CreateProcess` and ended at once, to know whether Windows lets it start) |
-| Clipboard | Writes when you click Copy, and when a link couldn't open, so you can paste it. Reads it when you paste, or when you open Add crosshair or Import preset, to fill in a code that is already there |
+| Clipboard | Writes when you click Copy, when a link couldn't open (the link, so you can paste it) and after Join anyway (the command that joins the server from CS2's console). Reads it when you paste, or when you open Add crosshair or Import preset, to fill in a code that is already there |
 
 Not used anywhere: `WriteProcessMemory`, `ReadProcessMemory`, `CreateRemoteThread`, `VirtualAllocEx`, keyboard hooks, screen capture, services or drivers.
 
