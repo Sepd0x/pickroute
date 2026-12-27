@@ -15,7 +15,7 @@ public partial class MainWindow
     /// <summary>The choice as it is now, read each time: taking it back stops whatever is on its way.</summary>
     bool AutoUpdatesOn => UpdateChoice.Automatic(_s.UpdateInstall, _s.CheckUpdates, CanInstallUpdates);
 
-    async Task<bool> AskHomeNet() => _onHomeNet = await HomeNet.Now(() => _last);
+    async Task<bool> AskHomeNet() => _onHomeNet = await HomeNet.Ask(() => _last);
 
     void FetchAgainIn(TimeSpan wait) => _fetchNotBefore = Environment.TickCount64 + (long)wait.TotalMilliseconds;
 
@@ -67,6 +67,17 @@ public partial class MainWindow
             ? $"Update {kept.Version}: downloaded, not installed yet: {why}." : null);
     }
 
+    /// <summary>GitHub's answer put off a version already downloaded: asked again later, not at every look. With nothing wrong in the release,
+    /// something started in the app meanwhile, and the next look says what.</summary>
+    void PutOff(UpdateRetry.Kept kept, Updater.Release latest)
+    {
+        var wait = UpdateAuto.AskAgain(latest);
+        if (wait == TimeSpan.Zero) return;
+        _retryNotBefore = Environment.TickCount64 + (long)wait.TotalMilliseconds;
+        LogWait(UpdateAuto.OnlyTooNew(latest, AppInfo.Version)
+            ? $"Update {kept.Version}: downloaded, not installed yet: it was last changed on GitHub less than 24 hours ago." : null);
+    }
+
     async Task FetchUpdate(long opened)
     {
         if (Environment.TickCount64 < _fetchNotBefore || SinceTick(opened) < UpdateRetry.AfterStart || _checkingUpdate || !AutoUpdatesOn) return;
@@ -77,7 +88,7 @@ public partial class MainWindow
         Updater.Release latest = null;
         try
         {
-            using var net = HomeNet.Handler();
+            using var net = HomeNet.Way();
             using (var cts = new CancellationTokenSource(20000)) latest = await UpdateFailure.At(UpdateStep.Search, () => UpdateAuto.Find(net, cts.Token));
             if (note != null && !Updater.IsNewer(latest?.Version, note.Version)) { FetchAgainIn(UpdateAuto.NothingFor); return; }   // the one the app stopped with
             LogTooNew(latest);

@@ -83,7 +83,7 @@ static class TentarMaisTardeTests
             new[] { "Profiles", "SteamStep", "Cleanup", "Achievements", "NetworkTest" }.All(n => coisas.Any(c => c.Name == n)), "");
 
         Exception? naJanela = null;
-        var sta = new Thread(() => { try { LigacaoAJanela(check); AvisosDaFalha(check); AvisosNoSino(check); DepoisDaDespedida(check); } catch (Exception ex) { naJanela = ex.GetBaseException(); } });
+        var sta = new Thread(() => { try { LigacaoAJanela(check); AvisosDaFalha(check); AvisosNoSino(check); DepoisDaDespedida(check); MexidaDepoisDeDescarregada(check); } catch (Exception ex) { naJanela = ex.GetBaseException(); } });
         sta.SetApartmentState(ApartmentState.STA);
         sta.Start();
         sta.Join();
@@ -310,6 +310,80 @@ static class TentarMaisTardeTests
             .SelectMany(x => File.ReadLines(x.f).Where(l => l.Contains("_protOn = true")).Select(l => x.Rel + ": " + l.Trim())).ToList();
         check("Update: a proteção liga-se num só sítio com a app aberta (o outro é o arranque da demo)", liga.Count == 2 && liga.Any(l => l.StartsWith("Views/MainWindow.Protection.cs:", StringComparison.Ordinal))
             && liga.Any(l => l.Contains("if (_demo) { _protOn = true; LoadDemo(); }")), string.Join(" | ", liga));
+    }
+
+    /// <summary>
+    /// A versão automática já está descarregada e alguém edita as notas dela no GitHub: as 24 h recomeçam, e a app não volta a perguntar em
+    /// cada volta de 5 minutos. A volta é a verdadeira, com um GitHub e uma internet de casa de teste.
+    /// </summary>
+    static void MexidaDepoisDeDescarregada(Action<string, bool, string> check)
+    {
+        var agora = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
+        Updater.Release Ha(double horas) => Nova with { Since = agora.AddHours(-horas), AnsweredAt = agora };
+        foreach (var (nome, r, quer) in new[]
+        {
+            ("mexida há 2 h, daqui a uma hora", Ha(2), TimeSpan.FromHours(1)), ("a 20 minutos das 24 h, nessa altura", Ha(24 - 20 / 60.0), TimeSpan.FromMinutes(21)),
+            ("já com 24 h, nada a segura", Ha(24), TimeSpan.Zero), ("sem as datas, daqui a uma hora", Nova, TimeSpan.FromHours(1)),
+            ("marcada como de teste, daqui a uma hora", Ha(48) with { Test = true }, TimeSpan.FromHours(1)),
+        })
+            check("Mexida no GitHub: " + nome, (UpdateAuto.AskAgain(r) - quer).Duration() < TimeSpan.FromSeconds(1), UpdateAuto.AskAgain(r).ToString());
+        check("Mexida no GitHub: falte o que faltar, nunca mais de uma hora sem perguntar nem menos de um minuto",
+            Enumerable.Range(1, 24 * 60 - 1).All(m => UpdateAuto.AskAgain(Ha(m / 60.0)) is var e && e > TimeSpan.FromMinutes(1) - TimeSpan.FromSeconds(1) && e <= TimeSpan.FromHours(1)), "");
+
+        var (olha, frente, ro, ask, way) = (RegionGame.Look, FullScreen.Front, Paths.ReadOnly, HomeNet.Ask, HomeNet.Way);
+        var antes = SynchronizationContext.Current;
+        var este = Environment.CurrentManagedThreadId;
+        var ditas = new List<string>();
+        void Linha(LogEntry e) { if (Environment.CurrentManagedThreadId == este) ditas.Add(e.Text); }
+        var saiu = agora.AddDays(-5);
+        var github = new AtualizarSozinhaTests.Lista("[" + AtualizarSozinhaTests.Release("99.1.0", saiu, mexida: agora.AddHours(-2)) + "]", agora);
+        try
+        {
+            // As continuações voltam a este fio, como na app: a janela só se lê nele
+            SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+            RegionGame.Look = _ => false;
+            FullScreen.Front = () => IntPtr.Zero;
+            HomeNet.Ask = _ => Task.FromResult(true);
+            HomeNet.Way = () => github;
+            Paths.ReadOnly = false;
+            Paths.Ensure();
+            var kept = new UpdateRetry.Kept("99.1.0", Sha, DateTime.UtcNow, DateTime.UtcNow, 0, Auto: true);
+            var guardou = UpdateRetry.Write(kept);
+            Paths.ReadOnly = true;   // o Log passa cada linha tal como veio
+            var w = Janela();
+            Poe(w, "_s", new Settings { UpdateInstall = UpdateInstall.Automatic, CheckUpdates = true });
+            Poe(w, "_demo", true);
+            Poe(w, "UpdateBtn", new Button());
+            Log.Added += Linha;
+            void Volta()
+            {
+                var t = (Task)Chama(w, "RetryBlockedUpdate", Environment.TickCount64 - (long)TimeSpan.FromHours(1).TotalMilliseconds)!;
+                var f = new System.Windows.Threading.DispatcherFrame();
+                _ = t.ContinueWith(_ => f.Continue = false, TaskScheduler.Default);
+                _ = Task.Delay(20000).ContinueWith(_ => f.Continue = false);   // presa, o teste falha em vez de ficar à espera
+                if (!t.IsCompleted) System.Windows.Threading.Dispatcher.PushFrame(f);
+                if (!t.IsCompleted) throw new TimeoutException("a volta não acabou");
+                t.GetAwaiter().GetResult();
+            }
+            const string Razao = "Update 99.1.0: downloaded, not installed yet: it was last changed on GitHub less than 24 hours ago.";
+            Volta();
+            Volta();
+            check("Mexida no GitHub: duas voltas seguidas, um só pedido", guardou && github.Pedidos.Count == 1, $"{guardou} {github.Pedidos.Count}");
+            check("Mexida no GitHub: o Log diz a razão, uma vez", ditas.SequenceEqual(new[] { Razao }), string.Join(" | ", ditas));
+            Poe(w, "_retryNotBefore", 0L);   // uma hora depois
+            Volta();
+            check("Mexida no GitHub: uma hora depois pergunta outra vez, sem repetir a linha", github.Pedidos.Count == 2 && ditas.Count == 1, $"{github.Pedidos.Count} {string.Join(" | ", ditas)}");
+            check("Mexida no GitHub: a versão continua guardada, sem contar como tentativa", UpdateRetry.Read() is { Version: "99.1.0", Tries: 0, Stopped: false }, UpdateRetry.Read()?.ToString() ?? "nada");
+        }
+        finally
+        {
+            Log.Added -= Linha;
+            SynchronizationContext.SetSynchronizationContext(antes);
+            (RegionGame.Look, FullScreen.Front, HomeNet.Ask, HomeNet.Way) = (olha, frente, ask, way);
+            Paths.ReadOnly = false;
+            UpdateRetry.Forget();
+            Paths.ReadOnly = ro;
+        }
     }
 
     /// <summary>O corpo de RetryMoment: a janela que está à frente neste PC não se controla daqui, por isso a ligação prova-se pelo código.</summary>

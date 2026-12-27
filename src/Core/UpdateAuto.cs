@@ -87,6 +87,16 @@ public static class UpdateAuto
     /// </summary>
     public static bool OnlyTooNew(Updater.Release r, string current) => Wait(r) is { } w && w > TimeSpan.Zero && MayDownload(r with { Since = r.Since - Age }, current);
 
+    /// <summary>
+    /// A version already downloaded, and GitHub's answer puts it off: how long until it is asked again. Its notes can be edited at any time,
+    /// and then the <see cref="Age"/> starts over: an hour, or less when little is missing. Zero: nothing in the release puts it off.
+    /// </summary>
+    public static TimeSpan AskAgain(Updater.Release r)
+    {
+        if (Stable(r) && OldEnough(r)) return TimeSpan.Zero;
+        return Wait(r) is { } w && w > TimeSpan.Zero && w + TimeSpan.FromMinutes(1) < FailedFor ? w + TimeSpan.FromMinutes(1) : FailedFor;
+    }
+
     /// <summary>When to look again after GitHub named a version that may not be downloaded yet: once it is old enough, if that is all it lacks.</summary>
     public static TimeSpan LookAgain(Updater.Release r, string current) =>
         r != null && Updater.IsNewer(r.Version, current) && Wait(r) is { } w && w > TimeSpan.Zero && w < NothingFor ? w + TimeSpan.FromMinutes(1) : NothingFor;

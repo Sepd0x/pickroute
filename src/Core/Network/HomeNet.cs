@@ -59,6 +59,10 @@ public static class HomeNet
         },
     };
 
+    /// <summary>How the app asks (<see cref="Now"/>) and goes out (<see cref="Handler"/>): the tests put a GitHub of their own here.</summary>
+    public static Func<Func<GuardReport>, Task<bool>> Ask { get; set; } = Now;
+    public static Func<HttpMessageHandler> Way { get; set; } = Handler;
+
     /// <summary>
     /// Runs <paramref name="run"/> only while <paramref name="may"/> says yes: asked before, every <paramref name="every"/> meanwhile, and
     /// once more at the end. A no, or a question that fails, stops it with an <see cref="OperationCanceledException"/>.

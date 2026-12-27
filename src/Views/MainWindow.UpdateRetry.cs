@@ -121,13 +121,13 @@ public partial class MainWindow
             Updater.Release latest;
             try
             {
-                using var net = kept.Auto ? HomeNet.Handler() : null;
+                using var net = kept.Auto ? HomeNet.Way() : null;
                 using (var cts = new CancellationTokenSource(20000))
                     latest = await UpdateFailure.At(UpdateStep.Search, () => kept.Auto ? UpdateAuto.Find(net, cts.Token) : Updater.Latest(_s.TestVersions, cts.Token));
                 // Taken back, replaced by a newer one, or without its files: not the version you accepted any more
                 var now = UpdateRetry.Decide(kept, RetryMoment(opened), KnownFor(kept), latest);
                 if (latest == null || now == UpdateRetry.Step.Forget) { ForgetBlocked(kept, "GitHub has another latest version"); return; }
-                if (kept.Auto && now != UpdateRetry.Step.Ask) return;   // changed on GitHub in the last 24 hours, or something started meanwhile
+                if (kept.Auto && now != UpdateRetry.Step.Ask) { PutOff(kept, latest); return; }   // changed on GitHub in the last 24 hours, or something started meanwhile
                 sha = await Updater.CheckKept(latest, handler: net);
                 if (sha == null && kept.Auto) { StopAuto(kept.Version, "the downloaded file is gone or changed"); return; }
                 if (sha == null) { ForgetBlocked(kept, "the downloaded file is gone or changed"); return; }

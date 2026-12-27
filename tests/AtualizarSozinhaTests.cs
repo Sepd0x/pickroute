@@ -781,7 +781,7 @@ static class AtualizarSozinhaTests
     // ------------------------------------------------------------ 24 horas depois de sair, pela hora do GitHub
 
     /// <summary>O GitHub com uma resposta da lista de releases e a hora dele.</summary>
-    sealed class Lista(string json, DateTimeOffset? hora) : HttpMessageHandler
+    internal sealed class Lista(string json, DateTimeOffset? hora) : HttpMessageHandler
     {
         public readonly List<string> Pedidos = new();
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
