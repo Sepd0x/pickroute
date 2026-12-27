@@ -308,7 +308,8 @@ public static class Cs2GameState
     /// reached through a link or junction is refused, and the write goes by handle (<see cref="SafeFile"/>): the app runs as admin and
     /// Steam's folders can be changed by programs without admin rights. The same text already there is left as it is.
     /// </summary>
-    public static Wrote WriteCfg(string dir, string text, out string error)
+    /// <param name="whenHeld">Called with the folders already held, before the write (the tests).</param>
+    public static Wrote WriteCfg(string dir, string text, out string error, Action whenHeld = null)
     {
         error = null;
         if (dir == null || !Directory.Exists(dir)) return Wrote.NoFolder;
@@ -319,15 +320,18 @@ public static class Cs2GameState
         if (held == null) { error = SafeFile.SteamLinked; return Wrote.Linked; }
         try
         {
+            whenHeld?.Invoke();
             if (File.Exists(path) && ReadSmall(path) == text) return Wrote.Same;
-            SafeFile.Write(path, new UTF8Encoding(false).GetBytes(text));
+            // In the folder that was checked while held, not by its path again: an empty one can be made a junction even while held
+            SafeFile.Write(Path.GetFullPath(dir), CfgName, new UTF8Encoding(false).GetBytes(text));
             return Wrote.Written;
         }
         catch (Exception ex) { error = ex.Message; return Wrote.Failed; }
     }
 
     /// <summary>Deletes the cfg from <paramref name="dir"/> if it is there, as itself (never through a link). True: gone or never there.</summary>
-    public static bool RemoveCfg(string dir, out string error)
+    /// <param name="whenHeld">As in <see cref="WriteCfg"/>.</param>
+    public static bool RemoveCfg(string dir, out string error, Action whenHeld = null)
     {
         error = null;
         if (!IsOurCfgDir(dir) || !Directory.Exists(dir)) return true;
@@ -338,7 +342,8 @@ public static class Cs2GameState
         if (held == null) { error = SafeFile.SteamLinked; return false; }
         try
         {
-            SafeFile.Delete(path);
+            whenHeld?.Invoke();
+            SafeFile.Delete(Path.GetFullPath(dir), CfgName);   // as in WriteCfg
             if (File.Exists(path)) { error = "it is still there"; return false; }
             return true;
         }
