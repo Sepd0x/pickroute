@@ -77,17 +77,18 @@ public static class Shortcuts
         };
         var n = 0;
         foreach (var dir in folders.Where(d => !string.IsNullOrEmpty(d)))
-            foreach (var name in new[] { Name, OldName })
+        {
+            var ours = new[] { Name + ".lnk", OldName + ".lnk" }.Where(f => File.Exists(Path.Combine(dir, f))).ToList();
+            if (ours.Count == 0) continue;
+            try
             {
-                var link = Path.Combine(dir, name + ".lnk");
-                try
-                {
-                    if (!File.Exists(link) || !SameFile(Target(link), exe)) continue;
-                    File.Delete(link);
-                    n++;
-                }
-                catch { }
+                // The folder held and confirmed before the link is read, and the delete stays in it (SafeFile)
+                using var held = SafeFile.Hold(dir);
+                foreach (var f in ours)
+                    if (SameFile(Target(Path.Combine(held.Real, f)), exe) && SafeFile.Delete(held.Real, f)) n++;
             }
+            catch (Exception ex) { Log.Warn("A shortcut stayed where it is: " + ex.Message); }
+        }
         return n;
     }
 
