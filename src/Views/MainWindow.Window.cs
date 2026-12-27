@@ -808,9 +808,15 @@ public partial class MainWindow
             // Windows signing out or shutting down: no question may hold that up, so the block stays as with Keep
             if (!_sessionEnding)
             {
-                await AfterCancelledClose();
-                if (!await Ask(ForGames(Loc.T("CS2 is still open"), inMatch), ForGames(Loc.T("Turning protection off now would send CS2's traffic through your home connection. Close CS2 first, or close the app and keep protection on this time."), inMatch)
-                    + "\n\n" + KeepWarning(inMatch), Loc.T("Keep protection and close"))) { _quitting = false; return; }
+                // on screen as the others: a second X keeps this question, and no join is sent behind it
+                _closeAsking = true;
+                try
+                {
+                    await AfterCancelledClose();
+                    if (!await Ask(ForGames(Loc.T("CS2 is still open"), inMatch), ForGames(Loc.T("Turning protection off now would send CS2's traffic through your home connection. Close CS2 first, or close the app and keep protection on this time."), inMatch)
+                        + "\n\n" + KeepWarning(inMatch), Loc.T("Keep protection and close"))) { _quitting = false; return; }
+                }
+                finally { _closeAsking = false; }
             }
             await KeepAndClose();
             return;

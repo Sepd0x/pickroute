@@ -342,6 +342,20 @@ static class EntradasSozinhasTests
         Caso("o CS2 foi para um jogo da Valve: não o tira de lá", false, c => Escreve(c.W, DateTime.Now.AddSeconds(1), "[Client] CL:  Connected to '=[A:1:801634312:53137]'"));
         Caso("o CS2 entrou nesse servidor por si: o Join segue", true, c => Consola(c, A));
         Caso("Quit carregado: já não entra", false, c => c.Poe("_quitting", true));
+        Cenario(check, "a pergunta de fecho", c =>
+        {
+            // "Turn off protection when closing", com o CS2 aberto: o X pergunta antes de desligar a proteção
+            Protegido(c);
+            c.S.CleanupOnExit = true;
+            c.Rede(presa: true);
+            c.Join(c.SA);
+            var x = new System.ComponentModel.CancelEventArgs();
+            c.M("OnClosing", null, x);
+            var pergunta = Ate(() => ((UIElement)c.Le("Dialog")).Visibility == Visibility.Visible, 1500);
+            c.SoltaRede();
+            Ate(() => c.Comando == null);
+            check("Entradas: a meio, com a pergunta de fechar a app no ecrã: já não entra", pergunta && x.Cancel && c.Enviados.Count == 0, $"pergunta {pergunta}, {string.Join(" | ", c.Enviados)} / {string.Join(" / ", Ditas(4))}");
+        });
         Caso("a app a desligar a proteção para fechar: já não entra", false, c => c.Poe("_restored", true));
         Caso("o PC adormeceu: já não entra", false, c => c.M("OnPowerModeChanged", null, new Microsoft.Win32.PowerModeChangedEventArgs(Microsoft.Win32.PowerModes.Suspend)));
         Caso("o CS2 estava a fechar no clique: o Join segue", true, c => c.M("LeftCs2", true));
