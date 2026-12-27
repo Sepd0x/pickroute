@@ -200,7 +200,7 @@ test('docs facts: while the server keeps a mark made from the IP of who sends a 
   const bits = read('worker/stats/src/feedback.js').match(/FEEDBACK_IP_BITS = (\d+)/)?.[1];
   if (!bits) return;
   for (const f of ['README.md', 'docs/PRIVACY-AND-SECURITY.md', 'docs/TELEMETRY.md'])
-    assert.match(read(f).replace(/\s+/g, ' '), new RegExp(`mark made from the (?:sender's )?IP and the day \\(${bits} bits`), f);
+    assert.match(read(f).replace(/\s+/g, ' '), /mark made from the (?:sender's )?IP and the day \(thousands of addresses share the same one/, f);
 });
 
 // Hiding an idea only marks it (worker/stats/src/ideas.js, moderate): its votes stay in the database, so the README can't say they go
