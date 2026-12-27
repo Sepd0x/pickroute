@@ -172,7 +172,7 @@ static class FicheiroPresoTests
             preso?.Dispose();
             var diz = erro == null ? "" : MainWindow.UpdateFailureSays(erro, "1.2.6", later: true, next: "1.2.7");
             return (noLugar == "nova" && guardada == "velha" && erro is Updater.RollbackFailedException { NewInPlace: true, InnerException: Win32Exception { NativeErrorCode: 4551 } }
-                && diz.Contains("app.exe.old to app.exe") && !diz.Contains("still on") && !diz.Contains("keeps working"), $"{noLugar} {guardada} {erro?.GetType().Name}: {diz}");
+                && diz.Contains("delete app.exe and rename ") && diz.Contains("app.exe.old to app.exe") && !diz.Contains("still on") && !diz.Contains("keeps working"), $"{noLugar} {guardada} {erro?.GetType().Name}: {diz}");
         });
     }
 }

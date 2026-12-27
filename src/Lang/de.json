@@ -490,6 +490,7 @@
  "Checking the IP through the phone…": "IP wird über das Handy geprüft…",
  "Checking the SHA-256…": "SHA-256 wird geprüft…",
  "Windows is still checking the new version…": "Windows prüft die neue Version noch…",
+ "The new version didn't start, and it is still in the app's place. To fix it, delete {1} and rename {0} to {1}, or download Pickroute from the release page and install it again: your settings, servers and accounts stay.": "Die neue Version ist nicht gestartet und liegt noch am Platz der App. Zum Beheben lösche {1} und benenne {0} in {1} um oder lade Pickroute von der Release-Seite herunter und installiere es erneut: deine Einstellungen, Server und Konten bleiben erhalten.",
  "The new version didn't start, and the app couldn't put itself back in place. To fix it, rename {0} to {1}, or download Pickroute from the release page and install it again: your settings, servers and accounts stay.": "Die neue Version ist nicht gestartet, und die App konnte sich nicht wieder an ihren Platz setzen. Zum Beheben benenne {0} in {1} um oder lade Pickroute von der Release-Seite herunter und installiere es erneut: deine Einstellungen, Server und Konten bleiben erhalten.",
  "Checking the code…": "Code wird geprüft…",
  "Checking the connection…": "Verbindung wird geprüft…",
