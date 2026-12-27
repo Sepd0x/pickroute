@@ -34,6 +34,19 @@ public partial class MainWindow
         if (say) Toast(UpdateRetry.GaveUpSays(version), Tone.Warn);   // a warning stays unread in the notice center
     }
 
+    /// <summary>
+    /// A downloaded version still waiting for its moment after days: said once, with Update a click away. Written down first, or it
+    /// would come back every few minutes. Gives back the note as it is now.
+    /// </summary>
+    UpdateRetry.Kept SayItWaits(UpdateRetry.Kept kept, bool gameOpen)
+    {
+        if (!AutoUpdatesOn || !UpdateAuto.SaysItWaits(kept, DateTime.UtcNow, gameOpen) || !UpdateRetry.Write(kept with { Told = true })) return kept;
+        _noticeUnread = true;   // it stays unread on the bell: the window is often hidden
+        try { Toast(UpdateToast(kept.Version, false), Tone.Info, Loc.T("Update"), () => { Update_Click(UpdateBtn, null); return Task.CompletedTask; }); }
+        finally { _noticeUnread = false; }
+        return kept with { Told = true };
+    }
+
     async Task FetchUpdate(long opened)
     {
         if (Environment.TickCount64 < _fetchNotBefore || SinceTick(opened) < UpdateRetry.AfterStart || _checkingUpdate || !AutoUpdatesOn) return;
@@ -53,7 +66,7 @@ public partial class MainWindow
             // A click on Update came in meanwhile: the file is its own now
             if (_updating) return;
             var now = DateTime.UtcNow;
-            if (!FetchFits() || !UpdateRetry.Write(new(latest.Version, sha, now, now, 0, Auto: true))) { Updater.DropKept(); return; }
+            if (!FetchFits() || !UpdateRetry.Write(new UpdateRetry.Kept(latest.Version, sha, now, now, 0, Auto: true) { Got = now })) { Updater.DropKept(); return; }
             _fetchFailed = 0;
             Log.Ok($"Update {latest.Version} downloaded, SHA-256 matches ({sha[..12]}…). It installs when nothing is going on.");
         }

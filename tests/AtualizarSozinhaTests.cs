@@ -25,6 +25,7 @@ static class AtualizarSozinhaTests
         UmaDeCadaVez(check);
         NumeroDeTeste(check);
         NaoVemDeFora(check);
+        FicheiroEmUso(check);
     }
 
     // ------------------------------------------------------------ O número assinado manda mais do que a marca do GitHub
@@ -63,6 +64,61 @@ static class AtualizarSozinhaTests
             check("De fora: um backup nunca a leva nem a traz", SettingsBackup.SettingsLeftOut.Contains("UpdateInstall"), "");
         }
         finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+
+    // ------------------------------------------------------------ Um ficheiro em uso só adia
+
+    static void FicheiroEmUso(Action<string, bool, string> check)
+    {
+        var dir = Directory.CreateTempSubdirectory("em-uso-").FullName;
+        string app = Path.Combine(dir, "Pickroute.exe"), novo = Path.Combine(dir, "Pickroute.new.exe"), velho = app + ".old";
+        try
+        {
+            File.WriteAllText(app, "a versão antiga");
+            File.WriteAllText(novo, "a versão nova");
+            var sha = Updater.Sha256Of(novo);
+            Exception? e;
+            // Um programa qualquer prende o ficheiro: lê-se, mas não se muda de nome
+            using (new FileStream(novo, FileMode.Open, FileAccess.Read, FileShare.Read))
+                e = Erro(() => Updater.InstallAt(app, novo, velho, sha, new(_ => 0, [], _ => { }, (_, _) => { }, () => { }, (_, _) => true)));
+            check("Em uso: um programa que prende o ficheiro só adia, por mais vezes que o faça", UpdateAuto.FileInUse(e!) && !UpdateAuto.GivesUp(e!, 1) && !UpdateAuto.GivesUp(e!, 50), $"{e?.Message} {UpdateFailure.WindowsCode(e!)}");
+            check("Em uso: a app antiga fica no seu nome e o ficheiro serve para a vez seguinte", File.ReadAllText(app) == "a versão antiga" && !File.Exists(velho) && Updater.KeptMatches(novo, sha).GetAwaiter().GetResult(), string.Join(", ", Directory.GetFiles(dir).Select(Path.GetFileName)));
+            check("Em uso: sem acesso (5), que não passa sozinho, continua a contar; e uma volta atrás falhada nunca é só um adiamento",
+                UpdateAuto.GivesUp(new IOException("x", unchecked((int)0x80070005)), UpdateAuto.TriesFor) && !UpdateAuto.FileInUse(new Updater.RollbackFailedException("a", "b", e!)) && UpdateAuto.GivesUp(new Updater.RollbackFailedException("a", "b", e!), 1), "");
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+
+        var espera = Guardada with { Got = Agora };
+        check("Em uso: ao fim de 3 dias à espera diz-se uma vez, nunca por cima de um jogo", !UpdateAuto.SaysItWaits(espera, Agora.AddHours(71), false) && UpdateAuto.SaysItWaits(espera, Agora.AddHours(72), false)
+            && !UpdateAuto.SaysItWaits(espera, Agora.AddHours(72), true) && !UpdateAuto.SaysItWaits(espera with { Told = true }, Agora.AddDays(9), false) && !UpdateAuto.SaysItWaits(espera with { Stopped = true }, Agora.AddDays(9), false)
+            && !UpdateAuto.SaysItWaits(espera with { Auto = false }, Agora.AddDays(9), false), "");
+        Exception? erro = null;
+        var resultados = new List<(string, bool, string)>();
+        var th = new Thread(() =>
+        {
+            try
+            {
+                var w = TentarMaisTardeTests.JanelaComAvisos();
+                Poe(w, "_s", new Settings { UpdateInstall = UpdateInstall.Automatic });
+                Poe(w, "_demo", true);
+                var ha4Dias = Guardada with { Got = DateTime.UtcNow.AddDays(-4), First = DateTime.UtcNow.AddDays(-4), Last = DateTime.UtcNow.AddDays(-4) };
+                var toast = TentarMaisTardeTests.Avisa(w, () => Chama<UpdateRetry.Kept>(w, "SayItWaits", ha4Dias, false));
+                var nota = UpdateRetry.Read();
+                resultados.Add(("Em uso: a janela di-lo com a frase que já existe e o botão Update, e escreve que disse",
+                    toast?.Text == MainWindow.UpdateToast("99.1.0", false) && toast.ActionText == "Update" && toast.Action != null && nota is { Told: true, Version: "99.1.0" } && nota.Got == ha4Dias.Got, $"{toast?.Text} {nota}"));
+                var sino = (NoticeCenter)w.GetType().GetField("_notices", Inst)!.GetValue(w)!;
+                resultados.Add(("Em uso: fica por ler no sino", sino.Unread == 1, sino.Unread.ToString()));
+                Chama<UpdateRetry.Kept>(w, "SayItWaits", nota!, false);
+                resultados.Add(("Em uso: e não volta a dizer", sino.Items.Count == 1, sino.Items.Count.ToString()));
+            }
+            catch (Exception ex) { erro = ex; }
+            finally { UpdateRetry.Forget(); }
+        });
+        th.SetApartmentState(ApartmentState.STA);
+        th.Start();
+        th.Join();
+        check("Em uso: o cenário da janela correu até ao fim", erro == null, erro?.ToString() ?? "");
+        foreach (var (n, ok, d) in resultados) check(n, ok, d);
     }
 
     // ------------------------------------------------------------ As regiões ficam bloqueadas durante a troca
@@ -195,7 +251,7 @@ static class AtualizarSozinhaTests
             ("não passou a verificação", Em(UpdateStep.Check, new InvalidDataException("x")), 1),
             ("a versão antiga não voltou ao seu nome", new Updater.RollbackFailedException("a", "b", new IOException("x")), 1),
             ("uma política de grupo bloqueia", Em(UpdateStep.Start, new System.ComponentModel.Win32Exception(1260)), 1),
-            ("um ficheiro em uso", Em(UpdateStep.Swap, new IOException("x", unchecked((int)0x80070020))), UpdateAuto.TriesFor),
+            ("o Windows negou o acesso", Em(UpdateStep.Swap, new IOException("x", unchecked((int)0x80070005))), UpdateAuto.TriesFor),
             ("um erro qualquer", Em(UpdateStep.Swap, new Exception("x")), UpdateAuto.TriesFor),
         })
             check($"Desiste: {nome}: à {vezes}.ª vez, não antes", UpdateAuto.GivesUp(ex, vezes) && (vezes == 1 || !UpdateAuto.GivesUp(ex, vezes - 1)), UpdateFailure.Of(ex).ToString());

@@ -71,6 +71,7 @@ public partial class MainWindow
             if (UpdateRetry.Decide(kept, RetryMoment(opened), KnownFor(kept)) == UpdateRetry.Step.Forget) ForgetBlocked(kept, "it is no longer due");
             return;
         }
+        kept = SayItWaits(kept, RetryMoment(opened).GameOpen);
         if (kept.Auto && AutoUpdatesOn && !await AskHomeNet()) return;   // not even GitHub is asked over the phone or a limited connection
         if (_updating || _removing || _closingDone || UpdateRetry.Read() != kept) return;
         switch (UpdateRetry.Decide(kept, RetryMoment(opened), KnownFor(kept)))
@@ -87,6 +88,7 @@ public partial class MainWindow
         _updating = true;   // Update and this never at the same time
         UpdateBtn.IsEnabled = false;
         var installing = false;
+        var (before, triedBefore) = (kept, _retryTriedAt);
         try
         {
             string sha;
@@ -120,7 +122,6 @@ public partial class MainWindow
             }
             if (_removing || _closingDone) return;
             // Written before asking: if the app closes in the middle, the next start still knows it did
-            var (before, triedBefore) = (kept, _retryTriedAt);
             _retryTriedAt = Environment.TickCount64;
             // The 7 days of an automatic one count from its first try: until then it only waited for a good moment
             kept = kept with { First = kept.Auto && kept.Tries == 0 ? DateTime.UtcNow : kept.First, Last = DateTime.UtcNow, Tries = kept.Tries + 1 };
@@ -165,6 +166,13 @@ public partial class MainWindow
         catch (Exception ex)
         {
             Log.Warn(UpdateFailure.LogLine(ex, kept.Version, AppInfo.Version));
+            // Another program holds a file: not a try, only later (an hour, not 12)
+            if (kept.Auto && UpdateAuto.FileInUse(ex))
+            {
+                UpdateRetry.Write(before);
+                _retryTriedAt = triedBefore;
+                _retryNotBefore = Environment.TickCount64 + (long)UpdateAuto.FailedFor.TotalMilliseconds;
+            }
             // A version that went back badly is said below, with what to do
             if (kept.Auto && UpdateAuto.GivesUp(ex, kept.Tries)) StopAuto(kept.Version, "it failed " + (kept.Tries == 1 ? "once" : kept.Tries + " times"), say: UpdateFailure.Of(ex) != UpdateFailKind.RollbackFailed);
             if (!installing && UpdateFailure.Of(ex) != UpdateFailKind.RollbackFailed) return;   // refused again: only the Log says so

@@ -23,6 +23,9 @@ public static class UpdateRetry
         /// <summary>An automatic one the app gave up on: its file is gone and only the number stays, so this version is never downloaded or
         /// tried by itself again. A click on Update, or a newer version, clears it.</summary>
         public bool Stopped { get; init; }
+
+        /// <summary>When an automatic one finished downloading (UTC); <see cref="First"/> moves to its first try.</summary>
+        public DateTime Got { get; init; }
     }
 
     /// <summary>What to do with the kept version now.</summary>
@@ -148,7 +151,7 @@ public static class UpdateRetry
             if (!File.Exists(file) || Paths.IsLink(file) || new FileInfo(file).Length > 4096) return null;
             var k = JsonSerializer.Deserialize<Kept>(File.ReadAllText(file));
             return k?.Sha256 != null && Sha.IsMatch(k.Sha256) && Updater.IsValid(k.Version) && k.Tries >= (k.Auto ? 0 : 1)
-                ? k with { First = k.First.ToUniversalTime(), Last = k.Last.ToUniversalTime() } : null;
+                ? k with { First = k.First.ToUniversalTime(), Last = k.Last.ToUniversalTime(), Got = k.Got == default ? default : k.Got.ToUniversalTime() } : null;
         }
         catch { return null; }
     }

@@ -52,14 +52,28 @@ public static class UpdateAuto
     /// <summary>
     /// An automatic install or download that failed: the app stops with this version. At once when trying again can't help (it didn't pass
     /// the check, the version before couldn't go back to its name, or a group policy blocks it); after <see cref="TriesFor"/> tries for the
-    /// rest. A refusal Windows can take back isn't counted here: it has its 7 days (<see cref="UpdateRetry.Decide"/>).
+    /// rest. A refusal Windows can take back isn't counted here: it has its 7 days (<see cref="UpdateRetry.Decide"/>). Neither is a file in
+    /// use (<see cref="FileInUse"/>).
     /// </summary>
     public static bool GivesUp(Exception ex, int tries) => UpdateFailure.Of(ex) switch
     {
         UpdateFailKind.NotVerified or UpdateFailKind.RollbackFailed => true,
         UpdateFailKind.WindowsRefused => !UpdateRetry.MayChangeItsMind(ex),
-        _ => tries >= TriesFor,
+        _ => tries >= TriesFor && !FileInUse(ex),
     };
+
+    /// <summary>
+    /// Another program holds one of the files (ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION). Any program can, without admin rights, so it
+    /// only puts the install off: counted, three times would be enough to keep a security fix out for good.
+    /// </summary>
+    public static bool FileInUse(Exception ex) => UpdateFailure.Of(ex) != UpdateFailKind.RollbackFailed && UpdateFailure.WindowsCode(ex) is 32 or 33;
+
+    /// <summary>How long a downloaded version waits for its moment (protection always on, a file in use, a game) before the app says it is there.</summary>
+    public static readonly TimeSpan WaitsFor = TimeSpan.FromDays(3);
+
+    /// <summary>Said once per version, and never over a game.</summary>
+    public static bool SaysItWaits(UpdateRetry.Kept k, DateTime nowUtc, bool gameOpen) =>
+        k is { Auto: true, Stopped: false, Told: false } && !gameOpen && k.Got != default && nowUtc - k.Got >= WaitsFor;
 
     /// <summary>The note that stops <paramref name="version"/>: see <see cref="UpdateRetry.Kept.Stopped"/>.</summary>
     public static UpdateRetry.Kept Stop(string version, DateTime nowUtc) => new(version, new string('0', 64), nowUtc, nowUtc, 0, Auto: true) { Stopped = true };
