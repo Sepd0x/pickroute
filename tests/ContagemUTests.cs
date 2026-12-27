@@ -10,7 +10,7 @@ using SRT.Core;
 // A procura de atualizações automática passa pelo Worker do projeto, que conta
 // os pedidos por dia e canal, sem ID, sem IP e sem versão. A app manda só o canal, valida as tags, recusa versão igual ou mais velha e
 // monta os endereços do GitHub; à mão, uma vez por semana, com o contador desligado ou com o Worker em baixo vai ao GitHub sem contar.
-// Interruptor "Count my daily update check": ligado em instalações novas e com as estatísticas ligadas, desligado em quem já tinha a app
+// Interruptor "Count daily update checks": ligado em instalações novas e com as estatísticas ligadas, desligado em quem já tinha a app
 // e disse Don't send. Aqui nenhum pedido sai do PC: o Worker é um handler falso e o GitHub uma função falsa.
 static class ContagemUTests
 {
@@ -258,7 +258,7 @@ static class ContagemUTests
         {
             var text = Read(f.Split('/'));
             check($"Update check: {f} explica o sinal e a base legal", text.Contains(must) && text.Contains("legitimate interest (GDPR art. 6(1)(f))")
-                && text.Contains("Apart from the usage stats, the app sends an anonymous signal with no ID to check for updates, and now and then while it's open. Turn it off in Settings > Updates > Count my daily update check."), f);
+                && text.Contains("Apart from the usage stats, the app sends an anonymous signal with no ID to check for updates, and now and then while it's open. Turn it off in Settings > Updates > Count daily update checks."), f);
         }
         check("Update check: a página de privacidade já não diz que a procura só fala com o GitHub", !Read("docs", "PRIVACY-AND-SECURITY.md").Contains("| api.github.com, github.com | Update check, once a day (can be turned off) |"), "");
         foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/", "de/", "pl/" })
@@ -267,17 +267,27 @@ static class ContagemUTests
             // Every language names the app's switches as the app shows them in that language (src/Lang/<code>.json); English as is
             var code = l.TrimEnd('/') is "pt-br" ? "pt-BR" : l.TrimEnd('/');
             var named = l != ""
-                ? !Loc.Load(code).TryGetValue("Count my daily update check", out var own) || page.Contains(own)
-                : page.Contains("Count my daily update check");
+                ? Loc.Load(code).TryGetValue("Count daily update checks", out var own) && page.Contains(own)
+                : page.Contains("Count daily update checks");
             check($"Update check: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} fala da contagem e não diz que desligar não manda nada", named
                 && !page.Contains("nothing is sent then"), "");
         }
-        check("Update check: llms.txt fala da contagem", Read("site", "llms.txt").Contains("Count my daily update check"), "");
+        check("Update check: llms.txt fala da contagem", Read("site", "llms.txt").Contains("Count daily update checks"), "");
+        // O nome de antes só fica onde se conta a história: o CHANGELOG, as notas das versões antigas e as migrações do servidor
+        const string deAntes = "Count my daily update check";
+        var repo = SecurityTests.Repo();
+        var comNomeVelho = new[] { "README.md", "llms.txt" }.Select(f => Path.Combine(repo, f))
+            .Concat(new[] { ("docs", "*.md"), ("site", "*.html"), ("site", "*.txt"), ("tools/i18n", "*.json"), ("src/Lang", "*.json"), ("src/Core", "*.cs"), ("src/Views", "*.cs") }
+                .SelectMany(p => Directory.EnumerateFiles(Path.Combine(repo, p.Item1), p.Item2, SearchOption.AllDirectories)))
+            .Concat(Directory.EnumerateFiles(Path.Combine(repo, "tools"), "*.mjs")).Concat(Directory.EnumerateFiles(Path.Combine(repo, "worker", "stats", "dashboard"), "*.js"))
+            .Append(Path.Combine(repo, "src", "MainWindow.xaml")).Append(Path.Combine(repo, "worker", "stats", "src", "brief.js"))
+            .Where(f => !Path.GetFileName(f).StartsWith("release-", StringComparison.Ordinal) && File.ReadAllText(f).Contains(deAntes)).Select(f => Path.GetRelativePath(repo, f)).ToList();
+        check("Update check: o interruptor tem um só nome em todo o lado", comNomeVelho.Count == 0, string.Join(", ", comNomeVelho));
         // 1.2.4: a procura antecipada ao arrancar, no mesmo dia UTC, vai ao GitHub; cada sítio que diz quando se pergunta ao GitHub diz também esta
         const string second = "for a second check on the same UTC day when the app opens";
         var ghWhat = Contacts.All.Where(c => c.Hosts.Contains("api.github.com")).Select(c => c.What).ToList();
         var said = new[] { ("README.md", Read("README.md")), ("docs/PRIVACY-AND-SECURITY.md", Read("docs", "PRIVACY-AND-SECURITY.md")), ("docs/TELEMETRY.md", doc),
-            ("llms.txt", Read("llms.txt")), ("site/llms.txt", Read("site", "llms.txt")), ("a dica do Count my daily update check", cuBox), ("Contacts (GitHub)", string.Join("\n", ghWhat)) };
+            ("llms.txt", Read("llms.txt")), ("site/llms.txt", Read("site", "llms.txt")), ("a dica do Count daily update checks", cuBox), ("Contacts (GitHub)", string.Join("\n", ghWhat)) };
         var semCaso = said.Where(x => !x.Item2.Contains(second)).Select(x => x.Item1).ToList();
         check("Update check: cada texto que diz quando se pergunta ao GitHub diz também a segunda procura do dia ao arrancar", ghWhat.Count == 1 && semCaso.Count == 0, string.Join(", ", semCaso));
     }

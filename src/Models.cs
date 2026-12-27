@@ -128,7 +128,7 @@ public sealed partial class Settings
     /// </summary>
     public DateTime? LastDailyCheck { get; set; }
     /// <summary>
-    /// Settings > Updates > Count my daily update check. On, the automatic check asks the project's server, which
+    /// Settings > Updates > Count daily update checks. On, the automatic check asks the project's server, which
     /// counts the requests per day and channel (no ID, no IP kept); off, it asks GitHub. Null in a settings file from before 1.1.0:
     /// decided once at the start (<see cref="CountDefault"/>), so nobody who said Don't send gets it turned on.
     /// </summary>

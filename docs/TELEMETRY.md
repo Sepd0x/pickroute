@@ -189,7 +189,7 @@ see [Replies from the developer](#replies-from-the-developer) for when they go.
 
 ## Update check
 
-Apart from the usage stats, the app sends an anonymous signal with no ID to check for updates, and now and then while it's open. Turn it off in Settings > Updates > Count my daily update check.
+Apart from the usage stats, the app sends an anonymous signal with no ID to check for updates, and now and then while it's open. Turn it off in Settings > Updates > Count daily update checks.
 It goes to the project's server (`stats.cs2ipchanger.workers.dev`), since 1.1.0. It is not part of the usage stats, so it goes with Don't send too (on for a new install, and for an install from
 before 1.1.0 whose stats were on; off for one that had said Don't send). No IP and no ID are kept.
 

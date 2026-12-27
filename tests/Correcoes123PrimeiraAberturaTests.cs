@@ -130,7 +130,7 @@ static class Correcoes123PrimeiraAberturaTests
         // ---- 5. contagem desligada, procura desligada, demo ou sem Worker: não marca nem manda
         foreach (var (name, count, check_, demo, worker) in new (string, bool, bool, bool, string?)[]
         {
-            ("Count my daily update check desligado", false, true, false, W),
+            ("Count daily update checks desligado", false, true, false, W),
             ("Check for updates desligado", true, false, false, W),
             ("demo", true, true, true, W),
             ("sem Worker nesta build", true, true, false, null),
@@ -218,7 +218,7 @@ static class Correcoes123PrimeiraAberturaTests
             check("1.ª abertura: a tabela dos serviços do README diz o sinal anónimo sem ID", row.Contains("an anonymous signal with no ID") && !row.Contains("/v1/") && !row.Contains("first time"), row);
             foreach (var f in new[] { "README.md", "docs/TELEMETRY.md", "docs/PRIVACY-AND-SECURITY.md" })
                 check($"1.ª abertura: {f} diz o sinal e o interruptor que o desliga", File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo() }.Concat(f.Split('/')).ToArray())) is var text
-                    && text.Contains("Apart from the usage stats, the app sends an anonymous signal with no ID to check for updates, and now and then while it's open. Turn it off in Settings > Updates > Count my daily update check.")
+                    && text.Contains("Apart from the usage stats, the app sends an anonymous signal with no ID to check for updates, and now and then while it's open. Turn it off in Settings > Updates > Count daily update checks.")
                     && !text.Contains("/v1/first") && !text.Contains("opens for the first time"), f);
         }
     }

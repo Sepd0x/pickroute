@@ -429,7 +429,7 @@ public static partial class Updater
     public static readonly TimeSpan OpenJitter = TimeSpan.FromMinutes(3);
 
     /// <summary>
-    /// The signal is sent: Check for updates and Count my daily update check both on (turning either off stops it), a build with the
+    /// The signal is sent: Check for updates and Count daily update checks both on (turning either off stops it), a build with the
     /// project's server (<see cref="WorkerInUse"/>: never Debug, the dev build or the tests), not the demo and not the recording build.
     /// </summary>
     public static bool OpenSignalOn(bool checkUpdates, bool? count, bool demo, string worker) =>

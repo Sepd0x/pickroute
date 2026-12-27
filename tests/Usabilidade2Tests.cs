@@ -203,7 +203,7 @@ static class Usabilidade2Tests
             && MainWindow.TurnOnTip.StartsWith("Sends your servers and CS2 through the phone, and blocks them if the phone drops"), MainWindow.TurnOffAsk(false));
 
         // G6: caminhos de Settings como a lista os mostra
-        var paths = Hits(t => t.Contains("Settings > Hotkeys and sounds") || t.Contains("Settings > Delete my stats") || t.Contains("Settings > Count my daily")
+        var paths = Hits(t => t.Contains("Settings > Hotkeys and sounds") || t.Contains("Settings > Delete my stats") || t.Contains("Settings > Count daily")
             || t.Contains("Settings > Send usage stats")).ToList();
         check("G6: os caminhos de Settings levam a secção (Quick actions and keys, Privacy, Updates)", paths.Count == 0
             && xaml.Contains("Content=\"Keys: Settings > Quick actions and keys\"") && Telemetry.NoticeDontSend.EndsWith("Settings > Updates > Count daily update checks.")

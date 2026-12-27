@@ -13,7 +13,7 @@
 //   Get-Content <block file> | npx wrangler@4.101.0 secret put PROJECT_CONFIG
 // An empty value takes it away; a block also stops counting by itself when it expires.
 // sign also writes the same block to config/pickroute-config.sig: committed and pushed to main, it reaches the copies whose
-// update check doesn't ask our server (Count my daily update check off), which read it from GitHub once a day.
+// update check doesn't ask our server (Count daily update checks off), which read it from GitHub once a day.
 //
 // The private key never goes in the repo, on GitHub or in Cloudflare (the tool refuses a path inside the repo, and *.pem is in
 // .gitignore). Keep a copy offline. Losing it only means no new config until a release carries a new public key.

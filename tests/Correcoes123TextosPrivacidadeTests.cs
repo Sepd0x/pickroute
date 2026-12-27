@@ -50,7 +50,7 @@ static class Correcoes123TextosPrivacidadeTests
         }
 
         // ---- a FAQ da home: as estatísticas e o sinal sem ID, com o interruptor, no texto e no JSON-LD
-        const string S1 = "Apart from the usage stats, the app sends an anonymous signal with no ID to check for updates, and now and then while it's open. Turn it off in Settings > Updates > Count my daily update check.";
+        const string S1 = "Apart from the usage stats, the app sends an anonymous signal with no ID to check for updates, and now and then while it's open. Turn it off in Settings > Updates > Count daily update checks.";
         var home = Read("site/index.html");
         check("Textos: a FAQ da home e o JSON-LD dizem o sinal anónimo sem ID e o interruptor", home.Split(S1 + " The full list is in the").Length == 3, "");
         foreach (var l in Langs.Skip(1))
@@ -89,7 +89,7 @@ static class Correcoes123TextosPrivacidadeTests
             var sends = MainWindow.MarkFirstOpen(s, true, false, false, W) && Updater.OpenSignalOn(checkUpdates, count, false, W);
             var state = new Contacts.State(checkUpdates, count, true, true, true, true);
             var shown = MainWindow.ContactLines(state).Where(l => l.What == What).Select(l => l.On).ToList();
-            check($"Sinal: Check for updates {(checkUpdates ? "on" : "off")}, Count my daily update check {(count ? "on" : "off")}: a linha diz {(sends ? "On now" : "Off now")}, como o código que o manda",
+            check($"Sinal: Check for updates {(checkUpdates ? "on" : "off")}, Count daily update checks {(count ? "on" : "off")}: a linha diz {(sends ? "On now" : "Off now")}, como o código que o manda",
                 lines.Count == 1 && lines[0].On(state) == sends && shown.SequenceEqual(new[] { sends ? "On now" : "Off now" }), string.Join(",", shown));
         }
         foreach (var lang in LocTests.Translated)

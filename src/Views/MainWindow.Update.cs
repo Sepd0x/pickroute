@@ -281,7 +281,7 @@ public partial class MainWindow
         var now = DateTime.UtcNow;
         if (!Updater.OpenSignalDue(_nextOpenSignal, now)) return;
         _nextOpenSignal = Updater.NextOpenSignal(now, Random.Shared.NextDouble());
-        if (!_openSignalSaid) { _openSignalSaid = true; Log.Info("Update signal: anonymous, no ID. Off with Count my daily update check."); }
+        if (!_openSignalSaid) { _openSignalSaid = true; Log.Info("Update signal: anonymous, no ID. Off with Count daily update checks."); }
         var devPc = Telemetry.OnDevPc;
         _ = OpenSignal(_s, _demo, devPc, worker);
         if (_s.FirstOpenPending && !_firstOpenTried) { _firstOpenTried = true; _ = FirstOpenSignal(_s, _demo, devPc, worker, SaveSettings); }
@@ -600,7 +600,7 @@ public partial class MainWindow
         else ShowUpdateNotice();
     }
 
-    /// <summary>Settings > Updates > Count my daily update check. Takes effect at the next automatic check; nothing is sent now.</summary>
+    /// <summary>Settings > Updates > Count daily update checks. Takes effect at the next automatic check; nothing is sent now.</summary>
     void CountUpdates_Click(object sender, RoutedEventArgs e)
     {
         _s.CountUpdateCheck = CountUpdatesBox.IsChecked == true;

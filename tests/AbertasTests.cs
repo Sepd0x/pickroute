@@ -6,7 +6,7 @@ using SRT;
 using SRT.Core;
 
 // Quantas apps estão abertas: enquanto a app está aberta manda GET /v1/open?ch=stable|test ao Worker do projeto, um ao abrir e
-// depois um a cada 30 minutos (3 minutos para cada lado), só com "Check for updates" e "Count my daily update check" ligados.
+// depois um a cada 30 minutos (3 minutos para cada lado), só com "Check for updates" e "Count daily update checks" ligados.
 // Sem versão, sem ID, sem corpo, sem cookies. A procura de atualizações verdadeira continua uma vez por dia. Aqui nenhum pedido
 // sai do PC: o Worker é um handler falso.
 static class AbertasTests
@@ -163,7 +163,7 @@ static class AbertasTests
             && line.On(new Contacts.State(true, true, false, false, false, false)) && !line.On(new Contacts.State(true, false, true, true, true, true)) && !line.On(new Contacts.State(false, true, true, true, true, true)), "");
         foreach (var l in LocTests.Translated)
             check($"Apps abertas: a linha está traduzida em {l}", line != null && Read("src", "Lang", l + ".json").Contains("\"" + line.What + "\": \""), l);
-        const string s1 = "Apart from the usage stats, the app sends an anonymous signal with no ID to check for updates, and now and then while it's open. Turn it off in Settings > Updates > Count my daily update check.";
+        const string s1 = "Apart from the usage stats, the app sends an anonymous signal with no ID to check for updates, and now and then while it's open. Turn it off in Settings > Updates > Count daily update checks.";
         foreach (var f in new[] { "README.md", "docs/TELEMETRY.md", "docs/PRIVACY-AND-SECURITY.md" })
         {
             var text = Read(f.Split('/'));

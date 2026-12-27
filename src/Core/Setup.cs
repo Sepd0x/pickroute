@@ -34,7 +34,7 @@ public static class Setup
 
     /// <summary>What the steps picked: the language ("auto" follows Windows), the parts, and the answer to the usage stats
     /// (null = not answered: the app asks at its first start, as before).</summary>
-    /// <param name="Count">Settings > Updates > Count my daily update check (null: the app decides, as before).</param>
+    /// <param name="Count">Settings > Updates > Count daily update checks (null: the app decides, as before).</param>
     /// <param name="Check">Settings > Updates > Check for updates (null: on, as the app sets it).</param>
     /// <param name="Auto">Settings > Updates: updates install by themselves, or ask first (null: not picked, so they ask).</param>
     public sealed record Choices(string Language, Parts Parts, bool? Stats, bool? Count = null, bool? Check = null, bool? Auto = null);
