@@ -275,8 +275,9 @@ public static class Texts
     // instead (the SHA-256 against the release on GitHub). the old line (signed on GitHub) read as the signature Windows had just missed
     public const string SafeCheckText = "Windows said Unknown publisher: there is no paid certificate. This checks the hash against the official release; VirusTotal and the GitHub attestation are on the website.";
     // The VAC question, under Why it needs admin: what the code does (no read or write of CS2's memory, nothing injected; the only
-    // look at cs2.exe is its command line, with the right Task Manager uses) and what it does change for CS2, said plainly
-    public const string SafeVacText = "Pickroute never reads or changes CS2's memory or game code. For CS2 it changes your PC's network, Valve's own Game State Integration file and CS2's launch options, so there's nothing for VAC to detect.";
+    // look at cs2.exe is its command line, with the right Task Manager uses) and what it does change for CS2, said plainly. What VAC
+    // detects only Valve knows, so that isn't promised
+    public const string SafeVacText = "Pickroute isn't a cheat and hides nothing from VAC: it never reads or changes CS2's memory or game code. It changes your network, Valve's Game State Integration file, CS2's launch options and, if you ask, its configs.";
     public const string SafeContinue = "Continue";
 
     /// <summary>The usage counters of the doors (tour_*: the Worker keeps them per install, no deploy needed).</summary>

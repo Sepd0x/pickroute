@@ -1263,7 +1263,7 @@
                                         <TextBlock TextWrapping="Wrap">
                                             <Run x:Name="BlockedTitle" Text="Game only blocked a server" FontWeight="SemiBold" Foreground="{StaticResource Warn}"/><Run x:Name="BlockedWhat" Text="" FontFamily="{StaticResource Mono}"/><Run x:Name="BlockedWhen" Text="" Foreground="{StaticResource Muted}"/>
                                         </TextBlock>
-                                        <TextBlock x:Name="BlockedWhy" Text="This server isn't on your list. Your connection mode blocks unlisted servers, so they never see your home IP." FontSize="12.5"
+                                        <TextBlock x:Name="BlockedWhy" Text="This server isn't on your list. Your connection mode blocks unlisted servers, so they never see your home IP in CS2." FontSize="12.5"
                                                    Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                     </StackPanel>
                                 </DockPanel>
@@ -1375,10 +1375,10 @@
                                                 <!-- beta.10: protection starts off; this is the one way on (also in the tray icon's menu) -->
                                                 <Button x:Name="TurnOnBtn" Style="{StaticResource Primary}" Padding="13,0" Height="28" Margin="0,0,8,0" VerticalAlignment="Top" Click="TurnOn_Click" Content="Turn on protection"
                                                         Visibility="Collapsed"
-                                                        ToolTip="Sends your servers and CS2 through the phone, and blocks them if the phone drops: they only see the phone's IP, never your home IP. It stays on until you turn it off."/>
+                                                        ToolTip="Sends your servers and CS2 through the phone, and blocks them if the phone drops. Servers see the phone's IP, not your home IP. It stays on until you turn it off."/>
                                                 <Button x:Name="ChangeIpBtn" Style="{StaticResource Primary}" Padding="13,0" Height="28" Margin="0,0,8,0" VerticalAlignment="Top" Click="ChangeIp_Click" Content="Change IP"
                                                         ToolTipService.ShowOnDisabled="True"
-                                                        ToolTip="Turns the phone's mobile data off and on until the carrier gives a new IP. Needs Phone setup done first. If you are on a server, you will drop."/>
+                                                        ToolTip="Turns the phone's mobile data off and on to get a new IP from your carrier. Needs Phone setup done first. If you are on a server, you will drop."/>
                                                 <StackPanel Margin="0,0,8,0" VerticalAlignment="Top">
                                                     <Button x:Name="RejoinBtn" Click="Rejoin_Click" Padding="13,0" Height="28" Margin="0" Content="Change IP &amp; rejoin"
                                                             ToolTip="Changes the IP, then joins the last server again. Only joins with protection confirmed. In game: the rejoin hotkey (Settings > Quick actions and keys)."/>
@@ -1624,7 +1624,7 @@
                                             <StackPanel TextElement.FontSize="12.5" TextElement.Foreground="{StaticResource Muted}" TextBlock.LineHeight="17.5" TextBlock.LineStackingStrategy="BlockLineHeight">
                                                 <TextBlock TextWrapping="Wrap" Text="The phone shares its mobile data with the PC, over a USB cable or the Wi-Fi hotspot. The app sends the game through it: servers see the carrier IP, not your home IP."/>
                                                 <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" Text="If the connection drops, the block stops those servers instead of letting your IP through."/>
-                                                <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" Text="Change IP turns data off and on until a new IP comes. A USB 4G/5G dongle or router also works."/>
+                                                <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" Text="Change IP turns data off and on to get a new IP. A USB 4G/5G dongle or router also works."/>
                                                 <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" Text="Other people on the same carrier can use the same IP at the same time."/>
                                             </StackPanel>
                                         </Expander>
@@ -6922,7 +6922,7 @@
                                         </CheckBox>
                                         <!-- beta.11: features without protection, only when you choose it (a warning when you turn it on) -->
                                         <CheckBox x:Name="UseOffBox" Style="{StaticResource Switch}" Click="UseOff_Click"
-                                                  ToolTip="Off (the default): with protection off, Servers, Join and Log in with CS2 wait for protection. On: they work on your home connection and nothing is blocked, so servers see your home IP. Turn on protection whenever you want to play through the phone.">
+                                                  ToolTip="Off (the default): with protection off, Servers, Join and Log in with CS2 wait for protection. On: they work on your home connection, so servers see your home IP. Turn on protection whenever you want to play through the phone.">
                                             <StackPanel>
                                                 <TextBlock Text="Use the app with protection off"/>
                                                 <TextBlock Text="Servers, Join and Log in work on your home connection. Servers see your home IP." Style="{StaticResource OptSub}"/>
@@ -7763,7 +7763,7 @@
                                         <Border Style="{StaticResource SetRow}">
                                             <StackPanel>
                                                 <TextBlock Text="What the project can turn off"/>
-                                                <TextBlock Style="{StaticResource OptSub}" Text="If a part breaks for everyone, the project can turn it off (Idle, Achievements, Discord, Feature ideas, crash reports or applying crosshairs) and show a notice. It can't turn anything on, and never touches protection, routes or the firewall."/>
+                                                <TextBlock Style="{StaticResource OptSub}" Text="If a part breaks for everyone, the project can turn it off (Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs, CS2 match info, Automations or Steam cleanup) and show a notice. It can't turn anything on, and never touches protection, routes or the firewall."/>
                                             </StackPanel>
                                         </Border>
                                         <Border Style="{StaticResource SetRow}">

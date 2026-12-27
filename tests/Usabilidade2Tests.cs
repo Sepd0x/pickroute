@@ -224,7 +224,7 @@ static class Usabilidade2Tests
         check("St1: Count my daily update check diz o que é (um sinal anónimo sem ID) e o que faz desligado",
             xaml.Contains("Text=\"An anonymous signal with no ID. Off: the check asks GitHub instead.\""), "");
         check("St2: What the project can turn off em frase simples",
-            xaml.Contains("Text=\"If a part breaks for everyone, the project can turn it off (Idle, Achievements, Discord, Feature ideas, crash reports or applying crosshairs) and show a notice. It can't turn anything on, and never touches protection, routes or the firewall.\""), "");
+            xaml.Contains("Text=\"If a part breaks for everyone, the project can turn it off (Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs, CS2 match info, Automations or Steam cleanup) and show a notice. It can't turn anything on, and never touches protection, routes or the firewall.\""), "");
         check("St3: o -condebug começa pelo porquê",
             xaml.Contains("Text=\"To spot kicks and bans, the app reads CS2's console. It adds -condebug to CS2's launch options while Steam is closed, and keeps what you have there.\""), "");
 

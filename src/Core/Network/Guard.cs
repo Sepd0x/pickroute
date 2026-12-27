@@ -525,7 +525,7 @@ public sealed class Guard
     }
 
     static Firewall.FwRule Cs2Rule(string cs2, string allow) => new(Firewall.Cs2RuleName, null, cs2, allow,
-        "Managed by Pickroute. CS2's game traffic (UDP) can only go out through the protected connection: servers not in the list never see your home IP.",
+        "Managed by Pickroute. CS2's game traffic (UDP) can only go out through the protected connection: servers not in the list never see your home IP in CS2.",
         Firewall.NET_FW_IP_PROTOCOL_UDP);
 
     /// <summary>Dota 2's or Deadlock's lock (<see cref="Firewall.GameLocks"/>): as <see cref="Cs2Rule"/>, for <paramref name="exe"/>.</summary>
