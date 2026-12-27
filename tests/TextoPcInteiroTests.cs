@@ -38,26 +38,31 @@ static class TextoPcInteiroTests
     // O resto do PC está em casa, e só fica bloqueado o que tem regra
     static void AtHome(Action<string, bool, string> check)
     {
+        // Sem resposta do telemóvel há 30 s a frase acaba a dizer o que fazer; enquanto só se verifica o IP, acaba na verificação
+        const string check1 = "until the phone's IP is checked.", check1De = "bis die IP des Handys geprüft ist.";
+        const string todo = "until the phone has internet. Turn on its mobile data.", todoDe = "bis das Handy Internet hat. Schalte die mobilen Daten des Handys ein.";
         void Is(string name, GuardReport rep, int servers, bool cs2Locked, string en, string de)
         {
             foreach (var noAnswer in new[] { false, true })
             {
                 var s = In("en", () => MainWindow.UncheckedStatus(rep, noAnswer, servers, cs2Locked)).Sub;
-                check($"Texto do PC em casa: {name}" + (noAnswer ? ", sem resposta" : ""), s == en, s);
+                check($"Texto do PC em casa: {name}" + (noAnswer ? ", sem resposta" : ""), s == en + (noAnswer ? todo : check1), s);
                 s = In("de", () => MainWindow.UncheckedStatus(rep, noAnswer, servers, cs2Locked)).Sub;
-                check($"Texto do PC em casa (de): {name}" + (noAnswer ? ", sem resposta" : ""), s == de, s);
+                check($"Texto do PC em casa (de): {name}" + (noAnswer ? ", sem resposta" : ""), s == de + (noAnswer ? todoDe : check1De), s);
             }
         }
-        const string rest = "The rest of the PC is on your home network until the phone's IP is checked.";
-        const string restDe = "Der Rest des PCs ist in deinem Heimnetz, bis die IP des Handys geprüft ist.";
+        const string rest = "The rest of the PC is on your home network ", restDe = "Der Rest des PCs ist in deinem Heimnetz, ";
         Is("servidores e CS2 com trava", Rep(), 2, true, "CS2 and your servers stay blocked. " + rest, "CS2 und deine Server bleiben gesperrt. " + restDe);
         Is("com o Dota 2 e o Deadlock também com trava, pelo nome", Rep(games: new[] { "Dota 2", "Deadlock" }), 2, true,
             "CS2, Dota 2, Deadlock and your servers stay blocked. " + rest, "CS2, Dota 2, Deadlock und deine Server bleiben gesperrt. " + restDe);
-        Is("sem a trava do CS2, o CS2 está em casa", Rep(), 2, false, "Your servers stay blocked. CS2 and the rest of the PC are on your home network until the phone's IP is checked.",
-            "Deine Server bleiben gesperrt. CS2 und der Rest des PCs sind in deinem Heimnetz, bis die IP des Handys geprüft ist.");
+        Is("sem a trava do CS2, o CS2 está em casa", Rep(), 2, false, "Your servers stay blocked. CS2 and the rest of the PC are on your home network ",
+            "Deine Server bleiben gesperrt. CS2 und der Rest des PCs sind in deinem Heimnetz, ");
         Is("sem servidores na lista, com trava", Rep(), 0, true, "CS2 can't go online yet. " + rest, "Für CS2 ist die Verbindung noch gesperrt. " + restDe);
-        Is("sem servidores e sem trava, nada se diz bloqueado", Rep(), 0, false, "CS2 and the rest of the PC are on your home network until the phone's IP is checked.",
-            "CS2 und der Rest des PCs sind in deinem Heimnetz, bis die IP des Handys geprüft ist.");
+        Is("sem servidores na lista, com os três jogos com trava", Rep(games: new[] { "Dota 2", "Deadlock" }), 0, true,
+            "CS2, Dota 2, Deadlock can't go online yet. " + rest, "Für CS2, Dota 2, Deadlock ist die Verbindung noch gesperrt. " + restDe);
+        Is("sem servidores e sem trava, nada se diz bloqueado", Rep(), 0, false, "CS2 and the rest of the PC are on your home network ", "CS2 und der Rest des PCs sind in deinem Heimnetz, ");
+        check("Texto do PC em casa: uma medição que responde, também com o IP de casa, nunca conta como sem resposta",
+            MainWindow.NoAnswerSince("198.51.100.20", "k", DateTime.Now.AddMinutes(-5), DateTime.Now) == null && MainWindow.NoAnswerSince(null, "k", null, DateTime.Now) != null, "");
         var bad = In("en", () => MainWindow.UncheckedStatus(Rep(kill: false), false, 2, true)).Sub;
         check("Texto do PC em casa: com o bloqueio por confirmar não diz que os servidores estão bloqueados", bad.Contains("isn't confirmed") && !bad.Contains("stay blocked"), bad);
     }
