@@ -102,7 +102,7 @@ public static class SettingsBackup
         "LastHomeIp", "LastHomeIpFromHome", "LastHomeIpAt", "IpHistory", "LastServer", "LastServerAt",
         "EgressAdapterId", "EgressSsid", "Cs2Path", "WholePcBeforeWeak",
         "DataMonth", "DataMonthBytes", "DataWarnedMonth", "DataNearMonth",
-        "LastUpdateCheck", "LastDailyCheck", "LastGithubCheck", "UpdateLatest", "UpdateLatestTest", "CountUpdateCheck", "FirstOpenPending",
+        "LastUpdateCheck", "LastDailyCheck", "LastGithubCheck", "UpdateLatest", "UpdateLatestTest", "UpdatedToSay", "CountUpdateCheck", "FirstOpenPending",
         "StatsAccepted", "StatsNotice", "StatsOff", "StatsAskAgain",
         "LegacyCleaned", "RulesRenamed", "SystemUndone",
         // This PC's phone and its window: a backup with PhoneSeen false took the CS2 rule away while no phone was plugged in, one with

@@ -139,8 +139,9 @@ public static class AppIds
         public static string ForUpdate(string state) => IsUpdateState(state) ? Updated + " " + state : Updated;
 
         /// <summary>The same for an update nobody is watching: the new window stays out of sight as this one is (<paramref name="visible"/>:
-        /// not in the notification area).</summary>
-        public static string ForUpdate(string state, bool visible, bool minimized) => ForUpdate(state) + (!visible ? " " + Tray : minimized ? " " + Minimized : "");
+        /// not in the notification area). <paramref name="byItself"/>: nobody clicked, so the new one says what changed (<see cref="ByItself"/>).</summary>
+        public static string ForUpdate(string state, bool visible, bool minimized, bool byItself = false) =>
+            ForUpdate(state) + (!visible ? " " + Tray : minimized ? " " + Minimized : "") + (byItself ? " " + ByItself : "");
 
         /// <summary>
         /// After <see cref="Updated"/>: the copy before restored a backup (Settings > Maintenance > Backup) and started this one to

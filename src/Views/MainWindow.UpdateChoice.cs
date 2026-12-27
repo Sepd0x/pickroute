@@ -58,6 +58,7 @@ public partial class MainWindow
     void UpdateChoiceAtStart(bool newInstall)
     {
         if (_demo || Rec.On) return;
+        if (HasUpdatedToSay(_startArgs)) Loaded += (_, _) => _ = SayUpdatedByItself(AppInfo.Version);
         if (newInstall && _s.UpdateInstall == UpdateInstall.NotAsked)
         {
             KeepAskFirst();
@@ -134,16 +135,40 @@ public partial class MainWindow
 
     /// <summary>
     /// Nobody was looking when it installed, so it waits for the window to be in front; then once, the version and what changed, with
-    /// its release notes a click away.
+    /// its release notes a click away. Written down until then: closed before anyone looked, the next start says it
+    /// (<see cref="HasUpdatedToSay"/>).
     /// </summary>
     async Task SayUpdatedByItself(string version)
     {
+        KeepUpdatedToSay(version);
         while (!UpdateRetry.InFront(IsVisible, IsActive, WindowState == WindowState.Minimized))
         {
             if (_closingDone) return;
             await Task.Delay(1000);
         }
+        SayUpdatedNow(version);
+    }
+
+    void SayUpdatedNow(string version)
+    {
+        KeepUpdatedToSay(null);
         ToastUpdatedByItself(version);
+    }
+
+    void KeepUpdatedToSay(string version)
+    {
+        if (_s.UpdatedToSay == version) return;
+        _s.UpdatedToSay = version;
+        try { SaveSettings(); } catch (Exception ex) { Log.Warn("Couldn't save which version installed by itself: " + ex.Message); }
+    }
+
+    /// <summary>The last run installed this version by itself and closed before saying so. A note of another version goes, without a word.</summary>
+    bool HasUpdatedToSay(IReadOnlyCollection<string> args)
+    {
+        if (_s.UpdatedToSay == null || args.Contains(AppIds.Args.ByItself)) return false;   // the update that has just run says its own
+        if (_s.UpdatedToSay == AppInfo.Version) return true;
+        KeepUpdatedToSay(null);
+        return false;
     }
 
     void ToastUpdatedByItself(string version) =>

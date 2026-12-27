@@ -185,6 +185,7 @@ static class Atualizacao111Tests
         ("FirstOpenPending", false, "quem atualiza nunca conta como primeira abertura (GET /v1/first só numa instalação nova)"),
         ("LastDailyCheck", null, "nenhuma diária guardada: a próxima conta 24 h depois da última procura (LastUpdateCheck), como antes"),
         ("UpdateInstall", UpdateInstall.NotAsked, "as versões novas esperam pelo clique, como antes, até a pessoa escolher (a pergunta única)"),
+        ("UpdatedToSay", null, "nenhuma versão se instalou sozinha: nada por dizer"),
         ("PlayIn", null, "não está a jogar num lugar (Regions > Play in): nada para voltar atrás"),
         ("Cs2RatedPops", null, "os pops da última tabela do CS2 por saber: o Play in conta todos até ler uma"),
     ];

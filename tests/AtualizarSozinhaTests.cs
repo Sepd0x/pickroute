@@ -23,6 +23,7 @@ static class AtualizarSozinhaTests
         SoEstaveis(check);
         Regioes(check);
         UmaDeCadaVez(check);
+        DizDepois(check);
         NumeroDeTeste(check);
         NaoVemDeFora(check);
         FicheiroEmUso(check);
@@ -118,6 +119,44 @@ static class AtualizarSozinhaTests
         th.Start();
         th.Join();
         check("Em uso: o cenário da janela correu até ao fim", erro == null, erro?.ToString() ?? "");
+        foreach (var (n, ok, d) in resultados) check(n, ok, d);
+    }
+
+    // ------------------------------------------------------------ Depois de se instalar sozinha: diz-se uma vez, mesmo que a app feche antes
+
+    static void DizDepois(Action<string, bool, string> check)
+    {
+        check("Diz depois: a cópia nova sabe que ninguém clicou, e abre como a antiga estava", AppIds.Args.ForUpdate("--off", visible: false, minimized: false, byItself: true) == "--updated --off --tray --by-itself"
+            && AppIds.Args.ForUpdate("--on", visible: true, minimized: true, byItself: true) == "--updated --on --minimized --by-itself" && !AppIds.Args.ForUpdate("--on", true, false).Contains("by-itself"), "");
+        Exception? erro = null;
+        var resultados = new List<(string, bool, string)>();
+        var th = new Thread(() =>
+        {
+            try
+            {
+                MainWindow Nova(Settings s) { var w = TentarMaisTardeTests.JanelaComAvisos(); Poe(w, "_s", s); Poe(w, "_demo", true); return w; }
+                var guardado = new Settings();
+                var fechada = Nova(guardado);
+                Poe(fechada, "_closingDone", true);   // fecha-se antes de alguém olhar
+                var nada = TentarMaisTardeTests.Avisa(fechada, () => Chama<Task>(fechada, "SayUpdatedByItself", AppInfo.Version).Wait());
+                resultados.Add(("Diz depois: fechada antes de alguém ver, não disse nada e ficou escrito", nada == null && guardado.UpdatedToSay == AppInfo.Version, guardado.UpdatedToSay ?? "null"));
+
+                bool VaiDizer(MainWindow w, params string[] args) => Chama<bool>(w, "HasUpdatedToSay", (object)args);
+                var seguinte = Nova(guardado);
+                resultados.Add(("Diz depois: o arranque seguinte vai dizê-lo; o da própria atualização diz o seu, não os dois", VaiDizer(seguinte) && !VaiDizer(Nova(guardado), AppIds.Args.ByItself), ""));
+                var disse = TentarMaisTardeTests.Avisa(seguinte, () => Chama<object>(seguinte, "SayUpdatedNow", AppInfo.Version));
+                resultados.Add(("Diz depois: di-lo com o botão do que mudou, e a nota sai", disse?.Text.Contains(AppInfo.Version) == true && disse.ActionText == "What changed" && guardado.UpdatedToSay == null, $"{disse?.Text} {guardado.UpdatedToSay}"));
+                resultados.Add(("Diz depois: e não volta a dizer", !VaiDizer(Nova(guardado)), ""));
+
+                var velho = new Settings { UpdatedToSay = "0.0.1" };
+                resultados.Add(("Diz depois: já noutra versão, a nota antiga sai calada", !VaiDizer(Nova(velho)) && velho.UpdatedToSay == null, velho.UpdatedToSay ?? "null"));
+            }
+            catch (Exception ex) { erro = ex; }
+        });
+        th.SetApartmentState(ApartmentState.STA);
+        th.Start();
+        th.Join();
+        check("Diz depois: os cenários da janela correram até ao fim", erro == null, erro?.ToString() ?? "");
         foreach (var (n, ok, d) in resultados) check(n, ok, d);
     }
 

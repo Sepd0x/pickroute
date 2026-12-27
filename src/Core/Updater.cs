@@ -702,7 +702,7 @@ public static partial class Updater
     /// refusal can show a notification of its own), and once it accepts, goOn says whether to install now. <paramref name="visible"/> and
     /// <paramref name="minimized"/>: how the window is, and so starts the new copy. <paramref name="still"/> is goOn's last look, right before the start.
     /// </summary>
-    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null, Func<bool> goOn = null, bool visible = true, bool minimized = false, Func<bool> still = null)
+    public static void Install(string sha, Action beforeStart, string state = null, Action<string> status = null, Func<bool> goOn = null, bool visible = true, bool minimized = false, Func<bool> still = null, bool byItself = false)
     {
         var exe = Environment.ProcessPath!;
         InstallAt(exe, NewExe, OldExe, sha, new(
@@ -719,7 +719,7 @@ public static partial class Updater
             Start: () =>
             {
                 beforeStart?.Invoke();
-                Process.Start(new ProcessStartInfo(exe, AppIds.Args.ForUpdate(state, visible, minimized)) { UseShellExecute = false, WorkingDirectory = Dir })?.Dispose();
+                Process.Start(new ProcessStartInfo(exe, AppIds.Args.ForUpdate(state, visible, minimized, byItself)) { UseShellExecute = false, WorkingDirectory = Dir })?.Dispose();
             },
             RestoreAtReboot: RestoreAtReboot));
     }

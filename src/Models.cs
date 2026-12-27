@@ -152,6 +152,8 @@ public sealed partial class Settings
     public string UpdateLatest { get; set; }              // highest version seen on GitHub at the last check
     /// <summary>That version is a test version (a pre-release on GitHub).</summary>
     public bool UpdateLatestTest { get; set; }
+    /// <summary>The version the app installed by itself, until its notice has been on screen: closed before that, the next start says it.</summary>
+    public string UpdatedToSay { get; set; }
     /// <summary>Settings > Updates > Get test versions: the update also offers the pre-releases, the test channel. Off (also in an older
     /// settings file): only the stable versions, the one GitHub marks Latest.</summary>
     public bool TestVersions { get; set; }

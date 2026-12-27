@@ -148,7 +148,7 @@ public partial class MainWindow
                 return false;
             }
             // GoOn and Still run on the window's thread, and only this worker waits for them
-            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, null, () => Dispatcher.Invoke(GoOn).GetAwaiter().GetResult(), visible, minimized, () => Dispatcher.Invoke(Still)));
+            await Task.Run(() => Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate), state, null, () => Dispatcher.Invoke(GoOn).GetAwaiter().GetResult(), visible, minimized, () => Dispatcher.Invoke(Still), byItself: true));
             if (installing) Application.Current.Shutdown();
             else if (kept.Auto)
             {
