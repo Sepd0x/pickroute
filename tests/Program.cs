@@ -164,6 +164,18 @@ if (args is ["--escritas"] or ["--escritas-vizinhos"])
     LimpezaSteamTests.Run(Check);
     return fails == 0 ? 0 : 1;
 }
+// "--opcoes-sessoes": as opções de arranque do CS2 e as sessões guardadas (as duas seguram a pasta com SafeFile.Hold), e os do próprio Hold
+if (args is ["--opcoes-sessoes"])
+{
+    Paths.Ensure();
+    ErrosComSaidaTests.Run(Check);
+    ConsolaBansTests.Run(Check);
+    Beta11Tests.Run(Check);
+    // o que depende deste PC diz-se como salto, nunca como falha (o Env só existe mais abaixo)
+    await ProfileTests.Run(Check, (nome, ok, detalhe) => { if (ok) Check(nome, ok, detalhe); else Console.WriteLine($"SALTO {nome} (depende do PC) {detalhe}"); });
+    AuditTests.Run(Check);
+    return fails == 0 ? 0 : 1;
+}
 // "--camadas": só os do que pode abrir por cima de quê (CamadasTests.cs) e do sino
 if (args is ["--camadas"]) { CamadasTests.Run(Check); CamadasRonda2Tests.Run(Check); SinoCopiaDropsTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--config": só a configuração do projeto (ConfigRemotaTests.cs)

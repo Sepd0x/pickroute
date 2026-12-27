@@ -75,4 +75,18 @@ static class CfgJuncaoTests
         nome.CopyTo(b, 16 + sub.Length + 2);
         return DeviceIoControl(h, 0x900A4, b, b.Length, IntPtr.Zero, 0, out _, IntPtr.Zero);
     }
+
+    /// <summary>Uma pasta vazia ganha um tag de reparse que não aponta para lado nenhum, como o que o OneDrive põe nas dele, mas de
+    /// ninguém (o do OneDrive só o Windows o põe). Sem um filtro que o conheça, o que está lá dentro não se abre: só serve para a pasta.</summary>
+    /// <param name="tag">Com o bit 0x20000000, um tag que diz que leva a outro sítio.</param>
+    internal static bool PoeTag(string dir, uint tag = 0x00001234)
+    {
+        using var h = CreateFileW(dir, Escrever, 7, IntPtr.Zero, 3, 0x02200000, IntPtr.Zero);
+        if (h.IsInvalid) return false;
+        var b = new byte[24 + 4];   // REPARSE_GUID_DATA_BUFFER: tag, tamanho dos dados, reservado, GUID, dados
+        BitConverter.GetBytes(tag).CopyTo(b, 0);
+        BitConverter.GetBytes((ushort)4).CopyTo(b, 4);
+        new Guid("6f1f3c52-0d0b-4a5e-9a35-2b7c1d9e8f40").ToByteArray().CopyTo(b, 8);
+        return DeviceIoControl(h, 0x900A4, b, b.Length, IntPtr.Zero, 0, out _, IntPtr.Zero);
+    }
 }

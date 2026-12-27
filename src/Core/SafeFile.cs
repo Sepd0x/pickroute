@@ -112,12 +112,16 @@ public static class SafeFile
         public void Dispose() => _h.Dispose();
     }
 
-    /// <summary>Holds a folder that must not be a link itself (a link is refused, not followed).</summary>
+    /// <summary>
+    /// Holds a folder that must not be a link itself (a link is refused, not followed). Only what leads to another place is a link: a
+    /// real folder kept by OneDrive carries a reparse point too, with a tag that names no other place, and is held like any other.
+    /// </summary>
     public static Held Hold(string dir)
     {
         var h = CreateFileW(dir, ListDirectory | ReadAttributes, 3, IntPtr.Zero, OpenExisting, BackupSemantics | OpenReparsePoint, IntPtr.Zero);
         if (h.IsInvalid) { h.Dispose(); throw new IOException("can't open the folder " + Path.GetFileName(dir)); }
-        if (!GetFileInformationByHandle(h, out var info) || (info.Attributes & ReparsePointAttr) != 0 || FinalPath(h) is not string real || !Same(real, dir))
+        if (!GetFileInformationByHandleEx(h, FileAttributeTagInfo, out var info, (uint)Marshal.SizeOf<AttributeTag>())
+            || ((info.Attributes & ReparsePointAttr) != 0 && (info.ReparseTag & NameSurrogate) != 0) || FinalPath(h) is not string real || !Same(real, dir))
         {
             h.Dispose();
             throw new IOException(Path.GetFileName(dir) + " is a link, or reached through one");
@@ -294,6 +298,8 @@ public static class SafeFile
     }
 
     const uint ReparsePointAttr = 0x400, DirectoryAttr = 0x10;
+    const uint NameSurrogate = 0x20000000;   // the tag's bit for "names another place": junctions, symbolic links, mounted disks
+    const int FileAttributeTagInfo = 9;
     const uint GenericRead = 0x80000000, GenericWrite = 0x40000000, DeleteAccess = 0x00010000, ReadAttributes = 0x80, ListDirectory = 0x1;
     const uint CreateNew = 1, OpenExisting = 3;
     const uint BackupSemantics = 0x02000000, OpenReparsePoint = 0x00200000, DeleteOnClose = 0x04000000, HiddenAttr = 0x2;

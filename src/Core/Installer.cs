@@ -480,7 +480,7 @@ public static class Installer
         // The old copy's folder (Downloads) is one other programs can change, and Windows moves by path: the folders above are held
         // while it does, so what goes is what is there, never something a link leads to
         using var held = SteamCleanup.HoldAbove(path, keepFilled: true);
-        if (held == null || SteamCleanup.LinkOnTheWay(path)) return false;
+        if (held == null || Paths.IsLink(path)) return false;
         return (recycle ?? ToBin)(path) && !(Directory.Exists(path) || File.Exists(path));
     }
 
