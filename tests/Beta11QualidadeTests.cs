@@ -180,7 +180,11 @@ static class Beta11QualidadeTests
             && Updater.FromLatestRedirect(new Uri("https://github.com/Sepd0x/cs2-ip-changer/releases/tag/v1.0.0%2F..%2Fx")) == null, "");
         check("Updates: sem redirect não", Updater.FromLatestRedirect(null) == null, "");
         var upd = Src("Core", "Updater.cs");
-        check("Updates: a API primeiro, o redirect se ela falhar", upd.Contains("AllowAutoRedirect = false") && upd.IndexOf("ApiUrl + \"?per_page=50\"") < upd.IndexOf("await LatestByRedirect(null, ct)"), "");   // 29 nov.: o redirect passou para LatestByRedirect (segue o nome novo do repo)
+        // 27 dez.: a pergunta à API passou para LatestFromApi, escrito depois do Latest: a ordem que conta é a de dentro do Latest
+        var (noLatest, naApi) = (upd.IndexOf("Task<Release> Latest(", StringComparison.Ordinal), upd.IndexOf("Task<Release> LatestFromApi(", StringComparison.Ordinal));
+        var latest = noLatest >= 0 && naApi > noLatest ? upd[noLatest..naApi] : "";
+        var (api, redirect) = (latest.IndexOf("return await LatestFromApi(test, null, ct)", StringComparison.Ordinal), latest.IndexOf("await LatestByRedirect(null, ct)", StringComparison.Ordinal));
+        check("Updates: a API primeiro, o redirect se ela falhar", upd.Contains("AllowAutoRedirect = false") && api >= 0 && redirect > api && upd[naApi..].Contains("ApiUrl + \"?per_page=50\""), $"{api} {redirect}");
         check("Updates: a instalação continua a exigir a assinatura", upd.Contains("if (r.SigUrl == null) throw") && upd.Contains("SignedByProject(r.Version, shaFile"), "");
 
         // ---------------- 10. Install: sem programas do SRT_Dados antigo, Reciclagem, regras que ficam

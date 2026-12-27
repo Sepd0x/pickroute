@@ -145,6 +145,8 @@ if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails
 if (args is ["--instalador"]) { InstaladorTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--sha-errado": só os de um exe trocado com o .sha256 assinado verdadeiro (Sha256ErradoTests.cs)
 if (args is ["--sha-errado"]) { Sha256ErradoTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--bandeja-icone": só os de viver em segundo plano (BackgroundTests.cs). O do ícone precisa da barra do Windows: num ambiente à parte falha
+if (args is ["--bandeja-icone"]) { BackgroundTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--sozinha": só os das travas de uma versão que se instala sem clique (AtualizarSozinhaTests.cs), com os da nova tentativa, que usa o mesmo caminho
 if (args is ["--sozinha"]) { AtualizarSozinhaTests.Run(Check); PorqueEsperaTests.Run(Check); TentarMaisTardeTests.Run(Check); Sha256ErradoTests.Run(Check); SondaArranqueTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--instalador-linguas": só a escolha das atualizações, com o passo do instalador medido nas 7 línguas em dois ecrãs pequenos (AtualizacaoAutomaticaTests.cs)
