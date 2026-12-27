@@ -82,9 +82,23 @@ test('Stats review: no sentence is left from when the stats were required (READM
   assert.ok(llms.includes('Nothing is sent and no ID is made before you answer.'), 'llms.txt: as the README says it');
 });
 
-test('Site facts: "your home IP never reaches the server" only with protection on, in every language', () => {
-  for (const l of LANGS) assert.ok(!/<li>[^<]{0,6}(Your home IP never reaches|Tu IP de casa nunca|Seu IP de casa nunca|Ваш домашний IP никогда)/i.test(read(`${l}cs2-ip-ban/index.html`)), `${l}cs2-ip-ban: the sentence has no condition`);
-  assert.ok(plain(read('cs2-ip-ban/index.html')).includes('With protection on, your home IP never reaches the server'));
+// how each language says "with protection on" and "never", in the line of cs2-ip-ban about which IP a ban lands on
+const BAN_LINE = {
+  '': ['With protection on, ', /\bnever\b/i], 'pt-br/': ['Com a proteção ligada, ', /\bnunca\b/i], 'es/': ['Con la protección activada, ', /\bnunca\b/i],
+  'ru/': ['При включённой защите ', /никогда/i], 'tr/': ['Koruma açıkken ', /\b(asla|hiçbir zaman)\b/i], 'de/': ['Bei eingeschaltetem Schutz ', /\b(nie|niemals)\b/i],
+  'pl/': ['Gdy ochrona jest włączona, ', /\bnigdy\b/i],
+};
+test('Site facts: which IP a ban lands on is said only with protection on, in every language, and never as "never reaches"', () => {
+  for (const l of LANGS) {
+    const [on, never] = BAN_LINE[l];
+    const line = plain(read(`${l}cs2-ip-ban/index.html`)).match(/<li>([^<]+)\(<a href="\.\.\/hide-ip-cs2\/">/)?.[1] || '';
+    assert.ok(line.startsWith(on), `${l}cs2-ip-ban: the sentence has no condition: "${line}"`);
+    assert.ok(!never.test(line), `${l}cs2-ip-ban: the sentence promises "never": "${line}"`);
+  }
+  assert.ok(!/never reaches the server/i.test(plain(noCode(read('cs2-ip-ban/index.html')))), 'cs2-ip-ban: "never reaches the server" is back');
+  assert.ok(plain(read('cs2-ip-ban/index.html')).includes("With protection on, the server sees the phone's IP"));
+  // Change IP has a number of tries, so the range check doesn't go on until it finds a new range
+  for (const f of ['cs2-ip-ban/index.html', 'change-ip-with-phone/index.html']) assert.ok(!/until the range changes|keep trying until it is|keeps going until it is/.test(plain(read(f))), `${f}: the tries have a limit`);
 });
 
 test('Site facts: the 404 page names Valve like every other page, in the four languages', () => {

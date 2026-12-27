@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pickroute: CS2 server picker and mobile data IP changer</title>
-<meta name="description" content="Free CS2 server picker for Windows: block regions for cs2.exe only, and CS2's console confirms where each match played. Plus a new IP from your phone.">
+<meta name="description" content="Free CS2 server picker for Windows: block regions for cs2.exe only, and CS2's console confirms where your matches played. Plus a new IP from your phone.">
 <meta name="keywords" content="CS2 server picker, CS2 region selector, Dota 2 region picker, Deadlock server picker, CS2 IP changer, change IP CS2, hide IP CS2, CS2 kill switch, Steam account switcher, CS2 config sync, USB tethering">
 <meta name="google-site-verification" content="UGTE4l653P1j3Qx9pOtpi_gOCKCVqaSnbbUnVe8WL3s">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -17,7 +17,7 @@
 <meta property="og:site_name" content="Pickroute">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Pickroute: CS2 server picker and mobile data IP changer">
-<meta property="og:description" content="Pick your CS2 regions with one firewall rule for cs2.exe only, and CS2's console confirms where each match went. Plus privacy and a new IP through your phone's mobile data. Free for Windows 10 and 11.">
+<meta property="og:description" content="Pick your CS2 regions with one firewall rule for cs2.exe only, and CS2's console confirms where your matches went. Plus privacy and a new IP through your phone's mobile data. Free for Windows 10 and 11.">
 <meta property="og:url" content="https://sepd0x.github.io/pickroute/">
 <meta property="og:image" content="https://sepd0x.github.io/pickroute/img/social-preview.png?v=1.2.5">
 <meta property="og:image:width" content="1280">
@@ -25,7 +25,7 @@
 <meta property="og:image:alt" content="Pickroute: pick where CS2 plays, on the app's dial of regions by ping">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Pickroute: CS2 server picker and mobile data IP changer">
-<meta name="twitter:description" content="Pick your CS2 regions, and CS2's console confirms where each match went. Plus privacy and a new IP through your phone. Free for Windows.">
+<meta name="twitter:description" content="Pick your CS2 regions, and CS2's console confirms where your matches went. Plus privacy and a new IP through your phone. Free for Windows.">
 <meta name="twitter:image" content="https://sepd0x.github.io/pickroute/img/social-preview.png?v=1.2.5">
 <meta name="twitter:image:alt" content="Pickroute: pick where CS2 plays, on the app's dial of regions by ping">
 <link rel="preload" href="fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
@@ -101,7 +101,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
       "@id": "https://sepd0x.github.io/pickroute/#app",
       "name": "Pickroute",
       "alternateName": ["CS2 IP Changer", "CS2IPChanger"],
-      "description": "Windows server picker for CS2, Dota 2 and Deadlock: one Windows Firewall rule for the game's exe only, checked every 30 seconds while the app is open, with the ping of each region and a test of jitter and loss. CS2 confirms the region: the app reads CS2's console log and says where each official match really went, with a warning if it landed in a region you turned off. It also routes CS2 and Steam through your phone's mobile data (Android or iPhone), so community servers see your carrier's IP and not your home IP, with a Windows Firewall kill switch and Change IP over ADB. Plus a Steam account switcher, CS2 config and crosshair manager, Steam profile editor and Network test. The source is public on GitHub (all rights reserved): source-available, not open source.",
+      "description": "Windows server picker for CS2, Dota 2 and Deadlock: one Windows Firewall rule for the game's exe only, checked every 30 seconds while the app is open, with the ping of each region and a test of jitter and loss. CS2 confirms the region: the app reads CS2's console log and says where your official matches went, or that it can't tell, with a warning if one landed in a region you turned off. It also routes CS2 and Steam through your phone's mobile data (Android or iPhone), so community servers see your carrier's IP and not your home IP, with a Windows Firewall kill switch and Change IP over ADB. Plus a Steam account switcher, CS2 config and crosshair manager, Steam profile editor and Network test. The source is public on GitHub (all rights reserved): source-available, not open source.",
       "applicationCategory": "UtilitiesApplication",
       "applicationSubCategory": "Network tool for games",
       "operatingSystem": "Windows 10, Windows 11 (64-bit)",
@@ -128,7 +128,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
       ],
       "featureList": [
         "CS2, Dota 2 and Deadlock region picker: one Windows Firewall rule for the game's exe only, with the ping of each region and a test of jitter and loss",
-        "CS2 confirms the region: where each official match really went, read from CS2's console log",
+        "CS2 confirms the region: where your official matches went, read from CS2's console log",
         "Game-only routing of CS2, Steam and your servers through the phone's mobile data",
         "Change IP over ADB, and Change IP & rejoin on community servers",
         "Windows Firewall kill switch: no fallback to the home IP when the phone disconnects",
@@ -147,10 +147,10 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
       "@type": "FAQPage",
       "@id": "https://sepd0x.github.io/pickroute/#faq",
       "mainEntity": [
-        { "@type": "Question", "name": "Is it a VPN? Does it work on servers that block VPNs?", "acceptedAnswer": { "@type": "Answer", "text": "It isn't a VPN. A VPN sends your traffic through a datacenter, and many community servers run anti-VPN plugins that kick or ban datacenter and VPN IPs. This app sends CS2 and Steam through your own phone's mobile data, so the server sees an ordinary mobile connection from your carrier, and it usually gets in where a VPN doesn't. Not a promise: carriers share IPs between many phones, so an IP someone else misused can be flagged; Change IP gets you another one. There's no VPN server in between and no subscription." } },
+        { "@type": "Question", "name": "Is it a VPN? Does it work on servers that block VPNs?", "acceptedAnswer": { "@type": "Answer", "text": "It isn't a VPN. A VPN sends your traffic through a datacenter, and many community servers run anti-VPN plugins that kick or ban datacenter and VPN IPs. This app sends CS2 and Steam through your own phone's mobile data, so the server sees an ordinary mobile connection from your carrier, and it usually gets in where a VPN doesn't. Not a promise: carriers share IPs between many phones, so an IP someone else misused can be flagged; Change IP tries to get you another. There's no VPN server in between and no subscription." } },
         { "@type": "Question", "name": "What do I need?", "acceptedAnswer": { "@type": "Answer", "text": "Windows 10 or 11 (64-bit), admin rights, Windows Firewall turned on, and an Android phone or iPhone with mobile data, connected by USB cable (USB tethering, or Personal Hotspot on an iPhone) or its Wi-Fi hotspot. Change IP from the PC needs an Android phone with USB debugging on; on an iPhone you switch Airplane Mode on and off yourself. CS2 and Steam then use the phone's data plan." } },
         { "@type": "Question", "name": "Does it work with an iPhone?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, the protection does: an iPhone's USB tethering (Personal Hotspot) shows up in Windows like an Android one, and so does its Wi-Fi hotspot. Change IP from the PC needs ADB, which only Android has, so on an iPhone you get a new IP by switching Airplane Mode on and off on the phone." } },
-        { "@type": "Question", "name": "Can it get me VAC banned? Does it need my Steam password?", "acceptedAnswer": { "@type": "Answer", "text": "It never touches the game: not cs2.exe and not its memory. In CS2's folder it only adds the Game State Integration file Valve made for apps like this, and takes it out when you remove the app. It changes Windows routes and firewall rules, and which saved Steam account logs in. Switching accounts uses the logins Steam already saved and never asks for your Steam password. It won't hide a cheat from VAC or any anti-cheat, and we can't speak for Valve or for a server's admins, who set their own rules." } },
+        { "@type": "Question", "name": "Can it get me VAC banned? Does it need my Steam password?", "acceptedAnswer": { "@type": "Answer", "text": "It never modifies cs2.exe and never reads or changes its memory. In CS2's folder it only adds the Game State Integration file Valve made for apps like this, and takes it out when you remove the app. It changes Windows routes and firewall rules, and which saved Steam account logs in. Switching accounts closes CS2 and Steam, uses the logins Steam already saved and never asks for your Steam password. It won't hide a cheat from VAC or any anti-cheat, and we can't speak for Valve or for a server's admins, who set their own rules." } },
         { "@type": "Question", "name": "Does it send anything about me?", "acceptedAnswer": { "@type": "Answer", "text": "It sends usage stats only if you accept them: you're asked once, when you install or at the first start, with Send stats and Don't send, before any usage stats are sent (closing the question counts as Don't send), and Settings > Send usage stats turns them off any time (no usage stats are sent then, and the app works the same). It sends them when the app has been open for 20 seconds, every 30 minutes while it stays open and when it closes, with a short signal every 15 minutes of what is on: a random ID made for this install, with no name (never from your PC or from you; Settings > Delete my stats deletes it all), versions, your country, the mode, how the phone is connected, minutes open, how often each button is used, a few counters, how long your lists are and errors. Never IPs, servers, accounts, names or anything you typed, and the server keeps no IP. Apart from the usage stats, the app sends an anonymous signal with no ID to check for updates, and now and then while it's open. Turn it off in Settings > Updates > Count my daily update check. The full list is in the README." } }
       ]
     }
@@ -1229,7 +1229,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         <p class="get-note">It's a Windows app: open this page on your PC.</p>
         <p class="get-alt"><code>sepd0x.github.io/pickroute</code><a href="https://github.com/Sepd0x/pickroute/releases/download/v1.2.5/Pickroute.exe">Download the .exe anyway</a></p>
       </div>
-      <p class="facts">Free · Windows 10/11 · <b>Android or iPhone</b> · USB cable or hotspot · never touches cs2.exe · not for VAC or game bans</p>
+      <p class="facts">Free · Windows 10/11 · <b>Android or iPhone</b> · USB cable or hotspot · never modifies cs2.exe · not for VAC or game bans</p>
     <a class="story-next" href="#how">Follow the route</a>
     </div></div>
     <a class="cue" href="#how"><span>Follow the route</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
@@ -1266,7 +1266,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
       <div class="wrap"><div class="copy">
         <h2 id="how-h">How it works. <span class="m">Only the game moves to the phone.</span></h2>
         <p>Plug the phone in by USB and turn on USB tethering (Personal Hotspot on an iPhone), or use its Wi-Fi hotspot. Android or iPhone.</p>
-        <p>CS2, Steam and your servers use the phone's mobile data. Browser, Discord and downloads stay on your home internet, unless you pick Whole PC.</p>
+        <p>CS2, Steam and your servers use the phone's mobile data. Your browser and Discord stay on your home internet, unless you pick Whole PC. Steam's downloads can use the phone.</p>
         <ul class="key">
           <li><i class="k-route" aria-hidden="true"></i>The game's route, through the phone</li>
           <li><i class="k-home" aria-hidden="true"></i>Home internet, for everything else</li>
@@ -1279,15 +1279,15 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         <h3>The server sees your carrier.</h3>
         <p>From the phone the game goes out over 4G or 5G. The server sees an ordinary mobile connection from your carrier, the same kind any player on a phone hotspot has.</p>
         <p class="said"><span class="vh">Example IP servers see, your carrier's: 198.51.100.23</span><span class="ip" aria-hidden="true">198.51.100.23</span><span aria-hidden="true">IP servers see. Example IP, your carrier's</span></p>
-        <p class="src">Your home IP stays out of their logs and their ban lists.</p>
+        <p class="src">With protection on, your home IP stays out of their logs and their ban lists.</p>
       <a class="story-next" href="#kill-switch">If the phone disconnects</a>
     </div></div>
     </div>
     <div class="beat" data-beat="3" id="kill-switch">
       <div class="wrap"><div class="copy">
-        <h3>Nothing falls back.</h3>
+        <h3>CS2 doesn't fall back.</h3>
         <p>Once a phone has been connected, a pulled cable cuts CS2 off instead of using your home IP.</p>
-        <p class="src">The kill switch is Windows Firewall rules on your PC, for CS2 and your servers. Turn off protection removes the routes and firewall rules.</p>
+        <p class="src">The kill switch is Windows Firewall rules on your PC, for CS2 and your servers, and for Dota 2 and Deadlock while Steam goes through the phone. Turn off protection removes the block and the phone routes.</p>
       <a class="story-next" href="#ban">Getting a new IP</a>
     </div></div>
     </div>
@@ -1352,7 +1352,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         <ol class="pages" id="pages">
           <li class="on" data-pg="connection"><h3><span aria-hidden="true">01</span> Connection</h3><p class="big"><span class="bn">192.0.2.140</span><small>IP servers see after Change IP, example</small></p><p>Protection status, the IP servers see next to your home IP, the phone, live checks and a leak test. Change IP lives here.</p><ol class="mk-key"><li><span>IP servers see, your carrier's</span></li><li><span>Your home IP, masked</span></li><li><span><b>Change IP &amp; rejoin</b>, also <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> in game</span></li></ol><a href="change-ip-with-phone/">Change IP with your phone</a></li>
           <li data-pg="servers"><h3><span aria-hidden="true">02</span> Servers</h3><p class="big"><span class="bn">14/16</span><small>players on EU Retakes #1, example</small></p><p>Paste <code>IP:port</code> or <code>steam://connect</code> links. Name, map, players and ping through the phone, and it can wait for a slot on a full server.</p><ol class="mk-key"><li><span>Players, live through the phone</span></li><li><span>Join</span></li><li><span>Paste <code>IP:port</code> or <code>steam://</code> links</span></li></ol><a href="cs2-ip-ban/">Banned on one? CS2 IP ban</a></li>
-          <li data-pg="accounts"><h3><span aria-hidden="true">03</span> Accounts</h3><p class="big"><span class="bn">8/8</span><small>accounts saved on this PC, example</small></p><p>Switch between the Steam accounts saved on your PC without passwords. VAC, game and trade bans, cooldowns and server ban marks.</p><ol class="mk-key"><li><span>The account in use</span></li><li><span>A server's ban mark</span></li><li><span>Log in, no password</span></li></ol><a href="steam-account-switcher/">Steam account switcher</a></li>
+          <li data-pg="accounts"><h3><span aria-hidden="true">03</span> Accounts</h3><p class="big"><span class="bn">8/8</span><small>accounts saved on this PC, example</small></p><p>Switch between the Steam accounts saved on your PC without passwords. VAC, game and trade bans, the cooldowns you set and server ban marks.</p><ol class="mk-key"><li><span>The account in use</span></li><li><span>A server's ban mark</span></li><li><span>Log in, no password</span></li></ol><a href="steam-account-switcher/">Steam account switcher</a></li>
           <li data-pg="regions"><h3><span aria-hidden="true">04</span> Regions</h3><p class="big"><span class="bn">8/30</span><small>regions CS2 can play in, example</small></p><p>Choose where matchmaking puts you, with each region's ping. One firewall rule for <code>cs2.exe</code> blocks the regions you turn off. Only want the CS2 server picker? It works without a phone, a VPN or a Steam sign-in.</p><ol class="mk-key"><li><span>Regions CS2 can play in</span></li><li><span>Block the ones slower than a ping</span></li><li><span>Turn one region off</span></li></ol><a href="cs2-region-picker/">CS2 region picker</a></li>
           <li data-pg="configs"><h3><span aria-hidden="true">05</span> Configs</h3><p class="big"><span class="bn">7</span><small>settings differ between two accounts, example</small></p><p>Copy binds, crosshair, sensitivity and video between accounts. Never while CS2 is open, always with a backup.</p><ol class="mk-key"><li><span>What to copy</span></li><li><span>Backups, to undo</span></li><li><span>Compare two accounts</span></li></ol><a href="copy-cs2-config/">Copy CS2 settings</a></li>
           <li data-pg="profiles"><h3><span aria-hidden="true">06</span> Profiles</h3><p class="big"><span class="bn">6/8</span><small>accounts picked for one template, example</small></p><p>Name, picture, bio and privacy on many Steam accounts from one template. Preview first; Restore original undoes it.</p><ol class="mk-key"><li><span>What to change</span></li><li><span>Each account now and after</span></li><li><span>Preview first</span></li></ol><a href="steam-profile-editor/">Steam profile editor</a></li>
@@ -1374,9 +1374,9 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
           <p><b>VirusTotal: flagged by <!--rel:vt-->0 of 69<!--/rel--> engines.</b> The latest release, scanned when it comes out. <a href="https://www.virustotal.com/gui/file/184bf3c4a7ce27b8bafe1f33ce9a494449b1e13932ffb19dc9058ebeca23937e/detection">See the report</a></p>
         </li>
         <li class="rv" style="--i:1">
-          <span class="rd" aria-hidden="true">cs2.exe<small> never touched</small></span>
+          <span class="rd" aria-hidden="true">cs2.exe<small> never modified</small></span>
           <div class="chipl" aria-hidden="true"><span class="chip no">cs2.exe</span><span class="chip no">its memory</span><span class="chip">routes</span><span class="chip">firewall rules</span><span class="chip">Steam login</span></div>
-          <p><b>Hands off the game.</b> It never touches cs2.exe or its memory. In CS2's folder it only adds the Game State Integration file Valve made for apps like this, and takes it out when you remove the app. It changes routes, firewall rules and which saved Steam account logs in. Switching accounts uses the logins Steam saved and never asks for your Steam password.</p>
+          <p><b>Hands off the game.</b> It never modifies cs2.exe and never reads or changes its memory. In CS2's folder it only adds the Game State Integration file Valve made for apps like this, and takes it out when you remove the app. It changes routes, firewall rules and which saved Steam account logs in. Switching accounts closes CS2 and Steam, uses the logins Steam saved and never asks for your Steam password.</p>
         </li>
         <li class="rv" style="--i:2">
           <span class="rd sm" aria-hidden="true" id="ver-rd"><!--rel:ver-->v1.2.5<!--/rel--></span>
@@ -1417,7 +1417,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         <div class="rv">
           <svg viewBox="0 0 470 200" aria-hidden="true" id="cgnat"></svg>
           <h3>Why a phone's IP is different</h3>
-          <p>Carriers share each IP between many phones (CGNAT), so blocking one IP can block many real players. It's not a promise: an IP someone else misused can still be flagged, and Change IP gets you another one.</p>
+          <p>Carriers share each IP between many phones (CGNAT), so blocking one IP can block many real players. It's not a promise: an IP someone else misused can still be flagged, and Change IP tries to get you another.</p>
           <span class="src">Source: <a href="https://iphub.info/residential-proxy-detection/best-practices">IPHub on shared (CGNAT) addresses</a></span>
         </div>
         <div class="rv" style="--i:1">
@@ -1461,7 +1461,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         <div class="rv" style="--i:1"><img class="ph-still" src="img/world-iphone.webp" alt="An iPhone on its stand: Airplane Mode off, Personal Hotspot on" width="1250" height="1250" loading="lazy" decoding="async"><p class="mini" aria-hidden="true"><span class="sw off"><i></i>Airplane Mode</span> on and off, on the phone</p><h4>iPhone <span>USB or hotspot</span></h4><p>Protection, the kill switch and the other pages work, and Phone setup has the iPhone's own steps. For a new IP you switch Airplane Mode on and off on the phone (only Android lets a PC do it), and the app tells you when.</p></div>
       </div>
       <div class="setup-foot">
-        <p>Turn off protection, on the Connection page or in the icon&#39;s menu next to the clock, removes the routes and firewall rules. Full walkthrough: <a href="change-ip-with-phone/">Change IP with your phone</a>.</p>
+        <p>Turn off protection, on the Connection page or in the icon&#39;s menu next to the clock, removes the block and the phone routes. Full walkthrough: <a href="change-ip-with-phone/">Change IP with your phone</a>.</p>
         <p>Usage stats only if you accept them at the first start: a random ID made for this install, with no name, never IPs, servers or accounts. <a href="https://github.com/Sepd0x/pickroute#telemetry">What is sent</a></p>
       </div>
     </div>
@@ -1488,7 +1488,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
           <li data-peek="198.51.100.23|IP servers see, example"><span class="n">12</span><a href="cs2-mobile-data/"><span class="t">CS2 on mobile data</span></a><span>Ping, lag and how much data a match uses.</span></li>
           <li data-peek="203.0.•••.•••|your home IP, masked"><span class="n">13</span><a href="hide-ip-cs2/"><span class="t">Hide your IP without a VPN</span></a><span>Who sees your IP, and every method compared.</span></li>
           <li data-peek="192.0.2.140|new IP after a ban, example"><span class="n">14</span><a href="cs2-ip-ban/"><span class="t">CS2 IP ban</span></a><span>Which ban you have and how to get back in.</span></li>
-          <li data-peek="3|answers a model needs to be listed"><span class="n">15</span><a href="phones-that-work/"><span class="t">Phones that work</span></a><span>Phone models players say work, by connection.</span></li>
+          <li data-peek="3|answers a model needs to be listed"><span class="n">15</span><a href="phones-that-work/"><span class="t">Phones that work</span></a><span>Check your phone, and add your answer to the list.</span></li>
         </ul></div>
         <div class="gset"><h3 id="gset-3">Steam accounts</h3><ul class="guides" aria-labelledby="gset-3">
           <li data-peek="8/8|accounts saved on this PC, example"><span class="n">16</span><a href="steam-account-switcher/"><span class="t">Steam account switcher</span></a><span>No passwords, ban marks per server.</span></li>
@@ -1513,10 +1513,10 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
       <div class="faq" id="faq">
         <h2 class="rv" id="faq-h">FAQ. <span class="m">The short answers.</span></h2>
         <div class="qs">
-        <details><summary>Is it a VPN? Does it work on servers that block VPNs?</summary><p>It isn't a VPN. A VPN sends your traffic through a datacenter, and many community servers run anti-VPN plugins that kick or ban datacenter and VPN IPs. This app sends CS2 and Steam through your own phone's mobile data, so the server sees an ordinary mobile connection from your carrier, and it usually gets in where a VPN doesn't. Not a promise: carriers share IPs between many phones, so an IP someone else misused can be flagged; Change IP gets you another one. There's no VPN server in between and no subscription.</p></details>
+        <details><summary>Is it a VPN? Does it work on servers that block VPNs?</summary><p>It isn't a VPN. A VPN sends your traffic through a datacenter, and many community servers run anti-VPN plugins that kick or ban datacenter and VPN IPs. This app sends CS2 and Steam through your own phone's mobile data, so the server sees an ordinary mobile connection from your carrier, and it usually gets in where a VPN doesn't. Not a promise: carriers share IPs between many phones, so an IP someone else misused can be flagged; Change IP tries to get you another. There's no VPN server in between and no subscription.</p></details>
         <details><summary>What do I need?</summary><p>Windows 10 or 11 (64-bit), admin rights, Windows Firewall turned on, and an Android phone or iPhone with mobile data, connected by USB cable (USB tethering, or Personal Hotspot on an iPhone) or its Wi-Fi hotspot. Change IP from the PC needs an Android phone with USB debugging on; on an iPhone you switch Airplane Mode on and off yourself. CS2 and Steam then use the phone's data plan (<a href="cs2-mobile-data/">how much data CS2 uses and what ping to expect</a>; <a href="cs2-ping-test/">test your ping to each region</a>).</p></details>
         <details><summary>Does it work with an iPhone?</summary><p>Yes, the protection does: an iPhone's USB tethering (Personal Hotspot) shows up in Windows like an Android one, and so does its Wi-Fi hotspot. Change IP from the PC needs ADB, which only Android has, so on an iPhone you get a new IP by switching Airplane Mode on and off on the phone.</p></details>
-        <details><summary>Can it get me VAC banned? Does it need my Steam password?</summary><p>It never touches the game: not cs2.exe and not its memory. In CS2's folder it only adds the Game State Integration file Valve made for apps like this, and takes it out when you remove the app. It changes Windows routes and firewall rules, and which saved Steam account logs in. Switching accounts uses the logins Steam already saved and never asks for your Steam password. It won't hide a cheat from VAC or any anti-cheat, and we can't speak for Valve or for a server's admins, who set their own rules.</p></details>
+        <details><summary>Can it get me VAC banned? Does it need my Steam password?</summary><p>It never modifies cs2.exe and never reads or changes its memory. In CS2's folder it only adds the Game State Integration file Valve made for apps like this, and takes it out when you remove the app. It changes Windows routes and firewall rules, and which saved Steam account logs in. Switching accounts closes CS2 and Steam, uses the logins Steam already saved and never asks for your Steam password. It won't hide a cheat from VAC or any anti-cheat, and we can't speak for Valve or for a server's admins, who set their own rules.</p></details>
         <details><summary>Does it send anything about me?</summary><p>It sends usage stats only if you accept them: you're asked once, when you install or at the first start, with Send stats and Don't send, before any usage stats are sent (closing the question counts as Don't send), and Settings > Send usage stats turns them off any time (no usage stats are sent then, and the app works the same). It sends them when the app has been open for 20 seconds, every 30 minutes while it stays open and when it closes, with a short signal every 15 minutes of what is on: a random ID made for this install, with no name (never from your PC or from you; Settings > Delete my stats deletes it all), versions, your country, the mode, how the phone is connected, minutes open, how often each button is used, a few counters, how long your lists are and errors. Never IPs, servers, accounts, names or anything you typed, and the server keeps no IP. Apart from the usage stats, the app sends an anonymous signal with no ID to check for updates, and now and then while it's open. Turn it off in Settings > Updates > Count my daily update check. The full list is in the <a href="https://github.com/Sepd0x/pickroute#telemetry">README</a>.</p></details>
         </div>
         <aside class="more" aria-labelledby="more-h">

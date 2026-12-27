@@ -49,7 +49,7 @@ function route(t) {
   const pkt = (path, begin) => `<circle class="pkt" r="4" fill="${t.accent}"><animateMotion dur="1.4s" begin="${begin}" repeatCount="indefinite" path="${path}"/></circle>`;
   const A = 'M206 62 H352';
   const B = 'M548 62 H694';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 250" width="900" height="250" role="img" aria-label="Your PC sends CS2 and Steam over the USB cable to the phone, which uses mobile data to reach the server. The server sees the carrier's IP. Your home router still carries the browser, Discord and downloads, but it is blocked for CS2 and your servers.">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 250" width="900" height="250" role="img" aria-label="Your PC sends CS2 and Steam over the USB cable to the phone, which uses mobile data to reach the server. The server sees the carrier's IP. Your home router still carries the browser and Discord, but it is blocked for CS2 and your servers.">
 <style>@media (prefers-reduced-motion: reduce) { .pkt { display: none } }</style>
 <rect width="900" height="250" rx="12" fill="${t.panel}" stroke="${t.line}"/>
 <path d="${A}" stroke="${t.accent}" stroke-width="2"/>

@@ -79,7 +79,7 @@ export function phonesHtml(d) {
   const table = n ? `<div class="tbl phones"><table><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>
 ${d.phones.map((p) => `<tr><th scope="row"><samp>${esc(maker(p.brand))} ${esc(p.model)}</samp></th><td><samp>${OS[p.os]}</samp></td><td><samp>${p.yes}</samp></td><td><samp>${p.no}</samp></td>${LINKS.map(([k]) => `<td>${linkCell(p.links[k])}</td>`).join('')}</tr>`).join('\n')}
 </tbody></table></div>` : '';
-  return `<div class="ph-count${n ? '' : ' ph-none'}"><p>Phone models with ${d.min} or more answers: <samp>${n}</samp>. Last updated: <samp>${d.updated ? esc(d.updated) : '–'}</samp>.</p><p>Not on the list? <a href="#add-your-phone">Add your phone</a>.</p></div>${table}
+  return `<div class="ph-count${n ? '' : ' ph-none'}"><p>Phone models with ${d.min} or more answers: <samp>${n}</samp>. Last updated: <samp>${d.updated ? esc(d.updated) : '–'}</samp>.</p>${n ? '' : '<p>No model has enough answers yet. Yours can be the first.</p>'}<p>Not on the list? <a href="#add-your-phone">Add your phone</a>.</p></div>${table}
 <dl class="ph-key">
 <dt>Phone</dt><dd>The maker and the model, as the phone reports them. Every iPhone is counted as one model, iPhone.</dd>
 <dt>System</dt><dd>Android or iOS.</dd>

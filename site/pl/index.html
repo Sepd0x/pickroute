@@ -4,7 +4,7 @@
 <meta charset="utf-8"><script>window.__i18n={"IP servers see. Example, banned on this server":"IP widoczne dla serwerów. Przykład, ban na tym serwerze","Mobile data off, then on: getting a new IP":"Dane mobilne wyłączone, potem włączone: zdobywanie nowego IP","New IP, new /16 range. Example IP":"Nowe IP, nowy zakres /16. Przykładowe IP","Play motion":"Odtwórz animację","The six pages":"Sześć stron","Your phone":"Twój telefon","Example: IP servers see ":"Przykład: IP widoczne dla serwerów ","Your home IP":"Twoje domowe IP","Protection off":"Ochrona wyłączona","Turning on protection":"Włączanie ochrony","IP servers see":"IP widoczne dla serwerów","Android: mobile data off":"Android: dane mobilne wyłączone","Mobile data off":"Dane mobilne wyłączone","No connection":"Brak połączenia","Android: mobile data on":"Android: dane mobilne włączone","Mobile data on":"Dane mobilne włączone","Getting a new IP":"Zdobywanie nowego IP","New IP, checked: new /16 range":"Nowe IP, sprawdzone: nowy zakres /16","New IP, new /16":"Nowe IP, nowe /16",", a new range. Was ":", nowy zakres. Było ","your masked home IP":"twoje ukryte domowe IP","one IP, example":"jedno IP, przykład","many phones on one carrier":"wiele telefonów u jednego operatora","VPN, on the list: ban":"VPN, na liście: ban","datacenter":"centrum danych","a VPN provider's addresses, example":"adresy dostawcy VPN, przykład","See the IP servers see. Change it and rejoin from one place.":"Zobacz IP widoczne dla serwerów. Zmień je i wróć na serwer z jednego miejsca.","Find your server, check its players and ping, then join.":"Znajdź swój serwer, sprawdź graczy i ping, a potem dołącz.","Switch saved Steam accounts. Keep bans and cooldowns in view.":"Przełączaj zapisane konta Steam. Bany i cooldowny masz na oku.","Choose where CS2 can match you, with ping through your phone.":"Wybierz, gdzie CS2 może cię wrzucić na mecz, z pingiem przez telefon.","Take your settings to another account. Keep a backup to undo.":"Przenieś ustawienia na inne konto. Kopia zapasowa pozwala to cofnąć.","One template for your Steam profiles. Preview before applying.":"Jeden szablon dla twoich profili Steam. Podgląd przed zastosowaniem.","Explore the Windows app":"Poznaj aplikację na Windows","Previous detail":"Poprzedni szczegół","Next detail":"Następny szczegół","Full screenshot":"Cały zrzut ekranu","More details":"Więcej szczegółów","Windows app · Example IPs and names":"Aplikacja na Windows · Przykładowe IP i nazwy","Screenshot detail":"Szczegół zrzutu ekranu","Less detail":"Mniej szczegółów"};window.__root='../'</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pickroute: wybór serwera CS2 i zmiana IP przez dane mobilne</title>
-<meta name="description" content="Darmowy wybór serwerów CS2 na Windows: blokuje regiony tylko dla cs2.exe, a konsola CS2 potwierdza, gdzie grany był każdy mecz. Plus nowe IP z telefonu.">
+<meta name="description" content="Darmowy wybór serwerów CS2 na Windows: blokuje regiony tylko dla cs2.exe, a konsola CS2 potwierdza, gdzie grane były twoje mecze. Plus nowe IP z telefonu.">
 <meta name="keywords" content="CS2 server picker, wybór serwera CS2, wybór regionu CS2, wybór regionu Dota 2, server picker Deadlock, CS2 IP changer, zmiana IP w CS2, ukrywanie IP w CS2, kill switch CS2, przełączanie kont Steam, synchronizacja configów CS2, tethering przez USB">
 <meta name="google-site-verification" content="UGTE4l653P1j3Qx9pOtpi_gOCKCVqaSnbbUnVe8WL3s">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -17,7 +17,7 @@
 <meta property="og:site_name" content="Pickroute">
 <meta property="og:locale" content="pl_PL">
 <meta property="og:title" content="Pickroute: wybór serwera CS2 i zmiana IP przez dane mobilne">
-<meta property="og:description" content="Wybierz regiony CS2 jedną regułą zapory tylko dla cs2.exe, a konsola CS2 potwierdzi, gdzie trafił każdy mecz. Do tego prywatność i nowe IP przez dane mobilne telefonu. Za darmo na Windows 10 i 11.">
+<meta property="og:description" content="Wybierz regiony CS2 jedną regułą zapory tylko dla cs2.exe, a konsola CS2 potwierdzi, gdzie trafiły twoje mecze. Do tego prywatność i nowe IP przez dane mobilne telefonu. Za darmo na Windows 10 i 11.">
 <meta property="og:url" content="https://sepd0x.github.io/pickroute/pl/">
 <meta property="og:image" content="https://sepd0x.github.io/pickroute/img/social-preview.png?v=1.2.5">
 <meta property="og:image:width" content="1280">
@@ -25,7 +25,7 @@
 <meta property="og:image:alt" content="Pickroute: wybierz, gdzie gra CS2, na tarczy regionów według pingu w aplikacji">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Pickroute: wybór serwera CS2 i zmiana IP przez dane mobilne">
-<meta name="twitter:description" content="Wybierz regiony CS2, a konsola CS2 potwierdzi, gdzie trafił każdy mecz. Do tego prywatność i nowe IP przez telefon. Za darmo na Windows.">
+<meta name="twitter:description" content="Wybierz regiony CS2, a konsola CS2 potwierdzi, gdzie trafiły twoje mecze. Do tego prywatność i nowe IP przez telefon. Za darmo na Windows.">
 <meta name="twitter:image" content="https://sepd0x.github.io/pickroute/img/social-preview.png?v=1.2.5">
 <meta name="twitter:image:alt" content="Pickroute: wybierz, gdzie gra CS2, na tarczy regionów według pingu w aplikacji">
 <link rel="preload" href="../fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
@@ -106,7 +106,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
         "CS2 IP Changer",
         "CS2IPChanger"
       ],
-      "description": "Wybór serwerów (server picker) na Windows dla CS2, Dota 2 i Deadlock: jedna reguła Zapory systemu Windows tylko dla exe gry, sprawdzana co 30 sekund, gdy aplikacja jest otwarta, z pingiem każdego regionu i testem jittera i utraty pakietów. CS2 potwierdza region: aplikacja czyta log konsoli CS2 i mówi, gdzie naprawdę odbył się każdy oficjalny mecz, z ostrzeżeniem, jeśli trafił do regionu, który wyłączyłeś. Puszcza też CS2 i Steam przez dane mobilne telefonu (Android lub iPhone), więc serwery społeczności widzą IP twojego operatora, a nie twoje domowe IP, z kill switchem w Zaporze Windows i zmianą IP przez ADB. Do tego przełącznik kont Steam, menedżer configów i celowników CS2, edytor profili Steam i Test sieci. Kod źródłowy jest publiczny na GitHubie (wszelkie prawa zastrzeżone): można go czytać, ale to nie open source.",
+      "description": "Wybór serwerów (server picker) na Windows dla CS2, Dota 2 i Deadlock: jedna reguła Zapory systemu Windows tylko dla exe gry, sprawdzana co 30 sekund, gdy aplikacja jest otwarta, z pingiem każdego regionu i testem jittera i utraty pakietów. CS2 potwierdza region: aplikacja czyta log konsoli CS2 i mówi, gdzie odbyły się twoje oficjalne mecze, albo że nie da się tego ustalić, z ostrzeżeniem, jeśli któryś trafił do regionu, który wyłączyłeś. Puszcza też CS2 i Steam przez dane mobilne telefonu (Android lub iPhone), więc serwery społeczności widzą IP twojego operatora, a nie twoje domowe IP, z kill switchem w Zaporze Windows i zmianą IP przez ADB. Do tego przełącznik kont Steam, menedżer configów i celowników CS2, edytor profili Steam i Test sieci. Kod źródłowy jest publiczny na GitHubie (wszelkie prawa zastrzeżone): można go czytać, ale to nie open source.",
       "applicationCategory": "UtilitiesApplication",
       "applicationSubCategory": "Narzędzie sieciowe do gier",
       "operatingSystem": "Windows 10, Windows 11 (64-bit)",
@@ -169,7 +169,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
       ],
       "featureList": [
         "Wybór regionu dla CS2, Dota 2 i Deadlock: jedna reguła Zapory systemu Windows tylko dla exe gry, z pingiem każdego regionu i testem jittera i utraty pakietów",
-        "CS2 potwierdza region: gdzie naprawdę odbył się każdy oficjalny mecz, odczytane z logu konsoli CS2",
+        "CS2 potwierdza region: gdzie odbyły się twoje oficjalne mecze, odczytane z logu konsoli CS2",
         "Przekierowanie wyłącznie ruchu CS2, Steam i twoich serwerów przez dane mobilne telefonu",
         "Zmiana IP przez ADB oraz funkcja Zmień IP i dołącz ponownie na serwerach społeczności",
         "Kill switch oparty na Zaporze Windows: brak przełączenia na domowe IP w razie rozłączenia telefonu",
@@ -202,7 +202,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
           "name": "Czy to VPN? Czy działa na serwerach, które blokują VPN?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "To nie jest VPN. VPN kieruje twój ruch sieciowy przez centrum danych, a wiele serwerów społeczności używa pluginów anty-VPN, które wyrzucają lub banują graczy korzystających z adresów IP centrów danych i usług VPN. Ta aplikacja puszcza CS2 i Steam przez dane mobilne twojego telefonu, więc serwer widzi zwykłe połączenie mobilne twojego operatora. Zwykle możesz wejść tam, gdzie VPN jest blokowany. Nie ma jednak gwarancji: operatorzy współdzielą adresy IP między wieloma telefonami, więc IP, którego ktoś wcześniej użył do nadużyć, może być oznaczone jako podejrzane. Przycisk Zmień IP pozwala uzyskać inne. Nie korzystasz z żadnego pośredniczącego serwera VPN ani nie płacisz za subskrypcję."
+            "text": "To nie jest VPN. VPN kieruje twój ruch sieciowy przez centrum danych, a wiele serwerów społeczności używa pluginów anty-VPN, które wyrzucają lub banują graczy korzystających z adresów IP centrów danych i usług VPN. Ta aplikacja puszcza CS2 i Steam przez dane mobilne twojego telefonu, więc serwer widzi zwykłe połączenie mobilne twojego operatora. Zwykle możesz wejść tam, gdzie VPN jest blokowany. Nie ma jednak gwarancji: operatorzy współdzielą adresy IP między wieloma telefonami, więc IP, którego ktoś wcześniej użył do nadużyć, może być oznaczone jako podejrzane. Przycisk Zmień IP próbuje zdobyć dla ciebie inne. Nie korzystasz z żadnego pośredniczącego serwera VPN ani nie płacisz za subskrypcję."
           }
         },
         {
@@ -226,7 +226,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
           "name": "Czy mogę przez to dostać bana VAC? Czy potrzebuje mojego hasła do Steam?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Aplikacja nigdy nie ingeruje w grę: ani w cs2.exe, ani w jego pamięć. W folderze CS2 dodaje tylko plik Game State Integration, który Valve przygotowało dla takich aplikacji, i usuwa go, gdy odinstalujesz aplikację. Zmienia trasy i reguły zapory w Windows oraz przełącza zapisane konta Steam. Korzysta przy tym z danych logowania zapisanych już przez Steam i nigdy nie prosi o hasło do Steam. Nie ukryje cheatów przed VAC ani żadnym innym systemem anti-cheat. Nie możemy też wypowiadać się w imieniu Valve ani adminów serwerów, którzy ustalają własne zasady."
+            "text": "Aplikacja nigdy nie modyfikuje cs2.exe i nigdy nie odczytuje ani nie zmienia jego pamięci. W folderze CS2 dodaje tylko plik Game State Integration, który Valve przygotowało dla takich aplikacji, i usuwa go, gdy odinstalujesz aplikację. Zmienia trasy i reguły zapory w Windows oraz przełącza zapisane konta Steam. Zamyka przy tym CS2 i Steam, korzysta z danych logowania zapisanych już przez Steam i nigdy nie prosi o hasło do Steam. Nie ukryje cheatów przed VAC ani żadnym innym systemem anti-cheat. Nie możemy też wypowiadać się w imieniu Valve ani adminów serwerów, którzy ustalają własne zasady."
           }
         },
         {
@@ -1314,7 +1314,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         <p class="get-note">To aplikacja na Windows: otwórz tę stronę na PC.</p>
         <p class="get-alt"><code>sepd0x.github.io/pickroute</code><a href="https://github.com/Sepd0x/pickroute/releases/download/v1.2.5/Pickroute.exe">Pobierz plik .exe mimo to</a></p>
       </div>
-      <p class="facts">Za darmo · Windows 10/11 · <b>Android lub iPhone</b> · kabel USB lub hotspot · bez ingerencji w cs2.exe · nie omija banów VAC ani blokad w grze (game banów)</p>
+      <p class="facts">Za darmo · Windows 10/11 · <b>Android lub iPhone</b> · kabel USB lub hotspot · nigdy nie modyfikuje cs2.exe · nie omija banów VAC ani blokad w grze (game banów)</p>
     <a class="story-next" href="#how">Śledź trasę</a>
     </div></div>
     <a class="cue" href="#how"><span>Śledź trasę</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
@@ -1351,7 +1351,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
       <div class="wrap"><div class="copy">
         <h2 id="how-h">Jak to działa? <span class="m">Tylko ruch gry przechodzi przez telefon.</span></h2>
         <p>Podłącz telefon przez USB i włącz tethering przez USB (na iPhonie Hotspot osobisty) albo użyj jego hotspotu Wi-Fi. Android lub iPhone.</p>
-        <p>CS2, Steam i twoje serwery korzystają z danych mobilnych telefonu. Przeglądarka, Discord i pobieranie plików nadal korzystają z domowego internetu, chyba że wybierzesz tryb Cały PC.</p>
+        <p>CS2, Steam i twoje serwery korzystają z danych mobilnych telefonu. Przeglądarka i Discord nadal korzystają z domowego internetu, chyba że wybierzesz tryb Cały PC. Pobieranie w Steam może iść przez telefon.</p>
         <ul class="key">
           <li><i class="k-route" aria-hidden="true"></i>Trasa ruchu gry przez telefon</li>
           <li><i class="k-home" aria-hidden="true"></i>Domowy internet dla całej reszty</li>
@@ -1364,15 +1364,15 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         <h3>Serwer widzi IP twojego operatora.</h3>
         <p>Ruch gry z telefonu trafia do internetu przez sieć 4G lub 5G. Serwer widzi zwykłe połączenie mobilne twojego operatora, takie samo jak u każdego gracza korzystającego z hotspotu telefonu.</p>
         <p class="said"><span class="vh">Przykładowe IP twojego operatora widoczne dla serwerów: 198.51.100.23</span><span class="ip" aria-hidden="true">198.51.100.23</span><span aria-hidden="true">IP widoczne dla serwerów. Przykładowe IP twojego operatora</span></p>
-        <p class="src">Twoje domowe IP nie trafia do ich logów ani na listy banów.</p>
+        <p class="src">Przy włączonej ochronie twoje domowe IP nie trafia do ich logów ani na listy banów.</p>
       <a class="story-next" href="#kill-switch">Jeśli telefon się rozłączy</a>
     </div></div>
     </div>
     <div class="beat" data-beat="3" id="kill-switch">
       <div class="wrap"><div class="copy">
-        <h3>Nic nie wraca na domowe IP.</h3>
+        <h3>CS2 nie wraca na domowe IP.</h3>
         <p>Jeśli telefon był już połączony, odłączenie kabla odcina CS2 od internetu, zamiast przełączyć grę na domowe IP.</p>
-        <p class="src">Kill switch działa dzięki regułom Zapory Windows na twoim PC, które obejmują CS2 i twoje serwery. Przycisk Wyłącz ochronę usuwa trasy i reguły zapory.</p>
+        <p class="src">Kill switch działa dzięki regułom Zapory Windows na twoim PC, które obejmują CS2 i twoje serwery, a także Dota 2 i Deadlock, gdy Steam idzie przez telefon. Przycisk Wyłącz ochronę usuwa blokadę i trasy telefonu.</p>
       <a class="story-next" href="#ban">Zdobywanie nowego IP</a>
     </div></div>
     </div>
@@ -1437,7 +1437,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         <ol class="pages" id="pages">
           <li class="on" data-pg="connection"><h3><span aria-hidden="true">01</span> Połączenie</h3><p class="big"><span class="bn">192.0.2.140</span><small>Przykładowe IP widoczne dla serwerów po użyciu funkcji Zmień IP</small></p><p>Stan ochrony, IP widoczne dla serwerów obok twojego domowego IP, informacje o telefonie, bieżące kontrole i test wycieków IP. Tutaj znajdziesz przycisk Zmień IP.</p><ol class="mk-key"><li><span>IP twojego operatora widoczne dla serwerów</span></li><li><span>Twoje domowe IP, ukryte</span></li><li><span><b>Zmień IP i dołącz ponownie</b>, także <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> w grze</span></li></ol><a href="change-ip-with-phone/">Zmiana IP przez telefon</a></li>
           <li data-pg="servers"><h3><span aria-hidden="true">02</span> Serwery</h3><p class="big"><span class="bn">14/16</span><small>graczy na EU Retakes #1, przykład</small></p><p>Wklej linki <code>IP:port</code> lub <code>steam://connect</code>. Zobaczysz nazwę serwera, mapę, liczbę graczy i ping mierzony przez telefon. Aplikacja może też poczekać na wolne miejsce na pełnym serwerze.</p><ol class="mk-key"><li><span>Aktualna liczba graczy, sprawdzana przez telefon</span></li><li><span>Dołącz</span></li><li><span>Wklej linki <code>IP:port</code> lub <code>steam://</code></span></li></ol><a href="cs2-ip-ban/">Ban na jednym z nich? Ban na IP w CS2</a></li>
-          <li data-pg="accounts"><h3><span aria-hidden="true">03</span> Konta</h3><p class="big"><span class="bn">8/8</span><small>kont zapisanych na tym PC, przykład</small></p><p>Przełączaj się między kontami Steam zapisanymi na PC, bez wpisywania haseł. Bany VAC, game bany, blokady wymiany, cooldowny i oznaczenia banów na serwerach.</p><ol class="mk-key"><li><span>Konto w użyciu</span></li><li><span>Oznaczenie bana na serwerze</span></li><li><span>Zaloguj się bez hasła</span></li></ol><a href="steam-account-switcher/">Przełącznik kont Steam</a></li>
+          <li data-pg="accounts"><h3><span aria-hidden="true">03</span> Konta</h3><p class="big"><span class="bn">8/8</span><small>kont zapisanych na tym PC, przykład</small></p><p>Przełączaj się między kontami Steam zapisanymi na PC, bez wpisywania haseł. Bany VAC, game bany, blokady wymiany, ustawione przez ciebie cooldowny i oznaczenia banów na serwerach.</p><ol class="mk-key"><li><span>Konto w użyciu</span></li><li><span>Oznaczenie bana na serwerze</span></li><li><span>Zaloguj się bez hasła</span></li></ol><a href="steam-account-switcher/">Przełącznik kont Steam</a></li>
           <li data-pg="regions"><h3><span aria-hidden="true">04</span> Regiony</h3><p class="big"><span class="bn">8/30</span><small>regionów dostępnych w CS2 (przykład)</small></p><p>Wybierz regiony, do których może cię wrzucić matchmaking, i sprawdź ping do każdego z nich. Jedna reguła zapory dla <code>cs2.exe</code> blokuje regiony, które wyłączysz. Interesuje cię tylko wybór serwerów w CS2? Działa bez telefonu, VPN i logowania do Steam.</p><ol class="mk-key"><li><span>Regiony, w których CS2 może grać</span></li><li><span>Zablokuj regiony z pingiem powyżej wybranej wartości</span></li><li><span>Wyłącz jeden region</span></li></ol><a href="cs2-region-picker/">Wybór regionu w CS2</a></li>
           <li data-pg="configs"><h3><span aria-hidden="true">05</span> Configi</h3><p class="big"><span class="bn">7</span><small>ustawień różni się między dwoma kontami, przykład</small></p><p>Kopiuj bindy, celownik, czułość i ustawienia obrazu między kontami. Nigdy przy otwartym CS2, zawsze z kopią zapasową.</p><ol class="mk-key"><li><span>Co kopiować</span></li><li><span>Kopie zapasowe do cofania zmian</span></li><li><span>Porównaj dwa konta</span></li></ol><a href="copy-cs2-config/">Kopiowanie ustawień CS2</a></li>
           <li data-pg="profiles"><h3><span aria-hidden="true">06</span> Profile</h3><p class="big"><span class="bn">6/8</span><small>kont wybranych do jednego szablonu, przykład</small></p><p>Zmieniaj nazwę, zdjęcie profilowe, opis i ustawienia prywatności na wielu kontach Steam za pomocą jednego szablonu. Najpierw sprawdź podgląd. Przycisk Przywróć oryginał pozwala cofnąć zmiany.</p><ol class="mk-key"><li><span>Co zmienić</span></li><li><span>Każde konto przed zmianą i po niej</span></li><li><span>Najpierw podgląd</span></li></ol><a href="steam-profile-editor/">Edytor profili Steam</a></li>
@@ -1459,9 +1459,9 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
           <p><b>VirusTotal: <!--rel:vt-->0 z 69<!--/rel--> silników antywirusowych wykryło zagrożenie.</b> Najnowsze wydanie, skanowane zaraz po publikacji. <a href="https://www.virustotal.com/gui/file/184bf3c4a7ce27b8bafe1f33ce9a494449b1e13932ffb19dc9058ebeca23937e/detection">Zobacz raport</a></p>
         </li>
         <li class="rv" style="--i:1">
-          <span class="rd" aria-hidden="true">cs2.exe<small> bez ingerencji</small></span>
+          <span class="rd" aria-hidden="true">cs2.exe<small> bez zmian</small></span>
           <div class="chipl" aria-hidden="true"><span class="chip no">cs2.exe</span><span class="chip no">jego pamięć</span><span class="chip">trasy</span><span class="chip">reguły zapory</span><span class="chip">logowanie do Steam</span></div>
-          <p><b>Gra pozostaje nietknięta.</b> Aplikacja nigdy nie ingeruje w cs2.exe ani jego pamięć. W folderze CS2 dodaje tylko plik Game State Integration, który Valve przygotowało dla takich aplikacji, i usuwa go, gdy odinstalujesz aplikację. Zmienia trasy i reguły zapory oraz przełącza zapisane konta Steam. Korzysta przy tym z danych logowania zapisanych przez Steam i nigdy nie prosi o hasło do Steam.</p>
+          <p><b>Gra pozostaje nietknięta.</b> Aplikacja nigdy nie modyfikuje cs2.exe i nigdy nie odczytuje ani nie zmienia jego pamięci. W folderze CS2 dodaje tylko plik Game State Integration, który Valve przygotowało dla takich aplikacji, i usuwa go, gdy odinstalujesz aplikację. Zmienia trasy i reguły zapory oraz przełącza zapisane konta Steam. Zamyka przy tym CS2 i Steam, korzysta z danych logowania zapisanych przez Steam i nigdy nie prosi o hasło do Steam.</p>
         </li>
         <li class="rv" style="--i:2">
           <span class="rd sm" aria-hidden="true" id="ver-rd"><!--rel:ver-->v1.2.5<!--/rel--></span>
@@ -1502,7 +1502,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         <div class="rv">
           <svg viewBox="0 0 470 200" aria-hidden="true" id="cgnat"></svg>
           <h3>Dlaczego IP telefonu jest inne</h3>
-          <p>Operatorzy współdzielą jeden adres IP między wieloma telefonami (CGNAT), więc zablokowanie jednego IP może odciąć od serwera wielu zwykłych graczy. Nie ma jednak gwarancji: adres IP, którego ktoś wcześniej użył do nadużyć, nadal może być oznaczony jako podejrzany. Przycisk Zmień IP pozwala uzyskać inny.</p>
+          <p>Operatorzy współdzielą jeden adres IP między wieloma telefonami (CGNAT), więc zablokowanie jednego IP może odciąć od serwera wielu zwykłych graczy. Nie ma jednak gwarancji: adres IP, którego ktoś wcześniej użył do nadużyć, nadal może być oznaczony jako podejrzany. Przycisk Zmień IP próbuje zdobyć dla ciebie inny.</p>
           <span class="src">Źródło: <a href="https://iphub.info/residential-proxy-detection/best-practices">IPHub o współdzielonych adresach (CGNAT)</a></span>
         </div>
         <div class="rv" style="--i:1">
@@ -1546,7 +1546,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         <div class="rv" style="--i:1"><img class="ph-still" src="../img/world-iphone.webp" alt="iPhone na stojaku: tryb samolotowy wyłączony, Hotspot osobisty włączony" width="1250" height="1250" loading="lazy" decoding="async"><p class="mini" aria-hidden="true"><span class="sw off"><i></i>Tryb samolotowy</span> włączany i wyłączany w telefonie</p><h4>iPhone <span>USB lub hotspot</span></h4><p>Ochrona, kill switch i pozostałe strony działają również na iPhonie, a Konfiguracja telefonu zawiera osobne kroki dla iPhone'a. Aby uzyskać nowe IP, włączasz i wyłączasz tryb samolotowy w telefonie (tylko Android pozwala zrobić to z PC), a aplikacja podpowiada ci, kiedy to zrobić.</p></div>
       </div>
       <div class="setup-foot">
-        <p>Przycisk Wyłącz ochronę na stronie Połączenie lub w menu ikony przy zegarze usuwa trasy i reguły zapory. Pełny poradnik: <a href="change-ip-with-phone/">Zmiana IP przez telefon</a>.</p>
+        <p>Przycisk Wyłącz ochronę na stronie Połączenie lub w menu ikony przy zegarze usuwa blokadę i trasy telefonu. Pełny poradnik: <a href="change-ip-with-phone/">Zmiana IP przez telefon</a>.</p>
         <p>Statystyki użycia są wysyłane tylko za twoją zgodą, wyrażoną przy pierwszym uruchomieniu. Aplikacja tworzy losowe, anonimowe ID dla tej instalacji. Nigdy nie wysyła adresów IP ani danych serwerów czy kont. <a href="https://github.com/Sepd0x/pickroute#telemetry">Co jest wysyłane</a></p>
       </div>
     </div>
@@ -1573,7 +1573,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
           <li data-peek="198.51.100.23|IP widoczne dla serwerów, przykład"><span class="n">12</span><a href="cs2-mobile-data/"><span class="t">CS2 na danych mobilnych</span></a><span>Ping, lag i ile danych zużywa mecz.</span></li>
           <li data-peek="203.0.•••.•••|twoje domowe IP, ukryte"><span class="n">13</span><a href="hide-ip-cs2/"><span class="t">Ukryj IP bez VPN</span></a><span>Kto widzi twoje IP i porównanie wszystkich metod.</span></li>
           <li data-peek="192.0.2.140|nowe IP po banie, przykład"><span class="n">14</span><a href="cs2-ip-ban/"><span class="t">Ban na IP w CS2</span></a><span>Jaki masz ban i jak wrócić na serwer.</span></li>
-          <li data-peek="3|odpowiedzi potrzebne, by model trafił na listę"><span class="n">15</span><a href="phones-that-work/"><span class="t">Telefony, które działają</span></a><span>Modele telefonów, które zdaniem graczy działają, z podziałem na typ połączenia.</span></li>
+          <li data-peek="3|odpowiedzi potrzebne, by model trafił na listę"><span class="n">15</span><a href="phones-that-work/"><span class="t">Telefony, które działają</span></a><span>Sprawdź swój telefon i dodaj odpowiedź do listy.</span></li>
         </ul></div>
         <div class="gset"><h3 id="gset-3">Konta Steam</h3><ul class="guides" aria-labelledby="gset-3">
           <li data-peek="8/8|kont zapisanych na tym PC, przykład"><span class="n">16</span><a href="steam-account-switcher/"><span class="t">Przełącznik kont Steam</span></a><span>Bez haseł, oznaczenia banów dla każdego serwera.</span></li>
@@ -1598,10 +1598,10 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
       <div class="faq" id="faq">
         <h2 class="rv" id="faq-h">FAQ. <span class="m">Krótkie odpowiedzi.</span></h2>
         <div class="qs">
-        <details><summary>Czy to VPN? Czy działa na serwerach, które blokują VPN?</summary><p>To nie jest VPN. VPN kieruje twój ruch sieciowy przez centrum danych, a wiele serwerów społeczności używa pluginów anty-VPN, które wyrzucają lub banują graczy korzystających z adresów IP centrów danych i usług VPN. Ta aplikacja puszcza CS2 i Steam przez dane mobilne twojego telefonu, więc serwer widzi zwykłe połączenie mobilne twojego operatora. Zwykle możesz wejść tam, gdzie VPN jest blokowany. Nie ma jednak gwarancji: operatorzy współdzielą adresy IP między wieloma telefonami, więc IP, którego ktoś wcześniej użył do nadużyć, może być oznaczone jako podejrzane. Przycisk Zmień IP pozwala uzyskać inne. Nie korzystasz z żadnego pośredniczącego serwera VPN ani nie płacisz za subskrypcję.</p></details>
+        <details><summary>Czy to VPN? Czy działa na serwerach, które blokują VPN?</summary><p>To nie jest VPN. VPN kieruje twój ruch sieciowy przez centrum danych, a wiele serwerów społeczności używa pluginów anty-VPN, które wyrzucają lub banują graczy korzystających z adresów IP centrów danych i usług VPN. Ta aplikacja puszcza CS2 i Steam przez dane mobilne twojego telefonu, więc serwer widzi zwykłe połączenie mobilne twojego operatora. Zwykle możesz wejść tam, gdzie VPN jest blokowany. Nie ma jednak gwarancji: operatorzy współdzielą adresy IP między wieloma telefonami, więc IP, którego ktoś wcześniej użył do nadużyć, może być oznaczone jako podejrzane. Przycisk Zmień IP próbuje zdobyć dla ciebie inne. Nie korzystasz z żadnego pośredniczącego serwera VPN ani nie płacisz za subskrypcję.</p></details>
         <details><summary>Czego potrzebuję?</summary><p>Windows 10 lub 11 (64-bit), uprawnienia administratora, włączona Zapora Windows oraz telefon z Androidem lub iPhone z dostępem do danych mobilnych. Połącz telefon z PC kablem USB (tethering przez USB, a na iPhonie Hotspot osobisty) lub przez hotspot Wi-Fi telefonu. Zmiana IP z poziomu PC wymaga telefonu z Androidem i włączonego debugowania USB; na iPhonie tryb samolotowy włączasz i wyłączasz ręcznie. CS2 i Steam korzystają wtedy z pakietu danych telefonu (<a href="cs2-mobile-data/">ile danych zużywa CS2 i jakiego pingu się spodziewać</a>; <a href="cs2-ping-test/">sprawdź ping do każdego regionu</a>).</p></details>
         <details><summary>Czy działa z iPhonem?</summary><p>Tak, ochrona działa: Windows rozpoznaje połączenie przez USB z iPhone'em (Hotspot osobisty) tak samo jak połączenie z telefonem z Androidem. To samo dotyczy hotspotu Wi-Fi. Zmiana IP z poziomu PC wymaga ADB, które jest dostępne tylko na Androidzie. Na iPhonie nowe IP uzyskasz, włączając i wyłączając tryb samolotowy.</p></details>
-        <details><summary>Czy mogę przez to dostać bana VAC? Czy potrzebuje mojego hasła do Steam?</summary><p>Aplikacja nigdy nie ingeruje w grę: ani w cs2.exe, ani w jego pamięć. W folderze CS2 dodaje tylko plik Game State Integration, który Valve przygotowało dla takich aplikacji, i usuwa go, gdy odinstalujesz aplikację. Zmienia trasy i reguły zapory w Windows oraz przełącza zapisane konta Steam. Korzysta przy tym z danych logowania zapisanych już przez Steam i nigdy nie prosi o hasło do Steam. Nie ukryje cheatów przed VAC ani żadnym innym systemem anti-cheat. Nie możemy też wypowiadać się w imieniu Valve ani adminów serwerów, którzy ustalają własne zasady.</p></details>
+        <details><summary>Czy mogę przez to dostać bana VAC? Czy potrzebuje mojego hasła do Steam?</summary><p>Aplikacja nigdy nie modyfikuje cs2.exe i nigdy nie odczytuje ani nie zmienia jego pamięci. W folderze CS2 dodaje tylko plik Game State Integration, który Valve przygotowało dla takich aplikacji, i usuwa go, gdy odinstalujesz aplikację. Zmienia trasy i reguły zapory w Windows oraz przełącza zapisane konta Steam. Zamyka przy tym CS2 i Steam, korzysta z danych logowania zapisanych już przez Steam i nigdy nie prosi o hasło do Steam. Nie ukryje cheatów przed VAC ani żadnym innym systemem anti-cheat. Nie możemy też wypowiadać się w imieniu Valve ani adminów serwerów, którzy ustalają własne zasady.</p></details>
         <details><summary>Czy wysyła coś o mnie?</summary><p>Aplikacja wysyła statystyki użycia tylko za twoją zgodą. Raz, przy instalacji albo przy pierwszym uruchomieniu, zanim wyśle jakiekolwiek statystyki użycia, wyświetla pytanie z opcjami Wysyłaj statystyki i Nie wysyłaj (zamknięcie okna oznacza wybór Nie wysyłaj). W każdej chwili możesz wyłączyć opcję Wysyłaj statystyki użycia w Ustawieniach. Od tej pory aplikacja nie wysyła statystyk, ale działa tak samo. Statystyki są wysyłane po 20 sekundach od uruchomienia, następnie co 30 minut i przy zamknięciu aplikacji. Co 15 minut wysyłany jest też krótki sygnał informujący o aktywnych funkcjach. Zbierane dane to: losowe, anonimowe ID utworzone dla tej instalacji (niepochodzące z twojego PC ani z twoich danych; opcja Usuń moje statystyki w Ustawieniach usuwa wszystkie zebrane dane), wersje, twój kraj, tryb, sposób podłączenia telefonu, czas działania aplikacji w minutach, częstotliwość używania poszczególnych przycisków, kilka liczników, długość twoich list i błędy. Aplikacja nigdy nie wysyła adresów IP, danych serwerów i kont, nazw ani żadnych wpisywanych przez ciebie informacji. Serwer nie przechowuje adresów IP. Poza statystykami użycia aplikacja wysyła anonimowy sygnał bez ID, żeby sprawdzić aktualizacje, oraz od czasu do czasu, gdy jest otwarta. Wyłączysz go w Ustawienia > Aktualizacje > Licz moje codzienne sprawdzanie aktualizacji. Pełną listę znajdziesz w <a href="https://github.com/Sepd0x/pickroute#telemetry">README</a>.</p></details>
         </div>
         <aside class="more" aria-labelledby="more-h">
