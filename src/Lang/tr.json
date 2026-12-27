@@ -5321,7 +5321,7 @@
  "Stable versions, 24 hours after they come out, with the signature and SHA-256 checked. It never downloads through the phone Pickroute uses, or on a connection Windows marks as metered. It restarts and says what changed.": "Kararlı sürümler, çıktıktan 24 saat sonra, imzası ve SHA-256'sı denetlenmiş olarak. Pickroute'un kullandığı telefon üzerinden ya da Windows'un tarifeli saydığı bir bağlantıda asla indirmez. Yeniden başlar ve nelerin değiştiğini söyler.",
  "This copy can't install updates by itself.": "Bu kopya güncellemeleri kendi başına kuramaz.",
  "Update opens the release page.": "Güncelle, sürüm sayfasını açar.",
- "Pickroute can now update by itself when you aren't playing or using it.": "Pickroute artık oyun oynamadığında ve onu kullanmadığında kendini güncelleyebilir.",
+ "Pickroute can now update by itself while you're away and protection is off.": "Pickroute artık sen yokken ve koruma kapalıyken kendini güncelleyebilir.",
  "Saved. Change this anytime in Settings > Updates.": "Kaydedildi. İstediğin zaman Ayarlar > Güncellemeler'den değiştirebilirsin.",
  "Clearer messages when an update fails, and fixes in Automations and Configs.": "Güncelleme başarısız olduğunda daha net mesajlar, Otomasyonlar ve Config'ler için düzeltmeler.",
  "Pick one to continue. You can change it later in Settings > Updates.": "Devam etmek için birini seç. Sonra Ayarlar > Güncellemeler'den değiştirebilirsin.",

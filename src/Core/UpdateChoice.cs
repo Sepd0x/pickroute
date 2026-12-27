@@ -29,7 +29,7 @@ public static class UpdateChoice
     public static readonly string CantAutoSub = Loc.Key("This copy can't install updates by itself.");
     public static readonly string CantAskSub = Loc.Key("Update opens the release page.");
     /// <summary>The question's line, once, after an update.</summary>
-    public static readonly string Question = Loc.Key("Pickroute can now update by itself when you aren't playing or using it.");
+    public static readonly string Question = Loc.Key("Pickroute can now update by itself while you're away and protection is off.");
 
     /// <summary>The app may install a new version with no click: picked, with the update check on, in a copy that can replace itself.</summary>
     public static bool Automatic(UpdateInstall picked, bool checkUpdates, bool canSelfUpdate) => picked == UpdateInstall.Automatic && checkUpdates && canSelfUpdate;

@@ -5321,7 +5321,7 @@
  "Stable versions, 24 hours after they come out, with the signature and SHA-256 checked. It never downloads through the phone Pickroute uses, or on a connection Windows marks as metered. It restarts and says what changed.": "Versiones estables, 24 horas después de salir, con la firma y el SHA-256 comprobados. Nunca descarga a través del teléfono que usa Pickroute ni con una conexión que Windows marca como de uso medido. Se reinicia y te dice qué ha cambiado.",
  "This copy can't install updates by itself.": "Esta copia no puede instalar actualizaciones por sí sola.",
  "Update opens the release page.": "Actualizar abre la página de la versión.",
- "Pickroute can now update by itself when you aren't playing or using it.": "Pickroute ya puede actualizarse sola cuando no estés jugando ni usándola.",
+ "Pickroute can now update by itself while you're away and protection is off.": "Pickroute ya puede actualizarse sola mientras no estás y la protección está desactivada.",
  "Saved. Change this anytime in Settings > Updates.": "Guardado. Puedes cambiarlo cuando quieras en Configuración > Actualizaciones.",
  "Clearer messages when an update fails, and fixes in Automations and Configs.": "Mensajes más claros cuando falla una actualización, y correcciones en Automatizaciones y Configs.",
  "Pick one to continue. You can change it later in Settings > Updates.": "Elige una opción para continuar. Puedes cambiarla después en Configuración > Actualizaciones.",

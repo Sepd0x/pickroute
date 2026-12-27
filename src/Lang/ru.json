@@ -5321,7 +5321,7 @@
  "Stable versions, 24 hours after they come out, with the signature and SHA-256 checked. It never downloads through the phone Pickroute uses, or on a connection Windows marks as metered. It restarts and says what changed.": "Стабильные версии через 24 часа после выхода, с проверкой подписи и SHA-256. Никогда не скачивает через телефон, который использует Pickroute, или через подключение, которое Windows считает лимитным. Перезапускается и сообщает, что изменилось.",
  "This copy can't install updates by itself.": "Эта копия не может сама устанавливать обновления.",
  "Update opens the release page.": "«Обновить» открывает страницу релиза.",
- "Pickroute can now update by itself when you aren't playing or using it.": "Pickroute теперь может обновляться само, когда вы не играете и не пользуетесь им.",
+ "Pickroute can now update by itself while you're away and protection is off.": "Pickroute теперь может обновляться само, когда вас нет, а защита выключена.",
  "Saved. Change this anytime in Settings > Updates.": "Сохранено. Это всегда можно изменить в разделе «Настройки > Обновления».",
  "Clearer messages when an update fails, and fixes in Automations and Configs.": "Более понятные сообщения, если обновление не удалось, и исправления в разделах «Автоматизации» и «Конфиги».",
  "Pick one to continue. You can change it later in Settings > Updates.": "Выберите один вариант, чтобы продолжить. Позже это можно изменить в разделе «Настройки > Обновления».",
