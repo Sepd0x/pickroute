@@ -1272,7 +1272,7 @@ function* build(canvas, opts = {}) {
     pc: { at: V3(TX + 0.2, TH + 0.25, TZ), beats: [0, 1], html: '<b>Your PC</b><span>CS2 and Steam</span>' },
     phone: { at: PHONE_TOP.clone().add(V3(0, 0.1, 0)), atTall: tw(-PW / 2 - 0.22, PH * 0.82, 0), beats: [0, 1, 2, 3], side: { wide: [0, 0], tall: [1, 1] }, html: '<b>Phone</b><span data-k="ph">mobile data on</span>' },
     cable: { at: cable.getPointAt(0.62), beats: [1], side: { wide: [1, 1], tall: [1, 1] }, html: '<b>USB cable</b><span>USB tethering, or the phone\'s hotspot</span>' },
-    router: { at: routerPos.clone().add(V3(0, 1.45, 0)), beats: [1, 3], side: { wide: [0, 0], tall: [0, 0] }, html: '<b>Home router</b><span>browser, Discord, downloads</span>' },
+    router: { at: routerPos.clone().add(V3(0, 1.45, 0)), beats: [1, 3], side: { wide: [0, 0], tall: [0, 0] }, html: '<b>Home router</b><span>browser, Discord</span>' },
     mast: { at: mastTop.clone().add(V3(0, 0.3, 0)), beats: [0, 2, 4], r: 1, one: 1, html: '<b>Your carrier</b><span data-k="mast">4G / 5G</span>' },
     server: { at: serverTop.clone().add(V3(0, 0.45, 0)), beats: [0, 2, 4], r: 1, side: { wide: [1, 0], tall: [1, 1] }, html: '<b>CS2 server</b><span data-k="srv">sees <em>' + IP_OLD + '</em></span><small data-k="srvn">example IP, your carrier\'s</small>' },
     // on the red gate itself, where the home cable leaves the PC; the box on the empty floor below it, left of the PC

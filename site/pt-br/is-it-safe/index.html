@@ -86,7 +86,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
     "@id": "https://sepd0x.github.io/pickroute/pt-br/#author"
    },
    "datePublished": "2026-10-31",
-   "dateModified": "2026-12-26",
+   "dateModified": "2026-12-27",
    "breadcrumb": {
     "@id": "https://sepd0x.github.io/pickroute/pt-br/is-it-safe/#crumbs"
    },
@@ -974,7 +974,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
       <h2 id="data-updates">Atualizações de dados</h2>
       <p>O exe que você roda nunca muda. O que pode mudar sem uma versão nova são <b>dados assinados que o app já sabe ler</b>: uma parte desligada, alguns números dentro de limites que vêm no app e novas entradas nas listas que mudam com a Valve e o Steam, como um país novo de relays ou um fabricante de celular. As atualizações de dados não podem instalar programas, executar scripts nem alterar o executável do Pickroute.</p><ul><li>Cada revisão é assinada com uma chave própria. O app confere a assinatura, o SHA-256 e o tamanho de cada arquivo, as versões a que se destina e a data de validade, e nunca volta a uma revisão mais antiga.</li><li>Proteção, kill switch, estatísticas de uso e consentimento, para onde algo é enviado, comandos, arquivos e chaves não estão em nenhuma das suas listas.</li><li>Nunca se aplica durante uma partida. Configurações &gt; Atualizações &gt; Atualizações de dados mostra a revisão em uso e permite desligá-las, e Voltar aos dados de origem volta ao que veio com o app. <a href="https://github.com/Sepd0x/pickroute/blob/main/site/data/HISTORY.md">Todas as revisões</a>.</li></ul>
       <h2 id="undo-everything">Desfazer tudo</h2>
-      <p>A opção Desligar a proteção (na página Conexão ou no menu do ícone ao lado do relógio) remove as rotas e o kill switch, e Liberar todas na página Regiões remove o bloqueio de regiões. Para desfazer os dois de uma vez, execute <code>Pickroute.exe --restore</code> (ou <code>tools/restore.cmd</code> do repositório): todas as rotas e regras de firewall que o app criou são removidas. As opções de inicialização do CS2 ficam até você tirá-las na Steam ou remover o Pickroute. Para desinstalar, use Desinstalar nas configurações do Windows &gt; Aplicativos &gt; Aplicativos instalados, ou Remover o Pickroute em Configurações &gt; Manutenção: o app remove as regras, as rotas, a tarefa de iniciar com o Windows, <code>C:\ProgramData\Pickroute</code> e o próprio app, e você escolhe se quer manter <code>SRT_Dados</code> (configurações e contas).</p>
+      <p>A opção Desligar a proteção (na página Conexão ou no menu do ícone ao lado do relógio) remove as rotas e o kill switch, e Liberar todas na página Regiões remove o bloqueio de regiões. Para desfazer os dois de uma vez, execute <code>Pickroute.exe --restore</code> (ou <code>tools/restore.cmd</code> do repositório): todas as rotas e regras de firewall que o app criou são removidas. As opções de inicialização do CS2 ficam até você tirá-las na Steam ou remover o Pickroute com a Steam fechada. Para desinstalar, use Desinstalar nas configurações do Windows &gt; Aplicativos &gt; Aplicativos instalados, ou Remover o Pickroute em Configurações &gt; Manutenção: o app remove as regras, as rotas, a tarefa de iniciar com o Windows, <code>C:\ProgramData\Pickroute</code> e o próprio app, e você escolhe se quer manter <code>SRT_Dados</code> (configurações e contas).</p>
     </article>
     <section class="gfaq" aria-labelledby="faq">
       <h2 id="faq">FAQ</h2>

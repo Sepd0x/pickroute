@@ -86,7 +86,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
     "@id": "https://sepd0x.github.io/pickroute/tr/#author"
    },
    "datePublished": "2026-10-31",
-   "dateModified": "2026-12-26",
+   "dateModified": "2026-12-27",
    "breadcrumb": {
     "@id": "https://sepd0x.github.io/pickroute/tr/cs2-ip-ban/#crumbs"
    },
@@ -185,7 +185,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
      "name": "Bazı yöneticiler bütün bir IP aralığını banlıyor. Önemli mi?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Her değişiklikten sonra uygulama yeni IP'nin yeni bir /16'da mı yoksa öncekiyle aynı /16'da mı olduğunu söyler. Aralık değişene kadar devam etmesini istiyorsan Ayarlar > IP yeni bir aralığa girene kadar değiştirmeye devam et seçeneğini aç."
+      "text": "Her değişiklikten sonra uygulama yeni IP'nin yeni bir /16'da mı yoksa öncekiyle aynı /16'da mı olduğunu söyler. Yeni bir aralık aramasını istiyorsan Ayarlar > IP yeni bir aralığa girene kadar değiştirmeye devam et seçeneğini aç. Bunun için IP değiştir'in denemelerini kullanır (varsayılan 3, en fazla 10)."
      }
     }
    ]
@@ -988,7 +988,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
           <p class="req">Windows 10/11 · Android veya iPhone, USB kablosu ya da hotspot ile · mobil veri kullanır · yönetici yetkisi gerekir · uygulama Türkçe (ayrıca English, Português, Español, Русский, Deutsch, Polski)</p>
       </aside>
       <h2 id="get-back-in-step-by-step">Adım adım geri girmek</h2>
-      <ol class="tl"><li class="rv"><b>Uygulama olmadan:</b> internet sağlayıcın dinamik IP veriyorsa modemi yeniden başlatmak bazen yeni bir IP getirir, ama yine de ev hattındır. Telefonunun hotspot'undan oynamak da işe yarar, çünkü sunucu o zaman operatörün IP'sini görür. Bir şey indirmeden önce <a href="../is-it-safe/">güvenli olduğunu kontrol et</a>.</li><li class="rv"><b>Pickroute ile:</b> telefonu bir kez tak (<a href="../change-ip-with-phone/">kurulum</a>), sonrasında IP değiştir ve yeniden katıl tek tıkla halleder: ADB üzerinden mobil veri kapanıp açılır, operatörden yeni IP gelir ve sunucuya geri girersin. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> bunu oyunun içinden yapar.</li><li class="rv"><b>Hesap da:</b> ban çoğu zaman hem IP'de hem hesapta olduğu için, ban sonrası uygulama o sunucunun banlamadığı sıradaki hesaba giriş yapar.</li><li class="rv"><b>Aralık banı:</b> uygulama yeni IP'nin yeni bir /16'da olup olmadığını söyler ve olana kadar denemeye devam edebilir.</li><li class="rv"><b>Valve banı:</b> hesabı Steam ya da VAC reddederse uygulama bunu söyler ve yeni IP önermez, çünkü işe yaramaz.</li></ol>
+      <ol class="tl"><li class="rv"><b>Uygulama olmadan:</b> internet sağlayıcın dinamik IP veriyorsa modemi yeniden başlatmak bazen yeni bir IP getirir, ama yine de ev hattındır. Telefonunun hotspot'undan oynamak da işe yarar, çünkü sunucu o zaman operatörün IP'sini görür. Bir şey indirmeden önce <a href="../is-it-safe/">güvenli olduğunu kontrol et</a>.</li><li class="rv"><b>Pickroute ile:</b> telefonu bir kez tak (<a href="../change-ip-with-phone/">kurulum</a>), sonrasında IP değiştir ve yeniden katıl tek tıkla halleder: ADB üzerinden mobil veri kapanıp açılır, operatörden yeni IP gelir ve sunucuya geri girersin. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> bunu oyunun içinden yapar.</li><li class="rv"><b>Hesap da:</b> ban çoğu zaman hem IP'de hem hesapta olduğu için, ban sonrası uygulama o sunucunun banlamadığı sıradaki hesaba giriş yapar.</li><li class="rv"><b>Aralık banı:</b> uygulama yeni IP'nin yeni bir /16'da olup olmadığını söyler ve yeni bir aralık bulmak için denemelerini kullanabilir.</li><li class="rv"><b>Valve banı:</b> hesabı Steam ya da VAC reddederse uygulama bunu söyler ve yeni IP önermez, çünkü işe yaramaz.</li></ol>
       <h2 id="what-the-app-remembers">Uygulamanın hatırladıkları</h2>
       <ul><li>Kullandığın hesap o sunucuda ve aynı topluluğun diğer sunucularında banlı olarak işaretlenir (sunucu adındaki aynı etiket ya da belirlediğin topluluk adı). Sonraki hesap orada onu atlar, onunla katılmak ise önce sorar.</li><li>Koruma açıkken sunucu telefonun IP'sini görür, yani banladığı ev IP'n değil, o IP olur (<a href="../hide-ip-cs2/">IP'ni CS2 sunucularından gizlemenin tüm yolları, karşılaştırmalı</a>). Açık başlayacak şekilde ayarlamadıysan (Ayarlar > Koruma) koruma kapalı başlar, o yüzden katılmadan önce aç. Hiçbir uygulama bir yöneticinin seni banlamasını engelleyemez; bu, banın evine yapışmasını önler.</li></ul>
     </article>
@@ -1000,7 +1000,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
       <details><summary>Yeni IP VAC banını kaldırır mı?</summary><p>Hayır. VAC ve oyun banları IP'ye değil Steam hesabına bağlıdır, ve Pickroute'taki hiçbir şey hileleri VAC'tan ya da başka bir anti-cheat'ten gizlemez.</p></details>
       <details><summary>Bir CS2 sunucusunda IP banlı olduğumu nasıl anlarım?</summary><p>Aynı bağlantıdan başka bir Steam hesabı dene. Sunucu onu da reddederse ban IP'nde. Aynı hesap telefonunun hotspot'u gibi başka bir bağlantıdan da reddediliyorsa ban hesabında.</p></details>
       <details><summary>CS2'de IP banı ne kadar sürer?</summary><p>Sunucunun yöneticisi ne kadar koyduysa: dakikalar, günler ya da sonsuza kadar. Her topluluğun kendi kuralları var ve banı sadece onun yöneticileri kaldırabilir. Bir topluluktaki ban diğerinde geçmez.</p></details>
-      <details><summary>Bazı yöneticiler bütün bir IP aralığını banlıyor. Önemli mi?</summary><p>Her değişiklikten sonra uygulama yeni IP'nin yeni bir /16'da mı yoksa öncekiyle aynı /16'da mı olduğunu söyler. Aralık değişene kadar devam etmesini istiyorsan Ayarlar &gt; IP yeni bir aralığa girene kadar değiştirmeye devam et seçeneğini aç.</p></details>
+      <details><summary>Bazı yöneticiler bütün bir IP aralığını banlıyor. Önemli mi?</summary><p>Her değişiklikten sonra uygulama yeni IP'nin yeni bir /16'da mı yoksa öncekiyle aynı /16'da mı olduğunu söyler. Yeni bir aralık aramasını istiyorsan Ayarlar &gt; IP yeni bir aralığa girene kadar değiştirmeye devam et seçeneğini aç. Bunun için IP değiştir'in denemelerini kullanır (varsayılan 3, en fazla 10).</p></details>
     </section>
     <nav class="gmore" aria-labelledby="more-h">
       <h2 id="more-h">İlgili rehberler</h2>

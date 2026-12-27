@@ -86,7 +86,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
     "@id": "https://sepd0x.github.io/pickroute/#author"
    },
    "datePublished": "2026-10-31",
-   "dateModified": "2026-12-26",
+   "dateModified": "2026-12-27",
    "breadcrumb": {
     "@id": "https://sepd0x.github.io/pickroute/is-it-safe/#crumbs"
    },
@@ -974,7 +974,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
       <h2 id="data-updates">Data updates</h2>
       <p>The exe you run never changes. What can change without a new version is <b>signed data the app already knows how to read</b>: a part turned off, a few numbers within limits built into the app, and new entries in the lists that change with Valve and Steam, like a new relay country or a phone maker. Data updates can't install software, run scripts or change the Pickroute executable.</p><ul><li>Each revision is signed with a key of its own. The app checks the signature, every file's SHA-256 and size, the versions it is for and its expiry date, and never goes back to an older revision.</li><li>Protection, the kill switch, usage stats and consent, where anything is sent, commands, files and keys are on none of its lists.</li><li>It never applies during a match. Settings &gt; Updates &gt; Data updates shows the revision in use and turns them off, and Reset to built-in data goes back to what the app came with. <a href="https://github.com/Sepd0x/pickroute/blob/main/site/data/HISTORY.md">Every revision</a>.</li></ul>
       <h2 id="undo-everything">Undo everything</h2>
-      <p>Turn off protection (on the Connection page, or in the icon&#39;s menu next to the clock) removes the routes and the kill switch, and Allow all on the Regions page lifts the region block. To undo both at once, run <code>Pickroute.exe --restore</code> (or <code>tools/restore.cmd</code> from the repo): every route and firewall rule the app made is removed. CS2's launch options stay until you take them out in Steam or remove Pickroute. To uninstall, use Uninstall in Windows Settings &gt; Installed apps, or Remove Pickroute in Settings &gt; Maintenance: it removes the rules, routes, the Start with Windows task, <code>C:\ProgramData\Pickroute</code> and the app, and you pick whether <code>SRT_Dados</code> (settings and accounts) stays.</p>
+      <p>Turn off protection (on the Connection page, or in the icon&#39;s menu next to the clock) removes the routes and the kill switch, and Allow all on the Regions page lifts the region block. To undo both at once, run <code>Pickroute.exe --restore</code> (or <code>tools/restore.cmd</code> from the repo): every route and firewall rule the app made is removed. CS2's launch options stay until you take them out in Steam or remove Pickroute with Steam closed. To uninstall, use Uninstall in Windows Settings &gt; Installed apps, or Remove Pickroute in Settings &gt; Maintenance: it removes the rules, routes, the Start with Windows task, <code>C:\ProgramData\Pickroute</code> and the app, and you pick whether <code>SRT_Dados</code> (settings and accounts) stays.</p>
     </article>
     <section class="gfaq" aria-labelledby="faq">
       <h2 id="faq">FAQ</h2>

@@ -86,7 +86,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
     "@id": "https://sepd0x.github.io/pickroute/pl/#author"
    },
    "datePublished": "2026-10-31",
-   "dateModified": "2026-12-26",
+   "dateModified": "2026-12-27",
    "breadcrumb": {
     "@id": "https://sepd0x.github.io/pickroute/pl/cs2-ip-ban/#crumbs"
    },
@@ -185,7 +185,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
      "name": "Niektórzy admini banują cały zakres IP. Czy to ma znaczenie?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Po każdej zmianie aplikacja informuje, czy nowe IP należy do innego zakresu /16, czy nadal do tego samego. Jeśli chcesz, żeby ponawiała próby do skutku, włącz opcję Ustawienia > Zmieniaj IP, aż będzie z innego zakresu."
+      "text": "Po każdej zmianie aplikacja informuje, czy nowe IP należy do innego zakresu /16, czy nadal do tego samego. Jeśli chcesz, żeby szukała nowego zakresu, włącz opcję Ustawienia > Zmieniaj IP, aż będzie z innego zakresu. Korzysta ona z prób funkcji Zmień IP (domyślnie 3, maksymalnie 10)."
      }
     }
    ]
@@ -988,7 +988,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
           <p class="req">Windows 10/11 · Android lub iPhone, przez kabel USB lub hotspot · używa danych mobilnych · admin · aplikacja po polsku (oraz English, Português, Español, Русский, Türkçe, Deutsch)</p>
       </aside>
       <h2 id="get-back-in-step-by-step">Jak wrócić, krok po kroku</h2>
-      <ol class="tl"><li class="rv"><b>Bez żadnej aplikacji:</b> restart routera czasem daje nowe IP, jeśli twój dostawca przydziela dynamiczne IP, ale to wciąż twoje domowe łącze. Gra przez hotspot telefonu też działa, bo serwer widzi wtedy IP operatora. Zanim cokolwiek pobierzesz, <a href="../is-it-safe/">sprawdź, czy to bezpieczne</a>.</li><li class="rv"><b>Z Pickroute:</b> wystarczy raz podłączyć i skonfigurować telefon (<a href="../change-ip-with-phone/">konfiguracja</a>). Od tej pory funkcja Zmień IP i dołącz ponownie załatwia wszystko jednym kliknięciem: wyłącza i ponownie włącza dane mobilne przez ADB, uzyskuje nowe IP od operatora i pozwala wrócić na serwer. Skrót <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> działa bez wychodzenia z gry.</li><li class="rv"><b>Konto też:</b> po banie aplikacja loguje się na następne konto, którego ten serwer nie zbanował, bo ban często obejmuje i IP, i konto.</li><li class="rv"><b>Ban na zakres IP:</b> aplikacja informuje, czy nowe IP należy do innego zakresu /16, i może ponawiać próby, aż zakres się zmieni.</li><li class="rv"><b>Ban od Valve:</b> gdy to Steam albo VAC odrzuca konto, aplikacja o tym mówi i nie proponuje nowego IP, bo by nie pomogło.</li></ol>
+      <ol class="tl"><li class="rv"><b>Bez żadnej aplikacji:</b> restart routera czasem daje nowe IP, jeśli twój dostawca przydziela dynamiczne IP, ale to wciąż twoje domowe łącze. Gra przez hotspot telefonu też działa, bo serwer widzi wtedy IP operatora. Zanim cokolwiek pobierzesz, <a href="../is-it-safe/">sprawdź, czy to bezpieczne</a>.</li><li class="rv"><b>Z Pickroute:</b> wystarczy raz podłączyć i skonfigurować telefon (<a href="../change-ip-with-phone/">konfiguracja</a>). Od tej pory funkcja Zmień IP i dołącz ponownie załatwia wszystko jednym kliknięciem: wyłącza i ponownie włącza dane mobilne przez ADB, uzyskuje nowe IP od operatora i pozwala wrócić na serwer. Skrót <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> działa bez wychodzenia z gry.</li><li class="rv"><b>Konto też:</b> po banie aplikacja loguje się na następne konto, którego ten serwer nie zbanował, bo ban często obejmuje i IP, i konto.</li><li class="rv"><b>Ban na zakres IP:</b> aplikacja informuje, czy nowe IP należy do innego zakresu /16, i może wykorzystać swoje próby, żeby znaleźć nowy.</li><li class="rv"><b>Ban od Valve:</b> gdy to Steam albo VAC odrzuca konto, aplikacja o tym mówi i nie proponuje nowego IP, bo by nie pomogło.</li></ol>
       <h2 id="what-the-app-remembers">Co pamięta aplikacja</h2>
       <ul><li>Używane konto zostaje oznaczone jako zbanowane na tym serwerze i na pozostałych serwerach tej samej społeczności (rozpoznawanej po wspólnym tagu w nazwie serwera lub ustawionej przez ciebie nazwie społeczności). Funkcja Następne konto pomija to konto przy wyborze, a próba dołączenia na nim do serwera wymaga potwierdzenia.</li><li>Gdy ochrona jest włączona, serwer widzi IP telefonu, więc banuje właśnie je, a nie twoje domowe IP (<a href="../hide-ip-cs2/">porównanie wszystkich sposobów ukrywania IP przed serwerami CS2</a>). Domyślnie ochrona jest wyłączona przy uruchomieniu aplikacji, chyba że zmienisz to w Ustawienia > Ochrona. Włącz ją przed wejściem na serwer. Żadna aplikacja nie powstrzyma admina przed nałożeniem bana, ale ta chroni twoje domowe IP przed takim banem.</li></ul>
     </article>
@@ -1000,7 +1000,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
       <details><summary>Czy nowe IP zdejmie bana VAC?</summary><p>Nie. Bany VAC i game bany dotyczą konta Steam, a nie IP. Żadna funkcja Pickroute nie ukrywa cheatów przed VAC ani żadnym innym systemem anti-cheat.</p></details>
       <details><summary>Jak sprawdzić, czy mam bana na IP na serwerze CS2?</summary><p>Spróbuj wejść na serwer z innego konta Steam, korzystając z tego samego łącza. Jeśli serwer również je odrzuci, masz bana na IP. Jeśli serwer odrzuca to samo konto także przy połączeniu z innej sieci, np. przez hotspot telefonu, ban dotyczy konta.</p></details>
       <details><summary>Ile trwa ban na IP w CS2?</summary><p>Tak długo, jak ustalił admin serwera: kilka minut, kilka dni albo bezterminowo. Każda społeczność ma własne zasady i tylko jej admini mogą zdjąć bana. Ban w jednej społeczności nie obowiązuje w innej.</p></details>
-      <details><summary>Niektórzy admini banują cały zakres IP. Czy to ma znaczenie?</summary><p>Po każdej zmianie aplikacja informuje, czy nowe IP należy do innego zakresu /16, czy nadal do tego samego. Jeśli chcesz, żeby ponawiała próby do skutku, włącz opcję Ustawienia &gt; Zmieniaj IP, aż będzie z innego zakresu.</p></details>
+      <details><summary>Niektórzy admini banują cały zakres IP. Czy to ma znaczenie?</summary><p>Po każdej zmianie aplikacja informuje, czy nowe IP należy do innego zakresu /16, czy nadal do tego samego. Jeśli chcesz, żeby szukała nowego zakresu, włącz opcję Ustawienia &gt; Zmieniaj IP, aż będzie z innego zakresu. Korzysta ona z prób funkcji Zmień IP (domyślnie 3, maksymalnie 10).</p></details>
     </section>
     <nav class="gmore" aria-labelledby="more-h">
       <h2 id="more-h">Powiązane poradniki</h2>
