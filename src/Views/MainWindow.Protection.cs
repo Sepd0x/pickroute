@@ -1477,6 +1477,29 @@ public partial class MainWindow
             read.Distinct().Count() == 1 ? read[0] : null);
 
     /// <summary>
+    /// The home IPs read past the hold, by home connection, until the app closes: the checks after it read only the connection Windows uses,
+    /// and a phone on the Wi-Fi of another one would pass for mobile data. Empty unless there was a hold.
+    /// </summary>
+    readonly Dictionary<int, string> _pastHomes = new();
+
+    /// <summary>
+    /// A home IP read the usual way takes the place of the one that connection had past the hold, there and in the ones that had the same (the
+    /// same router): the one before it is no longer a home IP, or never was.
+    /// </summary>
+    public static void HomeReadAgain(Dictionary<int, string> past, int homeIf, string ip)
+    {
+        if (ip == null || !past.TryGetValue(homeIf, out var before) || before == ip) return;
+        foreach (var home in past.Where(p => p.Value == before).Select(p => p.Key).ToList()) past[home] = ip;
+    }
+
+    /// <summary>
+    /// The home IP the phone's is held against. <paramref name="past"/> (<see cref="_pastHomes"/>) counts only when one is equal to it: with a
+    /// new IP on the phone, it is as if there were none.
+    /// </summary>
+    public static string HomeToCompare(Dictionary<int, string> past, string phoneIp, string pastRef, string h, string saved) =>
+        phoneIp != null && past.ContainsValue(phoneIp) ? phoneIp : pastRef ?? h ?? saved;
+
+    /// <summary>
     /// The phone's IP answered with Whole PC held, and a home IP didn't: the one saved may be old (the router got a new one), and the
     /// phone on the home Wi-Fi would then pass for mobile data. The rest of the PC goes home and the home IP is read the usual way before
     /// any trust; Steam stays held (<see cref="SyncRequest.HomeUnread"/>).
@@ -1530,11 +1553,17 @@ public partial class MainWindow
         string e = null, h = null, pastRef = null;
         try { e = await tE; } catch { }
         try { h = await tH; } catch { }
+        HomeReadAgain(_pastHomes, homeIf, h);
         if (tP != null)
         {
             string[] read = Array.Empty<string>();
             try { read = await tP; } catch { }
-            foreach (var ip in read) if (ip != null) (_homeIpsSeen ??= new(StringComparer.Ordinal)).Add(ip);   // hidden in the Log, saved or not
+            for (var i = 0; i < read.Length; i++)
+                if (read[i] != null)
+                {
+                    _pastHomes[past[i].Index] = read[i];
+                    (_homeIpsSeen ??= new(StringComparer.Ordinal)).Add(read[i]);   // hidden in the Log, saved or not
+                }
             (pastRef, var shown) = HomeFromPast(read, e);
             h ??= shown;
         }
@@ -1568,7 +1597,7 @@ public partial class MainWindow
 
         // 3rd barrier: phone connection IP equal to the home IP = it isn't using mobile data. Block everything.
         // A failed measurement (e == null) changes nothing: it never lifts a block and never grants trust.
-        var homeRef = pastRef ?? h ?? _s.LastHomeIp;
+        var homeRef = HomeToCompare(_pastHomes, e, pastRef, h, _s.LastHomeIp);
         // Without a home network at all (only the phone), there is no home IP to compare with: a home IP kept from before, or one
         // read through the phone, says nothing (it said "the phone is sharing your Wi-Fi" with the PC's Wi-Fi off)
         // ... except one measured through a home connection: Android shares its Wi-Fi over USB tethering, so equal is a leak
@@ -1652,14 +1681,15 @@ public partial class MainWindow
             if (_s.LastHomeIp != h || !_s.LastHomeIpFromHome || HomeIpStampDue(_s.LastHomeIpAt, DateTime.UtcNow))
             { NoteHomeIps(); _s.LastHomeIp = h; _s.LastHomeIpFromHome = true; _s.LastHomeIpAt = DateTime.UtcNow; SaveSettings(); }
         }
-        // Two home connections, and the phone is on the Wi-Fi of one: that IP is hidden like the home IP it is, and not saved as the PC's
-        else if (same && pastRef == e)
+        // Two home connections, and the phone is on the Wi-Fi of the one Windows doesn't use: that IP is shown and hidden as the home IP it
+        // is, so the Checks say the same as the Status, and not saved as the PC's
+        if (same && h != e && e != _s.LastHomeIp)
         {
             h = e;
             _homeCached = false;
             if (h != _homePublic) _homeInfo = null;
         }
-        else if (_s.LastHomeIp != null)
+        else if (h == null && _s.LastHomeIp != null)
         {
             h = _s.LastHomeIp;
             _homeCached = true;

@@ -72,6 +72,7 @@ static class SaidaNoUpdateTests
         {
             Force = force, VerifiedKey = VerifiedKey, Distrust = distrust, On = on, Cs2Running = Cs2, AfterUpdate = update, HomeUnread = HomeUnread,
         });
+        public readonly Dictionary<int, string> PastHomes = new();   // o que a janela guarda da leitura por fora das rotas, até fechar
         public bool HomeUnread;           // a janela não conseguiu ler o IP de casa com o PC no telemóvel
 
         // ---- por onde sai
@@ -304,8 +305,12 @@ static class SaidaNoUpdateTests
         (string? Compare, string? Shown) Home()
         {
             var seen = Seen();
-            var usual = ips.GetValueOrDefault(MainWindow.HomeIf(seen, pc.Phone!));
-            var (compare, shown) = MainWindow.HomeFromPast(MainWindow.HomesPastHold(seen).Select(a => mute.Contains(a.Index) ? null! : ips[a.Index]).ToArray(), phoneIp);
+            var homeIf = MainWindow.HomeIf(seen, pc.Phone!);
+            var usual = ips.GetValueOrDefault(homeIf);
+            MainWindow.HomeReadAgain(pc.PastHomes, homeIf, usual!);
+            var past = MainWindow.HomesPastHold(seen);
+            foreach (var home in past) if (!mute.Contains(home.Index)) pc.PastHomes[home.Index] = ips[home.Index];
+            var (compare, shown) = MainWindow.HomeFromPast(past.Select(a => mute.Contains(a.Index) ? null! : ips[a.Index]).ToArray(), phoneIp);
             return (compare ?? usual, usual ?? shown);
         }
         var home = Home();
@@ -316,7 +321,7 @@ static class SaidaNoUpdateTests
             home = Home();
             if (MainWindow.HoldNeedsHome(rep, phoneIp, home.Compare)) return (false, home.Shown);
         }
-        var same = MainWindow.SameAsHome(phoneIp, home.Compare ?? saved, rep.HasHome, homeIpFromHome: true);
+        var same = MainWindow.SameAsHome(phoneIp, MainWindow.HomeToCompare(pc.PastHomes, phoneIp, home.Compare!, null!, saved), rep.HasHome, homeIpFromHome: true);
         pc.VerifiedKey = same ? null : Guard.KeyOf(pc.Phone);
         await pc.Sync(distrust: same ? Distrust.SameIp : Distrust.None);
         return (!same, home.Shown);
@@ -430,6 +435,34 @@ static class SaidaNoUpdateTests
             check($"Duas ligações de casa, a {silent} não responde e a outra tem o IP do telemóvel: bloqueia logo, sem outra leitura",
                 !got.Trusted && !pc.HomeUnread && pc.ServersBlocked && !pc.LeftHome.Contains("servers"), pc.Seen);
         }
+        // As verificações seguintes já só leem B, a que o Windows usa: o telemóvel no Wi-Fi de A continua a não passar por dados móveis
+        foreach (var silent in new[] { 0, b })
+        {
+            var name = silent == 0 ? "as duas respondem" : "a outra não responde";
+            (pc, rep) = await TwoHomes();
+            await Measure(pc, rep, publicA, b, two, oldHome, silent);
+            for (var n = 2; n <= 3; n++)
+            {
+                pc.Now += 90_000;
+                got = await Measure(pc, await pc.Sync(), publicA, b, two, publicB);
+                check($"Telemóvel no Wi-Fi de A, {name}: a {n}.ª verificação, já só com B, também bloqueia", !got.Trusted && pc.ServersBlocked && !pc.LeftHome.Contains("servers"), pc.Seen);
+            }
+            got = await Measure(pc, await pc.Sync(), mobile, b, two, publicB);
+            check($"Telemóvel no Wi-Fi de A, {name}: com outro IP depois (Change IP ou outro telemóvel) fica de confiança", got.Trusted && !pc.ServersBlocked && pc.RestOnPhone, pc.Seen);
+            got = await Measure(pc, await pc.Sync(), publicA, b, two, publicB);
+            check($"Telemóvel no Wi-Fi de A, {name}: se volta a esse Wi-Fi, bloqueia outra vez", !got.Trusted && pc.ServersBlocked, pc.Seen);
+        }
+
+        // A espera já passou e a ligação lê-se pelo caminho normal: o IP novo dela toma o lugar do que se leu à espera, e o velho não prende ninguém
+        (pc, rep) = await TwoHomes("198.51.100");
+        await Measure(pc, rep, newHome, b, new() { [a] = newHome, [b] = newHome }, oldHome);
+        got = await Measure(pc, await pc.Sync(), newHome, b, new() { [a] = oldHome, [b] = oldHome }, oldHome);
+        check("IP lido à espera que deixou de ser o de casa: a leitura seguinte, por uma das placas do mesmo router, tira-o das duas", got.Trusted && !pc.PastHomes.ContainsValue(newHome), string.Join(", ", pc.PastHomes));
+        var none = new Dictionary<int, string>();
+        MainWindow.HomeReadAgain(none, b, publicB);
+        check("Sem espera nada se guarda, e compara-se como sempre", none.Count == 0
+            && MainWindow.HomeToCompare(none, publicA, null!, publicB, oldHome) == publicB && MainWindow.HomeToCompare(none, publicA, null!, null!, oldHome) == oldHome);
+
         check("IPs de casa por fora das rotas: sem o IP do telemóvel, uma ligação calada não conta como igual a ele",
             MainWindow.HomeFromPast(new[] { publicA, null! }, null!) == (null, null) && MainWindow.HomeFromPast(new string[] { null! }, null!) == (null, null)
             && MainWindow.HomeFromPast(Array.Empty<string>(), mobile) == (null, null));
@@ -532,8 +565,12 @@ static class SaidaNoUpdateTests
             && block.Contains("await RefreshPublicIpsCore();") && block.TrimEnd().EndsWith("return;", StringComparison.Ordinal), block);
 
         // Com dois IPs de casa diferentes nenhum fica em h: sem esta ordem a janela comparava o telemóvel com o guardado, que pode ser velho
-        check("A janela: compara o telemóvel primeiro com o que leu por fora das rotas, e só no fim com o IP guardado",
-            core.Contains("\n        var homeRef = pastRef ?? h ?? _s.LastHomeIp;") && core.IndexOf("var same = SameAsHome(e, homeRef,", StringComparison.Ordinal) > core.IndexOf("var homeRef = ", StringComparison.Ordinal));
+        check("Comparar com o IP de casa: primeiro o que se leu por fora das rotas, e só no fim o guardado",
+            MainWindow.HomeToCompare(new(), "203.0.113.77", "198.51.100.1", "198.51.100.2", "198.51.100.3") == "198.51.100.1"
+            && MainWindow.HomeToCompare(new(), "203.0.113.77", null!, "198.51.100.2", "198.51.100.3") == "198.51.100.2");
+        check("A janela: guarda por ligação o que leu por fora das rotas, e é com isso que compara o telemóvel",
+            core.Contains("\n                    _pastHomes[past[i].Index] = read[i];") && core.Contains("\n        HomeReadAgain(_pastHomes, homeIf, h);")
+            && core.Contains("\n        var homeRef = HomeToCompare(_pastHomes, e, pastRef, h, _s.LastHomeIp);") && core.IndexOf("var same = SameAsHome(e, homeRef,", StringComparison.Ordinal) > core.IndexOf("var homeRef = ", StringComparison.Ordinal));
 
         // O telemóvel acabou de responder: a sync que se segue já não pode dizer que ele não tem internet
         var back = Window((await new Pc("all", steam: true).Updated()).S, justUpdated: true);
