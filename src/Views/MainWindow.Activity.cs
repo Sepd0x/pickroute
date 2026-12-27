@@ -60,6 +60,32 @@ public partial class MainWindow
         return new Scope(() => { if (_commandCts == cts && _commandWaiting > 0) _commandWaiting--; ShowCancel(); });
     }
 
+    /// <summary>More than 0: Cancel stops the running command, but a new one is still refused (Steam restarting for a join, protection going on).</summary>
+    int _commandStoppable;
+
+    /// <summary>Marks a step that has to end by itself inside a join: Cancel shows and nothing comes after the step.</summary>
+    IDisposable CancelOnly()
+    {
+        var cts = _commandCts;
+        _commandStoppable++;
+        ShowCancel();
+        return new Scope(() => { if (_commandCts == cts && _commandStoppable > 0) _commandStoppable--; ShowCancel(); });
+    }
+
+    /// <summary>
+    /// A step of the running command that only reads: Cancel shows, and stops the command at once (the step ends by itself, unseen).
+    /// False: cancelled, or a newer command took over.
+    /// </summary>
+    async Task<bool> OrCancelled(Task step)
+    {
+        using var wait = CommandWait();
+        var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var stop = _commandCts?.Token.Register(() => stopped.TrySetResult());
+        if (await Task.WhenAny(step, stopped.Task) == step) await step;
+        else _ = step.ContinueWith(t => Log.Warn("A step after Cancel: " + t.Exception?.GetBaseException().Message), TaskContinuationOptions.OnlyOnFaulted);
+        return !CommandCancelled;
+    }
+
     public enum CancelKind { None, Now, AfterStep }
 
     /// <summary>
@@ -70,7 +96,7 @@ public partial class MainWindow
         !command || cancelled ? CancelKind.None : waiting && !midStep ? CancelKind.Now : midStep && inSwitch ? CancelKind.AfterStep : CancelKind.None;
 
     /// <summary>Once a stop after the step is asked for, Cancel stays for the waits after it (they stop at once).</summary>
-    CancelKind CancelNow => CancelWhile(_command != null, _commandWaiting > 0, _changingIp, _switching, _rejoining, CommandCancelled, _stopAfterStep);
+    CancelKind CancelNow => CancelWhile(_command != null, _commandWaiting > 0 || _commandStoppable > 0, _changingIp, _switching, _rejoining, CommandCancelled, _stopAfterStep);
 
     /// <summary>
     /// Cancel during a command. An Android IP change stops now at any step, alone or inside a rejoin: the phone's data is always turned
@@ -116,6 +142,7 @@ public partial class MainWindow
     void CancelFromPill()
     {
         var kind = CancelNow;
+        if (kind != CancelKind.None && _wanted != null) CancelJoins();   // "Nothing else was started": nor does a wait for a slot join later
         if (kind == CancelKind.AfterStep)
         {
             Log.Info($"{Loc.En(_command)}: Cancel pressed while {StepForLog(_commandStep)}; it stops after this step.");
@@ -145,7 +172,8 @@ public partial class MainWindow
     /// </summary>
     async Task TakeOver(string name)
     {
-        if (_command == null || _commandWaiting <= 0 || _changingIp || _switching) return;
+        // an automation never takes over a command of yours: it is refused as busy, and your join goes on
+        if (_command == null || _commandWaiting <= 0 || _changingIp || _switching || _autoStep.Value) return;
         Log.Info($"{Loc.En(_command)} stopped while {StepForLog(_commandStep)}: {Loc.En(name)} takes over.");
         _commandCts?.Cancel();
         if (Dialog.Visibility == Visibility.Visible && CommandClosesQuestion(_dialogKind)) { CloseDialog(); _dialogTcs?.TrySetResult(false); }
@@ -173,10 +201,13 @@ public partial class MainWindow
             _dialogTcs?.TrySetResult(false);
         }
         _command = name;
+        // Any command of yours ends the retry on a full server: it waited for Change IP to finish and joined minutes later
+        if (!_autoStep.Value) _fullRetry = null;
+        (_wanted, _wantedNext) = (_wantedNext, null);
         _commandDeclined = false;
         _stopAfterStep = false;
         _commandCts = new CancellationTokenSource();
-        _commandWaiting = 0;
+        _commandWaiting = _commandStoppable = 0;
         Sound(Tones.Kind.Start);
         Step(step);
         return true;
@@ -226,9 +257,11 @@ public partial class MainWindow
         var name = _command;
         var declined = !ok && _commandDeclined;
         _command = _commandStep = null;
+        _wanted = null;
         // The command's Cancel ends with it: an automation's Change IP runs outside any command and took the last one's cancelled token
         _commandCts = null;
         _commandWaiting = 0;
+        _commandStoppable = 0;
         ShowCancel();
         ActivitySpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
         ActivityLine.Visibility = Visibility.Collapsed;

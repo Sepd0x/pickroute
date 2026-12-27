@@ -1058,6 +1058,7 @@ public partial class MainWindow
     /// </summary>
     async Task<bool> RunSwitch(SwitchSteps steps, string from, string ipLeftOut = null, bool recentOnly = false)
     {
+        _notWanted = JoinOver.None;   // of a command before this one
         if (ipLeftOut != null) Log.Info($"{from}: {ipLeftOut}, so the IP stays the same.");
         ServerItem s = null;
         var serverOld = false;
@@ -1098,7 +1099,7 @@ public partial class MainWindow
         AccountItem next = null;
         if (steps.Account && (next = PickQuick(s)) == null) return false;
         // Steam has to let the switch happen before the IP changes or CS2 closes for it (a link, a loginusers.vdf it can't write back)
-        if (next != null && !_demo && SwitchProblem(next) is string cant) { Log.Warn($"{from}: {cant}"); Toast(cant, Tone.Error); return false; }
+        if (next != null && !_demo && _logIn == null && SwitchProblem(next) is string cant) { Log.Warn($"{from}: {cant}"); Toast(cant, Tone.Error); return false; }
         // Protection off: a new phone IP isn't what servers see (they see your home IP). With "Use the app with protection off" the IP
         // step is left out and said so; without it, or after a ban (the home IP is the banned one), one question turns protection on
         // first, as Join does, or nothing starts.
@@ -1114,11 +1115,15 @@ public partial class MainWindow
             {
                 var why = steps.Ban ? Loc.T("After a ban the server knows your home IP, so going back from it bans the next account too. ") : "";
                 if (!await Ask(Loc.T("Protection is off"), why + Loc.T("A new IP only counts with protection on: with it off, servers see your home IP. Turn protection on first, then go on?"), Loc.T("Turn on and go on"))) return false;
+                using var cancel = CancelOnly();
                 if (!await TurnProtectionOn(ask: false) || CommandCancelled) return false;
             }
         }
         if (!ip && next == null && s == null) { Toast(NothingText(steps.Ip || ipLeftOut != null, steps.Rejoin, ipLeftOut, serverOld), false); return false; }
         Log.Info($"{from}: " + string.Join(", ", new[] { ip ? "new IP" : null, next != null ? $"log in to {next.Name}" : null, s != null ? $"rejoin {s.Key}" : null }.Where(x => x != null)) + ".");
+        if (s != null) _wanted = AskedNow(s);   // here, not after the IP change and the login: a server you go to meanwhile is your newer choice
+        if (s != null && next != null && !_wanted.ByItself) _wanted.OpensCs2 = true;   // the login closes CS2 anyway; for an automation, you closing it before that ends the rejoin
+        var placeThen = Cs2PlaceNow();
         _rejoining = true;
         UpdateRejoinBtn();
         ShowCancel();
@@ -1129,7 +1134,10 @@ public partial class MainWindow
             // Cancel during a step stops here, after it: an IP change or a login is never left half done.
             if (StopAfterStep(ip ? "the new IP" : null)) return false;
             // A new account restarts Steam through the new IP; Connect waits for its session before joining.
-            if (next != null && !await SwitchTo(next, cs2: s == null, ask: false, openWith: steps.OpenWith)) return false;
+            // The login closes CS2: not on a game you went to while the IP was changing
+            if (next != null && SwitchPullsOut(s, placeThen)) return false;
+            if (next != null && s != null) _wanted.OpensCs2 = true;
+            if (next != null && !await (_logIn?.Invoke(next) ?? SwitchTo(next, cs2: s == null, ask: false, openWith: steps.OpenWith))) return false;
             if (StopAfterStep(next != null ? "the login to {0}" : null, next?.Name)) return false;
             if (s == null) return true;
             // Same account on a new IP: Steam has to log in again. If it hasn't within 20 s, restart it (a dialog can't be seen in game).
@@ -1180,14 +1188,43 @@ public partial class MainWindow
     string _fullServer, _rejoinTarget;
     DateTime _fullSince, _rejoinAt;
     int _fullTries;
+    static readonly TimeSpan FullEvery = TimeSpan.FromSeconds(15);
+    /// <summary>The tests' own wait (null in the app: Task.Delay).</summary>
+    Func<TimeSpan, Task> _pause = null;
+    /// <summary>The tests' own login of a switch, which never touches Steam (null in the app: SwitchTo).</summary>
+    Func<AccountItem, Task<bool>> _logIn = null;
 
-    /// <summary>15 s after the server said full: joins it again, unless CS2 closed or another server came in between.</summary>
+    /// <summary>
+    /// 15 s after the server said full: joins it again, unless you said otherwise meanwhile (Cancel, any join or command of yours, CS2
+    /// closed, the app closing, the PC asleep), CS2 is on that server by now or went to another. It used to look only at the last one:
+    /// a wait for a slot you cancelled still joined 15 s later.
+    /// </summary>
     async Task RetryFull(ServerItem s)
     {
-        await Task.Delay(15000);
+        var wanted = _fullRetry = new(s.Key, Cs2PlaceNow(), OnHome) { ByItself = true, Auto = _sentJoin?.Key == s.Key ? _sentJoin.Auto : null };   // one at a time: a newer refusal takes its place
+        bool Over()
+        {
+            if (!ReferenceEquals(_fullRetry, wanted)) return true;
+            // the app's closing question on screen, and nothing closing yet: another round, in case you stay
+            if (Joins.WhyNot(wanted, new(Closing: JoinsStop && (AppClosing || _restored || _quitting))) is var why && why == JoinOver.None) return false;
+            Log.Info($"Not trying {s.Key} again: {JoinOverForLog(why)}.");
+            return true;
+        }
+        var pause = _pause ?? Task.Delay;
+        await pause(FullEvery);
         // Another command or a question open: wait another round instead of being refused or closing the question
-        for (var i = 0; i < FullTries && !SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible); i++) await Task.Delay(15000);
-        if (_fullServer == s.Key && !_kicks.OnValve && Steam.Cs2Running && _servers.Contains(s) && SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible)) await Join(s, fromSlotWait: true, full: true);
+        for (var i = 0; i < FullTries && !SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible); i++)
+        {
+            if (Over()) return;
+            await pause(FullEvery);
+        }
+        if (Over()) return;
+        if (_fullServer == s.Key && !_kicks.OnValve && Steam.Cs2Running && PlaceNow != s.Key && _servers.Contains(s) && SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible))
+        {
+            _wantedNext = wanted;
+            await Join(s, fromSlotWait: true, full: true);
+            _wantedNext = null;   // refused before it began: never handed to another command
+        }
     }
 
     /// <summary>CS2 connected to a server: the retry on the full one goes on only if it is that same server (or CS2 says no server).</summary>

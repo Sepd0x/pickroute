@@ -539,8 +539,8 @@ public partial class MainWindow
         }
     }
 
-    void DialogOk_Click(object sender, RoutedEventArgs e) { CloseDialog(); _dialogTcs?.TrySetResult(true); }
-    void DialogCancel_Click(object sender, RoutedEventArgs e) { _dialogCancelClicked = sender == DialogCancel; CloseDialog(); _commandDeclined |= _command != null; _dialogTcs?.TrySetResult(false); }
+    void DialogOk_Click(object sender, RoutedEventArgs e) { CloseDialog(); WantedAgain(); _dialogTcs?.TrySetResult(true); }
+    void DialogCancel_Click(object sender, RoutedEventArgs e) { _dialogCancelClicked = sender == DialogCancel; CloseDialog(); if (_dialogCancelClicked) WantedAgain(); _commandDeclined |= _command != null; _dialogTcs?.TrySetResult(false); }
 
     /// <summary>Takes the fading picture of the last dialog away (a new question comes in where it was).</summary>
     Action _dialogGhost;

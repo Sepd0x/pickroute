@@ -65,8 +65,8 @@ public partial class MainWindow
         catch (Exception ex) { Log.Warn("Automation: " + ex.Message); }
     }
 
-    /// <summary>How CS2 closed, as the Log says it: the app closed it (an account switch), no error (0), or an error (a crash, or no code read).</summary>
-    public static Cs2Exit Cs2ExitOf(bool byApp, int? code) => byApp ? Cs2Exit.ByApp : code == 0 ? Cs2Exit.Normal : Cs2Exit.Crash;
+    /// <summary>How CS2 closed, as the Log says it: the app closed it (an account switch), no error (0), an error (a crash), or not known (Windows gave no code).</summary>
+    public static Cs2Exit Cs2ExitOf(bool byApp, int? code) => byApp ? Cs2Exit.ByApp : code switch { null => Cs2Exit.Unknown, 0 => Cs2Exit.Normal, _ => Cs2Exit.Crash };
 
     /// <summary>A sample's ping for the laggy automation: no answer at all counts as over any limit.</summary>
     public static int AutoPing(LinkQuality q) => q.Sent > 0 && q.Lost >= q.Sent ? int.MaxValue : q.AvgMs;
@@ -178,9 +178,19 @@ public partial class MainWindow
 
         public async Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e)
         {
+            var done = await RunStep(step, s, e);
+            // the new IP or account went ahead and its rejoin didn't, because you closed CS2 or went to another game: not a failure (three in a row turn it off)
+            return !done.Ok && !done.Stop && step.Action is (AutoCatalog.NextAccount or AutoCatalog.ChangeIpRejoin) && (w.SwitchOver() ?? w.AutoOver(e, null)) is { } over ? over : done;
+        }
+
+        async Task<AutoDone> RunStep(AutoStep step, AutoSetup s, AutoEvent e)
+        {
             // a command this step starts waits for your question on screen instead of closing it (RunCommand)
             w._autoStep.Value = true;
+            (w._autoRun ??= new()).Value = new(s, e);
             if (await w.ServerRun(step, s, e) is { } server) return server;
+            if (step.Action is (AutoCatalog.NextAccount or AutoCatalog.ChangeIpRejoin) && w.AutoOver(e, null, left: false) is { } over) return over;
+            w._notWanted = JoinOver.None;
             switch (step.Action)
             {
                 case AutoCatalog.Notify:

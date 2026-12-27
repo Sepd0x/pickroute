@@ -485,6 +485,7 @@ public static partial class Steam
     /// </summary>
     public static void Launch(string args, string dir = null)
     {
+        if (OpensInstead is { } test) { test("steam " + args); return; }
         dir ??= InstallDir();
         var err = ShellLaunch.OpenAsUser(ExeIn(dir), args ?? "", dir);
         if (err != null) throw new InvalidOperationException(Loc.F("Explorer could not start Steam ({0}). Open Steam yourself and try again.", err));
@@ -493,9 +494,13 @@ public static partial class Steam
     /// <summary>steam.exe in <paramref name="dir"/> (null for none).</summary>
     public static string ExeIn(string dir) => dir == null ? null : Path.Combine(dir, "steam.exe");
 
+    /// <summary>The tests' own: takes what <see cref="Launch"/> and <see cref="OpenUrl"/> would open, so nothing opens on the PC they run on. Null in the app.</summary>
+    static Action<string> OpensInstead = null;
+
     /// <summary>A steam:// or https:// link, opened as the signed-in user. Never opened from this process (see <see cref="Launch"/>).</summary>
     public static void OpenUrl(string url)
     {
+        if (OpensInstead is { } test) { test(url); return; }
         var err = ShellLaunch.OpenAsUser(url, "", null);
         if (err != null) throw new InvalidOperationException(Loc.F("Explorer could not open {0} ({1}).", url, err));
     }

@@ -329,6 +329,9 @@ public partial class MainWindow : Window
     /// </summary>
     void OnPowerModeChanged(object sender, Microsoft.Win32.PowerModeChangedEventArgs e)
     {
+        // Here, not on the window's thread: a wait that ends right as the PC wakes would come before it. Nobody is in front of the PC
+        // any more, so nothing asked for before joins a server after it
+        if (e.Mode != Microsoft.Win32.PowerModes.StatusChange) { Joins.End(JoinOver.Slept); SlotTells("the PC went to sleep after the wait started"); }
         if (e.Mode != Microsoft.Win32.PowerModes.Resume) return;
         Dispatcher.BeginInvoke(() =>
         {

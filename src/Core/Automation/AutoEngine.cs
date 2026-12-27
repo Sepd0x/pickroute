@@ -630,6 +630,7 @@ public sealed class AutoEngine
                         break;
                     }
                     askedYes = true;
+                    e = e with { Asked = JoinIntents.Next() };   // your yes is now: what you did before it doesn't stop the step
                 }
                 if ((e.NeedsYes || confirmed == null) && !e.Pretend && !askedYes && network)
                 {
@@ -648,6 +649,7 @@ public sealed class AutoEngine
                         break;
                     }
                     askedYes = true;
+                    e = e with { Asked = JoinIntents.Next() };   // your yes is now: what you did before it doesn't stop the step
                 }
                 if (level == AutoLevel.LowersProtection)
                 {

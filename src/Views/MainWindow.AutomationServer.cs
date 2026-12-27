@@ -162,10 +162,10 @@ public partial class MainWindow
             if (joinedOn) _ = RefreshAutoProfiles();
             var byId = ByProfileOn(key);
             var fresh = srv.Answered == true && DateTime.Now - srv.AnsweredAt <= every + TimeSpan.FromSeconds(15);
-            var present = fresh ? Flagged(srv) : null;
+            var present = FlaggedNow(srv, every, DateTime.Now);
             // no answer is not "nobody there": only the profiles say who is on it then
             if (!fresh) WatchSay(key, $"{key} didn't answer through the phone, so who is on it isn't known" + (joinedOn && byId.Count > 0 ? " by name (their Steam profiles still say it)" : ""));
-            else if (joinedOn && present == null && byId.Count == 0) WatchSay(key, $"{key} doesn't share its player list, so a flagged player can't be seen by name there");
+            else if (joinedOn && srv.Players == null && byId.Count == 0) WatchSay(key, $"{key} doesn't share its player list, so a flagged player can't be seen by name there");
             if (joinedOn) foreach (var p in (present ?? []).Concat(byId).Where(p => AutoSetups.Any(s => s is { On: true } && AutoCatalog.Of(s)?.Trigger == AutoTrigger.PlayerJoined && s.LabelCounts(p.Label))))
                 WatchSay(key, SeenText(p, key));
             foreach (var raised in WatchStep(key, DateTime.Now, fresh, present, byId, Math.Max(0, srv.PlayerCount - srv.Bots), joinedOn, on.Contains(AutoTrigger.FewPlayers)))
@@ -309,6 +309,7 @@ public partial class MainWindow
     /// <summary>A server step, run. Null: not one of them.</summary>
     async Task<AutoDone> ServerRun(AutoStep step, AutoSetup s, AutoEvent e)
     {
+        if (AutoCatalog.MovesServer(step.Action) && AutoOver(e, step.Action is AutoCatalog.Rejoin or AutoCatalog.WaitSlot ? ListServer(e.Server ?? _s.LastServer)?.Title : null) is { } over) return over;
         switch (step.Action)
         {
             case AutoCatalog.NextServer:
@@ -466,6 +467,8 @@ public partial class MainWindow
     /// <param name="at">The server it runs for: with CS2 on another one by then, nothing is sent (<see cref="AutoJoinPullsOut"/>).</param>
     async Task<AutoDone> AutoJoin(ServerItem to, bool fromSlotWait, Func<string> joined, AutoSetup s, string at)
     {
+        // read again: the step may have asked servers since it began
+        if (_autoRun?.Value is { } since && AutoOver(since.Event, to.Title) is { } gone) return gone;
         JoinEnd? end = null;
         SentJoin sent = null;
         _autoAsked = _autoToast = _autoTimedOut = null;
@@ -490,6 +493,8 @@ public partial class MainWindow
             });
         }
         finally { _autoJoinsRunning--; }
+        if (end == null && !ok && _autoRun?.Value is { } run && AutoOver(run.Event, to.Title) is { } over) return over;   // Cancel, or your own join, while it was checking
+        if (end == null && !ok && !s.On) return JoinStep(JoinEnd.TurnedOff, to.Title, null, false);
         if (_autoJoinElsewhere) return JoinStep(JoinEnd.Elsewhere, to.Title, null, false) with { Moved = false };
         if (end is { } e) return JoinStep(e, to.Title, joined(), Cs2PlaceNow() != sent.From, sent.Refused);
         if (ok && _slotServer?.Key == to.Key) return new(true, Loc.F("Waiting for a slot on {0} ({1}).", to.Title, to.PlayersText)) { Moved = false };
@@ -517,7 +522,7 @@ public partial class MainWindow
         List<AutoRun> runs;
         try { runs = _demo || _restored || AutoProjectOff() ? [] : await Auto.Raise(e, AutoSetups.Where(x => x != null).ToList()); }
         catch (Exception ex) { Log.Warn("Automation: " + ex.Message); runs = []; }
-        if (_restored || TookYouBack(runs, AutoSetups) || _joinedAt > e.At) return;
+        if (_restored || TookYouBack(runs, AutoSetups) || _joinedAt > e.At || Joins.EndedSince(e.Asked) != JoinOver.None) return;   // or you said otherwise: nothing to offer
         var why = runs.Select(AutoWhy).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? "it didn't run";
         Log.Info($"Your automation didn't get you back ({Loc.En(why)}), so the app answers as it always does.");
         fallback();
@@ -607,8 +612,10 @@ public partial class MainWindow
             if (_restored) return new(false, Loc.T("The app is closing")) { Stop = true };
             if (!s.On) return new(false, Loc.T("You turned it off meanwhile")) { Stop = true };
             if (Steam.Cs2Running && _consoleServer == to.Key) return new(true, Loc.F("Already on {0}", to.Title)) { Finish = true, Moved = false };
+            if (AutoOver(e, to.Title) is { } over) return over;
             if (Elsewhere() is { } gone) return gone;
-            if (AskEgress() is Adapter eg && await QueryOne(to, eg) && SlotFree(to.PlayerCount, to.Bots, to.MaxPlayers))
+            // a command of yours runs: the slot is looked at again the next time, instead of being refused as busy and the wait lost
+            if (!CommandBusy && AskEgress() is Adapter eg && await QueryOne(to, eg) && !CommandBusy && SlotFree(to.PlayerCount, to.Bots, to.MaxPlayers))
             {
                 // read again after the server's answer, right before the join
                 if (Elsewhere() is { } left) return left;
@@ -616,7 +623,8 @@ public partial class MainWindow
                 return joined.Ok ? joined with { Finish = true } : joined;
             }
             if (DateTime.Now - start >= TimeSpan.FromMinutes(minutes)) break;
-            await Task.Delay(SlotEvery);
+            if (_pause is { } test) await test(SlotEvery);
+            else await Task.Delay(SlotEvery);
         }
         return new(true, Loc.F("No slot opened on {0} in {1} min", to.Title, minutes)) { Else = true };
     }
@@ -698,6 +706,13 @@ public partial class MainWindow
     /// <summary>The flags whose Steam profile says they are on <paramref name="key"/> (by their SteamID).</summary>
     List<SeenPlayer> ByProfileOn(string key) => key == null ? [] : _flags.Where(f => f.SteamId != null && f.ProfileServer == key).Select(f => new SeenPlayer(f.Shown, f.Label, ById: true)).ToList();
 
+    /// <summary>
+    /// The flagged players on it by a name list as new as its answer. The last list is kept on the page for 2 min when a server answers
+    /// without one: a staff who had left counted as on the server you just joined, and the automation took you out of it.
+    /// </summary>
+    static List<SeenPlayer> FlaggedNow(ServerItem srv, TimeSpan every, DateTime now) =>
+        srv.Answered == true && now - srv.AnsweredAt <= every + TimeSpan.FromSeconds(15) && now - srv.PlayersAt <= every + TimeSpan.FromSeconds(15) ? Flagged(srv) : null;
+
     /// <summary>The flagged players a server's name list has now; null when it doesn't share its list.</summary>
     static List<SeenPlayer> Flagged(ServerItem srv) => srv?.Players?.Where(p => p.Flag != null).Select(p => new SeenPlayer(p.Flag.Shown, p.Flag.Label)).ToList();
 
@@ -764,7 +779,9 @@ public partial class MainWindow
             await Task.Delay(GoneEvery);
             if (_restored) return new(false, Loc.T("The app is closing")) { Stop = true };
             if (!s.On) return new(false, Loc.T("You turned it off meanwhile")) { Stop = true };
-            if (AskEgress() is not Adapter eg || !await QueryOne(srv, eg) || srv.Players == null) continue;
+            if (AutoOver(e, null) is { } over) return over;
+            var asked = DateTime.Now;
+            if (AskEgress() is not Adapter eg || !await QueryOne(srv, eg) || srv.Players == null || srv.PlayersAt < asked) continue;   // an old list says nothing new
             var still = StillOn(srv.Players.Select(p => p.Flag), names);
             gone = GoneCount(gone, still);
             if (gone >= PresenceGate.Reads)

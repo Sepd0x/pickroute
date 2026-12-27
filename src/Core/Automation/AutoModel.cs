@@ -27,8 +27,9 @@ public sealed record SeenPlayer(string Name, string Label, bool ById = false);
 /// <summary>"A server kicks me": only a kick for being AFK, or only a server that turns you away as full (null: bans, VPN blocks, and plain kicks with AnyKick).</summary>
 public enum KickOnly { Afk, Full }
 
-/// <summary>How CS2 closed: by itself with no error, with an error (a crash), or closed by the app (an account switch).</summary>
-public enum Cs2Exit { Normal, Crash, ByApp }
+/// <summary>How CS2 closed: by itself with no error, with an error (a crash), closed by the app (an account switch), or Windows didn't say
+/// (<see cref="Unknown"/>: not taken for a crash, so nothing opens CS2 again over a close that may have been yours).</summary>
+public enum Cs2Exit { Normal, Crash, ByApp, Unknown }
 
 /// <summary>
 /// What a step can do to you. Notify: only tells. Undoable: changes something you can put back (a region preset, Idle).
@@ -48,6 +49,8 @@ public sealed record AutoEvent(AutoTrigger Trigger, DateTime At)
     public int PingMs { get; init; }
     public Cs2Exit Exit { get; init; }
     public string CausedBy { get; init; }
+    /// <summary>Its place in the order of what happened: a step that joins a server later isn't run if you said otherwise after it (<see cref="JoinIntents"/>).</summary>
+    public long Asked { get; init; } = JoinIntents.Next();
     /// <summary>How many automations led to this one (0: not caused by an automation).</summary>
     public int Depth { get; init; }
     /// <summary>Made up by Test without doing: the same decisions, nothing done.</summary>
