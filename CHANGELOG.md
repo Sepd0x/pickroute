@@ -4,6 +4,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [1.2.6] - 2026-12-28
+
 ### Added
 - Updates: Pickroute can now install new versions by itself. You choose between Install updates automatically and Ask me first (as it was) in Settings > Updates, when you install the app, or once after you update to this version. If you don't choose, nothing changes. Automatic updates are only stable versions, 24 hours after they come out, with the signature and SHA-256 checked before the download is kept and again before the install. They wait while CS2, Dota 2, Deadlock or anything in full screen is open, and while you are using Pickroute or were in the last 8 minutes. They don't download through the phone Pickroute uses, or on a connection Windows marks as metered. After one, the app says the version and what changed.
 - Updates: while protection is on, nothing installs by itself: click Update. If a version waits for 3 days, the app tells you once, with an Update button.
