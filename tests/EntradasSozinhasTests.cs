@@ -574,7 +574,8 @@ static class EntradasSozinhasTests
         });
         Caso("Cancel no topo de um Join noutro servidor: também acaba a espera", false, false, (c, _) => { c.Rede(presa: true); c.Join(c.SB); c.Cancela(); c.SoltaRede(); Ate(() => c.Comando == null); });
         Caso("a pessoa fecha o CS2: a espera acaba", false, false, (c, _) => { Antiga(c); c.M("LeftCs2", true); });
-        Caso("o CS2 estava a fechar quando a espera começou: continua, e entra", true, false, (c, _) => c.M("LeftCs2", true));
+        Caso("o CS2 fechou logo a seguir ao clique (já podia estar a fechar): a espera fica, mas só avisa da vaga", false, true, (c, _) => c.M("LeftCs2", true));
+        Caso("o CS2 crashou logo a seguir ao clique: a espera fica, mas só avisa da vaga", false, true, (c, _) => c.M("LeftCs2", false));
         Caso("o CS2 crasha: avisa da vaga, não abre o jogo sozinha", false, true, (c, _) => { Antiga(c); c.M("LeftCs2", false); });
         Caso("o PC adormeceu: avisa da vaga, não entra sozinha", false, true, (c, _) => c.M("OnPowerModeChanged", null, new Microsoft.Win32.PowerModeChangedEventArgs(Microsoft.Win32.PowerModes.Suspend)));
         Caso("a conta mudou: avisa da vaga, não entra sozinha com outra", false, true, (c, _) => c.M("SlotTells", "another account is logged in now"));

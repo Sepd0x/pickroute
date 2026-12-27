@@ -99,12 +99,14 @@ public partial class MainWindow
 
     /// <summary>
     /// CS2 closed, and the app didn't close it: what was waiting to join a server is over. A wait for a slot after a crash
-    /// (<paramref name="normal"/> false) stays, and only says when a slot opens: it doesn't open CS2 again by itself.
+    /// (<paramref name="normal"/> false), or started just before (CS2 may have been closing already), stays and only says when a slot
+    /// opens: it doesn't open CS2 again by itself.
     /// </summary>
     void LeftCs2(bool normal)
     {
         Joins.End(normal ? JoinOver.LeftGame : JoinOver.Crashed);
-        if (_slotServer is not { } s || _slotWanted is not { } w || Environment.TickCount64 - w.AskedMs < JoinIntents.ClosingAlreadyMs) return;
+        if (_slotServer is not { } s || _slotWanted is not { } w) return;
+        if (normal && Environment.TickCount64 - w.AskedMs < JoinIntents.ClosingAlreadyMs) { SlotTells("CS2 closed right after the wait started"); return; }
         if (!normal) { SlotTells("CS2 crashed, or was closed from outside, after the wait started"); return; }
         Log.Info($"Stopped waiting for a slot on {s.Key}: you closed CS2.");
         StopSlotWait();
