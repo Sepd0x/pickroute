@@ -109,19 +109,21 @@ public static partial class Net
     }
 
     /// <summary>
-    /// The home IP while Whole PC's routes send everything to the phone: only this request leaves through a home adapter, asked for by
-    /// IP_UNICAST_IF (Windows then looks for the way out on that adapter alone) and its own local IP. The first of
-    /// <paramref name="homes"/> that answers; null when none does in <paramref name="wait"/> (8 s), shared evenly, so one with no internet
-    /// leaves time for the next. Should Windows ever ignore it and use the phone, the answer is the phone's own IP: equal to it, so the
-    /// phone isn't trusted. Never through the system's proxy: one on this PC can't be reached from a home adapter's address, and the IP
-    /// it would give is the proxy's way out, not home's.
+    /// The home IPs while Whole PC's routes send everything to the phone, one for each of <paramref name="homes"/> in its place: only this
+    /// request leaves through that adapter, asked for by IP_UNICAST_IF (Windows then looks for the way out on that adapter alone) and its
+    /// own local IP. Null for one that doesn't answer in <paramref name="wait"/> (8 s); all are asked at the same time, so two don't take
+    /// longer than one. Should Windows ever ignore it and use the phone, the answer is the phone's own IP: equal to it, so the phone isn't
+    /// trusted. Never through the system's proxy: one on this PC can't be reached from a home adapter's address, and the IP it would give is
+    /// the proxy's way out, not home's.
     /// </summary>
-    public static async Task<string> HomePublicIpPast(IReadOnlyList<Adapter> homes, IReadOnlyList<string> urls = null, TimeSpan? wait = null)
+    public static async Task<string[]> HomePublicIpsPast(IReadOnlyList<Adapter> homes, IReadOnlyList<string> urls = null, TimeSpan? wait = null)
     {
-        if (homes.Count == 0 || !PhoneWork.May("home-ip")) return null;
-        foreach (var home in homes)
+        if (homes.Count == 0 || !PhoneWork.May("home-ip")) return new string[homes.Count];
+        return await Task.WhenAll(homes.Select(Ask));
+
+        async Task<string> Ask(Adapter home)
         {
-            using var limit = new CancellationTokenSource((wait ?? TimeSpan.FromSeconds(8)) / homes.Count);
+            using var limit = new CancellationTokenSource(wait ?? TimeSpan.FromSeconds(8));
             var handler = new SocketsHttpHandler
             {
                 UseProxy = false,
@@ -151,8 +153,8 @@ public static partial class Net
                 }
                 catch { if (limit.IsCancellationRequested) break; }
             }
+            return null;
         }
-        return null;
     }
 
     /// <summary>Public IP with no conditions (tests and diagnostics).</summary>

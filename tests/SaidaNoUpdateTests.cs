@@ -292,25 +292,34 @@ static class SaidaNoUpdateTests
     }
 
     /// <summary>
-    /// Uma medição como a janela a faz, com as regras dela: o IP do telemóvel, o de casa por fora das rotas (null: não respondeu) e, sem
-    /// ele, outra vez depois de as rotas do PC inteiro saírem. Devolve se confiou no telemóvel.
+    /// Uma medição como a janela a faz, com as regras dela: o IP do telemóvel; os de casa por fora das rotas, um por ligação; o do caminho
+    /// normal, pela ligação que <see cref="MainWindow.HomeIf"/> escolhe com o que o Windows usa nesse momento; e, sem resposta de alguma, outra
+    /// vez depois de as rotas do PC inteiro saírem. <paramref name="ips"/>: o IP público de cada ligação de casa, pelo índice.
+    /// <paramref name="mute"/>: as que não respondem por fora das rotas. Devolve se confiou no telemóvel e o IP de casa que a janela guardava.
     /// </summary>
-    static async Task<bool> Measure(Pc pc, GuardReport rep, string phoneIp, string? pastHold, string? usual, string saved)
+    static async Task<(bool Trusted, string? Saved)> Measure(Pc pc, GuardReport rep, string phoneIp, int windowsUses, Dictionary<int, string> ips, string saved, params int[] mute)
     {
-        // Pelo caminho normal só responde com o resto do PC em casa: com ele no telemóvel o Windows não manda o pedido por casa
-        string? Home() => MainWindow.HomesPastHold(rep).Count > 0 ? pastHold : pc.RestOnPhone ? null : usual;
+        // Com o resto do PC no telemóvel o Windows usa o telemóvel; fora dele, a ligação de casa que prefere
+        GuardReport Seen() => new() { Adapters = pc.Adapters, Candidate = pc.Phone, HasHome = rep.HasHome, WholePcHeld = rep.WholePcHeld, EffectiveMode = "all", PcDefaultIndex = pc.RestOnPhone ? pc.Phone!.Index : windowsUses };
+        (string? Compare, string? Shown) Home()
+        {
+            var seen = Seen();
+            var usual = ips.GetValueOrDefault(MainWindow.HomeIf(seen, pc.Phone!));
+            var (compare, shown) = MainWindow.HomeFromPast(MainWindow.HomesPastHold(seen).Select(a => mute.Contains(a.Index) ? null! : ips[a.Index]).ToArray(), phoneIp);
+            return (compare ?? usual, usual ?? shown);
+        }
         var home = Home();
-        if (MainWindow.HoldNeedsHome(rep, phoneIp, home))
+        if (MainWindow.HoldNeedsHome(rep, phoneIp, home.Compare))
         {
             pc.HomeUnread = true;
             rep = await pc.Sync();
             home = Home();
-            if (MainWindow.HoldNeedsHome(rep, phoneIp, home)) return false;
+            if (MainWindow.HoldNeedsHome(rep, phoneIp, home.Compare)) return (false, home.Shown);
         }
-        var same = MainWindow.SameAsHome(phoneIp, home ?? saved, rep.HasHome, homeIpFromHome: true);
+        var same = MainWindow.SameAsHome(phoneIp, home.Compare ?? saved, rep.HasHome, homeIpFromHome: true);
         pc.VerifiedKey = same ? null : Guard.KeyOf(pc.Phone);
         await pc.Sync(distrust: same ? Distrust.SameIp : Distrust.None);
-        return !same;
+        return (!same, home.Shown);
     }
 
     // A casa não responde à leitura por fora das rotas: só o PC inteiro vai por casa, para ela se ler; a Steam fica no telemóvel
@@ -337,7 +346,7 @@ static class SaidaNoUpdateTests
         }
 
         var ok = await new Pc("all", steam: true).Updated();
-        var trusted = await Measure(ok, await ok.Sync(), mobile, null, home, home);
+        var (trusted, _) = await Measure(ok, await ok.Sync(), mobile, 9902, new() { [9902] = home }, home, 9902);
         check("Leitura do IP de casa: lido pelo caminho normal, confia e a Steam nunca saiu por casa", trusted && !ok.LeftHome.Contains("steam") && ok.RestOnPhone && ok.DnsAndIpv6Held && !ok.ServersBlocked, ok.Seen);
 
         var noSteam = await new Pc("all", steam: false).Updated();
@@ -357,35 +366,61 @@ static class SaidaNoUpdateTests
         check("IP de casa no Update, Whole PC: lê-se pela placa de casa, nunca pelo telemóvel nem por uma VPN",
             MainWindow.HomesPastHold(rep).Select(a => a.Name).SequenceEqual(new[] { "Home test" })
             && MainWindow.HomesPastHold(new GuardReport { WholePcHeld = true, Adapters = new() { new Adapter { Index = 5, Up = true, LocalIp = "192.0.2.9", Gateway = "192.0.2.1", IsVpn = true } } }).Count == 0);
-        var trusted = await Measure(pc, rep, newHome, newHome, newHome, oldHome);
+        var (trusted, _) = await Measure(pc, rep, newHome, 9902, new() { [9902] = newHome }, oldHome);
         check("IP de casa velho: o telemóvel no Wi-Fi de casa não passa por dados móveis, e os servidores ficam bloqueados", !trusted && pc.ServersBlocked, pc.Seen);
 
         (pc, rep) = await Held();
-        trusted = await Measure(pc, rep, newHome, null, newHome, oldHome);
+        (trusted, _) = await Measure(pc, rep, newHome, 9902, new() { [9902] = newHome }, oldHome, 9902);
         check("IP de casa velho e ilegível com a espera: lê-se depois de as rotas saírem, e os servidores ficam bloqueados", !trusted && pc.ServersBlocked && !pc.RestOnPhone, pc.Seen);
 
         (pc, rep) = await Held();
-        trusted = await Measure(pc, rep, mobile, newHome, newHome, oldHome);
+        (trusted, _) = await Measure(pc, rep, mobile, 9902, new() { [9902] = newHome }, oldHome);
         check("IP de casa lido, telemóvel em dados móveis: confia sem nada ter saído por casa", trusted && !pc.ServersBlocked && pc.LeftHome.Count == 0, pc.Seen);
 
-        // Duas ligações de casa com IPs públicos diferentes: A (índice 5) responde primeiro, B (9) é a que o Windows usa, e o telemóvel está
-        // no Wi-Fi de B. Só o caminho normal sabe qual das duas conta, por isso à espera não se lê nenhuma
         const string publicA = "203.0.113.50", publicB = "203.0.113.90";
+        const int a = 5, b = 9;
         Adapter At(int index, string name, string net) => new() { Index = index, Name = name, Id = "{" + name + "}", Up = true, LocalIp = net + ".20", Gateway = net + ".1" };
-        async Task<(Pc, GuardReport)> TwoHomes()
+        async Task<(Pc, GuardReport)> TwoHomes(string netB = "203.0.113")
         {
             var p = new Pc("all", steam: true);
-            p.Adapters = new() { p.Phone!, At(5, "home-a", "198.51.100"), At(9, "home-b", "203.0.113") };
+            p.Adapters = new() { p.Phone!, At(a, "home-a", "198.51.100"), At(b, "home-b", netB) };
             await p.Updated();
             return (p, await p.Sync());
         }
+        // Cabo e Wi-Fi no mesmo router: duas placas e um só IP público
+        (pc, rep) = await TwoHomes("198.51.100");
+        check("IP de casa com duas ligações de casa: à espera leem-se as duas", rep.WholePcHeld && MainWindow.HomesPastHold(rep).Select(x => x.Index).SequenceEqual(new[] { a, b }), string.Join(", ", MainWindow.HomesPastHold(rep).Select(x => x.Name)));
+        var got = await Measure(pc, rep, mobile, b, new() { [a] = newHome, [b] = newHome }, oldHome);
+        check("Cabo e Wi-Fi no mesmo router, telemóvel em dados móveis: confia sem nada ter saído por casa", got.Trusted && pc.LeftHome.Count == 0 && pc.RestOnPhone, pc.Seen);
+        check("Cabo e Wi-Fi no mesmo router: o IP de casa é o dos dois, e guarda-se", got.Saved == newHome, got.Saved ?? "null");
+        (pc, rep) = await TwoHomes("198.51.100");
+        got = await Measure(pc, rep, newHome, b, new() { [a] = newHome, [b] = newHome }, oldHome);
+        check("Cabo e Wi-Fi no mesmo router, telemóvel nesse Wi-Fi: bloqueia", !got.Trusted && pc.ServersBlocked && !pc.LeftHome.Contains("servers"), pc.Seen);
+
+        // Dois IPs públicos: A responde primeiro, B é a que o Windows usa. O telemóvel no Wi-Fi de uma delas nunca passa por dados móveis
+        var two = new Dictionary<int, string> { [a] = publicA, [b] = publicB };
+        foreach (var (name, phone) in new[] { ("B, a que o Windows usa", publicB), ("A, a outra", publicA) })
+        {
+            (pc, rep) = await TwoHomes();
+            got = await Measure(pc, rep, phone, b, two, oldHome);
+            check($"Duas ligações de casa diferentes, telemóvel no Wi-Fi de {name}: não fica de confiança e os servidores ficam bloqueados", !got.Trusted && pc.ServersBlocked && !pc.LeftHome.Contains("servers"), pc.Seen);
+        }
         (pc, rep) = await TwoHomes();
-        check("IP de casa com duas ligações de casa: à espera não se lê nenhuma", rep.WholePcHeld && MainWindow.HomesPastHold(rep).Count == 0, string.Join(", ", MainWindow.HomesPastHold(rep).Select(a => a.Name)));
-        trusted = await Measure(pc, rep, phoneIp: publicB, pastHold: publicA, usual: publicB, saved: publicB);
-        check("IP de casa com duas ligações de casa: o telemóvel no Wi-Fi da que o Windows usa não fica de confiança", !trusted && pc.ServersBlocked && !pc.LeftHome.Contains("servers"), pc.Seen);
-        (pc, rep) = await TwoHomes();
-        trusted = await Measure(pc, rep, phoneIp: mobile, pastHold: publicA, usual: publicB, saved: publicB);
-        check("IP de casa com duas ligações de casa: em dados móveis confia, e a Steam nunca saiu por casa", trusted && !pc.LeftHome.Contains("steam") && !pc.LeftHome.Contains("servers") && pc.RestOnPhone, pc.Seen);
+        got = await Measure(pc, rep, mobile, b, two, oldHome);
+        check("Duas ligações de casa diferentes, telemóvel em dados móveis: confia sem nada ter saído por casa", got.Trusted && pc.LeftHome.Count == 0 && pc.RestOnPhone, pc.Seen);
+        check("Duas ligações de casa diferentes: não se sabe qual o Windows usa, e nenhuma se guarda", got.Saved == null, got.Saved ?? "null");
+
+        // Uma não responde: podia ser a do telemóvel. O resto do PC vai para casa, a Steam fica, e lê-se a que o Windows usa
+        foreach (var silent in new[] { a, b })
+        {
+            (pc, rep) = await TwoHomes();
+            got = await Measure(pc, rep, publicB, b, two, oldHome, silent);
+            check($"Duas ligações de casa, a {silent} não responde, telemóvel no Wi-Fi da que o Windows usa: bloqueia", !got.Trusted && pc.ServersBlocked && !pc.LeftHome.Contains("servers"), pc.Seen);
+            (pc, rep) = await TwoHomes();
+            got = await Measure(pc, rep, mobile, b, two, oldHome, silent);
+            check($"Duas ligações de casa, a {silent} não responde, telemóvel em dados móveis: o resto do PC vai por casa para a ler, a Steam não, e confia",
+                got.Trusted && got.Saved == publicB && pc.LeftHome.Contains("rest") && !pc.LeftHome.Contains("steam") && !pc.LeftHome.Contains("servers") && pc.RestOnPhone, pc.Seen);
+        }
 
         var game = await new Pc("servers", steam: true).Updated();
         rep = await game.Sync();
@@ -419,45 +454,37 @@ static class SaidaNoUpdateTests
         {
             var loop = new Adapter { Index = System.Net.NetworkInformation.NetworkInterface.LoopbackInterfaceIndex, LocalIp = "127.0.0.1" };
             var gone = new Adapter { Index = 999999, LocalIp = "127.0.0.1" };
-            check("IP de casa por fora das rotas: responde pela placa pedida", await Net.HomePublicIpPast(new[] { loop }, new[] { url }) == "198.51.100.7");
-            check("IP de casa por fora das rotas: por uma placa que não existe não sai por outra", await Net.HomePublicIpPast(new[] { gone }, new[] { url }) == null);
-            check("IP de casa por fora das rotas: a segunda placa responde quando a primeira não", await Net.HomePublicIpPast(new[] { gone, loop }, new[] { url }) == "198.51.100.7");
+            async Task<string> Read(string site, params Adapter[] homes) => string.Join(", ", (await Net.HomePublicIpsPast(homes, new[] { site })).Select(ip => ip ?? "null"));
+            check("IP de casa por fora das rotas: responde pela placa pedida", await Read(url, loop) == "198.51.100.7");
+            check("IP de casa por fora das rotas: por uma placa que não existe não sai por outra", await Read(url, gone) == "null");
+            check("IP de casa por fora das rotas: cada placa tem a sua resposta, no lugar dela", await Read(url, gone, loop) == "null, 198.51.100.7" && await Read(url, loop, gone) == "198.51.100.7, null");
 
             // Um proxy do sistema neste PC (127.0.0.1): não se chega a ele a partir da placa de casa, e o IP que desse era o da saída dele
             var system = System.Net.Http.HttpClient.DefaultProxy;
             try
             {
                 System.Net.Http.HttpClient.DefaultProxy = new WebProxy("http://127.0.0.1:9");   // ninguém responde aí
-                check("IP de casa por fora das rotas: um proxy do sistema em 127.0.0.1 não a estraga", await Net.HomePublicIpPast(new[] { loop }, new[] { url }) == "198.51.100.7");
+                check("IP de casa por fora das rotas: um proxy do sistema em 127.0.0.1 não a estraga", await Read(url, loop) == "198.51.100.7");
             }
             finally { System.Net.Http.HttpClient.DefaultProxy = system; }
 
-            // Um site que aceita a ligação e nunca responde: desiste no prazo, e a primeira placa não gasta o tempo da segunda
+            // Um site que aceita a ligação e nunca responde: desiste no prazo, e as placas perguntam ao mesmo tempo
             var mute = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
             mute.Start();
             try
             {
                 var silent = "http://127.0.0.1:" + ((IPEndPoint)mute.LocalEndpoint).Port;
                 var took = System.Diagnostics.Stopwatch.StartNew();
-                var none = await Net.HomePublicIpPast(new[] { loop }, new[] { silent, silent, silent }, TimeSpan.FromSeconds(1));
-                check("IP de casa por fora das rotas: sem resposta desiste no prazo, uma só vez para os três sites", none == null && took.Elapsed < TimeSpan.FromSeconds(10), took.Elapsed.ToString());
-                // Cada placa tem a sua metade do tempo: na primeira só o site mudo gasta a dela, e a segunda ainda lê o outro
-                var turn = 0;
-                var both = await Net.HomePublicIpPast(new[] { loop, loop }, new OnceSlow(() => turn++ == 0 ? silent : url), TimeSpan.FromSeconds(6));
-                check("IP de casa por fora das rotas: uma placa lenta não gasta o tempo da seguinte", both == "198.51.100.7", both ?? "null");
+                var none = await Net.HomePublicIpsPast(new[] { loop }, new[] { silent, silent, silent }, TimeSpan.FromSeconds(1));
+                check("IP de casa por fora das rotas: sem resposta desiste no prazo, uma só vez para os três sites", none.Single() == null && took.Elapsed < TimeSpan.FromSeconds(10), took.Elapsed.ToString());
+                // Seis placas caladas, 2 s cada: uma atrás da outra eram 12
+                took.Restart();
+                var six = await Net.HomePublicIpsPast(new[] { loop, loop, loop, loop, loop, loop }, new[] { silent }, TimeSpan.FromSeconds(2));
+                check("IP de casa por fora das rotas: várias placas caladas não somam as esperas", six.Length == 6 && six.All(ip => ip == null) && took.Elapsed < TimeSpan.FromSeconds(8), took.Elapsed.ToString());
             }
             finally { mute.Stop(); }
         }
         finally { stop.Cancel(); listener.Stop(); await served; }
-    }
-
-    /// <summary>Uma lista de um site só, escolhido de cada vez que é lida: o mudo para a primeira placa, o que responde para a segunda.</summary>
-    sealed class OnceSlow(Func<string> next) : IReadOnlyList<string>
-    {
-        public string this[int index] => next();
-        public int Count => 1;
-        public IEnumerator<string> GetEnumerator() { yield return next(); }
-        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     // A própria janela: com o PC inteiro à espera pede o IP de casa por fora das rotas, e sem resposta não chega à parte que dá confiança
@@ -486,11 +513,28 @@ static class SaidaNoUpdateTests
         // Lido na fonte: sem o IP do telemóvel (só um telemóvel a sério responde) não se chega aqui num teste
         var src = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Protection.cs")).Replace("\r\n", "\n");
         var core = src[src.IndexOf("async Task RefreshPublicIpsCore()", StringComparison.Ordinal)..];
-        int stop = core.IndexOf("if (HoldNeedsHome(rep, e, h))", StringComparison.Ordinal), trust = core.IndexOf("_verifiedKey = verified;", StringComparison.Ordinal);
+        int stop = core.IndexOf("if (HoldNeedsHome(rep, e, pastRef ?? h))", StringComparison.Ordinal), trust = core.IndexOf("_verifiedKey = verified;", StringComparison.Ordinal);
         var block = stop < 0 ? "" : core[stop..core.IndexOf("\n        }\n", stop, StringComparison.Ordinal)];
         check("A janela: sem o IP de casa para comparar, para antes de confiar, tira o PC do telemóvel e mede outra vez",
-            stop > 0 && trust > stop && block.IndexOf("_homeUnread = true;", StringComparison.Ordinal) is > 0 and var a && block.IndexOf("await SyncNow(force: true);", StringComparison.Ordinal) > a
+            stop > 0 && trust > stop && block.IndexOf("SendRestHome(tried: past.Count > 0);", StringComparison.Ordinal) is > 0 and var a && block.IndexOf("await SyncNow(force: true);", StringComparison.Ordinal) > a
             && block.Contains("await RefreshPublicIpsCore();") && block.TrimEnd().EndsWith("return;", StringComparison.Ordinal), block);
+
+        // O telemóvel acabou de responder: a sync que se segue já não pode dizer que ele não tem internet
+        var back = Window((await new Pc("all", steam: true).Updated()).S, justUpdated: true);
+        SetField(back, "_noAnswerSince", DateTime.Now.AddMinutes(-1));
+        typeof(MainWindow).GetMethod("SendRestHome", inst)!.Invoke(back, new object[] { true });
+        check("A janela: ao tirar o PC do telemóvel para ler o IP de casa, deixa de contar o telemóvel como sem resposta",
+            typeof(MainWindow).GetField("_noAnswerSince", inst)!.GetValue(back) == null && Ask(back).HomeUnread);
+
+        // O Log: a leitura falhada só se diz quando houve leitura, e a Steam só quando vai pelo telemóvel
+        const string failed = "The home IP couldn't be read with the PC on the phone";
+        foreach (var steam in new[] { true, false })
+        {
+            string tried = MainWindow.RestHomeText(true, steam), none = MainWindow.RestHomeText(false, steam);
+            check($"Log, IP de casa pedido e sem resposta: diz que não se conseguiu ler ({steam})", tried.StartsWith(failed, StringComparison.Ordinal), tried);
+            check($"Log, sem ligação de casa a quem pedir: não diz que a leitura falhou ({steam})", !none.Contains("couldn't be read"), none);
+            check($"Log, resto do PC em casa: a Steam só se diz quando vai pelo telemóvel, e até quando ({steam})", new[] { tried, none }.All(t => t.Contains("Steam") == steam && t.Contains("2 minutes") == steam && t.EndsWith("Servers stay blocked until then.", StringComparison.Ordinal)), none);
+        }
     }
 
     // Quando deixa de esperar: sai tudo como sempre saiu, e nunca volta a esperar
