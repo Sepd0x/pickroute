@@ -1,3 +1,5 @@
+using System.Net.Http;
+
 namespace SRT.Core;
 
 /// <summary>
@@ -17,6 +19,12 @@ public static class UpdateAuto
 
     /// <summary>How long until <see cref="OldEnough"/>; null when GitHub didn't give the dates.</summary>
     public static TimeSpan? Wait(Updater.Release r) => r is { Since: { Year: >= 2020 } since, AnsweredAt: { Year: >= 2020 } now } ? since + Age - now : null;   // an empty date can come as the year 1: not known either
+
+    /// <summary>
+    /// What GitHub has now for an automatic install: always the stable channel, whatever Get test versions says, and only from the answer
+    /// that has the dates. The one question asked before the download and again before the install.
+    /// </summary>
+    public static Task<Updater.Release> Find(HttpMessageHandler net, CancellationToken ct = default) => Updater.LatestFromApi(false, net, ct);
 
     /// <summary>
     /// Worth asking GitHub for a version to download: the daily check found a stable one newer than this. With Get test versions on it can

@@ -45,7 +45,7 @@ public partial class MainWindow
         try
         {
             using var net = HomeNet.Handler();
-            using (var cts = new CancellationTokenSource(20000)) latest = await UpdateFailure.At(UpdateStep.Search, () => Updater.LatestFromApi(false, net, cts.Token));
+            using (var cts = new CancellationTokenSource(20000)) latest = await UpdateFailure.At(UpdateStep.Search, () => UpdateAuto.Find(net, cts.Token));
             if (note != null && !Updater.IsNewer(latest?.Version, note.Version)) { FetchAgainIn(UpdateAuto.NothingFor); return; }   // the one the app stopped with
             if (!UpdateAuto.MayDownload(latest, AppInfo.Version)) { FetchAgainIn(UpdateAuto.LookAgain(latest, AppInfo.Version)); return; }
             Log.Info($"Update {latest.Version}: downloading it to install by itself (Settings > Updates).");

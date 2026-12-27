@@ -95,7 +95,7 @@ public partial class MainWindow
             {
                 using var net = kept.Auto ? HomeNet.Handler() : null;
                 using (var cts = new CancellationTokenSource(20000))
-                    latest = await UpdateFailure.At(UpdateStep.Search, () => kept.Auto ? Updater.LatestFromApi(false, net, cts.Token) : Updater.Latest(_s.TestVersions, cts.Token));
+                    latest = await UpdateFailure.At(UpdateStep.Search, () => kept.Auto ? UpdateAuto.Find(net, cts.Token) : Updater.Latest(_s.TestVersions, cts.Token));
                 // Taken back, replaced by a newer one, or without its files: not the version you accepted any more
                 var now = UpdateRetry.Decide(kept, RetryMoment(opened), KnownFor(kept), latest);
                 if (latest == null || now == UpdateRetry.Step.Forget) { ForgetBlocked(kept, "GitHub has another latest version"); return; }

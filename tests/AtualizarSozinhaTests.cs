@@ -19,6 +19,45 @@ static class AtualizarSozinhaTests
         Decisao(check);
         NaJanela(check);
         Desiste(check);
+        Retirada(check);
+    }
+
+    // ------------------------------------------------------------ Entre a descarga e a instalação, o GitHub já diz outra coisa
+
+    /// <summary>O que o GitHub responde na hora de instalar, com estas releases.</summary>
+    static Updater.Release Responde(params string[] releases) => UpdateAuto.Find(new Lista("[" + string.Join(",", releases) + "]", Saiu.AddDays(9))).GetAwaiter().GetResult();
+
+    static void Retirada(Action<string, bool, string> check)
+    {
+        void R(string nome, Step quer, Updater.Release github)
+        {
+            var pergunta = UpdateRetry.Decide(Guardada, Bom, null, github);
+            var instala = UpdateRetry.Decide(Guardada, Bom with { Accepted = true }, null, github);
+            check("Retirada: " + nome, pergunta == quer && instala == (quer == Step.Ask ? Step.Install : quer), $"{pergunta} {instala} {github?.Version}");
+        }
+        var nova = Release("99.1.0", Saiu);
+        var velha = Release("1.2.6", Saiu.AddDays(-5));
+        R("ainda lá está, instala-se", Step.Ask, Responde(nova, velha));
+        R("foi apagada, já não se instala", Step.Forget, Responde(velha));
+        R("passou a rascunho, já não se instala", Step.Forget, Responde(nova.Replace("\"draft\":false", "\"draft\":true"), velha));
+        R("voltou a ser de teste, já não se instala", Step.Forget, Responde(Release("99.1.0", Saiu, teste: true), velha));
+        R("ficou sem a assinatura, já não se instala", Step.Forget, Responde(nova.Replace("Pickroute.exe.sha256.sig\",\"browser", "outra.sig\",\"browser"), velha));
+        R("saiu outra por cima, essa é que se instala depois", Step.Forget, Responde(Release("99.1.1", Saiu.AddDays(1)), nova));
+        R("o exe foi trocado há duas horas, espera outra vez as 24 h", Step.Wait, Responde(Release("99.1.0", Saiu, exe: Saiu.AddDays(9).AddHours(-2)), velha));
+        check("Retirada: sem nenhuma release, não há o que instalar", Responde() == null, "");
+
+        // Outra versão com a assinatura verdadeira da 1.2.5: a assinatura leva o número da versão, por isso não passa
+        var dir = Directory.CreateTempSubdirectory("retirada-").FullName;
+        try
+        {
+            var novo = Path.Combine(dir, "Pickroute.new.exe");
+            var disfarcada = Sha256ErradoTests.Certa with { Version = "99.1.0" };
+            var e = Erro(() => Updater.Download(disfarcada, null, default, new Sha256ErradoTests.GitHub("x"), novo).GetAwaiter().GetResult());
+            var e2 = Erro(() => Updater.CheckKept(disfarcada, default, new Sha256ErradoTests.GitHub("x"), novo).GetAwaiter().GetResult());
+            check("Retirada: uma versão antiga com um número novo não passa a assinatura, nem na descarga nem antes de instalar",
+                UpdateFailure.Of(e!) == UpdateFailKind.NotVerified && UpdateFailure.Of(e2!) == UpdateFailKind.NotVerified && Directory.GetFiles(dir).Length == 0 && UpdateAuto.GivesUp(e!, 1), $"{e?.Message} | {e2?.Message}");
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
     }
 
     // ------------------------------------------------------------ Falhou: a app desiste dessa versão, di-lo uma vez e não anda às voltas
