@@ -473,11 +473,21 @@ public static class Installer
         + "\n\n" + Loc.T("Send it to the Recycle Bin? You can get it back from there.");
 
     /// <summary>To the Recycle Bin, never deleted for good: moved (a rename on the same disk), so a link inside is moved as a link.</summary>
-    public static bool Recycle(string path)
+    /// <param name="recycle">The move itself (null = Windows' Recycle Bin); true = it went.</param>
+    public static bool Recycle(string path, Func<string, bool> recycle = null)
     {
-        if (Paths.IsLink(path) || !(Directory.Exists(path) || File.Exists(path))) return false;
+        if (!(Directory.Exists(path) || File.Exists(path))) return false;
+        // The old copy's folder (Downloads) is one other programs can change, and Windows moves by path: the folders above are held
+        // while it does, so what goes is what is there, never something a link leads to
+        using var held = SteamCleanup.HoldAbove(path, keepFilled: true);
+        if (held == null || SteamCleanup.LinkOnTheWay(path)) return false;
+        return (recycle ?? ToBin)(path) && !(Directory.Exists(path) || File.Exists(path));
+    }
+
+    static bool ToBin(string path)
+    {
         var op = new ShFileOp { Func = 3 /* FO_DELETE */, From = Path.GetFullPath(path) + "\0\0", Flags = 0x40 | 0x10 | 0x4 | 0x400 /* ALLOWUNDO, NOCONFIRMATION, SILENT, NOERRORUI */ };
-        return SHFileOperationW(ref op) == 0 && !op.Aborted && !(Directory.Exists(path) || File.Exists(path));
+        return SHFileOperationW(ref op) == 0 && !op.Aborted;
     }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
