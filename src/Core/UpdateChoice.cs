@@ -19,8 +19,8 @@ public enum UpdateInstall
 public static class UpdateChoice
 {
     public static readonly string AutoTitle = Loc.Key("Install updates automatically");
-    /// <summary>Both moments: with the app open and nothing going on, or at its next start, for who always has protection on.</summary>
-    public static readonly string AutoSub = Loc.Key("Only when you aren't playing or using Pickroute. With protection on, it installs when Pickroute next opens.");
+    /// <summary>With the app open, nothing going on and protection off: who always has it on installs with a click.</summary>
+    public static readonly string AutoSub = Loc.Key("Only when you aren't playing or using Pickroute. While protection is on, it waits for your click on Update.");
     /// <summary>The automatic one's line while Check for updates is off: why neither can be picked.</summary>
     public static readonly string OffSub = Loc.Key("Turn on Check for updates to choose.");
     public static readonly string AskTitle = Loc.Key("Ask me first");
