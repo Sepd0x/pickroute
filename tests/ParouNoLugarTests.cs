@@ -111,6 +111,15 @@ static class ParouNoLugarTests
                 var linha = new System.Windows.Controls.TextBlock { Resources = { ["Muted"] = System.Windows.Media.Brushes.Gray, ["Good"] = System.Windows.Media.Brushes.Green } };
                 Chama(w, "CheckThisFile", new System.Windows.Controls.Button(), linha, null);
                 resultados.Add(("Parou no lugar: Check this file diz o mesmo, em vez de comparar o ficheiro novo com a versão aberta", linha.Text == toast?.Text, linha.Text));
+
+                // Uma versão aceite com clique, com a pessoa a sair da janela agora: a volta não gasta a tentativa (sem a trava, ia ao botão, que aqui não há)
+                var saiu = TentarMaisTardeTests.JanelaComAvisos();
+                saiu.GetType().GetField("_s", Inst)!.SetValue(saiu, new Settings { CheckUpdates = true });
+                saiu.GetType().GetField("_leftAt", Inst)!.SetValue(saiu, Environment.TickCount64);
+                var clicada = nota with { Auto = false };
+                UpdateRetry.Write(clicada);
+                var volta = (Task)Chama(saiu, "RetryBlockedUpdate", Environment.TickCount64 - (long)TimeSpan.FromHours(1).TotalMilliseconds)!;
+                resultados.Add(("Aceite com clique: quem saiu da janela agora não gasta a tentativa", volta.IsCompletedSuccessfully && UpdateRetry.Read() == clicada, volta.Exception?.GetBaseException().Message ?? volta.Status.ToString()));
             }
             catch (Exception ex) { erro = ex; }
             finally { UpdateRetry.Forget(); }

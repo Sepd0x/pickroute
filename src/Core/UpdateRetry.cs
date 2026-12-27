@@ -94,7 +94,10 @@ public static class UpdateRetry
     public static readonly TimeSpan LeftFor = TimeSpan.FromMinutes(8);
 
     /// <param name="sinceLeft">How long since the window stopped being in front. Null: it never was in this run.</param>
-    public static bool InUse(bool inFront, TimeSpan? sinceLeft) => inFront || sinceLeft < LeftFor;
+    public static bool InUse(bool inFront, TimeSpan? sinceLeft) => inFront || JustLeft(inFront, sinceLeft);
+
+    /// <summary>In use only because they left a moment ago: a few minutes more are enough.</summary>
+    public static bool JustLeft(bool inFront, TimeSpan? sinceLeft) => !inFront && sinceLeft < LeftFor;
 
     public static readonly TimeSpan AfterStart = TimeSpan.FromMinutes(5), Every = TimeSpan.FromHours(12), KeepFor = TimeSpan.FromDays(7);
 

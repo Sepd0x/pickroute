@@ -415,16 +415,27 @@ static class TentarMaisTardeTests
         Ocupada("um pedido de partilha USB", w => Poe(w, "_tetherRuns", 1));
         Ocupada("um comando", w => Poe(w, "_command", "Change IP"));
         Ocupada("a espera por um lugar", w => Poe(w, "_fullServer", "198.51.100.7:27015"));
-        Ocupada("a espera por vaga pedida em Servers", w => Poe(w, "_slotServer", new ServerItem()));
+        void Vaga(MainWindow w, bool conta) { Poe(w, "_slotServer", new ServerItem()); Poe(w, "_slotTimer", new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromHours(1), IsEnabled = conta }); }
+        Ocupada("a espera por vaga pedida em Servers", w => Vaga(w, true));
+        var abriu = Janela();
+        Vaga(abriu, false);
+        check("Tentar mais tarde: uma vaga que já abriu e só foi avisada não prende", Decide(abriu) == Step.Install, "");
         Ocupada("um passo com a Steam fechada", w => Poe(w, "_steamSwitch", new TaskCompletionSource().Task));
         Ocupada("uma pergunta aberta", w => ((Grid)w.GetType().GetField("Dialog", Inst)!.GetValue(w)!).Visibility = Visibility.Visible);
         Ocupada("um painel aberto", w => ((Border)w.GetType().GetField("PagePanel", Inst)!.GetValue(w)!).Visibility = Visibility.Visible);
         // Foi ao browser copiar alguma coisa para um campo da app: ainda a está a usar
         Ocupada("a pessoa a sair dela agora mesmo", w => Chama(w, "OnDeactivated", EventArgs.Empty));
         Ocupada("a pessoa fora dela há 7 minutos", w => Poe(w, "_leftAt", Environment.TickCount64 - (long)TimeSpan.FromMinutes(7).TotalMilliseconds));
+        Ocupada("a app minimizada agora, sem outra janela que lhe tome o lugar", w => Chama(w, "LeftByMinimizing", true, true));
+        var abertaMinimizada = Janela();
+        Chama(abertaMinimizada, "LeftByMinimizing", true, false);
+        Chama(abertaMinimizada, "LeftByMinimizing", false, true);
+        check("Tentar mais tarde: abrir já minimizada, ou voltar ao tamanho normal, não conta como sair", Decide(abertaMinimizada) == Step.Install, "");
         var saiu = Janela();
         Poe(saiu, "_leftAt", Environment.TickCount64 - (long)TimeSpan.FromMinutes(9).TotalMilliseconds);
         check("Tentar mais tarde: ao fim de 9 minutos noutra janela, a app já pode instalar", Decide(saiu) == Step.Install, Chama(saiu, "DoingNow")!.ToString()!);
+        check("Tentar mais tarde: quem acabou de sair da janela só adia o pedido ao Windows; à frente, ou fora há 8 minutos, pergunta-se",
+            UpdateRetry.JustLeft(false, TimeSpan.FromMinutes(1)) && !UpdateRetry.JustLeft(true, TimeSpan.FromMinutes(1)) && !UpdateRetry.JustLeft(false, UpdateRetry.LeftFor) && !UpdateRetry.JustLeft(false, null), "");
         var acabou = Janela();
         Poe(acabou, "_steamSwitch", Task.CompletedTask);
         check("Tentar mais tarde: um passo da Steam que já acabou não prende", Decide(acabou) == Step.Install, "");

@@ -90,10 +90,22 @@ public partial class MainWindow
         base.OnDeactivated(e);
     }
 
+    protected override void OnStateChanged(EventArgs e)
+    {
+        LeftByMinimizing(WindowState == WindowState.Minimized, IsActive);
+        base.OnStateChanged(e);
+    }
+
+    /// <summary>With no other window to take its place, a minimized one stays active and nothing says that they left (<see cref="UpdateRetry.InFront"/>).</summary>
+    void LeftByMinimizing(bool minimized, bool active)
+    {
+        if (minimized && active) _leftAt = Environment.TickCount64;
+    }
+
     /// <summary>What a restart would cut now, with nobody asked. In use: the window is in front, or was a moment ago.</summary>
     UpdateRetry.Doing DoingNow() => new(
         Protection: _protOn, Closing: _closingDone || _closeBusy || _removing, Command: CommandBusy, Check: _checkingUpdate, FirstStart: _doorsDue,
-        WaitingForSlot: _fullServer != null || _slotServer != null,
+        WaitingForSlot: _fullServer != null || _slotServer != null && _slotTimer.IsEnabled,   // a slot that opened and was only told isn't waited for any more
         Question: LayerOpen(), Panel: PagePanel.Visibility == Visibility.Visible, OtherWindow: OwnedWindows.Count > 0, InUse: UpdateRetry.InUse(WindowInFront, SinceLeft),
         Backup: _backingUp || _autoBackupRunning, Automation: _autoServerBusy || _autoProfilesBusy || AutoSetups.Any(s => _auto?.RunningStep(s?.Id) != null),
         Idle: _idleStarting || _games?.Idling is { Count: > 0 }, Profiles: _profBusy, SteamStep: _steamSwitch is { IsCompleted: false }, Cleanup: _cleanBusy,
@@ -122,6 +134,8 @@ public partial class MainWindow
                 return;
             case not UpdateRetry.Step.Ask: LogWhyItWaits(kept); return;
         }
+        // Asking now would spend this try on a message: it can't install yet, and the next one is 12 hours away. The next look asks
+        if (UpdateRetry.JustLeft(WindowInFront, SinceLeft)) return;
         _updating = true;   // Update and this never at the same time
         UpdateBtn.IsEnabled = false;
         var installing = false;
