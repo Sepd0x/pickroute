@@ -510,10 +510,10 @@ ${CODE_ROWS.map(([what, where]) => `<tr><td>${what}</td><td>${where.map((w) => i
 
 // The other server pickers, read in their code at the commit of the version you download, through
 // GitHub's API, without running any of them (the versions, dates, sizes and stars read again with gh api). Every cell that says something about another picker links to its lines (a
-// permanent link: the commit, not main). Pickroute's column is the 1.2.5 release (df82b239), read again on 20 Dec 2026.
+// permanent link: the commit, not main). Pickroute's column is the 1.2.6 release (9a0619f7), read again on 28 Dec 2026.
 // Read them again before changing a cell; nothing here was measured yet (benchmarks/windows-region-blocking).
 const AT = {
-  us: 'https://github.com/Sepd0x/pickroute/blob/df82b239f1ad45f658f71f627fc366887883d7db/',
+  us: 'https://github.com/Sepd0x/pickroute/blob/9a0619f73a2b37ffe574393b43ae401bba4d9a9c/',
   spx: 'https://github.com/FN-FAL113/server-picker-x/blob/29709bfb4defd8b399762ef40ded939bf41884b6/',
   srt: 'https://github.com/eyyMinda/SteamRouteTool/blob/5f918d71dab99e39f507c349541fee830d5991b3/',
   crp: 'https://github.com/oqyh/cs2-Region-Picker/blob/b4d5230bca376a514b43a8abea5beefe613dff61/',
@@ -525,7 +525,7 @@ const SPX_FW = 'ServerPickerX/Services/SystemFirewalls/WindowsFirewallService.cs
 // [topic, Pickroute, Server Picker X, Steam Route Tool, CS2 Region Picker]
 const VS_ROWS = [
   ['Who the rule blocks',
-    `${lnk(at('us', 'src/Core/Network/Regions.cs', 438, 447), 'The game\'s exe only')}: one rule per game for <code>cs2.exe</code>, <code>dota2.exe</code> or <code>deadlock.exe</code>. No exe found, no rule`,
+    `${lnk(at('us', 'src/Core/Network/Regions.cs', 454, 463), 'The game\'s exe only')}: one rule per game for <code>cs2.exe</code>, <code>dota2.exe</code> or <code>deadlock.exe</code>. No exe found, no rule`,
     `${lnk(at('spx', SPX_FW, 44, 54), 'Every program')}: the rule names no program`,
     `${lnk(at('srt', SRT_FW, 213, 231), 'Every program')}: the rule names no program`,
     `${lnk(at('crp', 'Firewall.cs', 60, 74), 'Every program')}, outbound and inbound: no <code>-Program</code>`],
@@ -540,17 +540,17 @@ const VS_ROWS = [
     `${lnk(at('srt', SRT_FW, 128, 145), 'Three per region')}: UDP and TCP on the relays' ports, and ICMP`,
     `${lnk(at('crp', 'Firewall.cs', 60, 74), 'Four per region')}: UDP and TCP, out and in`],
   ['Stays when the app is closed',
-    `${lnk(at('us', 'src/Core/Network/Firewall.cs', 667, 671), 'Yes')}: closing the app and turning off protection keep it`,
+    `${lnk(at('us', 'src/Core/Network/Firewall.cs', 733, 737), 'Yes')}: closing the app and turning off protection keep it`,
     'Yes: we found no code that removes the rules on close',
     `Yes by default; ${lnk(at('srt', 'SteamRouteTool/App.xaml.cs', 68), 'Unblock on exit')} is an option, off by default`,
     'Yes: we found no code that removes the rules on close'],
   ['Checks the rule while open',
-    `${lnk(at('us', 'src/Views/MainWindow.Regions.cs', 777, 817), 'Every 30 seconds')}, and puts it back. The check ${lnk(at('us', 'src/Core/Network/Firewall.cs', 484, 496), 'also fails')} when the rule blocks a region you left on`,
+    `${lnk(at('us', 'src/Views/MainWindow.Regions.cs', 777, 817), 'Every 30 seconds')}, and puts it back. The check ${lnk(at('us', 'src/Core/Network/Firewall.cs', 550, 562), 'also fails')} when the rule blocks a region you left on`,
     'We found no check that runs while it is open',
     `No check while open; ${lnk(at('srt', 'SteamRouteTool/ViewModels/RoutesViewModel.cs', 357, 391), 'when it opens')} it reads the firewall and follows what is there`,
     `${lnk(at('crp', 'Firewall.cs', 84, 91), 'Looks for the rules by name')}, not their addresses. When it runs: not checked`],
   ['How you undo it',
-    `Allow all or <code>Pickroute.exe <span class="nb">--restore</span></code>: ${lnk(at('us', 'src/Core/Network/Guard.cs', 1297, 1346), 'only the app\'s own rules')}`,
+    `Allow all or <code>Pickroute.exe <span class="nb">--restore</span></code>: ${lnk(at('us', 'src/Core/Network/Guard.cs', 1397, 1446), 'only the app\'s own rules')}`,
     `${lnk(at('spx', SPX_FW, 64, 82), 'Unblock removes only its rules')}. A separate ${lnk(at('spx', SPX_FW, 84, 122), 'Reset Firewall')} button (Settings, after a question) runs <code>netsh advfirewall reset</code>, which puts Windows Firewall back to its defaults and removes every rule on the PC`,
     `${lnk(at('srt', SRT_FW, 72, 77), 'Unblock all')} removes only the rules whose names start with <code>SteamRouteTool-</code>`,
     `${lnk(at('crp', 'Firewall.cs', 47), 'Turning it off')} removes every <code>CS2RegionPicker_*</code> rule`],
@@ -590,7 +590,7 @@ const VS_ROWS = [
     `${lnk('https://github.com/eyyMinda/SteamRouteTool/releases/tag/v2.2.1', '4 Nov 2026')} (2.2.1)`,
     `${lnk('https://github.com/oqyh/cs2-Region-Picker/releases/tag/1.0.2', '9 Aug 2026')} (1.0.2)`],
 ];
-const vsTable = `<div class="tbl vs"><table><thead><tr><td></td><th scope="col" class="us">Pickroute 1.2.5</th><th scope="col">Server Picker X 1.2.0</th><th scope="col">Steam Route Tool 2.2.1</th><th scope="col">CS2 Region Picker 1.0.2</th></tr></thead><tbody>
+const vsTable = `<div class="tbl vs"><table><thead><tr><td></td><th scope="col" class="us">Pickroute 1.2.6</th><th scope="col">Server Picker X 1.2.0</th><th scope="col">Steam Route Tool 2.2.1</th><th scope="col">CS2 Region Picker 1.0.2</th></tr></thead><tbody>
 ${VS_ROWS.map(([topic, us, ...them]) => `<tr><th scope="row">${topic}</th><td class="us">${us}</td>${them.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('\n')}
 </tbody></table></div>`;
 // The drawing: the same three games and the same relays, above a rule with
@@ -688,8 +688,8 @@ export const pages = [
     wide: true,
     mentions: [['Server Picker X', 'https://github.com/FN-FAL113/server-picker-x'], ['Steam Route Tool', 'https://github.com/eyyMinda/SteamRouteTool'], ['CS2 Region Picker', 'https://github.com/oqyh/cs2-Region-Picker']],
     sections: [
-      ['Who wrote this, and what was checked', `<p>This page is written by Sepd0x, who makes Pickroute, so it is one side's page. To make it something you can check, every cell that says something about another picker links to the lines of its code, at the commit of the version you download today. Where we did not check something, the cell says so. There are no scores and no measured numbers here: the measurements on a PC with CS2 are not done yet.</p><p>Read on 28 Nov 2026 through GitHub, without running any of them, and Pickroute again on 20 Dec 2026 at 1.2.5:</p><div class="tbl"><table><thead><tr><td></td><th scope="col">Version read</th><th scope="col">Released</th><th scope="col">Commit</th><th scope="col">Stars on 5 Dec 2026</th></tr></thead><tbody>
-<tr><th scope="row"><a href="${REPO}">Pickroute</a>, by Sepd0x</th><td>1.2.5</td><td>20 Dec 2026</td><td><a href="https://github.com/Sepd0x/pickroute/tree/df82b239f1ad45f658f71f627fc366887883d7db"><code>df82b23</code></a></td><td>22</td></tr>
+      ['Who wrote this, and what was checked', `<p>This page is written by Sepd0x, who makes Pickroute, so it is one side's page. To make it something you can check, every cell that says something about another picker links to the lines of its code, at the commit of the version you download today. Where we did not check something, the cell says so. There are no scores and no measured numbers here: the measurements on a PC with CS2 are not done yet.</p><p>Read on 28 Nov 2026 through GitHub, without running any of them, and Pickroute again on 28 Dec 2026 at 1.2.6:</p><div class="tbl"><table><thead><tr><td></td><th scope="col">Version read</th><th scope="col">Released</th><th scope="col">Commit</th><th scope="col">Stars on 5 Dec 2026</th></tr></thead><tbody>
+<tr><th scope="row"><a href="${REPO}">Pickroute</a>, by Sepd0x</th><td>1.2.6</td><td>28 Dec 2026</td><td><a href="https://github.com/Sepd0x/pickroute/tree/9a0619f73a2b37ffe574393b43ae401bba4d9a9c"><code>9a0619f</code></a></td><td>34</td></tr>
 <tr><th scope="row"><a href="https://github.com/FN-FAL113/server-picker-x">Server Picker X</a>, by FN-FAL113</th><td>1.2.0</td><td>25 Aug 2026</td><td><a href="https://github.com/FN-FAL113/server-picker-x/tree/29709bfb4defd8b399762ef40ded939bf41884b6"><code>29709bf</code></a></td><td>207</td></tr>
 <tr><th scope="row"><a href="https://github.com/eyyMinda/SteamRouteTool">Steam Route Tool</a>, by eyyMinda</th><td>2.2.1</td><td>4 Nov 2026</td><td><a href="https://github.com/eyyMinda/SteamRouteTool/tree/5f918d71dab99e39f507c349541fee830d5991b3"><code>5f918d7</code></a></td><td>9</td></tr>
 <tr><th scope="row"><a href="https://github.com/oqyh/cs2-Region-Picker">CS2 Region Picker</a>, by oqyh</th><td>1.0.2</td><td>9 Aug 2026</td><td><a href="https://github.com/oqyh/cs2-Region-Picker/tree/b4d5230bca376a514b43a8abea5beefe613dff61"><code>b4d5230</code></a></td><td>5</td></tr>

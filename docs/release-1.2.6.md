@@ -18,6 +18,9 @@ Pickroute can now update by itself, if you want it to, and many fixes for update
 - **Security.** Files the app writes or removes as admin, like shortcuts and CS2's Game State Integration file, can no longer be sent to another folder.
 - The full list is in the [CHANGELOG](https://github.com/Sepd0x/pickroute/blob/main/CHANGELOG.md).
 
+### Known issue
+- **Crosshairs page after an update that stopped halfway.** In rare cases, something stops an update right as it finishes, and the app stays open and tells you so. Until you quit Pickroute and open it again, the Crosshairs page can show an error, and so can other pages you hadn't opened yet. A normal update isn't affected.
+
 ### If you are on 1.2.5 or older
 These versions don't have the fix for a blocked update yet. If Windows blocks 1.2.6 while you update, restart the app and try Update again later. The copy on the website is the same file, so Windows may block it too.
 
@@ -26,3 +29,5 @@ These versions don't have the fix for a blocked update yet. If Windows blocks 1.
 ### The download
 - This release has only `Pickroute.exe`, with its `.sha256` and signature. 1.0.0 and newer update themselves as before.
 - To check the download, compare its SHA-256 with the one on the website or in the README (Check your download), or run `gh attestation verify Pickroute.exe -R Sepd0x/pickroute --signer-workflow Sepd0x/pickroute/.github/workflows/release.yml`.
+
+VirusTotal: flagged by [0 of 70 engines](https://www.virustotal.com/gui/file/c8fba629d19b04043eb0a4ed948a98bede614a9382f228cf58bc15f9ce415b0c/detection).
